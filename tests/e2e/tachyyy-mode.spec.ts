@@ -19,10 +19,25 @@ async function toGuessingStep(page: Page) {
 test('tachyyy mode is off until turned on, and the time can be set by tapping', async ({ page }) => {
   await page.goto(LEARN);
   const chip = page.getByTestId('tachyyy-chip');
-  await expect(chip).toContainText('off');
+  // The chip is the tile alone: its name is there for screen readers and shows as a tip under the cursor or on keyboard focus.
+  await expect(chip).toHaveAccessibleName('tachyyy mode, off');
+  const tip = page.getByTestId('tachyyy-tip');
+  await expect(tip).toBeHidden();
+  // A touch screen has no cursor, so there the tip stays away and the name is read from the panel once the chip is tapped.
+  const hasCursor = await page.evaluate(() => window.matchMedia('(hover: hover)').matches);
+  await chip.hover();
+  if (hasCursor) await expect(tip).toBeVisible();
+  else await expect(tip).toBeHidden();
   await expect(page.getByTestId('tachyyy-bar')).toHaveCount(0);
   await chip.click();
   const panel = page.getByTestId('tachyyy-panel');
+  // The switch is named, not labelled "off": the empty box already says so. The explanation waits behind the "?".
+  await expect(panel.getByText('tachyyy mode', { exact: true })).toBeVisible();
+  const explanation = page.getByTestId('tachyyy-explanation');
+  await expect(explanation).toBeHidden();
+  await panel.getByRole('button', { name: 'what tachyyy mode does' }).click();
+  await expect(explanation).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'what tachyyy mode does' })).toHaveAttribute('aria-expanded', 'true');
   await panel.getByRole('button', { name: 'more time' }).click();
   await expect(page.getByTestId('tachyyy-seconds')).toHaveText('15 seconds');
   await panel.getByRole('button', { name: 'less time' }).click();
