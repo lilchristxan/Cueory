@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { accountHref } from '../../src/config/site';
 import {
   cornerState,
   cornerView,
@@ -64,18 +63,18 @@ describe('account corner state', () => {
   });
 
   it('keeps accounts-off links and "coming soon" wording unchanged', () => {
-    const view = cornerView({ signedIn: false }, null, false);
+    const view = cornerView({ signedIn: false }, null, false, false);
     expect(view.initials).toBeNull();
     expect(view.items).toEqual([
-      { id: 'create-account', label: 'create free account', href: accountHref, note: 'coming soon' },
-      { id: 'sign-in', label: 'sign in', href: accountHref, note: 'coming soon' },
+      { id: 'create-account', label: 'create free account', href: '/#signup', note: 'coming soon' },
+      { id: 'sign-in', label: 'sign in', href: '/#signup', note: 'coming soon' },
     ]);
   });
 
-  it('routes both signed-out actions to /signin only when a client exists', () => {
+  it('routes the signed-out actions to /signup and /signin when accounts are open and a client exists', () => {
     const view = cornerView({ signedIn: false }, null, true);
     expect(view.items).toEqual([
-      { id: 'create-account', label: 'create free account', href: '/signin' },
+      { id: 'create-account', label: 'create free account', href: '/signup' },
       { id: 'sign-in', label: 'sign in', href: '/signin' },
     ]);
     expect(view.initials).toBeNull();
@@ -107,7 +106,7 @@ describe('idle account loading with injected dependencies', () => {
   it('does not fetch the profile when there is no signed-in user', async () => {
     const readProfile = vi.fn(async () => ({ display_name: 'Sample' }));
     const view = await loadCorner(async () => ({}), async () => ({ signedIn: false }), readProfile);
-    expect(view.items.map((item) => item.href)).toEqual(['/signin', '/signin']);
+    expect(view.items.map((item) => item.href)).toEqual(['/signup', '/signin']);
     expect(readProfile).not.toHaveBeenCalled();
   });
 

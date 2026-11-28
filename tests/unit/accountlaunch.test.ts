@@ -3,10 +3,16 @@ import { accountHref, accountLaunch, accountsOpen, promo } from '../../src/confi
 import { cornerView } from '../../src/scripts/accountcorner';
 
 describe('account launch wording', () => {
-  it('ships with launch wording off and preserves the launch-list promo', () => {
-    expect(accountsOpen).toBe(false);
-    expect(accountHref).toBe('/#signup');
-    expect(promo.joinLabel).toBe('join the launch list');
+  it('ships with launch wording on: accounts are open', () => {
+    expect(accountsOpen).toBe(true);
+    expect(accountHref).toBe('/signup');
+    expect(promo.joinLabel).toBe('create your free account');
+  });
+
+  it('keeps the launch-list wording for builds where accounts are closed', () => {
+    expect(accountLaunch(false)).toEqual({
+      accountHref: '/#signup', signInHref: '/#signup', promoJoinLabel: 'join the launch list',
+    });
   });
 
   it('uses the planned signup destination and promo wording when open', () => {

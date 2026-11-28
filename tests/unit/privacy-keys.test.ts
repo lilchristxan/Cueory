@@ -8,7 +8,6 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BREAK_STORAGE_MAX_AGE_MS } from '../../src/scripts/breakstore';
-import { GUEST_IMPORT_MARKER_PREFIX } from '../../src/islands/guestimportrun';
 import { KEEP_DAYS } from '../../src/islands/gameresults';
 import { afterDeletion, SESSION_KEYS_AFTER_DELETION } from '../../src/islands/deleteaccount';
 import { storageKeys } from '../../src/config/storage-keys';
@@ -48,20 +47,15 @@ function privacySections(html: string): Map<string, string> {
 
 describe.skipIf(!existsSync(privacyPath))('privacy page browser storage disclosures', () => {
   it.each(storageKeys.map((key) => [key.name, key] as const))('describes %s in plain words in its section', (_name, key) => {
-    if (key.disclosure === 'accounts-closed') {
-      // Only sign-in keys, and only while public accounts are closed: reopening accounts needs a privacy update.
-      expect(accountsOpen, `${key.name}: accounts are open, so /privacy must describe this key`).toBe(false);
-      expect(key.name.startsWith('cueory-auth') || key.name.startsWith(GUEST_IMPORT_MARKER_PREFIX), key.name).toBe(true);
-      return;
-    }
     const section = privacySections(privacyHtml()).get(key.disclosure.section);
     expect(section, `/privacy has no "${key.disclosure.section}" section`).toBeDefined();
     expect(section, `${key.name} is not described under "${key.disclosure.section}"`).toContain(key.disclosure.phrase);
   });
 
-  it('says public accounts are closed, which is only true while accountsOpen is false', () => {
-    expect(privacyHtml()).toContain('Public accounts are closed.');
-    expect(accountsOpen).toBe(false);
+  it('describes accounts, which is only true while accountsOpen is true', () => {
+    expect(accountsOpen).toBe(true);
+    expect(privacyHtml()).not.toContain('Public accounts are closed.');
+    expect(privacySections(privacyHtml()).get('Having an account')).toContain('An account is optional.');
   });
 
   it('states the same time limits the code uses', () => {

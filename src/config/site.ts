@@ -120,7 +120,7 @@ export const footerLinks = [
  * Whether accounts are open to the public. Besides the launch wording, it gates /signin and /signup on the live site
  * (src/config/accountsgate.ts): while it is false those pages show "accounts open soon" and never load Supabase.
  */
-export const accountsOpen: boolean = false;
+export const accountsOpen: boolean = true;
 
 /**
  * Whether the crossword is open to the public. It stays false until Christian's real puzzles are scheduled (he keeps

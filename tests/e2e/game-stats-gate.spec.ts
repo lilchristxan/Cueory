@@ -9,12 +9,13 @@ import { readFileSync } from 'node:fs';
 
 let fixtureCode: string;
 let pendingCode: string;
+let closedCode: string;
 let fixtureCss: string[];
 test.beforeAll(async () => {
   const html = readFileSync('dist/play/wordpill.html', 'utf8');
   fixtureCss = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/g)].map((m) => m[1]!);
   if (fixtureCss.length === 0) throw new Error('The production stylesheets were not found. Run npm run build.');
-  const bundle = async (pending: boolean) => {
+  const bundle = async (mode: 'open' | 'closed' | 'pending') => {
   const result = await build({
     stdin: { contents: `
       import React from 'react';
@@ -27,10 +28,14 @@ test.beforeAll(async () => {
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [...(pending ? [{ name: 'launch-box-pending', setup(builder: PluginBuild) {
-      // The same site config with neither Kit's form nor its landing page: the launch box says only "sign ups open soon."
+    plugins: [...(mode !== 'open' ? [{ name: 'accounts-closed-build', setup(builder: PluginBuild) {
+      // 'closed': the same site config with accountsOpen false (a build without open accounts). 'pending': also with neither
+      // Kit's form nor its landing page, so the launch box says only "sign ups open soon."
       builder.onLoad({ filter: /src[\\/]config[\\/]site\.ts$/ }, (args: { path: string }) => ({
-        contents: readFileSync(args.path, 'utf8').replace(/formAction: '[^']*'/, "formAction: ''").replace(/landingUrl: '[^']*'/, "landingUrl: ''"), loader: 'ts',
+        contents: mode === 'closed'
+          ? readFileSync(args.path, 'utf8').replace(/accountsOpen: boolean = true/, 'accountsOpen: boolean = false')
+          : readFileSync(args.path, 'utf8').replace(/accountsOpen: boolean = true/, 'accountsOpen: boolean = false')
+            .replace(/formAction: '[^']*'/, "formAction: ''").replace(/landingUrl: '[^']*'/, "landingUrl: ''"), loader: 'ts',
       }));
     } }] : []), { name: 'fixture-session', setup(builder) {
       builder.onResolve({ filter: /\/supabaseclient(?:\.ts)?$/ }, () => ({ path: 'session', namespace: 'fixture' }));
@@ -55,13 +60,14 @@ test.beforeAll(async () => {
   });
     return result.outputFiles[0]!.text;
   };
-  fixtureCode = await bundle(false);
-  pendingCode = await bundle(true);
+  fixtureCode = await bundle('open');
+  closedCode = await bundle('closed');
+  pendingCode = await bundle('pending');
 });
 
 /** Opens the frame's sidebar with the stats island and this device's saved results (today and yesterday, both solved). */
-async function open(page: Page, query: string, seedGame = 'vialo', pending = false) {
-  await page.route('**/__stats-fixture.js', (route) => route.fulfill({ contentType: 'application/javascript', body: pending ? pendingCode : fixtureCode }));
+async function open(page: Page, query: string, seedGame = 'vialo', mode: 'open' | 'closed' | 'pending' = 'open') {
+  await page.route('**/__stats-fixture.js', (route) => route.fulfill({ contentType: 'application/javascript', body: ({ open: fixtureCode, closed: closedCode, pending: pendingCode })[mode] }));
   await page.route('**/__stats-fixture?*', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
     <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>stats gate test</title>${fixtureCss.map((href) => `<link rel="stylesheet" href="${href}">`).join('')}</head>
@@ -167,10 +173,23 @@ test.describe('game stats panel, signed in', () => {
   });
 });
 
+test.describe('game stats panel, not signed in, accounts open', () => {
+  test('shows the create-an-account bar with a real signup address', async ({ page }) => {
+    await open(page, 'session=out');
+    const link = bar(page).getByRole('link', { name: 'create an account' });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/signup');
+    await expect(link).toHaveAttribute('aria-describedby', 'game-frame-account-note');
+    await expect(page.locator('#game-frame-account-note')).toHaveText('to save your daily game stats');
+    await expect(panel(page)).toHaveCount(0);
+    expect(await noSideways(page)).toBe(true);
+  });
+});
+
 test.describe('game stats panel, not signed in', () => {
   for (const query of ['session=out', 'session=fail']) {
     test(`shows the copper create-an-account bar instead (${query}), and nothing moves when the check resolves`, async ({ page }) => {
-      await open(page, `${query}&wait=400`);
+      await open(page, `${query}&wait=400`, 'vialo', 'closed');
       const link = bar(page).getByRole('link', { name: 'join the launch list' });
       await expect(link).toBeVisible();
       const sidebar = page.locator('.game-frame-sidebar');
@@ -198,7 +217,7 @@ test.describe('game stats panel, not signed in', () => {
 
 test.describe('game stats bar, accounts closed and neither Kit form nor landing page', () => {
   test('is a plain readable message: no link, nothing to tab to', async ({ page }) => {
-    await open(page, 'session=out', 'vialo', true);
+    await open(page, 'session=out', 'vialo', 'pending');
     await expect(page.getByTestId('game-frame-account-message')).toHaveText('sign ups open soon.');
     await expect(bar(page).getByRole('link')).toHaveCount(0);
     await expect(bar(page).getByRole('button')).toHaveCount(0);

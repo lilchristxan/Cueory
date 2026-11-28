@@ -106,7 +106,7 @@ describe('once-only promo panel (D-59)', () => {
     for (const text of [promo.heading, promo.text, promo.joinLabel, promo.supportLabel]) {
       expect(text).toBe(text.toLowerCase());
     }
-    expect(promo.joinLabel).toBe('join the launch list');
+    expect(promo.joinLabel).toBe('create your free account');
     expect(promo.supportLabel).toBe('supporting our mission');
     expect(site.tipPageUrl).toBe('https://ko-fi.com/cueory');
   });

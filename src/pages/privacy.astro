@@ -16,10 +16,11 @@ const mail = `mailto:${email}`;
     <p class="text-sm text-ink-soft">Effective 19 November 2026</p>
 
     <p>
-      Cueory is a free study site for nursing students, run by an individual in Arizona, USA. Public accounts are closed.
-      You can study and play without giving us your email address. Your browser keeps your study progress and game
-      results on your device. If you join the email list, send feedback or leave a tip, the information involved is
-      described below.
+      Cueory is a free study site for nursing students, run by an individual in Arizona, USA. You can study sample
+      activities and play daily games without an account and without giving us your email address. In that case your
+      browser keeps your study progress and game results on your device. An account is optional. Some features, such as
+      checking answers on real questions and sending a report, need one. If you make an account, join the email list,
+      send feedback or leave a tip, the information involved is described below.
     </p>
 
     <h2>Studying on this device</h2>
@@ -83,6 +84,54 @@ const mail = `mailto:${email}`;
       device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
     </p>
 
+    <h2>Having an account</h2>
+    <p>
+      An account is optional. You can sign up with your email address and a password, or sign in with Google. If you sign
+      up with email, you choose a display name, and we send you a link to confirm your email address.
+    </p>
+    <p>Here is what an account holds:</p>
+    <ul>
+      <li>
+        Your email address and your sign-in method. If you sign in with Google, Google shares details such as your name,
+        profile photo link and Google account id, and our sign-in provider keeps them with your account.
+      </li>
+      <li>Your display name, and when you made your account.</li>
+      <li>
+        The answers you check on real questions: which question, which choices you picked, whether you were right and
+        when.
+      </li>
+      <li>Your review schedule for questions and cards, and the exam date you enter for a course.</li>
+      <li>
+        What you do with a question or card: whether you answered it, marked it “know” or “still learning,” or skipped
+        it, how long it was on screen and when. It holds no question text and no answers.
+      </li>
+      <li>
+        The reports you send with “Flag or comment”: the page, the question, the reason you pick and any comment you
+        write. Please keep patient information out of comments.
+      </li>
+      <li>Your sign-in sessions: when you signed in, which browser, and your IP address.</li>
+      <li>If you turn on two-factor, your authenticator app’s setting.</li>
+    </ul>
+    <p>
+      Only you can read your own account records on the site. We can read them in our database to run and improve
+      Cueory. We read reports in a private inbox that needs two-factor sign-in.
+    </p>
+    <p>
+      Your browser keeps a few files so you stay signed in: your sign-in session, the one-time checks used while you sign
+      in, and a note that records whether your progress on this device was imported into your account. Signing out ends
+      your sign-in session. If you leave the sign-in page unfinished, the one-time checks can stay until you sign in
+      again or delete your account.
+    </p>
+    <p>
+      On your <a href="/account">account page</a> you can change your display name, download your data and delete your
+      account. “Download my data” gives you a file of what your account holds, including your sign-in sessions and the
+      progress saved in this browser. Delete my account removes your account, your display name, your answers, your
+      review schedule, your exam dates, your study activity and your reports. It also signs you out and clears Cueory’s
+      saved records from this browser. You can add or remove two-factor on the
+      <a href="/account/two-factor">two-factor page</a>. Deleting your account does not remove Google’s own records, or
+      an email address you gave to Kit for the launch list.
+    </p>
+
     <h2>Joining the launch email list</h2>
     <p>
       The “get launch updates” email box (on the home page and in the signup pop-up) sends the email address you type
@@ -124,11 +173,12 @@ const mail = `mailto:${email}`;
     <h2>Hosting and visit statistics</h2>
     <p>
       Cloudflare delivers Cueory’s pages. It processes connection details such as your IP address and browser
-      information to deliver and protect the site. Cueory uses Cloudflare Web Analytics to see page-visit and performance
+      information to deliver and protect the site. If you have an account, Supabase runs our account and database
+      service. It keeps your account records and sign-in sessions for us. Cueory uses Cloudflare Web Analytics to see page-visit and performance
       statistics. That analytics service does not use cookies or build a profile to follow you across sites. Cueory does
       not sell personal information or show ads on its own pages. Cueory does not track you across other websites, so it
       does not respond differently to Do Not Track or Global Privacy Control signals. Other services you choose to use
-      from Cueory, such as YouTube, Kit or Ko-fi, may collect information about your activity over time and across sites
+      from Cueory, such as Google sign-in, YouTube, Kit or Ko-fi, may collect information about your activity over time and across sites
       under their own policies.
       <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare privacy policy</a>
     </p>
@@ -144,8 +194,9 @@ const mail = `mailto:${email}`;
 
     <h2>Your information and questions</h2>
     <p>
-      Email <a href={mail}>{email}</a> to ask what personal information we hold about you or to request a copy,
-      correction or deletion. We may need to confirm that the information is yours. We can handle records we control and
+      If you have an account, you can download your data, change your display name and delete your account yourself on
+      your account page. You can also email <a href={mail}>{email}</a> to ask what personal information we hold about
+      you or to request a copy, correction or deletion. We may need to confirm that the information is yours. We can handle records we control and
       ask a provider to help where it acts for us. Your browser’s local study and game records can be cleared on the
       device where you used Cueory. For records held independently by a payment provider or social platform, use that
       service’s privacy controls.

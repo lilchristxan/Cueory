@@ -189,7 +189,7 @@ const clientLoads = (page: Page) => page.evaluate(() => (window as unknown as { 
 const fixtureLog = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('fixture-log') ?? '[]') as string[]);
 const recoveryLink = 'mode=reset&code=fake-code-1&recovery=event';
 
-test.describe('accounts gate (accountsOpen is false)', () => {
+test.describe('accounts gate', () => {
   for (const mode of ['signin', 'signup'] as const) {
     for (const client of ['shared', 'injected'] as const) {
       test(`${mode} with the gate closed never loads or calls Supabase (${client} client)`, async ({ page }) => {
@@ -209,11 +209,11 @@ test.describe('accounts gate (accountsOpen is false)', () => {
     });
   }
 
-  for (const path of ['/signin', '/signup']) test(`${path} is built closed: the message is in the page itself`, async ({ request }) => {
+  for (const path of ['/signin', '/signup']) test(`${path} is built open: no closed message is in the page itself`, async ({ request }) => {
     const html = await (await request.get(path)).text();
-    expect(html).toContain('data-testid="signin-unavailable"');
-    expect(html).toContain('accounts open soon');
-    expect(html).not.toContain('opening sign-in');
+    expect(html).not.toContain('data-testid="signin-unavailable"');
+    expect(html).not.toContain('accounts open soon');
+    expect(html).toContain('opening sign-in');
     expect(html).not.toMatch(/<form[\s>]/);
   });
 });

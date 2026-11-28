@@ -1,0 +1,1 @@
+status: Open accounts on the live site: accountsOpen set to true, /privacy and /terms updated with the proposed account wording (softer alternatives where the proposal could not verify a claim), storage-key disclosures and tests updated. Needs Christian's approval.

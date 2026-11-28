@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 
 // The live site's situation before launch, as a whole hydrated page: the build HAS Supabase project settings (made up
-// here), but accountsOpen is false and the build is not a preview, so the accounts gate is closed. Then /signin and
+// here), but accountsOpen is false (the build below flips it in a temporary copy, because the real setting is now true)
+// and the build is not a preview, so the accounts gate is closed. Then /signin and
 // /signup must never create the auth client: not in the sign-in island, the account corner or the flag button.
 // The pages come from a second build with those settings, written to a temporary folder and served by page.route,
 // so nothing leaves the browser. The home page is the control: there the account corner does load the client.
@@ -25,7 +26,17 @@ function settingsBuild(): string {
   delete env.CUEORY_ACCOUNTS_PREVIEW;
   delete env.WORKERS_CI;
   delete env.WORKERS_CI_BRANCH;
-  execFileSync('npx', ['astro', 'build', '--outDir', join(dir, 'site')], { env, stdio: 'ignore' });
+  // The real accountsOpen is true, so this closed-gate build runs from a temporary copy of the project with it set to false.
+  const copy = join(dir, 'project');
+  const skip = new Set(['node_modules', 'dist', '.git', '.astro', 'test-results', 'playwright-report']);
+  cpSync(process.cwd(), copy, { recursive: true, filter: (source) => !skip.has(source.slice(process.cwd().length + 1).split(sep)[0]!) });
+  symlinkSync(join(process.cwd(), 'node_modules'), join(copy, 'node_modules'));
+  const siteFile = join(copy, 'src', 'config', 'site.ts');
+  const source = readFileSync(siteFile, 'utf8');
+  const closed = source.replace('export const accountsOpen: boolean = true;', 'export const accountsOpen: boolean = false;');
+  if (closed === source) throw new Error('accountsOpen was not found in site.ts, so the closed build cannot be made.');
+  writeFileSync(siteFile, closed);
+  execFileSync('npx', ['astro', 'build', '--outDir', join(dir, 'site')], { env, stdio: 'ignore', cwd: copy });
   return dir;
 }
 
