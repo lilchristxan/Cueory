@@ -76,14 +76,21 @@ export function planDiagnostic(
 
 export type PracticeEvent = AdaptiveAttempt | { lo: string; visitedAnchor: string };
 type Family = 'recognition' | 'recall' | 'application';
+export interface PlannerProgress extends ModuleProgress {
+  /** One accepted submission number per adaptive item, independent of the device clock. */
+  practiceReceipts?: ReadonlyMap<string, number>;
+}
+
 export interface PracticeAction {
   kind: 'practice';
   item: PlannerItem;
   reason: string;
   purpose: 'practice' | 'scaffold' | 'spaced review';
+  sequence: number;
 }
+type AnchorAction = { kind: 'anchor'; lo: string; anchor: string; reason: string };
 type Action =
-  | { kind: 'anchor'; lo: string; anchor: string; reason: string }
+  | AnchorAction
   | PracticeAction
   | { kind: 'unavailable'; objectives: string[]; reason: string }
   | { kind: 'break'; reason: string }
@@ -106,7 +113,7 @@ const reasons = {
 
 /** Events cover the diagnostic and past practice; sessionIds counts only items answered in this adaptive session. */
 export function planRemediation(
-  objectives: readonly Objective[], bank: readonly PlannerItem[], progress: ModuleProgress,
+  objectives: readonly Objective[], bank: readonly PlannerItem[], progress: PlannerProgress,
   events: readonly PracticeEvent[], sessionIds: readonly string[], clock: StudyClock, random: () => number,
 ): Action {
   if (sessionIds.length >= SESSION_LIMIT) return { kind: 'break', reason: 'You reached the session limit.' };
@@ -137,7 +144,10 @@ export function planRemediation(
     due.push({ ...asQuestion(item), dueDay: reviewDue(memory, clock) });
   }
   const review = selectPractice(due, session, clock, random);
-  const optionalReview: PracticeAction | undefined = review && { kind: 'practice', item: items.get(review.id)!, reason: 'Due for spaced review.', purpose: 'spaced review' };
+  const issue = (action: Omit<PracticeAction, 'sequence'>): PracticeAction => ({
+    ...action, sequence: (progress.practiceReceipts?.get(action.item.id) ?? 0) + 1,
+  });
+  const optionalReview = review && issue({ kind: 'practice', item: items.get(review.id)!, reason: 'Due for spaced review.', purpose: 'spaced review' });
   if (targets.size && [...targets.values()].every(level => level === undefined)) {
     return { kind: 'ready', reason: 'Every objective is sufficient at understanding and application.', optionalReview };
   }
@@ -148,7 +158,7 @@ export function planRemediation(
     if (!targets.get(lo.id)) continue;
     const localEvents = events.filter(event => 'questionId' in event ? items.get(event.questionId)?.lo === lo.id : event.lo === lo.id);
     const selection = objectivePractice(lo, bank.filter(item => item.lo === lo.id), progress.concepts.get(lo.id), localEvents, session, clock, random);
-    if (selection) return selection;
+    if (selection) return selection.kind === 'practice' ? issue(selection) : selection;
     unavailable.push(lo.id);
   }
   if (paused && targets.get(paused)) return { kind: 'break', reason: 'Pause before another item on the same objective.' };
@@ -159,7 +169,7 @@ export function planRemediation(
 function objectivePractice(
   lo: Objective, pool: readonly PlannerItem[], levels: ConceptLevels | undefined,
   events: readonly PracticeEvent[], session: PracticeSession, clock: StudyClock, random: () => number,
-): Action | undefined {
+): AnchorAction | Omit<PracticeAction, 'sequence'> | undefined {
   const items = new Map(pool.map(item => [item.id, item]));
   const gap = GATE_LEVELS.some(tier => levelAssessment(levels?.[tier], clock).status === 'gap');
   const miss = events.findLastIndex(event => 'questionId' in event && !event.right);
@@ -207,18 +217,19 @@ const techniqueFor: Readonly<Record<PlannerItem['activity'], Technique>> = {
   'learning-question': 'learning questions', diagnostic: 'learning questions', 'practice-exam': 'learning questions',
 };
 
-/**
- * Supply the clock captured on the grading action, including on redelivery. A per-item action is accepted
- * only after its newest timestamp. A stale event or a clock moving backward cannot modify newer evidence.
- * The caller logs accepted actions to advance the sequence, including a graded supporting example.
+/** Keep the issued action on submit. A replayed sequence is inert, including after a newer action.
+ * A new submission with a backwards clock counts as evidence; the shared memory model preserves newer retention.
+ * Append to the practice history only when the returned progress differs (including for a supporting example).
  */
 export function recordPracticeAnswer(
-  progress: ModuleProgress, action: PracticeAction, right: boolean, clock: StudyClock,
+  progress: PlannerProgress, action: PracticeAction, right: boolean, clock: StudyClock,
   detail: Pick<AnswerDetail, 'options' | 'cued' | 'timedOut'> = {},
-): ModuleProgress {
-  if (action.purpose === 'scaffold') return progress;
+): PlannerProgress {
   const { item } = action;
-  const newest = progress.concepts.get(item.lo)?.[item.bloom]?.lastEventAt[item.id];
-  if (!Number.isFinite(clock.now) || (newest !== undefined && clock.now <= newest)) return progress;
-  return recordModuleAnswer(progress, item.lo, item.bloom, right, { ...detail, itemId: item.id, technique: techniqueFor[item.activity], clock });
+  const expected = (progress.practiceReceipts?.get(item.id) ?? 0) + 1;
+  if (action.sequence !== expected || !Number.isFinite(clock.now)) return progress;
+  const practiceReceipts = new Map(progress.practiceReceipts).set(item.id, expected);
+  if (action.purpose === 'scaffold') return { ...progress, practiceReceipts };
+  const updated = recordModuleAnswer(progress, item.lo, item.bloom, right, { ...detail, itemId: item.id, technique: techniqueFor[item.activity], clock });
+  return { ...updated, practiceReceipts };
 }

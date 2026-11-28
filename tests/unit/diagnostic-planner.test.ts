@@ -123,7 +123,9 @@ it('lets a learner revisit a familiar lower-tier example for a harder gap withou
   const action = practice(p, history);
   expect(action).toMatchObject({ kind: 'practice', purpose: 'scaffold', item: { id: `${a}-recognize` } });
   if (action.kind !== 'practice') throw new Error('Expected a supporting example');
-  expect(recordPracticeAnswer(p, action, true, clock)).toBe(p);
+  const after = recordPracticeAnswer(p, action, true, clock);
+  expect(after.concepts).toBe(p.concepts);
+  expect(recordPracticeAnswer(after, action, true, clock)).toBe(after);
 });
 
 it('always finishes the finite diagnostic path in at most two questions per objective across seeds and response patterns', () => {
@@ -178,18 +180,24 @@ it.each([false, true])('serves all three eligible objectives with cued answers, 
 });
 
 
-it('deduplicates an action per item even after later processing, and preserves genuine later reviews', () => {
+it('deduplicates per-item submissions without confusing same-day and backwards-clock answers with replays', () => {
   const card = item(a, 'recall', 'fill-in', 'understand');
-  const action = { kind: 'practice', item: card, purpose: 'spaced review', reason: 'Due for spaced review.' } as const;
+  const action = { kind: 'practice', item: card, purpose: 'spaced review', reason: 'Due for spaced review.', sequence: 1 } as const;
   const tomorrow = { now: clock.now + 86_400_000, day: '2028-01-02' };
   const first = recordPracticeAnswer(before, action, true, clock);
-  const missed = recordPracticeAnswer(first, action, false, tomorrow);
-  expect(missed.concepts.get(a)?.understand?.cards[card.id]?.halfLifeDays).toBe(1.5);
-  expect(recordPracticeAnswer(missed, action, false, tomorrow)).toBe(missed);
+  const second = { ...action, sequence: 2 };
+  const missed = recordPracticeAnswer(first, second, false, tomorrow);
+  const memory = missed.concepts.get(a)?.understand?.cards[card.id];
+  expect(memory?.halfLifeDays).toBe(1.5);
+  expect(recordPracticeAnswer(missed, second, false, tomorrow)).toBe(missed);
   expect(recordPracticeAnswer(missed, action, true, clock)).toBe(missed);
-  const later = recordPracticeAnswer(missed, action, false, { ...tomorrow, now: tomorrow.now + 1 });
+  const back = recordPracticeAnswer(missed, { ...action, sequence: 3 }, true, clock);
+  expect(back.concepts.get(a)?.understand?.right).toBe(2);
+  expect(back.concepts.get(a)?.understand?.cards[card.id]).toEqual(memory);
+  const later = recordPracticeAnswer(back, { ...action, sequence: 4 }, false, tomorrow);
   expect(later.concepts.get(a)?.understand?.wrong).toBe(2);
   expect(later.concepts.get(a)?.understand?.cards[card.id]?.halfLifeDays).toBe(1);
-  const other = recordPracticeAnswer(missed, { ...action, item: { ...card, id: 'sample-other' } }, true, tomorrow);
+  const other = recordPracticeAnswer(later, { ...action, item: { ...card, id: 'sample-other' } }, true, tomorrow);
   expect(other.concepts.get(a)?.understand?.seen).toContain('sample-other');
+  expect(other.practiceReceipts?.size).toBe(2);
 });
