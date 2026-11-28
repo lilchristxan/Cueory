@@ -114,7 +114,17 @@ export function planRemediation(
   const lastObjectiveIds = sessionIds.slice(-SAME_CONCEPT_RUN).map(id => items.get(id)?.lo);
   const paused = lastObjectiveIds.length === SAME_CONCEPT_RUN && lastObjectiveIds.every(lo => lo === lastObjectiveIds[0]) ? lastObjectiveIds[0] : undefined;
   const targets = calibrate({ concepts: objectives.map(lo => lo.id), practiceTechniques: [] }, progress, GATE_LEVELS, clock);
-  const active = objectives.filter(lo => lo.id !== paused);
+  // Count accepted practice across sessions. A fixed manifest order otherwise gives the first two LOs
+  // every turn while a third remains untouched, especially when learners take very short sessions.
+  const practised = new Map<string, number>();
+  for (const event of events) {
+    const item = 'questionId' in event ? items.get(event.questionId) : undefined;
+    if (item && item.activity !== 'diagnostic' && item.activity !== 'practice-exam') {
+      practised.set(item.lo, (practised.get(item.lo) ?? 0) + 1);
+    }
+  }
+  const active = objectives.filter(lo => lo.id !== paused)
+    .sort((a, b) => (practised.get(a.id) ?? 0) - (practised.get(b.id) ?? 0));
   const session: PracticeSession = {
     selections: sessionIds.length, previousId: sessionIds.at(-1), evidence: new Map(), preferredLevels: new Map(),
   };

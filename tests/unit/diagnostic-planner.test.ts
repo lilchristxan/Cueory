@@ -59,7 +59,7 @@ describe('objective remediation', () => {
     expect(practice(progress, [miss, otherVisit])).toEqual({ kind: 'anchor', lo: a, anchor: `${a}-video`, reason: 'You missed this on the diagnostic.' });
     const events: PracticeEvent[] = [miss, anchor];
     for (const stage of ['recognize', 'recall', 'apply']) {
-      expect(practice(progress, events)).toMatchObject({ kind: 'practice', item: { id: `${a}-${stage}` }, reason: expect.any(String) });
+      expect(planRemediation([objectives[0]!], bank, progress, events, [], clock, () => 0)).toMatchObject({ kind: 'practice', item: { id: `${a}-${stage}` }, reason: expect.any(String) });
       events.push(answer(`${a}-${stage}`, true));
     }
   });
@@ -71,7 +71,7 @@ describe('objective remediation', () => {
   it('offers developing objectives recall and application, never recognition or deeper/exam material', () => {
     const p = planDiagnostic(objectives, bank, before, [answer(`${a}-diag-2`, true)], 0).progress;
     expect(practice(p, [])).toMatchObject({ item: { id: `${a}-recall` } });
-    expect(practice(p, [answer(`${a}-recall`, true)])).toMatchObject({ item: { id: `${a}-apply` } });
+    expect(planRemediation([objectives[0]!], bank, p, [answer(`${a}-recall`, true)], [], clock, () => 0)).toMatchObject({ item: { id: `${a}-apply` } });
     const invalid = [item(a, 'case', 'learning-question', 'analyze'), item(a, 'exam', 'practice-exam', 'apply')];
     expect(practice(p, [], [], invalid)).toMatchObject({ kind: 'unavailable', objectives: [a, b] });
   });
@@ -94,8 +94,8 @@ describe('objective remediation', () => {
   it('carries earned difficulty across activities, raises it after two at level, and lowers it after a miss', () => {
     const extras = [item(a, 'a2', 'fill-in', 'understand', 2), item(a, 'a3', 'fill-in', 'understand', 3)];
     const successes = [answer(`${a}-recognize`, true), answer(`${a}-apply`, true)];
-    expect(practice(before, successes, [], [...bank, ...extras])).toMatchObject({ item: { level: 2 } });
-    expect(practice(before, [...successes, answer(`${a}-a2`, false)], [], [...bank, ...extras])).toMatchObject({ item: { level: 1 } });
+    expect(planRemediation([objectives[0]!], [...bank, ...extras], before, successes, [], clock, () => 0)).toMatchObject({ item: { level: 2 } });
+    expect(planRemediation([objectives[0]!], [...bank, ...extras], before, [...successes, answer(`${a}-a2`, false)], [], clock, () => 0)).toMatchObject({ item: { level: 1 } });
     const difficultyHistory = (levels: (1 | 2 | 3)[], right: boolean) => levels.map((level, i) => ({
       question: { id: `sample-${i}`, level, concept: a }, attempt: answer(`sample-${i}`, right),
     }));
@@ -149,4 +149,30 @@ it('keeps a sufficient remember-tier flashcard in spaced review alongside gate-t
   expect(planRemediation(objectives, [card, ...bank], p, [], [], tomorrow, () => 0)).toMatchObject({
     kind: 'practice', purpose: 'spaced review', item: { id: card.id },
   });
+});
+
+
+it.each([false, true])('serves all three eligible objectives with cued answers, resetting the adaptive session each day: %s', newDay => {
+  const ids = [a, b, 'sample-c'];
+  const targets = ids.map(id => ({ id, anchors: [`${id}-video`] }));
+  const questions = ids.flatMap(lo => [item(lo, 'recognition', 'matching', 'remember'), ...Array.from({ length: 6 }, (_, n) => item(lo, `practice-${n}`, 'learning-question', 'understand'))]);
+  const history: PracticeEvent[] = [];
+  const session: string[] = [];
+  const served: string[] = [];
+  let p = before;
+  for (let step = 0; step < 6; step++) {
+    const now = { now: clock.now + (newDay ? step * 86_400_000 : step), day: newDay ? `2028-01-0${step + 1}` : clock.day };
+    const next = () => planRemediation(targets, questions, p, history, newDay ? [] : session, now, () => 0);
+    let action = next();
+    if (action.kind === 'anchor') {
+      history.push({ lo: action.lo, visitedAnchor: action.anchor });
+      action = next();
+    }
+    if (action.kind !== 'practice') throw new Error(`Expected an available learning question at step ${step}, received ${JSON.stringify(action)}`);
+    p = recordPracticeAnswer(p, action, true, now, { cued: true });
+    history.push(answer(action.item.id, true));
+    session.push(action.item.id);
+    served.push(action.item.lo);
+  }
+  expect(served).toEqual([...ids, ...ids]);
 });
