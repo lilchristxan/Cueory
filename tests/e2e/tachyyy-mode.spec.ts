@@ -32,20 +32,29 @@ test('tachyyy mode is off until turned on, and the time can be set by tapping', 
   await chip.click();
   const panel = page.getByTestId('tachyyy-panel');
   // The switch is named, not labelled "off": the empty box already says so. The explanation waits behind the "?".
-  await expect(panel.getByText('tachyyy mode', { exact: true })).toBeVisible();
+  // The name beside it is the tachyyy wordmark artwork followed by the word "mode".
+  await expect(panel.getByTestId('tachyyy-wordmark').getByRole('img', { name: 'tachyyy' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'done' })).toHaveCount(0);
   const explanation = page.getByTestId('tachyyy-explanation');
   await expect(explanation).toBeHidden();
   await panel.getByRole('button', { name: 'what tachyyy mode does' }).click();
   await expect(explanation).toBeVisible();
   await expect(panel.getByRole('button', { name: 'what tachyyy mode does' })).toHaveAttribute('aria-expanded', 'true');
   await panel.getByRole('button', { name: 'more time' }).click();
-  await expect(page.getByTestId('tachyyy-seconds')).toHaveText('15 seconds');
+  await expect(page.getByTestId('tachyyy-seconds')).toHaveText('15s');
   await panel.getByRole('button', { name: 'less time' }).click();
   await panel.getByRole('button', { name: 'less time' }).click();
-  await expect(page.getByTestId('tachyyy-seconds')).toHaveText('5 seconds');
+  await expect(page.getByTestId('tachyyy-seconds')).toHaveText('5s');
   await expect(panel.getByRole('button', { name: 'less time' })).toBeDisabled();
   await panel.getByRole('switch', { name: 'tachyyy mode' }).check();
-  await panel.getByRole('button', { name: 'done' }).click();
+  // There is no "done": Escape closes the panel and hands focus back to the chip, and so does a click anywhere else.
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(chip).toBeFocused();
+  await chip.click();
+  await expect(panel).toBeVisible();
+  await page.mouse.click(2, 300); // the page's own margin: on a phone the panel lies over the card
+  await expect(panel).toBeHidden();
   await expect(page.getByTestId('tachyyy-clock')).toBeVisible();
   // The choice is kept on this device.
   await page.reload();

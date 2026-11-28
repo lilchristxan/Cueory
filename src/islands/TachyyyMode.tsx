@@ -14,6 +14,9 @@ interface Props {
   onTimeUp: () => void;
   /** The tachyyy tile (the game's own artwork), passed in so this island stays free of image imports. */
   icon: string;
+  /** The tachyyy name as its own artwork, for Light and for Evening (never typed in a font). */
+  wordmark?: string;
+  wordmarkEvening?: string;
 }
 
 const round = 'press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-control text-ink';
@@ -22,7 +25,10 @@ const round = 'press inline-flex size-(--tap-min) shrink-0 items-center justify-
  * The tachyyy mode chip, its settings and the bar that runs down. The countdown pauses while the settings are open.
  * The time left is shown as text as well as a bar, so the bar is never the only signal.
  */
-export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: Props) {
+export default function TachyyyMode({
+  questionKey, guessing, onTimeUp, icon,
+  wordmark = '/brand/games/tachyyy-wordmark-light.svg', wordmarkEvening = '/brand/games/tachyyy-wordmark-dark.svg',
+}: Props) {
   const [settings, setSettings] = useState<TachyyySettings>(() => parseSettings(null));
   const [open, setOpen] = useState(false);
   const [explain, setExplain] = useState(false);
@@ -31,6 +37,8 @@ export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: P
   const [timer, setTimer] = useState({ key: '', deadline: 0 });
   const fired = useRef(false);
   const bar = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const chip = useRef<HTMLButtonElement>(null);
   const timeUp = useRef(onTimeUp);
   timeUp.current = onTimeUp;
   const panelId = useId();
@@ -77,6 +85,26 @@ export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: P
     }
   }, [open]);
 
+  // No "done" button: a click or tap anywhere else on the page closes the panel, and so does Escape (focus goes back to
+  // the chip, so a keyboard user is not left on a control that has gone).
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      chip.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => setNow(Date.now()), 200);
@@ -95,10 +123,21 @@ export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: P
   });
 
   const left = current ? secondsLeft(timer.deadline, now) : settings.seconds;
+  // "tachyyy mode" with the name as the game's own wordmark; the site's .logo rule shows the Light or Evening file.
+  const name = (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="logo w-16 shrink-0" data-testid="tachyyy-wordmark">
+        <img className="logo-day" src={wordmark} alt="tachyyy" width="5729" height="2100" loading="lazy" decoding="async" />
+        <img className="logo-evening" src={wordmarkEvening} alt="tachyyy" width="5729" height="2100" loading="lazy" decoding="async" />
+      </span>
+      <span>mode</span>
+    </span>
+  );
   return (
-    <div className="relative" data-testid="tachyyy-mode">
+    <div ref={root} className="relative" data-testid="tachyyy-mode">
       <div className="flex justify-end">
         <button
+          ref={chip}
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
@@ -112,9 +151,9 @@ export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: P
           <span
             aria-hidden="true"
             data-testid="tachyyy-tip"
-            className="pointer-events-none invisible absolute end-full top-1/2 me-2 -translate-y-1/2 rounded-pill bg-button px-3 py-1 font-normal whitespace-nowrap text-on-button group-hover:visible group-focus-visible:visible"
+            className="pointer-events-none invisible absolute end-full top-1/2 me-2 -translate-y-1/2 rounded-pill border border-line bg-page px-3 py-1 font-normal whitespace-nowrap text-ink shadow-card group-hover:visible group-focus-visible:visible"
           >
-            tachyyy mode
+            {name}
           </span>
           {settings.on && (
             <span className="rounded-pill bg-button px-2 py-0.5 text-on-button" data-testid="tachyyy-clock">
@@ -131,25 +170,25 @@ export default function TachyyyMode({ questionKey, guessing, onTimeUp, icon }: P
       )}
       {open && (
         <div id={panelId} role="group" aria-label="tachyyy mode" data-testid="tachyyy-panel" className="absolute end-0 top-full z-10 mt-2 w-72 max-w-full rounded-xl border border-line bg-page p-4 shadow-card">
-          <label className="flex min-h-(--tap-min) items-center justify-between gap-3">
-            <span>tachyyy mode</span>
-            <input type="checkbox" role="switch" checked={settings.on} onChange={(e) => save({ ...settings, on: e.currentTarget.checked })} className="size-6 accent-(--color-button)" aria-label="tachyyy mode" />
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex min-h-(--tap-min) items-center gap-3">
+              <input type="checkbox" role="switch" checked={settings.on} onChange={(e) => save({ ...settings, on: e.currentTarget.checked })} className="size-6 accent-(--color-button)" aria-label="tachyyy mode" />
+              {name}
+            </label>
+            <button type="button" className={round} aria-label="what tachyyy mode does" aria-expanded={explain} aria-controls={explainId} onClick={() => setExplain((value) => !value)} data-testid="tachyyy-explain">
+              <span aria-hidden="true">?</span>
+            </button>
+          </div>
           <div className="mt-2 flex items-center justify-between gap-2">
             <button type="button" className={round} aria-label="less time" disabled={settings.seconds <= MIN_SECONDS} onClick={() => save({ ...settings, seconds: stepSeconds(settings.seconds, -1) })}>
               <span aria-hidden="true">−</span>
             </button>
-            <p className="text-lg font-bold" aria-live="polite" data-testid="tachyyy-seconds">{inWords(settings.seconds)}</p>
+            <p className="text-lg font-bold" aria-live="polite">
+              <span aria-hidden="true" data-testid="tachyyy-seconds">{settings.seconds}s</span>
+              <span className="sr-only">{inWords(settings.seconds)}</span>
+            </p>
             <button type="button" className={round} aria-label="more time" disabled={settings.seconds >= MAX_SECONDS} onClick={() => save({ ...settings, seconds: stepSeconds(settings.seconds, 1) })}>
               <span aria-hidden="true">+</span>
-            </button>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <button type="button" className="inline-flex min-h-(--tap-min) items-center text-sm underline" onClick={() => setOpen(false)}>
-              done
-            </button>
-            <button type="button" className={round} aria-label="what tachyyy mode does" aria-expanded={explain} aria-controls={explainId} onClick={() => setExplain((value) => !value)} data-testid="tachyyy-explain">
-              <span aria-hidden="true">?</span>
             </button>
           </div>
           <p id={explainId} hidden={!explain} className="mt-2 text-sm text-ink-soft" data-testid="tachyyy-explanation">
