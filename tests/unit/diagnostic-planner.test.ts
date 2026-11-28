@@ -176,3 +176,20 @@ it.each([false, true])('serves all three eligible objectives with cued answers, 
   }
   expect(served).toEqual([...ids, ...ids]);
 });
+
+
+it('deduplicates an action per item even after later processing, and preserves genuine later reviews', () => {
+  const card = item(a, 'recall', 'fill-in', 'understand');
+  const action = { kind: 'practice', item: card, purpose: 'spaced review', reason: 'Due for spaced review.' } as const;
+  const tomorrow = { now: clock.now + 86_400_000, day: '2028-01-02' };
+  const first = recordPracticeAnswer(before, action, true, clock);
+  const missed = recordPracticeAnswer(first, action, false, tomorrow);
+  expect(missed.concepts.get(a)?.understand?.cards[card.id]?.halfLifeDays).toBe(1.5);
+  expect(recordPracticeAnswer(missed, action, false, tomorrow)).toBe(missed);
+  expect(recordPracticeAnswer(missed, action, true, clock)).toBe(missed);
+  const later = recordPracticeAnswer(missed, action, false, { ...tomorrow, now: tomorrow.now + 1 });
+  expect(later.concepts.get(a)?.understand?.wrong).toBe(2);
+  expect(later.concepts.get(a)?.understand?.cards[card.id]?.halfLifeDays).toBe(1);
+  const other = recordPracticeAnswer(missed, { ...action, item: { ...card, id: 'sample-other' } }, true, tomorrow);
+  expect(other.concepts.get(a)?.understand?.seen).toContain('sample-other');
+});

@@ -207,12 +207,18 @@ const techniqueFor: Readonly<Record<PlannerItem['activity'], Technique>> = {
   'learning-question': 'learning questions', diagnostic: 'learning questions', 'practice-exam': 'learning questions',
 };
 
-/** The caller logs the graded event to advance the practice sequence even for a supporting example. */
+/**
+ * Supply the clock captured on the grading action, including on redelivery. A per-item action is accepted
+ * only after its newest timestamp. A stale event or a clock moving backward cannot modify newer evidence.
+ * The caller logs accepted actions to advance the sequence, including a graded supporting example.
+ */
 export function recordPracticeAnswer(
   progress: ModuleProgress, action: PracticeAction, right: boolean, clock: StudyClock,
   detail: Pick<AnswerDetail, 'options' | 'cued' | 'timedOut'> = {},
 ): ModuleProgress {
   if (action.purpose === 'scaffold') return progress;
   const { item } = action;
+  const newest = progress.concepts.get(item.lo)?.[item.bloom]?.lastEventAt[item.id];
+  if (!Number.isFinite(clock.now) || (newest !== undefined && clock.now <= newest)) return progress;
   return recordModuleAnswer(progress, item.lo, item.bloom, right, { ...detail, itemId: item.id, technique: techniqueFor[item.activity], clock });
 }
