@@ -2,7 +2,7 @@ import { earnedLevel, type AdaptiveAttempt, type AdaptiveQuestion } from '../ada
 import { nextInLevelTest } from '../leveltest';
 import type { StudyClock } from './calendar';
 import {
-  calibrate, GATE_LEVELS, isShown, levelAssessment, recordModuleAnswer, SAME_CONCEPT_RUN,
+  calibrate, GATE_LEVELS, PRACTICE_LEVELS, isShown, levelAssessment, recordModuleAnswer, SAME_CONCEPT_RUN,
   type AnswerDetail, type ConceptLevels, type ModuleProgress, type Technique, type ThinkingLevel,
 } from './module-path';
 import { reviewDue } from './scheduler';
@@ -120,7 +120,7 @@ export function planRemediation(
   };
   const due: PracticeItem[] = [];
   for (const item of bank) {
-    if (item.activity === 'practice-exam' || !GATE_LEVELS.includes(item.bloom) || !active.some(lo => lo.id === item.lo)) continue;
+    if (item.activity === 'practice-exam' || !PRACTICE_LEVELS.includes(item.bloom) || !active.some(lo => lo.id === item.lo)) continue;
     const evidence = progress.concepts.get(item.lo)?.[item.bloom];
     const memory = evidence?.cards[item.id];
     if (!memory || !isShown(levelAssessment(evidence).earned) || memory.lastDay > clock.day) continue;

@@ -140,3 +140,13 @@ it('always finishes the finite diagnostic path in at most two questions per obje
     expect(plan.accepted.length).toBeGreaterThanOrEqual(2);
   }
 });
+
+it('keeps a sufficient remember-tier flashcard in spaced review alongside gate-tier work', () => {
+  const card = item(a, 'old', 'flashcard', 'remember');
+  let p = before;
+  for (let i = 0; i < 8; i++) p = recordModuleAnswer(p, a, 'remember', true, { itemId: i ? `sample-learned-${i}` : card.id, clock });
+  const tomorrow = { now: clock.now + 86_400_000, day: '2028-01-02' };
+  expect(planRemediation(objectives, [card, ...bank], p, [], [], tomorrow, () => 0)).toMatchObject({
+    kind: 'practice', purpose: 'spaced review', item: { id: card.id },
+  });
+});
