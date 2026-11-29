@@ -222,7 +222,7 @@ export default function ScratchBoard(props: BoardProps) {
   );
 
   return (
-    <div className="mb-root" ref={rootRef} data-activity={activity} data-focus={focus ? 'true' : 'false'} data-testid="board-root" data-zoom={m.zoom} data-floor={ZOOM_FLOOR}>
+    <div className="mb-root" ref={rootRef} data-activity={activity} data-focus={focus ? 'true' : 'false'} data-testid="board-root" data-practice-page={activity} data-zoom={m.zoom} data-floor={ZOOM_FLOOR}>
       <div className="mb-surface">
         <div className="mb-paper" data-paper={m.paper} aria-hidden="true" data-testid="board-paper" />
         <svg className="mb-grain" aria-hidden="true" focusable="false">
@@ -245,7 +245,8 @@ export default function ScratchBoard(props: BoardProps) {
           </svg>
         </div>
 
-        <header className="mb-top">
+        {/* A div, not a header: a practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts), like a game page. */}
+        <div className="mb-top" role="group" aria-label="practice controls">
           <div className="mb-top-l">
             <IconButton icon="back" label="back to the module" href={backHref} />
             <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
@@ -267,7 +268,7 @@ export default function ScratchBoard(props: BoardProps) {
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={() => setRace((r) => (r === null ? 0 : null))} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
             <IconButton icon="close" label="close practice" href={closeHref} />
           </div>
-        </header>
+        </div>
 
         {!focus ? (
           <section className="mb-palette" aria-label="writing tools">

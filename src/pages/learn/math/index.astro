@@ -6,6 +6,7 @@
  */
 import Layout from '../../../layouts/Layout.astro';
 import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
 import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
 import MathTach from '../../../components/math/MathTach.astro';
@@ -19,7 +20,8 @@ const nextLesson = here.lessons[course.current.lesson - 1]!;
 const arc = ringArc(percent, 96, 8);
 ---
 <Layout title={course.title} description={`${course.title}: ${course.intro}`} variant="study" bareHeader wide noindex promo={false}>
-<MathFrame home account>
+<MathTop slot="header" home account />
+<MathFrame>
   <section class="mc-hero" aria-labelledby="mc-home-title">
     <div>
       <div class="mc-eyebrow-row">

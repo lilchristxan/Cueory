@@ -86,6 +86,14 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
         return;
       }
+      // Math practice pages (/learn/math/<module>/practice/<activity>) are full-screen focused study screens in the same
+      // way: the scratch board owns the whole screen, with its own back, tools and close buttons along the top and no
+      // site header, so nothing sticky can cover the board's controls. Only these pages carry data-practice-page.
+      if (await page.locator('[data-practice-page]').count() > 0) {
+        await expect(header, `${route}: a practice page must not have a sticky site header`).toHaveCount(0);
+        await expect(page.locator('header'), `${route}: a practice page has no site header at all`).toHaveCount(0);
+        return;
+      }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);
       await heading.evaluate((element) => element.scrollIntoView({ block: 'start', inline: 'nearest' }));
       await expect.poll(() => header.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(0);

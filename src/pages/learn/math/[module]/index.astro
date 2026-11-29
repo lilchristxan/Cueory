@@ -6,6 +6,7 @@
  */
 import Layout from '../../../../layouts/Layout.astro';
 import MathFrame from '../../../../components/math/MathFrame.astro';
+import MathTop from '../../../../components/math/MathTop.astro';
 import MathIcon from '../../../../components/math/MathIcon.astro';
 import MathTach from '../../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../../math/icons';
@@ -35,7 +36,8 @@ const artFile: Record<string, { src: string; width: number; height: number; alt:
 const art = ways ? artFile[ways.art]! : undefined;
 ---
 <Layout title={`${module.name} · nursing math`} description={`${module.name}, module ${module.number} of the nursing math course: ${module.blurb}`} variant="study" bareHeader wide noindex promo={false}>
-<MathFrame crumbs={['nursing math', module.name]} account>
+<MathTop slot="header" crumbs={['nursing math', module.name]} account />
+<MathFrame>
   <div class="mc-module" data-module={module.id}>
     <div class="mc-module-left">
       <p class="mc-label mc-label-accent">module {module.number}</p>

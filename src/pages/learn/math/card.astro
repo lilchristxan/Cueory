@@ -2,6 +2,7 @@
 /** My math card (approved board "scorecard", 2026-11-28). Every number is a sample until accounts track real practice. */
 import Layout from '../../../layouts/Layout.astro';
 import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
 import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
 import { loadCourse, practiceHref, ringArc, skillState } from '../../../math/course';
@@ -13,11 +14,13 @@ const tone = { strong: 'good', 'getting there': 'accent', 'needs work': 'bad', '
 const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'alert', 'not started': 'minus' } as const;
 ---
 <Layout title="my math card · nursing math" description="your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." variant="study" bareHeader wide noindex promo={false}>
-<MathFrame crumbs={['nursing math', 'my math card']}>
+<MathTop slot="header" crumbs={['nursing math', 'my math card']}>
   <Fragment slot="actions">
     <MathIconButton icon="download" label="download as a pdf" />
     <MathIconButton icon="send" label="send to my instructor" />
   </Fragment>
+</MathTop>
+<MathFrame>
   <h1 class="mc-title mc-title-sm mc-card-title">my math card</h1>
   <div class="mc-score">
     <section class="mc-panel mc-gauge" aria-label="overall" data-testid="math-overall">
