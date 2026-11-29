@@ -107,3 +107,19 @@ test('the worksheet, bonus included, prints on one US Letter page', async ({ pag
   const pages = pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? [];
   expect(pages.length).toBe(1);
 });
+
+test('a worksheet field that gains focus off screen is brought into view at once', async ({ page }) => {
+  // CI WebKit can paint its own focus scroll late; the page must not depend on it (a11y sweep: focus in the viewport).
+  await page.goto('/learn/math/worksheet');
+  await expect(page.getByTestId('worksheet-problems').locator('input').last()).toBeAttached();
+  const inView = await page.evaluate(() => {
+    scrollTo(0, 0);
+    const input = [...document.querySelectorAll<HTMLInputElement>('[data-testid="worksheet-problems"] input')].at(-1)!;
+    const before = input.getBoundingClientRect();
+    // A focus event alone, with no browser focus scroll: only the page's own handler can move it, and it must do so now.
+    input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const after = input.getBoundingClientRect();
+    return { startedOff: before.top >= innerHeight, nowIn: after.top < innerHeight && after.bottom > 0 };
+  });
+  expect(inView).toEqual({ startedOff: true, nowIn: true });
+});

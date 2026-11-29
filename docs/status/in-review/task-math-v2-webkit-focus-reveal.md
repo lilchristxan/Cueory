@@ -1,0 +1,1 @@
+STATUS: in review — math boards and worksheet bring a focused field into view the moment it gains focus (fixes the WebKit a11y-sweep "focus is outside the visible viewport" findings on /learn/math/worksheet and the pump pages that blocked release #634).
