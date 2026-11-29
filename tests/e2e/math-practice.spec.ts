@@ -33,6 +33,7 @@ test.describe('every question page', () => {
       const overflow = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth, body: document.body.scrollWidth }));
       expect(overflow.doc).toBeLessThanOrEqual(overflow.win);
       expect(overflow.body).toBeLessThanOrEqual(overflow.win);
+      expect((await page.locator('.mb-logo img:visible').first().boundingBox())!.width).toBeGreaterThanOrEqual(95.5);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.getByTestId('board-paper')).toHaveAttribute('aria-hidden', 'true');
     });
@@ -99,10 +100,23 @@ test.describe('drawing', () => {
 });
 
 test.describe('keyboard', () => {
+  test('quiz: a digit pressed with focus on a board tool picks nothing', async ({ page }) => {
+    await open(page, FIRST('quiz'));
+    await page.getByTestId('rounding-button').focus();
+    await page.keyboard.press('1');
+    await page.keyboard.press('Shift+Digit1');
+    for (let i = 1; i <= samples.problems.quiz.choices.length; i += 1) {
+      await expect(page.getByTestId(`choice-${i}`)).toHaveAttribute('aria-pressed', 'false');
+      // The sample starts with choice 4 already crossed out; the others must stay as they were.
+      if (i !== 4) await expect(page.getByTestId(`choice-${i}`)).not.toContainText('crossed out');
+    }
+  });
+
   test('quiz: 1 to 4 pick, Shift 1 to 4 cross out, Enter submits', async ({ page }) => {
     await open(page, FIRST('quiz'));
     const right = samples.problems.quiz.rightIndex;
     const wrong = right === 0 ? 1 : 0;
+    await page.getByTestId(`choice-${right + 1}`).focus();
     await page.keyboard.press(`Shift+Digit${wrong + 1}`);
     await expect(page.getByTestId(`choice-${wrong + 1}`)).toContainText('crossed out');
     await page.keyboard.press(`Digit${wrong + 1}`);
@@ -136,6 +150,7 @@ test.describe('after submitting', () => {
   test('quiz: with one sample item the button says "try again", and it starts the item over with nothing picked', async ({ page }) => {
     await open(page, FIRST('quiz'));
     const right = samples.problems.quiz.rightIndex;
+    await page.getByTestId(`choice-${right + 1}`).focus();
     await page.keyboard.press(`Digit${right + 1}`);
     await page.keyboard.press('Enter');
     await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('right');

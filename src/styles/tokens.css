@@ -1956,11 +1956,11 @@
   --math-mute: var(--color-ink-soft);
   --math-accent: #b87348;
   --math-atext: #8a5128;
-  --math-good: #2f6b3f;
-  --math-good-bg: #e7f1e5;
-  --math-good-ink: #274a30;
-  --math-bad: #a33c2b;
-  --math-bad-ink: #7a2a1f;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
   --math-sel: #f5e9e0;
   --math-glass: rgb(255 255 255 / 0.88);
   --math-shadow: 0 1px 2px rgb(62 44 35 / 0.05), 0 18px 38px -24px rgb(62 44 35 / 0.30);
@@ -1976,7 +1976,8 @@
   --math-sheet-rule-strong: #3e2c23;
   --math-sheet-note: #f6efe7;
   /* type */
-  --math-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --math-font-mono: var(--font-body); /* study screens use Lato (BRAND.md); change here only if Christian approves a mono exception */
+  --math-font-title: var(--font-body);
   /* layout (phone first) */
   --math-max: 90rem;
   --math-gutter: 1rem;
@@ -2124,11 +2125,11 @@
     --math-line2: rgb(249 245 239 / 0.28);
     --math-accent: #d9976a;
     --math-atext: #e3aa82;
-    --math-good: #8fc79a;
-    --math-good-bg: #25332a;
-    --math-good-ink: #bfe0c5;
-    --math-bad: #e39a8b;
-    --math-bad-ink: #f2c0b5;
+    --math-good: var(--math-accent);
+    --math-good-bg: var(--math-sel);
+    --math-good-ink: var(--math-ink);
+    --math-bad: var(--math-mute);
+    --math-bad-ink: var(--math-ink);
     --math-sel: #3a2a20;
     --math-glass: rgb(33 28 25 / 0.84);
     --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
@@ -2145,11 +2146,11 @@
   --math-line2: rgb(249 245 239 / 0.28);
   --math-accent: #d9976a;
   --math-atext: #e3aa82;
-  --math-good: #8fc79a;
-  --math-good-bg: #25332a;
-  --math-good-ink: #bfe0c5;
-  --math-bad: #e39a8b;
-  --math-bad-ink: #f2c0b5;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
   --math-sel: #3a2a20;
   --math-glass: rgb(33 28 25 / 0.84);
   --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
@@ -2171,7 +2172,7 @@
   /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
   --mb-bleed-left: 0px;
   --mb-bleed-w: 100%;
-  --mb-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */

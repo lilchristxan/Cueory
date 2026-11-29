@@ -19,6 +19,7 @@
   background: var(--mb-frame);
   color: var(--mb-ink);
   font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
@@ -417,7 +418,7 @@
 @variant max-mathphone {
   .mb-top { padding: 0 calc(12 * var(--u)); height: calc(56 * var(--u)); }
   .mb-top-l, .mb-top-r { gap: calc(4 * var(--u)); }
-  .mb-logo { width: calc(83 * var(--u)); }
+  .mb-logo { width: calc(96 * var(--u)); min-width: calc(96 * var(--u)); flex: none; }
   .mb-crumbs { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); padding: 0; margin: calc(-1 * var(--u)); overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
   .mb-top .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-top .mb-btn[data-phone-only="true"] { display: inline-flex; }

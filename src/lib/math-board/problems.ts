@@ -168,3 +168,30 @@ export function dropsText(p: PumpProblem, settings: RoundingSettings): string {
 export function rateText(p: PumpProblem, settings: RoundingSettings): string {
   return formatRounded(pumpRate(p), settings.mlhr);
 }
+
+/** A number as plain text with up to four decimals and thousands commas ("31.25", "1,000"). */
+function plain(n: number): string {
+  return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+}
+
+/**
+ * The worked lines and the "right" feedback for a pump problem, built from the same rounding settings checkPump uses,
+ * so the shown result never disagrees with the answer the checker accepts.
+ */
+export function pumpWorked(p: PumpProblem, settings: RoundingSettings): { mathLine: string; gttLine: string; drop: string; bedside: string; checkLine: string; feedRight: string } {
+  const rate = pumpRate(p);
+  const drops = pumpDrops(p);
+  const rateShown = rateText(p, settings);
+  const gttShown = dropsText(p, settings);
+  const rateMode = settings.mlhr;
+  const gttMode = settings.gtt;
+  const rateLine = rateMode === 'whole' && Number.isInteger(rate) ? plain(rate) : `${plain(rate)} → ${rateShown}`;
+  return {
+    mathLine: `${plain(p.volume)} mL ÷ ${plain(p.hours)} hr = ${rateLine} mL/hr`,
+    gttLine: `${plain(rate)} mL/hr × ${plain(p.dropFactor)} gtt/mL ÷ 60 min = ${plain(drops)} → ${gttShown} gtt/min`,
+    drop: gttMode === 'whole' ? "you can't give part of a drop, so round to a whole number." : 'round to the nearest tenth, the way your rounding settings say.',
+    bedside: `at the bedside: that is about ${Math.round(drops / 4)} drops every 15 seconds.`,
+    checkLine: `check: ${plain(rate)} mL/hr × ${plain(p.hours)} hr = ${plain(p.volume)} mL`,
+    feedRight: `<strong>both are right.</strong> ${rateShown} mL/hr on the pump and ${gttShown} drops a minute by gravity.`,
+  };
+}

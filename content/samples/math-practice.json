@@ -84,7 +84,7 @@
       "order": [
         {
           "k": "order",
-          "v": "amoxicillin 500 mg by mouth every 8 hours"
+          "v": "Drug X 500 mg by mouth every 8 hours"
         },
         {
           "k": "on hand",
@@ -98,10 +98,10 @@
       ],
       "label": {
         "tag": "sample label",
-        "name": "amoxicillin",
-        "sub": "for oral suspension",
+        "name": "Drug X",
+        "sub": "sample oral suspension",
         "strength": "250 mg / 5 mL",
-        "note": "100 mL bottle · shake well"
+        "note": "100 mL bottle"
       },
       "given": {
         "n": {
@@ -218,7 +218,7 @@
       "order": [
         {
           "k": "order",
-          "v": "heparin 5,000 units subcut every 12 hours"
+          "v": "Drug Y 5,000 units subcut every 12 hours"
         },
         {
           "k": "on hand",
@@ -232,16 +232,16 @@
       ],
       "label": {
         "tag": "sample label",
-        "name": "heparin",
-        "sub": "injection",
+        "name": "Drug Y",
+        "sub": "sample injection",
         "strength": "10,000 units / mL"
       },
-      "alert": "high-alert drug: second check",
+      "alert": "sample drug: second check",
       "targetV": 50,
       "startV": 30,
       "setup": "setup: 5,000 units × 1 mL ⁄ 10,000 units",
       "idle": "set the plunger to the dose, then check.",
-      "feedRight": "<strong>0.5 mL, right.</strong> 5,000 units is half of 10,000 units, so half of 1 mL. read it at the stopper's top ring, the edge nearest the needle.",
+      "feedRight": "<strong>0.5 mL, right.</strong> 5,000 units is half of 10,000 units, so half of 1 mL.",
       "scratch": {
         "lines": [
           {
@@ -268,7 +268,7 @@
       "order": [
         {
           "k": "order",
-          "v": "infuse 0.9% sodium chloride 1,000 mL IV over 8 hours",
+          "v": "infuse Solution Z 1,000 mL IV over 8 hours",
           "bold": true
         }
       ],
@@ -335,13 +335,13 @@
           },
           {
             "k": "reason for stay",
-            "v": "new DVT, left leg"
+            "v": "sample reason for stay"
           }
         ]
       },
       "mar": {
         "due": "on the MAR · due 0900",
-        "med": "enoxaparin",
+        "med": "Drug W",
         "dose": "120 mg",
         "route": "subcut",
         "freq": "every 12 hours",
@@ -356,8 +356,8 @@
           }
         ]
       },
-      "reference": "for this practice set: treatment dose is ",
-      "referenceStrong": "1 mg/kg every 12 hours",
+      "reference": "for this practice set: the sample reference dose is ",
+      "referenceStrong": "1 mg/kg per dose",
       "steps": [
         {
           "t": "weight in kg",
@@ -381,8 +381,8 @@
       ],
       "rightIndex": 2,
       "why": [
-        "the order doesn't match the reference dose for this weight. nurses don't change a dose on their own, and don't give one that doesn't add up.",
-        "a once-daily schedule at 1.5 mg/kg also exists, so the order may have meant every 24 hours. that is exactly why you ask instead of guessing."
+        "the order does not match the sample reference dose for this weight (120 mg ordered, 80 mg expected).",
+        "in this sample the answer is to hold it and ask the prescriber to clarify. sample wording, not clinical guidance."
       ],
       "scratch": {
         "lines": [
@@ -418,7 +418,7 @@
       "order": [
         {
           "k": "order",
-          "v": "prednisone 15 mg by mouth daily"
+          "v": "Drug V 15 mg by mouth daily"
         },
         {
           "k": "on hand",

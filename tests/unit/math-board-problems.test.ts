@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  ACTIVITY_IDS, checkPump, checkStep, dropsText, factorText, pumpDrops, pumpKey, pumpRate, rateText, unitLeft, unitsCancel,
+  ACTIVITY_IDS, checkPump, checkStep, dropsText, factorText, pumpDrops, pumpKey, pumpRate, pumpWorked, rateText, unitLeft, unitsCancel,
   type PracticeSamples, type PumpProblem, type SafeProblem, type StepProblem, type QuizProblem, type SyringeProblem,
 } from '../../src/lib/math-board/problems';
 import { DEFAULT_ROUNDING } from '../../src/lib/math-board/rounding';
@@ -75,6 +75,31 @@ describe('step builder', () => {
     expect(checkStep(step, { placedId: 'flipped', typed: '10', unit: step.unit }, DEFAULT_ROUNDING)).toBe('wrong');
     expect(checkStep(step, { placedId: step.rightFactor, typed: '20', unit: step.unit }, DEFAULT_ROUNDING)).toBe('wrong');
     expect(checkStep(step, { placedId: step.rightFactor, typed: '10', unit: 'mg' }, DEFAULT_ROUNDING)).toBe('wrong');
+  });
+});
+
+describe('pump worked lines follow the rounding settings', () => {
+  it('whole-number drops: 31.25 is shown and explained as 31, and 31 is accepted', () => {
+    const w = pumpWorked(pump, DEFAULT_ROUNDING);
+    expect(w.gttLine).toContain('31.25 → 31 gtt/min');
+    expect(w.feedRight).toContain('31 drops a minute');
+    expect(w.drop).toContain('whole number');
+    expect(checkPump(pump, { rate: '125', gtt: '31' }, DEFAULT_ROUNDING)).toBe('right');
+  });
+  it('nearest-tenth drops: shows and explains 31.3, accepts 31.3 and not 31', () => {
+    const tenth = { ...DEFAULT_ROUNDING, gtt: 'tenth' as const };
+    const w = pumpWorked(pump, tenth);
+    expect(w.gttLine).toContain('31.25 → 31.3 gtt/min');
+    expect(w.feedRight).toContain('31.3 drops a minute');
+    expect(w.feedRight).not.toContain(' 31 drops');
+    expect(w.drop).toContain('nearest tenth');
+    expect(checkPump(pump, { rate: '125', gtt: '31.3' }, tenth)).toBe('right');
+    expect(checkPump(pump, { rate: '125', gtt: '31' }, tenth)).toBe('gtt');
+  });
+  it('the shown rate follows the mL/hr setting too', () => {
+    const tenth = { ...DEFAULT_ROUNDING, mlhr: 'tenth' as const };
+    expect(pumpWorked(pump, tenth).feedRight).toContain('125.0 mL/hr');
+    expect(checkPump(pump, { rate: '125.0', gtt: '31' }, tenth)).toBe('right');
   });
 });
 
