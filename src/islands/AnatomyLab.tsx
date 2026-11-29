@@ -22,6 +22,7 @@ import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
 import { groupIndex, indexHeading, indexStep, inspectorRows, leaderSegment } from './anatomyinspector';
+import { functionFor, loadAnatomyFunctions, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
 import { flagMailto } from '../scripts/footer';
 import {
   backspace as roundBackspace, currentTarget, hintLetter, nextQuestion,
@@ -324,6 +325,21 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [recallOn, setRecallOn] = useState(false);
   const [recallRevealed, setRecallRevealed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // The selected structure's function text (Christian, 2026-11-28), loaded per body system the first time it is needed.
+  const [functionMaps, setFunctionMaps] = useState<ReadonlyMap<string, AnatomyFunctionMap>>(new Map());
+  const selectedFunctionKey = useMemo(() => {
+    if (!selected) return null;
+    const current = systems.find((s) => s.key === systemKey);
+    return current?.structures.find((s) => s.id === selected)?.fromSystem ?? systemKey;
+  }, [selected, systems, systemKey]);
+  useEffect(() => {
+    if (!selectedFunctionKey || functionMaps.has(selectedFunctionKey)) return;
+    let live = true;
+    void loadAnatomyFunctions(selectedFunctionKey).then((map) => {
+      if (live) setFunctionMaps((maps) => new Map(maps).set(selectedFunctionKey, map));
+    });
+    return () => { live = false; };
+  }, [selectedFunctionKey, functionMaps]);
   const [query, setQuery] = useState('');
   const [listLimit, setListLimit] = useState(STRUCTURE_PAGE_SIZE);
   const [labelsOn, setLabelsOn] = useState(false);
@@ -2831,6 +2847,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   ))}
                 </dl>
               )}
+              {selected && selectedFunctionKey && (() => {
+                const fn = functionFor(functionMaps, selectedFunctionKey, selected);
+                return fn ? (
+                  <div className="lab-function" data-testid="anatomy-card-function">
+                    <h3 className="lab-cap m-0">function</h3>
+                    <p className="lab-function-text">
+                      {fn.text}
+                      {fn.sources.slice(0, 1).map((url) => (
+                        <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="lab-source lab-tip" aria-label={`source: ${sourceHost(url)} (opens in a new tab)`}>
+                          <SourceIcon /><span className="lab-tip-text" aria-hidden="true">{sourceHost(url)}</span>
+                        </a>
+                      ))}
+                    </p>
+                  </div>
+                ) : null;
+              })()}
               {/* Icon buttons: each is named for screen readers and shows its name on hover or keyboard
                   focus; on a touch screen, where nothing hovers, the name is always written beside the icon. */}
               <div className="mt-3 flex flex-wrap gap-2">
@@ -3576,6 +3608,15 @@ function CardIcon({ name }: { name: 'isolate' | 'hide' | 'show' | 'flag' | 'fade
   return (
     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {paths[name]}
+    </svg>
+  );
+}
+
+/** A source link: an open book. Drawn with the text colour; the link around it carries the name. */
+function SourceIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13" />
     </svg>
   );
 }

@@ -1,0 +1,489 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7362": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7363": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7364": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7365": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7366": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7376": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7377": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7378": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7379": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7380": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA7394": {
+   "text": "Rigid airway held open by C-shaped cartilage rings that carries air from the larynx to the bronchi and traps debris in its mucus lining.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ]
+  },
+  "FMA7396": {
+   "text": "Left main bronchus: carries air from the carina to the left lung and divides into two lobar bronchi. Longer and angled more sharply than the right, so aspirated objects lodge there less often.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/bronchi",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ]
+  },
+  "FMA8620": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the anterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8634": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the apical segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8635": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the posterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8639": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the superior lingular segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8640": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the inferior lingular segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8662": {
+   "text": "Vein draining oxygenated blood from the anterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA8663": {
+   "text": "Vein draining oxygenated blood from the posterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA8667": {
+   "text": "Vein draining oxygenated blood from the anterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA8668": {
+   "text": "Vein draining oxygenated blood from the superior lingular segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA8669": {
+   "text": "Vein draining oxygenated blood from the inferior lingular segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA8681": {
+   "text": "Apical part of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA9437": {
+   "text": "Vein draining oxygenated blood from the apical segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA9438": {
+   "text": "Vein draining oxygenated blood from the posterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA9450": {
+   "text": "Vein draining oxygenated blood from the lateral basal segment toward the left inferior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA13279": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the anterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA26661": {
+   "text": "Branching network of bronchi that carries air from the trachea down toward the alveoli, where gas exchange occurs.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ]
+  },
+  "FMA68197": {
+   "text": "Branch of the pulmonary artery that carries deoxygenated blood to the upper lobe of the lung for gas exchange.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68211": {
+   "text": "Segmental bronchus and its branches carrying air to the apical segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68212": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68213": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68214": {
+   "text": "Segmental bronchus and its branches carrying air to the medial segment of the right middle lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68215": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral segment of the right middle lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68216": {
+   "text": "Segmental bronchus and its branches carrying air to the superior segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68218": {
+   "text": "Segmental bronchus and its branches carrying air to the medial basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68220": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68221": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68222": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68223": {
+   "text": "Segmental bronchus and its branches carrying air to the apical segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68225": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68226": {
+   "text": "Segmental bronchus and its branches carrying air to the superior lingular segment of the left upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68227": {
+   "text": "Segmental bronchus and its branches carrying air to the inferior lingular segment of the left upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68228": {
+   "text": "Segmental bronchus and its branches carrying air to the superior segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68230": {
+   "text": "Segmental bronchus and its branches carrying air to the medial basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68231": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68232": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68233": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68321": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ]
+  },
+  "FMA68662": {
+   "text": "Apical part of the segmental pulmonary artery to the apical segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68665": {
+   "text": "Anterior part of the segmental pulmonary artery to the apical segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68670": {
+   "text": "Apical part of the segmental pulmonary artery to the posterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68673": {
+   "text": "Posterior part of the segmental pulmonary artery to the posterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68677": {
+   "text": "Posterior branch of the segmental pulmonary artery to the anterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68683": {
+   "text": "Anterior branch of the segmental pulmonary artery to the anterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68690": {
+   "text": "Posterior branch of the segmental pulmonary artery to the lateral segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68691": {
+   "text": "Anterior branch of the segmental pulmonary artery to the lateral segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68693": {
+   "text": "Superior branch of the segmental pulmonary artery to the medial segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68694": {
+   "text": "Inferior branch of the segmental pulmonary artery to the medial segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68706": {
+   "text": "Medial branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68709": {
+   "text": "Superior branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68712": {
+   "text": "Lateral branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68723": {
+   "text": "Basal branch of the segmental pulmonary artery to the anterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68725": {
+   "text": "Lateral branch of the segmental pulmonary artery to the anterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68728": {
+   "text": "Lateral branch of the segmental pulmonary artery to the lateral basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68735": {
+   "text": "Accessory subsuperior branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68738": {
+   "text": "Laterobasal branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68741": {
+   "text": "Mediobasal branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA68880": {
+   "text": "Trunk of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68921": {
+   "text": "Anterior part of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68926": {
+   "text": "Superior part of the vein draining the anterior segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68928": {
+   "text": "Inferior part of the vein draining the anterior segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68944": {
+   "text": "Posterior part of the vein draining the lateral segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68945": {
+   "text": "Anterior part of the vein draining the lateral segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68982": {
+   "text": "Superior part of the vein draining the medial segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  },
+  "FMA68983": {
+   "text": "Inferior part of the vein draining the medial segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ]
+  }
+ }
+}

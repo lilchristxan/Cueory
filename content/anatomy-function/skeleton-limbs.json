@@ -1,0 +1,808 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA13322": {
+   "text": "Collarbone that braces the shoulder away from the trunk, links the arm to the axial skeleton, and protects nerves and vessels heading to the arm.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/clavicle/"
+   ]
+  },
+  "FMA13323": {
+   "text": "Collarbone that braces the shoulder away from the trunk, links the arm to the axial skeleton, and protects nerves and vessels heading to the arm.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/clavicle/"
+   ]
+  },
+  "FMA13395": {
+   "text": "Shoulder blade that forms the shoulder joint with the humerus at the glenoid fossa and anchors muscles that move the arm and stabilize the shoulder.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/scapula",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA13396": {
+   "text": "Shoulder blade that forms the shoulder joint with the humerus at the glenoid fossa and anchors muscles that move the arm and stabilize the shoulder.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/scapula",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA16586": {
+   "text": "Forms the pelvic girdle, connecting the spine to the leg. Meets the sacrum, the other hip bone and the femur at the acetabulum.",
+   "sources": [
+    "https://teachmeanatomy.info/pelvis/bones/hip-bone/"
+   ]
+  },
+  "FMA16587": {
+   "text": "Forms the pelvic girdle, connecting the spine to the leg. Meets the sacrum, the other hip bone and the femur at the acetabulum.",
+   "sources": [
+    "https://teachmeanatomy.info/pelvis/bones/hip-bone/"
+   ]
+  },
+  "FMA23130": {
+   "text": "Long bone of the upper arm. Forms the shoulder joint with the scapula and the elbow with the radius and ulna, and anchors many muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23131": {
+   "text": "Long bone of the upper arm. Forms the shoulder joint with the scapula and the elbow with the radius and ulna, and anchors many muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23464": {
+   "text": "Lateral forearm bone. Its head meets the humerus at the elbow, its lower end forms the wrist joint with the scaphoid and lunate, and it helps pronate and supinate the forearm.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23465": {
+   "text": "Lateral forearm bone. Its head meets the humerus at the elbow, its lower end forms the wrist joint with the scaphoid and lunate, and it helps pronate and supinate the forearm.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23467": {
+   "text": "Medial forearm bone, the longer of the two. Its trochlear notch grips the humerus to form the hinge of the elbow.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23468": {
+   "text": "Medial forearm bone, the longer of the two. Its trochlear notch grips the humerus to form the hinge of the elbow.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna",
+    "https://teachmeanatomy.info/upper-limb/bones/humerus/"
+   ]
+  },
+  "FMA23725": {
+   "text": "Small distal-row carpal between the trapezium and capitate. Articulates with the scaphoid and the second metacarpal.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23938": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23940": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23942": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23944": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23951": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23953": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23955": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23957": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA23959": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24435": {
+   "text": "Most commonly fractured carpal bone, in the thumb-side proximal row. Articulates with the radius; its blood supply enters distally, so waist fractures risk avascular necrosis.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24436": {
+   "text": "Most commonly fractured carpal bone, in the thumb-side proximal row. Articulates with the radius; its blood supply enters distally, so waist fractures risk avascular necrosis.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24437": {
+   "text": "Central proximal carpal bone that articulates with the radius, helping form the wrist joint.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24438": {
+   "text": "Central proximal carpal bone that articulates with the radius, helping form the wrist joint.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24439": {
+   "text": "Pyramid-shaped carpal on the little-finger side of the proximal row. Articulates with the lunate and hamate and carries the pisiform on its palmar surface.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24440": {
+   "text": "Pyramid-shaped carpal on the little-finger side of the proximal row. Articulates with the lunate and hamate and carries the pisiform on its palmar surface.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24441": {
+   "text": "Small pea-shaped carpal bone that sits in the flexor carpi ulnaris tendon on the palm side of the wrist.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24442": {
+   "text": "Small pea-shaped carpal bone that sits in the flexor carpi ulnaris tendon on the palm side of the wrist.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24443": {
+   "text": "Distal carpal bone at the base of the thumb. Articulates with the first metacarpal, giving the thumb its wide range of motion.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24444": {
+   "text": "Distal carpal bone at the base of the thumb. Articulates with the first metacarpal, giving the thumb its wide range of motion.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24445": {
+   "text": "Small distal-row carpal between the trapezium and capitate. Articulates with the scaphoid and the second metacarpal.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24446": {
+   "text": "Largest carpal bone, at the center of the distal row. Articulates mainly with the third metacarpal and also with the scaphoid and lunate.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24447": {
+   "text": "Largest carpal bone, at the center of the distal row. Articulates mainly with the third metacarpal and also with the scaphoid and lunate.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24448": {
+   "text": "Distal carpal bone on the little-finger side that articulates with the fourth and fifth metacarpals. Its hook helps form the carpal tunnel's side wall.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24449": {
+   "text": "Distal carpal bone on the little-finger side that articulates with the fourth and fifth metacarpals. Its hook helps form the carpal tunnel's side wall.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/carpal-bones",
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24450": {
+   "text": "The thumb has only two phalanges. This proximal one articulates with the first metacarpal and carries the distal phalanx.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24451": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24452": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24453": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24454": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24455": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24456": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24457": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24458": {
+   "text": "Middle finger bone between the proximal and distal phalanges, allowing finger flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24459": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24460": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24461": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24462": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24463": {
+   "text": "Distal bone at the fingertip, supporting the nail bed and pulp.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24464": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24465": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24466": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24467": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24468": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24469": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24470": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24471": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24472": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24473": {
+   "text": "Palm bone connecting the wrist (carpals) to the finger or thumb phalanges; its sides give attachment to interosseous muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA24474": {
+   "text": "Thigh bone, the longest bone in the body. Its head forms the hip joint with the acetabulum and its condyles form the knee with the tibia and patella.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/femur/"
+   ]
+  },
+  "FMA24475": {
+   "text": "Thigh bone, the longest bone in the body. Its head forms the hip joint with the acetabulum and its condyles form the knee with the tibia and patella.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/femur/"
+   ]
+  },
+  "FMA24477": {
+   "text": "Shinbone and main weight-bearing bone of the leg. Forms part of both the knee and the ankle and gives attachment to leg muscles.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tibia"
+   ]
+  },
+  "FMA24478": {
+   "text": "Shinbone and main weight-bearing bone of the leg. Forms part of both the knee and the ankle and gives attachment to leg muscles.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tibia"
+   ]
+  },
+  "FMA24480": {
+   "text": "Slender lateral leg bone that bears little weight. Its lower end forms the lateral malleolus, which stabilizes the ankle joint with the talus.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/fibula"
+   ]
+  },
+  "FMA24481": {
+   "text": "Slender lateral leg bone that bears little weight. Its lower end forms the lateral malleolus, which stabilizes the ankle joint with the talus.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/fibula"
+   ]
+  },
+  "FMA24482": {
+   "text": "Ankle bone that passes body weight from the tibia to the foot. Forms the ankle joint with the tibia and fibula, and has no muscle attachments.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24483": {
+   "text": "Ankle bone that passes body weight from the tibia to the foot. Forms the ankle joint with the tibia and fibula, and has no muscle attachments.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24486": {
+   "text": "Kneecap, a sesamoid bone in the quadriceps tendon. It protects the front of the knee and improves the pull of the quadriceps on the tibia.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/patella"
+   ]
+  },
+  "FMA24487": {
+   "text": "Kneecap, a sesamoid bone in the quadriceps tendon. It protects the front of the knee and improves the pull of the quadriceps on the tibia.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/patella"
+   ]
+  },
+  "FMA24497": {
+   "text": "Heel bone, the largest tarsal. Bears weight at heel strike and gives attachment to the Achilles tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24498": {
+   "text": "Heel bone, the largest tarsal. Bears weight at heel strike and gives attachment to the Achilles tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24500": {
+   "text": "Boat-shaped tarsal on the medial side of the foot. Links the talus behind to the three cuneiforms in front and receives part of the tibialis posterior tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24501": {
+   "text": "Boat-shaped tarsal on the medial side of the foot. Links the talus behind to the three cuneiforms in front and receives part of the tibialis posterior tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24507": {
+   "text": "Thickest and shortest metatarsal, supporting the big toe. It carries the majority of the forefoot load during walking.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones",
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24508": {
+   "text": "Thickest and shortest metatarsal, supporting the big toe. It carries the majority of the forefoot load during walking.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones",
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24509": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24510": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24511": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24512": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24513": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24514": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24515": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24516": {
+   "text": "Long bone of the forefoot connecting the tarsals to the toe phalanges; helps bear weight and form the foot's arches.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA24521": {
+   "text": "Wedge-shaped tarsal bone in the medial row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24522": {
+   "text": "Wedge-shaped tarsal bone in the medial row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24523": {
+   "text": "Wedge-shaped tarsal bone in the intermediate row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24524": {
+   "text": "Wedge-shaped tarsal bone in the intermediate row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24525": {
+   "text": "Wedge-shaped tarsal bone in the lateral row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24526": {
+   "text": "Wedge-shaped tarsal bone in the lateral row of the midfoot, linking the navicular to a metatarsal and helping form the transverse arch.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24528": {
+   "text": "Lateral tarsal in front of the calcaneus. Articulates with metatarsals 4 and 5 and has a groove for the fibularis longus tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA24529": {
+   "text": "Lateral tarsal in front of the calcaneus. Articulates with metatarsals 4 and 5 and has a groove for the fibularis longus tendon.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32634": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32635": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32636": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32637": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32638": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32639": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32640": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32641": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32642": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32643": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32644": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32645": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32646": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32647": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32650": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32651": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32652": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32653": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32654": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32655": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32656": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32657": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32658": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA32659": {
+   "text": "Distal toe bone forming the tip of the toe, which supports the nail.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA43253": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA43254": {
+   "text": "Proximal toe bone, forming the base segment of the toe and articulating with the metatarsal.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA45097": {
+   "text": "Two small bones in the flexor hallucis brevis tendon under the first metatarsal head. They share load and improve the leverage of the big toe at push-off.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9520144",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA45098": {
+   "text": "Two small bones in the flexor hallucis brevis tendon under the first metatarsal head. They share load and improve the leverage of the big toe at push-off.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9520144",
+    "https://www.kenhub.com/en/library/anatomy/metatarsal-bones"
+   ]
+  },
+  "FMA65470": {
+   "text": "The thumb has only two phalanges. This proximal one articulates with the first metacarpal and carries the distal phalanx.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA66791": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA71908": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA71915": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA71916": {
+   "text": "Proximal finger bone; articulates with the metacarpal at the knuckle to form the base of the digit.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/bones/hand/"
+   ]
+  },
+  "FMA230986": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  },
+  "FMA230988": {
+   "text": "Middle toe bone between the proximal and distal phalanges, allowing toe flexion.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/"
+   ]
+  }
+ }
+}

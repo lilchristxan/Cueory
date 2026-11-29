@@ -1,0 +1,1829 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA9756": {
+   "text": "Raises the ribs to enlarge the chest during inspiration and keeps the intercostal spaces rigid.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+   ]
+  },
+  "FMA9757": {
+   "text": "Lowers the ribs and shrinks the chest during forced expiration, and helps stabilize the rib cage.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+   ]
+  },
+  "FMA9758": {
+   "text": "Deepest intercostal layer; lowers the ribs in forced expiration and stabilizes the rib cage.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+   ]
+  },
+  "FMA9761": {
+   "text": "Weakly pulls the costal cartilages down, acting as a minor depressor of the ribs in expiration.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+   ]
+  },
+  "FMA9762": {
+   "text": "Weakly pulls the costal cartilages down, acting as a minor depressor of the ribs in expiration.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+   ]
+  },
+  "FMA13295": {
+   "text": "Main muscle of inspiration: contracts and flattens to enlarge the chest cavity so air flows in. Supplied by the phrenic nerve (C3-C5).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/diaphragm"
+   ]
+  },
+  "FMA13336": {
+   "text": "Flexes the trunk and rotates it to the opposite side; compresses the abdomen. Supplied by T7-T12 nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/encyclopaedia/e/external-oblique/"
+   ]
+  },
+  "FMA13337": {
+   "text": "Flexes the trunk and rotates it to the opposite side; compresses the abdomen. Supplied by T7-T12 nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/encyclopaedia/e/external-oblique/"
+   ]
+  },
+  "FMA13346": {
+   "text": "Pulls the hyoid bone down after swallowing or speaking. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13347": {
+   "text": "Pulls the hyoid bone down after swallowing or speaking. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13348": {
+   "text": "Depresses and steadies the hyoid bone. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13349": {
+   "text": "Depresses and steadies the hyoid bone. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13350": {
+   "text": "Pulls the thyroid cartilage (larynx) downward. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13351": {
+   "text": "Pulls the thyroid cartilage (larynx) downward. Supplied by the ansa cervicalis (C1-C3).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13352": {
+   "text": "Lowers the hyoid bone, or raises the larynx when the hyoid is fixed, as in swallowing.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13353": {
+   "text": "Lowers the hyoid bone, or raises the larynx when the hyoid is fixed, as in swallowing.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/infrahyoid/"
+   ]
+  },
+  "FMA13375": {
+   "text": "Pulls the scapula forward and down against the chest wall; also lifts ribs as an accessory breathing muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/pectoral-region/"
+   ]
+  },
+  "FMA13376": {
+   "text": "Pulls the scapula forward and down against the chest wall; also lifts ribs as an accessory breathing muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/pectoral-region/"
+   ]
+  },
+  "FMA13381": {
+   "text": "Pulls the scapula toward the spine (retraction) and rotates it downward. Supplied by the dorsal scapular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA13382": {
+   "text": "Pulls the scapula toward the spine (retraction) and rotates it downward. Supplied by the dorsal scapular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA13383": {
+   "text": "Pulls the scapula toward the spine (retraction) and rotates it downward. Supplied by the dorsal scapular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA13384": {
+   "text": "Pulls the scapula toward the spine (retraction) and rotates it downward. Supplied by the dorsal scapular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA13388": {
+   "text": "Elevates the second rib in inspiration and bends the neck to the same side; an accessory muscle of breathing.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13389": {
+   "text": "Elevates the second rib in inspiration and bends the neck to the same side; an accessory muscle of breathing.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13390": {
+   "text": "Elevates the first rib in inspiration and bends the neck sideways. The brachial plexus runs between it and scalenus anterior.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13391": {
+   "text": "Elevates the first rib in inspiration and bends the neck sideways. The brachial plexus runs between it and scalenus anterior.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13392": {
+   "text": "Elevates the first rib in inspiration and bends the neck sideways. The subclavian artery and brachial plexus pass behind it; the phrenic nerve lies in front.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13393": {
+   "text": "Elevates the first rib in inspiration and bends the neck sideways. The subclavian artery and brachial plexus pass behind it; the phrenic nerve lies in front.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/scalene"
+   ]
+  },
+  "FMA13398": {
+   "text": "Pulls the scapula forward and holds it against the ribs. Long thoracic nerve injury causes a winged scapula.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/long-thoracic-nerve"
+   ]
+  },
+  "FMA13399": {
+   "text": "Pulls the scapula forward and holds it against the ribs. Long thoracic nerve injury causes a winged scapula.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/long-thoracic-nerve"
+   ]
+  },
+  "FMA13403": {
+   "text": "Elevates ribs 2-5 and plays a slight role in assisting inspiration.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intermediate/"
+   ]
+  },
+  "FMA13404": {
+   "text": "Elevates ribs 2-5 and plays a slight role in assisting inspiration.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intermediate/"
+   ]
+  },
+  "FMA13405": {
+   "text": "Pulls ribs 9-12 downward and plays a slight role in assisting expiration.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intermediate/"
+   ]
+  },
+  "FMA13406": {
+   "text": "Pulls ribs 9-12 downward and plays a slight role in assisting expiration.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intermediate/"
+   ]
+  },
+  "FMA13408": {
+   "text": "Tilts the head to the same side and turns the face to the opposite side; both sides together extend the head. Supplied by CN XI.",
+   "sources": [
+    "https://teachmeanatomy.info/encyclopaedia/s/sternocleidomastoid/"
+   ]
+  },
+  "FMA13409": {
+   "text": "Tilts the head to the same side and turns the face to the opposite side; both sides together extend the head. Supplied by CN XI.",
+   "sources": [
+    "https://teachmeanatomy.info/encyclopaedia/s/sternocleidomastoid/"
+   ]
+  },
+  "FMA13411": {
+   "text": "Anchors and depresses the clavicle, steadying it at the sternoclavicular joint.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/pectoral-region/"
+   ]
+  },
+  "FMA13412": {
+   "text": "Anchors and depresses the clavicle, steadying it at the sternoclavicular joint.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/pectoral-region/"
+   ]
+  },
+  "FMA13414": {
+   "text": "Medially rotates the arm and stabilizes the shoulder joint as the largest rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA13415": {
+   "text": "Medially rotates the arm and stabilizes the shoulder joint as the largest rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA21930": {
+   "text": "Voluntary sphincter that keeps the anal canal closed and allows conscious control of defecation. Supplied by the pudendal nerve (S2-S4).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/external-anal-sphincter"
+   ]
+  },
+  "FMA22322": {
+   "text": "Flexes the thigh at the hip, working with psoas major as the iliopsoas. Supplied by the femoral nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22323": {
+   "text": "Flexes the thigh at the hip, working with psoas major as the iliopsoas. Supplied by the femoral nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22324": {
+   "text": "Rotates the thigh outward and abducts it, steadying the hip joint. Supplied by the nerve to obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22325": {
+   "text": "Rotates the thigh outward and abducts it, steadying the hip joint. Supplied by the nerve to obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22326": {
+   "text": "Adducts and rotates the thigh outward. Supplied by the obturator nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22327": {
+   "text": "Adducts and rotates the thigh outward. Supplied by the obturator nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22328": {
+   "text": "Main extensor of the thigh at the hip; powers climbing stairs and rising from sitting. Supplied by the inferior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22329": {
+   "text": "Main extensor of the thigh at the hip; powers climbing stairs and rising from sitting. Supplied by the inferior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22330": {
+   "text": "Abducts and medially rotates the thigh and keeps the pelvis level when walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22331": {
+   "text": "Abducts and medially rotates the thigh and keeps the pelvis level when walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22332": {
+   "text": "Abducts and medially rotates the thigh and helps keep the pelvis level when walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22333": {
+   "text": "Abducts and medially rotates the thigh and helps keep the pelvis level when walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22334": {
+   "text": "Rotates the thigh outward and steadies the hip, working with obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22335": {
+   "text": "Rotates the thigh outward and steadies the hip, working with obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22336": {
+   "text": "Rotates the thigh outward and steadies the hip, working with obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22337": {
+   "text": "Rotates the thigh outward and steadies the hip, working with obturator internus.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22338": {
+   "text": "Rotates the thigh outward (laterally) and stabilizes the hip joint.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22339": {
+   "text": "Rotates the thigh outward (laterally) and stabilizes the hip joint.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22340": {
+   "text": "Rotates the thigh outward and steadies the hip. The sciatic nerve usually exits the pelvis just below it.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22341": {
+   "text": "Rotates the thigh outward and steadies the hip. The sciatic nerve usually exits the pelvis just below it.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22342": {
+   "text": "Flexes the thigh at the hip (iliopsoas) and helps flex the trunk. Supplied by the anterior rami of L1-L3.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22343": {
+   "text": "Flexes the thigh at the hip (iliopsoas) and helps flex the trunk. Supplied by the anterior rami of L1-L3.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22354": {
+   "text": "Flexes, abducts and laterally rotates the thigh and flexes the knee (cross-legged position). Supplied by the femoral nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22355": {
+   "text": "Flexes, abducts and laterally rotates the thigh and flexes the knee (cross-legged position). Supplied by the femoral nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22358": {
+   "text": "Hamstring that extends the thigh at the hip and flexes and medially rotates the knee. Supplied by the tibial part of the sciatic nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/hamstrings/"
+   ]
+  },
+  "FMA22359": {
+   "text": "Hamstring that extends the thigh at the hip and flexes and medially rotates the knee. Supplied by the tibial part of the sciatic nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/hamstrings/"
+   ]
+  },
+  "FMA22425": {
+   "text": "Tightens the iliotibial band to abduct and medially rotate the thigh and steady the knee in walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22426": {
+   "text": "Tightens the iliotibial band to abduct and medially rotate the thigh and steady the knee in walking. Supplied by the superior gluteal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/gluteal-region/"
+   ]
+  },
+  "FMA22448": {
+   "text": "Hamstring that extends the thigh at the hip and flexes and medially rotates the knee. Supplied by the tibial part of the sciatic nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/hamstrings/"
+   ]
+  },
+  "FMA22449": {
+   "text": "Hamstring that extends the thigh at the hip and flexes and medially rotates the knee. Supplied by the tibial part of the sciatic nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/hamstrings/"
+   ]
+  },
+  "FMA22450": {
+   "text": "Flexes and adducts the thigh at the hip. Supplied by the femoral nerve, sometimes with obturator nerve help.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22451": {
+   "text": "Flexes and adducts the thigh at the hip. Supplied by the femoral nerve, sometimes with obturator nerve help.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/anterior-compartment/"
+   ]
+  },
+  "FMA22452": {
+   "text": "Adducts the thigh at the hip. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22454": {
+   "text": "Adducts the thigh at the hip. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22456": {
+   "text": "Adducts the thigh at the hip. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22457": {
+   "text": "Adducts the thigh at the hip. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22459": {
+   "text": "Large adductor of the thigh; its hamstring part also extends the hip. Supplied by the obturator and sciatic (tibial) nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22460": {
+   "text": "Large adductor of the thigh; its hamstring part also extends the hip. Supplied by the obturator and sciatic (tibial) nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA22544": {
+   "text": "Dorsiflexes the foot at the ankle and inverts it. Supplied by the deep fibular nerve; weakness causes foot drop.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22545": {
+   "text": "Dorsiflexes the foot at the ankle and inverts it. Supplied by the deep fibular nerve; weakness causes foot drop.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22546": {
+   "text": "Extends the big toe and dorsiflexes the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22547": {
+   "text": "Extends the big toe and dorsiflexes the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22548": {
+   "text": "Extends the lateral four toes and dorsiflexes the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22549": {
+   "text": "Extends the lateral four toes and dorsiflexes the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22550": {
+   "text": "Dorsiflexes the foot and everts it. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22551": {
+   "text": "Dorsiflexes the foot and everts it. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/anterior-compartment/"
+   ]
+  },
+  "FMA22552": {
+   "text": "Everts and plantarflexes the foot and supports the arches. Supplied by the superficial fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/lateral-compartment"
+   ]
+  },
+  "FMA22553": {
+   "text": "Everts and plantarflexes the foot and supports the arches. Supplied by the superficial fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/lateral-compartment"
+   ]
+  },
+  "FMA22554": {
+   "text": "Everts the foot, helping steady the ankle. Supplied by the superficial fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/lateral-compartment"
+   ]
+  },
+  "FMA22555": {
+   "text": "Everts the foot, helping steady the ankle. Supplied by the superficial fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/lateral-compartment"
+   ]
+  },
+  "FMA22558": {
+   "text": "Plantarflexes the foot at the ankle, important for standing and walking; a calf muscle. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22559": {
+   "text": "Plantarflexes the foot at the ankle, important for standing and walking; a calf muscle. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22560": {
+   "text": "Small, weak muscle that helps plantarflex the ankle and flex the knee; may be absent. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22561": {
+   "text": "Small, weak muscle that helps plantarflex the ankle and flex the knee; may be absent. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22591": {
+   "text": "Unlocks the knee to start flexion by rotating the femur laterally on the tibia. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22592": {
+   "text": "Unlocks the knee to start flexion by rotating the femur laterally on the tibia. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA22726": {
+   "text": "Extends the neck; acting on one side, rotates the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22727": {
+   "text": "Extends the neck; acting on one side, rotates the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22728": {
+   "text": "Extends the head and neck; acting on one side, rotates the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22729": {
+   "text": "Extends the head and neck; acting on one side, rotates the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22740": {
+   "text": "Lateral column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22741": {
+   "text": "Lateral column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22742": {
+   "text": "Lateral column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22743": {
+   "text": "Lateral column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22744": {
+   "text": "Lateral column of the erector spinae; extends the neck and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22745": {
+   "text": "Lateral column of the erector spinae; extends the neck and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22751": {
+   "text": "Middle column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22753": {
+   "text": "Middle column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22754": {
+   "text": "Extends the head and neck and, acting on one side, bends and turns the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22756": {
+   "text": "Extends the head and neck and, acting on one side, bends and turns the head to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22757": {
+   "text": "Middle column of the erector spinae; extends the neck and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22758": {
+   "text": "Middle column of the erector spinae; extends the neck and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22779": {
+   "text": "Medial column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22780": {
+   "text": "Medial column of the erector spinae; extends the spine and bends it sideways to the same side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22850": {
+   "text": "Short muscle between lumbar transverse processes that stabilizes the spine and helps bend it sideways.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22851": {
+   "text": "Short muscle between lumbar transverse processes that stabilizes the spine and helps bend it sideways.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22872": {
+   "text": "Deep spinal muscle that extends the spine and rotates it to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22873": {
+   "text": "Deep spinal muscle that extends the spine and rotates it to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22874": {
+   "text": "Deep spinal muscle that extends the neck and rotates it to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22875": {
+   "text": "Deep spinal muscle that extends the neck and rotates it to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22876": {
+   "text": "Extends the head and neck and rotates the head to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22877": {
+   "text": "Extends the head and neck and rotates the head to the opposite side.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22890": {
+   "text": "Short deep muscle between spinous processes that stabilizes the spine and senses its position.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA22891": {
+   "text": "Short deep muscle between spinous processes that stabilizes the spine and senses its position.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA23083": {
+   "text": "Deep spinal muscle that helps rotate and extend the thoracic vertebrae and senses spinal position.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA23089": {
+   "text": "Deep spinal muscle that helps rotate and extend the lumbar vertebrae and stabilizes them.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA23090": {
+   "text": "Deep spinal muscle that helps rotate and extend the lumbar vertebrae and stabilizes them.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA32530": {
+   "text": "Extends the head and turns it to the same side. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32531": {
+   "text": "Extends the head and turns it to the same side. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32532": {
+   "text": "Extends the head at the atlanto-occipital joint. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32533": {
+   "text": "Extends the head at the atlanto-occipital joint. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32534": {
+   "text": "Extends the head and tilts it to the same side. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32535": {
+   "text": "Extends the head and tilts it to the same side. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32536": {
+   "text": "Turns the head to the same side by rotating the atlas. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32537": {
+   "text": "Turns the head to the same side by rotating the atlas. Supplied by the suboccipital nerve (C1).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suboccipital/"
+   ]
+  },
+  "FMA32540": {
+   "text": "Elevates the scapula and tilts the neck sideways. Supplied by the dorsal scapular nerve and cervical nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA32541": {
+   "text": "Elevates the scapula and tilts the neck sideways. Supplied by the dorsal scapular nerve and cervical nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/extrinsic/"
+   ]
+  },
+  "FMA32544": {
+   "text": "Starts arm abduction (first 15 degrees) and holds the humeral head in the shoulder socket as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32545": {
+   "text": "Starts arm abduction (first 15 degrees) and holds the humeral head in the shoulder socket as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32547": {
+   "text": "Rotates the arm laterally and stabilizes the shoulder as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32548": {
+   "text": "Rotates the arm laterally and stabilizes the shoulder as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32551": {
+   "text": "Adducts, extends and medially rotates the arm at the shoulder. Not part of the rotator cuff.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32552": {
+   "text": "Adducts, extends and medially rotates the arm at the shoulder. Not part of the rotator cuff.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32553": {
+   "text": "Rotates the arm laterally and stabilizes the shoulder as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA32554": {
+   "text": "Rotates the arm laterally and stabilizes the shoulder as a rotator cuff muscle.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/shoulder/intrinsic/"
+   ]
+  },
+  "FMA37386": {
+   "text": "Thenar muscle that moves the thumb away from the palm. Supplied by the recurrent branch of the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37387": {
+   "text": "Thenar muscle that moves the thumb away from the palm. Supplied by the recurrent branch of the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37388": {
+   "text": "Thenar muscle that flexes the thumb at its base joint. Supplied by the median and ulnar nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37389": {
+   "text": "Thenar muscle that flexes the thumb at its base joint. Supplied by the median and ulnar nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37390": {
+   "text": "Thenar muscle that brings the thumb across the palm to meet the fingers (opposition). Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37391": {
+   "text": "Thenar muscle that brings the thumb across the palm to meet the fingers (opposition). Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37396": {
+   "text": "Hypothenar muscle that spreads the little finger away from the ring finger. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37397": {
+   "text": "Hypothenar muscle that spreads the little finger away from the ring finger. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37398": {
+   "text": "Hypothenar muscle that flexes the little finger at its base joint. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37399": {
+   "text": "Hypothenar muscle that flexes the little finger at its base joint. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37400": {
+   "text": "Hypothenar muscle that draws the fifth metacarpal toward the palm for opposition. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37401": {
+   "text": "Hypothenar muscle that draws the fifth metacarpal toward the palm for opposition. Supplied by the ulnar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/hand/"
+   ]
+  },
+  "FMA37459": {
+   "text": "Abducts and flexes the big toe and supports the medial arch. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37460": {
+   "text": "Abducts and flexes the big toe and supports the medial arch. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37461": {
+   "text": "Flexes the lateral four toes at the middle joints and supports the arch. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37462": {
+   "text": "Flexes the lateral four toes at the middle joints and supports the arch. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37463": {
+   "text": "Abducts and flexes the little toe. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37464": {
+   "text": "Abducts and flexes the little toe. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37465": {
+   "text": "Also called quadratus plantae; helps flexor digitorum longus flex the lateral four toes. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37466": {
+   "text": "Also called quadratus plantae; helps flexor digitorum longus flex the lateral four toes. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37471": {
+   "text": "Flexes the little toe at its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37472": {
+   "text": "Flexes the little toe at its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37483": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37484": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37485": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37486": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37665": {
+   "text": "Flexes and weakly adducts the arm at the shoulder. Supplied by the musculocutaneous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/upper-arm/"
+   ]
+  },
+  "FMA37666": {
+   "text": "Flexes and weakly adducts the arm at the shoulder. Supplied by the musculocutaneous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/upper-arm/"
+   ]
+  },
+  "FMA37668": {
+   "text": "Main flexor of the forearm at the elbow, regardless of forearm position. Supplied mostly by the musculocutaneous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/upper-arm/"
+   ]
+  },
+  "FMA37669": {
+   "text": "Main flexor of the forearm at the elbow, regardless of forearm position. Supplied mostly by the musculocutaneous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/upper-arm/"
+   ]
+  },
+  "FMA37705": {
+   "text": "Helps the triceps extend the forearm and stabilizes the elbow. Supplied by the radial nerve.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/anconeus-muscle"
+   ]
+  },
+  "FMA37706": {
+   "text": "Helps the triceps extend the forearm and stabilizes the elbow. Supplied by the radial nerve.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/anconeus-muscle"
+   ]
+  },
+  "FMA37717": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37718": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the medial plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37719": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37720": {
+   "text": "Flexes the toe's base joint and extends its end joints. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37741": {
+   "text": "Adducts the fifth toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37742": {
+   "text": "Adducts the fifth toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37743": {
+   "text": "Adducts the fourth toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37744": {
+   "text": "Adducts the fourth toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37745": {
+   "text": "Adducts the third toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA37746": {
+   "text": "Adducts the third toe toward the second and flexes its base joint. Supplied by the lateral plantar nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA38454": {
+   "text": "Pronates the forearm (turns the palm down). Supplied by the anterior interosseous nerve, a median nerve branch.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38455": {
+   "text": "Pronates the forearm (turns the palm down). Supplied by the anterior interosseous nerve, a median nerve branch.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38460": {
+   "text": "Flexes the wrist and tilts it toward the thumb side. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38461": {
+   "text": "Flexes the wrist and tilts it toward the thumb side. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38463": {
+   "text": "Weak wrist flexor that tightens the palm's fascia; absent in some people. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38464": {
+   "text": "Weak wrist flexor that tightens the palm's fascia; absent in some people. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38470": {
+   "text": "Flexes the middle joints of the four fingers and the wrist. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38471": {
+   "text": "Flexes the middle joints of the four fingers and the wrist. Supplied by the median nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38479": {
+   "text": "Only muscle that bends the fingertip (distal) joints; also flexes the other finger joints. Median and ulnar nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38480": {
+   "text": "Only muscle that bends the fingertip (distal) joints; also flexes the other finger joints. Median and ulnar nerves.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38482": {
+   "text": "Bends the tip of the thumb (interphalangeal joint). Supplied by the anterior interosseous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38484": {
+   "text": "Bends the tip of the thumb (interphalangeal joint). Supplied by the anterior interosseous nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/anterior-forearm/"
+   ]
+  },
+  "FMA38486": {
+   "text": "Flexes the elbow, most strongly with the forearm in mid-position. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38487": {
+   "text": "Flexes the elbow, most strongly with the forearm in mid-position. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38495": {
+   "text": "Extends and abducts the wrist. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38496": {
+   "text": "Extends and abducts the wrist. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38498": {
+   "text": "Extends and abducts the wrist, helping hold it steady during gripping. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38499": {
+   "text": "Extends and abducts the wrist, helping hold it steady during gripping. Supplied by the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38501": {
+   "text": "Extends the fingers at the knuckle and finger joints. Supplied by the radial nerve (deep branch).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38502": {
+   "text": "Extends the fingers at the knuckle and finger joints. Supplied by the radial nerve (deep branch).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38504": {
+   "text": "Extends the little finger. Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38505": {
+   "text": "Extends the little finger. Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38507": {
+   "text": "Extends and adducts the wrist. Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38508": {
+   "text": "Extends and adducts the wrist. Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38513": {
+   "text": "Supinates the forearm (turns the palm up). Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38514": {
+   "text": "Supinates the forearm (turns the palm up). Supplied by the deep branch of the radial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38516": {
+   "text": "Abducts the thumb at the wrist. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38517": {
+   "text": "Abducts the thumb at the wrist. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38519": {
+   "text": "Extends the thumb at the metacarpophalangeal and carpometacarpal joints. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38520": {
+   "text": "Extends the thumb at the metacarpophalangeal and carpometacarpal joints. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38522": {
+   "text": "Extends all joints of the thumb. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38523": {
+   "text": "Extends all joints of the thumb. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38525": {
+   "text": "Extends the index finger independently. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA38526": {
+   "text": "Extends the index finger independently. Supplied by the posterior interosseous nerve (radial).",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/muscles/posterior-forearm/"
+   ]
+  },
+  "FMA43883": {
+   "text": "Adducts the thigh at the hip and flexes the knee. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA43884": {
+   "text": "Adducts the thigh at the hip and flexes the knee. Supplied by the obturator nerve (L2-L4).",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA43886": {
+   "text": "Upper fibers of adductor magnus that adduct the thigh at the hip. Supplied by the obturator nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA43887": {
+   "text": "Upper fibers of adductor magnus that adduct the thigh at the hip. Supplied by the obturator nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/thigh/medial-compartment/"
+   ]
+  },
+  "FMA45739": {
+   "text": "Thin neck sheet that pulls down the corners of the mouth and lower lip and helps open the jaw. Supplied by the facial nerve (CN VII).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-platysma"
+   ]
+  },
+  "FMA45740": {
+   "text": "Thin neck sheet that pulls down the corners of the mouth and lower lip and helps open the jaw. Supplied by the facial nerve (CN VII).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/the-platysma"
+   ]
+  },
+  "FMA45826": {
+   "text": "Pulls the hyoid bone up and back during swallowing. Supplied by the facial nerve (CN VII).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA45827": {
+   "text": "Pulls the hyoid bone up and back during swallowing. Supplied by the facial nerve (CN VII).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46292": {
+   "text": "Opens the mouth by depressing the mandible and raises the hyoid in swallowing. Anterior belly: CN V; posterior belly: CN VII.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46293": {
+   "text": "Opens the mouth by depressing the mandible and raises the hyoid in swallowing. Anterior belly: CN V; posterior belly: CN VII.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46309": {
+   "text": "Flexes the head forward at the atlanto-occipital joints and helps steady the upper cervical spine.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46310": {
+   "text": "Flexes the head forward at the atlanto-occipital joints and helps steady the upper cervical spine.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46313": {
+   "text": "Flexes the head forward at the atlanto-occipital joint and helps stabilize it.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46314": {
+   "text": "Flexes the head forward at the atlanto-occipital joint and helps stabilize it.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46317": {
+   "text": "Tilts the head sideways and helps stabilize the atlanto-occipital joint.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46318": {
+   "text": "Tilts the head sideways and helps stabilize the atlanto-occipital joint.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/prevertebral/"
+   ]
+  },
+  "FMA46321": {
+   "text": "Forms the floor of the mouth and raises the hyoid and tongue during swallowing. Supplied by CN V (mandibular division).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46322": {
+   "text": "Forms the floor of the mouth and raises the hyoid and tongue during swallowing. Supplied by CN V (mandibular division).",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46326": {
+   "text": "Pulls the hyoid forward and up, and helps depress the mandible. Supplied by C1 fibers traveling with the hypoglossal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46327": {
+   "text": "Pulls the hyoid forward and up, and helps depress the mandible. Supplied by C1 fibers traveling with the hypoglossal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/muscles/suprahyoid-muscles/"
+   ]
+  },
+  "FMA46443": {
+   "text": "Supports the pelvic organs as part of the pelvic floor and pulls the coccyx forward after defecation or childbirth.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/coccygeus-muscle"
+   ]
+  },
+  "FMA46444": {
+   "text": "Supports the pelvic organs as part of the pelvic floor and pulls the coccyx forward after defecation or childbirth.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/coccygeus-muscle"
+   ]
+  },
+  "FMA46577": {
+   "text": "Only muscle that opens the vocal folds (abducts) to widen the airway. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46578": {
+   "text": "Only muscle that opens the vocal folds (abducts) to widen the airway. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46580": {
+   "text": "Closes the vocal folds (adducts) and narrows the glottis. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46581": {
+   "text": "Closes the vocal folds (adducts) and narrows the glottis. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46582": {
+   "text": "Draws the arytenoid cartilages together, closing the back part of the glottis. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/",
+    "https://www.kenhub.com/en/library/anatomy/muscles-of-the-larynx"
+   ]
+  },
+  "FMA46584": {
+   "text": "Closes the back of the glottis and laryngeal inlet by drawing the arytenoids together. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/",
+    "https://www.kenhub.com/en/library/anatomy/muscles-of-the-larynx"
+   ]
+  },
+  "FMA46585": {
+   "text": "Closes the back of the glottis and laryngeal inlet by drawing the arytenoids together. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/",
+    "https://www.kenhub.com/en/library/anatomy/muscles-of-the-larynx"
+   ]
+  },
+  "FMA46589": {
+   "text": "Relaxes the vocal ligament and folds, lowering pitch. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46590": {
+   "text": "Relaxes the vocal ligament and folds, lowering pitch. Supplied by the recurrent laryngeal nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/neck/viscera/larynx/muscles/"
+   ]
+  },
+  "FMA46592": {
+   "text": "Inner part of thyroarytenoid that adjusts tension in the vocal ligament to fine-tune pitch.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-of-the-larynx"
+   ]
+  },
+  "FMA46593": {
+   "text": "Inner part of thyroarytenoid that adjusts tension in the vocal ligament to fine-tune pitch.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-of-the-larynx"
+   ]
+  },
+  "FMA46631": {
+   "text": "Narrows the upper pharynx to push food down during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46632": {
+   "text": "Narrows the upper pharynx to push food down during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46633": {
+   "text": "Narrows the middle pharynx to push a food bolus down during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46634": {
+   "text": "Narrows the middle pharynx to push a food bolus down during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46635": {
+   "text": "Narrows the lower pharynx during swallowing; its lowest fibers form the upper esophageal sphincter. Supplied by the vagus nerve.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46636": {
+   "text": "Narrows the lower pharynx during swallowing; its lowest fibers form the upper esophageal sphincter. Supplied by the vagus nerve.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46667": {
+   "text": "Raises and widens the pharynx and larynx during swallowing. The only pharyngeal muscle supplied by the glossopharyngeal nerve (CN IX).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46668": {
+   "text": "Raises and widens the pharynx and larynx during swallowing. The only pharyngeal muscle supplied by the glossopharyngeal nerve (CN IX).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46669": {
+   "text": "Raises the pharynx and helps open the auditory tube during swallowing. Supplied by the vagus nerve via the pharyngeal plexus.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46670": {
+   "text": "Raises the pharynx and helps open the auditory tube during swallowing. Supplied by the vagus nerve via the pharyngeal plexus.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx"
+   ]
+  },
+  "FMA46671": {
+   "text": "Raises and shortens the pharynx and helps close off the nasopharynx during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx",
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46672": {
+   "text": "Raises and shortens the pharynx and helps close off the nasopharynx during swallowing. Supplied by the vagus nerve (pharyngeal plexus).",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/muscles-and-walls-of-the-pharynx",
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46698": {
+   "text": "Protrudes and depresses the tongue. Supplied by the hypoglossal nerve (CN XII).",
+   "sources": [
+    "https://teachmeanatomy.info/head/muscles/tongue/"
+   ]
+  },
+  "FMA46702": {
+   "text": "Protrudes and depresses the tongue. Supplied by the hypoglossal nerve (CN XII).",
+   "sources": [
+    "https://teachmeanatomy.info/head/muscles/tongue/"
+   ]
+  },
+  "FMA46703": {
+   "text": "Depresses the tongue and pulls it backward. Supplied by the hypoglossal nerve (CN XII).",
+   "sources": [
+    "https://teachmeanatomy.info/head/muscles/tongue/"
+   ]
+  },
+  "FMA46704": {
+   "text": "Depresses the tongue and pulls it backward. Supplied by the hypoglossal nerve (CN XII).",
+   "sources": [
+    "https://teachmeanatomy.info/head/muscles/tongue/"
+   ]
+  },
+  "FMA46728": {
+   "text": "Raises the soft palate during swallowing and speech, closing off the nasopharynx.",
+   "sources": [
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46729": {
+   "text": "Raises the soft palate during swallowing and speech, closing off the nasopharynx.",
+   "sources": [
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46731": {
+   "text": "Tightens the soft palate during swallowing. Supplied by the mandibular division of the trigeminal nerve (CN V3).",
+   "sources": [
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46732": {
+   "text": "Tightens the soft palate during swallowing. Supplied by the mandibular division of the trigeminal nerve (CN V3).",
+   "sources": [
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA46733": {
+   "text": "Shortens and lifts the uvula, helping the soft palate seal off the nose during swallowing and speech.",
+   "sources": [
+    "https://teachmeanatomy.info/head/other/palate"
+   ]
+  },
+  "FMA49044": {
+   "text": "Mainly elevates the eye, also turning it inward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49045": {
+   "text": "Mainly elevates the eye, also turning it inward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49046": {
+   "text": "Mainly depresses the eye, also turning it inward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49047": {
+   "text": "Mainly depresses the eye, also turning it inward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49048": {
+   "text": "Raises the upper eyelid. Supplied by the oculomotor nerve (CN III), so damage causes ptosis.",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49049": {
+   "text": "Raises the upper eyelid. Supplied by the oculomotor nerve (CN III), so damage causes ptosis.",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49050": {
+   "text": "Moves the eye up and out and rotates it outward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49051": {
+   "text": "Moves the eye up and out and rotates it outward. Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49052": {
+   "text": "Moves the eye down and out and rotates it inward. Supplied by the trochlear nerve (CN IV).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49053": {
+   "text": "Moves the eye down and out and rotates it inward. Supplied by the trochlear nerve (CN IV).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49054": {
+   "text": "Turns the eye outward (abduction). Supplied by the abducens nerve (CN VI).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49055": {
+   "text": "Turns the eye outward (abduction). Supplied by the abducens nerve (CN VI).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49056": {
+   "text": "Turns the eye inward (adduction). Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA49057": {
+   "text": "Turns the eye inward (adduction). Supplied by the oculomotor nerve (CN III).",
+   "sources": [
+    "https://teachmeanatomy.info/head/organs/eye/extraocular-muscles/"
+   ]
+  },
+  "FMA51144": {
+   "text": "Extends the big toe on top of the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA51145": {
+   "text": "Extends the big toe on top of the foot. Supplied by the deep fibular nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA65014": {
+   "text": "Flexes the big toe and helps plantarflex the foot. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA65015": {
+   "text": "Flexes the big toe and helps plantarflex the foot. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA65016": {
+   "text": "Flexes the lateral four toes and helps plantarflex the foot. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA65017": {
+   "text": "Flexes the lateral four toes and helps plantarflex the foot. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA65018": {
+   "text": "Inverts and plantarflexes the foot and supports the medial arch. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA65019": {
+   "text": "Inverts and plantarflexes the foot and supports the medial arch. Supplied by the tibial nerve.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/leg/posterior-compartment/"
+   ]
+  },
+  "FMA77179": {
+   "text": "Part of the erector spinae; extends the vertebral column and head, and bends it to the same side when one side acts.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA81752": {
+   "text": "Deep spinal muscle that helps rotate and extend the cervical vertebrae and stabilizes them.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA81753": {
+   "text": "Deep spinal muscle that helps rotate and extend the cervical vertebrae and stabilizes them.",
+   "sources": [
+    "https://teachmeanatomy.info/back/muscles/intrinsic"
+   ]
+  },
+  "FMA86034": {
+   "text": "Small muscle on the outer foot deep to the little-toe muscles; often fused with or absent from flexor digiti minimi brevis.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  },
+  "FMA86035": {
+   "text": "Small muscle on the outer foot deep to the little-toe muscles; often fused with or absent from flexor digiti minimi brevis.",
+   "sources": [
+    "https://teachmeanatomy.info/lower-limb/muscles/foot/"
+   ]
+  }
+ }
+}

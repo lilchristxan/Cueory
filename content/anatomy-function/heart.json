@@ -1,0 +1,280 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA3736": {
+   "text": "First part of the aorta, rising from the left ventricle. The left and right coronary arteries arise from it to supply the heart.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA3768": {
+   "text": "Curved part of the aorta giving off the brachiocephalic, left common carotid and left subclavian arteries to the head, neck and arms.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA3784": {
+   "text": "Continues from the aortic arch down through the thorax and abdomen, supplying the chest wall and thoracic organs, then abdominal organs.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA3789": {
+   "text": "Part of the aorta below the diaphragm that gives off the celiac, mesenteric, renal and other branches to abdominal organs before dividing into the common iliac arteries.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA3802": {
+   "text": "Main stem of the right coronary artery, running in the right atrioventricular groove to supply the right atrium, right ventricle and parts of the conduction system.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3807": {
+   "text": "Small branch of the right coronary artery supplying the right ventricular outflow region (conus arteriosus).",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3815": {
+   "text": "Branch of the right coronary artery supplying the anterior wall of the right ventricle.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3818": {
+   "text": "Branch of the right coronary artery running along the right margin of the heart and supplying the superficial right ventricle.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3837": {
+   "text": "Branch of the right coronary artery supplying part of the posterior ventricular wall.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3840": {
+   "text": "Branch of the right coronary artery (in right-dominant hearts) running in the posterior interventricular groove to supply the septum and parts of both ventricles.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+    "https://www.statpearls.com/point-of-care/24148"
+   ]
+  },
+  "FMA3860": {
+   "text": "Branch of the left anterior descending artery running over the anterior surface of the left ventricle and supplying its anterior wall.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/24148"
+   ]
+  },
+  "FMA3868": {
+   "text": "Small branch from the proximal LAD supplying the right ventricular outflow region (conus arteriosus).",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA3872": {
+   "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/24148"
+   ]
+  },
+  "FMA3874": {
+   "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/24148"
+   ]
+  },
+  "FMA3876": {
+   "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/24148"
+   ]
+  },
+  "FMA4716": {
+   "text": "Small vein along the right margin of the heart that drains the right ventricular wall toward the small cardiac vein or right atrium.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA4720": {
+   "text": "Large vein draining blood from the head, neck, upper limbs and chest (above the diaphragm) into the right atrium.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA7088": {
+   "text": "Muscular pump with four chambers: the right side sends blood to the lungs and the left side sends it to the body.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7097": {
+   "text": "Left atrium: receives oxygenated blood from the four pulmonary veins and passes it through the mitral valve to the left ventricle.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7098": {
+   "text": "Main pumping chamber. The right ventricle sends blood to the lungs; the left ventricle sends it to the rest of the body.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7101": {
+   "text": "Main pumping chamber. The right ventricle sends blood to the lungs; the left ventricle sends it to the rest of the body.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7166": {
+   "text": "Left heart: receives oxygenated blood from the lungs and pumps it through the aorta to the whole body, so its ventricle wall is the thickest.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7238": {
+   "text": "Anterior flap of the tricuspid valve, which closes in ventricular systole to keep blood from flowing back into the right atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7239": {
+   "text": "Posterior flap of the tricuspid valve, which closes in ventricular systole to keep blood from flowing back into the right atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7240": {
+   "text": "Septal flap of the tricuspid valve, which closes in ventricular systole to keep blood from flowing back into the right atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7242": {
+   "text": "Flap of the mitral valve that closes in systole to prevent backflow from the left ventricle into the left atrium; chordae tendineae hold it in place.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7247": {
+   "text": "Cusp of the pulmonary valve that closes after ventricular contraction to prevent backflow from the pulmonary trunk into the right ventricle.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7249": {
+   "text": "Cusp of the pulmonary valve that closes after ventricular contraction to prevent backflow from the pulmonary trunk into the right ventricle.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7250": {
+   "text": "Cusp of the pulmonary valve that closes after ventricular contraction to prevent backflow from the pulmonary trunk into the right ventricle.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7253": {
+   "text": "Cusp of the aortic valve that closes after ventricular contraction to prevent backflow from the aorta into the left ventricle.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7260": {
+   "text": "Anterior papillary muscle of the right ventricle; it contracts in systole and tugs on chordae tendineae so tricuspid flaps do not prolapse into the atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7261": {
+   "text": "Posterior papillary muscle of the right ventricle; it contracts in systole and tugs on chordae tendineae so tricuspid flaps do not prolapse into the atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA7262": {
+   "text": "Septal papillary muscle of the right ventricle; it contracts in systole and tugs on chordae tendineae so tricuspid flaps do not prolapse into the atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA8612": {
+   "text": "Carries deoxygenated blood from the right ventricle and splits into the left and right pulmonary arteries to the lungs.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA9352": {
+   "text": "Left ventricular papillary muscle; contracts in systole and tightens chordae tendineae so the mitral valve flaps do not prolapse into the left atrium.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA9457": {
+   "text": "Muscular wall of the atrium, which contracts to push blood into the ventricle; atrial walls are thinner than ventricular walls.",
+   "sources": [
+    "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html"
+   ]
+  },
+  "FMA9498": {
+   "text": "Fibrous ring (annulus) that anchors the mitral valve leaflets around the opening between the left atrium and left ventricle.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/"
+   ]
+  },
+  "FMA9531": {
+   "text": "Muscular wall of the atrium, which contracts to push blood into the ventricle; atrial walls are thinner than ventricular walls.",
+   "sources": [
+    "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html"
+   ]
+  },
+  "FMA10951": {
+   "text": "Largest vein; returns blood from the abdomen, pelvis and lower limbs (below the diaphragm) to the right atrium.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  },
+  "FMA11359": {
+   "text": "Interior space of the right atrium, which collects blood from the superior and inferior vena cavae and passes it to the right ventricle.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA74912": {
+   "text": "Main stem of the LAD in the anterior interventricular groove; supplies much of the anterior left ventricle, the front of the septum and the apex.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/24148",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA84932": {
+   "text": "Thick muscle layer of the left ventricular wall that contracts to eject blood into the aorta and systemic circulation.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ]
+  },
+  "FMA87217": {
+   "text": "Part of the aorta in the chest that supplies the bronchi, esophagus, pericardium and chest wall (intercostal arteries).",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ]
+  }
+ }
+}

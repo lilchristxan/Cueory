@@ -1,0 +1,653 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7486": {
+   "text": "Broad upper part of the sternum. Joins the clavicles and the first costal cartilages, and meets the sternal body at the sternal angle.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA7487": {
+   "text": "Longest, middle part of the sternum. Receives the costal cartilages of ribs 3 to 7 (and rib 2 at its upper edge), forming the front of the rib cage.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA7488": {
+   "text": "Small, variable cartilaginous tip at the lower end of the sternum. Gives attachment to some abdominal and diaphragm fibers.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA7857": {
+   "text": "Topmost, short, broad true rib, hidden behind the clavicle. Attaches to the manubrium and forms the upper rim of the thoracic cage.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7875": {
+   "text": "Hyaline cartilage joining the first rib to the manubrium of the sternum at a fixed joint that does not glide, unlike the ribs below.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7882": {
+   "text": "True rib that attaches at the sternal angle. It is the highest rib that can be palpated, so it is the landmark for counting the ribs below.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7886": {
+   "text": "Hyaline cartilage joining the second rib to the sternum at the sternal angle, where the manubrium meets the body; a key landmark for counting ribs.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7909": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7913": {
+   "text": "Hyaline cartilage joining the third rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7957": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7976": {
+   "text": "Hyaline cartilage joining the fourth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA7987": {
+   "text": "Topmost, short, broad true rib, hidden behind the clavicle. Attaches to the manubrium and forms the upper rim of the thoracic cage.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8005": {
+   "text": "Hyaline cartilage joining the first rib to the manubrium of the sternum at a fixed joint that does not glide, unlike the ribs below.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8012": {
+   "text": "True rib that attaches at the sternal angle. It is the highest rib that can be palpated, so it is the landmark for counting the ribs below.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8031": {
+   "text": "Hyaline cartilage joining the second rib to the sternum at the sternal angle, where the manubrium meets the body; a key landmark for counting ribs.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8039": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8058": {
+   "text": "Hyaline cartilage joining the third rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8066": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8070": {
+   "text": "Hyaline cartilage joining the fifth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8093": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8112": {
+   "text": "Hyaline cartilage joining the fifth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8148": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8167": {
+   "text": "Hyaline cartilage joining the fourth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8175": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8194": {
+   "text": "Hyaline cartilage joining the sixth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8202": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8221": {
+   "text": "Hyaline cartilage joining the sixth rib to the body of the sternum, letting the rib cage flex and spring back with each breath.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8229": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8248": {
+   "text": "Hyaline cartilage joining the seventh rib to the lower sternum; the cartilages of ribs 8 to 10 join it to form the costal margin.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8256": {
+   "text": "True rib that connects to the sternum by its own costal cartilage. Protects the heart and lungs and moves to change thoracic volume in breathing.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8275": {
+   "text": "Hyaline cartilage joining the seventh rib to the lower sternum; the cartilages of ribs 8 to 10 join it to form the costal margin.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/bones/sternum/",
+    "https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8283": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8310": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8364": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8391": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8445": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8472": {
+   "text": "False rib whose cartilage joins the one above rather than the sternum directly. Protects upper abdominal organs and helps form the costal margin.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK541141/"
+   ]
+  },
+  "FMA8531": {
+   "text": "Floating rib with no attachment to the sternum; its short cartilage ends in the muscles of the lateral abdominal wall.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA8532": {
+   "text": "Floating rib with no attachment to the sternum; its short cartilage ends in the muscles of the lateral abdominal wall.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA8533": {
+   "text": "Floating rib with no attachment to the sternum; its short cartilage ends in the muscles of the lateral abdominal wall.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA8534": {
+   "text": "Floating rib with no attachment to the sternum; its short cartilage ends in the muscles of the lateral abdominal wall.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/"
+   ]
+  },
+  "FMA9165": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9187": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9209": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9248": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9710": {
+   "text": "Thin bone forming the lower back part of the nasal septum, dividing the nasal cavity into right and left sides.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA9922": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9945": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9968": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA9991": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA10014": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA10037": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA10059": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA10081": {
+   "text": "Thoracic vertebra with costal facets that articulate with the ribs, forming the back of the bony thorax.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12519": {
+   "text": "First cervical vertebra (C1). Ringlike, with no body, it supports the skull and allows the nodding (yes) movement of the head.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12520": {
+   "text": "Second cervical vertebra (C2). Its dens forms a pivot with the atlas, allowing the head to rotate side to side (no motion).",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12521": {
+   "text": "Cervical vertebra with a transverse foramen that carries the vertebral artery toward the brain; supports the head and allows neck movement.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12522": {
+   "text": "Cervical vertebra with a transverse foramen that carries the vertebral artery toward the brain; supports the head and allows neck movement.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12523": {
+   "text": "Cervical vertebra with a transverse foramen that carries the vertebral artery toward the brain; supports the head and allows neck movement.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12524": {
+   "text": "Cervical vertebra with a transverse foramen that carries the vertebral artery toward the brain; supports the head and allows neck movement.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA12525": {
+   "text": "Vertebra prominens. Its long spinous process is the visible and palpable bump at the base of the neck, a landmark for counting vertebrae.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA13072": {
+   "text": "Large lumbar vertebra with a heavy, kidney-shaped body that supports the weight of the upper body.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA13073": {
+   "text": "Large lumbar vertebra with a heavy, kidney-shaped body that supports the weight of the upper body.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA13074": {
+   "text": "Large lumbar vertebra with a heavy, kidney-shaped body that supports the weight of the upper body.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA13075": {
+   "text": "Large lumbar vertebra with a heavy, kidney-shaped body that supports the weight of the upper body.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA13076": {
+   "text": "Large lumbar vertebra with a heavy, kidney-shaped body that supports the weight of the upper body.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA16202": {
+   "text": "Fused vertebrae forming the back wall of the pelvis. Transfers body weight from the spine to the hip bones at the sacroiliac joints.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+    "https://teachmeanatomy.info/back/bones/vertebral-column/"
+   ]
+  },
+  "FMA52734": {
+   "text": "Forms the forehead and the roof of each orbit, and the front of the cranial vault, protecting the frontal lobes of the brain.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52735": {
+   "text": "Forms the back and base of the skull and surrounds the foramen magnum, where the brainstem becomes the spinal cord. Articulates with the atlas.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52736": {
+   "text": "Central skull base bone that articulates with most other cranial bones. Houses the pituitary gland in the sella turcica and contains a sinus.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52738": {
+   "text": "Forms the lower side of the skull. Houses the middle and inner ear structures, and its articular surface forms the temporomandibular joint with the mandible.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52739": {
+   "text": "Forms the lower side of the skull. Houses the middle and inner ear structures, and its articular surface forms the temporomandibular joint with the mandible.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52740": {
+   "text": "Skull base and nasal bone with a perforated plate that passes olfactory nerve fibers. Forms the upper nasal septum and walls of the nasal cavity and orbit.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52748": {
+   "text": "Lower jaw. The only mobile skull bone; carries the lower teeth and articulates with the skull at the temporomandibular joint for chewing and speech.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52749": {
+   "text": "U-shaped neck bone not joined to any other bone. Anchors muscles of the tongue and throat that drive swallowing, and serves as a neck landmark.",
+   "sources": [
+    "https://radiopaedia.org/articles/hyoid-bone",
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/"
+   ]
+  },
+  "FMA52788": {
+   "text": "Pair of bones forming much of the roof and sides of the skull. Join at the sagittal suture and meet the frontal bone at the coronal suture.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52789": {
+   "text": "Pair of bones forming much of the roof and sides of the skull. Join at the sagittal suture and meet the frontal bone at the coronal suture.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52892": {
+   "text": "Forms the prominence of the cheek and part of the orbit. Articulates with the frontal, sphenoid, temporal and maxillary bones.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA52893": {
+   "text": "Forms the prominence of the cheek and part of the orbit. Articulates with the frontal, sphenoid, temporal and maxillary bones.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53645": {
+   "text": "Smallest facial bone. Forms part of the inner wall of the orbit and holds the groove for the tear sac that drains tears to the nose.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53646": {
+   "text": "Smallest facial bone. Forms part of the inner wall of the orbit and holds the groove for the tear sac that drains tears to the nose.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53647": {
+   "text": "Slender paired bones forming the bridge of the nose and supporting its upper part.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53648": {
+   "text": "Slender paired bones forming the bridge of the nose and supporting its upper part.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53649": {
+   "text": "Forms the upper jaw and carries the upper teeth. Makes up most of the hard palate, part of the orbit floor and nasal cavity, and contains a sinus.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53650": {
+   "text": "Forms the upper jaw and carries the upper teeth. Makes up most of the hard palate, part of the orbit floor and nasal cavity, and contains a sinus.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53655": {
+   "text": "Forms the back of the hard palate and part of the nasal cavity floor and orbit wall, separating the nose from the mouth.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA53656": {
+   "text": "Forms the back of the hard palate and part of the nasal cavity floor and orbit wall, separating the nose from the mouth.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA54737": {
+   "text": "Curved bone on the lateral nasal wall that warms, humidifies and filters inhaled air by slowing and swirling its flow.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  },
+  "FMA54738": {
+   "text": "Curved bone on the lateral nasal wall that warms, humidifies and filters inhaled air by slowing and swirling its flow.",
+   "sources": [
+    "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+    "https://teachmeanatomy.info/head/osteology/skull/"
+   ]
+  }
+ }
+}

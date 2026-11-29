@@ -1,0 +1,12 @@
+{
+ "status": "sample",
+ "about": "Made-up text for the browser tests' fixture shapes; not anatomy.",
+ "functions": {
+  "FIX001": {
+   "text": "Test shape used only by the browser tests; this line shows where a structure's function appears on the card.",
+   "sources": [
+    "https://example.org/source"
+   ]
+  }
+ }
+}

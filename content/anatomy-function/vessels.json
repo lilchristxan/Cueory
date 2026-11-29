@@ -1,0 +1,2784 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA3847": {
+   "text": "Branch of the posterior interventricular artery that supplies the posterior third of the interventricular septum.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA3848": {
+   "text": "Branch of the posterior interventricular artery that supplies the posterior third of the interventricular septum.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA3892": {
+   "text": "Branch of the left anterior descending artery that supplies the front two-thirds of the interventricular septum.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA3932": {
+   "text": "First branch off the aortic arch (right side only); divides into the right common carotid and right subclavian arteries to supply the head, neck and right arm.",
+   "sources": [
+    "https://statpearls.com/point-of-care/42474",
+    "https://statpearls.com/point-of-care/18960"
+   ]
+  },
+  "FMA3941": {
+   "text": "Ascends the neck and divides into the internal carotid (brain, eye) and external carotid (face, scalp, neck) arteries.",
+   "sources": [
+    "https://statpearls.com/point-of-care/18960"
+   ]
+  },
+  "FMA3949": {
+   "text": "Enters the skull to supply the brain and eye; with the vertebrobasilar system it forms the circle of Willis.",
+   "sources": [
+    "https://statpearls.com/point-of-care/18960"
+   ]
+  },
+  "FMA3953": {
+   "text": "Supplies the arm, neck and part of the brain; gives off the vertebral, internal thoracic and thyrocervical branches, then becomes the axillary artery.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA3958": {
+   "text": "Arises from the subclavian artery, ascends through the cervical transverse foramina and supplies the posterior brain and cervical spinal cord.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA3969": {
+   "text": "Descends behind the costal cartilages supplying the anterior chest wall and breast; continues as the superior epigastric and musculophrenic arteries.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery"
+   ]
+  },
+  "FMA3988": {
+   "text": "Terminal branch of the internal thoracic artery that supplies the rectus sheath and upper rectus abdominis; anastomoses with the inferior epigastric artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA4057": {
+   "text": "Usually arises from the subclavian artery (sometimes the transverse cervical) and supplies the rhomboids and levator scapulae.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dorsal_scapular_artery"
+   ]
+  },
+  "FMA4058": {
+   "text": "Ascends the neck and divides into the internal carotid (brain, eye) and external carotid (face, scalp, neck) arteries.",
+   "sources": [
+    "https://statpearls.com/point-of-care/18960"
+   ]
+  },
+  "FMA4062": {
+   "text": "Enters the skull to supply the brain and eye; with the vertebrobasilar system it forms the circle of Willis.",
+   "sources": [
+    "https://statpearls.com/point-of-care/18960"
+   ]
+  },
+  "FMA4066": {
+   "text": "Arises from the subclavian artery, ascends through the cervical transverse foramina and supplies the posterior brain and cervical spinal cord.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA4068": {
+   "text": "Descends behind the costal cartilages supplying the anterior chest wall and breast; continues as the superior epigastric and musculophrenic arteries.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery"
+   ]
+  },
+  "FMA4077": {
+   "text": "Terminal branch of the internal thoracic artery that supplies the diaphragm and lower anterior chest wall.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery"
+   ]
+  },
+  "FMA4083": {
+   "text": "Terminal branch of the internal thoracic artery that supplies the rectus sheath and upper rectus abdominis; anastomoses with the inferior epigastric artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA4088": {
+   "text": "Branch of the costocervical trunk that supplies the first two intercostal spaces.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA4112": {
+   "text": "Supplies the second intercostal space (muscles, ribs, skin); arises from the supreme intercostal artery rather than directly from the aorta.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA4134": {
+   "text": "Branch of the costocervical trunk that supplies the deep neck muscles.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA4149": {
+   "text": "Branches of the thoracic aorta that supply the thoracic esophagus and anastomose with esophageal branches of the inferior thyroid and left gastric arteries.",
+   "sources": [
+    "https://statpearls.com/point-of-care/42474"
+   ]
+  },
+  "FMA4634": {
+   "text": "Lowest pair of thoracic aortic branches; runs below the 12th rib to supply the upper abdominal wall.",
+   "sources": [
+    "https://statpearls.com/point-of-care/42474"
+   ]
+  },
+  "FMA4654": {
+   "text": "Lowest pair of thoracic aortic branches; runs below the 12th rib to supply the upper abdominal wall.",
+   "sources": [
+    "https://statpearls.com/point-of-care/42474"
+   ]
+  },
+  "FMA4694": {
+   "text": "Supplies the arm, neck and part of the brain; gives off the vertebral, internal thoracic and thyrocervical branches, then becomes the axillary artery.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA4708": {
+   "text": "Left marginal vein: ascends the left border of the heart, draining the left ventricle into the great cardiac vein, which empties into the coronary sinus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Great_cardiac_vein",
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA4712": {
+   "text": "Drains the back of the left ventricle into the coronary sinus.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA4713": {
+   "text": "Runs in the posterior interventricular groove and drains the ventricles into the coronary sinus.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA4751": {
+   "text": "Formed by the internal jugular and subclavian veins; the left and right join to form the superior vena cava, draining head, neck and arms.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax"
+   ]
+  },
+  "FMA4754": {
+   "text": "Drains the head and neck, then joins the subclavian vein to form the brachiocephalic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brachiocephalic_vein"
+   ]
+  },
+  "FMA4755": {
+   "text": "Carries blood from the upper limb and joins the internal jugular vein to form the brachiocephalic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA4758": {
+   "text": "Drains the anterior chest wall and breast and empties into the brachiocephalic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_vein"
+   ]
+  },
+  "FMA4761": {
+   "text": "Formed by the internal jugular and subclavian veins; the left and right join to form the superior vena cava, draining head, neck and arms.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax"
+   ]
+  },
+  "FMA4762": {
+   "text": "Drains the head and neck, then joins the subclavian vein to form the brachiocephalic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brachiocephalic_vein"
+   ]
+  },
+  "FMA4763": {
+   "text": "Carries blood from the upper limb and joins the internal jugular vein to form the brachiocephalic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA4771": {
+   "text": "Drains the superior abdominal wall and joins the internal thoracic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_vein"
+   ]
+  },
+  "FMA4772": {
+   "text": "Drains the diaphragm and lower chest wall and empties into the internal thoracic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_vein"
+   ]
+  },
+  "FMA4785": {
+   "text": "Drains the superior abdominal wall and joins the internal thoracic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_vein"
+   ]
+  },
+  "FMA4786": {
+   "text": "Drains the diaphragm and lower chest wall and empties into the internal thoracic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_vein"
+   ]
+  },
+  "FMA4797": {
+   "text": "Drains the upper intercostal spaces; the right empties into the azygos arch and the left into the left brachiocephalic vein.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax"
+   ]
+  },
+  "FMA4838": {
+   "text": "Drains the right chest wall, esophagus and bronchi and carries blood to the superior vena cava; a bypass route if the inferior vena cava is blocked.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA4843": {
+   "text": "Drains the posterior abdominal wall into the azygos system (right) or hemiazygos (left); a collateral route if the inferior vena cava is blocked.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA4844": {
+   "text": "Drains the body wall below the 12th rib; the right joins the ascending lumbar vein to form the azygos, the left joins the left ascending lumbar to form the hemiazygos.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA4877": {
+   "text": "Drains the upper intercostal spaces; the right empties into the azygos arch and the left into the left brachiocephalic vein.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax"
+   ]
+  },
+  "FMA4944": {
+   "text": "Drains the lower left posterior chest wall and empties into the azygos vein.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA4950": {
+   "text": "Drains the posterior abdominal wall into the azygos system (right) or hemiazygos (left); a collateral route if the inferior vena cava is blocked.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA4951": {
+   "text": "Drains the body wall below the 12th rib; the right joins the ascending lumbar vein to form the azygos, the left joins the left ascending lumbar to form the hemiazygos.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA5011": {
+   "text": "Drains the middle left posterior chest wall and empties into the azygos vein.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA5041": {
+   "text": "Supplies the second intercostal space (muscles, ribs, skin); arises from the supreme intercostal artery rather than directly from the aorta.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA5042": {
+   "text": "Branch of the costocervical trunk that supplies the first two intercostal spaces.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA10552": {
+   "text": "Usually arises from the subclavian artery (sometimes the transverse cervical) and supplies the rhomboids and levator scapulae.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dorsal_scapular_artery"
+   ]
+  },
+  "FMA10660": {
+   "text": "Branch of the costocervical trunk that supplies the deep neck muscles.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA10680": {
+   "text": "Branch of the thyrocervical trunk that supplies the thyroid and parathyroid glands.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10681": {
+   "text": "Branch of the thyrocervical trunk that supplies the posterior shoulder, including supraspinatus and infraspinatus.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10682": {
+   "text": "Branch of the thyrocervical trunk that supplies the lower neck and trapezius region.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10683": {
+   "text": "Branch of the thyrocervical trunk that supplies muscles of the neck and upper back such as the trapezius area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Thyrocervical_trunk"
+   ]
+  },
+  "FMA10692": {
+   "text": "Terminal branch of the internal thoracic artery that supplies the diaphragm and lower anterior chest wall.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_thoracic_artery"
+   ]
+  },
+  "FMA10697": {
+   "text": "Branch of the thyrocervical trunk that supplies the thyroid and parathyroid glands.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10698": {
+   "text": "Branch of the thyrocervical trunk that supplies the posterior shoulder, including supraspinatus and infraspinatus.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10699": {
+   "text": "Branch of the thyrocervical trunk that supplies the lower neck and trapezius region.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA10700": {
+   "text": "Branch of the thyrocervical trunk that supplies muscles of the neck and upper back such as the trapezius area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Thyrocervical_trunk"
+   ]
+  },
+  "FMA12858": {
+   "text": "Drains the posterior abdominal wall into the azygos system (right) or hemiazygos (left); a collateral route if the inferior vena cava is blocked.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-thorax",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554430/"
+   ]
+  },
+  "FMA13325": {
+   "text": "Superficial vein of the lateral arm that empties into the axillary vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA13326": {
+   "text": "Superficial vein of the lateral arm that empties into the axillary vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA13330": {
+   "text": "Large vein carrying blood from the upper limb and armpit; it becomes the subclavian vein at the lateral border of the first rib.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA13331": {
+   "text": "Large vein carrying blood from the upper limb and armpit; it becomes the subclavian vein at the lateral border of the first rib.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA14331": {
+   "text": "Drains the spleen, pancreas and stomach and joins the superior mesenteric vein behind the pancreas to form the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA14332": {
+   "text": "Drains the small intestine, cecum, ascending colon and transverse colon; joins the splenic vein to form the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA14335": {
+   "text": "Carries filtered blood from the kidney into the inferior vena cava.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14336": {
+   "text": "Carries filtered blood from the kidney into the inferior vena cava.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14340": {
+   "text": "One of the hepatic veins that carry blood from the liver into the inferior vena cava.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14341": {
+   "text": "Drains the testis; the right empties into the inferior vena cava and the left into the left renal vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14343": {
+   "text": "Drains the adrenal gland; the right empties into the inferior vena cava and the left into the left renal vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14345": {
+   "text": "Drains the testis; the right empties into the inferior vena cava and the left into the left renal vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14349": {
+   "text": "Drains the adrenal gland; the right empties into the inferior vena cava and the left into the left renal vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA14735": {
+   "text": "Paired branches of the abdominal aorta that supply the posterior abdominal wall, lumbar muscles, vertebral column and spinal cord region.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14746": {
+   "text": "Branch of the abdominal aorta that supplies the underside of the diaphragm and gives a branch to the adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14747": {
+   "text": "Branch of the abdominal aorta that supplies the underside of the diaphragm and gives a branch to the adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14749": {
+   "text": "Supplies the midgut: lower duodenum, jejunum, ileum, cecum, ascending colon and proximal transverse colon.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14750": {
+   "text": "Supplies the hindgut: distal transverse colon, descending and sigmoid colon, and upper rectum.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14752": {
+   "text": "Carries a large share of cardiac output from the aorta to the kidney, also supplying the upper ureter and adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14753": {
+   "text": "Carries a large share of cardiac output from the aorta to the kidney, also supplying the upper ureter and adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14755": {
+   "text": "Branch of the abdominal aorta that supplies the adrenal (suprarenal) gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14756": {
+   "text": "Branch of the abdominal aorta that supplies the adrenal (suprarenal) gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14759": {
+   "text": "Arises from the abdominal aorta and supplies the testis (the ovarian artery is its female equivalent supplying the ovary).",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14760": {
+   "text": "Arises from the abdominal aorta and supplies the testis (the ovarian artery is its female equivalent supplying the ovary).",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14765": {
+   "text": "Terminal branch of the aorta at L4 that splits into the external iliac (lower limb) and internal iliac (pelvis) arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14766": {
+   "text": "Terminal branch of the aorta at L4 that splits into the external iliac (lower limb) and internal iliac (pelvis) arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14768": {
+   "text": "Supplies the stomach along the lesser curvature; the left gastric comes from the celiac trunk and the right gastric from the hepatic artery.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14771": {
+   "text": "Branch of the celiac trunk that supplies the liver, gallbladder, and parts of the stomach, duodenum and pancreas.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14773": {
+   "text": "Branch of the celiac trunk that supplies the spleen, and also parts of the pancreas and stomach.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14776": {
+   "text": "Supplies the stomach along the lesser curvature; the left gastric comes from the celiac trunk and the right gastric from the hepatic artery.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14781": {
+   "text": "Runs along the greater curvature of the stomach, supplying the stomach and greater omentum; left from the splenic, right from the gastroduodenal.",
+   "sources": [
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14782": {
+   "text": "Branch of the gastroduodenal artery; supplies the front of the pancreatic head and duodenum and anastomoses with the inferior pancreaticoduodenal artery (from the SMA).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Superior_pancreaticoduodenal_artery"
+   ]
+  },
+  "FMA14784": {
+   "text": "Branch of the gastroduodenal artery; supplies the back of the pancreatic head and duodenum and anastomoses with the inferior pancreaticoduodenal artery (from the SMA).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Superior_pancreaticoduodenal_artery"
+   ]
+  },
+  "FMA14787": {
+   "text": "Usually a branch of the splenic artery that supplies the pancreas, mainly the neck and body, and links with the other pancreatic arteries.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Splenic_artery"
+   ]
+  },
+  "FMA14790": {
+   "text": "Runs along the lower border of the pancreas (the transverse pancreatic artery), usually arising from the dorsal pancreatic artery, and supplies the pancreatic body.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Splenic_artery"
+   ]
+  },
+  "FMA14792": {
+   "text": "Large branch of the splenic artery that supplies the body and tail of the pancreas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Splenic_artery"
+   ]
+  },
+  "FMA14793": {
+   "text": "Small artery to the tail of the pancreas, arising from the splenic artery or one of its branches; its exact origin varies.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Splenic_artery"
+   ]
+  },
+  "FMA14796": {
+   "text": "Runs along the greater curvature of the stomach, supplying the stomach and greater omentum; left from the splenic, right from the gastroduodenal.",
+   "sources": [
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches",
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14805": {
+   "text": "Branch of the superior mesenteric artery that supplies the lower duodenum and head of the pancreas.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14809": {
+   "text": "Branches of the superior mesenteric artery that supply the ileum.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14810": {
+   "text": "Branch of the superior mesenteric artery that supplies the transverse colon.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14811": {
+   "text": "Right colic (from the superior mesenteric) supplies the ascending colon; left colic (from the inferior mesenteric) supplies the descending colon.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14815": {
+   "text": "Lowest branch of the superior mesenteric artery; supplies the terminal ileum, cecum and appendix.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14816": {
+   "text": "Branch of the ileocolic artery that supplies the front of the cecum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14817": {
+   "text": "Branch of the ileocolic artery that supplies the back of the cecum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14818": {
+   "text": "Supplies the appendix; it arises from the inferior branch of the ileocolic artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14819": {
+   "text": "Ileal branch of the ileocolic artery that runs along the lower ileum and supplies it.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14820": {
+   "text": "Ascending branch of the ileocolic artery's inferior division that supplies the cecum and ascending colon area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14824": {
+   "text": "Small branch of the ileocolic artery that feeds the marginal arcade along the cecum and proximal ascending colon, linking neighboring colic arteries.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+   ]
+  },
+  "FMA14826": {
+   "text": "Right colic (from the superior mesenteric) supplies the ascending colon; left colic (from the inferior mesenteric) supplies the descending colon.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA14830": {
+   "text": "Branches of the inferior mesenteric artery that supply the sigmoid colon.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14831": {
+   "text": "Continuous arcade along the colon border linking the superior and inferior mesenteric arteries, providing collateral blood flow to the colon.",
+   "sources": [
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA14832": {
+   "text": "Terminal branch of the inferior mesenteric artery that supplies the upper rectum.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA15370": {
+   "text": "Lumbar veins drain the posterior abdominal wall into the inferior vena cava or the ascending lumbar veins.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA15390": {
+   "text": "Drains the greater curvature of the stomach and omentum; the left drains to the splenic vein and the right to the superior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15391": {
+   "text": "Drains the descending colon, sigmoid colon and rectum and joins the splenic vein (or superior mesenteric) toward the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15393": {
+   "text": "Drains the upper rectum into the inferior mesenteric vein (portal system), which usually ends in the splenic vein; it anastomoses with systemic rectal veins.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Inferior_mesenteric_vein"
+   ]
+  },
+  "FMA15394": {
+   "text": "Right colic vein drains the ascending colon into the superior mesenteric vein; left colic vein drains the descending colon into the inferior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15395": {
+   "text": "Drains the sigmoid colon and empties into the inferior mesenteric vein, which joins the splenic vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Inferior_mesenteric_vein"
+   ]
+  },
+  "FMA15397": {
+   "text": "Drains the greater curvature of the stomach and omentum; the left drains to the splenic vein and the right to the superior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15398": {
+   "text": "Drains the head of the pancreas and duodenum into the superior mesenteric or portal veins.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15399": {
+   "text": "Drains the lesser curvature of the stomach and empties into the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15400": {
+   "text": "Drains the lesser curvature of the stomach and empties into the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15405": {
+   "text": "Drains the ileum (distal small intestine) into the superior mesenteric vein, which carries blood on toward the portal vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15406": {
+   "text": "Drains the transverse colon into the superior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15407": {
+   "text": "Right colic vein drains the ascending colon into the superior mesenteric vein; left colic vein drains the descending colon into the inferior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15408": {
+   "text": "Drains the terminal ileum, cecum and appendix into the superior mesenteric vein.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA15793": {
+   "text": "Small liver vein that drains blood into the middle hepatic vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA15796": {
+   "text": "Drains the posterior superior liver (segment VII) mainly into the right hepatic vein, which empties into the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15797": {
+   "text": "Drains the posterior inferior liver (segment VI) mainly into the right hepatic vein, which empties into the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15798": {
+   "text": "Drains the anterior superior liver (segment VIII) mainly into the middle hepatic vein, with variable right hepatic vein drainage, then to the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15801": {
+   "text": "Tributary of the middle hepatic vein draining the medial inferior part of the liver toward the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15802": {
+   "text": "Tributary draining the medial superior liver (segment IV) mainly into the middle hepatic vein, then to the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15803": {
+   "text": "Tributary draining the lateral superior part of the liver into the left hepatic vein, then to the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA15804": {
+   "text": "Tributary draining the lateral inferior part of the liver into the left hepatic vein, then to the inferior vena cava.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hepatic_veins"
+   ]
+  },
+  "FMA18806": {
+   "text": "Supplies the lower limb and continues under the inguinal ligament as the femoral artery.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA18807": {
+   "text": "Supplies the lower limb and continues under the inguinal ligament as the femoral artery.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA18809": {
+   "text": "Supplies the pelvic organs, gluteal region, hip and medial thigh.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA18810": {
+   "text": "Supplies the pelvic organs, gluteal region, hip and medial thigh.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA18885": {
+   "text": "Drains the lower limb; continues from the femoral vein and joins the internal iliac to form the common iliac vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava",
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-lower-limb"
+   ]
+  },
+  "FMA18886": {
+   "text": "Drains the lower limb; continues from the femoral vein and joins the internal iliac to form the common iliac vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava",
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-lower-limb"
+   ]
+  },
+  "FMA18887": {
+   "text": "Drains the pelvic organs and gluteal region and joins the external iliac vein to form the common iliac vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA18888": {
+   "text": "Drains the pelvic organs and gluteal region and joins the external iliac vein to form the common iliac vein.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA18903": {
+   "text": "Drains the lower back and iliopsoas region and empties into the common or internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Iliolumbar_vein"
+   ]
+  },
+  "FMA18904": {
+   "text": "Drains the lower back and iliopsoas region and empties into the common or internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Iliolumbar_vein"
+   ]
+  },
+  "FMA18906": {
+   "text": "Drains the area around the sacrum and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18907": {
+   "text": "Drains the area around the sacrum and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18909": {
+   "text": "Drains the gluteal muscles and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18910": {
+   "text": "Drains the gluteal muscles and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18912": {
+   "text": "Drains the gluteal muscles and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18913": {
+   "text": "Drains the gluteal muscles and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18915": {
+   "text": "Drains the medial thigh region and pelvis and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18916": {
+   "text": "Drains the medial thigh region and pelvis and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18918": {
+   "text": "Drains the perineum and external genitalia and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA18919": {
+   "text": "Drains the perineum and external genitalia and empties into the internal iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA20688": {
+   "text": "Branch of the external iliac artery that supplies the lower rectus abdominis and abdominal wall; anastomoses with the superior epigastric.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA20689": {
+   "text": "Branch of the external iliac artery that supplies the lower rectus abdominis and abdominal wall; anastomoses with the superior epigastric.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA20735": {
+   "text": "Branch of the femoral artery that supplies the skin and superficial fascia of the lower abdominal wall.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA20736": {
+   "text": "Branch of the femoral artery that supplies the skin and superficial fascia of the lower abdominal wall.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA20801": {
+   "text": "Supplies the lateral thigh muscles, mainly parts of the quadriceps, and anastomoses around the hip and knee.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lateral_circumflex_femoral_artery"
+   ]
+  },
+  "FMA20802": {
+   "text": "Supplies the lateral thigh muscles, mainly parts of the quadriceps, and anastomoses around the hip and knee.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lateral_circumflex_femoral_artery"
+   ]
+  },
+  "FMA20818": {
+   "text": "Supplies the skin, fascia, glans and erectile tissue of the penis; it is a terminal branch of the internal pudendal artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dorsal_artery_of_the_penis"
+   ]
+  },
+  "FMA20819": {
+   "text": "Supplies the skin, fascia, glans and erectile tissue of the penis; it is a terminal branch of the internal pudendal artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Dorsal_artery_of_the_penis"
+   ]
+  },
+  "FMA21163": {
+   "text": "Drains the lower abdominal wall and empties into the external iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21164": {
+   "text": "Drains the lower abdominal wall and empties into the external iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21188": {
+   "text": "Main deep vein of the thigh that carries blood from the leg upward and becomes the external iliac vein below the inguinal ligament.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21189": {
+   "text": "Main deep vein of the thigh that carries blood from the leg upward and becomes the external iliac vein below the inguinal ligament.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21354": {
+   "text": "Drains the glans and erectile bodies of the penis; passes under the pubic symphysis to the prostatic venous plexus, which drains to the internal iliac veins.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis",
+    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+   ]
+  },
+  "FMA21379": {
+   "text": "Longest vein of the body; it carries blood from the leg's superficial tissues upward and empties into the femoral vein at the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Great_saphenous_vein",
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21380": {
+   "text": "Longest vein of the body; it carries blood from the leg's superficial tissues upward and empties into the femoral vein at the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Great_saphenous_vein",
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA21384": {
+   "text": "Drains the penile skin and superficial tissue into the superficial external pudendal vein, which drains to the great saphenous vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis"
+   ]
+  },
+  "FMA21385": {
+   "text": "Drains the penile skin and superficial tissue into the superficial external pudendal vein, which drains to the great saphenous vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis"
+   ]
+  },
+  "FMA21386": {
+   "text": "Drains the penile skin and superficial tissue into the superficial external pudendal vein, which drains to the great saphenous vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis"
+   ]
+  },
+  "FMA21387": {
+   "text": "Collects blood from the pelvis and lower limb; the two common iliac veins join at L5 to form the inferior vena cava.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA21388": {
+   "text": "Collects blood from the pelvis and lower limb; the two common iliac veins join at L5 to form the inferior vena cava.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA21422": {
+   "text": "Branch of the lateral circumflex femoral artery that runs down behind the rectus femoris and supplies the vastus lateralis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lateral_circumflex_femoral_artery"
+   ]
+  },
+  "FMA21423": {
+   "text": "Branch of the lateral circumflex femoral artery that runs down behind the rectus femoris and supplies the vastus lateralis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Lateral_circumflex_femoral_artery"
+   ]
+  },
+  "FMA22507": {
+   "text": "Branch of the femoral artery that supplies the medial knee and overlying skin and joins the genicular anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Descending_genicular_artery"
+   ]
+  },
+  "FMA22508": {
+   "text": "Branch of the femoral artery that supplies the medial knee and overlying skin and joins the genicular anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Descending_genicular_artery"
+   ]
+  },
+  "FMA22562": {
+   "text": "Branch of the popliteal artery that supplies the cruciate ligaments and deep structures of the knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22563": {
+   "text": "Branch of the popliteal artery that supplies the cruciate ligaments and deep structures of the knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22586": {
+   "text": "Branch of the popliteal artery that supplies the medial knee and forms the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22587": {
+   "text": "Branch of the popliteal artery that supplies the medial knee and forms the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22588": {
+   "text": "Branch of the popliteal artery that supplies the lateral knee and forms the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22589": {
+   "text": "Branch of the popliteal artery that supplies the lateral knee and forms the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA22675": {
+   "text": "Branch of the axillary artery that supplies the lateral chest wall and breast.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22676": {
+   "text": "Branch of the axillary artery that supplies the lateral chest wall and breast.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22678": {
+   "text": "Largest branch of the axillary artery; supplies the shoulder blade region and its muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22679": {
+   "text": "Largest branch of the axillary artery; supplies the shoulder blade region and its muscles.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22682": {
+   "text": "Axillary artery branch that wraps around the surgical neck of the humerus to supply the shoulder joint and deltoid.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22683": {
+   "text": "Axillary artery branch that wraps around the surgical neck of the humerus to supply the shoulder joint and deltoid.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22685": {
+   "text": "Axillary artery branch that wraps around the surgical neck of the humerus to supply the deltoid and shoulder joint.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22687": {
+   "text": "Axillary artery branch that wraps around the surgical neck of the humerus to supply the deltoid and shoulder joint.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA22696": {
+   "text": "Supplies the posterior compartment of the arm (triceps) and accompanies the radial nerve.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22697": {
+   "text": "Supplies the posterior compartment of the arm (triceps) and accompanies the radial nerve.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22707": {
+   "text": "Branch of the brachial artery that supplies the medial arm and travels with the ulnar nerve.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22708": {
+   "text": "Branch of the brachial artery that supplies the medial arm and travels with the ulnar nerve.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22712": {
+   "text": "Branch of the brachial artery that supplies the lower medial arm near the elbow.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22713": {
+   "text": "Branch of the brachial artery that supplies the lower medial arm near the elbow.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22733": {
+   "text": "Supplies the lateral forearm, deep palm and thumb; its pulse at the wrist is commonly checked.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22734": {
+   "text": "Supplies the lateral forearm, deep palm and thumb; its pulse at the wrist is commonly checked.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22764": {
+   "text": "Branch of the radial artery that ascends to supply the lateral elbow and joins the elbow anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22766": {
+   "text": "Branch of the radial artery that ascends to supply the lateral elbow and joins the elbow anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22772": {
+   "text": "Supplies the back of the wrist and contributes to the dorsal carpal network.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22773": {
+   "text": "Supplies the back of the wrist and contributes to the dorsal carpal network.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22777": {
+   "text": "Branch of the radial artery that supplies the lateral side of the index finger.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22778": {
+   "text": "Branch of the radial artery that supplies the lateral side of the index finger.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22797": {
+   "text": "Supplies the medial forearm and the superficial palm and fingers via the superficial palmar arch.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22798": {
+   "text": "Supplies the medial forearm and the superficial palm and fingers via the superficial palmar arch.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22801": {
+   "text": "Branch of the ulnar artery that supplies the elbow region and joins the elbow anastomosis in front of the medial epicondyle.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22802": {
+   "text": "Branch of the ulnar artery that supplies the elbow region and joins the elbow anastomosis in front of the medial epicondyle.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22804": {
+   "text": "Branch of the ulnar artery that supplies the elbow region and joins the elbow anastomosis behind the medial epicondyle.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22805": {
+   "text": "Branch of the ulnar artery that supplies the elbow region and joins the elbow anastomosis behind the medial epicondyle.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22807": {
+   "text": "Branch of the ulnar artery that supplies deep forearm structures; divides into the anterior and posterior interosseous arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22808": {
+   "text": "Branch of the ulnar artery that supplies deep forearm structures; divides into the anterior and posterior interosseous arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22812": {
+   "text": "Branch of the ulnar artery (via the common interosseous) that supplies the deep forearm flexor muscles and forearm bones.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22813": {
+   "text": "Branch of the ulnar artery (via the common interosseous) that supplies the deep forearm flexor muscles and forearm bones.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ulnar_artery"
+   ]
+  },
+  "FMA22821": {
+   "text": "Supplies the back of the wrist and contributes to the dorsal carpal network.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22822": {
+   "text": "Supplies the back of the wrist and contributes to the dorsal carpal network.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22856": {
+   "text": "Branch of the superficial palmar arch that supplies the palmar side of adjacent fingers, dividing into proper palmar digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22858": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the middle finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA22860": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the middle finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA22864": {
+   "text": "Branch of the deep palmar arch that supplies the deep palm and joins the common palmar digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22865": {
+   "text": "Branch of the deep palmar arch that supplies the deep palm and joins the common palmar digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22905": {
+   "text": "Branch of the radial artery that supplies the thumb, arising from the deep palmar region of the hand.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22907": {
+   "text": "Branch of the radial artery that supplies the thumb, arising from the deep palmar region of the hand.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA22909": {
+   "text": "Superficial vein of the medial arm that joins the brachial veins to form the axillary vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22910": {
+   "text": "Superficial vein of the medial arm that joins the brachial veins to form the axillary vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22920": {
+   "text": "Drains the deep palm and empties into the deep palmar venous arch.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Palmar_metacarpal_veins"
+   ]
+  },
+  "FMA22921": {
+   "text": "Drains the deep palm and empties into the deep palmar venous arch.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Palmar_metacarpal_veins"
+   ]
+  },
+  "FMA22935": {
+   "text": "Deep vein of the arm that runs beside the brachial artery and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein",
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22936": {
+   "text": "Deep vein of the arm that runs beside the brachial artery and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein",
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22948": {
+   "text": "Deep vein of the forearm that joins the ulnar vein to form the brachial veins.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22949": {
+   "text": "Deep vein of the forearm that joins the ulnar vein to form the brachial veins.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22951": {
+   "text": "Deep vein of the forearm that joins the radial vein to form the brachial veins.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22952": {
+   "text": "Deep vein of the forearm that joins the radial vein to form the brachial veins.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22964": {
+   "text": "Superficial vein linking the cephalic and basilic veins at the elbow, a common site for blood draws.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22965": {
+   "text": "Superficial vein linking the cephalic and basilic veins at the elbow, a common site for blood draws.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22968": {
+   "text": "Superficial vein of the forearm, draining the palm and forearm, that usually empties into the basilic or median cubital vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA22969": {
+   "text": "Superficial vein of the forearm, draining the palm and forearm, that usually empties into the basilic or median cubital vein.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vessels/veins/"
+   ]
+  },
+  "FMA23050": {
+   "text": "Proper palmar digital artery that supplies the medial side of the index finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA23051": {
+   "text": "Proper palmar digital artery that supplies the medial side of the index finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA23052": {
+   "text": "Proper palmar digital artery that supplies the medial side of the ring finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA23054": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the little finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA23055": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the little finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA23063": {
+   "text": "Branch of the thoracoacromial artery that supplies the pectoral muscles and breast.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA23064": {
+   "text": "Branch of the thoracoacromial artery that supplies the pectoral muscles and breast.",
+   "sources": [
+    "https://teachmeanatomy.info/upper-limb/vasculature/arteries-upper-limb/"
+   ]
+  },
+  "FMA23068": {
+   "text": "Branch of the thoraco-acromial artery that supplies the acromion region and anastomoses around the shoulder.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA23069": {
+   "text": "Branch of the thoraco-acromial artery that supplies the acromion region and anastomoses around the shoulder.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA23072": {
+   "text": "Branch of the thoraco-acromial artery that runs in the deltopectoral groove and supplies the deltoid and pectoral region.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA23073": {
+   "text": "Branch of the thoraco-acromial artery that runs in the deltopectoral groove and supplies the deltoid and pectoral region.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA23114": {
+   "text": "Drains the scapular region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA23115": {
+   "text": "Drains the scapular region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA23124": {
+   "text": "Branch of the deep artery of the arm that runs through the triceps and anastomoses around the elbow.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_artery_of_the_arm"
+   ]
+  },
+  "FMA23125": {
+   "text": "Branch of the deep artery of the arm that runs through the triceps and anastomoses around the elbow.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_artery_of_the_arm"
+   ]
+  },
+  "FMA23126": {
+   "text": "Branch of the deep artery of the arm that descends to the lateral elbow and joins the elbow anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_artery_of_the_arm"
+   ]
+  },
+  "FMA23127": {
+   "text": "Branch of the deep artery of the arm that descends to the lateral elbow and joins the elbow anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Deep_artery_of_the_arm"
+   ]
+  },
+  "FMA23180": {
+   "text": "Branch of the subscapular artery that wraps around the scapula to supply nearby shoulder muscles and joins scapular anastomoses.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA23181": {
+   "text": "Branch of the subscapular artery that wraps around the scapula to supply nearby shoulder muscles and joins scapular anastomoses.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA43890": {
+   "text": "Branch of the popliteal artery that supplies the medial knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43891": {
+   "text": "Branch of the popliteal artery that supplies the medial knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43892": {
+   "text": "Branch of the popliteal artery that supplies the lateral knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43893": {
+   "text": "Branch of the popliteal artery that supplies the lateral knee.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43896": {
+   "text": "Supplies the anterior leg compartment and continues as the dorsalis pedis artery to the top of the foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43897": {
+   "text": "Supplies the anterior leg compartment and continues as the dorsalis pedis artery to the top of the foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43898": {
+   "text": "Supplies the posterior and lateral leg and the sole of the foot; ends by dividing into the medial and lateral plantar arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43899": {
+   "text": "Supplies the posterior and lateral leg and the sole of the foot; ends by dividing into the medial and lateral plantar arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43907": {
+   "text": "Ascends from the anterior tibial artery to supply the knee region through the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43908": {
+   "text": "Ascends from the anterior tibial artery to supply the knee region through the genicular anastomosis.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43929": {
+   "text": "Branch of the posterior tibial artery that supplies the medial side of the sole of the foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43930": {
+   "text": "Branch of the posterior tibial artery that supplies the medial side of the sole of the foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43931": {
+   "text": "Branch of the posterior tibial artery that supplies the deep foot and toes and forms the plantar arterial arch.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43932": {
+   "text": "Branch of the posterior tibial artery that supplies the deep foot and toes and forms the plantar arterial arch.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA43956": {
+   "text": "Branch of the plantar arch that supplies the deep foot muscles and toes.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA44328": {
+   "text": "Deep vein of the knee formed by the anterior and posterior tibial veins; it passes through the adductor hiatus to become the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44329": {
+   "text": "Deep vein of the knee formed by the anterior and posterior tibial veins; it passes through the adductor hiatus to become the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44334": {
+   "text": "Superficial vein of the posterior calf that empties into the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44335": {
+   "text": "Superficial vein of the posterior calf that empties into the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44336": {
+   "text": "Deep vein of the leg that drains the anterior compartment and dorsum of the foot and joins the posterior tibial vein to form the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44337": {
+   "text": "Deep vein of the leg that drains the anterior compartment and dorsum of the foot and joins the posterior tibial vein to form the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44338": {
+   "text": "Deep vein of the leg that drains the posterior calf and foot and joins the anterior tibial vein to form the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44339": {
+   "text": "Deep vein of the leg that drains the posterior calf and foot and joins the anterior tibial vein to form the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44340": {
+   "text": "Drains the lower abdominal wall and empties into the great saphenous vein near the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Great_saphenous_vein"
+   ]
+  },
+  "FMA44341": {
+   "text": "Drains the lower abdominal wall and empties into the great saphenous vein near the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Great_saphenous_vein"
+   ]
+  },
+  "FMA44499": {
+   "text": "Small vein of the sole of the foot that drains into the deep plantar venous arch, which continues as the medial and lateral plantar veins.",
+   "sources": [
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot"
+   ]
+  },
+  "FMA44504": {
+   "text": "Drains the toes and forefoot on the sole side into the plantar venous arch.",
+   "sources": [
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot?lang=us"
+   ]
+  },
+  "FMA44660": {
+   "text": "Small branches on the top of the foot that supply the dorsal surface of the toes.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA44881": {
+   "text": "Collects the dorsal metatarsal veins and drains into the great saphenous vein medially and small saphenous vein laterally.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-lower-limb",
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot?lang=us"
+   ]
+  },
+  "FMA44882": {
+   "text": "Collects the dorsal metatarsal veins and drains into the great saphenous vein medially and small saphenous vein laterally.",
+   "sources": [
+    "https://medicine.uams.edu/neurobiology/education/medical-school-courses/human-structure-module/anatomy-tables/vein-tables/selected-veins-of-the-lower-limb",
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot?lang=us"
+   ]
+  },
+  "FMA44883": {
+   "text": "Formed by the plantar metatarsal veins; drains the sole and continues as the medial and lateral plantar veins toward the posterior tibial veins.",
+   "sources": [
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot"
+   ]
+  },
+  "FMA44884": {
+   "text": "Formed by the plantar metatarsal veins; drains the sole and continues as the medial and lateral plantar veins toward the posterior tibial veins.",
+   "sources": [
+    "https://radiopaedia.org/articles/venous-drainage-of-the-foot"
+   ]
+  },
+  "FMA44885": {
+   "text": "Deep vein of the lower leg that drains the lateral and posterior calf and usually empties into the posterior tibial vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Fibular_vein"
+   ]
+  },
+  "FMA44886": {
+   "text": "Deep vein of the lower leg that drains the lateral and posterior calf and usually empties into the posterior tibial vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Fibular_vein"
+   ]
+  },
+  "FMA44887": {
+   "text": "Drains the knee joint region and empties into the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44888": {
+   "text": "Drains the knee joint region and empties into the popliteal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Popliteal_vein"
+   ]
+  },
+  "FMA44918": {
+   "text": "Drains the medial thigh region and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA44919": {
+   "text": "Drains the medial thigh region and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA44920": {
+   "text": "Drains the lateral thigh region and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA44922": {
+   "text": "Drains the lateral thigh region and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA49869": {
+   "text": "Supplies the orbit, including the eye; it arises from the internal carotid artery.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA49870": {
+   "text": "Supplies the orbit, including the eye; it arises from the internal carotid artery.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50029": {
+   "text": "Supplies the anteromedial cerebral cortex, including the frontal and medial parietal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50030": {
+   "text": "Supplies the anteromedial cerebral cortex, including the frontal and medial parietal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50085": {
+   "text": "Joins the internal carotid to the posterior cerebral artery in the circle of Willis; it also gives small branches to deep brain structures.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50086": {
+   "text": "Joins the internal carotid to the posterior cerebral artery in the circle of Willis; it also gives small branches to deep brain structures.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50088": {
+   "text": "Supplies deep brain structures involved in motor control and vision, such as the internal capsule and optic tract.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50089": {
+   "text": "Supplies deep brain structures involved in motor control and vision, such as the internal capsule and optic tract.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50146": {
+   "text": "Branch of the anterior choroidal artery that supplies the posterior limb of the internal capsule.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50147": {
+   "text": "Branch of the anterior choroidal artery that supplies the posterior limb of the internal capsule.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50169": {
+   "text": "Connects the two anterior cerebral arteries in the circle of Willis; a common site of berry aneurysm, which can compress the optic chiasm.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_communicating_artery"
+   ]
+  },
+  "FMA50343": {
+   "text": "Branch of the anterior cerebral artery that supplies the underside of the frontal lobe near the midline.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50344": {
+   "text": "Branch of the anterior cerebral artery that supplies the underside of the frontal lobe near the midline.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50347": {
+   "text": "Branch of the anterior cerebral artery that runs near the cingulate sulcus and supplies the medial frontal lobe and cingulate area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50348": {
+   "text": "Branch of the anterior cerebral artery that runs near the cingulate sulcus and supplies the medial frontal lobe and cingulate area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50351": {
+   "text": "Branch of the callosomarginal artery that supplies the medial frontal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50352": {
+   "text": "Branch of the callosomarginal artery that supplies the medial frontal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50353": {
+   "text": "Branch of the callosomarginal artery that supplies the medial frontal region.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50354": {
+   "text": "Branch of the callosomarginal artery that supplies the medial frontal region.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50357": {
+   "text": "Branch of the callosomarginal artery that supplies the paracentral lobule.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50358": {
+   "text": "Branch of the callosomarginal artery that supplies the paracentral lobule.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50359": {
+   "text": "Terminal branch of the anterior cerebral artery that runs along the corpus callosum and supplies the medial parietal lobe and the callosal area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50360": {
+   "text": "Terminal branch of the anterior cerebral artery that runs along the corpus callosum and supplies the medial parietal lobe and the callosal area.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50361": {
+   "text": "Branch of the pericallosal artery that supplies the precuneus on the medial parietal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50362": {
+   "text": "Branch of the pericallosal artery that supplies the precuneus on the medial parietal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cerebral_artery"
+   ]
+  },
+  "FMA50377": {
+   "text": "Lenticulostriate branch that arises from the middle cerebral artery and supplies the basal ganglia and internal capsule.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50378": {
+   "text": "Lenticulostriate branch that arises from the middle cerebral artery and supplies the basal ganglia and internal capsule.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50380": {
+   "text": "Branch of the middle cerebral artery that supplies the temporal pole.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50381": {
+   "text": "Branch of the middle cerebral artery that supplies the temporal pole.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50383": {
+   "text": "Branch of the middle cerebral artery that supplies the anterior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50384": {
+   "text": "Branch of the middle cerebral artery that supplies the anterior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50428": {
+   "text": "Small branch of the posterior communicating artery that supplies the hypothalamus.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50429": {
+   "text": "Small branch of the posterior communicating artery that supplies the hypothalamus.",
+   "sources": [
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50443": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior frontal gyrus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50444": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior frontal gyrus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50445": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior and middle frontal gyri.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50467": {
+   "text": "Branch of the middle cerebral artery that supplies the middle part of the temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50468": {
+   "text": "Branch of the middle cerebral artery that supplies the middle part of the temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50470": {
+   "text": "Branch of the middle cerebral artery that supplies the posterior temporal lobe and the insula.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50471": {
+   "text": "Branch of the middle cerebral artery that supplies the posterior temporal lobe and the insula.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50473": {
+   "text": "Longest cortical branch of the middle cerebral artery; supplies the occipital gyri and meets the posterior cerebral artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50474": {
+   "text": "Longest cortical branch of the middle cerebral artery; supplies the occipital gyri and meets the posterior cerebral artery.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50476": {
+   "text": "Branch of the middle cerebral artery that supplies the right angular gyrus and nearby cortex.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50477": {
+   "text": "Branch of the middle cerebral artery that supplies the left angular gyrus and nearby cortex.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50478": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior and middle frontal gyri.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50480": {
+   "text": "Branch of the middle cerebral artery that supplies the lower precentral gyrus and posterior frontal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50481": {
+   "text": "Branch of the middle cerebral artery that supplies the lower precentral gyrus and posterior frontal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50483": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior postcentral gyrus and nearby parietal cortex.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50484": {
+   "text": "Branch of the middle cerebral artery that supplies the inferior postcentral gyrus and nearby parietal cortex.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50486": {
+   "text": "Branch of the middle cerebral artery that runs along the interparietal sulcus and supplies the parietal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50487": {
+   "text": "Branch of the middle cerebral artery that runs along the interparietal sulcus and supplies the parietal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50489": {
+   "text": "Branch of the middle cerebral artery that supplies the posterior parietal lobe and supramarginal gyrus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50490": {
+   "text": "Branch of the middle cerebral artery that supplies the posterior parietal lobe and supramarginal gyrus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA50519": {
+   "text": "Branch of the vertebral artery that supplies the lateral medulla and the underside of the cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Vertebral_artery",
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50520": {
+   "text": "Branch of the vertebral artery that supplies the lateral medulla and the underside of the cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Vertebral_artery",
+    "https://teachmeanatomy.info/neuro/vessels/arterial-supply/"
+   ]
+  },
+  "FMA50532": {
+   "text": "Formed by branches of the two vertebral arteries and supplies the anterior spinal cord; occlusion causes anterior spinal artery syndrome.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_spinal_artery"
+   ]
+  },
+  "FMA50533": {
+   "text": "Formed by branches of the two vertebral arteries and supplies the anterior spinal cord; occlusion causes anterior spinal artery syndrome.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_spinal_artery"
+   ]
+  },
+  "FMA50542": {
+   "text": "Formed by the two vertebral arteries; ascends along the brainstem to supply the pons, cerebellum and occipital lobe, ending as the posterior cerebral arteries.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50544": {
+   "text": "Branch of the basilar artery that supplies the lower lateral pons and part of the cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50566": {
+   "text": "Medial branch of a pontine artery from the basilar artery that supplies the medial part of the pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50567": {
+   "text": "Medial branch of a pontine artery from the basilar artery that supplies the medial part of the pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50568": {
+   "text": "Lateral branch of a pontine artery that supplies the lateral pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50569": {
+   "text": "Lateral branch of a pontine artery that supplies the lateral pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50574": {
+   "text": "Branch of the basilar artery that supplies the upper cerebellum and parts of the midbrain and pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50575": {
+   "text": "Branch of the basilar artery that supplies the upper cerebellum and parts of the midbrain and pons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50578": {
+   "text": "Lateral branch of the superior cerebellar artery that supplies the lateral upper cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50579": {
+   "text": "Lateral branch of the superior cerebellar artery that supplies the lateral upper cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50581": {
+   "text": "Medial branch of the superior cerebellar artery that supplies the medial upper cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50582": {
+   "text": "Medial branch of the superior cerebellar artery that supplies the medial upper cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50643": {
+   "text": "Cortical branch of the posterior cerebral artery that supplies the lateral occipital and inferior temporal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50644": {
+   "text": "Cortical branch of the posterior cerebral artery that supplies the lateral occipital and inferior temporal areas.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50645": {
+   "text": "Cortical branch of the posterior cerebral artery that supplies the calcarine sulcus, cuneus and lingual gyrus, involved in vision.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50646": {
+   "text": "Cortical branch of the posterior cerebral artery that supplies the calcarine sulcus, cuneus and lingual gyrus, involved in vision.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50660": {
+   "text": "Small penetrating branch of the posterior cerebral artery that supplies deep brain structures such as the thalamus and midbrain.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50661": {
+   "text": "Small penetrating branch of the posterior cerebral artery that supplies deep brain structures such as the thalamus and midbrain.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50664": {
+   "text": "Small branch of the posterior cerebral artery that, with similar posterior communicating branches, supplies the medial thalamus and third ventricle walls.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50665": {
+   "text": "Small branch of the posterior cerebral artery that, with similar posterior communicating branches, supplies the medial thalamus and third ventricle walls.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50670": {
+   "text": "Small branch of the posterior cerebral artery that supplies the lateral thalamus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50671": {
+   "text": "Small branch of the posterior cerebral artery that supplies the lateral thalamus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50672": {
+   "text": "Branch of the posterior cerebral artery that supplies the third ventricle's choroid plexus and tela choroidea.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50673": {
+   "text": "Branch of the posterior cerebral artery that supplies the third ventricle's choroid plexus and tela choroidea.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50678": {
+   "text": "Branch of the lateral occipital artery that supplies the anterior part of the inferior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50679": {
+   "text": "Branch of the lateral occipital artery that supplies the anterior part of the inferior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50680": {
+   "text": "Branch of the lateral occipital artery that supplies the middle part of the inferior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50681": {
+   "text": "Branch of the lateral occipital artery that supplies the middle part of the inferior temporal lobe.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50684": {
+   "text": "Branch of the posterior cerebral artery that supplies the area around the corpus callosum, especially the splenium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50685": {
+   "text": "Branch of the posterior cerebral artery that supplies the area around the corpus callosum, especially the splenium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
+   ]
+  },
+  "FMA50696": {
+   "text": "Branch of the medial branch of the superior cerebellar artery that supplies the upper vermis of the cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50697": {
+   "text": "Branch of the medial branch of the superior cerebellar artery that supplies the upper vermis of the cerebellum.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Basilar_artery"
+   ]
+  },
+  "FMA50735": {
+   "text": "Carries nutrient-rich blood from the gut, spleen and pancreas to the liver for processing before it reaches the general circulation.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA50737": {
+   "text": "Supplies the foregut: stomach, liver, spleen, pancreas and upper duodenum, through its left gastric, splenic and common hepatic branches.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/",
+    "https://www.kenhub.com/en/study/abdominal-aorta-and-its-branches"
+   ]
+  },
+  "FMA50859": {
+   "text": "Drains the shoulder and scapular region and usually empties into the external jugular vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Suprascapular_vein"
+   ]
+  },
+  "FMA50860": {
+   "text": "Drains the shoulder and scapular region and usually empties into the external jugular vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Suprascapular_vein"
+   ]
+  },
+  "FMA50872": {
+   "text": "Carries oxygen-poor blood from the right ventricle to the lungs for gas exchange; unlike systemic arteries, it carries deoxygenated blood.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_artery"
+   ]
+  },
+  "FMA50873": {
+   "text": "Carries oxygen-poor blood from the right ventricle to the lungs for gas exchange; unlike systemic arteries, it carries deoxygenated blood.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_artery"
+   ]
+  },
+  "FMA51042": {
+   "text": "Deep vein of the thigh that drains thigh muscles and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA51043": {
+   "text": "Deep vein of the thigh that drains thigh muscles and empties into the femoral vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_vein"
+   ]
+  },
+  "FMA66242": {
+   "text": "Supplies the first intercostal space; arises from the supreme intercostal artery off the costocervical trunk.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA66243": {
+   "text": "Supplies the first intercostal space; arises from the supreme intercostal artery off the costocervical trunk.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+   ]
+  },
+  "FMA66321": {
+   "text": "Continuation of the subscapular artery that supplies the latissimus dorsi.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA66322": {
+   "text": "Continuation of the subscapular artery that supplies the latissimus dorsi.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_artery"
+   ]
+  },
+  "FMA66403": {
+   "text": "Also called the great cardiac vein; ascends the anterior interventricular groove draining the front of the heart into the coronary sinus.",
+   "sources": [
+    "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ]
+  },
+  "FMA68068": {
+   "text": "Drains the underside of the diaphragm; the right empties into the inferior vena cava, the left into the IVC and/or left renal or suprarenal vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Inferior_phrenic_vein",
+    "https://www.kenhub.com/en/library/anatomy/tributaries-of-the-inferior-vena-cava"
+   ]
+  },
+  "FMA68109": {
+   "text": "Systemic arteries from the thoracic aorta that supply the bronchial walls and supporting lung tissue with oxygenated blood.",
+   "sources": [
+    "https://statpearls.com/point-of-care/42474"
+   ]
+  },
+  "FMA69265": {
+   "text": "Branch of the renal artery that supplies the lower part of the adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA69266": {
+   "text": "Branch of the renal artery that supplies the lower part of the adrenal gland.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA69490": {
+   "text": "Branch of the dorsalis pedis that supplies the tarsal bones and joints of the lateral foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA69491": {
+   "text": "Branch of the dorsalis pedis that supplies the tarsal bones and joints of the lateral foot.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA69494": {
+   "text": "Branch of the dorsalis pedis that supplies the dorsum of the foot and gives rise to the dorsal metatarsal arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA69495": {
+   "text": "Branch of the dorsalis pedis that supplies the dorsum of the foot and gives rise to the dorsal metatarsal arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA70249": {
+   "text": "Main artery of the thigh; continues from the external iliac, supplies the lower limb, and its pulse is palpable in the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_artery"
+   ]
+  },
+  "FMA70250": {
+   "text": "Main artery of the thigh; continues from the external iliac, supplies the lower limb, and its pulse is palpable in the groin.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Femoral_artery"
+   ]
+  },
+  "FMA70479": {
+   "text": "Anterior branch of the inferior pancreaticoduodenal artery that supplies the lower duodenum and head of the pancreas.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70480": {
+   "text": "Posterior branch of the inferior pancreaticoduodenal artery that supplies the lower duodenum and head of the pancreas.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70486": {
+   "text": "Branch of the renal artery that supplies the anterior part of the kidney.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70487": {
+   "text": "Branch of the renal artery that supplies the anterior part of the kidney.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70489": {
+   "text": "Branch of the renal artery that supplies the posterior part of the kidney.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70490": {
+   "text": "Branch of the renal artery that supplies the posterior part of the kidney.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70492": {
+   "text": "Small branch of the renal artery that supplies the upper ureter.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA70493": {
+   "text": "Small branch of the renal artery that supplies the upper ureter.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-abdomen/"
+   ]
+  },
+  "FMA71211": {
+   "text": "Drains the lateral chest wall and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA71212": {
+   "text": "Drains the lateral chest wall and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA71214": {
+   "text": "Drains the latissimus dorsi region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA71215": {
+   "text": "Drains the latissimus dorsi region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA71708": {
+   "text": "Branch of the hepatic artery that supplies a lobe of the liver.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Proper_hepatic_artery"
+   ]
+  },
+  "FMA71710": {
+   "text": "Branch of the hepatic artery that supplies a lobe of the liver.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Proper_hepatic_artery"
+   ]
+  },
+  "FMA71904": {
+   "text": "Portal vein segment before entering the liver; formed by the splenic and superior mesenteric veins and carries gut blood to the liver.",
+   "sources": [
+    "https://dev3.statpearls.com/point-of-care/27454"
+   ]
+  },
+  "FMA76767": {
+   "text": "Small veins on the front of the right ventricle that drain directly into the right atrium rather than the coronary sinus.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Anterior_cardiac_veins"
+   ]
+  },
+  "FMA77168": {
+   "text": "Drains the sacrum and coccyx region and usually opens into the left common iliac vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Median_sacral_artery"
+   ]
+  },
+  "FMA77380": {
+   "text": "Continuation of the femoral artery behind the knee; supplies the knee joint and divides into the anterior and posterior tibial arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA77381": {
+   "text": "Continuation of the femoral artery behind the knee; supplies the knee joint and divides into the anterior and posterior tibial arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-lower-limb/"
+   ]
+  },
+  "FMA77439": {
+   "text": "Branch of the middle cerebral artery that runs in the central sulcus and supplies the posterior precentral and inferior postcentral gyri.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Middle_cerebral_artery"
+   ]
+  },
+  "FMA77949": {
+   "text": "Drains the scapular region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA77950": {
+   "text": "Drains the scapular region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA77954": {
+   "text": "Drains the shoulder joint region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA77955": {
+   "text": "Drains the shoulder joint region and empties into the axillary vein.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Axillary_vein"
+   ]
+  },
+  "FMA78121": {
+   "text": "Small vein draining the thoracic diaphragm; it usually empties into the azygos vein (and hemiazygos).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Superior_phrenic_vein"
+   ]
+  },
+  "FMA85112": {
+   "text": "Proper palmar digital artery that supplies the medial side of the middle finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA85115": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the ring finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA85116": {
+   "text": "Proper palmar digital artery that supplies the lateral side of the ring finger, one of a pair running along each digit.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Common_palmar_digital_arteries"
+   ]
+  },
+  "FMA85118": {
+   "text": "Branch of the superficial palmar arch that supplies the palmar side of adjacent fingers, dividing into proper palmar digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85119": {
+   "text": "Branch of the superficial palmar arch that supplies the adjacent sides of two neighboring fingers, then divides into proper digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85120": {
+   "text": "Branch of the superficial palmar arch that supplies the adjacent sides of two neighboring fingers, then divides into proper digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85121": {
+   "text": "Branch of the superficial palmar arch that supplies the adjacent sides of two neighboring fingers, then divides into proper digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85122": {
+   "text": "Branch of the superficial palmar arch that supplies the adjacent sides of two neighboring fingers, then divides into proper digital arteries.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85123": {
+   "text": "Palmar digital branch of the superficial palmar arch on the ulnar side of the hand; supplies the palmar side of the little finger and neighboring digit.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA85124": {
+   "text": "Palmar digital branch of the superficial palmar arch on the ulnar side of the hand; supplies the palmar side of the little finger and neighboring digit.",
+   "sources": [
+    "https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/artery-tables/arteries-of-the-upper-limb/"
+   ]
+  },
+  "FMA86340": {
+   "text": "Branch of the renal artery that supplies the superior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA86341": {
+   "text": "Branch of the renal artery that supplies the superior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA86346": {
+   "text": "Branch of the renal artery that supplies the inferior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA86347": {
+   "text": "Branch of the renal artery that supplies the inferior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA86348": {
+   "text": "Branch of the renal artery that supplies the posterior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA86349": {
+   "text": "Branch of the renal artery that supplies the posterior segment of the kidney.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Renal_artery"
+   ]
+  },
+  "FMA268667": {
+   "text": "Branch of the posterior interosseous artery that ascends to the back of the elbow and joins the elbow arterial anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_interosseous_artery"
+   ]
+  },
+  "FMA268669": {
+   "text": "Branch of the posterior interosseous artery that ascends to the back of the elbow and joins the elbow arterial anastomosis.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Posterior_interosseous_artery"
+   ]
+  }
+ }
+}

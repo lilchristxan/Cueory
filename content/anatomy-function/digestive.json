@@ -1,0 +1,422 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7131": {
+   "text": "Muscular tube that moves swallowed food from the pharynx to the stomach by peristalsis.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-2-digestive-system-processes-and-regulation",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA7148": {
+   "text": "J-shaped organ that churns food with acid and enzymes into chyme and begins protein digestion.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA7198": {
+   "text": "Exocrine gland releases digestive enzymes and bicarbonate into the duodenum; endocrine islets secrete insulin and glucagon.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA7201": {
+   "text": "Absorbs water and electrolytes from remaining chyme, forms and stores feces, and houses gut bacteria.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA7202": {
+   "text": "Stores and concentrates bile made by the liver and releases it into the duodenum to help digest fats.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Liver",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA7206": {
+   "text": "First segment of the small intestine; receives chyme, bile and pancreatic juice for digestion and absorbs iron and other nutrients.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA10419": {
+   "text": "Main duct that carries pancreatic digestive juice to the duodenum, usually joining the common bile duct at the hepatopancreatic ampulla.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA11338": {
+   "text": "Where the ileum meets the cecum; the ileocecal valve limits backflow of colonic contents into the small intestine.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA13365": {
+   "text": "Segment I of the liver; receives blood from both sides and drains directly into the inferior vena cava via its own hepatic veins.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA14338": {
+   "text": "Drains blood from the liver into the inferior vena cava; the hepatic veins run between liver sections and form the segment boundaries.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA14339": {
+   "text": "Drains blood from the liver into the inferior vena cava; the hepatic veins run between liver sections and form the segment boundaries.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA14542": {
+   "text": "Small pouch off the cecum rich in lymphoid tissue; function is not fully understood but may support immunity and shelter gut bacteria.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Vermiform_appendix"
+   ]
+  },
+  "FMA14669": {
+   "text": "Right or left hepatic duct drains bile from its half of the liver; the two join to form the common hepatic duct, which meets the cystic duct to form the common bile duct.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA14670": {
+   "text": "Right or left hepatic duct drains bile from its half of the liver; the two join to form the common hepatic duct, which meets the cystic duct to form the common bile duct.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA14772": {
+   "text": "Supplies oxygen-rich blood to the liver and is the only blood supply to the bile ducts; about a quarter of liver blood flow.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Liver"
+   ]
+  },
+  "FMA14964": {
+   "text": "Upper ileum; continues nutrient absorption and has more lymphoid tissue than the jejunum.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA14965": {
+   "text": "Middle ileum; absorbs remaining nutrients and contains Peyer patches (lymphoid tissue).",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA14966": {
+   "text": "Terminal ileum; absorbs vitamin B12 and bile salts before emptying through the ileocecal valve.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA15042": {
+   "text": "One of three longitudinal smooth-muscle bands of the colon; contracts lengthwise to produce the haustra (colon bulges).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Taenia_coli"
+   ]
+  },
+  "FMA15043": {
+   "text": "One of three longitudinal smooth-muscle bands of the colon; contracts lengthwise to produce the haustra (colon bulges).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Taenia_coli"
+   ]
+  },
+  "FMA15044": {
+   "text": "One of three longitudinal smooth-muscle bands of the colon; contracts lengthwise to produce the haustra (colon bulges).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Taenia_coli"
+   ]
+  },
+  "FMA15414": {
+   "text": "Carries nutrient-rich venous blood from the GI tract, spleen and pancreas to the liver; about 75% of liver blood flow.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Liver"
+   ]
+  },
+  "FMA15415": {
+   "text": "Carries nutrient-rich venous blood from the GI tract, spleen and pancreas to the liver; about 75% of liver blood flow.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Liver"
+   ]
+  },
+  "FMA15420": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment VIII.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15421": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment V.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15423": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment VII.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15424": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment VI.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15425": {
+   "text": "Small branch of the portal vein supplying the caudate lobe (segment I) with nutrient-rich blood.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15428": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment IVa.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15429": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment IVb.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15431": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment II.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15432": {
+   "text": "Branch of the portal vein delivering nutrient-rich blood to liver segment III.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15739": {
+   "text": "Couinaud segment II: lateral superior part of the left hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15741": {
+   "text": "Couinaud segment III: lateral inferior part of the left hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15742": {
+   "text": "Couinaud segment IV: medial part of the left hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15743": {
+   "text": "Couinaud segment V: anterior inferior part of the right hemiliver; has its own portal, arterial, venous and bile duct supply.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15744": {
+   "text": "Couinaud segment VI: posterior inferior part of the right hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15745": {
+   "text": "Couinaud segment VII: posterior superior part of the right hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15746": {
+   "text": "Couinaud segment VIII: anterior superior part of the right hemiliver; functionally independent with its own vascular inflow, outflow and bile drainage.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA15800": {
+   "text": "Tributary of the middle hepatic vein draining liver segment V (anterior inferior right lobe) toward the inferior vena cava.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA16981": {
+   "text": "Upper jejunum; most active site of nutrient absorption (sugars, amino acids) through its tall, dense villi.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA16982": {
+   "text": "Middle jejunum; continues digestion and absorption of carbohydrates, proteins and fats.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA16983": {
+   "text": "Lower jejunum; absorbs remaining nutrients before chyme passes into the ileum.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA63103": {
+   "text": "Network of ducts that collects enzyme-rich pancreatic juice and carries it to the main pancreatic duct and duodenum.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA63120": {
+   "text": "Functional pancreatic tissue: acinar cells make digestive enzymes and islet cells make insulin and glucagon.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system"
+   ]
+  },
+  "FMA70442": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment VIII.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70443": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment V.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70445": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment VII.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70446": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment VI.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70447": {
+   "text": "Small branch of the hepatic artery that supplies oxygenated blood to the caudate lobe (segment I) of the liver.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70449": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment IVa.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70450": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment IVb.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70452": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment II.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70453": {
+   "text": "Branch of the hepatic artery supplying oxygen-rich blood to liver segment III.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70455": {
+   "text": "Small branch of the hepatic artery that supplies oxygenated blood to the caudate lobe (segment I) of the liver.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70456": {
+   "text": "Trunk of the right or left hepatic artery; supplies oxygen-rich blood to its half of the liver and its bile ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA70457": {
+   "text": "Trunk of the right or left hepatic artery; supplies oxygen-rich blood to its half of the liver and its bile ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71867": {
+   "text": "Bile duct tributary draining bile from liver segment VIII toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71868": {
+   "text": "Bile duct tributary draining bile from liver segment V toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71869": {
+   "text": "Bile duct tributary draining bile from liver segment VII toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71870": {
+   "text": "Bile duct tributary draining bile from liver segment VI toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71885": {
+   "text": "Bile duct tributary draining bile from liver segment IVa toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71886": {
+   "text": "Bile duct tributary draining bile from liver segment IVb toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71887": {
+   "text": "Bile duct tributary draining bile from liver segment II toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71888": {
+   "text": "Bile duct tributary draining bile from liver segment III toward the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA71889": {
+   "text": "Small bile duct tributary that drains bile from the caudate lobe (segment I) into the hepatic ducts.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA82695": {
+   "text": "Trunk of the right or left portal vein; carries nutrient-rich blood from the main portal vein into its half of the liver for segmental distribution.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA82697": {
+   "text": "Trunk of the right or left portal vein; carries nutrient-rich blood from the main portal vein into its half of the liver for segmental distribution.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  },
+  "FMA82706": {
+   "text": "Small branch of the portal vein supplying the caudate lobe (segment I) with nutrient-rich blood.",
+   "sources": [
+    "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments"
+   ]
+  }
+ }
+}

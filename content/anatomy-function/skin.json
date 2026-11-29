@@ -1,0 +1,12 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7163": {
+   "text": "Protects against microbes, dehydration, UV and abrasion; senses touch and insulates; produces vitamin D.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin"
+   ]
+  }
+ }
+}

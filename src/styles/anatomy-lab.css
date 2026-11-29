@@ -430,6 +430,32 @@
   }
 
   /* The inspector (Task 178, redesign part 2). */
+  /* The selected structure's function (Christian, 2026-11-28): a caption, one or two sentences and a source icon. */
+  .lab-function {
+    padding-top: calc(var(--spacing) * 2);
+    border-top: var(--lab-edge) solid var(--lab-hair);
+  }
+  .lab-function-text {
+    margin: calc(var(--spacing) * 1) 0 0;
+    font-size: var(--lab-row-size);
+    line-height: 1.5;
+    color: var(--lab-ivory);
+  }
+  /* The source icon sits at the end of the sentence; its padding gives it a full-size tap area. */
+  .lab-source {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    margin-left: calc(var(--spacing) * 1);
+    padding: calc(var(--spacing) * 1);
+    vertical-align: middle;
+    border-radius: var(--lab-radius-row);
+    color: var(--lab-sand);
+  }
+  .lab-source:hover,
+  .lab-source:focus-visible {
+    color: var(--lab-ivory);
+  }
   .lab-name {
     margin: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3);
     font-size: var(--lab-name-size);
