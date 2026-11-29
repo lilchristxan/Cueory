@@ -45,6 +45,25 @@ const requiredPages = [
 // This includes external scripts in the HTML, Astro island components and renderers,
 // their static imports, and inline scripts. Dynamic imports are intentionally excluded.
 const initialJsBudget = {
+  // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
+  'learn/medsurg/m00.html': 88244,
+  'learn/medsurg/m01.html': 88244,
+  'learn/medsurg/m02.html': 88244,
+  'learn/medsurg/m03.html': 88244,
+  'learn/medsurg/m04.html': 88244,
+  'learn/medsurg/m05.html': 88244,
+  'learn/medsurg/m06.html': 88244,
+  'learn/medsurg/m07.html': 88244,
+  'learn/medsurg/m08.html': 88244,
+  'learn/medsurg/m09.html': 88244,
+  'learn/medsurg/m10.html': 88244,
+  'learn/medsurg/m11.html': 88244,
+  'learn/medsurg/m12.html': 88244,
+  'learn/medsurg/m13.html': 88244,
+  'learn/medsurg/m14.html': 88244,
+  'learn/medsurg/m15.html': 88244,
+  'learn/medsurg/m16.html': 88244,
+  'learn/medsurg/m17.html': 88244,
   '404.html': 147695,
   'about.html': 90627,
   'account.html': 123795,
@@ -71,6 +90,12 @@ const initialJsBudget = {
   'message.html': 89731,
   // The hub (2026-11-17): no game loads here any more. Measured from a local Node 24 build of lane8/play-hub; it was
   // 168,467 with all four games on the page.
+  'from/email.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/flyer.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/friend.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/instagram.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/tiktok.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/youtube.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
   'play.html': 104558,
   'play/hello-cards.html': 91427,
   'play/stat.html': 96284, // Task 640: measured from a local Node 24.22.2 build, not yet from CI
@@ -89,6 +114,7 @@ const initialJsBudget = {
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
+  'preview/module-path.html': 96612, // measured from a local build
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island

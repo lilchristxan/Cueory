@@ -79,7 +79,9 @@ export default function PrintHint() {
     };
   }, []);
 
-  useEffect(() => {
+  // A layout effect, so the Escape listener and the timer exist the moment the bubble is on screen. As a passive effect
+  // they could still be a beat away when the bubble first showed, and an Escape pressed then (Safari's engine) was lost.
+  useLayoutEffect(() => {
     if (phase !== 'shown') return;
     const end = () => {
       if (reduced.current || closing.current) { setPhase('gone'); return; }

@@ -5,6 +5,7 @@ import { useStatsVisible } from './gamestatsgate';
 import { useRefreshOnStatsChange } from './finishstatsrefresh';
 import { browserStorage } from '../scripts/storage';
 import { gameName } from '../config/games';
+import { gameLogos } from '../config/gamelogos';
 import { buildShareUrl } from './share';
 import ShareDialog from './ShareDialog';
 import { yieldToBrowser } from './sharedialogmodel';
@@ -44,9 +45,10 @@ export interface PicclineShareProps {
 const GAME: ShareGame = {
   game: 'piccline',
   title: `share your ${gameName('piccline')} result`,
-  wordmarkSrc: '/brand/games/piccline-wordmark-light.svg',
+  wordmarkSrc: gameLogos.piccline.wordmark.day,
   wordmarkAlt: gameName('piccline'),
-  cornerSrc: '/brand/games/piccline-light.svg',
+  // The share card is cream, so its corner is the cream tile (the deck's Daytime icon).
+  cornerSrc: gameLogos.piccline.deckIcon.day,
   countdownLabel: `next ${gameName('piccline')} in`,
 };
 

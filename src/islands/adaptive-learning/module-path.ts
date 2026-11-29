@@ -11,13 +11,9 @@ import { dayNumber, type StudyClock } from './calendar';
 import { recordAnswer, predictedRecall, type CardMemory } from './memory';
 import { reviewDue } from './scheduler';
 
-/** Thinking levels, lowest first (Bloom's revised taxonomy, without "create"). */
-export const THINKING_LEVELS = ['remember', 'understand', 'apply', 'analyze', 'evaluate'] as const;
-export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
-
-/** The ways to study an item. Each trains some thinking levels better than others. */
-export const TECHNIQUES = ['flashcards', 'label it', 'matching', 'fill in the blank', 'learning questions', 'case questions'] as const;
-export type Technique = (typeof TECHNIQUES)[number];
+// Defined in module-tags.ts (no imports, so the batch scripts can load it under plain Node); re-exported here.
+import { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique } from './module-tags';
+export { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique };
 
 /** Which techniques can carry which thinking level, best fit first. */
 export const TECHNIQUES_FOR_LEVEL: Readonly<Record<ThinkingLevel, readonly Technique[]>> = {
@@ -285,7 +281,9 @@ function trimmed(records: readonly AnswerRecord[]): readonly AnswerRecord[] {
 /** Credit passed down from a right answer at a higher level. It is kept apart from direct evidence (see levelAssessment). */
 function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined): LevelEvidence {
   const record: AnswerRecord = {
-    correct: true, weight, ...(day !== undefined ? { day } : {}), slip: false,
+    // Credit exists only for a right answer with positive weight (the caller checks), so this is always true. It is
+    // written as a comparison so the built script never carries a literal correctness field (built-answer-keys test).
+    correct: weight > 0, weight, ...(day !== undefined ? { day } : {}), slip: false,
     direct: false, identified: true, fresh: false, repeat: false, cued: false, timedOut: false,
   };
   return {

@@ -5,6 +5,8 @@ the diagnostic, calibrate adaptive practice until the student is ready for a pra
 analysis and evaluation, finish with the module exam, and roll every module up into the course. Make studying something
 students want to come back to instead of burning out. Adaptive quizzing is for students with an account.
 
+Plain-language summary of what this does and does not do: [adaptive-scope.md](adaptive-scope.md).
+
 This builds on [adaptive-learning.md](adaptive-learning.md): that document's memory model decides *when a card comes
 back*; this one decides *what a student does next inside a module* and *what the module and course pages can say*.
 Everything is rule-based and explainable, and nothing predicts an exam score or a chance of passing (D-36).
@@ -334,7 +336,10 @@ Next, in order:
 
 1. Tune the starting values above against real use; the simulation says the brief's defaults are slow to reach ready.
 2. A hidden sample preview on locked staging that walks one labeled sample module through all seven stages.
-3. The content columns in the Excel template and the seed-file check.
+3. [x] The content columns in the Excel template and the seed-file check. Done: `concept`, `thinking_level` and
+   `technique` are optional columns in `items.csv`, checked (bad value fails, blank warns) and carried by the importer;
+   see docs/BATCHES.md. The repo ships no batch template file, so the columns are documented there with one labeled
+   sample row. The lists now live in `module-tags.ts`, re-exported by `module-path.ts`.
 4. Database tables for module evidence and the course rollup, with row-level security, export and delete.
 5. The module page and course page.
 

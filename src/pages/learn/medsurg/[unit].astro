@@ -1,0 +1,117 @@
+---
+/**
+ * One planned module of med-surg i (curriculum draft 4): its lesson titles and objectives from content/curriculum/.
+ * Titles and objectives only: planning notes, statuses and unreleased lesson content stay private. Open lessons
+ * link to their pages; the rest are coming soon. The unit order is a recommendation, never a lock.
+ */
+import Layout from '../../../layouts/Layout.astro';
+import type { MapUnit } from '../../../islands/lessonmap';
+import { lessonCatalog } from '../../../lessons/load';
+import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
+import { buildUnitPlan } from '../../../lessons/unitplan';
+
+export async function getStaticPaths() {
+  const { units } = loadCourseCurriculum();
+  return units.map((unit, index) => ({
+    params: { unit: unit.id.toLowerCase() },
+    props: {
+      unit,
+      position: index + 1,
+      unitCount: units.length,
+      previous: index > 0
+        ? { href: `/learn/medsurg/${units[index - 1]!.id.toLowerCase()}`, title: units[index - 1]!.title }
+        : null,
+      next: index < units.length - 1
+        ? { href: `/learn/medsurg/${units[index + 1]!.id.toLowerCase()}`, title: units[index + 1]!.title }
+        : null,
+    },
+  }));
+}
+
+interface Props {
+  unit: MapUnit;
+  position: number;
+  unitCount: number;
+  previous: { href: string; title: string } | null;
+  next: { href: string; title: string } | null;
+}
+const { unit, position, unitCount, previous, next } = Astro.props;
+const catalog = await lessonCatalog();
+const { objectives } = loadCourseCurriculum();
+const plan = buildUnitPlan(unit, catalog.lessons, objectives);
+const { lessonCount, openCount } = plan;
+---
+
+<Layout
+  title={unit.title}
+  description={`the planned topics and lessons of the med-surg i unit "${unit.title}". lessons open here as each one is released.`}
+  variant="study"
+>
+  <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
+    <div class="mx-auto max-w-prose">
+      <header>
+        <p class="text-sm font-medium text-ink-soft">
+          <a href="/learn" class="underline underline-offset-4">course library</a> · module {position} of {unitCount}
+        </p>
+        <h1 class="mt-2 font-bold text-title wrap-anywhere">{unit.title}</h1>
+        <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
+          {unit.topics.length} {unit.topics.length === 1 ? 'topic' : 'topics'} · {lessonCount} lessons · {openCount === 0 ? 'all coming soon' : `${openCount} open now`}.
+        </p>
+        <p class="mt-2 text-sm text-ink-soft">every lesson here follows the same loop: watch, practice, quiz, adapt, test, review.</p>
+      </header>
+
+      <ol class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`the planned topics of ${unit.title}`}>
+        {plan.topics.map((topic, topicIndex) => (
+          <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+            <h2 class="text-lg font-semibold wrap-anywhere">{topicIndex + 1}. {topic.title}</h2>
+            <ol class="mt-3 space-y-2" aria-label={`the planned lessons of ${topic.title}`}>
+              {topic.lessons.map((lesson) => (
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-1 wrap-anywhere">
+                  <span class="text-sm text-ink-soft">{lesson.number}</span>
+                  {lesson.open ? (
+                    <a href={lesson.href} class="inline-flex min-h-11 min-w-0 items-center font-medium wrap-anywhere underline underline-offset-4">{lesson.title}</a>
+                  ) : (
+                    <span class="min-w-0 text-base wrap-anywhere">{lesson.title}</span>
+                  )}
+                  {!lesson.open && <span class="rounded-full border border-line px-2 py-0.5 text-sm text-ink-soft">coming soon</span>}
+                  {lesson.modes.length > 0 && (
+                    <ul class="flex flex-wrap items-center gap-x-1" aria-label={`ways to study ${lesson.title}`} data-testid="unit-plan-modes">
+                      {lesson.modes.map((mode) => (
+                        <li>
+                          <a
+                            href={mode.href}
+                            aria-label={`${mode.label} for ${lesson.title}`}
+                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                          >{mode.label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {lesson.objectives.length > 0 && (
+                    <ul class="basis-full space-y-1 pl-9 text-sm text-ink-soft wrap-anywhere" aria-label={`objectives of ${lesson.title}`} data-testid="unit-plan-objectives">
+                      {lesson.objectives.map((objective) => <li data-objective-id={objective.id}>{objective.text}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ol>
+
+      <nav class="mt-8 flex flex-wrap items-center justify-between gap-3" aria-label="neighbouring units">
+        {previous ? (
+          <a href={previous.href} class="inline-flex min-h-(--tap-min) max-w-full items-center wrap-anywhere underline underline-offset-4">&larr; {previous.title}</a>
+        ) : <span />}
+        {next ? (
+          <a href={next.href} class="inline-flex min-h-(--tap-min) max-w-full items-center wrap-anywhere underline underline-offset-4">{next.title} &rarr;</a>
+        ) : <span />}
+      </nav>
+      <p class="mt-2 text-sm text-ink-soft">the order is a recommendation — nothing is locked.</p>
+
+      <p class="mt-8 text-center text-sm text-ink-soft">
+        still developing · not medical advice · every lesson will cite its sources
+      </p>
+    </div>
+  </div>
+</Layout>
