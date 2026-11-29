@@ -1,4 +1,4 @@
-STATUS: done. Christian's decisions of 29 Nov 2026 (in chat with Claude), recorded for the director's next batch.
+status: done. Christian's decisions of 29 Nov 2026 (in chat with Claude), recorded for the director's next batch.
 
 decision: D-pending (merge authority) Claude may merge pull requests into `staging` without waiting for Christian when every check is green, an independent reviewer found nothing, and the change touches no auth, database policy, payment, workflow, deployment or secret path. Christian still merges everything into `main` and approves the sensitive paths.
 decision: D-pending (OpenStax quotes) The question bank follows docs/WRITERS.md: each question may quote at most one sentence from the matching OpenStax book, with the section link and page number. This replaces D-80's link-only rule for the private question bank.
