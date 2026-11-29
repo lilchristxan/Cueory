@@ -246,7 +246,7 @@ export function contentsWords({ cards, examPlan }: OfferContents): string {
 /** The minimum of a supabase-js client these adapters use, so tests need no package or network. */
 export interface ImportClient {
   from(table: 'review_state' | 'exam_plans'): {
-    insert(rows: GuestImportRow[] | ExamPlanRow): PromiseLike<{ error: { code?: string; message?: string } | null }>;
+    insert(rows: GuestImportRow[] | (ExamPlanRow & { user_id: string })): PromiseLike<{ error: { code?: string; message?: string } | null }>;
     update(patch: { exam_date: string }): {
       match(filter: { course: string; user_id: string }): {
         select(columns: 'user_id'): PromiseLike<{ data: { user_id: string }[] | null; error: { code?: string; message?: string } | null }>;
@@ -302,12 +302,12 @@ export function cardsDbFrom(client: ImportClient): GuestImportDb {
  * exam_plans "upsert" as insert, then update on a duplicate. PostgREST's upsert puts every sent column in
  * `do update set`, including `course`, but students may update only `exam_date` (column grant in the D-87
  * migration), so a real upsert would be refused. Row-level security limits the update to the student's own row, and
- * the update also names the account that accepted the offer.
+ * both writes name the account that accepted the offer.
  */
 export function plansDbFrom(client: ImportClient, userId: string): LegacyExamPlanDb {
   return {
     async upsert(table, row) {
-      const inserted = await client.from(table).insert(row);
+      const inserted = await client.from(table).insert({ course: row.course, exam_date: row.exam_date, user_id: userId });
       if (inserted.error?.code !== '23505') return { error: inserted.error ?? null };
       // Bound to the account that accepted the offer as well as the course (Codex P1 on #231): if another tab switched
       // accounts while the insert was in flight, row-level security now limits the update to the new account's row,
