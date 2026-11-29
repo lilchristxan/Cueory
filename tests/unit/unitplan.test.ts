@@ -65,7 +65,13 @@ describe('buildUnitPlan', () => {
     for (const mode of plan.topics[0]!.lessons[0]!.modes) expect(mode.label).toBe(names.get(mode.id as never));
   });
   it('leaves a closed lesson without href or modes', () => {
-    expect(plan.topics[0]!.lessons[1]).toEqual({ number: '1.2', title: 'second lesson', open: false, modes: [] });
+    expect(plan.topics[0]!.lessons[1]).toEqual({ number: '1.2', title: 'second lesson', open: false, modes: [], objectives: [] });
+  });
+  it('attaches objectives by lesson id, for open and closed lessons', () => {
+    const objectives = new Map([['U01-T01-L01', [{ id: 'U01-T01-L01-O01', text: 'first objective' }]]]);
+    const result = buildUnitPlan(unit, [openLesson], objectives);
+    expect(result.topics[0]!.lessons[0]!.objectives).toEqual([{ id: 'U01-T01-L01-O01', text: 'first objective' }]);
+    expect(result.topics[0]!.lessons[1]!.objectives).toEqual([]);
   });
   it('drops a mode that has no label rather than inventing one', () => {
     const odd = fake({ id: 'u01-t02-l01', curriculumId: 'U01-T02-L01', modes: [{ id: 'mystery' as never, href: '/z' }, { id: 'cards', href: '/c' }] });
