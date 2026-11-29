@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
@@ -198,6 +199,37 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await choices.getByRole('button', { name: 'black' }).click();
     expect(await stage()).toBe('rgb(28, 25, 23)');
     expect(await picture()).toEqual(['', '']);
+  });
+
+  test('holding an arrow keeps the view turning until it is let go; undo and redo arrows are turned a quarter', async ({ page }) => {
+    await openLab(page);
+    const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    if (await drawer.isVisible()) await drawer.click();
+    const box = page.getByRole('region', { name: 'controls' });
+    await expect(box).toBeVisible();
+    // The undo arrow is turned a quarter clockwise and the redo arrow a quarter the other way (Christian, 2026-11-28).
+    const turned = (name: string) =>
+      box.getByRole('button', { name, exact: true }).locator('span').evaluate((el) => getComputedStyle(el).rotate);
+    expect(await turned('undo')).toBe('90deg');
+    expect(await turned('redo')).toBe('-90deg');
+
+    // The window as it is, never scrolled: scrolling would slide the arrow out from under the pointer and end the hold.
+    const picture = async () => createHash('sha1').update(await page.screenshot()).digest('hex');
+    const right = box.getByRole('button', { name: 'turn right', exact: true });
+    await right.scrollIntoViewIfNeeded();
+    const at = (await right.boundingBox())!;
+    const still = await picture();
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    // Held: the view has moved, and it is still moving between two looks with no new press.
+    await expect.poll(picture).not.toBe(still);
+    const first = await picture();
+    await expect.poll(picture).not.toBe(first);
+    await page.mouse.up();
+    // Let go: it stops where it is, and the release adds no extra step.
+    const rested = await picture();
+    await page.waitForTimeout(400);
+    expect(await picture()).toBe(rested);
   });
 
   test('the controls box: undo, up, redo / left, play, right / zoom out, down, zoom in, with a hide button', async ({ page }) => {
