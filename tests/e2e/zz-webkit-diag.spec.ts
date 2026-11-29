@@ -128,3 +128,76 @@ for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters
     throw new Error('DIAGPACE ' + game + ' ' + JSON.stringify(results));
   });
 }
+
+test('DIAG glove repeated', async ({ context }) => {
+  test.setTimeout(240_000);
+  const START = Date.parse('2026-11-24T12:00:00Z');
+  const rows: unknown[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const page = await context.newPage();
+    const logs: string[] = [];
+    const t0 = Date.now();
+    page.on('requestfailed', (r) => logs.push(`${Date.now() - t0}ms FAILED ${r.url().slice(-24)}`));
+    page.on('response', (r) => { if (r.url().includes('/gloves/')) logs.push(`${Date.now() - t0}ms ${r.status()} ${r.url().slice(-20)}`); });
+    page.on('console', (m) => { if (!m.text().startsWith('The resource')) logs.push(`${Date.now() - t0}ms ${m.text().slice(0, 100)}`); });
+    await page.clock.install({ time: new Date(START) });
+    await page.addInitScript(() => {
+      try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* */ }
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+        return decode.call(this).then((v) => { console.log('decode ok'); return v; }, (e) => { console.log('decode FAIL ' + e); throw e; });
+      };
+    });
+    await page.goto('/');
+    await page.clock.fastForward(31 * 60_000);
+    let shown = false;
+    for (let step = 0; step < 6; step += 1) {
+      await page.clock.runFor(1_000);
+      if (await page.getByTestId('glove-note').count()) { shown = true; break; }
+      await page.waitForTimeout(300);
+    }
+    const loopMs = Date.now() - t0;
+    if (!shown) { await page.waitForTimeout(5000); shown = (await page.getByTestId('glove-note').count()) > 0; }
+    rows.push({ i, shown, loopMs, totalMs: Date.now() - t0, logs });
+    await page.close();
+  }
+  throw new Error('DIAGGLOVEREP ' + JSON.stringify(rows));
+});
+
+test('DIAG held stats chunk', async ({ context }) => {
+  test.setTimeout(240_000);
+  const rows: unknown[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const page = await context.newPage();
+    const t0 = Date.now();
+    const logs: string[] = [];
+    page.on('pageerror', (e) => logs.push(`${Date.now() - t0}ms ERR ${e.message.slice(0, 100)}`));
+    page.on('console', (m) => { if (!m.text().startsWith('The resource')) logs.push(`${Date.now() - t0}ms ${m.text().slice(0, 100)}`); });
+    page.on('response', (r) => { if (/GameStatsPanel/.test(r.url())) logs.push(`${Date.now() - t0}ms chunk ${r.status()}`); });
+    await page.clock.setFixedTime(new Date('2026-11-01T15:00:00'));
+    await markPanelsSeen(page);
+    await page.addInitScript(() => { try { if (!sessionStorage.getItem('diag-clean')) { localStorage.removeItem('cueory-game-stats'); sessionStorage.setItem('diag-clean', '1'); } } catch { /* */ } });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/_astro\/GameStatsPanel\.[^/]+\.js$/, async (route) => { await held; await route.continue(); });
+    await page.goto('/play/wordpill', { waitUntil: 'domcontentloaded' });
+    const field = page.getByLabel('your guess', { exact: true });
+    await field.fill('grace');
+    await field.press('Enter');
+    await expect(page.getByTestId('vialo-result')).toContainText('solved.');
+    const card = page.getByTestId('share-dialog');
+    await expect(card).toBeFocused();
+    await card.getByRole('button', { name: 'close', exact: true }).click();
+    const beforeRelease = Date.now() - t0;
+    release();
+    const samples: string[] = [];
+    for (let k = 0; k < 24; k += 1) {
+      samples.push(await page.evaluate(() => `${Math.round(performance.now())}:${(localStorage.getItem('cueory-game-stats') ?? 'null').length}:${[...document.querySelectorAll('astro-island')].map((n) => (n.getAttribute('component-url') ?? '').split('/').pop()!.slice(0, 14) + (n.hasAttribute('ssr') ? '*' : '')).join(',')}`));
+      if (samples.at(-1)!.split(':')[1] !== '4') break;
+      await page.waitForTimeout(250);
+    }
+    rows.push({ i, beforeRelease, samples: samples.slice(0, 3).concat(samples.slice(-2)), logs: logs.slice(0, 12) });
+    await page.close();
+  }
+  throw new Error('DIAGHELD ' + JSON.stringify(rows));
+});
