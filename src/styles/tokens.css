@@ -568,6 +568,18 @@
   --focus-width: 3px;
   --focus-offset: 3px;
 
+  /* ---------- Buttons, chips and icons (UX uniformity pass) ----------
+     One button size, one icon size and one icon stroke for every page, so controls sit in predictable places and look
+     like one family. Buttons are always at least 44 px (--tap-min); icons are 20 px with a 1.75 stroke. */
+  --button-pad-x: 1.25rem;      /* 20px */
+  --button-pad-y: 0.625rem;     /* 10px */
+  --button-gap: 0.5rem;         /* 8px between an icon and its label */
+  --border-control: 1px;        /* the outline of a quiet button or an icon button */
+  --chip-pad-x: 0.75rem;        /* 12px */
+  --chip-pad-y: 0.125rem;       /* 2px */
+  --icon-size: 1.25rem;         /* 20px */
+  --icon-stroke: 1.75;          /* one stroke weight for every line icon */
+
   /* ---------- Share sheet (Task 103) ---------- */
   --container-share-card: min(64vw, 17.5rem); /* one card style in the share sheet: most of a phone, 280px elsewhere */
   --aspect-share-card: 1200 / 630;  /* the shared card images (Open Graph size) */

@@ -5,6 +5,7 @@
  * previews, local and test builds, the same fail-closed gate as hello cards and the anatomy drafts). The live build gets
  * a plain "coming soon" page with no sample text in it. Always out of search while it runs on samples.
  */
+import Icon from '../../components/Icon.astro';
 import Layout from '../../layouts/Layout.astro';
 import GameFrame from '../../components/GameFrame.astro';
 import StatGame from '../../islands/StatGame';
@@ -45,9 +46,7 @@ const { questions, sampleKey } = shown ? parsed : { questions: [], sampleKey: {}
             <p class="mt-8" data-testid="stat-soon">{statGame.name} is coming soon.</p>
           )
         }
-        <a href="/play" class="mt-10 inline-flex min-h-(--tap-min) items-center rounded-pill border border-control px-5 py-2.5 text-ink">
-          back to daily games
-        </a>
+        <a href="/play" class="icon-button mt-10 inline-flex" aria-label="back to daily games"><Icon name="back" /></a>
       </article>
     </GameFrame>
   </div>
@@ -60,9 +59,7 @@ const { questions, sampleKey } = shown ? parsed : { questions: [], sampleKey: {}
   <article class="veil mx-auto mt-6 max-w-prose p-6 sm:mt-10 sm:p-10">
     <h1 class="display text-center text-title wrap-anywhere sm:text-title-lg">{statGame.name}</h1>
     <p class="mt-6 text-center" data-testid="stat-soon">{statGame.name} is coming soon.</p>
-    <a href="/play" class="mx-auto mt-8 flex min-h-(--tap-min) w-fit items-center rounded-pill border border-control px-5 py-2.5 text-ink">
-      back to daily games
-    </a>
+    <a href="/play" class="icon-button mx-auto mt-8 flex" aria-label="back to daily games"><Icon name="back" /></a>
   </article>
 </Layout>
 )}

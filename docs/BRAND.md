@@ -154,6 +154,30 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
+## Designing for focus
+
+Cueory is built for students who find it hard to focus: many have ADHD, are autistic or are otherwise neurodivergent.
+Every new page follows these rules (Christian, 29 Nov 2026). Beauty and calm are the same goal here.
+
+- **One focal element per section.** One main thing to read or do at a time. A second action is quiet (outline, icon).
+- **Predictable places.** Back is always an arrow at the start of a page. The same control sits in the same place on
+  every page of a kind. Nothing moves after the page loads.
+- **Low reading load.** Short labels, one short sentence at most. Nothing that only restates its label: extra detail
+  goes behind the small "i" (`InfoTip`), opened only by a tap, never on hover.
+- **Icons with names.** Where one icon says it clearly (back, print, download, info), use it in place of the word. One
+  icon family (`src/components/Icon.astro`: 20 px, 1.75 stroke, round ends, `.icon-line`), always with an accessible
+  name (`aria-label`) and never the only signal.
+- **One control size.** Buttons and icon buttons are at least 44 px (`--tap-min`), pill shaped, with the shared classes
+  `.btn-quiet` and `.icon-button`. Status labels use `.chip`. Utility page titles use `.page-title`.
+- **Calm color.** Brand colors only, with copper kept for one main action. Color is never the only signal.
+- **Generous space.** Let sections breathe; no dense blocks, no borders inside borders.
+- **No surprise motion.** Nothing plays on load, nothing moves without a tap, and `prefers-reduced-motion` removes all
+  nonessential motion (`reduced-motion.css`). Never autoplay sound or video.
+- **Clear progress.** Show where the student is (a bar, a count) in plain words, never with guilt or countdown
+  pressure.
+- **Plain, human words.** Lowercase brand voice, correct punctuation: periods end sentences only, never labels,
+  list items or buttons. Sub-points are bullets, not 1.1 numbering. Disclaimers live on the disclaimer page only.
+
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.
   Use them only for fills, borders and highlights. `tests/unit/tokens.test.ts` enforces text contrast for both

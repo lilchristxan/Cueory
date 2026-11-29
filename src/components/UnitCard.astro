@@ -21,7 +21,7 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
 
 <article data-unit-id={unit.id} class="unit-card lift h-full min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
   <details class="unit-details">
-    <summary class="flex min-h-14 cursor-pointer items-center gap-3 p-4 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2">
+    <summary class="flex min-h-14 cursor-pointer items-center gap-3 p-4">
       <span class="min-w-0 flex-1">
         <span role="heading" aria-level="3" class="block text-sm font-medium text-ink">{unit.title}</span>
         <span class:list={['block text-sm text-ink-soft', availability.hasLessons ? 'mt-1' : 'max-sm:sr-only sm:mt-1']}>{availability.hasLessons ? `${availability.open.length} open now` : 'coming soon'}</span>
@@ -38,7 +38,7 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
         <>
           <p class="mt-4 text-sm text-ink-soft">open now</p>
           <ul class="mt-2 space-y-2 text-sm">
-            {availability.open.map((lesson) => <li><a href={lesson.href} class="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{lesson.name}</a></li>)}
+            {availability.open.map((lesson) => <li><a href={lesson.href} class="inline-flex min-h-11 items-center underline underline-offset-4">{lesson.name}</a></li>)}
           </ul>
         </>
       ) : (
@@ -46,7 +46,7 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
       )}
     </div>
   </details>
-  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">see the full unit plan</a>
+  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">see the full unit plan</a>
 </article>
 
 <style>

@@ -34,7 +34,7 @@ test.describe('courses page', () => {
 
     // Small status text uses a foreground with AA contrast in both brand palettes.
     // tests/unit/tokens.test.ts verifies the ink-on-line pairing for Daytime and Evening.
-    const badges = page.locator('span.bg-line', { hasText: 'coming soon' });
+    const badges = page.locator('span.chip', { hasText: 'coming soon' });
     await expect(badges).toHaveCount(3);
     expect(await badges.evaluateAll((elements) => elements.every((el) => el.classList.contains('text-ink')))).toBe(true);
 

@@ -1,4 +1,5 @@
 ---
+import Icon from '../../components/Icon.astro';
 import Layout from '../../layouts/Layout.astro';
 import GamePage from '../../components/GamePage.astro';
 import CuewordToday from '../../islands/CuewordToday';
@@ -29,9 +30,7 @@ const samples = shown ? await crosswordSamples() : [];
   <article class="veil mx-auto mt-6 max-w-prose p-6 sm:mt-10 sm:p-10">
     <h1 class="display text-center text-title wrap-anywhere sm:text-title-lg">{game.name}</h1>
     <p class="mt-6 text-center" data-testid="crossword-soon">{game.name} is coming soon.</p>
-    <a href="/play" class="mx-auto mt-10 flex min-h-(--tap-min) w-fit items-center rounded-pill border border-control px-5 py-2.5 text-ink">
-      back to daily games
-    </a>
+    <a href="/play" class="icon-button mx-auto mt-10 flex" aria-label="back to daily games"><Icon name="back" /></a>
   </article>
 </Layout>
 )}

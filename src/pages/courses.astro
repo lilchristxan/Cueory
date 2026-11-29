@@ -6,7 +6,7 @@ import { courses } from '../config/courses';
 <Layout title="courses" description="nursing courses on cueory.">
   <div class="mx-auto max-w-3xl space-y-8 py-8">
     <div class="space-y-2">
-      <h1 class="text-2xl text-ink">courses</h1>
+      <h1 class="page-title text-ink">courses</h1>
       <p class="text-sm text-ink-soft">
         see what else is planned on our <a href="/coming-soon" class="underline">coming soon page</a>.
       </p>
@@ -21,9 +21,7 @@ import { courses } from '../config/courses';
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="min-w-0 text-lg text-ink">{course.title}</h2>
                 {!isAvailable && (
-                  <span class="rounded bg-line px-2 py-0.5 text-sm leading-relaxed text-ink">
-                    coming soon
-                  </span>
+                  <span class="chip text-ink">coming soon</span>
                 )}
               </div>
               <p class="text-sm text-ink-soft">{course.description}</p>
@@ -33,7 +31,7 @@ import { courses } from '../config/courses';
               {isAvailable ? (
                 <a
                   href={course.href}
-                  class="inline-flex min-h-11 items-center justify-center rounded-md border border-control bg-page px-4 text-base text-ink hover:border-ink focus-visible:outline-2 max-sm:w-full"
+                  class="btn-quiet max-sm:w-full"
                 >
                   open course
                 </a>

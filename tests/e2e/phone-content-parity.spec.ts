@@ -35,7 +35,7 @@ test.describe('phone layouts follow the desktop design', () => {
     // The repeated line is kept for screen readers but takes no room on a phone.
     const repeated = await page.getByText('no lessons yet · coming soon').first().locator('..').boundingBox();
     expect(repeated!.height).toBeLessThanOrEqual(1);
-    await expect(page.locator('span.bg-line', { hasText: 'coming soon' })).toHaveCount(3);
+    await expect(page.locator('span.chip', { hasText: 'coming soon' })).toHaveCount(3);
     await noSidewaysScroll(page);
   });
 

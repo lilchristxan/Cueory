@@ -1,0 +1,26 @@
+---
+/**
+ * The shared line icons (UX uniformity pass). Every icon is 20 px with one 1.75 stroke and round ends, drawn in the
+ * text color (`.icon-line` in global.css), so icons across the site look like one family. The icon itself is silent:
+ * name the control that holds it with `aria-label` (an icon-only link or button) or with visible text beside it.
+ *
+ * Icons only, never decoration: use one where it replaces a word whose meaning is clear.
+ */
+interface Props {
+  name: 'back' | 'download' | 'print' | 'info';
+}
+
+const { name } = Astro.props;
+
+const paths = {
+  back: ['M19 12H5', 'm11 6-6 6 6 6'],
+  download: ['M12 4v11', 'm7 11 5 5 5-5', 'M5 20h14'],
+  print: ['M7 9V4h10v5', 'M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2', 'M7 14h10v6H7z'],
+  info: ['M12 11v5.5', 'M12 7.6v.1'],
+} as const;
+---
+
+<svg viewBox="0 0 24 24" class="icon-line" aria-hidden="true" focusable="false">
+  {name === 'info' && <circle cx="12" cy="12" r="9"></circle>}
+  {paths[name].map((d) => <path d={d}></path>)}
+</svg>

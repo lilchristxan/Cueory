@@ -3751,3 +3751,92 @@ html:has(dialog.mode-preview[open]) {
     }
   }
 }
+
+/*
+  Shared controls and icons (UX uniformity pass). Pages use these classes instead of repeating long utility lists, so a
+  change here reaches every page. Tokens only; every color is a brand color through the usual theme tokens, so Evening
+  follows automatically.
+*/
+@layer components {
+  /* The quiet outline button: the secondary action on a page. */
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--button-gap);
+    min-block-size: var(--tap-min);
+    min-inline-size: var(--tap-min);
+    padding: var(--button-pad-y) var(--button-pad-x);
+    border: var(--border-control) solid var(--color-control);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  /* A round icon-only button or link: always 44 px, always named with aria-label. */
+  .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--tap-min);
+    block-size: var(--tap-min);
+    flex-shrink: 0;
+    border: var(--border-control) solid var(--color-control);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .btn-quiet:hover,
+  .btn-quiet:focus-visible,
+  .icon-button:hover,
+  .icon-button:focus-visible {
+    background-color: var(--color-surface);
+    text-decoration: none;
+  }
+
+  /* The one line-icon style: 20 px, 1.75 stroke, round ends, drawn in the text color. */
+  .icon-line {
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* A small status label such as "coming soon". */
+  .chip {
+    display: inline-block;
+    padding: var(--chip-pad-y) var(--chip-pad-x);
+    border: var(--border-control) solid var(--color-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .chip-strong {
+    border-color: var(--color-control);
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  /* The title of a utility page (courses, break ideas): one size on every page of this kind. */
+  .page-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  @media (width >= 40rem) {
+    .page-title {
+      font-size: var(--text-title-lg);
+      line-height: var(--text-title-lg--line-height);
+    }
+  }
+}

@@ -3,6 +3,7 @@
  * Unlinked, noindex, read-only rewards preview (W02-2). Only bracketed sample
  * events are evaluated. Draft examples are excluded from the live-site build.
  */
+import Icon from '../../components/Icon.astro';
 import Layout from '../../layouts/Layout.astro';
 import RewardsList from '../../islands/RewardsList';
 import { draftsAllowed } from '../../islands/anatomylab';
@@ -57,11 +58,6 @@ const preview = showSamples ? buildRewardsPreview(samples, fixedToday) : null;
         sample rewards are available only on the locked staging preview.
       </p>
     )}
-    <a
-      href="/play"
-      class="mt-10 inline-flex min-h-(--tap-min) items-center rounded-pill border border-control bg-page px-5 py-2.5 text-ink hover:bg-surface focus-visible:bg-surface"
-    >
-      back to daily games
-    </a>
+    <a href="/play" class="icon-button mt-10" aria-label="back to daily games"><Icon name="back" /></a>
   </article>
 </Layout>
