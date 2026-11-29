@@ -16,8 +16,6 @@ interface Props {
   lessonHref: string;
   /** The other ways to study this lesson. The menu is left out when there are none. */
   otherModes: readonly { href: string; name: string }[];
-  /** The name is the page's h1 (the default); a page that heads itself with something else passes false. */
-  heading?: boolean;
   /** Show the back arrow (default true). */
   back?: boolean;
   /** Show the settings button (default true). */
@@ -26,16 +24,13 @@ interface Props {
   closeLabel?: string;
   /** Extra words only a screen reader hears after the name, e.g. " mode". */
   nameSuffix?: string;
-  /** The menu arrow hugs the name (cards' approved render). */
-  tight?: boolean;
 }
 
-const { id, name, lessonHref, otherModes, heading = true, back = true, settings = true, closeLabel, nameSuffix, tight = false } = Astro.props;
-const Name = heading ? 'h1' : 'span';
+const { id, name, lessonHref, otherModes, back = true, settings = true, closeLabel, nameSuffix } = Astro.props;
 ---
 
 <header data-study-bar class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
-  <div class:list={['flex min-w-0 flex-1 flex-wrap items-center', tight ? 'gap-1' : 'gap-2']}>
+  <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     {back && (
       <a href={lessonHref} aria-label="back to the lesson" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
         <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -43,10 +38,10 @@ const Name = heading ? 'h1' : 'span';
         </svg>
       </a>
     )}
-    <Name class="min-w-0 wrap-anywhere text-lg font-bold">{name}{nameSuffix && <span class="sr-only">{nameSuffix}</span>}</Name>
+    <h1 class="min-w-0 wrap-anywhere text-lg font-bold">{name}{nameSuffix && <span class="sr-only">{nameSuffix}</span>}</h1>
     {otherModes.length > 0 && (
       <details class="relative" data-testid={`${id}-switch`}>
-        <summary aria-label="other ways to study this lesson" class:list={['inline-flex size-(--tap-min) cursor-pointer list-none items-center rounded-pill text-ink', tight ? '-ms-1 justify-start' : 'justify-center']}>
+        <summary aria-label="other ways to study this lesson" class="inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-center rounded-pill text-ink">
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9l6 6 6-6" />
           </svg>
