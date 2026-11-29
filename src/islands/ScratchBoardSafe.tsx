@@ -10,11 +10,13 @@ import { useChoiceKeys } from './ScratchBoardQuiz';
 import { Chip, Feedback, Icon, Lab } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordChoice } from './mathadaptive';
 
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
   const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
   useChoiceKeys(p.options.length, setS);
+  useRecordChoice(nav, 'is-this-safe', p.id, s, p.rightIndex, p.options.length);
   const v = verdict(s, p.rightIndex);
   const done = s.submitted;
   const speech = readScript({ text: `${p.patient.name}. ${p.patient.cells.map((c) => `${c.k} ${c.v}`).join('. ')}. ${p.mar.med} ${p.mar.dose} ${p.mar.route} ${p.mar.freq}. ${p.reference}${p.referenceStrong}. What do you do?`, choices: p.options });

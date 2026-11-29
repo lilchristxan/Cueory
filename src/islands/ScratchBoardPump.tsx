@@ -7,6 +7,7 @@ import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, Icon, Lab, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordAnswer } from './mathadaptive';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '.'] as const;
 const KEY_NAMES: Record<string, string> = { C: 'clear', '.': 'decimal point' };
@@ -39,7 +40,12 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
   const [running, setRunning] = useState(false);
   const [verdict, setVerdict] = useState<PumpVerdict>('idle');
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
-  const check = () => setVerdict(checkPump(p, { rate, gtt }, rounding.settings));
+  const record = useRecordAnswer(nav, 'pump', p.id);
+  const check = () => {
+    const result = checkPump(p, { rate, gtt }, rounding.settings);
+    setVerdict(result);
+    if (result !== 'idle') record(result === 'right');
+  };
   const reveal = worked || verdict === 'right';
   const time = `${p.hours}:00`;
   const speech = readScript({ text: p.order.map((r) => r.v).join('. ') });

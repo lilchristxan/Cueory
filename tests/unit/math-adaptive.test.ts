@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  ACTIVITY_TAGS, clockFor, lessonHref, mathGuide, openMathLessons, practiceEvent, PRACTICE_LESSON, recordPractice, startedLessons,
+} from '../../src/math/adaptive';
+import { mathUnitsFromCsv } from '../../src/math/adaptive-units';
+import { cleanEvent, readAdaptive, type AdaptiveEvent } from '../../src/scripts/adaptivestore';
+import type { KeyValueStorage } from '../../src/scripts/storage';
+import samples from '../../content/samples/math-practice.json';
+
+const units = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv', 'utf8'));
+const lessons = units.flatMap((unit) => unit.topics.flatMap((topic) => topic.lessons));
+const memory = (): KeyValueStorage => {
+  const data: Record<string, string> = {};
+  return { getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v), removeItem: (k) => void delete data[k] };
+};
+const at = (day: number) => new Date(2026, 10, day, 12);
+
+describe('med math adaptive map', () => {
+  it('reads MM1 to MM4 with lowercase ids', () => {
+    expect(units.map((u) => u.id)).toEqual(['mm1', 'mm2', 'mm3', 'mm4']);
+    expect(lessons[0]).toMatchObject({ lesson_id: 'mm1-l01', title: 'units and conversions' });
+    expect(lessons.every((l) => /^mm\d-l\d{2}$/.test(l.lesson_id))).toBe(true);
+  });
+
+  it('ties every sample practice page to a real lesson with a distinct page each', () => {
+    const ids = new Set(lessons.map((l) => l.lesson_id));
+    expect(Object.values(PRACTICE_LESSON).every((id) => ids.has(id))).toBe(true);
+    expect(new Set(Object.values(PRACTICE_LESSON)).size).toBe(Object.keys(PRACTICE_LESSON).length);
+    for (const page of samples.pages) expect(PRACTICE_LESSON[page.module], page.module).toBeDefined();
+    for (const activity of Object.keys(samples.problems)) expect(ACTIVITY_TAGS[activity], activity).toBeDefined();
+    expect(lessonHref('mm2-l01')).toBe('/learn/math/oral-meds/practice/step-builder');
+    expect(lessonHref('mm4-l04')).toBeUndefined();
+  });
+
+  it('builds events the store accepts', () => {
+    const e = practiceEvent('oral-meds', 'quiz', 'sample-quiz-1', true, clockFor(at(29)), 4)!;
+    expect(cleanEvent(e)).toEqual(e);
+    expect(e).toMatchObject({ course: 'med-math', module: 'mm2', lesson: 'mm2-l01', concept: 'mm2-l01', level: 'understand' });
+    expect(practiceEvent('not-a-page', 'quiz', 'x', true, clockFor(at(29)))).toBeUndefined();
+    expect(practiceEvent('oral-meds', 'nope', 'x', true, clockFor(at(29)))).toBeUndefined();
+  });
+});
+
+describe('next for you', () => {
+  const today = clockFor(at(29));
+  it('starts at the first open lesson', () => {
+    const guide = mathGuide(units, readAdaptive(memory()), today);
+    expect(guide.recommended).toMatchObject({ lesson: 'mm1-l01', kind: 'start' });
+  });
+
+  it('moves to a lesson once it is started, and asks for a review after a miss', () => {
+    const storage = memory();
+    expect(recordPractice(storage, 'oral-meds', 'quiz', 'sample-quiz-1', true, 4, at(29))).toBe(true);
+    const guide = mathGuide(units, readAdaptive(storage), clockFor(at(29)));
+    expect(guide.recommended).toMatchObject({ lesson: 'mm2-l01', kind: 'keep going' });
+    expect(guide.alsoOpen.map((l) => l.lesson)).not.toContain('mm2-l01');
+    const missed = memory();
+    recordPractice(missed, 'oral-meds', 'quiz', 'sample-quiz-1', false, 4, at(29));
+    expect(mathGuide(units, readAdaptive(missed), clockFor(at(29))).recommended).toMatchObject({ lesson: 'mm2-l01', kind: 'review' });
+  });
+
+  it('can be limited to one unit', () => {
+    const guide = mathGuide(units, readAdaptive(memory()), today, 'mm3');
+    expect(guide.recommended?.lesson).toBe('mm3-l01');
+    expect(guide.units.map((u) => u.id)).toEqual(['mm3']);
+  });
+
+  it('suggests a review once answered cards are overdue', () => {
+    const storage = memory();
+    recordPractice(storage, 'oral-meds', 'quiz', 'sample-quiz-1', true, 4, at(1));
+    const guide = mathGuide(units, readAdaptive(storage), clockFor(at(29)));
+    expect(guide.recommended).toMatchObject({ lesson: 'mm2-l01', kind: 'review' });
+  });
+
+  it('ignores other courses and events the engine cannot place', () => {
+    const base = practiceEvent('oral-meds', 'quiz', 'sample-quiz-1', true, today)!;
+    const events: AdaptiveEvent[] = [{ ...base, course: 'fundamentals' }];
+    expect(startedLessons({ version: 1, events }).size).toBe(0);
+    expect(openMathLessons().has('mm1-l01')).toBe(true);
+  });
+
+  it('records nothing for an unknown page or blocked storage', () => {
+    expect(recordPractice(memory(), 'nope', 'quiz', 'x', true)).toBe(false);
+    expect(recordPractice(undefined, 'oral-meds', 'quiz', 'x', true)).toBe(false);
+  });
+});

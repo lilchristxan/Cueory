@@ -10,6 +10,7 @@ import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordAnswer } from './mathadaptive';
 
 function Tile({ f, struckTop, struckBottom, placed }: { f: Factor; struckTop?: boolean; struckBottom?: boolean; placed?: boolean }) {
   const q = (v: Factor['n'], struck?: boolean) => (v.unit ? (<span>{v.value} {struck ? <s className="mb-strike">{v.unit}</s> : v.unit}</span>) : <span>{v.value}</span>);
@@ -36,7 +37,12 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const cancels = unitsCancel(p.given, placedFactor);
   const left = unitLeft(p.given, placedFactor);
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
-  const check = () => setVerdict(checkStep(p, { placedId: placed, typed, unit }, rounding.settings));
+  const record = useRecordAnswer(nav, 'step-builder', p.id);
+  const check = () => {
+    const result = checkStep(p, { placedId: placed, typed, unit }, rounding.settings);
+    setVerdict(result);
+    if (result !== 'idle') record(result === 'right');
+  };
   const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });

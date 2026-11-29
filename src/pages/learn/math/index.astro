@@ -11,9 +11,13 @@ import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
 import MathTach from '../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../math/icons';
+import MathNextForYou from '../../../islands/MathNextForYou';
+import { mathUnitsFromCsv } from '../../../math/adaptive-units';
+import { readFileSync } from 'node:fs';
 import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
 
 const course = await loadCourse();
+const mapUnits = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv', 'utf8'));
 const { lessons, done, percent } = totals(course);
 const here = course.modules.find((module) => module.id === course.current.module)!;
 const nextLesson = here.lessons[course.current.lesson - 1]!;
@@ -46,6 +50,7 @@ const arc = ringArc(percent, 96, 8);
         <div class="mc-console-actions">
           <a class="mc-solid" href={moduleHref(here.id)}>continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
           <MathIconButton icon="target" label="take the placement check" />
+          <MathNextForYou client:only="react" units={mapUnits} />
         </div>
       </div>
     </section>
