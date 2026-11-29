@@ -44,6 +44,7 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
       ) : (
         <p data-testid="unit-empty-state" class="mt-4 text-sm text-ink-soft">no lessons yet · coming soon</p>
       )}
+      <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mt-4 inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">see the full unit plan</a>
     </div>
   </details>
 </article>
