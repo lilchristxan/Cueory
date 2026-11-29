@@ -1,0 +1,1 @@
+status: Med-surg unit plan page decluttered and reworded to Christian's study-screen writing rules (stacks on PR #1318): no sub-topic numbers, no per-lesson "coming soon", icon-only back, next and previous controls. Interface wording only.

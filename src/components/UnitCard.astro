@@ -6,6 +6,7 @@
 import type { MapUnit } from '../islands/lessonmap';
 import type { CatalogLesson } from '../lessons/catalog';
 import { unitAvailability } from '../lessons/availability';
+import Glyph from './Glyph.astro';
 
 interface Props {
   unit: MapUnit;
@@ -19,7 +20,7 @@ const availability = unitAvailability(lessons, unit.id);
 const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.length, 0);
 ---
 
-<article data-unit-id={unit.id} class="unit-card lift h-full min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
+<article data-unit-id={unit.id} class="unit-card lift flex h-full flex-col min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
   <details class="unit-details">
     <summary class="flex min-h-14 cursor-pointer items-center gap-3 p-4 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2">
       <span class="min-w-0 flex-1">
@@ -46,7 +47,7 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
       )}
     </div>
   </details>
-  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">see the full unit plan</a>
+  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} aria-label="see the full unit plan" class="mb-1 ml-auto mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-soft focus-visible:outline-2 focus-visible:outline-focus"><Glyph name="next" /></a>
 </article>
 
 <style>
