@@ -52,8 +52,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(row).toBeVisible();
       await expect(row.getByRole('button', { name: 'check' })).toBeVisible();
       await expect(row.getByRole('button', { name: 'read aloud' })).toBeVisible();
-      await expect(row.getByRole('button', { name: 'flag or comment' })).toBeVisible();
-      // Only one flag on the page: the footer's is hidden here.
+      // Exactly one flag on the page: the footer's. The question box adds none (BoxFlagContext).
+      await expect(row.getByRole('button', { name: 'flag or comment' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'flag or comment' })).toHaveCount(1);
       const boxBox = (await box.boundingBox())!;
       const rowBox = (await row.boundingBox())!;
@@ -65,13 +65,6 @@ for (const theme of ['light', 'dark'] as const) {
         expect(size.width).toBeGreaterThanOrEqual(44);
         expect(size.height).toBeGreaterThanOrEqual(44);
       }
-      // The flag's panel opens below the row, so it is never pushed off the top of the page.
-      await row.getByRole('button', { name: 'flag or comment' }).click();
-      const panel = (await page.locator('[data-testid="flag-form"] [id]').first().boundingBox())!;
-      const rowNow = (await row.boundingBox())!;
-      expect(panel.y).toBeGreaterThanOrEqual(rowNow.y + rowNow.height - 1);
-      expect(panel.x).toBeGreaterThanOrEqual(0);
-      expect(panel.x + panel.width).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 
@@ -156,6 +149,20 @@ test('reduced motion: the playing ring stays but does not animate', async ({ pag
   await expect(speaker).toHaveCSS('animation-name', 'none');
   await expect(speaker).toHaveCSS('outline-style', 'solid');
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a crossed-out choice keeps AA contrast, ${theme}`, async ({ page }) => {
+    await open(page, theme);
+    await page.getByTestId('question-surface').getByText('[sample question 1]').click();
+    await page.keyboard.press('Shift+2');
+    await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.choice-crossed .choice-text')).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(page.locator('.choice-crossed .choice-text')).toContainText('[sample choice B]');
+    await expect(page.locator('.choice-crossed')).toHaveCSS('opacity', '1');
+    const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+}
 
 test('learn mode: the focused panel holds the card, the answers and its own listen, flag and don\'t-know controls', async ({ page }) => {
   await page.addInitScript(() => {

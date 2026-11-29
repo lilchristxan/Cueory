@@ -3769,11 +3769,10 @@ html:has(dialog.mode-preview[open]) {
     }
   }
 
-  .choice-crossed {
-    opacity: var(--crossed-out-opacity);
-  }
-
+  /* A crossed-out choice keeps full-strength secondary-text colour (AA in Light and Evening) and a line through it;
+     it is never dimmed with opacity, which dropped it below 4.5:1. The screen-reader text says "(crossed out)". */
   .choice-crossed .choice-text {
+    color: var(--color-ink-soft);
     text-decoration: line-through;
   }
 }
