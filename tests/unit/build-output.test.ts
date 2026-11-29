@@ -71,7 +71,6 @@ const initialJsBudget = {
   'learn/math/piggybacks-iv-push.html': 85781,
   'learn/math/units-conversions.html': 85781,
   'learn/math/weight-based-dosing.html': 85781,
-  'learn/math/worksheet-key.html': 84404,
   'learn/math/worksheet.html': 84404,
   'learn/math/math-refresh/practice/step-builder.html': 88244,
   'learn/math/math-refresh/practice/measure-it.html': 88244,

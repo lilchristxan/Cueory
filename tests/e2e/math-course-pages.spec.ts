@@ -12,7 +12,6 @@ const pages = [
   { path: '/learn/math/card', heading: 'my math card' },
   { path: '/learn/math/credits', heading: 'credits & sources' },
   { path: '/learn/math/worksheet', heading: 'nursing math · worksheet A' },
-  { path: '/learn/math/worksheet-key', heading: 'setups and answers' },
 ] as const;
 
 for (const { path, heading } of pages) {
@@ -66,11 +65,23 @@ test('credits appear only on the credits page', async ({ page }) => {
   }
 });
 
-test('the worksheet has ten problems, the solutions page lists every answer, and print hides the top bar', async ({ page }) => {
+test('the worksheet has ten problems and a bonus, no answers in the page until an item is checked, and no key page', async ({ page }) => {
+  const key = await page.request.get('/learn/math/worksheet-key');
+  expect(key.status()).toBe(404);
+  const html = await (await page.request.get('/learn/math/worksheet')).text();
+  for (const sample of ['1,000 mg/g', '154 lb ÷ 2.2', '11:00 pm', '25 mg × 1 tablet']) expect(html).not.toContain(sample);
   await page.goto('/learn/math/worksheet');
-  await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(10);
-  await page.goto('/learn/math/worksheet-key');
-  await expect(page.getByTestId('worksheet-solutions').locator('tbody tr')).toHaveCount(11);
+  const items = page.getByTestId('worksheet-problems').locator('li');
+  await expect(items).toHaveCount(11);
+  await expect(page.getByRole('link', { name: 'setups and answers' })).toHaveCount(0);
+  await expect(page.getByTestId('worksheet-revealed')).toHaveCount(0);
+  const first = items.first();
+  await first.getByLabel(/your answer/).fill('250');
+  await first.getByRole('button', { name: 'check my work' }).click();
+  await expect(first.getByTestId('worksheet-revealed')).toContainText('answer: 250 mg');
+  await expect(page.getByTestId('worksheet-revealed')).toHaveCount(1);
+  expect(await page.content()).not.toContain('11:00 pm');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mc-top')).toBeHidden();
+  await expect(first.getByRole('button', { name: 'check my work' })).toBeHidden();
 });

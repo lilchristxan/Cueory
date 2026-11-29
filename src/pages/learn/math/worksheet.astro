@@ -1,36 +1,28 @@
 ---
-/** The printable worksheet, page 1 of 2 (approved board "worksheet", 2026-11-28). US Letter; the answers are on the key page. */
+/** The printable worksheet, (approved board "worksheet", 2026-11-28). US Letter. Setups and answers are never in the page: each item loads its own when the student checks it (D-pending, Christian 2026-11-29). */
 import Layout from '../../../layouts/Layout.astro';
 import MathFrame from '../../../components/math/MathFrame.astro';
 import MathTop from '../../../components/math/MathTop.astro';
 import MathSheet from '../../../components/math/MathSheet.astro';
 import MathIcon from '../../../components/math/MathIcon.astro';
+import WorksheetChecks from '../../../islands/WorksheetChecks';
 import { loadCourse } from '../../../math/course';
 
 const course = await loadCourse();
 const sheet = course.worksheet;
 ---
-<Layout title="worksheet A · nursing math" description="printable nursing math worksheet A, ten mixed-review problems on US Letter, with an answer key on its own page." variant="study" bareHeader wide noindex promo={false}>
+<Layout title="worksheet A · nursing math" description="printable nursing math worksheet A, ten mixed-review problems on US Letter. answers show only when you check an item." variant="study" bareHeader wide noindex promo={false}>
 <MathTop slot="header" crumbs={['nursing math', 'worksheet A']} />
 <MathFrame paper>
   <div class="mc-sheet-tools" data-print-hidden>
-    <p class="mc-sheet-hint">use your browser's print command, or the button. the setups and answers are their own page.</p>
+    <p class="mc-sheet-hint">use your browser's print command, or the button. type your answer and check each one to see its setup.</p>
     <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>
-    <a class="mc-link-pill" href="/learn/math/worksheet-key">setups and answers</a>
   </div>
-  <MathSheet page={1} testid="worksheet-page">
+  <MathSheet testid="worksheet-page">
     <Fragment slot="top"><span>name ____________________</span><span>date __________</span></Fragment>
     <div class="mc-sheet-title"><h1>{sheet.title}</h1><span>{sheet.subtitle}</span></div>
     <p class="mc-sheet-intro">{sheet.instructions}</p>
-    <ol class="mc-problems" data-testid="worksheet-problems">
-      {sheet.problems.map((problem, index) => (
-        <li class="mc-problem">
-          <b>{index + 1}.</b>
-          <span>{problem.prompt}</span>
-          <span class="mc-problem-answer">answer: ________{problem.unit ? ` ${problem.unit}` : ''}</span>
-        </li>
-      ))}
-    </ol>
+    <WorksheetChecks client:load problems={sheet.problems.map(({ prompt, unit }) => ({ prompt, unit }))} bonus={{ prompt: `${sheet.bonus.title}: ${sheet.bonus.prompt}`, unit: sheet.bonus.unit }} />
   </MathSheet>
 </MathFrame>
 </Layout>
