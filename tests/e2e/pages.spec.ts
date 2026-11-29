@@ -945,13 +945,14 @@ test.describe('marketing look (D-41)', () => {
   }) => {
     await page.goto('/');
     const sections = page.locator('[data-reveal-section]');
-    // Home v3: the games row and the coming-soon panel fade in; the vial platter and the social row do not wait.
-    await expect(sections).toHaveCount(2);
+    // Home v3: the games row, the anatomy lab (Christian's rendering, 28 Nov; built wherever the lab's drafts are, as
+    // they are for these tests) and the coming-soon panel fade in; the vial platter and the social row do not wait.
+    await expect(sections).toHaveCount(3);
     expect(await sections.evaluateAll((items) => items.map((item) => item.closest('section')?.id))).toEqual([
-      'daily-games', 'signup',
+      'daily-games', 'anatomy-lab', 'signup',
     ]);
-    const all = [0, 1];
-    const lower = 1;
+    const all = [0, 1, 2];
+    const lower = 2;
     const look = (index: number) =>
       sections.nth(index).evaluate((el) => [el.getAttribute('data-reveal'), getComputedStyle(el).opacity, getComputedStyle(el).translate]);
     // The ones that start below the first screen wait, lowered and clear. The Home v3 hero is compact, so on a tall
@@ -999,8 +1000,9 @@ test.describe('silk scenes down the home page (D-53)', () => {
       }),
     );
     // Home v3: the hero, daily games and the vial platter are silk scenes; the coming-soon panel and the social row sit on the page itself.
+    // The anatomy lab under the platter is a tinted scene too (Christian's rendering, 28 Nov).
     expect(scenes.map((scene) => scene.kind)).toEqual([
-      'scene-hero', 'scene-play', 'scene-tint',
+      'scene-hero', 'scene-play', 'scene-tint', 'scene-tint',
     ]);
     for (const scene of scenes) expect(scene).toMatchObject({ drawn: true, behind: '-20', fades: true });
 
@@ -1054,8 +1056,8 @@ test.describe('silk scenes down the home page (D-53)', () => {
       return { bands, hits };
     });
     expect(covered.bands.map(({ scene, edge }) => [scene, edge])).toEqual([
-      ['scene-play', 'top'], ['scene-tint', 'top'],
-    ]); // Two top fades between the three scenes (Home v3: the coming-soon panel is not a scene).
+      ['scene-play', 'top'], ['scene-tint', 'top'], ['scene-tint', 'top'],
+    ]); // Three top fades between the four scenes (Home v3: the coming-soon panel is not a scene).
     expect(covered.hits).toEqual([]);
 
     // The one drawn exception: Tab reveals the "play today's" button over the dots' row, which lies in the fade above the
