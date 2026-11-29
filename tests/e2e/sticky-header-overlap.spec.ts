@@ -86,6 +86,14 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
         return;
       }
+      // Focused study screens (learn, cards and the other study modes; Christian, 2026-11-26 and 2026-11-29) replace the
+      // site header with their own top bar, which is not sticky and so cannot cover a heading or a focused control.
+      // Assert that contract instead: no sticky site header, and the study bar is the page's only header.
+      if (await page.locator('header[data-study-bar]').count() > 0) {
+        await expect(header, `${route}: a focused study screen must not have a sticky site header`).toHaveCount(0);
+        await expect(page.locator('header'), `${route}: the study bar is the only header`).toHaveCount(1);
+        return;
+      }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);
       await heading.evaluate((element) => element.scrollIntoView({ block: 'start', inline: 'nearest' }));
       await expect.poll(() => header.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(0);
