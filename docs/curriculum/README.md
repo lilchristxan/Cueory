@@ -20,3 +20,21 @@ mental health, and exit-exam readiness.
   them anywhere public.
 - Suggested build order: units 00 and 01 first (every later lesson leans on them), then the systems in the order shown.
 - [med-math-course-map.md](med-math-course-map.md) and [med-math-course-map.csv](med-math-course-map.csv): the planned structure of the nursing math course (skeleton only, no clinical facts).
+
+## Question blueprint
+
+[question-blueprint.csv](question-blueprint.csv) is a machine-readable plan for drafting practice questions: one row per
+lesson (351), with a `concept_id` (`ms-` + lowercased lesson id + a short slug of the lesson title, at most 80 characters),
+an `item_id_prefix` (the lesson id, so drafts are named `U03-T02-L01-001`, `-002` and so on), `target_items`, one
+`target_<level>` column per thinking level (remember to evaluate) and `target_sata` (select-all-that-apply). It is
+structural only: ids, counts and labels, no clinical facts.
+
+The targets are editable defaults, not policy. Today every lesson has 10 items (remember 1, understand 2, apply 4,
+analyze 2, evaluate 1), 2 of them select-all-that-apply. Christian can change the numbers in `DEFAULT_TARGETS` in
+`scripts/question-blueprint.ts`, then regenerate.
+
+Regenerate after the lesson map or the defaults change (a unit test fails if the CSV is out of date):
+
+```
+npx esbuild scripts/question-blueprint.ts --bundle --platform=node --format=esm | node --input-type=module - --write
+```

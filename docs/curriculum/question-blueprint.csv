@@ -1,0 +1,352 @@
+lesson_id,unit_code,unit,topic,lesson,concept_id,item_id_prefix,target_items,target_remember,target_understand,target_apply,target_analyze,target_evaluate,target_sata
+U00-T01-L01,00,foundations: how nurses think,nursing process (ADPIE),assessment: subjective vs objective data,ms-u00-t01-l01-assessment-subjective-vs-objective-data,U00-T01-L01,10,1,2,4,2,1,2
+U00-T01-L02,00,foundations: how nurses think,nursing process (ADPIE),"diagnosis: NANDA statements, priority problems",ms-u00-t01-l02-diagnosis-nanda-statements-priority-problems,U00-T01-L02,10,1,2,4,2,1,2
+U00-T01-L03,00,foundations: how nurses think,nursing process (ADPIE),"planning: SMART goals, expected outcomes",ms-u00-t01-l03-planning-smart-goals-expected-outcomes,U00-T01-L03,10,1,2,4,2,1,2
+U00-T01-L04,00,foundations: how nurses think,nursing process (ADPIE),"implementation: independent, dependent, collaborative",ms-u00-t01-l04-implementation-independent-dependent-collaborative,U00-T01-L04,10,1,2,4,2,1,2
+U00-T01-L05,00,foundations: how nurses think,nursing process (ADPIE),"evaluation: met, partially met, revise the plan",ms-u00-t01-l05-evaluation-met-partially-met-revise-the-plan,U00-T01-L05,10,1,2,4,2,1,2
+U00-T02-L01,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),recognize cues: relevant vs irrelevant,ms-u00-t02-l01-recognize-cues-relevant-vs-irrelevant,U00-T02-L01,10,1,2,4,2,1,2
+U00-T02-L02,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),analyze cues: link cues to conditions,ms-u00-t02-l02-analyze-cues-link-cues-to-conditions,U00-T02-L02,10,1,2,4,2,1,2
+U00-T02-L03,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),prioritize hypotheses: urgency and likelihood,ms-u00-t02-l03-prioritize-hypotheses-urgency-and-likelihood,U00-T02-L03,10,1,2,4,2,1,2
+U00-T02-L04,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),generate solutions: expected outcomes and options,ms-u00-t02-l04-generate-solutions-expected-outcomes-and-options,U00-T02-L04,10,1,2,4,2,1,2
+U00-T02-L05,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),"take action: what, how, when",ms-u00-t02-l05-take-action-what-how-when,U00-T02-L05,10,1,2,4,2,1,2
+U00-T02-L06,00,foundations: how nurses think,NCSBN clinical judgment model (NCJMM),"evaluate outcomes: improved, unchanged, worsened",ms-u00-t02-l06-evaluate-outcomes-improved-unchanged-worsened,U00-T02-L06,10,1,2,4,2,1,2
+U00-T03-L01,00,foundations: how nurses think,prioritization frameworks,ABCs and the airway-first rule,ms-u00-t03-l01-abcs-and-the-airway-first-rule,U00-T03-L01,10,1,2,4,2,1,2
+U00-T03-L02,00,foundations: how nurses think,prioritization frameworks,Maslow hierarchy applied to patients,ms-u00-t03-l02-maslow-hierarchy-applied-to-patients,U00-T03-L02,10,1,2,4,2,1,2
+U00-T03-L03,00,foundations: how nurses think,prioritization frameworks,"acute vs chronic, stable vs unstable",ms-u00-t03-l03-acute-vs-chronic-stable-vs-unstable,U00-T03-L03,10,1,2,4,2,1,2
+U00-T03-L04,00,foundations: how nurses think,prioritization frameworks,safety and risk reduction,ms-u00-t03-l04-safety-and-risk-reduction,U00-T03-L04,10,1,2,4,2,1,2
+U00-T03-L05,00,foundations: how nurses think,prioritization frameworks,least invasive first,ms-u00-t03-l05-least-invasive-first,U00-T03-L05,10,1,2,4,2,1,2
+U00-T04-L01,00,foundations: how nurses think,management of care,"delegation: 5 rights, RN vs LPN vs UAP",ms-u00-t04-l01-delegation-5-rights-rn-vs-lpn-vs-uap,U00-T04-L01,10,1,2,4,2,1,2
+U00-T04-L02,00,foundations: how nurses think,management of care,assignment and supervision,ms-u00-t04-l02-assignment-and-supervision,U00-T04-L02,10,1,2,4,2,1,2
+U00-T04-L03,00,foundations: how nurses think,management of care,"SBAR, handoff and escalation",ms-u00-t04-l03-sbar-handoff-and-escalation,U00-T04-L03,10,1,2,4,2,1,2
+U00-T04-L04,00,foundations: how nurses think,management of care,"informed consent, advance directives",ms-u00-t04-l04-informed-consent-advance-directives,U00-T04-L04,10,1,2,4,2,1,2
+U00-T04-L05,00,foundations: how nurses think,management of care,"ethics: autonomy, beneficence, justice",ms-u00-t04-l05-ethics-autonomy-beneficence-justice,U00-T04-L05,10,1,2,4,2,1,2
+U00-T04-L06,00,foundations: how nurses think,management of care,"legal: negligence, documentation, incident reports",ms-u00-t04-l06-legal-negligence-documentation-incident-reports,U00-T04-L06,10,1,2,4,2,1,2
+U00-T05-L01,00,foundations: how nurses think,safety and infection control,standard precautions and hand hygiene,ms-u00-t05-l01-standard-precautions-and-hand-hygiene,U00-T05-L01,10,1,2,4,2,1,2
+U00-T05-L02,00,foundations: how nurses think,safety and infection control,"contact, droplet, airborne isolation",ms-u00-t05-l02-contact-droplet-airborne-isolation,U00-T05-L02,10,1,2,4,2,1,2
+U00-T05-L03,00,foundations: how nurses think,safety and infection control,"falls, restraints, seclusion rules",ms-u00-t05-l03-falls-restraints-seclusion-rules,U00-T05-L03,10,1,2,4,2,1,2
+U00-T05-L04,00,foundations: how nurses think,safety and infection control,"fire, electrical, radiation safety",ms-u00-t05-l04-fire-electrical-radiation-safety,U00-T05-L04,10,1,2,4,2,1,2
+U00-T05-L05,00,foundations: how nurses think,safety and infection control,"specimen handling, needle safety",ms-u00-t05-l05-specimen-handling-needle-safety,U00-T05-L05,10,1,2,4,2,1,2
+U00-T06-L01,00,foundations: how nurses think,assessment and lab essentials,head-to-toe assessment order,ms-u00-t06-l01-head-to-toe-assessment-order,U00-T06-L01,10,1,2,4,2,1,2
+U00-T06-L02,00,foundations: how nurses think,assessment and lab essentials,vital sign normal ranges and red flags,ms-u00-t06-l02-vital-sign-normal-ranges-and-red-flags,U00-T06-L02,10,1,2,4,2,1,2
+U00-T06-L03,00,foundations: how nurses think,assessment and lab essentials,"CBC, BMP, coagulation normal values",ms-u00-t06-l03-cbc-bmp-coagulation-normal-values,U00-T06-L03,10,1,2,4,2,1,2
+U00-T06-L04,00,foundations: how nurses think,assessment and lab essentials,pain assessment tools,ms-u00-t06-l04-pain-assessment-tools,U00-T06-L04,10,1,2,4,2,1,2
+U00-T06-L05,00,foundations: how nurses think,assessment and lab essentials,focused assessment by system,ms-u00-t06-l05-focused-assessment-by-system,U00-T06-L05,10,1,2,4,2,1,2
+U00-T07-L01,00,foundations: how nurses think,medication math and safety,dimensional analysis,ms-u00-t07-l01-dimensional-analysis,U00-T07-L01,10,1,2,4,2,1,2
+U00-T07-L02,00,foundations: how nurses think,medication math and safety,IV drip rates and infusion pumps,ms-u00-t07-l02-iv-drip-rates-and-infusion-pumps,U00-T07-L02,10,1,2,4,2,1,2
+U00-T07-L03,00,foundations: how nurses think,medication math and safety,weight-based dosing,ms-u00-t07-l03-weight-based-dosing,U00-T07-L03,10,1,2,4,2,1,2
+U00-T07-L04,00,foundations: how nurses think,medication math and safety,high-alert medications,ms-u00-t07-l04-high-alert-medications,U00-T07-L04,10,1,2,4,2,1,2
+U00-T07-L05,00,foundations: how nurses think,medication math and safety,rights of medication administration,ms-u00-t07-l05-rights-of-medication-administration,U00-T07-L05,10,1,2,4,2,1,2
+U01-T01-L01,01,"fluids, electrolytes, acid-base",fluid balance,intracellular vs extracellular compartments,ms-u01-t01-l01-intracellular-vs-extracellular-compartments,U01-T01-L01,10,1,2,4,2,1,2
+U01-T01-L02,01,"fluids, electrolytes, acid-base",fluid balance,"osmosis, diffusion, active transport",ms-u01-t01-l02-osmosis-diffusion-active-transport,U01-T01-L02,10,1,2,4,2,1,2
+U01-T01-L03,01,"fluids, electrolytes, acid-base",fluid balance,fluid volume deficit: cues and care,ms-u01-t01-l03-fluid-volume-deficit-cues-and-care,U01-T01-L03,10,1,2,4,2,1,2
+U01-T01-L04,01,"fluids, electrolytes, acid-base",fluid balance,fluid volume excess: cues and care,ms-u01-t01-l04-fluid-volume-excess-cues-and-care,U01-T01-L04,10,1,2,4,2,1,2
+U01-T01-L05,01,"fluids, electrolytes, acid-base",fluid balance,"isotonic, hypotonic, hypertonic IV fluids",ms-u01-t01-l05-isotonic-hypotonic-hypertonic-iv-fluids,U01-T01-L05,10,1,2,4,2,1,2
+U01-T02-L01,01,"fluids, electrolytes, acid-base",electrolytes,sodium: hypo and hypernatremia,ms-u01-t02-l01-sodium-hypo-and-hypernatremia,U01-T02-L01,10,1,2,4,2,1,2
+U01-T02-L02,01,"fluids, electrolytes, acid-base",electrolytes,"potassium: hypo and hyperkalemia, ECG changes",ms-u01-t02-l02-potassium-hypo-and-hyperkalemia-ecg-changes,U01-T02-L02,10,1,2,4,2,1,2
+U01-T02-L03,01,"fluids, electrolytes, acid-base",electrolytes,calcium: Chvostek and Trousseau signs,ms-u01-t02-l03-calcium-chvostek-and-trousseau-signs,U01-T02-L03,10,1,2,4,2,1,2
+U01-T02-L04,01,"fluids, electrolytes, acid-base",electrolytes,magnesium: reflexes and cardiac effects,ms-u01-t02-l04-magnesium-reflexes-and-cardiac-effects,U01-T02-L04,10,1,2,4,2,1,2
+U01-T02-L05,01,"fluids, electrolytes, acid-base",electrolytes,phosphate and chloride basics,ms-u01-t02-l05-phosphate-and-chloride-basics,U01-T02-L05,10,1,2,4,2,1,2
+U01-T03-L01,01,"fluids, electrolytes, acid-base",acid-base,ABG normal values and the ROME method,ms-u01-t03-l01-abg-normal-values-and-the-rome-method,U01-T03-L01,10,1,2,4,2,1,2
+U01-T03-L02,01,"fluids, electrolytes, acid-base",acid-base,respiratory acidosis and alkalosis,ms-u01-t03-l02-respiratory-acidosis-and-alkalosis,U01-T03-L02,10,1,2,4,2,1,2
+U01-T03-L03,01,"fluids, electrolytes, acid-base",acid-base,metabolic acidosis and alkalosis,ms-u01-t03-l03-metabolic-acidosis-and-alkalosis,U01-T03-L03,10,1,2,4,2,1,2
+U01-T03-L04,01,"fluids, electrolytes, acid-base",acid-base,compensation: partial vs full,ms-u01-t03-l04-compensation-partial-vs-full,U01-T03-L04,10,1,2,4,2,1,2
+U01-T03-L05,01,"fluids, electrolytes, acid-base",acid-base,linking ABGs to patient conditions,ms-u01-t03-l05-linking-abgs-to-patient-conditions,U01-T03-L05,10,1,2,4,2,1,2
+U02-T01-L01,02,perioperative care,preoperative,informed consent and the nurse role,ms-u02-t01-l01-informed-consent-and-the-nurse-role,U02-T01-L01,10,1,2,4,2,1,2
+U02-T01-L02,02,perioperative care,preoperative,"NPO rules, medication holds",ms-u02-t01-l02-npo-rules-medication-holds,U02-T01-L02,10,1,2,4,2,1,2
+U02-T01-L03,02,perioperative care,preoperative,"preop teaching: coughing, splinting, ambulation",ms-u02-t01-l03-preop-teaching-coughing-splinting-ambulation,U02-T01-L03,10,1,2,4,2,1,2
+U02-T01-L04,02,perioperative care,preoperative,"surgical risk: age, diabetes, obesity, smoking",ms-u02-t01-l04-surgical-risk-age-diabetes-obesity-smoking,U02-T01-L04,10,1,2,4,2,1,2
+U02-T02-L01,02,perioperative care,intraoperative,anesthesia types and risks,ms-u02-t02-l01-anesthesia-types-and-risks,U02-T02-L01,10,1,2,4,2,1,2
+U02-T02-L02,02,perioperative care,intraoperative,malignant hyperthermia,ms-u02-t02-l02-malignant-hyperthermia,U02-T02-L02,10,1,2,4,2,1,2
+U02-T02-L03,02,perioperative care,intraoperative,surgical positioning injuries,ms-u02-t02-l03-surgical-positioning-injuries,U02-T02-L03,10,1,2,4,2,1,2
+U02-T02-L04,02,perioperative care,intraoperative,"sterile technique, surgical time-out",ms-u02-t02-l04-sterile-technique-surgical-time-out,U02-T02-L04,10,1,2,4,2,1,2
+U02-T03-L01,02,perioperative care,postoperative,"PACU priorities: airway, breathing, circulation",ms-u02-t03-l01-pacu-priorities-airway-breathing-circulation,U02-T03-L01,10,1,2,4,2,1,2
+U02-T03-L02,02,perioperative care,postoperative,atelectasis and pneumonia prevention,ms-u02-t03-l02-atelectasis-and-pneumonia-prevention,U02-T03-L02,10,1,2,4,2,1,2
+U02-T03-L03,02,perioperative care,postoperative,DVT and PE prevention,ms-u02-t03-l03-dvt-and-pe-prevention,U02-T03-L03,10,1,2,4,2,1,2
+U02-T03-L04,02,perioperative care,postoperative,wound dehiscence and evisceration,ms-u02-t03-l04-wound-dehiscence-and-evisceration,U02-T03-L04,10,1,2,4,2,1,2
+U02-T03-L05,02,perioperative care,postoperative,"paralytic ileus, urinary retention",ms-u02-t03-l05-paralytic-ileus-urinary-retention,U02-T03-L05,10,1,2,4,2,1,2
+U02-T03-L06,02,perioperative care,postoperative,postop pain management,ms-u02-t03-l06-postop-pain-management,U02-T03-L06,10,1,2,4,2,1,2
+U03-T01-L01,03,oxygenation: respiratory,airway and oxygen therapy,oxygen delivery devices and FiO2,ms-u03-t01-l01-oxygen-delivery-devices-and-fio2,U03-T01-L01,10,1,2,4,2,1,2
+U03-T01-L02,03,oxygenation: respiratory,airway and oxygen therapy,pulse oximetry limits,ms-u03-t01-l02-pulse-oximetry-limits,U03-T01-L02,10,1,2,4,2,1,2
+U03-T01-L03,03,oxygenation: respiratory,airway and oxygen therapy,tracheostomy care and suctioning,ms-u03-t01-l03-tracheostomy-care-and-suctioning,U03-T01-L03,10,1,2,4,2,1,2
+U03-T01-L04,03,oxygenation: respiratory,airway and oxygen therapy,chest tubes: setup and troubleshooting,ms-u03-t01-l04-chest-tubes-setup-and-troubleshooting,U03-T01-L04,10,1,2,4,2,1,2
+U03-T02-L01,03,oxygenation: respiratory,obstructive disorders,"asthma: triggers, rescue vs control inhalers",ms-u03-t02-l01-asthma-triggers-rescue-vs-control-inhalers,U03-T02-L01,10,1,2,4,2,1,2
+U03-T02-L02,03,oxygenation: respiratory,obstructive disorders,"COPD: emphysema, chronic bronchitis, CO2 retention",ms-u03-t02-l02-copd-emphysema-chronic-bronchitis-co2-retention,U03-T02-L02,10,1,2,4,2,1,2
+U03-T02-L03,03,oxygenation: respiratory,obstructive disorders,status asthmaticus,ms-u03-t02-l03-status-asthmaticus,U03-T02-L03,10,1,2,4,2,1,2
+U03-T03-L01,03,oxygenation: respiratory,infections,pneumonia: community vs hospital-acquired,ms-u03-t03-l01-pneumonia-community-vs-hospital-acquired,U03-T03-L01,10,1,2,4,2,1,2
+U03-T03-L02,03,oxygenation: respiratory,infections,"tuberculosis: screening, airborne isolation, RIPE therapy",ms-u03-t03-l02-tuberculosis-screening-airborne-isolation-ripe-therapy,U03-T03-L02,10,1,2,4,2,1,2
+U03-T03-L03,03,oxygenation: respiratory,infections,influenza and COVID basics,ms-u03-t03-l03-influenza-and-covid-basics,U03-T03-L03,10,1,2,4,2,1,2
+U03-T04-L01,03,oxygenation: respiratory,acute and critical,pulmonary embolism,ms-u03-t04-l01-pulmonary-embolism,U03-T04-L01,10,1,2,4,2,1,2
+U03-T04-L02,03,oxygenation: respiratory,acute and critical,pneumothorax and hemothorax,ms-u03-t04-l02-pneumothorax-and-hemothorax,U03-T04-L02,10,1,2,4,2,1,2
+U03-T04-L03,03,oxygenation: respiratory,acute and critical,ARDS,ms-u03-t04-l03-ards,U03-T04-L03,10,1,2,4,2,1,2
+U03-T04-L04,03,oxygenation: respiratory,acute and critical,respiratory failure and intubation,ms-u03-t04-l04-respiratory-failure-and-intubation,U03-T04-L04,10,1,2,4,2,1,2
+U03-T04-L05,03,oxygenation: respiratory,acute and critical,mechanical ventilation basics and alarms,ms-u03-t04-l05-mechanical-ventilation-basics-and-alarms,U03-T04-L05,10,1,2,4,2,1,2
+U03-T05-L01,03,oxygenation: respiratory,chronic,cystic fibrosis in adults,ms-u03-t05-l01-cystic-fibrosis-in-adults,U03-T05-L01,10,1,2,4,2,1,2
+U03-T05-L02,03,oxygenation: respiratory,chronic,sleep apnea,ms-u03-t05-l02-sleep-apnea,U03-T05-L02,10,1,2,4,2,1,2
+U03-T05-L03,03,oxygenation: respiratory,chronic,lung cancer and thoracic surgery,ms-u03-t05-l03-lung-cancer-and-thoracic-surgery,U03-T05-L03,10,1,2,4,2,1,2
+U04-T01-L01,04,perfusion: cardiovascular,assessment and diagnostics,heart sounds and murmurs,ms-u04-t01-l01-heart-sounds-and-murmurs,U04-T01-L01,10,1,2,4,2,1,2
+U04-T01-L02,04,perfusion: cardiovascular,assessment and diagnostics,"ECG basics: P, QRS, T, intervals",ms-u04-t01-l02-ecg-basics-p-qrs-t-intervals,U04-T01-L02,10,1,2,4,2,1,2
+U04-T01-L03,04,perfusion: cardiovascular,assessment and diagnostics,"troponin, BNP, lipid panel",ms-u04-t01-l03-troponin-bnp-lipid-panel,U04-T01-L03,10,1,2,4,2,1,2
+U04-T01-L04,04,perfusion: cardiovascular,assessment and diagnostics,cardiac catheterization care,ms-u04-t01-l04-cardiac-catheterization-care,U04-T01-L04,10,1,2,4,2,1,2
+U04-T02-L01,04,perfusion: cardiovascular,hypertension and vascular,hypertension and hypertensive crisis,ms-u04-t02-l01-hypertension-and-hypertensive-crisis,U04-T02-L01,10,1,2,4,2,1,2
+U04-T02-L02,04,perfusion: cardiovascular,hypertension and vascular,peripheral arterial disease,ms-u04-t02-l02-peripheral-arterial-disease,U04-T02-L02,10,1,2,4,2,1,2
+U04-T02-L03,04,perfusion: cardiovascular,hypertension and vascular,venous insufficiency and DVT,ms-u04-t02-l03-venous-insufficiency-and-dvt,U04-T02-L03,10,1,2,4,2,1,2
+U04-T02-L04,04,perfusion: cardiovascular,hypertension and vascular,aneurysm,ms-u04-t02-l04-aneurysm,U04-T02-L04,10,1,2,4,2,1,2
+U04-T02-L05,04,perfusion: cardiovascular,hypertension and vascular,Raynaud and Buerger disease,ms-u04-t02-l05-raynaud-and-buerger-disease,U04-T02-L05,10,1,2,4,2,1,2
+U04-T03-L01,04,perfusion: cardiovascular,coronary disease,angina: stable vs unstable,ms-u04-t03-l01-angina-stable-vs-unstable,U04-T03-L01,10,1,2,4,2,1,2
+U04-T03-L02,04,perfusion: cardiovascular,coronary disease,"myocardial infarction: cues, MONA debate, PCI",ms-u04-t03-l02-myocardial-infarction-cues-mona-debate-pci,U04-T03-L02,10,1,2,4,2,1,2
+U04-T03-L03,04,perfusion: cardiovascular,coronary disease,cardiac rehab and secondary prevention,ms-u04-t03-l03-cardiac-rehab-and-secondary-prevention,U04-T03-L03,10,1,2,4,2,1,2
+U04-T04-L01,04,perfusion: cardiovascular,heart failure,left vs right failure cues,ms-u04-t04-l01-left-vs-right-failure-cues,U04-T04-L01,10,1,2,4,2,1,2
+U04-T04-L02,04,perfusion: cardiovascular,heart failure,fluid and sodium management,ms-u04-t04-l02-fluid-and-sodium-management,U04-T04-L02,10,1,2,4,2,1,2
+U04-T04-L03,04,perfusion: cardiovascular,heart failure,"ACE inhibitors, beta blockers, diuretics, digoxin",ms-u04-t04-l03-ace-inhibitors-beta-blockers-diuretics-digoxin,U04-T04-L03,10,1,2,4,2,1,2
+U04-T04-L04,04,perfusion: cardiovascular,heart failure,daily weights and teaching,ms-u04-t04-l04-daily-weights-and-teaching,U04-T04-L04,10,1,2,4,2,1,2
+U04-T05-L01,04,perfusion: cardiovascular,dysrhythmias,sinus rhythms,ms-u04-t05-l01-sinus-rhythms,U04-T05-L01,10,1,2,4,2,1,2
+U04-T05-L02,04,perfusion: cardiovascular,dysrhythmias,atrial fibrillation and flutter,ms-u04-t05-l02-atrial-fibrillation-and-flutter,U04-T05-L02,10,1,2,4,2,1,2
+U04-T05-L03,04,perfusion: cardiovascular,dysrhythmias,heart blocks,ms-u04-t05-l03-heart-blocks,U04-T05-L03,10,1,2,4,2,1,2
+U04-T05-L04,04,perfusion: cardiovascular,dysrhythmias,ventricular tachycardia and fibrillation,ms-u04-t05-l04-ventricular-tachycardia-and-fibrillation,U04-T05-L04,10,1,2,4,2,1,2
+U04-T05-L05,04,perfusion: cardiovascular,dysrhythmias,"pacemakers, cardioversion, defibrillation",ms-u04-t05-l05-pacemakers-cardioversion-defibrillation,U04-T05-L05,10,1,2,4,2,1,2
+U04-T06-L01,04,perfusion: cardiovascular,inflammatory and structural,"endocarditis, pericarditis, myocarditis",ms-u04-t06-l01-endocarditis-pericarditis-myocarditis,U04-T06-L01,10,1,2,4,2,1,2
+U04-T06-L02,04,perfusion: cardiovascular,inflammatory and structural,valvular disease,ms-u04-t06-l02-valvular-disease,U04-T06-L02,10,1,2,4,2,1,2
+U04-T06-L03,04,perfusion: cardiovascular,inflammatory and structural,cardiomyopathy,ms-u04-t06-l03-cardiomyopathy,U04-T06-L03,10,1,2,4,2,1,2
+U04-T07-L01,04,perfusion: cardiovascular,shock (introduction),hypovolemic,ms-u04-t07-l01-hypovolemic,U04-T07-L01,10,1,2,4,2,1,2
+U04-T07-L02,04,perfusion: cardiovascular,shock (introduction),cardiogenic,ms-u04-t07-l02-cardiogenic,U04-T07-L02,10,1,2,4,2,1,2
+U04-T07-L03,04,perfusion: cardiovascular,shock (introduction),"distributive: septic, anaphylactic, neurogenic",ms-u04-t07-l03-distributive-septic-anaphylactic-neurogenic,U04-T07-L03,10,1,2,4,2,1,2
+U04-T07-L04,04,perfusion: cardiovascular,shock (introduction),obstructive,ms-u04-t07-l04-obstructive,U04-T07-L04,10,1,2,4,2,1,2
+U04-T07-L05,04,perfusion: cardiovascular,shock (introduction),stages of shock and early cues,ms-u04-t07-l05-stages-of-shock-and-early-cues,U04-T07-L05,10,1,2,4,2,1,2
+U05-T01-L01,05,hematology and oncology,anemias,iron deficiency,ms-u05-t01-l01-iron-deficiency,U05-T01-L01,10,1,2,4,2,1,2
+U05-T01-L02,05,hematology and oncology,anemias,B12 and folate (pernicious),ms-u05-t01-l02-b12-and-folate-pernicious,U05-T01-L02,10,1,2,4,2,1,2
+U05-T01-L03,05,hematology and oncology,anemias,sickle cell crisis,ms-u05-t01-l03-sickle-cell-crisis,U05-T01-L03,10,1,2,4,2,1,2
+U05-T01-L04,05,hematology and oncology,anemias,aplastic anemia,ms-u05-t01-l04-aplastic-anemia,U05-T01-L04,10,1,2,4,2,1,2
+U05-T02-L01,05,hematology and oncology,bleeding and clotting,thrombocytopenia,ms-u05-t02-l01-thrombocytopenia,U05-T02-L01,10,1,2,4,2,1,2
+U05-T02-L02,05,hematology and oncology,bleeding and clotting,hemophilia,ms-u05-t02-l02-hemophilia,U05-T02-L02,10,1,2,4,2,1,2
+U05-T02-L03,05,hematology and oncology,bleeding and clotting,DIC,ms-u05-t02-l03-dic,U05-T02-L03,10,1,2,4,2,1,2
+U05-T02-L04,05,hematology and oncology,bleeding and clotting,"anticoagulants: heparin, warfarin, DOACs and reversal",ms-u05-t02-l04-anticoagulants-heparin-warfarin-doacs-and-reversal,U05-T02-L04,10,1,2,4,2,1,2
+U05-T03-L01,05,hematology and oncology,transfusions,blood types and compatibility,ms-u05-t03-l01-blood-types-and-compatibility,U05-T03-L01,10,1,2,4,2,1,2
+U05-T03-L02,05,hematology and oncology,transfusions,transfusion steps and monitoring,ms-u05-t03-l02-transfusion-steps-and-monitoring,U05-T03-L02,10,1,2,4,2,1,2
+U05-T03-L03,05,hematology and oncology,transfusions,transfusion reactions,ms-u05-t03-l03-transfusion-reactions,U05-T03-L03,10,1,2,4,2,1,2
+U05-T04-L01,05,hematology and oncology,cancer basics,staging and grading,ms-u05-t04-l01-staging-and-grading,U05-T04-L01,10,1,2,4,2,1,2
+U05-T04-L02,05,hematology and oncology,cancer basics,chemotherapy side effects,ms-u05-t04-l02-chemotherapy-side-effects,U05-T04-L02,10,1,2,4,2,1,2
+U05-T04-L03,05,hematology and oncology,cancer basics,radiation safety and skin care,ms-u05-t04-l03-radiation-safety-and-skin-care,U05-T04-L03,10,1,2,4,2,1,2
+U05-T04-L04,05,hematology and oncology,cancer basics,neutropenic precautions,ms-u05-t04-l04-neutropenic-precautions,U05-T04-L04,10,1,2,4,2,1,2
+U05-T05-L01,05,hematology and oncology,oncologic emergencies,tumor lysis syndrome,ms-u05-t05-l01-tumor-lysis-syndrome,U05-T05-L01,10,1,2,4,2,1,2
+U05-T05-L02,05,hematology and oncology,oncologic emergencies,hypercalcemia,ms-u05-t05-l02-hypercalcemia,U05-T05-L02,10,1,2,4,2,1,2
+U05-T05-L03,05,hematology and oncology,oncologic emergencies,superior vena cava syndrome,ms-u05-t05-l03-superior-vena-cava-syndrome,U05-T05-L03,10,1,2,4,2,1,2
+U05-T05-L04,05,hematology and oncology,oncologic emergencies,spinal cord compression,ms-u05-t05-l04-spinal-cord-compression,U05-T05-L04,10,1,2,4,2,1,2
+U05-T06-L01,05,hematology and oncology,blood cancers,leukemia,ms-u05-t06-l01-leukemia,U05-T06-L01,10,1,2,4,2,1,2
+U05-T06-L02,05,hematology and oncology,blood cancers,lymphoma,ms-u05-t06-l02-lymphoma,U05-T06-L02,10,1,2,4,2,1,2
+U05-T06-L03,05,hematology and oncology,blood cancers,multiple myeloma,ms-u05-t06-l03-multiple-myeloma,U05-T06-L03,10,1,2,4,2,1,2
+U06-T01-L01,06,immunity and infection,immune responses,innate vs adaptive immunity,ms-u06-t01-l01-innate-vs-adaptive-immunity,U06-T01-L01,10,1,2,4,2,1,2
+U06-T01-L02,06,immunity and infection,immune responses,vaccines and immunization schedules (adult),ms-u06-t01-l02-vaccines-and-immunization-schedules-adult,U06-T01-L02,10,1,2,4,2,1,2
+U06-T01-L03,06,immunity and infection,immune responses,hypersensitivity types,ms-u06-t01-l03-hypersensitivity-types,U06-T01-L03,10,1,2,4,2,1,2
+U06-T02-L01,06,immunity and infection,allergy and anaphylaxis,recognition and epinephrine,ms-u06-t02-l01-recognition-and-epinephrine,U06-T02-L01,10,1,2,4,2,1,2
+U06-T02-L02,06,immunity and infection,allergy and anaphylaxis,latex allergy,ms-u06-t02-l02-latex-allergy,U06-T02-L02,10,1,2,4,2,1,2
+U06-T02-L03,06,immunity and infection,allergy and anaphylaxis,angioedema,ms-u06-t02-l03-angioedema,U06-T02-L03,10,1,2,4,2,1,2
+U06-T03-L01,06,immunity and infection,immunodeficiency,"HIV: stages, CD4, viral load",ms-u06-t03-l01-hiv-stages-cd4-viral-load,U06-T03-L01,10,1,2,4,2,1,2
+U06-T03-L02,06,immunity and infection,immunodeficiency,antiretroviral therapy,ms-u06-t03-l02-antiretroviral-therapy,U06-T03-L02,10,1,2,4,2,1,2
+U06-T03-L03,06,immunity and infection,immunodeficiency,opportunistic infections,ms-u06-t03-l03-opportunistic-infections,U06-T03-L03,10,1,2,4,2,1,2
+U06-T04-L01,06,immunity and infection,autoimmune,systemic lupus erythematosus,ms-u06-t04-l01-systemic-lupus-erythematosus,U06-T04-L01,10,1,2,4,2,1,2
+U06-T04-L02,06,immunity and infection,autoimmune,rheumatoid arthritis,ms-u06-t04-l02-rheumatoid-arthritis,U06-T04-L02,10,1,2,4,2,1,2
+U06-T04-L03,06,immunity and infection,autoimmune,scleroderma,ms-u06-t04-l03-scleroderma,U06-T04-L03,10,1,2,4,2,1,2
+U06-T05-L01,06,immunity and infection,sepsis,SIRS and sepsis criteria,ms-u06-t05-l01-sirs-and-sepsis-criteria,U06-T05-L01,10,1,2,4,2,1,2
+U06-T05-L02,06,immunity and infection,sepsis,"sepsis bundle: cultures, antibiotics, fluids, lactate",ms-u06-t05-l02-sepsis-bundle-cultures-antibiotics-fluids-lactate,U06-T05-L02,10,1,2,4,2,1,2
+U06-T05-L03,06,immunity and infection,sepsis,septic shock,ms-u06-t05-l03-septic-shock,U06-T05-L03,10,1,2,4,2,1,2
+U06-T06-L01,06,immunity and infection,antimicrobials,antibiotic classes and key side effects,ms-u06-t06-l01-antibiotic-classes-and-key-side-effects,U06-T06-L01,10,1,2,4,2,1,2
+U06-T06-L02,06,immunity and infection,antimicrobials,"resistance: MRSA, VRE, C. diff",ms-u06-t06-l02-resistance-mrsa-vre-c-diff,U06-T06-L02,10,1,2,4,2,1,2
+U06-T06-L03,06,immunity and infection,antimicrobials,antifungals and antivirals,ms-u06-t06-l03-antifungals-and-antivirals,U06-T06-L03,10,1,2,4,2,1,2
+U07-T01-L01,07,endocrine,diabetes,type 1 vs type 2,ms-u07-t01-l01-type-1-vs-type-2,U07-T01-L01,10,1,2,4,2,1,2
+U07-T01-L02,07,endocrine,diabetes,"insulin types, onset, peak, duration",ms-u07-t01-l02-insulin-types-onset-peak-duration,U07-T01-L02,10,1,2,4,2,1,2
+U07-T01-L03,07,endocrine,diabetes,hypoglycemia: rule of 15,ms-u07-t01-l03-hypoglycemia-rule-of-15,U07-T01-L03,10,1,2,4,2,1,2
+U07-T01-L04,07,endocrine,diabetes,DKA,ms-u07-t01-l04-dka,U07-T01-L04,10,1,2,4,2,1,2
+U07-T01-L05,07,endocrine,diabetes,HHS,ms-u07-t01-l05-hhs,U07-T01-L05,10,1,2,4,2,1,2
+U07-T01-L06,07,endocrine,diabetes,sick-day rules and long-term complications,ms-u07-t01-l06-sick-day-rules-and-long-term-complications,U07-T01-L06,10,1,2,4,2,1,2
+U07-T02-L01,07,endocrine,thyroid,hypothyroidism and myxedema coma,ms-u07-t02-l01-hypothyroidism-and-myxedema-coma,U07-T02-L01,10,1,2,4,2,1,2
+U07-T02-L02,07,endocrine,thyroid,hyperthyroidism and thyroid storm,ms-u07-t02-l02-hyperthyroidism-and-thyroid-storm,U07-T02-L02,10,1,2,4,2,1,2
+U07-T02-L03,07,endocrine,thyroid,thyroidectomy care,ms-u07-t02-l03-thyroidectomy-care,U07-T02-L03,10,1,2,4,2,1,2
+U07-T03-L01,07,endocrine,adrenal,Addison disease and adrenal crisis,ms-u07-t03-l01-addison-disease-and-adrenal-crisis,U07-T03-L01,10,1,2,4,2,1,2
+U07-T03-L02,07,endocrine,adrenal,Cushing syndrome,ms-u07-t03-l02-cushing-syndrome,U07-T03-L02,10,1,2,4,2,1,2
+U07-T03-L03,07,endocrine,adrenal,pheochromocytoma,ms-u07-t03-l03-pheochromocytoma,U07-T03-L03,10,1,2,4,2,1,2
+U07-T03-L04,07,endocrine,adrenal,corticosteroid teaching,ms-u07-t03-l04-corticosteroid-teaching,U07-T03-L04,10,1,2,4,2,1,2
+U07-T04-L01,07,endocrine,pituitary,SIADH,ms-u07-t04-l01-siadh,U07-T04-L01,10,1,2,4,2,1,2
+U07-T04-L02,07,endocrine,pituitary,diabetes insipidus,ms-u07-t04-l02-diabetes-insipidus,U07-T04-L02,10,1,2,4,2,1,2
+U07-T04-L03,07,endocrine,pituitary,acromegaly,ms-u07-t04-l03-acromegaly,U07-T04-L03,10,1,2,4,2,1,2
+U07-T05-L01,07,endocrine,parathyroid,hyper and hypoparathyroidism,ms-u07-t05-l01-hyper-and-hypoparathyroidism,U07-T05-L01,10,1,2,4,2,1,2
+U07-T05-L02,07,endocrine,parathyroid,calcium links,ms-u07-t05-l02-calcium-links,U07-T05-L02,10,1,2,4,2,1,2
+U08-T01-L01,08,gastrointestinal,upper GI,GERD and hiatal hernia,ms-u08-t01-l01-gerd-and-hiatal-hernia,U08-T01-L01,10,1,2,4,2,1,2
+U08-T01-L02,08,gastrointestinal,upper GI,peptic ulcer disease and H. pylori,ms-u08-t01-l02-peptic-ulcer-disease-and-h-pylori,U08-T01-L02,10,1,2,4,2,1,2
+U08-T01-L03,08,gastrointestinal,upper GI,upper GI bleed,ms-u08-t01-l03-upper-gi-bleed,U08-T01-L03,10,1,2,4,2,1,2
+U08-T01-L04,08,gastrointestinal,upper GI,gastric cancer and gastrectomy,ms-u08-t01-l04-gastric-cancer-and-gastrectomy,U08-T01-L04,10,1,2,4,2,1,2
+U08-T02-L01,08,gastrointestinal,lower GI,ulcerative colitis vs Crohn disease,ms-u08-t02-l01-ulcerative-colitis-vs-crohn-disease,U08-T02-L01,10,1,2,4,2,1,2
+U08-T02-L02,08,gastrointestinal,lower GI,bowel obstruction,ms-u08-t02-l02-bowel-obstruction,U08-T02-L02,10,1,2,4,2,1,2
+U08-T02-L03,08,gastrointestinal,lower GI,"appendicitis, peritonitis, diverticulitis",ms-u08-t02-l03-appendicitis-peritonitis-diverticulitis,U08-T02-L03,10,1,2,4,2,1,2
+U08-T02-L04,08,gastrointestinal,lower GI,colorectal cancer and ostomy care,ms-u08-t02-l04-colorectal-cancer-and-ostomy-care,U08-T02-L04,10,1,2,4,2,1,2
+U08-T03-L01,08,gastrointestinal,liver,"hepatitis A, B, C",ms-u08-t03-l01-hepatitis-a-b-c,U08-T03-L01,10,1,2,4,2,1,2
+U08-T03-L02,08,gastrointestinal,liver,"cirrhosis: ascites, varices, encephalopathy",ms-u08-t03-l02-cirrhosis-ascites-varices-encephalopathy,U08-T03-L02,10,1,2,4,2,1,2
+U08-T03-L03,08,gastrointestinal,liver,liver failure labs,ms-u08-t03-l03-liver-failure-labs,U08-T03-L03,10,1,2,4,2,1,2
+U08-T04-L01,08,gastrointestinal,pancreas and gallbladder,acute and chronic pancreatitis,ms-u08-t04-l01-acute-and-chronic-pancreatitis,U08-T04-L01,10,1,2,4,2,1,2
+U08-T04-L02,08,gastrointestinal,pancreas and gallbladder,cholecystitis and cholelithiasis,ms-u08-t04-l02-cholecystitis-and-cholelithiasis,U08-T04-L02,10,1,2,4,2,1,2
+U08-T04-L03,08,gastrointestinal,pancreas and gallbladder,post-cholecystectomy care,ms-u08-t04-l03-post-cholecystectomy-care,U08-T04-L03,10,1,2,4,2,1,2
+U08-T05-L01,08,gastrointestinal,nutrition,enteral feeding and tube care,ms-u08-t05-l01-enteral-feeding-and-tube-care,U08-T05-L01,10,1,2,4,2,1,2
+U08-T05-L02,08,gastrointestinal,nutrition,parenteral nutrition,ms-u08-t05-l02-parenteral-nutrition,U08-T05-L02,10,1,2,4,2,1,2
+U08-T05-L03,08,gastrointestinal,nutrition,obesity and bariatric surgery,ms-u08-t05-l03-obesity-and-bariatric-surgery,U08-T05-L03,10,1,2,4,2,1,2
+U08-T05-L04,08,gastrointestinal,nutrition,malnutrition and refeeding,ms-u08-t05-l04-malnutrition-and-refeeding,U08-T05-L04,10,1,2,4,2,1,2
+U09-T01-L01,09,renal and urinary,urinary problems,urinary tract infection,ms-u09-t01-l01-urinary-tract-infection,U09-T01-L01,10,1,2,4,2,1,2
+U09-T01-L02,09,renal and urinary,urinary problems,kidney stones,ms-u09-t01-l02-kidney-stones,U09-T01-L02,10,1,2,4,2,1,2
+U09-T01-L03,09,renal and urinary,urinary problems,incontinence and retention,ms-u09-t01-l03-incontinence-and-retention,U09-T01-L03,10,1,2,4,2,1,2
+U09-T01-L04,09,renal and urinary,urinary problems,catheter care and CAUTI prevention,ms-u09-t01-l04-catheter-care-and-cauti-prevention,U09-T01-L04,10,1,2,4,2,1,2
+U09-T02-L01,09,renal and urinary,kidney injury,"acute kidney injury: prerenal, intrarenal, postrenal",ms-u09-t02-l01-acute-kidney-injury-prerenal-intrarenal-postrenal,U09-T02-L01,10,1,2,4,2,1,2
+U09-T02-L02,09,renal and urinary,kidney injury,chronic kidney disease stages,ms-u09-t02-l02-chronic-kidney-disease-stages,U09-T02-L02,10,1,2,4,2,1,2
+U09-T02-L03,09,renal and urinary,kidney injury,electrolyte and fluid effects,ms-u09-t02-l03-electrolyte-and-fluid-effects,U09-T02-L03,10,1,2,4,2,1,2
+U09-T03-L01,09,renal and urinary,renal replacement,hemodialysis and access care,ms-u09-t03-l01-hemodialysis-and-access-care,U09-T03-L01,10,1,2,4,2,1,2
+U09-T03-L02,09,renal and urinary,renal replacement,peritoneal dialysis,ms-u09-t03-l02-peritoneal-dialysis,U09-T03-L02,10,1,2,4,2,1,2
+U09-T03-L03,09,renal and urinary,renal replacement,kidney transplant basics,ms-u09-t03-l03-kidney-transplant-basics,U09-T03-L03,10,1,2,4,2,1,2
+U09-T04-L01,09,renal and urinary,other,glomerulonephritis,ms-u09-t04-l01-glomerulonephritis,U09-T04-L01,10,1,2,4,2,1,2
+U09-T04-L02,09,renal and urinary,other,nephrotic syndrome,ms-u09-t04-l02-nephrotic-syndrome,U09-T04-L02,10,1,2,4,2,1,2
+U09-T04-L03,09,renal and urinary,other,benign prostatic hyperplasia,ms-u09-t04-l03-benign-prostatic-hyperplasia,U09-T04-L03,10,1,2,4,2,1,2
+U09-T04-L04,09,renal and urinary,other,bladder and kidney cancer,ms-u09-t04-l04-bladder-and-kidney-cancer,U09-T04-L04,10,1,2,4,2,1,2
+U10-T01-L01,10,neurological,assessment,Glasgow Coma Scale,ms-u10-t01-l01-glasgow-coma-scale,U10-T01-L01,10,1,2,4,2,1,2
+U10-T01-L02,10,neurological,assessment,"pupils, posturing, cranial nerves",ms-u10-t01-l02-pupils-posturing-cranial-nerves,U10-T01-L02,10,1,2,4,2,1,2
+U10-T01-L03,10,neurological,assessment,increased intracranial pressure cues,ms-u10-t01-l03-increased-intracranial-pressure-cues,U10-T01-L03,10,1,2,4,2,1,2
+U10-T02-L01,10,neurological,acute brain,"stroke: ischemic vs hemorrhagic, BE FAST, tPA window",ms-u10-t02-l01-stroke-ischemic-vs-hemorrhagic-be-fast-tpa-window,U10-T02-L01,10,1,2,4,2,1,2
+U10-T02-L02,10,neurological,acute brain,traumatic brain injury,ms-u10-t02-l02-traumatic-brain-injury,U10-T02-L02,10,1,2,4,2,1,2
+U10-T02-L03,10,neurological,acute brain,seizures and status epilepticus,ms-u10-t02-l03-seizures-and-status-epilepticus,U10-T02-L03,10,1,2,4,2,1,2
+U10-T02-L04,10,neurological,acute brain,meningitis and encephalitis,ms-u10-t02-l04-meningitis-and-encephalitis,U10-T02-L04,10,1,2,4,2,1,2
+U10-T03-L01,10,neurological,spinal cord,spinal cord injury levels,ms-u10-t03-l01-spinal-cord-injury-levels,U10-T03-L01,10,1,2,4,2,1,2
+U10-T03-L02,10,neurological,spinal cord,spinal shock vs neurogenic shock,ms-u10-t03-l02-spinal-shock-vs-neurogenic-shock,U10-T03-L02,10,1,2,4,2,1,2
+U10-T03-L03,10,neurological,spinal cord,autonomic dysreflexia,ms-u10-t03-l03-autonomic-dysreflexia,U10-T03-L03,10,1,2,4,2,1,2
+U10-T04-L01,10,neurological,chronic and degenerative,multiple sclerosis,ms-u10-t04-l01-multiple-sclerosis,U10-T04-L01,10,1,2,4,2,1,2
+U10-T04-L02,10,neurological,chronic and degenerative,Parkinson disease,ms-u10-t04-l02-parkinson-disease,U10-T04-L02,10,1,2,4,2,1,2
+U10-T04-L03,10,neurological,chronic and degenerative,myasthenia gravis,ms-u10-t04-l03-myasthenia-gravis,U10-T04-L03,10,1,2,4,2,1,2
+U10-T04-L04,10,neurological,chronic and degenerative,Guillain-Barré syndrome,ms-u10-t04-l04-guillain-barre-syndrome,U10-T04-L04,10,1,2,4,2,1,2
+U10-T04-L05,10,neurological,chronic and degenerative,ALS,ms-u10-t04-l05-als,U10-T04-L05,10,1,2,4,2,1,2
+U10-T04-L06,10,neurological,chronic and degenerative,headache and migraine,ms-u10-t04-l06-headache-and-migraine,U10-T04-L06,10,1,2,4,2,1,2
+U10-T05-L01,10,neurological,altered cognition,delirium vs dementia,ms-u10-t05-l01-delirium-vs-dementia,U10-T05-L01,10,1,2,4,2,1,2
+U10-T05-L02,10,neurological,altered cognition,Alzheimer disease care,ms-u10-t05-l02-alzheimer-disease-care,U10-T05-L02,10,1,2,4,2,1,2
+U11-T01-L01,11,musculoskeletal,fractures,types and healing,ms-u11-t01-l01-types-and-healing,U11-T01-L01,10,1,2,4,2,1,2
+U11-T01-L02,11,musculoskeletal,fractures,"casts, splints, traction",ms-u11-t01-l02-casts-splints-traction,U11-T01-L02,10,1,2,4,2,1,2
+U11-T01-L03,11,musculoskeletal,fractures,compartment syndrome,ms-u11-t01-l03-compartment-syndrome,U11-T01-L03,10,1,2,4,2,1,2
+U11-T01-L04,11,musculoskeletal,fractures,fat embolism,ms-u11-t01-l04-fat-embolism,U11-T01-L04,10,1,2,4,2,1,2
+U11-T01-L05,11,musculoskeletal,fractures,hip fracture and surgery,ms-u11-t01-l05-hip-fracture-and-surgery,U11-T01-L05,10,1,2,4,2,1,2
+U11-T02-L01,11,musculoskeletal,joints,osteoarthritis,ms-u11-t02-l01-osteoarthritis,U11-T02-L01,10,1,2,4,2,1,2
+U11-T02-L02,11,musculoskeletal,joints,gout,ms-u11-t02-l02-gout,U11-T02-L02,10,1,2,4,2,1,2
+U11-T02-L03,11,musculoskeletal,joints,total joint replacement care,ms-u11-t02-l03-total-joint-replacement-care,U11-T02-L03,10,1,2,4,2,1,2
+U11-T03-L01,11,musculoskeletal,bone disease,osteoporosis,ms-u11-t03-l01-osteoporosis,U11-T03-L01,10,1,2,4,2,1,2
+U11-T03-L02,11,musculoskeletal,bone disease,osteomyelitis,ms-u11-t03-l02-osteomyelitis,U11-T03-L02,10,1,2,4,2,1,2
+U11-T04-L01,11,musculoskeletal,amputation and mobility,amputation and phantom pain,ms-u11-t04-l01-amputation-and-phantom-pain,U11-T04-L01,10,1,2,4,2,1,2
+U11-T04-L02,11,musculoskeletal,amputation and mobility,"assistive devices: crutches, walkers, canes",ms-u11-t04-l02-assistive-devices-crutches-walkers-canes,U11-T04-L02,10,1,2,4,2,1,2
+U11-T04-L03,11,musculoskeletal,amputation and mobility,immobility complications,ms-u11-t04-l03-immobility-complications,U11-T04-L03,10,1,2,4,2,1,2
+U12-T01-L01,12,integumentary,wounds,wound healing phases,ms-u12-t01-l01-wound-healing-phases,U12-T01-L01,10,1,2,4,2,1,2
+U12-T01-L02,12,integumentary,wounds,"pressure injury stages 1 to 4, unstageable, deep tissue",ms-u12-t01-l02-pressure-injury-stages-1-to-4-unstageable-deep-tissue,U12-T01-L02,10,1,2,4,2,1,2
+U12-T01-L03,12,integumentary,wounds,wound care and dressings,ms-u12-t01-l03-wound-care-and-dressings,U12-T01-L03,10,1,2,4,2,1,2
+U12-T01-L04,12,integumentary,wounds,wound infection,ms-u12-t01-l04-wound-infection,U12-T01-L04,10,1,2,4,2,1,2
+U12-T02-L01,12,integumentary,burns,depth and rule of nines,ms-u12-t02-l01-depth-and-rule-of-nines,U12-T02-L01,10,1,2,4,2,1,2
+U12-T02-L02,12,integumentary,burns,emergent phase: airway and fluid resuscitation (Parkland),ms-u12-t02-l02-emergent-phase-airway-and-fluid-resuscitation-parkland,U12-T02-L02,10,1,2,4,2,1,2
+U12-T02-L03,12,integumentary,burns,acute and rehabilitative phases,ms-u12-t02-l03-acute-and-rehabilitative-phases,U12-T02-L03,10,1,2,4,2,1,2
+U12-T02-L04,12,integumentary,burns,burn wound care and nutrition,ms-u12-t02-l04-burn-wound-care-and-nutrition,U12-T02-L04,10,1,2,4,2,1,2
+U12-T03-L01,12,integumentary,skin disorders,cellulitis and skin infections,ms-u12-t03-l01-cellulitis-and-skin-infections,U12-T03-L01,10,1,2,4,2,1,2
+U12-T03-L02,12,integumentary,skin disorders,psoriasis,ms-u12-t03-l02-psoriasis,U12-T03-L02,10,1,2,4,2,1,2
+U12-T03-L03,12,integumentary,skin disorders,skin cancer and sun safety,ms-u12-t03-l03-skin-cancer-and-sun-safety,U12-T03-L03,10,1,2,4,2,1,2
+U13-T01-L01,13,sensory,eye,glaucoma,ms-u13-t01-l01-glaucoma,U13-T01-L01,10,1,2,4,2,1,2
+U13-T01-L02,13,sensory,eye,cataracts and surgery,ms-u13-t01-l02-cataracts-and-surgery,U13-T01-L02,10,1,2,4,2,1,2
+U13-T01-L03,13,sensory,eye,retinal detachment,ms-u13-t01-l03-retinal-detachment,U13-T01-L03,10,1,2,4,2,1,2
+U13-T01-L04,13,sensory,eye,macular degeneration,ms-u13-t01-l04-macular-degeneration,U13-T01-L04,10,1,2,4,2,1,2
+U13-T02-L01,13,sensory,ear,hearing loss and aids,ms-u13-t02-l01-hearing-loss-and-aids,U13-T02-L01,10,1,2,4,2,1,2
+U13-T02-L02,13,sensory,ear,Ménière disease,ms-u13-t02-l02-meniere-disease,U13-T02-L02,10,1,2,4,2,1,2
+U13-T02-L03,13,sensory,ear,otitis,ms-u13-t02-l03-otitis,U13-T02-L03,10,1,2,4,2,1,2
+U14-T01-L01,14,reproductive and sexual health (adult),women,breast cancer and mastectomy care,ms-u14-t01-l01-breast-cancer-and-mastectomy-care,U14-T01-L01,10,1,2,4,2,1,2
+U14-T01-L02,14,reproductive and sexual health (adult),women,cervical and ovarian cancer,ms-u14-t01-l02-cervical-and-ovarian-cancer,U14-T01-L02,10,1,2,4,2,1,2
+U14-T01-L03,14,reproductive and sexual health (adult),women,hysterectomy,ms-u14-t01-l03-hysterectomy,U14-T01-L03,10,1,2,4,2,1,2
+U14-T01-L04,14,reproductive and sexual health (adult),women,menopause,ms-u14-t01-l04-menopause,U14-T01-L04,10,1,2,4,2,1,2
+U14-T02-L01,14,reproductive and sexual health (adult),men,prostate cancer,ms-u14-t02-l01-prostate-cancer,U14-T02-L01,10,1,2,4,2,1,2
+U14-T02-L02,14,reproductive and sexual health (adult),men,testicular cancer,ms-u14-t02-l02-testicular-cancer,U14-T02-L02,10,1,2,4,2,1,2
+U14-T02-L03,14,reproductive and sexual health (adult),men,erectile dysfunction basics,ms-u14-t02-l03-erectile-dysfunction-basics,U14-T02-L03,10,1,2,4,2,1,2
+U14-T03-L01,14,reproductive and sexual health (adult),sexually transmitted infections,"chlamydia, gonorrhea, syphilis",ms-u14-t03-l01-chlamydia-gonorrhea-syphilis,U14-T03-L01,10,1,2,4,2,1,2
+U14-T03-L02,14,reproductive and sexual health (adult),sexually transmitted infections,herpes and HPV,ms-u14-t03-l02-herpes-and-hpv,U14-T03-L02,10,1,2,4,2,1,2
+U14-T03-L03,14,reproductive and sexual health (adult),sexually transmitted infections,screening and teaching,ms-u14-t03-l03-screening-and-teaching,U14-T03-L03,10,1,2,4,2,1,2
+U15-T01-L01,15,pharmacology threads,cardiac,antihypertensives,ms-u15-t01-l01-antihypertensives,U15-T01-L01,10,1,2,4,2,1,2
+U15-T01-L02,15,pharmacology threads,cardiac,antiarrhythmics,ms-u15-t01-l02-antiarrhythmics,U15-T01-L02,10,1,2,4,2,1,2
+U15-T01-L03,15,pharmacology threads,cardiac,digoxin toxicity,ms-u15-t01-l03-digoxin-toxicity,U15-T01-L03,10,1,2,4,2,1,2
+U15-T01-L04,15,pharmacology threads,cardiac,nitrates,ms-u15-t01-l04-nitrates,U15-T01-L04,10,1,2,4,2,1,2
+U15-T02-L01,15,pharmacology threads,blood,anticoagulants and antiplatelets,ms-u15-t02-l01-anticoagulants-and-antiplatelets,U15-T02-L01,10,1,2,4,2,1,2
+U15-T02-L02,15,pharmacology threads,blood,thrombolytics,ms-u15-t02-l02-thrombolytics,U15-T02-L02,10,1,2,4,2,1,2
+U15-T03-L01,15,pharmacology threads,endocrine,insulins and oral agents,ms-u15-t03-l01-insulins-and-oral-agents,U15-T03-L01,10,1,2,4,2,1,2
+U15-T03-L02,15,pharmacology threads,endocrine,corticosteroids,ms-u15-t03-l02-corticosteroids,U15-T03-L02,10,1,2,4,2,1,2
+U15-T03-L03,15,pharmacology threads,endocrine,thyroid medications,ms-u15-t03-l03-thyroid-medications,U15-T03-L03,10,1,2,4,2,1,2
+U15-T04-L01,15,pharmacology threads,pain and sedation,opioids and reversal,ms-u15-t04-l01-opioids-and-reversal,U15-T04-L01,10,1,2,4,2,1,2
+U15-T04-L02,15,pharmacology threads,pain and sedation,NSAIDs and acetaminophen limits,ms-u15-t04-l02-nsaids-and-acetaminophen-limits,U15-T04-L02,10,1,2,4,2,1,2
+U15-T04-L03,15,pharmacology threads,pain and sedation,sedation and benzodiazepines,ms-u15-t04-l03-sedation-and-benzodiazepines,U15-T04-L03,10,1,2,4,2,1,2
+U15-T05-L01,15,pharmacology threads,anti-infectives,antibiotic families,ms-u15-t05-l01-antibiotic-families,U15-T05-L01,10,1,2,4,2,1,2
+U15-T05-L02,15,pharmacology threads,anti-infectives,antifungals,ms-u15-t05-l02-antifungals,U15-T05-L02,10,1,2,4,2,1,2
+U15-T05-L03,15,pharmacology threads,anti-infectives,antivirals,ms-u15-t05-l03-antivirals,U15-T05-L03,10,1,2,4,2,1,2
+U15-T06-L01,15,pharmacology threads,GI and renal,PPIs and H2 blockers,ms-u15-t06-l01-ppis-and-h2-blockers,U15-T06-L01,10,1,2,4,2,1,2
+U15-T06-L02,15,pharmacology threads,GI and renal,antiemetics,ms-u15-t06-l02-antiemetics,U15-T06-L02,10,1,2,4,2,1,2
+U15-T06-L03,15,pharmacology threads,GI and renal,"diuretics: loop, thiazide, potassium-sparing",ms-u15-t06-l03-diuretics-loop-thiazide-potassium-sparing,U15-T06-L03,10,1,2,4,2,1,2
+U16-T01-L01,16,advanced med-surg: critical care and emergency,hemodynamics,"arterial lines, central venous pressure",ms-u16-t01-l01-arterial-lines-central-venous-pressure,U16-T01-L01,10,1,2,4,2,1,2
+U16-T01-L02,16,advanced med-surg: critical care and emergency,hemodynamics,"cardiac output and preload, afterload, contractility",ms-u16-t01-l02-cardiac-output-and-preload-afterload-contractility,U16-T01-L02,10,1,2,4,2,1,2
+U16-T01-L03,16,advanced med-surg: critical care and emergency,hemodynamics,"vasoactive drugs: norepinephrine, dopamine, dobutamine",ms-u16-t01-l03-vasoactive-drugs-norepinephrine-dopamine-dobutamine,U16-T01-L03,10,1,2,4,2,1,2
+U16-T02-L01,16,advanced med-surg: critical care and emergency,shock and MODS (deep dive),shock stages and management,ms-u16-t02-l01-shock-stages-and-management,U16-T02-L01,10,1,2,4,2,1,2
+U16-T02-L02,16,advanced med-surg: critical care and emergency,shock and MODS (deep dive),multiple organ dysfunction syndrome,ms-u16-t02-l02-multiple-organ-dysfunction-syndrome,U16-T02-L02,10,1,2,4,2,1,2
+U16-T02-L03,16,advanced med-surg: critical care and emergency,shock and MODS (deep dive),DIC in critical care,ms-u16-t02-l03-dic-in-critical-care,U16-T02-L03,10,1,2,4,2,1,2
+U16-T03-L01,16,advanced med-surg: critical care and emergency,airway and ventilation,intubation and rapid sequence,ms-u16-t03-l01-intubation-and-rapid-sequence,U16-T03-L01,10,1,2,4,2,1,2
+U16-T03-L02,16,advanced med-surg: critical care and emergency,airway and ventilation,"ventilator modes, settings, alarms",ms-u16-t03-l02-ventilator-modes-settings-alarms,U16-T03-L02,10,1,2,4,2,1,2
+U16-T03-L03,16,advanced med-surg: critical care and emergency,airway and ventilation,ventilator-associated pneumonia bundle,ms-u16-t03-l03-ventilator-associated-pneumonia-bundle,U16-T03-L03,10,1,2,4,2,1,2
+U16-T03-L04,16,advanced med-surg: critical care and emergency,airway and ventilation,weaning and extubation,ms-u16-t03-l04-weaning-and-extubation,U16-T03-L04,10,1,2,4,2,1,2
+U16-T04-L01,16,advanced med-surg: critical care and emergency,cardiac emergencies,cardiac arrest and basic ACLS,ms-u16-t04-l01-cardiac-arrest-and-basic-acls,U16-T04-L01,10,1,2,4,2,1,2
+U16-T04-L02,16,advanced med-surg: critical care and emergency,cardiac emergencies,acute MI pathway,ms-u16-t04-l02-acute-mi-pathway,U16-T04-L02,10,1,2,4,2,1,2
+U16-T04-L03,16,advanced med-surg: critical care and emergency,cardiac emergencies,cardiac tamponade,ms-u16-t04-l03-cardiac-tamponade,U16-T04-L03,10,1,2,4,2,1,2
+U16-T05-L01,16,advanced med-surg: critical care and emergency,trauma and emergency,primary and secondary survey,ms-u16-t05-l01-primary-and-secondary-survey,U16-T05-L01,10,1,2,4,2,1,2
+U16-T05-L02,16,advanced med-surg: critical care and emergency,trauma and emergency,triage categories,ms-u16-t05-l02-triage-categories,U16-T05-L02,10,1,2,4,2,1,2
+U16-T05-L03,16,advanced med-surg: critical care and emergency,trauma and emergency,hemorrhage control,ms-u16-t05-l03-hemorrhage-control,U16-T05-L03,10,1,2,4,2,1,2
+U16-T05-L04,16,advanced med-surg: critical care and emergency,trauma and emergency,head and spinal injury first actions,ms-u16-t05-l04-head-and-spinal-injury-first-actions,U16-T05-L04,10,1,2,4,2,1,2
+U16-T06-L01,16,advanced med-surg: critical care and emergency,toxic and environmental,poisoning and overdose antidotes,ms-u16-t06-l01-poisoning-and-overdose-antidotes,U16-T06-L01,10,1,2,4,2,1,2
+U16-T06-L02,16,advanced med-surg: critical care and emergency,toxic and environmental,heat stroke and hypothermia,ms-u16-t06-l02-heat-stroke-and-hypothermia,U16-T06-L02,10,1,2,4,2,1,2
+U16-T06-L03,16,advanced med-surg: critical care and emergency,toxic and environmental,"drowning, carbon monoxide",ms-u16-t06-l03-drowning-carbon-monoxide,U16-T06-L03,10,1,2,4,2,1,2
+U16-T07-L01,16,advanced med-surg: critical care and emergency,disaster nursing,disaster triage (START),ms-u16-t07-l01-disaster-triage-start,U16-T07-L01,10,1,2,4,2,1,2
+U16-T07-L02,16,advanced med-surg: critical care and emergency,disaster nursing,mass casualty roles,ms-u16-t07-l02-mass-casualty-roles,U16-T07-L02,10,1,2,4,2,1,2
+U16-T07-L03,16,advanced med-surg: critical care and emergency,disaster nursing,bioterrorism basics,ms-u16-t07-l03-bioterrorism-basics,U16-T07-L03,10,1,2,4,2,1,2
+U16-T08-L01,16,advanced med-surg: critical care and emergency,end of life,palliative vs hospice,ms-u16-t08-l01-palliative-vs-hospice,U16-T08-L01,10,1,2,4,2,1,2
+U16-T08-L02,16,advanced med-surg: critical care and emergency,end of life,symptom management,ms-u16-t08-l02-symptom-management,U16-T08-L02,10,1,2,4,2,1,2
+U16-T08-L03,16,advanced med-surg: critical care and emergency,end of life,organ donation and post-mortem care,ms-u16-t08-l03-organ-donation-and-post-mortem-care,U16-T08-L03,10,1,2,4,2,1,2
+U17-T01-L01,17,mental health and psychosocial integrity,therapeutic communication,"open questions, reflection, silence",ms-u17-t01-l01-open-questions-reflection-silence,U17-T01-L01,10,1,2,4,2,1,2
+U17-T01-L02,17,mental health and psychosocial integrity,therapeutic communication,non-therapeutic responses to avoid,ms-u17-t01-l02-non-therapeutic-responses-to-avoid,U17-T01-L02,10,1,2,4,2,1,2
+U17-T01-L03,17,mental health and psychosocial integrity,therapeutic communication,boundaries and the nurse-patient relationship,ms-u17-t01-l03-boundaries-and-the-nurse-patient-relationship,U17-T01-L03,10,1,2,4,2,1,2
+U17-T02-L01,17,mental health and psychosocial integrity,anxiety and trauma,anxiety levels and panic,ms-u17-t02-l01-anxiety-levels-and-panic,U17-T02-L01,10,1,2,4,2,1,2
+U17-T02-L02,17,mental health and psychosocial integrity,anxiety and trauma,OCD,ms-u17-t02-l02-ocd,U17-T02-L02,10,1,2,4,2,1,2
+U17-T02-L03,17,mental health and psychosocial integrity,anxiety and trauma,PTSD,ms-u17-t02-l03-ptsd,U17-T02-L03,10,1,2,4,2,1,2
+U17-T02-L04,17,mental health and psychosocial integrity,anxiety and trauma,crisis intervention,ms-u17-t02-l04-crisis-intervention,U17-T02-L04,10,1,2,4,2,1,2
+U17-T03-L01,17,mental health and psychosocial integrity,mood disorders,major depression,ms-u17-t03-l01-major-depression,U17-T03-L01,10,1,2,4,2,1,2
+U17-T03-L02,17,mental health and psychosocial integrity,mood disorders,bipolar disorder: mania cues,ms-u17-t03-l02-bipolar-disorder-mania-cues,U17-T03-L02,10,1,2,4,2,1,2
+U17-T03-L03,17,mental health and psychosocial integrity,mood disorders,suicide risk assessment and safety,ms-u17-t03-l03-suicide-risk-assessment-and-safety,U17-T03-L03,10,1,2,4,2,1,2
+U17-T04-L01,17,mental health and psychosocial integrity,psychotic disorders,schizophrenia: positive and negative symptoms,ms-u17-t04-l01-schizophrenia-positive-and-negative-symptoms,U17-T04-L01,10,1,2,4,2,1,2
+U17-T04-L02,17,mental health and psychosocial integrity,psychotic disorders,"antipsychotics: EPS, NMS, tardive dyskinesia",ms-u17-t04-l02-antipsychotics-eps-nms-tardive-dyskinesia,U17-T04-L02,10,1,2,4,2,1,2
+U17-T05-L01,17,mental health and psychosocial integrity,substance use,alcohol withdrawal and delirium tremens,ms-u17-t05-l01-alcohol-withdrawal-and-delirium-tremens,U17-T05-L01,10,1,2,4,2,1,2
+U17-T05-L02,17,mental health and psychosocial integrity,substance use,opioid withdrawal and overdose,ms-u17-t05-l02-opioid-withdrawal-and-overdose,U17-T05-L02,10,1,2,4,2,1,2
+U17-T05-L03,17,mental health and psychosocial integrity,substance use,stimulants and other substances,ms-u17-t05-l03-stimulants-and-other-substances,U17-T05-L03,10,1,2,4,2,1,2
+U17-T05-L04,17,mental health and psychosocial integrity,substance use,CAGE and motivational interviewing,ms-u17-t05-l04-cage-and-motivational-interviewing,U17-T05-L04,10,1,2,4,2,1,2
+U17-T06-L01,17,mental health and psychosocial integrity,eating and personality disorders,anorexia nervosa,ms-u17-t06-l01-anorexia-nervosa,U17-T06-L01,10,1,2,4,2,1,2
+U17-T06-L02,17,mental health and psychosocial integrity,eating and personality disorders,bulimia nervosa,ms-u17-t06-l02-bulimia-nervosa,U17-T06-L02,10,1,2,4,2,1,2
+U17-T06-L03,17,mental health and psychosocial integrity,eating and personality disorders,borderline and antisocial personality,ms-u17-t06-l03-borderline-and-antisocial-personality,U17-T06-L03,10,1,2,4,2,1,2
+U17-T07-L01,17,mental health and psychosocial integrity,psychopharmacology,SSRIs and serotonin syndrome,ms-u17-t07-l01-ssris-and-serotonin-syndrome,U17-T07-L01,10,1,2,4,2,1,2
+U17-T07-L02,17,mental health and psychosocial integrity,psychopharmacology,MAOIs and tyramine,ms-u17-t07-l02-maois-and-tyramine,U17-T07-L02,10,1,2,4,2,1,2
+U17-T07-L03,17,mental health and psychosocial integrity,psychopharmacology,lithium levels and toxicity,ms-u17-t07-l03-lithium-levels-and-toxicity,U17-T07-L03,10,1,2,4,2,1,2
+U17-T07-L04,17,mental health and psychosocial integrity,psychopharmacology,benzodiazepines,ms-u17-t07-l04-benzodiazepines,U17-T07-L04,10,1,2,4,2,1,2
+U17-T08-L01,17,mental health and psychosocial integrity,special topics,abuse and neglect: recognition and reporting,ms-u17-t08-l01-abuse-and-neglect-recognition-and-reporting,U17-T08-L01,10,1,2,4,2,1,2
+U17-T08-L02,17,mental health and psychosocial integrity,special topics,grief and loss,ms-u17-t08-l02-grief-and-loss,U17-T08-L02,10,1,2,4,2,1,2
+U17-T08-L03,17,mental health and psychosocial integrity,special topics,delirium in the hospital,ms-u17-t08-l03-delirium-in-the-hospital,U17-T08-L03,10,1,2,4,2,1,2
+U17-T08-L04,17,mental health and psychosocial integrity,special topics,"legal: voluntary vs involuntary, restraints, patient rights",ms-u17-t08-l04-legal-voluntary-vs-involuntary-restraints-patient-rights,U17-T08-L04,10,1,2,4,2,1,2
+U18-T01-L01,18,exit-exam readiness,test plan categories,management of care,ms-u18-t01-l01-management-of-care,U18-T01-L01,10,1,2,4,2,1,2
+U18-T01-L02,18,exit-exam readiness,test plan categories,safety and infection control,ms-u18-t01-l02-safety-and-infection-control,U18-T01-L02,10,1,2,4,2,1,2
+U18-T01-L03,18,exit-exam readiness,test plan categories,health promotion and maintenance,ms-u18-t01-l03-health-promotion-and-maintenance,U18-T01-L03,10,1,2,4,2,1,2
+U18-T01-L04,18,exit-exam readiness,test plan categories,psychosocial integrity,ms-u18-t01-l04-psychosocial-integrity,U18-T01-L04,10,1,2,4,2,1,2
+U18-T01-L05,18,exit-exam readiness,test plan categories,basic care and comfort,ms-u18-t01-l05-basic-care-and-comfort,U18-T01-L05,10,1,2,4,2,1,2
+U18-T01-L06,18,exit-exam readiness,test plan categories,pharmacological and parenteral therapies,ms-u18-t01-l06-pharmacological-and-parenteral-therapies,U18-T01-L06,10,1,2,4,2,1,2
+U18-T01-L07,18,exit-exam readiness,test plan categories,reduction of risk potential,ms-u18-t01-l07-reduction-of-risk-potential,U18-T01-L07,10,1,2,4,2,1,2
+U18-T01-L08,18,exit-exam readiness,test plan categories,physiological adaptation,ms-u18-t01-l08-physiological-adaptation,U18-T01-L08,10,1,2,4,2,1,2
+U18-T02-L01,18,exit-exam readiness,next generation item types,unfolding case studies,ms-u18-t02-l01-unfolding-case-studies,U18-T02-L01,10,1,2,4,2,1,2
+U18-T02-L02,18,exit-exam readiness,next generation item types,bowtie items,ms-u18-t02-l02-bowtie-items,U18-T02-L02,10,1,2,4,2,1,2
+U18-T02-L03,18,exit-exam readiness,next generation item types,matrix and grid,ms-u18-t02-l03-matrix-and-grid,U18-T02-L03,10,1,2,4,2,1,2
+U18-T02-L04,18,exit-exam readiness,next generation item types,"drag and drop, drop-down cloze",ms-u18-t02-l04-drag-and-drop-drop-down-cloze,U18-T02-L04,10,1,2,4,2,1,2
+U18-T02-L05,18,exit-exam readiness,next generation item types,highlight and enhanced hot spot,ms-u18-t02-l05-highlight-and-enhanced-hot-spot,U18-T02-L05,10,1,2,4,2,1,2
+U18-T03-L01,18,exit-exam readiness,strategy,"read the stem, find the priority",ms-u18-t03-l01-read-the-stem-find-the-priority,U18-T03-L01,10,1,2,4,2,1,2
+U18-T03-L02,18,exit-exam readiness,strategy,eliminate absolutes,ms-u18-t03-l02-eliminate-absolutes,U18-T03-L02,10,1,2,4,2,1,2
+U18-T03-L03,18,exit-exam readiness,strategy,pacing and computerized adaptive testing,ms-u18-t03-l03-pacing-and-computerized-adaptive-testing,U18-T03-L03,10,1,2,4,2,1,2
+U18-T03-L04,18,exit-exam readiness,strategy,spaced review schedule,ms-u18-t03-l04-spaced-review-schedule,U18-T03-L04,10,1,2,4,2,1,2
+U18-T03-L05,18,exit-exam readiness,strategy,practice test cadence,ms-u18-t03-l05-practice-test-cadence,U18-T03-L05,10,1,2,4,2,1,2
