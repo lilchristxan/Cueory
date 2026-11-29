@@ -1,0 +1,1 @@
+status: in review: old /play/vialo links are sent to /play/wordpill at the Cloudflare edge (public/_redirects, 301) before any page loads; the old page stays as the fallback. Needs Christian (deployment file).
