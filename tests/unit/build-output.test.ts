@@ -303,8 +303,11 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(preloads(readFileSync(join(dist, 'learn/study-skills.html'), 'utf8'))).toEqual(latoPreloads);
   });
 
+  // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
+  const standalonePages = new Set(['play/vialo.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
+      if (standalonePages.has(page.replace(dist, ''))) continue;
       const html = readFileSync(page, 'utf8');
       const fonts = [...html.matchAll(/<link\b[^>]*rel="preload"[^>]*>/g)]
         .map((m) => m[0])
@@ -443,7 +446,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!)))(
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
