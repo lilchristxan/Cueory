@@ -34,19 +34,17 @@ async function tapCenter(page: Page) {
 test.describe('anatomy lab study tools', () => {
   test('starts in navigate mode: a tap selects and never hides; hide mode hides the tapped structure', async ({ page }) => {
     await openLab(page);
-    const navigate = tools(page).getByRole('button', { name: 'navigate: tap selects' });
-    const hide = tools(page).getByRole('button', { name: 'hide: tap hides' });
-    await expect(navigate).toHaveAttribute('aria-pressed', 'true');
-    await expect(hide).toHaveAttribute('aria-pressed', 'false');
+    // Two ways a tap can go, now one switch: off = navigate (a tap selects), on = hide (a tap hides).
+    const tapHides = tools(page).getByRole('switch', { name: 'tap hides' });
+    await expect(tapHides).toHaveAttribute('aria-checked', 'false');
 
     const cubeA = list(page).getByRole('button', { name: /^fixture cube A/ });
     await tapCenter(page);
     await expect(cubeA).toHaveAttribute('aria-pressed', 'true');
     await expect(cubeA).not.toContainText('(hidden)');
 
-    await hide.click();
-    await expect(hide).toHaveAttribute('aria-pressed', 'true');
-    await expect(navigate).toHaveAttribute('aria-pressed', 'false');
+    await tapHides.click();
+    await expect(tapHides).toHaveAttribute('aria-checked', 'true');
     await expect(live(page)).toHaveText('hide: tap hides.');
     await page.getByRole('region', { name: 'fixture cube A' }).getByRole('button', { name: 'clear selection' }).click();
     await tapCenter(page);
@@ -172,18 +170,17 @@ test.describe('anatomy lab study tools', () => {
     await page.getByRole('button', { name: 'hide fixture cube B' }).click();
     await expect(focus).toBeDisabled();
 
-    const lying = tools(page).getByRole('button', { name: 'lying down' });
-    const standing = tools(page).getByRole('button', { name: 'standing' });
-    await expect(standing).toHaveAttribute('aria-pressed', 'true');
+    // Posture is one switch: off = standing, on = lying down.
+    const lying = tools(page).getByRole('switch', { name: 'lying down' });
+    await expect(lying).toHaveAttribute('aria-checked', 'false');
     await lying.click();
-    await expect(lying).toHaveAttribute('aria-pressed', 'true');
-    await expect(standing).toHaveAttribute('aria-pressed', 'false');
+    await expect(lying).toHaveAttribute('aria-checked', 'true');
     await expect(live(page)).toHaveText('the model lies down, seen from above.');
     // Lying on its back and seen from above, the model shows its front: every shape is labeled, nothing is behind.
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
     await expect(overlay.locator(':scope > span[data-behind]')).toHaveCount(0);
-    await standing.click();
-    await expect(standing).toHaveAttribute('aria-pressed', 'true');
+    await lying.click();
+    await expect(lying).toHaveAttribute('aria-checked', 'false');
   });
 
   test('camera presets move the view with animation too (no reduced motion)', async ({ page }) => {
@@ -198,10 +195,10 @@ test.describe('anatomy lab study tools', () => {
 
   test('recall mode: numbered labels, a legend without names, reveal, and the quiz is unaffected', async ({ page }) => {
     await openLab(page);
-    const blank = tools(page).getByRole('button', { name: 'recall mode' });
-    await expect(blank).toHaveAttribute('aria-pressed', 'false');
+    const blank = tools(page).getByRole('switch', { name: 'recall mode' });
+    await expect(blank).toHaveAttribute('aria-checked', 'false');
     await blank.click();
-    await expect(blank).toHaveAttribute('aria-pressed', 'true');
+    await expect(blank).toHaveAttribute('aria-checked', 'true');
     // Turning recall on turns the labels on too.
     await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const overlay = page.getByTestId('anatomy-labels');
@@ -239,7 +236,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
 
     await blank.click();
-    await expect(blank).toHaveAttribute('aria-pressed', 'false');
+    await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
     const names = await overlay.locator(':scope > span').allTextContents();
     expect([...names].map((t) => t.trim()).sort()).toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
@@ -249,9 +246,10 @@ test.describe('anatomy lab study tools', () => {
     await openLab(page);
     const width = page.viewportSize()?.width ?? 1440;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await tools(page).getByRole('button', { name: 'recall mode' }).click();
+    await tools(page).getByRole('switch', { name: 'recall mode' }).click();
     await list(page).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    const buttons = tools(page).getByRole('button');
+    // Switches are real buttons too: count them with the plain buttons.
+    const buttons = tools(page).locator('button, [role="switch"]');
     const count = await buttons.count();
     expect(count).toBeGreaterThan(10);
     for (let i = 0; i < count; i++) {
