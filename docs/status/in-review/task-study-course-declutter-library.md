@@ -1,0 +1,1 @@
+status: Course library page decluttered and reworded to Christian's study-screen writing rules (stacks on PR #1319): shorter labels, icon-only start and continue, the current unit open and the others folded behind an arrow button. Interface wording only.
