@@ -91,7 +91,9 @@ test.describe('Task 270: sticky header overlap', () => {
       // site header, so nothing sticky can cover the board's controls. Only these pages carry data-practice-page.
       if (await page.locator('[data-practice-page]').count() > 0) {
         await expect(header, `${route}: a practice page must not have a sticky site header`).toHaveCount(0);
-        await expect(page.locator('header'), `${route}: a practice page has no site header at all`).toHaveCount(0);
+        // The board's own top bar is a real header element (the page's top region); it is the only header, and it is not the site header.
+        await expect(page.locator('header'), `${route}: a practice page has exactly one header, the board's own top bar`).toHaveCount(1);
+        await expect(page.locator('header.mb-top'), `${route}: that header is the board's top bar`).toHaveCount(1);
         return;
       }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);
