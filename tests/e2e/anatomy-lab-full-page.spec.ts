@@ -226,9 +226,20 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     const first = await picture();
     await expect.poll(picture).not.toBe(first);
     await page.mouse.up();
-    // Let go: it stops where it is, and the release adds no extra step.
-    const rested = await picture();
-    await page.waitForTimeout(400);
+    // Let go: the last step finishes drawing, and then the view stays where it is. A look taken the instant the
+    // pointer lifts can catch that last step half drawn (Safari), so wait for two looks in a row to match first.
+    let last = await picture();
+    await expect
+      .poll(async () => {
+        await page.waitForTimeout(300);
+        const now = await picture();
+        const same = now === last;
+        last = now;
+        return same;
+      })
+      .toBe(true);
+    const rested = last;
+    await page.waitForTimeout(600);
     expect(await picture()).toBe(rested);
   });
 
