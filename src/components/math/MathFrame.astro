@@ -31,7 +31,7 @@ const { crumbs = [], backHref = courseHome, backLabel = 'back to the course', ho
   <div class:list={['mc-page', paper && 'mc-page-paper']} data-math-page>
     <BuildingNotice />
     <div class="mc-wrap">
-      <header class="mc-top" data-print-hidden>
+      <header class="mc-top" data-print-hidden data-study-bar>
         <div class="mc-top-left">
           {home ? <SiteMenu quiet /> : <MathIconButton icon="back" label={backLabel} href={backHref} />}
           {crumbs.length > 0 && (

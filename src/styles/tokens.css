@@ -2043,6 +2043,7 @@
   --math-96: 6rem;
   --math-104: 6.5rem;
   --math-114: 7.125rem;
+  --math-128: 8rem;
   --math-176: 11rem;
   --math-188: 11.75rem;
   --math-246: 15.375rem;
@@ -2314,3 +2315,32 @@
   }
 }
 
+
+/* ---------- nursing math course: layouts follow the room the page has, not the screen width ----------
+   The wide layouts above switch on screen width, which does not change when a student raises the text size. These
+   steps reproduce each smaller layout from the width of the page itself (the .mc-wrap container, in rem, so they also
+   kick in at large text). At normal text size none of them apply, because the page is wider than every step. */
+@container (width < 80rem) {
+  .mc-wrap > * { --math-score-cols: repeat(2, minmax(0, 1fr)); --math-score-areas: "gauge side" "skill skill"; }
+}
+@container (width < 68rem) {
+  .mc-wrap > * { --math-cols-modules: 3; --math-module-cols: minmax(0, 1fr); --math-tile-cols: 4; }
+}
+@container (width < 59rem) {
+  .mc-wrap > * { --math-hero-cols: minmax(0, 1fr); }
+}
+@container (width < 43rem) {
+  .mc-wrap > * { --math-score-cols: minmax(0, 1fr); --math-score-areas: "gauge" "skill" "side"; --math-credit-cols: minmax(0, 1fr); --math-cols-modules: 2; --math-tile-cols: 2; }
+}
+@container (width < 32rem) {
+  .mc-wrap > * { --math-skill-cols: minmax(0, 1fr) auto; --math-skill-areas: "name pct" "bar state"; }
+}
+@container (width < 27rem) {
+  .mc-wrap > * { --math-cols-modules: 1; --math-ways-cols: minmax(0, 1fr); --math-problem-cols: minmax(0, 1fr); }
+}
+@container (width < 19rem) {
+  .mc-wrap > * { --math-top-cols: minmax(0, 1fr) auto; --math-top-areas: "back right" "logo logo" "crumbs crumbs"; --math-top-left: contents; }
+}
+@container (width < 17rem) {
+  .mc-wrap > * { --math-tile-cols: 1; }
+}
