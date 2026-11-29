@@ -4,6 +4,9 @@
  * Planning notes, internal statuses and unreleased nursing lessons remain private.
  * All counts on the page come from actual content, never the approved design's sample numbers.
  * Task 300: "open now" lists every lesson the site builds (src/lessons/catalog.ts), each with its own deck's progress.
+ * Course-plan redesign (Christian's approved rendering, 2026-11-28): hero with counts and one copper start button,
+ * the study loop strip, then the open lessons and planned units; the course practice exam and the mission panel close
+ * the page. Unit order stays a recommendation, never a lock.
  */
 import { getEntry } from 'astro:content';
 import { readFileSync } from 'node:fs';
@@ -35,6 +38,17 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
     held: await lessonIsHeldBack(lesson.id),
   };
 }));
+const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
+
+/** The study loop every unit follows (Christian's module flow decision, 2026-11-01 and 2026-11-28). */
+const loopSteps = [
+  { name: 'watch', detail: 'video and reading', icon: 'play' },
+  { name: 'practice', detail: 'cards, label it, fill-in, matching', icon: 'cards' },
+  { name: 'quiz', detail: 'what, why, how', icon: 'quiz' },
+  { name: 'adapt', detail: 'practice calibrated to your level', icon: 'adapt' },
+  { name: 'test', detail: 'unit practice exam', icon: 'exam' },
+  { name: 'review', detail: 'spaced reminders', icon: 'review' },
+] as const;
 ---
 
 <Layout
@@ -50,7 +64,57 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
         <p class="mt-2 text-ink-soft" data-testid="curriculum-summary">
           {units.length} planned units · {lessonCount} lessons coming soon.
         </p>
+        <ul class="mt-4 flex flex-wrap gap-2" aria-label="what this course covers">
+          <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">adult and geriatric nursing</li>
+          <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">pharmacology woven into every unit</li>
+          <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">case studies through the nursing process</li>
+        </ul>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          {firstOpen && (
+            <a href={firstOpen.href} class="copper-button font-medium" aria-label={`start the free sample lesson: ${firstOpen.name}`}>
+              start the free sample lesson
+            </a>
+          )}
+          <p class="inline-flex min-h-(--tap-min) items-center rounded-full border border-control px-5 text-sm font-medium text-ink-soft">
+            course practice exam · coming soon
+          </p>
+        </div>
       </header>
+
+      <section class="mt-8" aria-labelledby="study-loop-title">
+        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 id="study-loop-title" class="text-lg font-semibold">every unit, one loop</h2>
+          <p class="mt-1 text-sm text-ink-soft">it keeps meeting you at your level until you're ready.</p>
+          <ol class="loop-list mt-4" aria-label="the six steps of each unit's study loop">
+            {loopSteps.map((step) => (
+              <li class="loop-step">
+                <span class="loop-icon" aria-hidden="true">
+                  {step.icon === 'play' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  )}
+                  {step.icon === 'cards' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="7" width="13" height="12" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h9v12h-2" /></svg>
+                  )}
+                  {step.icon === 'quiz' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.9.4-1 1-1 2.2" /><path d="M12 17v.5" /><circle cx="12" cy="12" r="9.2" /></svg>
+                  )}
+                  {step.icon === 'adapt' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c2-6 5-9 8-9s6 3 8 9" /><path d="M12 10V4m0 0 2.5 2.5M12 4 9.5 6.5" /></svg>
+                  )}
+                  {step.icon === 'exam' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h12l-2.5 4L18 12H6" /></svg>
+                  )}
+                  {step.icon === 'review' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+                  )}
+                </span>
+                <span class="block text-sm font-semibold">{step.name}</span>
+                <span class="block text-sm text-ink-soft">{step.detail}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
       <section class="mt-6" aria-labelledby="available-lessons-title">
         <h2 id="available-lessons-title" class="sr-only">open lessons</h2>
@@ -112,6 +176,7 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
         <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">planned units</h2>
         <p class="mb-4 text-sm text-ink-soft">
           these are topics we're planning, not published nursing lessons. open a unit to see its topics.
+          the order is a recommendation — nothing is locked.
         </p>
         <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
           data-testid="unit-grid" aria-label="planned nursing units">
@@ -121,7 +186,28 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
             </li>
           ))}
         </ol>
+        <article class="mt-4 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
+          <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">coming soon</span>
+          <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">course practice exam</h3>
+          <p class="mt-2 text-sm text-ink-soft">
+            a full-length practice exam once the units are out, with a report on your understanding,
+            analysis and real-world application across the whole course.
+          </p>
+        </article>
       </section>
+
+      <section class="mt-8" aria-labelledby="mission-title">
+        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 id="mission-title" class="text-lg font-semibold">every donation supports our mission</h2>
+          <p class="mt-1 text-sm text-ink-soft">to make nursing school simpler — free while we build the whole course.</p>
+          <a href="/support" class="copper-button mt-4 font-medium">support our mission</a>
+        </div>
+      </section>
+
+      <p class="mt-8 text-center text-sm text-ink-soft">
+        still developing · not medical advice · every lesson will cite its sources<br />
+        by nursing students, for nursing students
+      </p>
     </div>
   </div>
 </Layout>
@@ -153,6 +239,27 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   .library-progress::-moz-progress-bar {
     background-color: var(--color-ink-soft);
     border-radius: var(--radius-pill);
+  }
+  /* The study loop: six small steps that wrap into rows on a phone. */
+  .loop-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: calc(var(--spacing) * 4);
+  }
+  .loop-step {
+    min-width: 0;
+  }
+  .loop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--spacing) * 11);
+    block-size: calc(var(--spacing) * 11);
+    margin-block-end: calc(var(--spacing) * 2);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-soft);
+    background-color: var(--color-page);
   }
 </style>
 
