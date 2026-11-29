@@ -5,6 +5,7 @@ import { site } from '../config/site';
 import { indexablePages, sampleLessonPages } from '../config/routes';
 import { buildCatalog, contentEntryId, generatedRoutes, type CompanionFile, type LessonFile } from '../lessons/catalog';
 import { parseLessonMap } from '../islands/lessonmap';
+import { loadCourseCurriculum } from '../lessons/curriculum-v4-load';
 
 function escapeXml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
@@ -164,7 +165,7 @@ export function pageSourcePath(route: string): string | undefined {
     const mode = parts.slice(2).join('/') || 'index';
     candidates.push(`learn/[lesson]/${mode}.astro`);
   }
-  if (parts[0] === 'learn' && parts[1] === 'medsurg' && parts.length === 3 && /^u\d{2}$/.test(parts[2]!)) {
+  if (parts[0] === 'learn' && parts[1] === 'medsurg' && parts.length === 3 && /^m\d{2}$/.test(parts[2]!)) {
     candidates.push('learn/medsurg/[unit].astro');
   }
   return candidates.map((candidate) => resolve('src/pages', candidate)).find((candidate) => existsSync(candidate));
@@ -184,10 +185,10 @@ export function sitemapXml(pages: readonly string[] = indexablePages): string {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 }
 
-/** The unit plan pages, one per curriculum unit (titles only; the pages hold no lesson content). */
+/** The unit plan pages, one per curriculum module M00 to M17 (titles only; the pages hold no lesson content). */
 function unitPlanRoutes(): string[] {
-  const map = parseLessonMap(readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8'));
-  return map.problems.length ? [] : map.units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`);
+  try { return loadCourseCurriculum().units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`); }
+  catch { return []; }
 }
 
 /** The fixed pages plus every page generated from /content (Task 300), each once, excluding noindex pages. */
