@@ -39,11 +39,16 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    let margin = 0;
     const fit = () => {
-      const natural = root.getBoundingClientRect().left - margin;
-      margin = -Math.round(natural);
-      setVars(root, { '--mb-bleed-left': `${margin}px`, '--mb-bleed-w': `${document.documentElement.clientWidth}px` });
+      const view = document.documentElement.clientWidth;
+      // The board's CSS puts it edge to edge for a centered column, whatever the root font size: it only needs the scrollbar's width.
+      for (const name of ['--mb-bleed-left', '--mb-bleed-w']) root.style.removeProperty(name);
+      setVars(root, { '--mb-sb': `${Math.max(0, window.innerWidth - view)}px` });
+      const box = root.getBoundingClientRect();
+      if (Math.abs(box.left) <= 1 && Math.abs(box.width - view) <= 1) return;
+      // A column that is not centered: measure where the board naturally sits and pull it out to the window's edge.
+      const natural = box.left - (Number.parseFloat(getComputedStyle(root).marginLeft) || 0);
+      setVars(root, { '--mb-bleed-left': `${-Math.round(natural)}px`, '--mb-bleed-w': `${view}px` });
     };
     fit();
     // The resize event as well as the observer: WebKit can report a window resize to the observer a frame or more late.
