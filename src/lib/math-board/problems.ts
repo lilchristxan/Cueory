@@ -3,7 +3,7 @@
  * question page makes on them. Every drug, dose and patient in the samples is a made-up sample held for nurse review;
  * real problems come from Christian's private content store, never from this repository.
  */
-import { formatRounded, sameAnswer, type RoundUnit, type RoundingSettings } from './rounding';
+import { formatRounded, isBadNumberFormat, sameAnswer, type RoundUnit, type RoundingSettings } from './rounding';
 
 export type ActivityId = 'step-builder' | 'measure-it' | 'pump' | 'is-this-safe' | 'quiz';
 export const ACTIVITY_IDS: readonly ActivityId[] = ['step-builder', 'measure-it', 'pump', 'is-this-safe', 'quiz'];
@@ -119,11 +119,13 @@ export function unitLeft(given: Factor, placed: Factor | undefined): string | nu
 }
 
 export interface StepAttempt { placedId: string | null; typed: string; unit: string }
-export type StepVerdict = 'idle' | 'right' | 'wrong';
+/** 'format' means the typed number is malformed (such as "1,0"): it is not marked wrong, the student is asked to check it. */
+export type StepVerdict = 'idle' | 'right' | 'wrong' | 'format';
 
 /** Step builder: right when the right factor is placed, the number matches the course rounding, and the unit is the one left. */
 export function checkStep(p: StepProblem, a: StepAttempt, settings: RoundingSettings): StepVerdict {
   if (!a.placedId && !a.typed.trim()) return 'idle';
+  if (isBadNumberFormat(a.typed)) return 'format';
   if (a.placedId !== p.rightFactor) return 'wrong';
   if (a.unit !== p.unit) return 'wrong';
   return sameAnswer(a.typed, p.result, settings[p.roundUnit]) ? 'right' : 'wrong';

@@ -35,7 +35,7 @@ async function open(page: Page, theme: 'light' | 'dark') {
     (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { text: string; lang = ''; voice = null; rate = 1; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
-      value: { getVoices: () => [], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
+      value: { getVoices: () => [{ name: 'Test local voice', lang: 'en-US', localService: true, default: true, voiceURI: 'local' }], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
     });
   }, theme);
   await page.route(dataRoute, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
@@ -94,8 +94,25 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('.choice-crossed')).toHaveCount(0);
     });
 
+    test('keys 1 to 9 do nothing while focus is on the board toolbar or outside the question box', async ({ page }) => {
+      await open(page, theme);
+      const toolbarButton = page.locator('[data-testid="board-root"] .mb-top button, [data-testid="board-root"] .mb-palette button, [data-testid="board-root"] .mb-strip button').first();
+      await toolbarButton.focus();
+      await expect(toolbarButton).toBeFocused();
+      await page.keyboard.press('1');
+      await page.keyboard.press('Shift+2');
+      await expect(page.getByRole('radio').first()).not.toBeChecked();
+      await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'false');
+      // Nothing focused at all (the page itself): still no change.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('2');
+      await expect(page.getByRole('radio').nth(1)).not.toBeChecked();
+    });
+
     test('keyboard: 1 to 3 pick, Shift+1 to 3 cross out, and digits stay digits in a text field', async ({ page }) => {
       await open(page, theme);
+      // The shortcuts act only while focus is inside the question box (WCAG 2.1.4).
+      await page.getByTestId('cross-out').first().focus();
       await page.keyboard.press('Shift+3');
       await expect(page.getByTestId('cross-out').nth(2)).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('Shift+3');

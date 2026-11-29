@@ -109,6 +109,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
         })}
       </div>
       {verdict === 'right' ? <div className="mb-mt-16"><Feedback tone="good" testId="step-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
+      {verdict === 'format' ? <div className="mb-mt-16"><Feedback tone="info" testId="step-format">check the number format: use a period for decimals, and a comma only for thousands (1,000).</Feedback></div> : null}
       {verdict === 'wrong' ? <div className="mb-mt-16"><Feedback tone="bad" testId="step-feedback"><Rich text={p.feedWrong} /></Feedback></div> : null}
       {methods ? (
         <dl className="mb-methods" data-testid="step-methods">

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_ROUNDING, ROUNDING_ROWS, ROUNDING_STORAGE_KEY, formatRounded, injectionUnit, loadRounding, roundFor, roundTo, sameAnswer,
+  DEFAULT_ROUNDING, ROUNDING_ROWS, isBadNumberFormat, parseTyped, ROUNDING_STORAGE_KEY, formatRounded, injectionUnit, loadRounding, roundFor, roundTo, sameAnswer,
   sanitizeRounding, saveRounding,
 } from '../../src/lib/math-board/rounding';
 
@@ -37,6 +37,14 @@ describe('rounding', () => {
     expect(sameAnswer('', 1, 'whole')).toBe(false);
     expect(sameAnswer('abc', 1, 'whole')).toBe(false);
     expect(sameAnswer('1,000', 1000, 'whole')).toBe(true);
+    expect(sameAnswer('12,500.5', 12500.5, 'tenth')).toBe(true);
+    // A comma is only a thousands separator: malformed grouping is invalid, never another number.
+    expect(sameAnswer('1,0', 10, 'whole')).toBe(false);
+    expect(sameAnswer('1,00', 100, 'whole')).toBe(false);
+    expect(sameAnswer('1,0000', 10000, 'whole')).toBe(false);
+    expect(sameAnswer('1,000,00', 100000, 'whole')).toBe(false);
+    expect(sameAnswer(',500', 500, 'whole')).toBe(false);
+    expect(sameAnswer('1.000,5', 1000.5, 'tenth')).toBe(false);
   });
 });
 
@@ -65,5 +73,20 @@ describe('rounding settings storage', () => {
     vi.stubGlobal('localStorage', { get getItem() { throw new Error('blocked'); } });
     expect(() => loadRounding()).not.toThrow();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('number format', () => {
+  it('accepts a period decimal and 3-digit thousands groups only', () => {
+    expect(parseTyped('1,000')).toBe(1000);
+    expect(parseTyped('12,500.5')).toBe(12500.5);
+    expect(parseTyped('-1,250')).toBe(-1250);
+    expect(parseTyped('.5')).toBe(0.5);
+    for (const bad of ['1,0', '1,00', '1,0000', '1,,000', '1,000,', ',5', '1,5.5', 'ten']) expect(parseTyped(bad)).toBeNull();
+  });
+  it('flags a malformed number for the "check the number format" message, but not an empty field', () => {
+    expect(isBadNumberFormat('1,0')).toBe(true);
+    expect(isBadNumberFormat('')).toBe(false);
+    expect(isBadNumberFormat('1,000')).toBe(false);
   });
 });

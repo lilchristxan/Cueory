@@ -12,7 +12,6 @@ const pages = [
   { path: '/learn/math/card', heading: 'my math card' },
   { path: '/learn/math/credits', heading: 'credits & sources' },
   { path: '/learn/math/worksheet', heading: 'nursing math · worksheet A' },
-  { path: '/learn/math/worksheet-key', heading: 'setups and answers' },
 ] as const;
 
 for (const { path, heading } of pages) {
@@ -66,11 +65,11 @@ test('credits appear only on the credits page', async ({ page }) => {
   }
 });
 
-test('the worksheet has ten problems, the solutions page lists every answer, and print hides the top bar', async ({ page }) => {
+test('the worksheet has ten problems, no public answer key exists, and print hides the top bar', async ({ page }) => {
   await page.goto('/learn/math/worksheet');
   await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(10);
-  await page.goto('/learn/math/worksheet-key');
-  await expect(page.getByTestId('worksheet-solutions').locator('tbody tr')).toHaveCount(11);
+  await expect(page.getByTestId('worksheet-solutions')).toHaveCount(0);
+  await expect(page.locator('a[href*="worksheet-key"]')).toHaveCount(0);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mc-top')).toBeHidden();
 });

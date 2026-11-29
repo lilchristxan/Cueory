@@ -30,6 +30,8 @@ export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => 
   }, [count, setState]);
 }
 
+// Each module has one sample quiz item for now, so after submitting the button starts the same item again and says so
+// ("try again"), instead of promising a next question that is the same one. With more items it would move on.
 export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<QuizProblem>) {
   const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => startChoices(p.crossed));
@@ -48,7 +50,7 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       speech={speech}
       seed={buildSeed('quiz', p.scratch)}
       rounding={rounding}
-      primary={submitted ? { label: 'next question', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={submitted ? { label: 'try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />
       <div className="mb-mt-16">
