@@ -2172,9 +2172,13 @@
    ====================================================================================================================== */
 :root {
   --mb-px: 1px;
-  /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
-  --mb-bleed-left: 0px;
-  --mb-bleed-w: 100%;
+  /* On a study page the board grows out of the text column to the window's width. The defaults are pure CSS (the column is
+     centered, so the board's left edge is half the window's width back; --mb-sb is the scrollbar's width, which the island
+     sets), so they stay exact when the root font size or the column's gutter changes. Only a column that is not centered
+     makes the island measure and set --mb-bleed-left and --mb-bleed-w itself. */
+  --mb-sb: 0px;
+  --mb-bleed-left: calc(50% - 50vw + var(--mb-sb) / 2);
+  --mb-bleed-w: calc(100vw - var(--mb-sb));
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
