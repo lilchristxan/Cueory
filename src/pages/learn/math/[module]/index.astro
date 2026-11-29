@@ -27,10 +27,10 @@ const intro = page?.intro ?? module.blurb;
 const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.lessons.length ? 6 : 2);
 const ways = page?.threeWays;
 const artFile: Record<string, { src: string; width: number; height: number; alt: string }> = {
-  bottle: { src: '/images/math-art/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
-  vial: { src: '/images/math-art/sma-vial.png', width: 198, height: 395, alt: 'injection vial' },
-  ivbag: { src: '/images/math-art/sma-iv-bag.png', width: 418, height: 540, alt: 'IV bag on a pole with a drip chamber' },
-  tablet: { src: '/images/math-art/sma-tablet.png', width: 343, height: 305, alt: 'round tablet' },
+  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
+  vial: { src: '/images/servier/math-objects/sma-vial.png', width: 198, height: 395, alt: 'injection vial' },
+  ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', width: 418, height: 540, alt: 'IV bag on a pole with a drip chamber' },
+  tablet: { src: '/images/servier/math-objects/sma-tablet.png', width: 343, height: 305, alt: 'round tablet' },
 };
 const art = ways ? artFile[ways.art]! : undefined;
 ---

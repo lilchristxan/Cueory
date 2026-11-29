@@ -653,22 +653,22 @@
     "art": [
       {
         "name": "syrup bottle",
-        "file": "/images/math-art/sma-syrup-bottle.png",
+        "file": "/images/servier/math-objects/sma-syrup-bottle.png",
         "source": "https://smart.servier.com/smart_image/syrup/"
       },
       {
         "name": "injection vial",
-        "file": "/images/math-art/sma-vial.png",
+        "file": "/images/servier/math-objects/sma-vial.png",
         "source": "https://smart.servier.com/smart_image/injectable/"
       },
       {
         "name": "tablet",
-        "file": "/images/math-art/sma-tablet.png",
+        "file": "/images/servier/math-objects/sma-tablet.png",
         "source": "https://smart.servier.com/smart_image/tablet-ov/"
       },
       {
         "name": "IV bag",
-        "file": "/images/math-art/sma-iv-bag.png",
+        "file": "/images/servier/math-objects/sma-iv-bag.png",
         "source": "https://smart.servier.com/smart_image/perfusion-overview/"
       }
     ]

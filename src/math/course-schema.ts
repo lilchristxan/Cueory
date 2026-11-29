@@ -111,7 +111,7 @@ export const mathCourseSchema = z
       keyNote: text,
     }),
     credits: z.object({
-      art: z.array(z.object({ name: text, file: z.string().startsWith('/images/math-art/'), source: z.string().url() })).length(4),
+      art: z.array(z.object({ name: text, file: z.string().startsWith('/images/servier/math-objects/'), source: z.string().url() })).length(4),
     }),
   })
   .superRefine((course, context) => {
