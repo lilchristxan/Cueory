@@ -6,12 +6,26 @@
    "text": "Cranial nerve II; sensory nerve that carries visual information from the retina toward the brain.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system",
+     "where": "Cranial Nerves, Table 13.3 (row II, Optic: vision, sensory, retina) and the paragraph naming the purely sensory nerves",
+     "verified": "claude"
+    }
    ]
   },
   "FMA50878": {
    "text": "Cranial nerve II; sensory nerve that carries visual information from the retina toward the brain.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system",
+     "where": "Cranial Nerves, Table 13.3 (row II, Optic: vision, sensory, retina) and the paragraph naming the purely sensory nerves",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52574": {
@@ -19,6 +33,20 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Oculomotor_nerve",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oculomotor_nerve",
+     "where": "Paragraph beginning \"The superior branch of the oculomotor nerve or the superior division\" (\"It supplies the superior rectus and levator palpebrae superioris\")",
+     "verified": "not-supported",
+     "note": "Neither source says the superior rectus elevates the eye; the muscles supplied and the eyelid lift are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system",
+     "where": "Cranial Nerves, paragraph 3 (\"lifting the upper eyelid\") and Table 13.3 (row III, Oculomotor)",
+     "verified": "not-supported",
+     "note": "The page does not name the superior rectus or eye elevation; it states only the eyelid lift and \"four of the extraocular muscles\"."
+    }
    ]
   },
   "FMA52575": {
@@ -26,6 +54,20 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Oculomotor_nerve",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oculomotor_nerve",
+     "where": "Paragraph beginning \"The superior branch of the oculomotor nerve or the superior division\" (\"It supplies the superior rectus and levator palpebrae superioris\")",
+     "verified": "not-supported",
+     "note": "Neither source says the superior rectus elevates the eye; the muscles supplied and the eyelid lift are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system",
+     "where": "Cranial Nerves, paragraph 3 (\"lifting the upper eyelid\") and Table 13.3 (row III, Oculomotor)",
+     "verified": "not-supported",
+     "note": "The page does not name the superior rectus or eye elevation; it states only the eyelid lift and \"four of the extraocular muscles\"."
+    }
    ]
   },
   "FMA52576": {
@@ -33,6 +75,18 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Oculomotor_nerve",
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oculomotor_nerve",
+     "where": "Paragraph beginning \"The inferior branch of the oculomotor nerve or the inferior division\" (medial rectus, inferior rectus, inferior oblique, branch to the ciliary ganglion)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Paragraph beginning \"Three types of axons enter\" (\"The parasympathetic root branches from the inferior division of the oculomotor nerve\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52577": {
@@ -40,78 +94,178 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Oculomotor_nerve",
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Oculomotor_nerve",
+     "where": "Paragraph beginning \"The inferior branch of the oculomotor nerve or the inferior division\" (medial rectus, inferior rectus, inferior oblique, branch to the ciliary ganglion)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Paragraph beginning \"Three types of axons enter\" (\"The parasympathetic root branches from the inferior division of the oculomotor nerve\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52622": {
    "text": "Sensory first division of the trigeminal nerve (V1); supplies the eye, forehead, upper eyelid, scalp and nose.",
    "sources": [
     "https://en.wikipedia.org/wiki/Ophthalmic_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ophthalmic_nerve",
+     "where": "Lead section, paragraph 1 (\"a sensory nerve of the head\", \"sensory innervation to the eye\") and the paragraphs listing the eyelids, eyebrow, forehead, nose and anterior scalp",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52623": {
    "text": "Sensory first division of the trigeminal nerve (V1); supplies the eye, forehead, upper eyelid, scalp and nose.",
    "sources": [
     "https://en.wikipedia.org/wiki/Ophthalmic_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ophthalmic_nerve",
+     "where": "Lead section, paragraph 1 (\"a sensory nerve of the head\", \"sensory innervation to the eye\") and the paragraphs listing the eyelids, eyebrow, forehead, nose and anterior scalp",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52629": {
    "text": "Branch of V1 giving sensation to the lacrimal gland, lateral upper eyelid and conjunctiva; carries secretomotor fibers to the gland.",
    "sources": [
     "https://en.wikipedia.org/wiki/Lacrimal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lacrimal_nerve",
+     "where": "Paragraph beginning \"The lacrimal nerve is the smallest of the three main branches\"; sentences \"It provides sensory innervation to the skin and both surfaces of conjunctiva at the lateral portion of the upper eyelid\" and \"It also receives a parasympathetic secretomotor communicating branch for the lacrimal gland\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52630": {
    "text": "Branch of V1 giving sensation to the lacrimal gland, lateral upper eyelid and conjunctiva; carries secretomotor fibers to the gland.",
    "sources": [
     "https://en.wikipedia.org/wiki/Lacrimal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Lacrimal_nerve",
+     "where": "Paragraph beginning \"The lacrimal nerve is the smallest of the three main branches\"; sentences \"It provides sensory innervation to the skin and both surfaces of conjunctiva at the lateral portion of the upper eyelid\" and \"It also receives a parasympathetic secretomotor communicating branch for the lacrimal gland\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52639": {
    "text": "Largest branch of V1; splits into supratrochlear and supraorbital nerves that give sensation to the forehead, upper eyelid and frontal sinus.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Lead paragraph (\"the largest branch of the ophthalmic nerve\"; forehead, upper eyelid, frontal sinus) and the paragraph beginning \"The frontal nerve branches immediately before entering\" (supratrochlear and supraorbital nerves)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52640": {
    "text": "Largest branch of V1; splits into supratrochlear and supraorbital nerves that give sensation to the forehead, upper eyelid and frontal sinus.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Lead paragraph (\"the largest branch of the ophthalmic nerve\"; forehead, upper eyelid, frontal sinus) and the paragraph beginning \"The frontal nerve branches immediately before entering\" (supratrochlear and supraorbital nerves)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52643": {
    "text": "Branch of the frontal nerve giving sensation to the medial forehead and upper eyelid.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Sentence \"The two branches of the frontal nerve provide sensory innervation\" (forehead, upper eyelid, frontal sinus, for both branches together)",
+     "verified": "not-supported",
+     "note": "The page gives the two branches' territory together; it does not say the supratrochlear nerve supplies the medial forehead."
+    }
    ]
   },
   "FMA52644": {
    "text": "Branch of the frontal nerve giving sensation to the medial forehead and upper eyelid.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Sentence \"The two branches of the frontal nerve provide sensory innervation\" (forehead, upper eyelid, frontal sinus, for both branches together)",
+     "verified": "not-supported",
+     "note": "The page gives the two branches' territory together; it does not say the supratrochlear nerve supplies the medial forehead."
+    }
    ]
   },
   "FMA52656": {
    "text": "Branch of the frontal nerve giving sensation to the forehead, scalp and upper eyelid.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Sentence \"The two branches of the frontal nerve provide sensory innervation\" (forehead, upper eyelid, frontal sinus, for both branches together)",
+     "verified": "not-supported",
+     "note": "The page gives the two branches' territory together and never mentions the scalp."
+    }
    ]
   },
   "FMA52657": {
    "text": "Branch of the frontal nerve giving sensation to the forehead, scalp and upper eyelid.",
    "sources": [
     "https://en.wikipedia.org/wiki/Frontal_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Frontal_nerve",
+     "where": "Sentence \"The two branches of the frontal nerve provide sensory innervation\" (forehead, upper eyelid, frontal sinus, for both branches together)",
+     "verified": "not-supported",
+     "note": "The page gives the two branches' territory together and never mentions the scalp."
+    }
    ]
   },
   "FMA52669": {
    "text": "Branch of V1 giving sensation to the cornea, eyelids, conjunctiva, ethmoid cells and nasal cavity mucosa.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Lead paragraph (branch of the ophthalmic nerve) and the paragraph beginning \"The branches of the nasociliary nerve provide\" (cornea, eyelids, conjunctiva, ethmoid air cells, mucosa of the nasal cavity)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52670": {
    "text": "Branch of V1 giving sensation to the cornea, eyelids, conjunctiva, ethmoid cells and nasal cavity mucosa.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Lead paragraph (branch of the ophthalmic nerve) and the paragraph beginning \"The branches of the nasociliary nerve provide\" (cornea, eyelids, conjunctiva, ethmoid air cells, mucosa of the nasal cavity)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52673": {
@@ -119,6 +273,18 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve",
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Infobox, \"To\" row (\"communicating branch to ciliary ganglion\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Paragraph beginning \"Three types of axons enter\" (\"The sensory root branches from the nasociliary nerve\"; only the parasympathetic axons synapse there) and the sentence \"These sensory axons supply the cornea, ciliary body and iris\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52674": {
@@ -126,84 +292,195 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve",
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Infobox, \"To\" row (\"communicating branch to ciliary ganglion\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Paragraph beginning \"Three types of axons enter\" (\"The sensory root branches from the nasociliary nerve\"; only the parasympathetic axons synapse there) and the sentence \"These sensory axons supply the cornea, ciliary body and iris\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA52676": {
    "text": "Branch of the nasociliary nerve that gives sensation to ethmoid air cells and nasal cavity mucosa.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"The nasociliary nerve enters the orbit\" (names the anterior ethmoidal nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page names the anterior ethmoidal nerve as a branch but does not say what it supplies."
+    }
    ]
   },
   "FMA52677": {
    "text": "Branch of the nasociliary nerve that gives sensation to ethmoid air cells and nasal cavity mucosa.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"The nasociliary nerve enters the orbit\" (names the anterior ethmoidal nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page names the anterior ethmoidal nerve as a branch but does not say what it supplies."
+    }
    ]
   },
   "FMA52698": {
    "text": "Terminal branch of the nasociliary nerve giving sensation to the medial eyelids, side of the nose and lacrimal sac.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Infobox, \"To\" row (lists the infratrochlear nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page lists the infratrochlear nerve as a branch only: \"terminal\" and its territory (medial eyelids, side of the nose, lacrimal sac) are not stated."
+    }
    ]
   },
   "FMA52699": {
    "text": "Terminal branch of the nasociliary nerve giving sensation to the medial eyelids, side of the nose and lacrimal sac.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Infobox, \"To\" row (lists the infratrochlear nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page lists the infratrochlear nerve as a branch only: \"terminal\" and its territory (medial eyelids, side of the nose, lacrimal sac) are not stated."
+    }
    ]
   },
   "FMA52715": {
    "text": "Branch of the nasociliary nerve that gives sensation to the posterior ethmoid and sphenoid air cells.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"The nasociliary nerve enters the orbit\" (names the posterior ethmoidal nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page names the posterior ethmoidal nerve as a branch but does not say what it supplies; the sphenoid is not mentioned."
+    }
    ]
   },
   "FMA52716": {
    "text": "Branch of the nasociliary nerve that gives sensation to the posterior ethmoid and sphenoid air cells.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"The nasociliary nerve enters the orbit\" (names the posterior ethmoidal nerve as a branch)",
+     "verified": "not-supported",
+     "note": "The page names the posterior ethmoidal nerve as a branch but does not say what it supplies; the sphenoid is not mentioned."
+    }
    ]
   },
   "FMA53549": {
    "text": "Parasympathetic ganglion that supplies the ciliary muscle (near focus) and pupillary sphincter (pupil constriction).",
    "sources": [
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Lead paragraph beginning \"The ciliary ganglion is a parasympathetic ganglion\" (ciliary muscle makes the lens more convex; pupillary sphincter constricts the pupil)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA53550": {
    "text": "Parasympathetic ganglion that supplies the ciliary muscle (near focus) and pupillary sphincter (pupil constriction).",
    "sources": [
     "https://en.wikipedia.org/wiki/Ciliary_ganglion"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Ciliary_ganglion",
+     "where": "Lead paragraph beginning \"The ciliary ganglion is a parasympathetic ganglion\" (ciliary muscle makes the lens more convex; pupillary sphincter constricts the pupil)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA62045": {
    "text": "Point where the optic nerves meet and partly cross, so each hemisphere receives input from the opposite visual field.",
    "sources": [
     "https://en.wikipedia.org/wiki/Optic_chiasm"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Optic_chiasm",
+     "where": "Lead paragraph beginning \"In neuroanatomy, the optic chiasm\" and the paragraph beginning \"The partial crossing over of optic nerve fibres\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA62382": {
    "text": "Continuation of the optic pathway past the chiasm carrying visual fibers to the lateral geniculate body of the thalamus and superior colliculus.",
    "sources": [
     "https://en.wikipedia.org/wiki/Optic_chiasm"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Optic_chiasm",
+     "where": "Paragraph beginning \"Beyond the optic chiasm\" (optic tracts; lateral geniculate body of the thalamus; optic tectum, the superior colliculus in mammals)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA67936": {
    "text": "Continuation of the optic pathway past the chiasm carrying visual fibers to the lateral geniculate body of the thalamus and superior colliculus.",
    "sources": [
     "https://en.wikipedia.org/wiki/Optic_chiasm"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Optic_chiasm",
+     "where": "Paragraph beginning \"Beyond the optic chiasm\" (optic tracts; lateral geniculate body of the thalamus; optic tectum, the superior colliculus in mammals)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA82734": {
    "text": "Branch of the nasociliary nerve carrying sensation from the cornea and iris, forming the afferent limb of the corneal blink reflex.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"Since both the short and long ciliary nerves carry the afferent limb of the corneal reflex\"; infobox \"To\" row (long ciliary nerves)",
+     "verified": "not-supported",
+     "note": "The page does not say the long ciliary nerves carry sensation from the iris; the branch and the corneal reflex limb are stated."
+    }
    ]
   },
   "FMA82735": {
    "text": "Branch of the nasociliary nerve carrying sensation from the cornea and iris, forming the afferent limb of the corneal blink reflex.",
    "sources": [
     "https://en.wikipedia.org/wiki/Nasociliary_nerve"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Nasociliary_nerve",
+     "where": "Paragraph beginning \"Since both the short and long ciliary nerves carry the afferent limb of the corneal reflex\"; infobox \"To\" row (long ciliary nerves)",
+     "verified": "not-supported",
+     "note": "The page does not say the long ciliary nerves carry sensation from the iris; the branch and the corneal reflex limb are stated."
+    }
    ]
   }
  }

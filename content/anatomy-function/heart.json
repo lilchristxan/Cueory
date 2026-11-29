@@ -6,54 +6,121 @@
    "text": "First part of the aorta, rising from the left ventricle. The left and right coronary arteries arise from it to supply the heart.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "The Aorta, Table 20.5 (ascending aorta: \"Initial portion of the aorta, rising superiorly from the left ventricle\"); Coronary Circulation, paragraphs 1 and 2",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3768": {
    "text": "Curved part of the aorta giving off the brachiocephalic, left common carotid and left subclavian arteries to the head, neck and arms.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "Aortic Arch Branches, paragraph 1 (\"three major branches of the aortic arch\") and Table 20.6",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3784": {
    "text": "Continues from the aortic arch down through the thorax and abdomen, supplying the chest wall and thoracic organs, then abdominal organs.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "The Aorta, paragraph 1 (descending aorta, thoracic and abdominal parts); Thoracic Aorta and Major Branches, Table 20.7; Abdominal Aorta and Major Branches, paragraph 1",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3789": {
    "text": "Part of the aorta below the diaphragm that gives off the celiac, mesenteric, renal and other branches to abdominal organs before dividing into the common iliac arteries.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "The Aorta, paragraph 1 (\"inferior to the diaphragm, it is called the abdominal aorta\"; bifurcates into the common iliac arteries); Abdominal Aorta and Major Branches, paragraphs 1 and 2",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3802": {
    "text": "Main stem of the right coronary artery, running in the right atrioventricular groove to supply the right atrium, right ventricle and parts of the conduction system.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (\"The right coronary artery proceeds along the coronary sulcus\"; right atrium, portions of both ventricles, conduction system)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3807": {
    "text": "Small branch of the right coronary artery supplying the right ventricular outflow region (conus arteriosus).",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (right coronary artery)",
+     "verified": "not-supported",
+     "note": "The page does not mention a conus artery or the conus arteriosus."
+    }
    ]
   },
   "FMA3815": {
    "text": "Branch of the right coronary artery supplying the anterior wall of the right ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (right coronary artery)",
+     "verified": "not-supported",
+     "note": "The page does not describe an anterior ventricular branch or say a branch supplies the anterior wall of the right ventricle."
+    }
    ]
   },
   "FMA3818": {
    "text": "Branch of the right coronary artery running along the right margin of the heart and supplying the superficial right ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (\"The marginal arteries supply blood to the superficial portions of the right ventricle\")",
+     "verified": "not-supported",
+     "note": "The page does not say the marginal artery runs along the right margin of the heart; its origin and supply are stated."
+    }
    ]
   },
   "FMA3837": {
    "text": "Branch of the right coronary artery supplying part of the posterior ventricular wall.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (right coronary artery)",
+     "verified": "not-supported",
+     "note": "The page does not describe posterior ventricular branches or say they supply the posterior ventricular wall."
+    }
    ]
   },
   "FMA3840": {
@@ -61,42 +128,99 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
     "https://www.statpearls.com/point-of-care/24148"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 3 (posterior interventricular artery: posterior interventricular sulcus; septum and portions of both ventricles)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Structure and Function, paragraph 6 (\"most commonly a branch of the RCA in a right-dominant circulation pattern\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3860": {
    "text": "Branch of the left anterior descending artery running over the anterior surface of the left ventricle and supplying its anterior wall.",
    "sources": [
     "https://www.statpearls.com/point-of-care/24148"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Structure and Function, paragraph 5 (\"The diagonal branches course over the anterior surface of the left ventricle\")",
+     "verified": "not-supported",
+     "note": "The page gives the diagonal branches' course but does not say they supply the anterior wall."
+    }
    ]
   },
   "FMA3868": {
    "text": "Small branch from the proximal LAD supplying the right ventricular outflow region (conus arteriosus).",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 2 (anterior interventricular artery)",
+     "verified": "not-supported",
+     "note": "The page does not mention a conus branch of the anterior interventricular artery."
+    }
    ]
   },
   "FMA3872": {
    "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
    "sources": [
     "https://www.statpearls.com/point-of-care/24148"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Structure and Function, paragraph 6 (\"Small right ventricular branches may also arise from the LAD and supply limited portions of the anterior right ventricle\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3874": {
    "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
    "sources": [
     "https://www.statpearls.com/point-of-care/24148"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Structure and Function, paragraph 6 (\"Small right ventricular branches may also arise from the LAD and supply limited portions of the anterior right ventricle\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA3876": {
    "text": "Small branch of the LAD supplying part of the anterior right ventricle.",
    "sources": [
     "https://www.statpearls.com/point-of-care/24148"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Structure and Function, paragraph 6 (\"Small right ventricular branches may also arise from the LAD and supply limited portions of the anterior right ventricle\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA4716": {
    "text": "Small vein along the right margin of the heart that drains the right ventricle toward the small cardiac vein.",
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature",
+     "where": "Cardiac Veins; Appendix A, Tabular Overview of the Vasculature of the Heart",
+     "verified": "not-supported",
+     "note": "The page does not mention a right marginal vein; it names only a right marginal artery and a left marginal vein."
+    }
    ]
   },
   "FMA4720": {
@@ -104,36 +228,83 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Atrium, paragraph 1 (\"regions superior to the diaphragm: the head, neck, upper limbs, and the thoracic region\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "Overview of Systemic Veins, paragraph 3",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7088": {
    "text": "Muscular pump with four chambers: the right side sends blood to the lungs and the left side sends it to the body.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraphs 1 and 3 (four chambers; right ventricle to the lungs); Left Ventricle, paragraph 2 (systemic circuit); Coronary Circulation, paragraph 1 (\"a remarkable pump composed largely of cardiac muscle cells\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7097": {
    "text": "Left atrium: receives oxygenated blood from the four pulmonary veins and passes it through the mitral valve to the left ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Left Atrium, paragraph 1 (four pulmonary veins; mitral valve)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7098": {
    "text": "Main pumping chamber. The right ventricle sends blood to the lungs; the left ventricle sends it to the rest of the body.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 1 (\"The ventricles serve as the primary pumping chambers of the heart\") and paragraph 3; Left Ventricle, paragraph 2",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7101": {
    "text": "Main pumping chamber. The right ventricle sends blood to the lungs; the left ventricle sends it to the rest of the body.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 1 (\"The ventricles serve as the primary pumping chambers of the heart\") and paragraph 3; Left Ventricle, paragraph 2",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7166": {
    "text": "Left heart: receives oxygenated blood from the lungs and pumps it through the aorta to the whole body, so its ventricle wall is the thickest.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Left Atrium, paragraph 1; Left Ventricle, paragraphs 1 (\"much thicker in the left ventricle\") and 2 (ejects blood into the aorta)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7238": {
@@ -141,6 +312,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, opening paragraph (close at the start of ventricular systole) and tricuspid valve bullet (\"three cusps (anterior, septal and posterior)\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Heart Valve Structure and Function, paragraphs 1 and 6 (\"prevents blood from being forced back into the atria\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7239": {
@@ -148,6 +331,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, opening paragraph (close at the start of ventricular systole) and tricuspid valve bullet (\"three cusps (anterior, septal and posterior)\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Heart Valve Structure and Function, paragraphs 1 and 6 (\"prevents blood from being forced back into the atria\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7240": {
@@ -155,6 +350,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, opening paragraph (close at the start of ventricular systole) and tricuspid valve bullet (\"three cusps (anterior, septal and posterior)\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Heart Valve Structure and Function, paragraphs 1 and 6 (\"prevents blood from being forced back into the atria\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7242": {
@@ -162,6 +369,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, opening paragraph (close at the start of ventricular systole), mitral valve bullet (\"two cusps (anterior and posterior)\") and paragraph 2 (chordae tendineae)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Heart Valve Structure and Function, paragraphs 1, 6 and 7 (flaps connected by chordae tendineae; closure prevents backflow into the atria)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7247": {
@@ -169,6 +388,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Semilunar Valves, opening paragraph (\"They close at the beginning of ventricular relaxation (diastole)\") and pulmonary valve bullet (\"three cusps – left, right and anterior\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraph 4 (\"prevents backflow from the pulmonary trunk\"); Heart Valve Structure and Function, paragraph 3",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7249": {
@@ -176,6 +407,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Semilunar Valves, opening paragraph (\"They close at the beginning of ventricular relaxation (diastole)\") and pulmonary valve bullet (\"three cusps – left, right and anterior\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraph 4 (\"prevents backflow from the pulmonary trunk\"); Heart Valve Structure and Function, paragraph 3",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7250": {
@@ -183,6 +426,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Semilunar Valves, opening paragraph (\"They close at the beginning of ventricular relaxation (diastole)\") and pulmonary valve bullet (\"three cusps – left, right and anterior\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraph 4 (\"prevents backflow from the pulmonary trunk\"); Heart Valve Structure and Function, paragraph 3",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7253": {
@@ -190,6 +445,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Semilunar Valves, opening paragraph and aortic valve bullet (\"three cusps – right, left and posterior\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Heart Valve Structure and Function, paragraph 4 (\"which prevents backflow from the aorta\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7260": {
@@ -197,6 +464,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, paragraphs 2 and 3 (papillary muscles \"contract during ventricular systole to prevent prolapse of the valve leaflets into the atria\"; three in the right ventricle)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraphs 1 (\"called the anterior, posterior, and septal muscles\") and 2 (tension on the chordae tendineae)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7261": {
@@ -204,6 +483,18 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, paragraphs 2 and 3 (papillary muscles \"contract during ventricular systole to prevent prolapse of the valve leaflets into the atria\"; three in the right ventricle)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraphs 1 (\"called the anterior, posterior, and septal muscles\") and 2 (tension on the chordae tendineae)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA7262": {
@@ -211,12 +502,31 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, paragraphs 2 and 3 (papillary muscles \"contract during ventricular systole to prevent prolapse of the valve leaflets into the atria\"; three in the right ventricle)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraphs 1 (\"called the anterior, posterior, and septal muscles\") and 2 (tension on the chordae tendineae)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA8612": {
    "text": "Carries deoxygenated blood from the right ventricle and splits into the left and right pulmonary arteries to the lungs.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\"; \"bifurcates into the left and right pulmonary arteries\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA9352": {
@@ -224,24 +534,59 @@
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, paragraphs 2 and 3 (\"The remaining two are located within the left ventricle, and act on the mitral valve\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Ventricle, paragraph 2 (papillary muscles contract, \"generating tension on the chordae tendineae\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA9457": {
    "text": "Muscular wall of the atrium, which contracts to push blood into the ventricle; atrial walls are thinner than ventricular walls.",
    "sources": [
     "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html"
+   ],
+   "cite": [
+    {
+     "url": "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html",
+     "where": "Chambers of the Heart, paragraph 2 (\"The two atria are thin-walled chambers that receive blood\")",
+     "verified": "not-supported",
+     "note": "The page says the atria are thin-walled and the ventricles thick-walled, but not that the atrial wall contracts to push blood into the ventricle."
+    }
    ]
   },
   "FMA9498": {
    "text": "Fibrous ring (annulus) that anchors the mitral valve leaflets around the opening between the left atrium and left ventricle.",
    "sources": [
     "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/"
+   ],
+   "cite": [
+    {
+     "url": "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
+     "where": "Atrioventricular Valves, mitral valve bullet (\"the base of each cusp is secured to fibrous ring that surrounds the orifice\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA9531": {
    "text": "Muscular wall of the atrium, which contracts to push blood into the ventricle; atrial walls are thinner than ventricular walls.",
    "sources": [
     "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html"
+   ],
+   "cite": [
+    {
+     "url": "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html",
+     "where": "Chambers of the Heart, paragraph 2 (\"The two atria are thin-walled chambers that receive blood\")",
+     "verified": "not-supported",
+     "note": "The page says the atria are thin-walled and the ventricles thick-walled, but not that the atrial wall contracts to push blood into the ventricle."
+    }
    ]
   },
   "FMA10951": {
@@ -249,12 +594,33 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Atrium, paragraph 1 (\"areas inferior to the diaphragm: the lower limbs and abdominopelvic region\")",
+     "verified": "not-supported",
+     "note": "Neither source says the inferior vena cava is the largest vein; its drainage and ending in the right atrium are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "Overview of Systemic Veins, paragraph 3",
+     "verified": "not-supported",
+     "note": "Neither source says the inferior vena cava is the largest vein; its drainage and ending in the right atrium are stated."
+    }
    ]
   },
   "FMA11359": {
    "text": "Interior space of the right atrium, which collects blood from the superior and inferior vena cavae and passes it to the right ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Internal Structure of the Heart, Right Atrium, paragraph 1 (superior and inferior venae cavae); Chambers and Circulation through the Heart, paragraph 4 (\"flows into the right atrium, which pumps blood into the right ventricle\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA74912": {
@@ -262,18 +628,45 @@
    "sources": [
     "https://www.statpearls.com/point-of-care/24148",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/24148",
+     "where": "Introduction, paragraph 4 (anterior left ventricular wall); Structure and Function, paragraphs 4 (\"within the anterior interventricular groove\") and 5 (anterior 2/3 of the septum); Physiologic Variants, Wrap-Around LAD (apex)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Coronary Circulation, Coronary Arteries, paragraph 2 (\"It follows the anterior interventricular sulcus\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA84932": {
    "text": "Thick muscle layer of the left ventricular wall that contracts to eject blood into the aorta and systemic circulation.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Membranes, Surface Features, and Layers, Layers, paragraph 2 (contraction of the myocardium pumps blood); Left Ventricle, paragraphs 1 and 2 (thicker muscular layer; ejects blood into the aorta)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA87217": {
    "text": "Part of the aorta in the chest that supplies the bronchi, esophagus, pericardium and chest wall (intercostal arteries).",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+     "where": "Thoracic Aorta and Major Branches, paragraph 1 and Table 20.7 (pericardial, esophageal and intercostal arteries; thoracic wall)",
+     "verified": "not-supported",
+     "note": "The page says the bronchial arteries supply the lungs; it does not say the thoracic aorta supplies the bronchi."
+    }
    ]
   }
  }

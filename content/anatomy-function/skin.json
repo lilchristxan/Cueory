@@ -6,6 +6,13 @@
    "text": "Protects against microbes, dehydration, UV and abrasion; senses touch and insulates; produces vitamin D.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin",
+     "where": "Stratum Corneum, paragraph 1 (microbes, dehydration, abrasion); Stratum Basale, paragraph 2 (UV, touch); Hypodermis, paragraph 1 (insulation); Pigmentation, paragraph 2 (vitamin D production)",
+     "verified": "claude"
+    }
    ]
   }
  }

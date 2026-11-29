@@ -22,7 +22,7 @@ import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
 import { groupIndex, indexHeading, indexStep, inspectorRows, leaderSegment } from './anatomyinspector';
-import { functionFor, loadAnatomyFunctions, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
+import { citationFor, functionFor, loadAnatomyFunctions, referenceRuns, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
 import { flagMailto } from '../scripts/footer';
 import {
   backspace as roundBackspace, currentTarget, hintLetter, nextQuestion,
@@ -2854,11 +2854,26 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     <h3 className="lab-cap m-0">function</h3>
                     <p className="lab-function-text">
                       {fn.text}
-                      {fn.sources.slice(0, 1).map((url) => (
-                        <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="lab-source lab-tip" aria-label={`source: ${sourceHost(url)} (opens in a new tab)`}>
-                          <SourceIcon /><span className="lab-tip-text" aria-hidden="true">{sourceHost(url)}</span>
-                        </a>
-                      ))}
+                      {/* The source icon: with a checked citation it shows the page's APA 7 reference and where on the
+                          page the fact is stated (on hover and keyboard focus; always written out on a touch screen),
+                          and screen readers hear it as the link's description. Otherwise it shows the site's name. */}
+                      {fn.sources.slice(0, 1).map((url) => {
+                        const citation = citationFor(fn, url);
+                        return (
+                          <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={citation ? 'lab-source' : 'lab-source lab-tip'}
+                            aria-label={`source: ${sourceHost(url)} (opens in a new tab)`} aria-describedby={citation ? 'anatomy-card-cite' : undefined}>
+                            <SourceIcon />
+                            {citation ? (
+                              <span id="anatomy-card-cite" className="lab-cite" data-testid="anatomy-card-cite">
+                                <span className="lab-cite-line">{referenceRuns(citation.apa7).map((run, index) => (run.italic ? <em key={index}>{run.text}</em> : run.text))}</span>
+                                <span className="lab-cite-line"><span className="lab-cap">where</span> {citation.where}</span>
+                              </span>
+                            ) : (
+                              <span className="lab-tip-text" aria-hidden="true">{sourceHost(url)}</span>
+                            )}
+                          </a>
+                        );
+                      })}
                     </p>
                   </div>
                 ) : null;
