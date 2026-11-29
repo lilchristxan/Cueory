@@ -96,8 +96,10 @@ jobs:
     if: needs.checks.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     # Release pull requests (into main) run every project, about twice the tests of a staging pull request, in twice
-    # the parts, so one part is about the same work either way.
-    timeout-minutes: 30
+    # the parts, so one part is about the same work either way. 45 minutes since 29 Nov 2026: parts were running
+    # 15-27 minutes and one part was cancelled at 30 with no failing test three times in one night (Christian approved
+    # changing only this limit and the part count).
+    timeout-minutes: 45
     strategy:
       # Every part finishes, so one run shows all failing tests at once.
       fail-fast: false
