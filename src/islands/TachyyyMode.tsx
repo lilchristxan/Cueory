@@ -143,15 +143,16 @@ export default function TachyyyMode({
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
           data-testid="tachyyy-chip"
-          className={`group press relative inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center gap-2 rounded-pill border border-control py-1 ps-1.5 text-sm font-bold text-ink ${settings.on ? 'pe-3' : 'pe-1.5'}`}
+          className={`chip-tip-host press relative inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center gap-2 rounded-pill border border-control py-1 ps-1.5 text-sm font-bold text-ink ${settings.on ? 'pe-3' : 'pe-1.5'}`}
         >
           <img src={icon} alt="" width="32" height="32" loading="lazy" decoding="async" className="size-8 rounded-pill" />
-          {/* The name is always there for screen readers; sighted visitors see it as a tip on hover or keyboard focus. */}
+          {/* The name is always there for screen readers; sighted visitors see it as a tip under the cursor or on keyboard focus
+              (.chip-tip in global.css). A touch screen reads the name from the panel the tap opens. */}
           <span className="sr-only">tachyyy mode{settings.on ? '' : ', off'}</span>
           <span
             aria-hidden="true"
             data-testid="tachyyy-tip"
-            className="pointer-events-none invisible absolute end-full top-1/2 me-2 -translate-y-1/2 rounded-pill border border-line bg-page px-3 py-1 font-normal whitespace-nowrap text-ink shadow-card group-hover:visible group-focus-visible:visible"
+            className="chip-tip"
           >
             {name}
           </span>

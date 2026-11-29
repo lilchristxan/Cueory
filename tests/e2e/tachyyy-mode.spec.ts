@@ -21,13 +21,13 @@ test('tachyyy mode is off until turned on, and the time can be set by tapping', 
   const chip = page.getByTestId('tachyyy-chip');
   // The chip is the tile alone: its name is there for screen readers and shows as a tip under the cursor or on keyboard focus.
   await expect(chip).toHaveAccessibleName('tachyyy mode, off');
+  // The tip fades in and out (opacity), so it is checked by its opacity: clear until a cursor rests on the chip.
   const tip = page.getByTestId('tachyyy-tip');
-  await expect(tip).toBeHidden();
+  await expect(tip).toHaveCSS('opacity', '0');
   // A touch screen has no cursor, so there the tip stays away and the name is read from the panel once the chip is tapped.
   const hasCursor = await page.evaluate(() => window.matchMedia('(hover: hover)').matches);
   await chip.hover();
-  if (hasCursor) await expect(tip).toBeVisible();
-  else await expect(tip).toBeHidden();
+  await expect(tip).toHaveCSS('opacity', hasCursor ? '1' : '0');
   await expect(page.getByTestId('tachyyy-bar')).toHaveCount(0);
   await chip.click();
   const panel = page.getByTestId('tachyyy-panel');
