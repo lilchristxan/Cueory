@@ -93,3 +93,34 @@ test('DIAG share', async ({ page }) => {
   const dis = await page.getByTestId('share-dialog-save').isDisabled();
   throw new Error('DIAGSHARE ' + JSON.stringify({ saveDisabled: dis, logs }));
 });
+
+const TREAT: Record<string, string> = {
+  baseline: '',
+  filterOff: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+  animOff: '*, *::before, *::after { animation: none !important; }',
+  shadowOff: '*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }',
+  transOff: '*, *::before, *::after { transition: none !important; }',
+  headerOff: 'body > header, header { display: none !important; }',
+  all: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; box-shadow: none !important; transition: none !important; }',
+};
+for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters"] button'], ['sudoku', '[role="gridcell"]']] as const) {
+  test(`DIAG pacing ${game}`, async ({ page }) => {
+    const results: Record<string, unknown> = {};
+    for (const [name, css] of Object.entries(TREAT)) {
+      await markPanelsSeen(page);
+      await page.goto(`/play/${game}`);
+      await page.waitForTimeout(1500);
+      if (css) await page.evaluate((c) => { const s = new CSSStyleSheet(); s.replaceSync(c); document.adoptedStyleSheets = [s]; }, css);
+      await page.waitForTimeout(300);
+      const frames = await page.evaluate(() => new Promise<number>((done) => { let n = 0; const end = performance.now() + 2500; const f = () => { n += 1; if (performance.now() < end) requestAnimationFrame(f); else done(n); }; requestAnimationFrame(f); setTimeout(() => done(-n), 6000); }));
+      const taps: number[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const t = Date.now();
+        await page.locator(selector).nth(i + 3).click({ timeout: 20_000 }).catch(() => undefined);
+        taps.push(Date.now() - t);
+      }
+      results[name] = { frames, taps };
+    }
+    throw new Error('DIAGPACE ' + game + ' ' + JSON.stringify(results));
+  });
+}
