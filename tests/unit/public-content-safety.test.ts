@@ -19,6 +19,24 @@ type PublicFile = { kind: Kind; sha256: string };
 // Curriculum outlines and sourced visual manifests are public metadata, not lessons.
 const publicFiles: Record<string, PublicFile> = {
   'README.md': { kind: 'documentation', sha256: 'faf6c82dc0a62df7a442aec9480383dade356f483b702594d1e1dbb862e0d0e8' },
+  // Anatomy lab function text (Christian, 2026-11-28): one draft file per body system, each entry written and then
+  // independently fact-checked against the sources it links. fixture.json is made-up text for the browser tests.
+  // Citation pass (2026-11-29): the checked systems gained "cite" records (where on the source page each fact is
+  // stated, and who confirmed it) and sources.json (one APA 7 reference per source page). Every entry's "text" and
+  // "sources" were compared with the previous fingerprinted files and are unchanged; no clinical text was added.
+  'anatomy-function/digestive.json': { kind: 'visual-source-metadata', sha256: 'a401e038defddcbab00748e02f5e94bdb8ba5b699afc93dfee3844a03ef792a2' },
+  'anatomy-function/fixture.json': { kind: 'sample', sha256: 'e715954934354694ddf13a501d8b9dce8af599443cb9fc3d47e7db1896b58d82' },
+  'anatomy-function/heart.json': { kind: 'visual-source-metadata', sha256: '7a2635666252c5fab0fb989207269ea7c421fd4686b5dc1c5cec4ca9ece127d5' },
+  'anatomy-function/kidneys.json': { kind: 'visual-source-metadata', sha256: '0850b85de96ebebed3109a3e40d5293f60cdddabde630047b2e9aece24b9d355' },
+  'anatomy-function/lungs.json': { kind: 'visual-source-metadata', sha256: 'a4a251fcc3cbe27e695c45c299c99e9c7eb3770b78af4d02f86e963c757c7c90' },
+  'anatomy-function/muscle.json': { kind: 'visual-source-metadata', sha256: '6c88923af5d7469aa58ea35a1c8b948442c190482f7157266c34d1745ef54f29' },
+  'anatomy-function/nerves.json': { kind: 'visual-source-metadata', sha256: '65314524abe2384cc99646ce16a25597bbcd0e0d24999c367231f1f95ffc5c4e' },
+  'anatomy-function/nervous.json': { kind: 'visual-source-metadata', sha256: 'fe6746c34174240dd07a1243e7657505f0058f0d882f0a06626de6ad3372d715' },
+  'anatomy-function/skeleton-axial.json': { kind: 'visual-source-metadata', sha256: '8c5a0d8f85fa339733953c30053fe24cab3fc5337e0d195e59b88cbb723ca500' },
+  'anatomy-function/skeleton-limbs.json': { kind: 'visual-source-metadata', sha256: '867ef43900da6b7ac02db3ea8f4afe44fb6f9c06fc36a6a60f2231ffa50748f1' },
+  'anatomy-function/skin.json': { kind: 'visual-source-metadata', sha256: '0eb73147422e4f8a6fb0c0a3e8a6beef2ee008de3fa81de713e5ae8c77dc0078' },
+  'anatomy-function/sources.json': { kind: 'visual-source-metadata', sha256: '584ade0d656a23946071bc18c3abb31d4450435445b5364161ea7fc685ca47d0' },
+  'anatomy-function/vessels.json': { kind: 'visual-source-metadata', sha256: 'fabbb8e948100bdcb862077df422370d8c360c7e149316732c0431cd5471e04a' },
   'batches/.gitkeep': { kind: 'empty-sentinel', sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' },
   // Christian's own handwritten glove messages (24 Nov 2026), approved as public text; the labels, wording and photo
   // files are checked in tests/unit/glove-messages.test.ts.
