@@ -57,8 +57,9 @@
    "cite": [
     {
      "url": "https://en.wikipedia.org/wiki/Habenula",
-     "where": "Lead paragraph beginning \"The habenula (diminutive of Latin habena\" (epithalamus); paragraphs beginning \"Each habenular nucleus has two divisions\" (limbic system to midbrain), \"The habenula is a central structure that connects\" (dopamine and serotonin) and \"The habenular nuclei are involved in fear memory\" (reward, stress, depression)",
-     "verified": "claude"
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
     }
    ]
   },
@@ -144,9 +145,9 @@
     },
     {
      "url": "https://teachmeanatomy.info/neuro/structures/cerebrum/",
-     "where": "Lobes of the Cerebrum, Frontal Lobe, paragraph 2 (association areas of the frontal lobe)",
+     "where": "not read",
      "verified": "not-supported",
-     "note": "The page (opened at its current address, /neuroanatomy/structures/cerebrum/) does not mention the middle frontal gyrus."
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
     }
    ]
   },

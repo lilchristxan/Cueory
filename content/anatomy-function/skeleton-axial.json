@@ -1531,8 +1531,9 @@
    "cite": [
     {
      "url": "https://radiopaedia.org/articles/hyoid-bone",
-     "where": "Introduction, paragraph 1 (\"U or horseshoe-shaped\"; \"does not directly articulate with another bone\"; swallowing; neck structures described in relation to the hyoid); Attachments",
-     "verified": "claude"
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
     },
     {
      "url": "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",

@@ -10,8 +10,9 @@
    "cite": [
     {
      "url": "https://www.kenhub.com/en/library/anatomy/kidneys",
-     "where": "Functions, paragraphs 1 and 3 (pH, osmolarity, blood pressure, erythropoietin, calcitriol); Nephron, paragraphs 2 and 6 (filtering blood, eliminating metabolic products)",
-     "verified": "claude"
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
     }
    ]
   },
@@ -23,8 +24,9 @@
    "cite": [
     {
      "url": "https://www.kenhub.com/en/library/anatomy/kidneys",
-     "where": "Functions, paragraphs 1 and 3 (pH, osmolarity, blood pressure, erythropoietin, calcitriol); Nephron, paragraphs 2 and 6 (filtering blood, eliminating metabolic products)",
-     "verified": "claude"
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
     }
    ]
   },
