@@ -1,6 +1,6 @@
 /** Program the pump: key the rate into a pump's keypad, then work out the drops per minute for the same order by gravity. */
 import { useState } from 'react';
-import { checkPump, dropsText, pumpKey, rateText, type PumpProblem, type PumpVerdict } from '../lib/math-board/problems';
+import { checkPump, dropsText, pumpKey, pumpWorked, rateText, type PumpProblem, type PumpVerdict } from '../lib/math-board/problems';
 import { readScript } from '../lib/math-board/speech';
 import { buildSeed } from '../lib/math-board/seed';
 import ScratchBoard from './ScratchBoard';
@@ -49,7 +49,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
   const reveal = worked || verdict === 'right';
   const time = `${p.hours}:00`;
   const speech = readScript({ text: p.order.map((r) => r.v).join('. ') });
-  const n = p.notes;
+  const n = { ...p.notes, ...pumpWorked(p, rounding.settings) };
 
   return (
     <ScratchBoard
@@ -110,7 +110,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
           {reveal ? <p className="mb-clockline"><Icon name="clock" size={16} sw={2} />{n.bedside}</p> : null}
         </div>
       </div>
-      {verdict === 'right' ? <div className="mb-mt-16"><Feedback tone="good" testId="pump-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
+      {verdict === 'right' ? <div className="mb-mt-16"><Feedback tone="good" testId="pump-feedback"><Rich text={n.feedRight} /></Feedback></div> : null}
       {verdict === 'rate' || verdict === 'gtt' || verdict === 'both' ? (
         <div className="mb-mt-16"><Feedback tone="bad" testId="pump-feedback"><strong>not yet.</strong> {verdict === 'rate' ? 'the pump rate is not right: divide the volume by the hours.' : verdict === 'gtt' ? 'the drops per minute are not right: rate × drop factor ÷ 60 minutes, rounded the way your settings say.' : 'neither answer is right yet: start with mL/hr (volume ÷ hours), then work out the drops.'}</Feedback></div>
       ) : null}

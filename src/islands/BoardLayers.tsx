@@ -176,7 +176,15 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
   const act = (fn: () => void) => () => { fn(); redraw(); };
   /** Tapping the highlighter or eraser again hands the page back to the question (the pointer). */
   const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && (t === 'hi' || t === 'eraser') ? 'hand' : t));
-  const toggleFocus = () => { setFocus(!focus); onFocusChange?.(!focus); };
+  /** Hiding the tools hands the page back to the question: a covering tool (highlighter, eraser) steps aside and comes back when the tools do. */
+  const stashed = useRef<ToolId | null>(null);
+  const toggleFocus = () => {
+    if (!focus && m.overBox) { stashed.current = m.tool; m.setTool('hand'); }
+    else if (focus && stashed.current) { m.setTool(stashed.current); stashed.current = null; }
+    setFocus(!focus);
+    onFocusChange?.(!focus);
+    redraw();
+  };
   const toggleRace = () => setRace((r) => (r === null ? 0 : null));
 
   const api: ShellApi = {

@@ -1102,7 +1102,7 @@
   /* Frosted panels: Ivory, three-quarters opaque. A plain rgb() so every browser gets the right panel color. */
   --veil-rgb: 249 245 239;      /* Ivory */
   --veil-alpha: 0.74;
-  --silk-grain: url("/textures/grain-day.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint paper grain for marketing pages (D-41): noise tinted Espresso %233E2C23 at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.243  0 0 0 0 0.173  0 0 0 0 0.137  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   /* Glassy hero button (D-46): Espresso glass, Bronze on hover, an Ivory rim. Opaque enough for AA text. */
   --glass-rgb: 62 44 35;        /* Espresso */
   --glass-alpha: 0.8;
@@ -1367,7 +1367,7 @@
     --veil-rgb: 58 45 36;         /* Walnut */
     --veil-alpha: 0.78;
     --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-    --silk-grain: url("/textures/grain-evening.svg");
+    --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
     --glass-rgb: 203 184 164;     /* Sand */
     --glass-alpha: 0.82;
     --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1499,7 +1499,7 @@
   --veil-rgb: 58 45 36;         /* Walnut */
   --veil-alpha: 0.78;
   --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-  --silk-grain: url("/textures/grain-evening.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   --glass-rgb: 203 184 164;     /* Sand */
   --glass-alpha: 0.82;
   --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1956,11 +1956,11 @@
   --math-mute: var(--color-ink-soft);
   --math-accent: #b87348;
   --math-atext: #8a5128;
-  --math-good: #2f6b3f;
-  --math-good-bg: #e7f1e5;
-  --math-good-ink: #274a30;
-  --math-bad: #a33c2b;
-  --math-bad-ink: #7a2a1f;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
   --math-sel: #f5e9e0;
   --math-glass: rgb(255 255 255 / 0.88);
   --math-shadow: 0 1px 2px rgb(62 44 35 / 0.05), 0 18px 38px -24px rgb(62 44 35 / 0.30);
@@ -1976,7 +1976,8 @@
   --math-sheet-rule-strong: #3e2c23;
   --math-sheet-note: #f6efe7;
   /* type */
-  --math-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --math-font-mono: var(--font-body); /* study screens use Lato (BRAND.md); change here only if Christian approves a mono exception */
+  --math-font-title: var(--font-body);
   /* layout (phone first) */
   --math-max: 90rem;
   --math-gutter: 1rem;
@@ -2124,11 +2125,11 @@
     --math-line2: rgb(249 245 239 / 0.28);
     --math-accent: #d9976a;
     --math-atext: #e3aa82;
-    --math-good: #8fc79a;
-    --math-good-bg: #25332a;
-    --math-good-ink: #bfe0c5;
-    --math-bad: #e39a8b;
-    --math-bad-ink: #f2c0b5;
+    --math-good: var(--math-accent);
+    --math-good-bg: var(--math-sel);
+    --math-good-ink: var(--math-ink);
+    --math-bad: var(--math-mute);
+    --math-bad-ink: var(--math-ink);
     --math-sel: #3a2a20;
     --math-glass: rgb(33 28 25 / 0.84);
     --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
@@ -2145,11 +2146,11 @@
   --math-line2: rgb(249 245 239 / 0.28);
   --math-accent: #d9976a;
   --math-atext: #e3aa82;
-  --math-good: #8fc79a;
-  --math-good-bg: #25332a;
-  --math-good-ink: #bfe0c5;
-  --math-bad: #e39a8b;
-  --math-bad-ink: #f2c0b5;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
   --math-sel: #3a2a20;
   --math-glass: rgb(33 28 25 / 0.84);
   --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
@@ -2171,7 +2172,7 @@
   /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
   --mb-bleed-left: 0px;
   --mb-bleed-w: 100%;
-  --mb-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
@@ -2325,7 +2326,6 @@
   --read-aloud-ring-gap: 0.125rem;
   --read-aloud-ring-reach: 0.5rem;
   --read-aloud-pulse: 1.4s;
-  --crossed-out-opacity: 0.55;
 }
 
 /*

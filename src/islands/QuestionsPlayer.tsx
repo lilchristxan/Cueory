@@ -162,7 +162,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
 
   return (
     <QuestionBoard>
-    <div className={`text-ink ${boardCard}`} data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
+    <div className={`text-ink ${boardCard}`} data-question-scope data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
           <p className="text-sm text-ink-soft">question {state.index + 1} of {state.questions.length}</p>

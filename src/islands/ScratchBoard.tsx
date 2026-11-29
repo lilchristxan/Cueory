@@ -101,7 +101,7 @@ export default function ScratchBoard(props: BoardProps) {
           <Lab tone="accent">{kicker}</Lab>
           {progress ? <ProgressBar p={progress} /> : trail ? <Lab>{trail}</Lab> : <span />}
         </div>
-        {children}
+        <div data-question-scope>{children}</div>
         <div className="mb-actions" data-testid="box-actions">
           <span className="mb-sample" data-testid="sample-label">sample, held for nurse review</span>
           <IconButton icon="speaker" label={playing ? 'stop reading aloud' : 'read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} disabled={reader !== null && !reader.supported} testId="read-aloud" />

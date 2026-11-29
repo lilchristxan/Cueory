@@ -19,6 +19,7 @@
   background: var(--mb-frame);
   color: var(--mb-ink);
   font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
@@ -400,9 +401,9 @@
     align-items: center; justify-content: space-between; border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line);
     box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
   }
-  /* The tools are fixed to the bottom of the screen on a phone or tablet, so at the end of the page they would sit on top
+  /* The tools (math board and study-page board alike) are fixed to the bottom of the screen on a phone or tablet, so at the end of the page they would sit on top
      of the site footer's links button and block taps on it. Room under the footer lets it scroll up clear of them. */
-  body:has(.mb-root[data-shell="math"]) { padding-bottom: calc(var(--tap-min) * 2); }
+  body:has(.mb-root) { padding-bottom: calc(var(--tap-min) * 2); }
   .mb-dock-l { display: none; }
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
@@ -417,7 +418,7 @@
 @variant max-mathphone {
   .mb-top { padding: 0 calc(12 * var(--u)); height: calc(56 * var(--u)); }
   .mb-top-l, .mb-top-r { gap: calc(4 * var(--u)); }
-  .mb-logo { width: calc(83 * var(--u)); }
+  .mb-logo { width: calc(96 * var(--u)); min-width: calc(96 * var(--u)); flex: none; }
   .mb-crumbs { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); padding: 0; margin: calc(-1 * var(--u)); overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
   .mb-top .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-top .mb-btn[data-phone-only="true"] { display: inline-flex; }

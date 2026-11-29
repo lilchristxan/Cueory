@@ -3,9 +3,10 @@ import { ReadAloud, bestVoice, readScript, type SpeechLike } from '../../src/lib
 import { plainText, richParts } from '../../src/lib/math-board/rich';
 
 const voices = [
-  { name: 'Basic', lang: 'en-GB' },
-  { name: 'Samantha', lang: 'en-US' },
-  { name: 'Thomas', lang: 'fr-FR', default: true },
+  { name: 'Basic', lang: 'en-GB', localService: true },
+  { name: 'Samantha', lang: 'en-US', localService: true },
+  { name: 'Online Aria', lang: 'en-US', localService: false },
+  { name: 'Thomas', lang: 'fr-FR', default: true, localService: true },
 ];
 
 function fake() {
@@ -19,7 +20,8 @@ describe('read aloud', () => {
   it('prefers a quality US English voice', () => {
     expect(bestVoice(voices)?.name).toBe('Samantha');
     expect(bestVoice([{ name: 'x', lang: 'de-DE' }])).toBeUndefined();
-    expect(bestVoice([{ name: 'x', lang: 'de-DE', default: true }])?.name).toBe('x');
+    expect(bestVoice([{ name: 'x', lang: 'de-DE', default: true, localService: true }])).toBeUndefined();
+    expect(bestVoice([{ name: 'Aria Natural', lang: 'en-US', localService: false }])).toBeUndefined();
   });
   it('reads the question and numbered choices', () => {
     expect(readScript({ text: 'How many tablets?', choices: ['1 tablet', '2 tablets'] })).toBe('How many tablets? choice 1. 1 tablet. choice 2. 2 tablets.');

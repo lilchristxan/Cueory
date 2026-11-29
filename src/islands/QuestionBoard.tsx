@@ -53,7 +53,7 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   return (
     <div className="mb-root" ref={rootRef} data-shell="page" data-focus="false" data-testid="board-root" data-zoom="1">
       <div className="mb-surface">
-        <BoardStage boxRef={boxRef} marksRef={marksRef}><div className="qb-content">{children}</div></BoardStage>
+        <BoardStage boxRef={boxRef} marksRef={marksRef}><div className="qb-content" data-question-scope>{children}</div></BoardStage>
         {typeof window === 'undefined' ? null : (
           <Suspense fallback={null}>
             <Layers {...options} rootRef={rootRef} boxRef={boxRef} marksRef={marksRef} />

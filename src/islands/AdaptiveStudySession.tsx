@@ -6,8 +6,8 @@ import {
 import { reviewDue } from './adaptive-learning/scheduler';
 import { selectPractice, SESSION_LIMIT, type PracticeSelection } from './adaptive-learning/selector';
 import { localDay } from '../scripts/progress';
-import { IconButton, QuestionActions } from './QuestionParts';
 import QuestionBoard from './QuestionBoard';
+import { BoxFlagContext, IconButton, QuestionActions } from './QuestionParts';
 import { questionSpeech } from './readaloud';
 
 export interface SampleStudyCard {
@@ -60,7 +60,16 @@ function nextCard(
   );
 }
 
-export default function AdaptiveStudySession({
+/** The study page keeps its footer flag in every state, so the question box adds none. */
+export default function AdaptiveStudySession(props: { cards: SampleStudyCard[]; allowPreviewAdvance?: boolean }) {
+  return (
+    <BoxFlagContext.Provider value={false}>
+      <AdaptiveStudySessionBody {...props} />
+    </BoxFlagContext.Provider>
+  );
+}
+
+function AdaptiveStudySessionBody({
   cards,
   allowPreviewAdvance = false,
 }: {
