@@ -11,13 +11,9 @@ import { dayNumber, type StudyClock } from './calendar';
 import { recordAnswer, predictedRecall, type CardMemory } from './memory';
 import { reviewDue } from './scheduler';
 
-/** Thinking levels, lowest first (Bloom's revised taxonomy, without "create"). */
-export const THINKING_LEVELS = ['remember', 'understand', 'apply', 'analyze', 'evaluate'] as const;
-export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
-
-/** The ways to study an item. Each trains some thinking levels better than others. */
-export const TECHNIQUES = ['flashcards', 'label it', 'matching', 'fill in the blank', 'learning questions', 'case questions'] as const;
-export type Technique = (typeof TECHNIQUES)[number];
+// Defined in module-tags.ts (no imports, so the batch scripts can load it under plain Node); re-exported here.
+import { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique } from './module-tags';
+export { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique };
 
 /** Which techniques can carry which thinking level, best fit first. */
 export const TECHNIQUES_FOR_LEVEL: Readonly<Record<ThinkingLevel, readonly Technique[]>> = {

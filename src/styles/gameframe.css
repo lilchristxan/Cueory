@@ -857,6 +857,20 @@
 .game-deck-glyph.is-italic {
   font-style: italic;
 }
+.game-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--game-deck-grid-cell));
+  gap: var(--game-deck-grid-gap);
+}
+.game-deck-grid-cell {
+  block-size: var(--game-deck-grid-cell);
+  box-sizing: border-box;
+  border: var(--game-frame-line) solid var(--color-line);
+}
+.game-deck-grid-cell.is-filled {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
 .game-deck-top-name {
   position: absolute;
   inset-inline-start: var(--game-deck-name-left);
