@@ -17,6 +17,8 @@ import { ALL_WORDS, scoreLabel, searchStructures } from './anatomysearch';
 // ---------------------------------------------------------------------------------------------------------------------
 
 export interface AnatomyStructure {
+  /** In the whole-body view only: the key of the system this structure came from (its colour follows that system). */
+  fromSystem?: string;
   /** The mesh node's name in the .glb, e.g. "FMA7204". */
   id: string;
   /** The official name, exactly as the source file gives it. */
