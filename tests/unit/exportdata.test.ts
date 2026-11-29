@@ -32,6 +32,38 @@ function sampleGuest() {
   return withStars(learning, 'sample-deck', ['sample-card-a', 'sample-card-c']);
 }
 
+describe('adaptive study history section', () => {
+  const event = {
+    course: 'fundamentals', module: 'module-1', lesson: 'lesson-1', concept: 'concept-1', level: 'apply', item: 'item-1',
+    activity: 'quiz', correct: true, day: '2026-11-28', at: 1_795_200_000_000, technique: 'matching', options: 4,
+  };
+  const bare: Record<string, unknown> = { ...event, item: 'item-2', correct: false };
+  delete bare.activity;
+  delete bare.technique;
+  delete bare.options;
+  it('is written to JSON and to adaptive.csv, one row per event in field order', () => {
+    const adaptive = { version: 1, events: [event, bare] };
+    expect(json({ adaptive }).adaptive).toEqual(adaptive);
+    expect(json({ adaptive }).dropped).toEqual([]);
+    expect(parseRows(file({ adaptive }, 'adaptive'))).toEqual([
+      ['course', 'module', 'lesson', 'concept', 'level', 'item', 'activity', 'correct', 'day', 'at', 'technique', 'options'],
+      ['fundamentals', 'module-1', 'lesson-1', 'concept-1', 'apply', 'item-1', 'quiz', 'true', '2026-11-28', '1795200000000', 'matching', '4'],
+      ['fundamentals', 'module-1', 'lesson-1', 'concept-1', 'apply', 'item-2', '', 'false', '2026-11-28', '1795200000000', '', ''],
+    ]);
+  });
+  it('is left out of JSON and the file list when not supplied', () => {
+    expect('adaptive' in json({})).toBe(false);
+    expect(exportCsv({}).some(entry => entry.fileName === 'adaptive.csv')).toBe(false);
+  });
+  it('drops unknown fields by name, never by value', () => {
+    const out = json({ adaptive: { version: 1, extra: 'x', events: [{ ...event, answerText: 'secret', userId: 'u' }, { ...event, level: 'bogus' }] } });
+    expect(out.adaptive.events).toHaveLength(1);
+    expect(out.adaptive.events[0]).toEqual(event);
+    expect(out.dropped).toEqual(expect.arrayContaining(['adaptive.extra', 'adaptive.events[0].answerText', 'adaptive.events[0].userId', 'adaptive.events[1].level', 'adaptive.events[1]']));
+    expect(JSON.stringify(out.dropped)).not.toContain('secret');
+  });
+});
+
 describe('JSON export', () => {
   it('round-trips a validated study resume snapshot in JSON and CSV', () => {
     const resume = {
@@ -59,7 +91,7 @@ describe('JSON export', () => {
   });
 
   it('round-trips every allowed sample section with a caller-supplied date and format', () => {
-    expect(json(sample)).toEqual({ format: 'cueory-export-1', exportDate, ...sample, signInDetails: [], account: {}, attempts: [], examPlans: [], reviewRows: [], reports: [], sessions: [], studyEvents: [], dropped: [] });
+    expect(json(sample)).toEqual({ format: 'cueory-export-1', exportDate, ...sample, signInDetails: [], account: {}, attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], studyEvents: [], dropped: [] });
     expect(exportJson(sample, exportDate)).toContain('\n  "profile": {\n    "displayName": "Sample Student",');
   });
 
@@ -205,7 +237,7 @@ describe('JSON export', () => {
       profile: { createdAt: '2026-10-01T12:00:00.000Z', email: 'sample@example.invalid', displayName: 'Sample Student' },
     };
     expect(exportJson(reordered, exportDate)).toBe(exportJson(sample, exportDate));
-    expect(Object.keys(json(sample))).toEqual(['format', 'exportDate', 'profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'reports', 'sessions', 'studyEvents', 'dropped']);
+    expect(Object.keys(json(sample))).toEqual(['format', 'exportDate', 'profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'studyEvents', 'dropped']);
   });
 
   it('preserves attempt and history row order, false, zero, null and Unicode', () => {
@@ -223,7 +255,7 @@ describe('JSON export', () => {
 
   it('makes empty sections explicit without inventing profile values or records', () => {
     expect(json({})).toEqual({
-      format: 'cueory-export-1', exportDate, profile: {}, signInDetails: [], account: {}, onboarding: {}, progress: [], reviewState: [], gameStats: [], sudokuStats: [], attempts: [], examPlans: [], reviewRows: [], reports: [], sessions: [], studyEvents: [], dropped: [],
+      format: 'cueory-export-1', exportDate, profile: {}, signInDetails: [], account: {}, onboarding: {}, progress: [], reviewState: [], gameStats: [], sudokuStats: [], attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], studyEvents: [], dropped: [],
     });
   });
 
@@ -370,7 +402,7 @@ describe('JSON export', () => {
 describe('CSV export', () => {
   it('returns section files in fixed order with RFC 4180 record endings', () => {
     const files = exportCsv(sample);
-    expect(files.map(entry => entry.fileName)).toEqual(['profile.csv', 'signInDetails.csv', 'account.csv', 'onboarding.csv', 'progress.csv', 'reviewState.csv', 'gameStats.csv', 'sudokuStats.csv', 'attempts.csv', 'examPlans.csv', 'reviewRows.csv', 'reports.csv', 'sessions.csv', 'studyEvents.csv', 'dropped.csv']);
+    expect(files.map(entry => entry.fileName)).toEqual(['profile.csv', 'signInDetails.csv', 'account.csv', 'onboarding.csv', 'progress.csv', 'reviewState.csv', 'gameStats.csv', 'sudokuStats.csv', 'attempts.csv', 'examPlans.csv', 'reviewRows.csv', 'adaptiveBlocks.csv', 'adaptiveObjectives.csv', 'adaptiveDays.csv', 'reports.csv', 'sessions.csv', 'studyEvents.csv', 'dropped.csv']);
     expect(files.every(entry => entry.text.endsWith('\r\n'))).toBe(true);
     expect(parseRows(file(sample, 'progress'))).toEqual([
       ['id', 'result', 'date', 'deckId', 'progressVersion', 'course', 'examDate', 'done'],
@@ -416,9 +448,9 @@ describe('CSV export', () => {
 
   it('includes only headers for empty sections and the empty dropped report', () => {
     const files = exportCsv({});
-    expect(files).toHaveLength(15);
+    expect(files).toHaveLength(18);
     expect(files.every(entry => parseRows(entry.text).length === 1)).toBe(true);
-    expect(files[14]).toEqual({ fileName: 'dropped.csv', text: 'dropped\r\n' });
+    expect(files[17]).toEqual({ fileName: 'dropped.csv', text: 'dropped\r\n' });
   });
 
   it('returns fresh files and the same stable output for repeated exports', () => {

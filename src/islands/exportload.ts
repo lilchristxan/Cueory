@@ -22,7 +22,8 @@
  */
 import { jsonCopy, StudyEventPages, type ExportData, type JsonObject } from './exportdata';
 
-export type ExportTable = 'profiles' | 'attempts' | 'exam_plans' | 'review_state' | 'study_events';
+export type ExportTable = 'profiles' | 'attempts' | 'exam_plans' | 'review_state' | 'study_events'
+  | 'adaptive_block_progress' | 'adaptive_objective_progress' | 'adaptive_study_days';
 
 interface ReadResult {
   data: unknown;
@@ -56,6 +57,9 @@ const LIMITS = {
   attempts: 50_000,
   exam_plans: 10,
   review_state: 50_000,
+  adaptive_block_progress: 500,
+  adaptive_objective_progress: 3_000,
+  adaptive_study_days: 3_700,
   my_flags: 10_000,
   my_sessions: 10_000,
   identities: 20,
@@ -68,6 +72,9 @@ const COLUMNS = {
   exam_plans: 'id,course,exam_date,created_at',
   review_state: 'item_id,level,last_reviewed,next_review,updated_at',
   study_events: 'id,item_id,item_version_id,kind,ms_on_item,mark,at,created_at',
+  adaptive_block_progress: 'id,block_id,module_id,stage,wants_deeper,last_activity_at,created_at,updated_at',
+  adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
+  adaptive_study_days: 'id,day,created_at',
 } as const;
 
 function row(value: unknown): Record<string, unknown> {
@@ -272,6 +279,25 @@ async function fetchRows(reader: ExportReader, table: WholeTable): Promise<unkno
   return reply.data;
 }
 
+/** Draft 4 ids (scripts/check-curriculum.mjs): a lesson block 'M05-L02', an objective 'M05-L02-O01', a module 'M05'. */
+const MODULE_ID = /^(M\d\d|MH\d|MM\d|X1)$/;
+const BLOCK_ID = /^(M\d\d|MH\d|MM\d|X1)-L\d\d$/;
+const OBJECTIVE_ID = /^(M\d\d|MH\d|MM\d|X1)-L\d\d-O\d\d$/;
+/** The Stage type in adaptive-learning/module-path.ts. */
+const ADAPTIVE_STAGES = ['input', 'practice', 'diagnostic', 'adaptive', 'ready', 'deeper', 'exam', 'complete'];
+
+function pattern(value: Record<string, unknown>, name: string, expected: RegExp): string {
+  const v = text(value, name);
+  if (!expected.test(v)) throw new Error('invalid export field');
+  return v;
+}
+
+function count(value: Record<string, unknown>, name: string): number {
+  const v = field(value, name);
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 1_000_000) throw new Error('invalid export field');
+  return v;
+}
+
 function pickedLetters(value: Record<string, unknown>): string[] {
   const letters = field(value, 'picked');
   if (!Array.isArray(letters) || letters.length < 1 || letters.length > 5 ||
@@ -327,6 +353,31 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
         updatedAt: timestamp(r, 'updated_at'),
       };
     });
+    const adaptiveBlocks = entries(await fetchRows(reader, 'adaptive_block_progress'), (r) => {
+      const blockId = pattern(r, 'block_id', BLOCK_ID);
+      const moduleId = pattern(r, 'module_id', MODULE_ID);
+      const stage = text(r, 'stage');
+      if (!ADAPTIVE_STAGES.includes(stage) || !blockId.startsWith(`${moduleId}-`)) throw new Error('invalid adaptive block');
+      return {
+        blockId, moduleId, stage, wantsDeeper: truth(r, 'wants_deeper'),
+        lastActivityAt: timestamp(r, 'last_activity_at'), createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
+      };
+    });
+    const adaptiveObjectives = entries(await fetchRows(reader, 'adaptive_objective_progress'), (r) => {
+      const objectiveId = pattern(r, 'objective_id', OBJECTIVE_ID);
+      const blockId = pattern(r, 'block_id', BLOCK_ID);
+      const right = count(r, 'right_count');
+      const wrong = count(r, 'wrong_count');
+      const lastCorrect = truth(r, 'last_correct');
+      if (!objectiveId.startsWith(`${blockId}-O`) || (lastCorrect ? right === 0 : wrong === 0)) throw new Error('invalid adaptive objective');
+      return {
+        objectiveId, blockId, rightCount: right, wrongCount: wrong, lastCorrect,
+        lastActivityAt: timestamp(r, 'last_activity_at'), createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
+      };
+    });
+    const adaptiveDays = entries(await fetchRows(reader, 'adaptive_study_days'), (r) => ({
+      day: calendarDay(r, 'day'), createdAt: timestamp(r, 'created_at'),
+    }));
     // Each page is checked strictly (one bad row refuses the export) and written out before the next is read.
     const studyEvents = new StudyEventPages();
     for await (const page of reader.selectPages('study_events', COLUMNS.study_events)) {
@@ -379,6 +430,7 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
       data: {
         profile: profiles[0] ?? {}, signInDetails, account: ownAccount,
         attempts, examPlans, reviewRows, reports, sessions, studyEvents,
+        adaptiveBlocks, adaptiveObjectives, adaptiveDays,
       },
     };
   } catch {
@@ -407,6 +459,9 @@ const CURSOR_COLUMN: Record<ExportTable | ExportRpc, string | null> = {
   exam_plans: 'id',
   review_state: 'item_id',
   study_events: 'id',
+  adaptive_block_progress: 'id',
+  adaptive_objective_progress: 'id',
+  adaptive_study_days: 'id',
   my_flags: 'id',
   my_sessions: 'id',
 };

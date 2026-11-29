@@ -11,7 +11,7 @@ describe('summarizeCourse', () => {
   it('is 0% and continues at the first open lesson with nothing saved', () => {
     const summary = summarizeCourse([lesson('one'), lesson('two')], undefined);
     expect(summary).toMatchObject({ studied: 0, total: 8, percent: 0, continueLesson: { name: 'one', href: '/learn/one' } });
-    expect(courseProgressText(summary)).toBe('0% of open lesson cards studied on this device');
+    expect(courseProgressText(summary)).toBe('0% studied');
   });
 
   it('counts know and learning cards and moves past a fully studied lesson', () => {

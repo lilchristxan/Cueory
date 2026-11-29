@@ -2,12 +2,21 @@
 import Layout from '../layouts/Layout.astro';
 import Prose from '../components/Prose.astro';
 import { site } from '../config/site';
+import { storageGroups, storageKeys } from '../config/storage-keys';
 
 // FINAL source: cueory-privacy-p4.md, adopted 2026-11-17 (full SHA-256
 // 02b71d707ee723f0a7e4f9922cb9af015a9d4f5b518c445a006f8e4353f2574f). Word for word; change it only with
 // Christian's approval.
 const email = site.contactEmail;
 const mail = `mailto:${email}`;
+
+// The list under "Everything saved on your device" is built from src/config/storage-keys.ts, so it can never miss a key.
+// Keys written only after sign-in are left out while public accounts are closed ('accounts-closed').
+const listed = storageKeys.filter((key) => key.disclosure !== 'accounts-closed');
+const sections = storageGroups
+  .map((group) => ({ ...group, keys: listed.filter((key) => key.group === group.id) }))
+  .filter((group) => group.keys.length > 0 || group.id === 'offline');
+const kept = (key: (typeof listed)[number]) => (key.storage === 'session' ? ' (this tab only, gone when you close it)' : '');
 ---
 
 <Layout title="privacy" description="What Cueory stores, what it doesn't, and how to delete or export your data.">
@@ -27,8 +36,9 @@ const mail = `mailto:${email}`;
       If you enter your course or exam date, star a card, or sort cards into “know it” and “still learning,” your browser
       saves those choices on this device. You can view, download or forget them on
       <a href="/progress">your progress page</a>. A study activity can also remember its page, question, timer and your
-      answers so far. That saved place expires after 14 days. Clearing Cueory’s site data in your browser removes these
-      records.
+      answers so far. That saved place expires after 14 days. On this device, the browser saves which practice questions
+      you got right or wrong, and the day, so it can suggest what to study next. Nothing leaves your device.
+      Clearing Cueory’s site data in your browser removes these records.
     </p>
     <p>
       Your browser may keep copies of the homepage, lessons you visit and site files so that you can reopen them offline.
@@ -65,7 +75,7 @@ const mail = `mailto:${email}`;
     <h2>Settings and reminders</h2>
     <p>
       Your browser can remember whether you chose the light or dark theme, your game settings such as sound, contrast,
-      timer and motion, and which games’ instructions you have seen. To decide when to suggest adding Cueory to your home
+      timer and motion, and which games’ instructions you have seen, and your tachyyy mode choice (on or off, and the seconds per question). To decide when to suggest adding Cueory to your home
       screen, it can remember up to three dates on which you finished a puzzle and whether you dismissed that suggestion.
     </p>
     <p>
@@ -80,7 +90,40 @@ const mail = `mailto:${email}`;
     <p>
       Some features are still being built. Where enabled, glove notes remember which notes appeared in this tab, when the
       visit started, when the last message glove appeared and which gloves were used, the last welcome note on this
-      device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
+      device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. The nursing math practice boards can remember how you chose to round answers on this device. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
+    </p>
+
+    <h2>Everything saved on your device</h2>
+    <p>
+      This is the full list of what Cueory’s pages can keep in your browser. Nothing here is sent to Cueory, and Cueory
+      sets no cookies of its own. Each name is the label your browser shows for the record. Clearing Cueory’s site data in
+      your browser removes every item.
+    </p>
+    {
+      sections.map((group) => (
+        <>
+          <h3>{group.title}</h3>
+          <ul>
+            {group.keys.map((key) => (
+              <li>
+                <code>{key.name}</code>{kept(key)}: {key.holds}. What it is for: {key.purpose}.
+              </li>
+            ))}
+            {group.id === 'offline' && (
+              <li>
+                <code>cueory-offline-&lt;version&gt;</code>: copies of public pages and site files, in your browser’s cache
+                storage rather than its settings storage. What it is for: reopening pages offline. It never holds your
+                answers or progress.
+              </li>
+            )}
+          </ul>
+          <p>{group.clear}</p>
+        </>
+      ))
+    }
+    <p>
+      Where a name ends in a part in angle brackets, such as <code>&lt;deck&gt;</code>, that part changes (for example, with
+      the deck you studied).
     </p>
 
     <h2>Joining the launch email list</h2>

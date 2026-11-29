@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { picclineLayout, PICCLINE_STICKER_SIZE } from '../../src/islands/picclinesticker';
+import { silenceGameSound } from './quiet-games';
+
+// These tests are about the share card and the boards, not sound: start with game sound off (see quiet-games.ts).
+test.beforeEach(async ({ page }) => { await silenceGameSound(page); });
 
 // The piccline share card (Christian's designs, 25 Nov 2026): two stickers drawn in the browser (one dot or bead line per
 // word in the order found, the word of the day teal and ringed), the share/save/copy buttons, the visible solve timer.
