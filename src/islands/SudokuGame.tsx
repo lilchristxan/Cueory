@@ -18,6 +18,7 @@ import { sudokuCellClasses } from './sudokuhighlight';
 import { DEFAULT_SUDOKU_SETTINGS, GAME_PROGRESS_EVENT, LEVEL_LABELS, sudokuProgressDetail, LEVEL_RULES, advanceSudokuSeconds, autoCandidateNotes, checkSudoku, conflictIndices, placedDigits, dailySudokuSeed, editSudokuBoard, effectiveSudokuMode, generateSudoku, getResult, loadSudokuSettings, newSudokuBoard, noteDigits, pushSudokuHistory, saveSudokuSettings, sudokuCellPresentation, sudokuKeyAction, sudokuWrongCells, undoSudoku, type SudokuBoard, type SudokuBoardAction, type SudokuLevel, type SudokuMode, type SudokuSettings } from './sudoku';
 import { reportRound, SUDOKU_STATS_STORAGE_KEY, sudokuRoundResult } from './gameresults';
 import { keepSudokuSolve, loadSudokuStats, sudokuLevelStats, sudokuTime, type SavedSudokuStats } from './sudokustats';
+import { focusBack } from './focusback';
 
 const LEVELS: SudokuLevel[] = ['easy', 'medium', 'hard'];
 const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -523,7 +524,7 @@ export default function SudokuGame({ framed = false }: { framed?: boolean } = {}
     {shareReady && <Suspense fallback={null}>
       <SudokuShare
         open={shareOpen}
-        onClose={() => { setShareOpen(false); requestAnimationFrame(() => shareButton.current?.focus()); }}
+        onClose={() => { setShareOpen(false); focusBack(() => shareButton.current); }}
         level={level}
         seconds={seconds}
         date={today}
