@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { MapUnit } from '../islands/lessonmap';
-import { parseCurriculumV4, toMapUnits } from './curriculum-v4';
+import { parseCurriculumV4, parseV4Directory, toMapUnits, type V4Directory } from './curriculum-v4';
 
 export interface PlanObjective { id: string; text: string }
 export interface CourseCurriculum {
@@ -31,4 +31,9 @@ export function loadCourseCurriculum(): CourseCurriculum {
     }
   }
   return { units: toMapUnits(modules), objectives };
+}
+
+/** The draft 4 block directory the lesson catalog validates ids against (server side only). */
+export function loadV4Directory(): V4Directory {
+  return parseV4Directory(readFileSync(resolve('content/curriculum/blocks-v4.csv'), 'utf8'));
 }
