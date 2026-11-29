@@ -1,0 +1,4 @@
+# Old addresses sent on at the edge, before any page loads (Cloudflare Workers static assets, _redirects).
+# wordpill was called vialo until 26 Nov 2026 (Christian chose an edge redirect, 2026-11-28). A #hash such as #print
+# stays with the browser across the redirect. src/pages/play/vialo.astro stays as the fallback page.
+/play/vialo /play/wordpill 301
