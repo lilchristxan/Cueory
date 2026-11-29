@@ -6,7 +6,7 @@ import { dailyGames } from '../../src/config/games';
 import { crosswordOpen } from '../../src/config/site';
 import { draftsAllowed } from '../../src/islands/anatomylab';
 import { draftBuildEnv } from '../../src/lessons/draftgate';
-import { parseLessonMap } from '../../src/islands/lessonmap';
+import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
 import { GET, pageSourcePath, routeDeclaresNoindex, sitemapPages, sitemapXml, sourceDeclaresNoindex } from '../../src/pages/sitemap.xml';
 
 // Keep this response test independent of Astro's live content collection.
@@ -22,8 +22,7 @@ const noindexPages = [
   '/progress', '/breaks', '/play/hello-cards', '/play/stat', '/account/two-factor',
 ];
 
-const unitPlanMap = parseLessonMap(readFileSync(new URL('../../docs/curriculum/medsurg-lesson-map.csv', import.meta.url), 'utf8'));
-const unitPlanRoutes = unitPlanMap.units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`);
+const unitPlanRoutes = loadCourseCurriculum().units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`);
 
 describe('sitemap', () => {
   it('lists every indexable page and no noindex page', () => {

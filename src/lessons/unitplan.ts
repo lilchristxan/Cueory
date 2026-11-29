@@ -5,6 +5,7 @@
 import type { MapUnit } from '../islands/lessonmap';
 import { studyModes } from '../config/modes';
 import type { CatalogLesson } from './catalog';
+import type { PlanObjective } from './curriculum-v4-load';
 
 export interface PlanMode { id: string; href: string; label: string }
 export interface PlanLesson {
@@ -15,6 +16,8 @@ export interface PlanLesson {
   href?: string;
   /** Empty unless the lesson is open. */
   modes: PlanMode[];
+  /** Learning objectives of the lesson from the curriculum; empty when none are written yet. */
+  objectives: PlanObjective[];
 }
 export interface PlanTopic { id: string; title: string; lessons: PlanLesson[] }
 export interface UnitPlan { topics: PlanTopic[]; openCount: number; lessonCount: number }
@@ -22,7 +25,11 @@ export interface UnitPlan { topics: PlanTopic[]; openCount: number; lessonCount:
 const MODE_LABELS: ReadonlyMap<string, string> = new Map(studyModes.map((mode) => [mode.id, mode.name]));
 
 /** A mode with no label in src/config/modes.ts is left out rather than shown under an invented name. */
-export function buildUnitPlan(unit: MapUnit, catalogLessons: readonly CatalogLesson[]): UnitPlan {
+export function buildUnitPlan(
+  unit: MapUnit,
+  catalogLessons: readonly CatalogLesson[],
+  objectives: ReadonlyMap<string, readonly PlanObjective[]> = new Map(),
+): UnitPlan {
   const open = new Map<string, CatalogLesson>();
   for (const lesson of catalogLessons) {
     if (lesson.curriculumId && !open.has(lesson.curriculumId)) open.set(lesson.curriculumId, lesson);
@@ -35,15 +42,16 @@ export function buildUnitPlan(unit: MapUnit, catalogLessons: readonly CatalogLes
     lessons: topic.lessons.map((lesson, lessonIndex): PlanLesson => {
       lessonCount += 1;
       const found = open.get(lesson.lesson_id);
+      const lessonObjectives = [...(objectives.get(lesson.lesson_id) ?? [])];
       const number = `${topicIndex + 1}.${lessonIndex + 1}`;
-      if (!found) return { number, title: lesson.title, open: false, modes: [] };
+      if (!found) return { number, title: lesson.title, open: false, modes: [], objectives: lessonObjectives };
       openCount += 1;
       const modes: PlanMode[] = [];
       for (const mode of found.modes) {
         const label = MODE_LABELS.get(mode.id);
         if (label) modes.push({ id: mode.id, href: mode.href, label });
       }
-      return { number, title: lesson.title, open: true, href: found.href, modes };
+      return { number, title: lesson.title, open: true, href: found.href, modes, objectives: lessonObjectives };
     }),
   }));
   return { topics, openCount, lessonCount };
