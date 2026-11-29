@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+// Firefox reports sizes in 1/60 px steps, so a 44 px box can read 43.99997. Allow that rounding in Firefox only
+// (Christian approved 2026-11-29, as for pages.spec.ts on 2026-11-25).
+const FIREFOX_ROUNDING_PX = 0.01;
+
 /**
  * Sitewide question pages (28 Nov 2026): the check/next button, read-aloud and flag live in a bottom row INSIDE the
  * question box; every multiple-choice option has a cross-out button (Shift+1..9, numbers pick); read-aloud shows a
@@ -45,7 +49,7 @@ async function open(page: Page, theme: 'light' | 'dark') {
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`question box, ${theme}`, () => {
-    test('check, read-aloud and flag sit in the box, below the choices, with no sideways scroll', async ({ page }) => {
+    test('check, read-aloud and flag sit in the box, below the choices, with no sideways scroll', async ({ page, browserName }) => {
       await open(page, theme);
       const box = page.getByTestId('question-surface');
       const row = box.getByTestId('question-actions');
@@ -62,8 +66,8 @@ for (const theme of ['light', 'dark'] as const) {
       expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(boxBox.y + boxBox.height + 1);
       for (const button of await row.getByRole('button').all()) {
         const size = (await button.boundingBox())!;
-        expect(size.width).toBeGreaterThanOrEqual(44);
-        expect(size.height).toBeGreaterThanOrEqual(44);
+        expect(size.width).toBeGreaterThanOrEqual(browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44);
+        expect(size.height).toBeGreaterThanOrEqual(browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });

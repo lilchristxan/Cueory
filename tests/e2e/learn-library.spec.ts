@@ -5,6 +5,10 @@ import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
 import { unitAvailability } from '../../src/lessons/availability';
 import { contentCatalog } from '../lessonroutes';
 
+// Firefox reports sizes in 1/60 px steps, so a 44 px box can read 43.99997. Allow that rounding in Firefox only
+// (Christian approved 2026-11-29, as for pages.spec.ts on 2026-11-25).
+const FIREFOX_ROUNDING_PX = 0.01;
+
 // Curriculum draft 4: one unit per module M00 to M17; lessons are its blocks.
 const source = loadCourseCurriculum();
 const totalLessons = source.units.reduce((sum, unit) =>
@@ -165,7 +169,7 @@ test('the course index keeps internal planning notes and statuses out of the pag
   await expect(panel.locator('li')).toHaveText(first.topics.map((topic) => topic.title));
 });
 
-test('the current unit starts open and the others fold behind an arrow button', async ({ page }) => {
+test('the current unit starts open and the others fold behind an arrow button', async ({ page, browserName }) => {
   await page.goto('/learn');
   const cards = page.locator('main [data-unit-id]');
   const current = cards.first().getByRole('button', { name: /^Topics of / });
@@ -188,8 +192,9 @@ test('the current unit starts open and the others fold behind an arrow button', 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(panel).toBeHidden();
   const box = await toggle.boundingBox();
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const minimum = browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44;
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(minimum);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(minimum);
 });
 
 for (const { width, height, columns } of [
