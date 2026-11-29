@@ -148,8 +148,13 @@ describe('page source: one h1 per rendered page, main landmark owned by Layout',
     expect(readFileSync('src/layouts/Layout.astro', 'utf8')).toMatch(/<main\b[^>]*\bid="main"/);
     const offenders = pages
       .filter((file) => /<main\b/i.test(strip(readFileSync(file, 'utf8'))))
-      .map((file) => relative(PAGES_ROOT, file));
+      .map((file) => relative(PAGES_ROOT, file))
+      .filter((name) => !STANDALONE_PAGES.has(name));
     expect(offenders).toEqual([]);
+    // The standalone forwarding page has no Layout, so it renders its own single main landmark.
+    for (const name of STANDALONE_PAGES) {
+      expect(strip(readFileSync(join(PAGES_ROOT, name), 'utf8')).match(/<main\b[^>]*\bid="main"/gi)?.length, name).toBe(1);
+    }
   });
 
   it.each(['admin/flags.astro', 'preview/admin-flags.astro'])('counts one heading from the audited AdminFlags views in %s', (page) => {

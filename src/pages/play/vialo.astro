@@ -44,7 +44,9 @@ const imageUrl = new URL(imagePath, site.url).href;
     <script is:inline set:html={themeHeadScript} />
   </head>
   <body>
-    <h1 data-testid="old-vialo-address">{name} has moved</h1>
-    <p>{name} has a new address. <a href={WORDPILL_PATH} data-testid="old-vialo-link">go to {name}</a>.</p>
+    <main id="main">
+      <h1 data-testid="old-vialo-address">{name} has moved</h1>
+      <p>{name} has a new address. <a href={WORDPILL_PATH} data-testid="old-vialo-link">go to {name}</a>.</p>
+    </main>
   </body>
 </html>
