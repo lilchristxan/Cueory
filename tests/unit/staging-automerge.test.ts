@@ -159,11 +159,22 @@ describe('held paths', () => {
     'scripts/check-anatomy-build.mjs',
     'scripts/check-anatomy-wrangler.mjs',
     'scripts/anatomy-postbuild-audit.mjs',
+    'scripts/anatomy-production-deploy.mjs',
+    'scripts/check-anatomy-wrangler.mjs',
     'src/islands/anatomylab.ts',
     'src/islands/AnatomyLab.tsx',
     'src/islands/anatomyscene.ts',
     'src/pages/preview/anatomy-lab.astro',
     'src/pages/preview/anatomy-text.astro',
+    'src/pages/preview/anatomy-review/index.astro',
+    'src/pages/preview/anatomy-review/[system].astro',
+    'src/pages/preview/anatomy-review.astro',
+    'src/pages/anatomy.astro',
+    'src/pages/anatomy/index.astro',
+    'src/islands/anatomypublic.ts',
+    'src/islands/AnatomyReviewPictures.tsx',
+    'src/components/AnatomyPublicText.astro',
+    'src/components/SiteMenu.astro',
     'scripts/build-anatomy.mjs',
     'scripts/anatomy-review-report.mjs',
     'scripts/anatomy-source-url.mjs',
@@ -202,6 +213,52 @@ describe('held paths', () => {
   it.each(never)('%s never does', (path) => {
     expect(isHeldPath(path, 'prelaunch')).toBe(false);
     expect(isHeldPath(path, 'launched')).toBe(false);
+  });
+
+  it('does not auto-merge a new public Anatomy Lab or founder review-sheet gate, even with green checks', () => {
+    // These paths are created by separate Task 178 proposals. They must be held
+    // before those PRs merge, so an unattended later edit cannot expose drafts.
+    const paths = [
+      'src/pages/anatomy.astro',
+      'src/pages/anatomy/index.astro',
+      'src/islands/anatomypublic.ts',
+      'src/components/AnatomyPublicText.astro',
+      'src/components/SiteMenu.astro',
+      'src/pages/preview/anatomy-review/index.astro',
+      'src/pages/preview/anatomy-review/[system].astro',
+      'src/islands/AnatomyReviewPictures.tsx',
+    ];
+    for (const mode of ['prelaunch', 'launched'] as const) {
+      for (const path of paths) {
+        const decision = decide(input({ mode, files: [{ filename: path }] }));
+        expect(decision.action, `${mode}: ${path}`).toBe('label');
+        expect(decision.reasons.join(' '), `${mode}: ${path}`).toContain(path);
+      }
+    }
+    expect(heldPaths([{
+      filename: 'src/islands/cards.ts',
+      previous_filename: 'src/pages/preview/anatomy-review/[system].astro',
+    }], 'prelaunch')).toEqual(['src/pages/preview/anatomy-review/[system].astro']);
+    for (const mode of ['prelaunch', 'launched'] as const) {
+      expect(heldPaths([{
+        filename: 'src/islands/cards.ts',
+        previous_filename: 'src/components/AnatomyPublicText.astro',
+      }], mode)).toEqual(['src/components/AnatomyPublicText.astro']);
+    }
+  });
+
+  it('requires founder review for anatomy upload wrappers, including clean checks and renamed-away files', () => {
+    const paths = ['scripts/anatomy-production-deploy.mjs', 'scripts/check-anatomy-wrangler.mjs'];
+    for (const mode of ['prelaunch', 'launched'] as const) {
+      for (const path of paths) {
+        expect(isHeldPath(path, mode)).toBe(true);
+        const decision = decide(input({ mode, files: [{ filename: path }] }));
+        expect(decision.action, `${mode}: ${path}`).toBe('label');
+        expect(decision.reasons.join(' ')).toContain(path);
+        expect(heldPaths([{ filename: 'docs/replaced-script.md', previous_filename: path }], mode))
+          .toEqual([path]);
+      }
+    }
   });
 
   it('counts both sides of a rename', () => {
@@ -268,6 +325,7 @@ describe('held paths', () => {
     'src/islands/flagconnect.ts',
     'src/islands/flagsend.ts',
     'src/islands/flagsubmit.ts',
+    'src/islands/flagreceipts.ts', // account-scoped report receipts: decides which account's report updates the Anatomy Lab UI (#693 review P1)
     'src/islands/flagitem.ts', // publishes the selected database item/version to the report form
     'src/islands/flaginbox.ts', // private/admin comment rendering
     'src/islands/FlagForm.tsx', // authenticated report submission UI
