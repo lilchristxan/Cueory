@@ -513,6 +513,42 @@
     border-color: var(--lab-copper-glow);
     background: var(--lab-row-on);
   }
+  /* A switch: label, then a track whose knob sits at one end when off and the other when on (never colour alone). */
+  .lab-toggle {
+    gap: calc(var(--spacing) * 3);
+  }
+  .lab-track {
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 6);
+    border-radius: var(--radius-pill);
+    border: var(--lab-edge) solid var(--lab-ring);
+  }
+  .lab-track::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--spacing) * 1);
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--lab-ivory);
+  }
+  .lab-toggle[aria-checked='true'] {
+    border-color: var(--lab-copper-glow);
+    background: var(--lab-row-on);
+  }
+  .lab-toggle[aria-checked='true'] .lab-track {
+    background: var(--lab-copper-glow);
+    border-color: var(--lab-copper-glow);
+  }
+  .lab-toggle[aria-checked='true'] .lab-track::after {
+    left: auto;
+    right: calc(var(--spacing) * 1);
+    background: var(--lab-charcoal);
+  }
   .lab-stat {
     display: flex;
     align-items: baseline;
