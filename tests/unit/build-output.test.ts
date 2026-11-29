@@ -114,6 +114,7 @@ const initialJsBudget = {
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
+  'preview/module-path.html': 96612, // measured from a local build
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island

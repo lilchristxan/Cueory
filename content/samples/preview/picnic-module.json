@@ -1,0 +1,733 @@
+{
+ "id": "sample-picnic",
+ "label": "sample",
+ "status": "sample",
+ "title": "sample: planning a picnic",
+ "note": "Everyday labeled sample content. It teaches nothing clinical and exists only to show the module path.",
+ "concepts": [
+  {
+   "id": "spot",
+   "title": "choosing a spot"
+  },
+  {
+   "id": "pack",
+   "title": "packing the basket"
+  }
+ ],
+ "items": [
+  {
+   "id": "pic-spot-remember-pra-01",
+   "concept": "spot",
+   "level": "remember",
+   "technique": "flashcards",
+   "role": "practice",
+   "prompt": "Which of these is a spot on a picnic site that gives shade?",
+   "choices": [
+    "a big tree",
+    "an open parking lot",
+    "a bare hilltop"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-remember-pra-01",
+   "concept": "pack",
+   "level": "remember",
+   "technique": "learning questions",
+   "role": "practice",
+   "prompt": "Which of these is a common picnic drink container that seals shut?",
+   "choices": [
+    "a paper cup",
+    "a bottle with a lid",
+    "an open bowl"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-understand-dia-01",
+   "concept": "spot",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "diagnostic",
+   "prompt": "Why do people check the weather before choosing a picnic day?",
+   "choices": [
+    "The grass grows faster on sunny days",
+    "Baskets weigh less in good weather",
+    "Rain or heat changes how the day goes"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-apply-dia-01",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "diagnostic",
+   "prompt": "Friends want a quiet lunch outdoors. Which spot fits best?",
+   "choices": [
+    "a shaded lawn away from the road",
+    "the edge of a busy street",
+    "the middle of a sports field"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-understand-dia-01",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "diagnostic",
+   "prompt": "Why do people pack cold food in an insulated bag?",
+   "choices": [
+    "It makes the food taste sweeter",
+    "It stays cooler for longer",
+    "It keeps the bag light"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-apply-dia-01",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "diagnostic",
+   "prompt": "The picnic is two hours away. Which lunch travels best in a basket?",
+   "choices": [
+    "a bowl of soup with no lid",
+    "a loose pile of ice cream",
+    "sandwiches wrapped in paper"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-apply-exa-01",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "exam",
+   "prompt": "A group of six needs room to sit together. Which spot works?",
+   "choices": [
+    "a wide lawn with space for a blanket",
+    "a narrow path beside a fence",
+    "a single small bench"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-understand-exa-01",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "exam",
+   "prompt": "Why pack napkins and a trash bag?",
+   "choices": [
+    "So the food stays hot",
+    "So the site is left clean",
+    "So the basket is heavier"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-evaluate-exa-01",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "exam",
+   "prompt": "Which packing list is the better plan for a long afternoon?",
+   "choices": [
+    "only snacks and nothing to drink",
+    "a board game and no food",
+    "food, water, napkins, a bag for trash"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-understand-ada-01",
+   "concept": "spot",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why is shade useful at a picnic?",
+   "choices": [
+    "It keeps people and food cooler",
+    "It makes the grass greener",
+    "It keeps the wind away from the road"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-understand-ada-02",
+   "concept": "spot",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why look for a flat patch of ground?",
+   "choices": [
+    "Flat ground is always dry",
+    "A blanket and plates stay steady",
+    "Birds avoid it"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-understand-ada-03",
+   "concept": "spot",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why is a spot near a path handy?",
+   "choices": [
+    "It guarantees good weather",
+    "It keeps the sun off",
+    "It is easy to carry things in"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-understand-ada-04",
+   "concept": "spot",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why do some parks ask you to book a table?",
+   "choices": [
+    "Many people want the same spots",
+    "Tables are cheaper that way",
+    "Grass needs a rest each morning"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-apply-ada-01",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "It is hot at noon. Where do you set the blanket?",
+   "choices": [
+    "on a bare sunny patch",
+    "under a tree",
+    "beside a hot parking lot"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-apply-ada-02",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Two small children are coming. Which spot is safest to pick?",
+   "choices": [
+    "a slope next to a street",
+    "a spot beside deep water",
+    "a fenced lawn away from the road"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-apply-ada-03",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "The ground is soggy after rain. What is a sensible move?",
+   "choices": [
+    "choose a drier raised patch",
+    "sit in the wettest corner",
+    "skip the blanket and sit in the puddles"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-apply-ada-04",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "You want a view and a bit of privacy. Which spot fits?",
+   "choices": [
+    "the center of a crowded plaza",
+    "a quiet corner near the pond edge path",
+    "a bench by a loud road"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-apply-ada-05",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Your group needs a table for a board game. What do you look for?",
+   "choices": [
+    "a hillside with no seats",
+    "a narrow trail",
+    "a park with free picnic tables"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-apply-ada-06",
+   "concept": "spot",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Wind keeps lifting the blanket. What helps?",
+   "choices": [
+    "move to a sheltered spot",
+    "add more napkins on top",
+    "face the opposite way"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-analyze-ada-01",
+   "concept": "spot",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Two spots: one shady but far from the car, one sunny but close. What is the main trade-off?",
+   "choices": [
+    "price against color",
+    "comfort against carrying distance",
+    "noise against paperwork"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-analyze-ada-02",
+   "concept": "spot",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A lawn is quiet on weekdays but crowded on weekends. What does that pattern tell you?",
+   "choices": [
+    "weekends have more shade",
+    "weekdays have fewer trees",
+    "the day of the week changes how busy it is"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-analyze-ada-03",
+   "concept": "spot",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A spot has shade but a steep slope. What does that mix mean for the plan?",
+   "choices": [
+    "the shade helps, but sitting and setting up is harder",
+    "the slope makes it a perfect spot",
+    "the shade stops mattering"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-analyze-ada-04",
+   "concept": "spot",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Which detail matters most when sorting spots for a big group?",
+   "choices": [
+    "the color of the benches",
+    "how much open space there is",
+    "the name of the park"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-analyze-ada-05",
+   "concept": "spot",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Two parks are equal except one has restrooms. How does that change the comparison?",
+   "choices": [
+    "it makes the other park cheaper",
+    "it makes the other park shadier",
+    "it favors the park with restrooms for a long visit"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-evaluate-ada-01",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A friend picks a sunny spot with no seats for an elderly guest. How good is the plan?",
+   "choices": [
+    "weak, because the guest needs shade and a seat",
+    "strong, because sun is always best",
+    "strong, because seats are not needed outdoors"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-evaluate-ada-02",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Is \"go wherever is closest\" a good rule for choosing a spot?",
+   "choices": [
+    "yes, distance is the only factor",
+    "not always, since comfort and space matter too",
+    "yes, nothing else changes the day"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-evaluate-ada-03",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Someone says any spot works if the food is good. Do you agree?",
+   "choices": [
+    "fully, spots never matter",
+    "fully, food decides everything",
+    "only partly, because the spot shapes the whole outing"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-spot-evaluate-ada-04",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Which choice is best justified for a summer afternoon?",
+   "choices": [
+    "shade, flat ground and room for everyone",
+    "a bare hill and a thin blanket",
+    "the loudest crossroads"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-spot-evaluate-ada-05",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A group voted for a spot with no shade at noon in summer. What would you advise?",
+   "choices": [
+    "keep it, heat is harmless",
+    "move the meal earlier or pick shade",
+    "add more sun"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-spot-evaluate-ada-06",
+   "concept": "spot",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "How do you judge whether a spot was a good choice afterward?",
+   "choices": [
+    "it was the first one found",
+    "it was the farthest one",
+    "people were comfortable and the day went smoothly"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-understand-ada-01",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why pack more water than you think you need?",
+   "choices": [
+    "Warm days make people thirsty",
+    "Water makes the basket stable",
+    "Water keeps sandwiches fresh"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-understand-ada-02",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why wrap sandwiches separately?",
+   "choices": [
+    "They weigh more that way",
+    "They stay neat and easy to hand out",
+    "They taste like paper"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-understand-ada-03",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why bring a blanket or mat?",
+   "choices": [
+    "It makes the food colder",
+    "It replaces the plates",
+    "It gives everyone a clean place to sit"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-understand-ada-04",
+   "concept": "pack",
+   "level": "understand",
+   "technique": "learning questions",
+   "role": "adaptive",
+   "prompt": "Why bring a small knife and a cutting board?",
+   "choices": [
+    "Some foods need cutting on site",
+    "They keep the grass short",
+    "They hold the blanket down"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-apply-ada-01",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "You are packing for a long walk to the spot. What is the smart choice?",
+   "choices": [
+    "a heavy wooden crate",
+    "a light backpack",
+    "a tray of loose dishes"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-apply-ada-02",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "It is a hot day. What do you add to the bag?",
+   "choices": [
+    "extra blankets",
+    "a heater",
+    "an ice pack and a cold drink"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-apply-ada-03",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Someone will arrive hungry and late. What do you pack?",
+   "choices": [
+    "a spare portion kept covered",
+    "nothing extra",
+    "only dessert"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-apply-ada-04",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Berries and bread are going in one basket. How do you pack them?",
+   "choices": [
+    "berries loose at the bottom",
+    "berries in a firm box on top",
+    "berries under the heavy jar"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-apply-ada-05",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "The group wants to eat salad. What helps it travel?",
+   "choices": [
+    "an open bowl with dressing poured in",
+    "a plate with no cover",
+    "a sealed container with dressing kept apart"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-apply-ada-06",
+   "concept": "pack",
+   "level": "apply",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "You have a guest with a nut allergy. What do you do?",
+   "choices": [
+    "pack separate nut-free food and label it",
+    "pack everything together",
+    "skip the labels"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-analyze-ada-01",
+   "concept": "pack",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Which of these separates a good packing list from a bad one?",
+   "choices": [
+    "it is written in blue ink",
+    "it matches the food, the weather and the walk",
+    "it has the most items"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-analyze-ada-02",
+   "concept": "pack",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "One bag holds drinks and food together. What is the likely problem?",
+   "choices": [
+    "the bag becomes invisible",
+    "the drinks go flat in an hour",
+    "leaks can spoil the food"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-analyze-ada-03",
+   "concept": "pack",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Compare a hard cooler with a soft bag. What is the main difference?",
+   "choices": [
+    "the cooler holds temperature better but is bulkier",
+    "the soft bag is always colder",
+    "the cooler is always lighter"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-analyze-ada-04",
+   "concept": "pack",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Which fits a hot day better, a cold salad or a warm stew?",
+   "choices": [
+    "a warm stew, since it keeps the heat",
+    "a cold salad, since it suits the heat and travels well",
+    "neither can be compared"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-analyze-ada-05",
+   "concept": "pack",
+   "level": "analyze",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Why did the sandwiches get soggy by noon?",
+   "choices": [
+    "the bread was too fresh",
+    "the basket was too small",
+    "a wet item was packed against the bread"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-evaluate-ada-01",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A friend packs only chips and says it is enough for five hours. How strong is the plan?",
+   "choices": [
+    "weak, because it lacks variety and drinks",
+    "strong, because chips last forever",
+    "strong, because drinks are optional"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-evaluate-ada-02",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Is \"bring everything you own\" a good packing rule?",
+   "choices": [
+    "yes, more is always better",
+    "no, extra weight makes the trip harder",
+    "yes, weight does not matter"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-evaluate-ada-03",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Which plan is better for a hot day: ice packs and shade, or no cooling?",
+   "choices": [
+    "no cooling",
+    "a dark sealed box in the sun",
+    "ice packs and shade"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "pic-pack-evaluate-ada-04",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "Someone says labels on food are a waste. What do you reply?",
+   "choices": [
+    "labels help guests with allergies and save time",
+    "labels make food spoil",
+    "labels are only for gifts"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "pic-pack-evaluate-ada-05",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "How do you judge if the packing worked?",
+   "choices": [
+    "the basket was the heaviest",
+    "nothing spoiled and nothing was missing",
+    "nobody ate anything"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "pic-pack-evaluate-ada-06",
+   "concept": "pack",
+   "level": "evaluate",
+   "technique": "case questions",
+   "role": "adaptive",
+   "prompt": "A list has food and drinks but no way to carry trash out. What would you change?",
+   "choices": [
+    "remove the drinks",
+    "add more food",
+    "add a bag for trash"
+   ],
+   "answer": 2
+  }
+ ]
+}
