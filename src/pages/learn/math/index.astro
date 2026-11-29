@@ -50,7 +50,8 @@ const arc = ringArc(percent, 96, 8);
         <div class="mc-console-actions">
           <a class="mc-solid" href={moduleHref(here.id)}>continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
           <MathIconButton icon="target" label="take the placement check" />
-          <MathNextForYou client:only="react" units={mapUnits} />
+          <span class="contents"><MathNextForYou client:only="react" units={mapUnits} /></span>
+          <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
         </div>
       </div>
     </section>
