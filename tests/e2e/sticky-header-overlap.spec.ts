@@ -71,8 +71,9 @@ test.describe('Task 270: sticky header overlap', () => {
       const heading = page.locator('main :is(h1, h2, h3, h4, h5, h6)').first();
       await expect(heading, `${route}: expected a heading in main`).toHaveCount(1);
       // The home hero deliberately uses an absolute overlay, not a sticky header.
-      // Assert that contract explicitly. Every other route must provide the sticky header.
-      if (route === '/') {
+      // Assert that contract explicitly. Campaign links (/from/<source>) show the home page itself, header included
+      // (Christian, 2026-11-29), so they keep the same contract. Every other route must provide the sticky header.
+      if (route === '/' || route.startsWith('/from/')) {
         await expect(header, 'home must not have a sticky scroll header').toHaveCount(0);
         const overlay = page.locator('header').first();
         await expect(overlay, 'home must retain its hero overlay header').toHaveCount(1);
