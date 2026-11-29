@@ -23,7 +23,7 @@ const sourcesFile = readJson<AnatomySourcesFile>(join(functionDir, 'sources.json
 const sources = sourcesFile.sources;
 // Systems whose entries have not been checked against their source pages yet (AWAITING). Take a system's name out
 // when its citations are added; the test below then holds every one of its entries to the rule.
-const awaitingCitation: readonly string[] = ['skeleton-limbs', 'muscle', 'vessels'];
+const awaitingCitation: readonly string[] = ['muscle', 'vessels'];
 
 describe('anatomy function helpers', () => {
   it('reads the system key from a content path', () => {

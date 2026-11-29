@@ -33,9 +33,9 @@ const publicFiles: Record<string, PublicFile> = {
   'anatomy-function/nerves.json': { kind: 'visual-source-metadata', sha256: '65314524abe2384cc99646ce16a25597bbcd0e0d24999c367231f1f95ffc5c4e' },
   'anatomy-function/nervous.json': { kind: 'visual-source-metadata', sha256: '5eae8a7189c451dd6eb30f924889c7bc1a3b7031b753bea6a8f6c2105de98687' },
   'anatomy-function/skeleton-axial.json': { kind: 'visual-source-metadata', sha256: '8e9cfd26c86a5910c5c4504d42b44570f5b1adc3e553519454dc311ab54a3594' },
-  'anatomy-function/skeleton-limbs.json': { kind: 'visual-source-metadata', sha256: '4cfd6b6da4b3540c852575810d53690a5499b54fac7029699e130a9e4761042b' },
+  'anatomy-function/skeleton-limbs.json': { kind: 'visual-source-metadata', sha256: '867ef43900da6b7ac02db3ea8f4afe44fb6f9c06fc36a6a60f2231ffa50748f1' },
   'anatomy-function/skin.json': { kind: 'visual-source-metadata', sha256: '0eb73147422e4f8a6fb0c0a3e8a6beef2ee008de3fa81de713e5ae8c77dc0078' },
-  'anatomy-function/sources.json': { kind: 'visual-source-metadata', sha256: '9725a363b2c3ef4b45fdf4028acb0621845519d31b5cb1024e5f5838fc4dec5c' },
+  'anatomy-function/sources.json': { kind: 'visual-source-metadata', sha256: '584ade0d656a23946071bc18c3abb31d4450435445b5364161ea7fc685ca47d0' },
   'anatomy-function/vessels.json': { kind: 'visual-source-metadata', sha256: 'fabbb8e948100bdcb862077df422370d8c360c7e149316732c0431cd5471e04a' },
   'batches/.gitkeep': { kind: 'empty-sentinel', sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' },
   // Christian's own handwritten glove messages (24 Nov 2026), approved as public text; the labels, wording and photo

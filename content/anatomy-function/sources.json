@@ -30,6 +30,10 @@
    "apa7": "Cingulate cortex. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Cingulate_cortex",
    "checked": "2026-11-28"
   },
+  "https://en.wikipedia.org/wiki/Cuneiform_bones": {
+   "apa7": "Cuneiform bones. (n.d.). In *Wikipedia*. Retrieved November 29, 2026, from https://en.wikipedia.org/wiki/Cuneiform_bones",
+   "checked": "2026-11-29"
+  },
   "https://en.wikipedia.org/wiki/Frontal_nerve": {
    "apa7": "Frontal nerve. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Frontal_nerve",
    "checked": "2026-11-28"
@@ -53,6 +57,10 @@
   "https://en.wikipedia.org/wiki/Liver": {
    "apa7": "Liver. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Liver",
    "checked": "2026-11-28"
+  },
+  "https://en.wikipedia.org/wiki/Metatarsal_bones": {
+   "apa7": "Metatarsal bones. (n.d.). In *Wikipedia*. Retrieved November 29, 2026, from https://en.wikipedia.org/wiki/Metatarsal_bones",
+   "checked": "2026-11-29"
   },
   "https://en.wikipedia.org/wiki/Middle_frontal_gyrus": {
    "apa7": "Middle frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Middle_frontal_gyrus",
@@ -82,6 +90,10 @@
    "apa7": "Parahippocampal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Parahippocampal_gyrus",
    "checked": "2026-11-28"
   },
+  "https://en.wikipedia.org/wiki/Phalanx_bone": {
+   "apa7": "Phalanx bone. (n.d.). In *Wikipedia*. Retrieved November 29, 2026, from https://en.wikipedia.org/wiki/Phalanx_bone",
+   "checked": "2026-11-29"
+  },
   "https://en.wikipedia.org/wiki/Pineal_gland": {
    "apa7": "Pineal gland. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Pineal_gland",
    "checked": "2026-11-28"
@@ -89,6 +101,10 @@
   "https://en.wikipedia.org/wiki/Pulmonary_vein": {
    "apa7": "Pulmonary vein. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Pulmonary_vein",
    "checked": "2026-11-28"
+  },
+  "https://en.wikipedia.org/wiki/Sesamoid_bone": {
+   "apa7": "Sesamoid bone. (n.d.). In *Wikipedia*. Retrieved November 29, 2026, from https://en.wikipedia.org/wiki/Sesamoid_bone",
+   "checked": "2026-11-29"
   },
   "https://en.wikipedia.org/wiki/Superior_frontal_gyrus": {
    "apa7": "Superior frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Superior_frontal_gyrus",
@@ -162,9 +178,21 @@
    "apa7": "Sparke, A. (2026, November 18). *Overview of the bones of the skull*. TeachMeAnatomy. https://teachmeanatomy.info/head/osteology/skull/",
    "checked": "2026-11-29"
   },
+  "https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/": {
+   "apa7": "Jones, O. (2026, January 2). *Bones of the foot: Tarsals, metatarsals and phalanges*. TeachMeAnatomy. https://teachmeanatomy.info/lower-limb/bones/bones-of-the-foot-tarsals-metatarsals-and-phalanges/",
+   "checked": "2026-11-29"
+  },
+  "https://teachmeanatomy.info/lower-limb/bones/femur/": {
+   "apa7": "Jones, O. (2026, November 20). *The femur*. TeachMeAnatomy. https://teachmeanatomy.info/lower-limb/bones/femur/",
+   "checked": "2026-11-29"
+  },
   "https://teachmeanatomy.info/neuro/structures/cerebrum/": {
    "apa7": "Irshad, M. (2025, November 6). *The cerebrum*. TeachMeAnatomy. https://teachmeanatomy.info/neuroanatomy/structures/cerebrum/",
    "checked": "2026-11-28"
+  },
+  "https://teachmeanatomy.info/pelvis/bones/hip-bone/": {
+   "apa7": "Fidoe, S. (2025, November 6). *The hip bone*. TeachMeAnatomy. https://teachmeanatomy.info/pelvis/bones/hip-bone/",
+   "checked": "2026-11-29"
   },
   "https://teachmeanatomy.info/thorax/bones/sternum/": {
    "apa7": "Jones, O. (2026, November 18). *The sternum*. TeachMeAnatomy. https://teachmeanatomy.info/thorax/bones/sternum/",
@@ -178,6 +206,18 @@
    "apa7": "Stanley, S. (2025, November 6). *The coronary circulation*. TeachMeAnatomy. https://teachmeanatomy.info/thorax/organs/heart/heart-vasculature",
    "checked": "2026-11-28"
   },
+  "https://teachmeanatomy.info/upper-limb/bones/clavicle/": {
+   "apa7": "Jones, O. (2025, November 6). *The clavicle*. TeachMeAnatomy. https://teachmeanatomy.info/upper-limb/bones/clavicle/",
+   "checked": "2026-11-29"
+  },
+  "https://teachmeanatomy.info/upper-limb/bones/hand/": {
+   "apa7": "Jones, O. (2025, November 6). *The bones of the hand: Carpals, metacarpals and phalanges*. TeachMeAnatomy. https://teachmeanatomy.info/upper-limb/bones/bones-of-the-hand-carpals-metacarpals-and-phalanges",
+   "checked": "2026-11-29"
+  },
+  "https://teachmeanatomy.info/upper-limb/bones/humerus/": {
+   "apa7": "Jones, O. (2026, November 18). *The humerus*. TeachMeAnatomy. https://teachmeanatomy.info/upper-limb/bones/humerus/",
+   "checked": "2026-11-29"
+  },
   "https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html": {
    "apa7": "National Cancer Institute. (n.d.). *Structure of the heart*. SEER Training Modules. Retrieved November 28, 2026, from https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html",
    "checked": "2026-11-28"
@@ -185,6 +225,14 @@
   "https://www.kenhub.com/en/library/anatomy/bronchi": {
    "apa7": "Ferng, A. (n.d.). *Bronchi*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/bronchi",
    "checked": "2026-11-28"
+  },
+  "https://www.kenhub.com/en/library/anatomy/carpal-bones": {
+   "apa7": "Grujičić, R. (n.d.). *Carpal bones*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/carpal-bones",
+   "checked": "2026-11-29"
+  },
+  "https://www.kenhub.com/en/library/anatomy/fibula": {
+   "apa7": "Crumbie, L. (n.d.). *Fibula*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/fibula",
+   "checked": "2026-11-29"
   },
   "https://www.kenhub.com/en/library/anatomy/internal-capsule": {
    "apa7": "Grujičić, R. (n.d.). *Internal capsule*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/internal-capsule",
@@ -194,6 +242,14 @@
    "apa7": "Vasković, J. (n.d.). *Kidneys*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/kidneys",
    "checked": "2026-11-28"
   },
+  "https://www.kenhub.com/en/library/anatomy/patella": {
+   "apa7": "Shahid, S. (n.d.). *Patella*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/patella",
+   "checked": "2026-11-29"
+  },
+  "https://www.kenhub.com/en/library/anatomy/scapula": {
+   "apa7": "Joe, N. (n.d.). *Scapula*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/scapula",
+   "checked": "2026-11-29"
+  },
   "https://www.kenhub.com/en/library/anatomy/sternocostal-joints": {
    "apa7": "Rad, A. (n.d.). *Sternocostal joints*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
    "checked": "2026-11-29"
@@ -201,6 +257,14 @@
   "https://www.kenhub.com/en/library/anatomy/superior-colliculus": {
    "apa7": "Ocran, E. (n.d.). *Superior colliculus*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/superior-colliculus",
    "checked": "2026-11-28"
+  },
+  "https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna": {
+   "apa7": "Ocran, E. (n.d.). *Radius and ulna*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/the-radius-and-the-ulna",
+   "checked": "2026-11-29"
+  },
+  "https://www.kenhub.com/en/library/anatomy/tibia": {
+   "apa7": "Vasković, J. (n.d.). *Tibia*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/tibia",
+   "checked": "2026-11-29"
   },
   "https://www.ncbi.nlm.nih.gov/books/NBK470197/": {
    "apa7": "Chaudhry, R., Omole, A. E., & Bordoni, B. (2024). Anatomy, thorax, lungs. In *StatPearls*. StatPearls Publishing. https://www.ncbi.nlm.nih.gov/books/NBK470197/",
