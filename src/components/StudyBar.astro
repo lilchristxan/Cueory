@@ -34,7 +34,7 @@ const { id, name, lessonHref, otherModes, heading = true, back = true, settings 
 const Name = heading ? 'h1' : 'span';
 ---
 
-<header class="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
+<header data-study-bar class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
   <div class:list={['flex min-w-0 flex-1 flex-wrap items-center', tight ? 'gap-1' : 'gap-2']}>
     {back && (
       <a href={lessonHref} aria-label="back to the lesson" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
@@ -45,15 +45,14 @@ const Name = heading ? 'h1' : 'span';
     )}
     <Name class="min-w-0 wrap-anywhere text-lg font-bold">{name}{nameSuffix && <span class="sr-only">{nameSuffix}</span>}</Name>
     {otherModes.length > 0 && (
-      <details data-testid={`${id}-switch`}>
+      <details class="relative" data-testid={`${id}-switch`}>
         <summary aria-label="other ways to study this lesson" class:list={['inline-flex size-(--tap-min) cursor-pointer list-none items-center rounded-pill text-ink', tight ? '-ms-1 justify-start' : 'justify-center']}>
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9l6 6 6-6" />
           </svg>
         </summary>
-        {/* Anchored to the bar, not the arrow, and sized to its words within the page gutters, so it never runs off
-            the screen at any text size. */}
-        <ul class="absolute inset-x-gutter top-full z-10 rounded-xl border border-line bg-page p-2 shadow-card sm:end-auto sm:w-max sm:max-w-full">
+        {/* Sized to its words and capped to the screen (tokens), so it never runs off at any text size. */}
+        <ul class="absolute start-0 top-full z-10 w-max min-w-(--learn-menu-min) max-w-(--learn-menu-max) rounded-xl border border-line bg-page p-2 shadow-card">
           {otherModes.map((mode) => (
             <li><a href={mode.href} class="flex min-h-(--tap-min) min-w-(--tap-min) items-center rounded-lg px-3 no-underline hover:bg-surface">{mode.name}</a></li>
           ))}
@@ -62,7 +61,7 @@ const Name = heading ? 'h1' : 'span';
     )}
   </div>
   {/* The logo, top middle on every study screen (Christian, 2026-11-26): the full logo from 640 px; on phones the emblem, on its own line above the bar. */}
-  <a href="/" class="shrink-0 p-(--logo-clear) text-ink max-sm:order-first max-sm:flex max-sm:min-h-(--tap-min) max-sm:w-full max-sm:items-center max-sm:justify-center max-sm:py-0" aria-label={`${site.name} home`} data-testid="study-logo">
+  <a href="/" class="shrink-0 p-(--logo-clear) text-ink max-sm:order-first max-sm:flex min-h-(--tap-min) max-sm:w-full max-sm:items-center max-sm:justify-center max-sm:py-0" aria-label={`${site.name} home`} data-testid="study-logo">
     <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
     <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
   </a>
@@ -74,7 +73,7 @@ const Name = heading ? 'h1' : 'span';
           <StudySettings client:only="react" />
         </div>
         <noscript>
-          <span class="text-sm text-ink-soft">settings need JavaScript.</span>
+          <span class="text-sm">settings need JavaScript.</span>
         </noscript>
       </>
     )}
