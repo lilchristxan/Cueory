@@ -214,7 +214,7 @@
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
 .mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
 .mb-set-row { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); min-height: var(--mb-target); }
-.mb-set-row > span { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--mb-ink); line-height: 1.3; }
+.mb-set-row > span { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--mb-ink); line-height: 1.5; }
 .mb-select { height: calc(36 * var(--u)); padding: 0 calc(6 * var(--u)); font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(9 * var(--u)); background: var(--mb-panel); color: var(--mb-ink); max-width: 100%; }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
@@ -235,14 +235,14 @@
 .mb-label[data-w="wide"] { width: calc(190 * var(--u)); }
 .mb-label span { display: block; }
 .mb-label-tag { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); letter-spacing: 0.06em; color: var(--mb-mute); }
-.mb-label-name { font-size: calc(17 * var(--u)); font-weight: 900; line-height: 1.2; color: var(--mb-ink); }
-.mb-label-sub { font-size: calc(12.5 * var(--u)); color: var(--mb-mute); line-height: 1.4; }
+.mb-label-name { font-size: calc(17 * var(--u)); font-weight: 900; line-height: 1.5; color: var(--mb-ink); }
+.mb-label-sub { font-size: calc(12.5 * var(--u)); color: var(--mb-mute); line-height: 1.5; }
 .mb-label-strength { font-family: var(--mb-font-mono); font-size: calc(16 * var(--u)); font-weight: 600; color: var(--mb-atext); margin-top: calc(2 * var(--u)); }
-.mb-label-note { font-size: calc(12 * var(--u)); color: var(--mb-mute); line-height: 1.4; }
+.mb-label-note { font-size: calc(12 * var(--u)); color: var(--mb-mute); line-height: 1.5; }
 .mb-chip { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); min-height: calc(26 * var(--u)); padding: 0 calc(10 * var(--u)); border-radius: calc(13 * var(--u)); font-size: calc(12.5 * var(--u)); font-weight: 700; color: var(--mb-mute); background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); white-space: nowrap; }
 .mb-chip[data-t="bad"] { color: var(--mb-badink); background: var(--mb-badbg); border-color: transparent; }
 .mb-chip[data-t="good"] { color: var(--mb-goodink); background: var(--mb-goodbg); border-color: transparent; }
-.mb-fb { display: flex; gap: calc(12 * var(--u)); align-items: flex-start; padding: calc(13 * var(--u)) calc(16 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--mb-sunk); color: var(--mb-mute); font-size: calc(15 * var(--u)); line-height: 1.45; margin: 0; }
+.mb-fb { display: flex; gap: calc(12 * var(--u)); align-items: flex-start; padding: calc(13 * var(--u)) calc(16 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--mb-sunk); color: var(--mb-mute); font-size: calc(15 * var(--u)); line-height: 1.5; margin: 0; }
 .mb-fb[data-t="good"] { background: var(--mb-goodbg); color: var(--mb-goodink); }
 .mb-fb[data-t="bad"] { background: var(--mb-badbg); color: var(--mb-badink); }
 .mb-fb > svg { flex: none; margin-top: calc(1 * var(--u)); }
@@ -280,7 +280,7 @@
 /* ---------- measure it (syringe) ---------- */
 .mb-stagebox { margin-top: calc(12 * var(--u)); background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(16 * var(--u)); padding: calc(12 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)); }
 .mb-reading-row { display: flex; justify-content: space-between; align-items: flex-end; min-height: calc(36 * var(--u)); margin-bottom: calc(2 * var(--u)); gap: calc(12 * var(--u)); }
-.mb-reading { font-family: var(--mb-font-mono); font-size: calc(30 * var(--u)); line-height: 1; font-weight: 600; color: var(--mb-ink); }
+.mb-reading { font-family: var(--mb-font-mono); font-size: calc(30 * var(--u)); line-height: 1.5; font-weight: 600; color: var(--mb-ink); }
 .mb-reading small { font-size: calc(15 * var(--u)); color: var(--mb-mute); font-weight: 400; }
 .mb-syringe { width: 100%; max-width: calc(784 * var(--u)); height: auto; overflow: visible; }
 .mb-syr-plastic { fill: none; stroke: var(--mb-syr-plastic); stroke-width: 1.5; }
@@ -313,7 +313,7 @@
 .mb-pumprow { display: flex; gap: calc(16 * var(--u)); align-items: stretch; }
 .mb-screen { width: calc(196 * var(--u)); flex: none; border-radius: calc(12 * var(--u)); background: var(--mb-screen); color: var(--mb-screen-ink); padding: calc(14 * var(--u)); display: flex; flex-direction: column; gap: calc(12 * var(--u)); }
 .mb-screen .mb-lab { color: var(--mb-screen-mute); }
-.mb-screen-rate { font-family: var(--mb-font-mono); font-size: calc(42 * var(--u)); font-weight: 600; line-height: 1.05; min-height: calc(44 * var(--u)); }
+.mb-screen-rate { font-family: var(--mb-font-mono); font-size: calc(42 * var(--u)); font-weight: 600; line-height: 1.5; min-height: calc(44 * var(--u)); }
 .mb-screen-rate small { font-size: calc(14 * var(--u)); color: var(--mb-screen-mute); font-weight: 400; }
 .mb-screen-foot { display: flex; justify-content: space-between; margin-top: auto; }
 .mb-screen-foot div > div { font-family: var(--mb-font-mono); font-size: calc(18 * var(--u)); font-weight: 500; }
@@ -458,7 +458,7 @@
 }
 
 /* ---------- small shared bits ---------- */
-.mb-sample { margin-right: auto; font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); letter-spacing: 0.04em; color: var(--mb-mute); line-height: 1.3; min-width: 0; }
+.mb-sample { margin-right: auto; font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); letter-spacing: 0.04em; color: var(--mb-mute); line-height: 1.5; min-width: 0; }
 .mb-sr-only { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mb-tabside { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u)); padding: 0 calc(6 * var(--u)); }
 .mb-tabnote { font-size: calc(12 * var(--u)); color: var(--mb-mute); }

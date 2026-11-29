@@ -90,7 +90,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-label-accent { color: var(--math-atext); }
 .mc-num { font-family: var(--math-font-mono); font-size: var(--math-13); font-weight: 600; color: var(--math-atext); }
 .mc-mono-soft { font-family: var(--math-font-mono); font-size: var(--math-13); color: var(--math-mute); }
-.mc-title { font-family: var(--math-font-title); font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; margin: var(--math-6) 0 var(--math-10); }
+.mc-title { font-family: var(--math-font-title); font-weight: 500; line-height: 1.5; letter-spacing: -0.01em; margin: var(--math-6) 0 var(--math-10); }
 .mc-title-xl { font-size: var(--math-title-xl); }
 .mc-title-lg { font-size: var(--math-title-lg); }
 .mc-title-md { font-size: var(--math-title-md); }
@@ -257,7 +257,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-gauge-summary { margin: var(--math-14) 0 var(--math-16); font-size: var(--math-15); line-height: 1.5; text-align: center; }
 .mc-stats { display: flex; gap: var(--math-10); }
 .mc-stat { flex: 1; padding: var(--math-12); border-radius: var(--math-14); background: var(--math-sunk); border: var(--math-1) solid var(--math-line); }
-.mc-stat dd { order: -1; font-family: var(--math-font-mono); font-size: var(--math-26); font-weight: 600; line-height: 1; }
+.mc-stat dd { order: -1; font-family: var(--math-font-mono); font-size: var(--math-26); font-weight: 600; line-height: 1.5; }
 .mc-stat dt { font-size: var(--math-13); color: var(--math-mute); margin-top: var(--math-4); }
 .mc-stat { display: flex; flex-direction: column; }
 .mc-skills { margin-top: var(--math-10); }

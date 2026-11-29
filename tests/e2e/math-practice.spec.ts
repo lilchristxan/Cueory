@@ -179,6 +179,18 @@ test.describe('tools', () => {
     expect(width).toBe(true);
   });
 
+  test('pump: changing a rounding setting after a right answer clears the verdict', async ({ page }) => {
+    await open(page, FIRST('pump'));
+    await page.getByTestId('pump-gtt').fill('31');
+    for (const k of ['1', '2', '5']) await page.getByRole('button', { name: k, exact: true }).first().click();
+    await page.getByRole('button', { name: 'check both answers' }).click();
+    await expect(page.getByTestId('pump-gtt')).toHaveAttribute('data-ok', 'true');
+    await page.getByTestId('rounding-button').click();
+    await page.getByTestId('round-gtt').selectOption('tenth');
+    // 31 is no longer the right answer at nearest tenth, so the old "right" mark must go.
+    await expect(page.getByTestId('pump-gtt')).not.toHaveAttribute('data-ok', 'true');
+  });
+
   test('the rounding setting is kept on the device and a blocked store does not break the page', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });

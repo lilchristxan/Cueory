@@ -46,6 +46,8 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
     setVerdict(result);
     if (result !== 'idle') record(result === 'right');
   };
+  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
+  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const reveal = worked || verdict === 'right';
   const time = `${p.hours}:00`;
   const speech = readScript({ text: p.order.map((r) => r.v).join('. ') });
@@ -59,7 +61,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
       trail={p.trail}
       speech={speech}
       seed={buildSeed('pump', p.scratch)}
-      rounding={rounding}
+      rounding={roundingUi}
       primary={{ label: 'check both answers', icon: 'check', onClick: check }}
     >
       <OrderCard rows={p.order} />
@@ -104,7 +106,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
           <p className="mb-ppara">{n.drop}</p>
           <div className="mb-gtt">
             <label htmlFor="mb-gtt">your answer</label>
-            <input id="mb-gtt" className="mb-answer" inputMode="numeric" autoComplete="off" value={gtt} data-ok={verdict === 'right' ? 'true' : verdict === 'idle' ? undefined : 'false'} onChange={(e) => edit(() => setGtt(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } }} data-testid="pump-gtt" />
+            <input id="mb-gtt" className="mb-answer" inputMode="decimal" autoComplete="off" value={gtt} data-ok={verdict === 'right' ? 'true' : verdict === 'idle' ? undefined : 'false'} onChange={(e) => edit(() => setGtt(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } }} data-testid="pump-gtt" />
             <span>gtt/min</span>
           </div>
           {reveal ? <p className="mb-clockline"><Icon name="clock" size={16} sw={2} />{n.bedside}</p> : null}

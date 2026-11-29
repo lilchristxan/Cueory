@@ -195,6 +195,50 @@
   contrast on the darkest and lightest points of each background.
 */
 /*
+  A name tip above an icon-only control (the card deck's button row). It shows under a mouse cursor or on keyboard focus,
+  and the control keeps its own accessible name, so the tip is aria-hidden. Opacity only, never display or visibility.
+  A touch screen has no hover, so the deck's key hint and each button's accessible name carry the meaning there.
+*/
+@layer components {
+  .icon-tip-host {
+    position: relative;
+  }
+
+  .icon-tip {
+    position: absolute;
+    inset-inline-start: 50%;
+    bottom: 100%;
+    translate: -50% 0;
+    margin-bottom: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    width: max-content;
+    max-width: var(--icon-tip-max);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-page);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+  }
+
+  .icon-tip-host:focus-visible .icon-tip,
+  .icon-tip-host:has(:focus-visible) .icon-tip {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .icon-tip-host:hover .icon-tip {
+      opacity: 1;
+    }
+  }
+}
+
+/*
   A name tip beside an icon-only chip (tachyyy mode). It shows under a mouse cursor or on keyboard focus; on a touch
   screen the chip's panel names it instead, so nothing is learned only by hovering. Opacity only, never display or
   visibility, so the tip is never the one way to read the name.
