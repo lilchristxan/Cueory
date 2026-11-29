@@ -1,9 +1,9 @@
 ---
 import { getEntry } from 'astro:content';
+import '../../../styles/math-board.css';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import InfoTip from '../../../components/InfoTip.astro';
 import QuestionsSample from '../../../islands/QuestionsSample';
 
@@ -46,9 +46,8 @@ const hold = await lessonIsHeldBack('study-skills-01');
     </div>
 
     <section
-      class="question-surface mt-8 rounded-lg border border-line bg-page p-5 sm:p-8"
+      class="mt-8"
       aria-label="sample question practice"
-      data-testid="question-surface"
     >
       <div data-testid="questions">
         {/* Only the address is in HTML. The public sample questions load after the page, never as island props. */}
@@ -84,16 +83,6 @@ const hold = await lessonIsHeldBack('study-skills-01');
         </li>
       </ul>
     </nav>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
   </div>
 </Layout>
 )}
-
-<style is:global>
-  /* Task 77 owns the shared shadow token. Until it lands, use the existing soft shadow rather than a raw value. */
-  .question-surface {
-    box-shadow: var(--shadow-card, var(--shadow-soft));
-  }
-</style>

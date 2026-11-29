@@ -5,6 +5,7 @@
  *
  * Names come from the module that uses each key, so this list can never spell one differently.
  */
+import { ADAPTIVE_STORAGE_KEY } from '../scripts/adaptivestore';
 import { BREAK_STORAGE_KEY } from '../scripts/breakstore';
 import { NOTE_SOUND_STORAGE_KEY } from '../scripts/notesound';
 import { legacyStarsKey, PROGRESS_STORAGE_KEY } from '../scripts/progress';
@@ -13,6 +14,7 @@ import { RESUME_STORAGE_KEY } from '../scripts/resume';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../scripts/signuppopup';
 import { THEME_STORAGE_KEY } from '../scripts/theme';
 import { CROSSWORD_SETTINGS_KEY } from '../islands/cuewordkeys';
+import { ROUNDING_STORAGE_KEY } from '../lib/math-board/rounding';
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
 import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
@@ -54,6 +56,7 @@ const sharedSettings = { section: SETTINGS, phrase: 'your game settings such as 
 
 export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: PROGRESS_STORAGE_KEY, storage: 'local', holds: 'setup answers, card piles and stars', purpose: 'keep study progress on this device', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'If you enter your course or exam date, star a card' } },
+  { name: ADAPTIVE_STORAGE_KEY, storage: 'local', holds: 'which practice questions you got right or wrong, and the day', purpose: 'suggest what to study next', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'the browser saves which practice questions you got right or wrong' } },
   { name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
   { name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'none now: older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
@@ -71,6 +74,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: HOME_TIP_STORAGE_KEY, storage: 'local', holds: 'up to three days you finished a puzzle, and whether you dismissed the tip', purpose: 'decide when to suggest adding cueory to the home screen', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'up to three dates on which you finished a puzzle' } },
   { name: LAST_WELCOME_STORAGE_KEY, storage: 'local', holds: 'the previous welcome note', purpose: 'show a different one next visit', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'the last welcome note on this device' } },
   { name: NOTE_SOUND_STORAGE_KEY, storage: 'local', holds: 'whether glove-note sounds are on', purpose: 'remember the glove-note sound choice', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'your note-sound choice' } },
+  { name: ROUNDING_STORAGE_KEY, storage: 'local', holds: 'how you chose to round answers on the nursing math practice boards (a setting for each kind of answer)', purpose: 'remember your rounding choices', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The nursing math practice boards can remember how you chose to round answers on this device.' } },
   ...SURVEY_STORAGE_KEYS.map((name) => ({ name, storage: 'local' as const, holds: 'that you closed the survey prompt', purpose: 'keep the prompt closed', onDeletion: 'cleared' as const, disclosure: { section: SETTINGS, phrase: 'A survey prompt can remember that you dismissed it.' } })),
   { name: `${GUEST_IMPORT_MARKER_PREFIX}<id>`, prefix: GUEST_IMPORT_MARKER_PREFIX, storage: 'local', holds: "that this browser's progress was imported into an account, or that you said no", purpose: 'ask only once per account', onDeletion: 'cleared', disclosure: 'accounts-closed' },
   { name: AUTH_STORAGE_KEY, storage: 'local', holds: 'your sign-in session', purpose: 'keep you signed in', onDeletion: 'sign-out', disclosure: 'accounts-closed' },

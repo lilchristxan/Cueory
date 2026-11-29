@@ -39,9 +39,11 @@ export const gameLogos = {
   },
   tachyyy: {
     kind: 'image',
-    icon: { day: '/brand/games/tachyyy-light.svg', evening: '/brand/games/tachyyy-light.svg' },
+    // The official icon (stopwatch with racing hearts): the Light file by day, the Evening file at night (Christian, 2026-11-28,
+    // after the 2026-11-25 "light tile in both" rule). Never redrawn.
+    icon: { day: '/brand/games/tachyyy-light.svg', evening: '/brand/games/tachyyy-dark.svg' },
     wordmark: { day: '/brand/games/tachyyy-wordmark-light.svg', evening: '/brand/games/tachyyy-wordmark-dark.svg', width: 5729, height: 2100 },
-    // Christian (2026-11-25): the light tile on all branding, in Light and Evening, card included.
+    // The home carousel's cards are cream in both palettes, so its tile is always the Light file.
     card: { icon: '/brand/games/tachyyy-light.svg', wordmark: '/brand/games/tachyyy-wordmark-light.svg' },
   },
   piccline: {

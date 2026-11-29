@@ -221,7 +221,8 @@ test('waits while a question is open and unanswered, then appears once it is ans
   await expect(note(page)).toHaveCount(0);
   await page.getByLabel('[sample choice A]').check();
   await page.getByRole('button', { name: 'check' }).click();
-  await expect(page.getByText('next question')).toBeVisible();
+  // "next question" is now an icon button inside the question box, named by its label.
+  await expect(page.getByRole('button', { name: 'next question' })).toBeVisible();
   await expect(page.locator('[data-note-busy]')).toHaveCount(0);
   await jump(page, 0.2);
   await page.clock.runFor(5_000);

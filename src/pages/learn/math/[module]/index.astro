@@ -1,0 +1,157 @@
+---
+/**
+ * A module of the nursing math course (approved board "module", 2026-11-28; oral meds is the sample): the path
+ * stepper, the lessons, "one problem, three ways" and the practice tiles. Every module renders from
+ * content/samples/math-course/course.json. The tiles open /learn/math/<module>/practice/<activity>.
+ */
+import Layout from '../../../../layouts/Layout.astro';
+import MathFrame from '../../../../components/math/MathFrame.astro';
+import MathTop from '../../../../components/math/MathTop.astro';
+import MathIcon from '../../../../components/math/MathIcon.astro';
+import MathTach from '../../../../components/math/MathTach.astro';
+import type { MathIconName } from '../../../../math/icons';
+import { pathSteps } from '../../../../math/course-schema';
+import { lessonItems } from '../../../../math/adaptive-items';
+import MathNextForYou from '../../../../islands/MathNextForYou';
+import { mathUnitsFromCsv } from '../../../../math/adaptive-units';
+import { PRACTICE_LESSON } from '../../../../math/adaptive';
+import { readFileSync } from 'node:fs';
+import { loadCourse, practiceHref, lessonState } from '../../../../math/course';
+import { draftsAllowed } from '../../../../islands/anatomylab';
+import { draftBuildEnv } from '../../../../lessons/draftgate';
+
+export async function getStaticPaths() {
+  const course = await loadCourse();
+  return course.modules.map((module) => ({ params: { module: module.id }, props: { moduleId: module.id } }));
+}
+
+const { moduleId } = Astro.props as { moduleId: string };
+const course = await loadCourse();
+const module = course.modules.find((candidate) => candidate.id === moduleId)!;
+const mapUnits = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv', 'utf8'));
+const unitId = PRACTICE_LESSON[module.id]?.split('-')[0];
+const isCurrent = module.id === course.current.module;
+const page = course.modulePages.find((candidate) => candidate.module === module.id);
+const intro = page?.intro ?? module.blurb;
+// The step the student is on: the sample's own for the current module, the first for a module not started, the last for a finished one.
+const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.lessons.length ? 6 : 2);
+// The worked example is a labeled sample held for nurse review: it builds only where drafts may show (staging, previews, tests),
+// like the practice pages. The live build keeps the "coming soon" panel and no example text.
+const ways = draftsAllowed(draftBuildEnv(process.env)) ? page?.threeWays : undefined;
+const artFile: Record<string, { src: string; width: number; height: number; alt: string }> = {
+  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
+  vial: { src: '/images/servier/math-objects/sma-vial.png', width: 198, height: 395, alt: 'injection vial' },
+  ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', width: 418, height: 540, alt: 'IV bag on a pole with a drip chamber' },
+  tablet: { src: '/images/servier/math-objects/sma-tablet.png', width: 343, height: 305, alt: 'round tablet' },
+};
+const art = ways ? artFile[ways.art]! : undefined;
+---
+<Layout title={`${module.name} · nursing math`} description={`${module.name}, module ${module.number} of the nursing math course: ${module.blurb}`} variant="study" bareHeader wide noindex promo={false}>
+<MathTop slot="header" crumbs={['nursing math', module.name]} account />
+<MathFrame>
+  <div class="mc-module" data-module={module.id}>
+    <div class="mc-module-left">
+      <div class="mc-eyebrow-row">
+        <p class="mc-label mc-label-accent">module {module.number}</p>
+        <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>
+        <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
+      </div>
+      <h1 class="mc-title mc-title-lg">{module.name}</h1>
+      <p class="mc-lede mc-lede-sm">{intro}</p>
+
+      <section class="mc-panel mc-path" aria-label="path through this module">
+        <div class="mc-path-wrap">
+          <span class="mc-path-line" aria-hidden="true"></span>
+          <ol class="mc-path-steps">
+            {pathSteps.map((label, index) => {
+              const state = index + 1 < step ? 'done' : index + 1 === step ? 'cur' : 'next';
+              return (
+                <li class="mc-path-step" aria-current={state === 'cur' ? 'step' : undefined}>
+                  <span class:list={['mc-node', `mc-node-${state}`]}>
+                    {state === 'done' ? <MathIcon name="check" size={18} weight={2.4} /> : index + 1}
+                  </span>
+                  <span class:list={['mc-path-label', state === 'cur' && 'mc-path-label-cur', state === 'next' && 'mc-path-label-next']}>
+                    {label}
+                    {state === 'done' && <span class="sr-only"> (done)</span>}
+                    {state === 'cur' && <span class="sr-only"> (you are here)</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <ol class="mc-lessons" aria-label="lessons">
+        {module.lessons.map((lesson, index) => {
+          const state = lessonState(module, index, isCurrent);
+          const number = String(index + 1).padStart(2, '0');
+          const body = (
+            <>
+              <span class="mc-num">{number}</span>
+              <span class:list={['mc-lesson-title', state === 'now' && 'mc-lesson-title-now']}>{lesson.title}</span>
+              <span class="mc-lesson-tail">
+                {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />done</span>}
+                {state === 'now' && <><span class="mc-chip mc-chip-accent">in progress</span><MathIcon name="arrow" size={18} weight={2.2} /></>}
+                {state === 'later' && <span class="mc-mono-soft">{lesson.minutes} min</span>}
+              </span>
+            </>
+          );
+          return state === 'now'
+            ? <li><a class="mc-lesson mc-lesson-now" href={practiceHref(module.id, 'step-builder')}>{body}</a></li>
+            : <li class="mc-lesson">{body}</li>;
+        })}
+      </ol>
+    </div>
+
+    <div class="mc-module-right">
+      {ways ? (
+        <section class="mc-panel mc-ways" aria-labelledby="mc-ways-title" data-testid="three-ways">
+          <div class="mc-ways-head">
+            <div>
+              <h2 id="mc-ways-title" class="mc-h2">{ways.title}</h2>
+              <p class="mc-ways-hint">{ways.hint}</p>
+            </div>
+            {art && <img class="mc-ways-art" src={art.src} alt={art.alt} width={art.width} height={art.height} loading="lazy" decoding="async" />}
+          </div>
+          <p class="mc-order">{ways.order}</p>
+          <dl class="mc-methods">
+            {ways.methods.map((method) => (
+              <div class="mc-method">
+                <dt>{method.name}</dt>
+                <dd>{method.work.map((line, index) => <>{index > 0 && <br />}{line}</>)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mc-sense"><MathIcon name="check" size={20} weight={2.2} /><span><strong>{ways.sense.lead}</strong> {ways.sense.rest}</span></p>
+          <p class="mc-sample-note">{course.label}</p>
+        </section>
+      ) : (
+        <section class="mc-panel mc-ways" aria-labelledby="mc-ways-title">
+          <h2 id="mc-ways-title" class="mc-h2">one problem, three ways</h2>
+          <p class="mc-ways-hint">a worked example for {module.name} is coming soon.</p>
+        </section>
+      )}
+
+      <ul class="mc-tiles" aria-label="practice" data-testid="practice-tiles">
+        {course.tiles.map((tile) => {
+          const href = tile.href ?? (tile.activity ? practiceHref(module.id, tile.activity) : undefined);
+          const inner = (
+            <>
+              {tile.icon ? <span class="mc-bubble"><MathIcon name={tile.icon as MathIconName} size={20} /></span> : <MathTach size="large" />}
+              {tile.label}
+            </>
+          );
+          return (
+            <li>
+              {href
+                ? <a class="mc-tile" href={href} data-tile={tile.key}>{inner}</a>
+                : <button type="button" class="mc-tile" aria-disabled="true" data-tile={tile.key} data-soon>{inner}<span class="sr-only"> (coming soon)</span></button>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </div>
+</MathFrame>
+</Layout>

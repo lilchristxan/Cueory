@@ -2,7 +2,7 @@
  * A download DTO, not a database reader. The caller supplies only their own data and the export date.
  *
  * Sections (JSON key and CSV file share the name): profile, onboarding, progress, reviewState, gameStats and
- * sudokuStats come from the account page or this browser; attempts, examPlans and reviewRows mirror the student's own rows in the database
+ * sudokuStats (and adaptive, the on-device answered-practice-question history, CSV adaptive.csv) come from the account page or this browser; attempts, examPlans and reviewRows mirror the student's own rows in the database
  * tables `attempts`, `exam_plans` and `review_state` (supabase/migrations 20261101100000 and 20261101110000), and
  * reports holds the student's own "Flag or comment" reports as the database function `my_flags()` returns them (D-88):
  * never the admin fields (user, status, handled time), which are dropped by name like any other unknown field.
@@ -26,6 +26,7 @@
 import { dailyGames } from '../config/games';
 import { isCourse, isExamDate, PROGRESS_VERSION, type DeckProgress, type Progress } from '../scripts/progress';
 import { MAX_ANSWER_TEXT } from '../scripts/resume';
+import { ADAPTIVE_LEVELS, ADAPTIVE_TECHNIQUES, ADAPTIVE_VERSION, type AdaptiveRecord } from '../scripts/adaptivestore';
 import type { GameStats } from './gamestats';
 import type { SudokuSolves } from './sudokustats';
 
@@ -79,6 +80,8 @@ export interface ExportData {
   studyEvents?: readonly StudyEventRow[] | StudyEventPages;
   /** The validated device-local study checkpoint, including only the student's submitted answers. */
   resume?: JsonObject;
+  /** The on-device adaptive study history (answered practice questions), as adaptivestore.ts validates it. */
+  adaptive?: AdaptiveRecord;
 }
 export interface StudyEventRow {
   itemId: string; itemVersionId: string; kind: string; msOnItem: number; mark: string | null; at: string; createdAt: string;
@@ -253,7 +256,16 @@ const resumeSchema: Schema = {
   version: whole, tool: text, page: text, module: text, step: text, itemIndex: whole, itemId: text,
   totalItems: whole, answers: resumeAnswers, timer: value => value === null || jsonObject(value), phase: text, savedAt: whole,
 };
-const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'reports', 'sessions', 'resume', 'studyEvents'] as const;
+/** One answered practice question kept on this device (adaptivestore.ts cleanEvent): the same fields, in order. */
+const adaptiveSchema: Schema = {
+  course: text, module: text, lesson: text, concept: text,
+  level: value => (ADAPTIVE_LEVELS as readonly unknown[]).includes(value), item: text,
+  activity: value => typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value), correct: bool, day, at: whole,
+  technique: value => (ADAPTIVE_TECHNIQUES as readonly unknown[]).includes(value),
+  options: value => typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 8,
+};
+const adaptiveOptionalKeys: ReadonlySet<string> = new Set(['activity', 'technique', 'options']);
+const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
 const rowCaps: Partial<Record<Section, number>> = {
   signInDetails: 100,
   attempts: 50_000, examPlans: 10, reviewRows: 50_000, reports: 10_000, sessions: 10_000,
@@ -281,6 +293,7 @@ interface Sections {
   reports: Row[];
   sessions: Row[];
   resume?: Row;
+  adaptive?: { version: number; events: Row[] };
   studyEvents: StudyEventText;
 }
 /** Study events already written out: JSON array elements and CSV lines, as text or as one Blob per page. */
@@ -350,6 +363,14 @@ function cleanList(
     if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) dropped.add(`${path}.${key}`);
   }
   return rows;
+}
+
+function cleanAdaptive(value: unknown, dropped: Set<string>): { version: number; events: Row[] } {
+  if (!plain(value)) { dropped.add('adaptive'); return { version: ADAPTIVE_VERSION, events: [] }; }
+  for (const key of Object.keys(value)) if (key !== 'version' && key !== 'events') dropped.add(`adaptive.${key}`);
+  if (own(value, 'version') !== ADAPTIVE_VERSION) dropped.add('adaptive.version');
+  const events = cleanList(own(value, 'events'), adaptiveSchema, 'adaptive.events', dropped, Infinity, 0, adaptiveOptionalKeys);
+  return { version: ADAPTIVE_VERSION, events };
 }
 
 function cleanGuest(value: unknown, dropped: Set<string>): GuestSnapshot | undefined {
@@ -509,6 +530,7 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
       reports,
       sessions,
       ...(Object.hasOwn(source, 'resume') ? { resume: recordSection('resume', resumeSchema) } : {}),
+      ...(Object.hasOwn(source, 'adaptive') ? { adaptive: cleanAdaptive(own(source, 'adaptive'), dropped) } : {}),
       studyEvents,
     },
     dropped: [...dropped].sort(),
@@ -621,6 +643,7 @@ function csvParts(data: unknown): { fileName: string; parts: (string | Blob)[] }
     file('dropped.csv', ['dropped'], clean.dropped.map(dropped => ({ dropped }))),
   ];
   if (clean.data.resume) files.splice(-1, 0, file('resume.csv', Object.keys(resumeSchema), recordRows(clean.data.resume)));
+  if (clean.data.adaptive) files.splice(-1, 0, file('adaptive.csv', Object.keys(adaptiveSchema), clean.data.adaptive.events));
   return files;
 }
 
