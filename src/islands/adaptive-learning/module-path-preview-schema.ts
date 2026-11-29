@@ -1,4 +1,4 @@
-// Shape of the labeled sample module file (content/samples/preview). Server side only: the page checks it at build.
+// Shape of the labeled sample module file (src/samples/preview). Server side only: the page checks it at build.
 import { z } from 'astro/zod';
 import { THINKING_LEVELS, TECHNIQUES } from './module-path';
 
