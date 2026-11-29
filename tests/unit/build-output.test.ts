@@ -45,6 +45,25 @@ const requiredPages = [
 // This includes external scripts in the HTML, Astro island components and renderers,
 // their static imports, and inline scripts. Dynamic imports are intentionally excluded.
 const initialJsBudget = {
+  // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
+  'learn/medsurg/m00.html': 88244,
+  'learn/medsurg/m01.html': 88244,
+  'learn/medsurg/m02.html': 88244,
+  'learn/medsurg/m03.html': 88244,
+  'learn/medsurg/m04.html': 88244,
+  'learn/medsurg/m05.html': 88244,
+  'learn/medsurg/m06.html': 88244,
+  'learn/medsurg/m07.html': 88244,
+  'learn/medsurg/m08.html': 88244,
+  'learn/medsurg/m09.html': 88244,
+  'learn/medsurg/m10.html': 88244,
+  'learn/medsurg/m11.html': 88244,
+  'learn/medsurg/m12.html': 88244,
+  'learn/medsurg/m13.html': 88244,
+  'learn/medsurg/m14.html': 88244,
+  'learn/medsurg/m15.html': 88244,
+  'learn/medsurg/m16.html': 88244,
+  'learn/medsurg/m17.html': 88244,
   '404.html': 147695,
   'about.html': 90627,
   'account.html': 123795,
@@ -71,26 +90,40 @@ const initialJsBudget = {
   'message.html': 89731,
   // The hub (2026-11-17): no game loads here any more. Measured from a local Node 24 build of lane8/play-hub; it was
   // 168,467 with all four games on the page.
+  'from/email.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/flyer.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/friend.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/instagram.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/tiktok.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/youtube.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
   'play.html': 104558,
   'play/hello-cards.html': 91427,
   'play/stat.html': 96284, // Task 640: measured from a local Node 24.22.2 build, not yet from CI
+  'play/tachyyy.html': 96284, // Canonical Tachyyy keeps Stat's same game bundle baseline.
   // Each game on its own page (2026-11-17, D-pending): these routes stopped being share landings and now load their game.
   // Measured from a local Node 24 build of lane8/game-pages; the old 89,662 baseline was a page with no game on it.
   'play/crossword.html': 121556,
   'play/pillo.html': 119797,
   'play/sudoku.html': 122156,
-  'play/vialo.html': 124013,
+  'play/wordpill.html': 124013, // renamed from vialo (2026-11-26): the same game bundle
+  'play/vialo.html': 84678, // the old address: a small page that sends visitors to /play/wordpill; measured from a local build
   'play/word-path.html': 120824,
+  'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
+  'preview/adaptive-learning.html': 94539,
   'preview/admin-flags.html': 92161,
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
+  'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
   'preview/email.html': 146752,
   'preview/prose.html': 146752,
+  'preview/vial-platter.html': 90952,
   'preview/reminders.html': 148152,
   'preview/rewards.html': 89731,
   'preview/share.html': 151522,
+  'preview/home-social.html': 88021,
   'preview/states.html': 146752,
   'preview/survey.html': 90800,
   'privacy.html': 148122,
@@ -150,6 +183,11 @@ function markupOutsideScripts(html: string): string {
 describe.skipIf(!existsSync(dist))('built site', () => {
   const pages = htmlFiles(dist);
   const latoPreloads = ['/fonts/lato-latin-400-normal.woff2', '/fonts/lato-latin-700-normal.woff2'];
+
+  it('keeps canonical game aliases on their retained legacy route budgets', () => {
+    expect(initialJsBudget['play/tachyyy.html']).toBe(initialJsBudget['play/stat.html']);
+    expect(initialJsBudget['play/piccline.html']).toBe(initialJsBudget['play/word-path.html']);
+  });
 
   it('keeps each route within 10% of its initial JavaScript gzip budget', () => {
     const routes = pages.map((page) => relative(dist, page).replaceAll('\\', '/'));
@@ -280,7 +318,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
       expect(html, `${page}: canonical`).toContain(`rel="canonical" href="https://cueory.app/`);
       expect(meta(html, 'og:title'), `${page}: og:title`).toBe(title);
       expect(meta(html, 'og:description'), `${page}: og:description`).toBe(description);
-      const gameImage = page === 'play.html' || /^play\/(pillo|crossword|word-path|sudoku)\.html$/.test(page);
+      const gameImage = page === 'play.html' || /^play\/(pillo|wordpill|piccline|crossword|word-path|sudoku)\.html$/.test(page);
       const expectedOgImage = gameImage ? 'https://cueory.app/share/games-scene.png' : 'https://cueory.app/share/study-ivory.png';
       expect(meta(html, 'og:image'), `${page}: og:image`).toBe(expectedOgImage);
       expect(existsSync(join(dist, gameImage ? 'share/games-scene.png' : 'share/study-ivory.png')), `${page}: og:image file`).toBe(true);
@@ -339,11 +377,24 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     }
   });
 
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]))(
+  // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
+  const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).toContain("we're still building. more coming soon.");
+      expect(html).toContain("we&#39;re still building. please ");
+      expect(html).toContain(' our development. more coming soon!');
+    },
+  );
+
+  it.each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => isGamePage(p!)))(
+    '%s (a game page) has no building strip and no site menu bar',
+    (page) => {
+      const html = readFileSync(join(dist, page), 'utf8');
+      expect(html).not.toContain("we&#39;re still building. please ");
+      expect(html).not.toContain('<header');
+      expect(html).toContain('skip to content');
     },
   );
 
@@ -401,19 +452,26 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   it('home page: "video" comes first, "learn" is Learn mode, and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
-    const card = (id: string) => {
-      const match = new RegExp(`<div[^>]*id="mode-${id}"[\\s\\S]*?<h3[^>]*>([^<]+)</h3>[\\s\\S]*?(?:href="([^"]+)"|coming soon)`).exec(html);
-      expect(match, `card ${id}`).not.toBeNull();
-      return { name: match![1]!.trim(), href: match![2] };
+    // Home v3: the study methods are the vial platter's buttons (data-platter-vial, data-name, data-href).
+    const vials = [...html.matchAll(/<button\b(?=[^>]*\bdata-platter-vial\b)[^>]*>/g)].map((m) => ({
+      name: /\bdata-name="([^"]*)"/.exec(m[0])?.[1],
+      href: /\bdata-href="([^"]*)"/.exec(m[0])?.[1],
+    }));
+    const card = (name: string) => {
+      const found = vials.find((vial) => vial.name === name);
+      expect(found, `vial ${name}`).toBeDefined();
+      return found!;
     };
     // The live (drafts-closed) build holds the sample lesson back, so its vials say coming soon instead of linking to it.
     const sampleHref = (mode: string) => (draftsAllowed(draftBuildEnv(process.env)) ? `/learn/study-skills/${mode}` : undefined);
+    expect(vials).toHaveLength(11);
+    expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
     expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
     expect(card('fill-in')).toEqual({ name: 'fill-in', href: sampleHref('fill-in') });
     expect(card('questions')).toEqual({ name: 'questions', href: sampleHref('questions') });
     expect(card('review')).toEqual({ name: 'review', href: undefined });
-    expect(card('level-test')).toEqual({ name: 'level test', href: undefined });
+    expect(card('level test')).toEqual({ name: 'level test', href: undefined });
     expect(html).not.toContain('id="mode-lesson"');
   });
 

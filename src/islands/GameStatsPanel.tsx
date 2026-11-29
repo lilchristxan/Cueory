@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { dailyGames, gameName } from '../config/games';
 import { browserStorage } from '../scripts/storage';
 import {
   forgetHeldRounds,
   GAME_RESULT_EVENT,
+  reportStatsStatus,
+  reportStatsChanged,
   heldRounds,
   loadStats,
   localDay,
@@ -56,6 +58,97 @@ const hasRecord = (): boolean => {
 interface Props {
   /** The games in the order the page shows them. */
   games: readonly GameId[];
+  /** On the games hub: a "play" link beside each game that has no results yet, keyed by game id. */
+  playLinks?: Readonly<Record<string, string>>;
+}
+
+type SetSaved = Dispatch<SetStateAction<SavedStats>>;
+type SetText = Dispatch<SetStateAction<string>>;
+type SetBlocked = Dispatch<SetStateAction<boolean>>;
+
+/**
+ * The durable side of the stats panel. Framed game pages use this without the panel so a result
+ * completed before either stats island hydrates is still kept through the same retry path.
+ */
+function useStatsPersistence(setSaved: SetSaved, setSaid: SetText, setBlocked: SetBlocked) {
+  useEffect(() => {
+    // Results from before the last 400 days are deleted now, so nothing older stays in this browser.
+    const now = latest();
+    // Only rewrite a record that exists, so a visitor who never finished a game has nothing saved.
+    if (now.on && hasRecord() && saveStats(browserStorage(), now.stats)) reportStatsChanged();
+    // Sudoku's per-level solve times follow the same 400 days: opening daily games or any game page deletes older
+    // ones from storage, not only when the sudoku stats view opens (Codex on #831).
+    loadSudokuStats(browserStorage(), localDay(new Date()));
+    setSaved(now);
+
+    const keep = (stats: GameStats, message: string): boolean => {
+      if (!saveStats(browserStorage(), stats)) {
+        setBlocked(true);
+        setSaid("this browser won't keep stats, so nothing was saved.");
+        return false;
+      }
+      setBlocked(false);
+      setSaved({ on: true, stats });
+      setSaid(message);
+      reportStatsChanged();
+      return true;
+    };
+    // Keeps the rounds waiting in ./gameresults. Stats are always kept; only a browser that won't store them keeps none.
+    const keepWaiting = () => {
+      const waiting = heldRounds();
+      if (waiting.length === 0) return;
+      const current = latest();
+      if (!current.on) {
+        setSaid("this browser won't keep stats, so this game wasn't kept.");
+        setSaved(current);
+        return;
+      }
+      let stats = current.stats;
+      let message = '';
+      for (const result of waiting) {
+        const name = gameName(result.game);
+        const next = recordResult(stats, result);
+        // The first result of each game and day counts; a replay changes nothing.
+        if (name) message = next === stats ? `${name}: today's first game is already in your stats.` : `${name} added to your stats.`;
+        stats = next;
+      }
+      if (stats === current.stats) {
+        forgetHeldRounds();
+        setSaved(current);
+        setSaid(message);
+        return;
+      }
+      if (keep(stats, message)) forgetHeldRounds();
+    };
+    // Another tab changed the stats, or this page came back from the back/forward cache. ./gameresults has already
+    // dropped any waiting rounds; this shows what storage holds now.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === STATS_STORAGE_KEY) setSaved(latest());
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setSaved(latest());
+    };
+    // Rounds finished before this island loaded are kept now, then each one as it ends.
+    keepWaiting();
+    window.addEventListener(GAME_RESULT_EVENT, keepWaiting);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener(GAME_RESULT_EVENT, keepWaiting);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [setBlocked, setSaid, setSaved]);
+}
+
+const ignoreSaved: SetSaved = () => undefined;
+const ignoreBlocked: SetBlocked = () => undefined;
+const announceStatus: SetText = (value) => reportStatsStatus(typeof value === 'function' ? value('') : value);
+
+/** Keeps finished rounds durable on framed pages without rendering a second stats panel. */
+export function GameStatsPersistence() {
+  useStatsPersistence(ignoreSaved, announceStatus, ignoreBlocked);
+  return null;
 }
 
 /** vialo's win % and streaks in words. */
@@ -65,7 +158,7 @@ function vialoLine(stats: GameStats): string {
   return `won ${value.winPercent}%. current streak ${days(value.currentStreak)}, longest ${days(value.longestStreak)}.`;
 }
 
-export default function GameStatsPanel({ games: order }: Props) {
+export default function GameStatsPanel({ games: order, playLinks }: Props) {
   const [saved, setSaved] = useState(latest);
   const [said, setSaid] = useState('');
   const [blocked, setBlocked] = useState(false);
@@ -84,74 +177,7 @@ export default function GameStatsPanel({ games: order }: Props) {
     (target === 'switch' ? toggleButton.current : headings.current.get(target))?.focus();
   });
 
-  const keep = (stats: GameStats, message: string): boolean => {
-    if (!saveStats(browserStorage(), stats)) {
-      setBlocked(true);
-      setSaid("this browser won't keep stats, so nothing was saved.");
-      return false;
-    }
-    setBlocked(false);
-    setSaved({ on: true, stats });
-    setSaid(message);
-    return true;
-  };
-
-  useEffect(() => {
-    // Results from before the last 400 days are deleted now, so nothing older stays in this browser.
-    const now = latest();
-    // Only rewrite a record that exists, so a visitor who never finished a game has nothing saved.
-    if (now.on && hasRecord()) saveStats(browserStorage(), now.stats);
-    // Sudoku's per-level solve times follow the same 400 days: opening daily games or any game page deletes older
-    // ones from storage, not only when the sudoku stats view opens (Codex on #831).
-    loadSudokuStats(browserStorage(), localDay(new Date()));
-    setSaved(now);
-
-    // Keeps the rounds waiting in ./gameresults. Stats are always kept; only a browser that won't store them keeps none.
-    const keepWaiting = () => {
-      const waiting = heldRounds();
-      if (waiting.length === 0) return;
-      const now = latest();
-      if (!now.on) {
-        setSaid("this browser won't keep stats, so this game wasn't kept.");
-        setSaved(now);
-        return;
-      }
-      let stats = now.stats;
-      let message = '';
-      for (const result of waiting) {
-        const name = dailyGames.find((game) => game.id === result.game)?.name ?? '';
-        const next = recordResult(stats, result);
-        // The first result of each game and day counts; a replay changes nothing.
-        if (name) message = next === stats ? `${name}: today's first game is already in your stats.` : `${name} added to your stats.`;
-        stats = next;
-      }
-      if (stats === now.stats) {
-        forgetHeldRounds();
-        setSaved(now);
-        setSaid(message);
-        return;
-      }
-      if (keep(stats, message)) forgetHeldRounds();
-    };
-    // Another tab changed the stats, or this page came back from the back/forward cache. ./gameresults has already
-    // dropped any waiting rounds; this shows what storage holds now.
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === STATS_STORAGE_KEY) setSaved(latest());
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setSaved(latest());
-    };
-    // Rounds finished before this panel loaded are kept now, then each one as it ends.
-    keepWaiting();
-    window.addEventListener(GAME_RESULT_EVENT, keepWaiting);
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('pageshow', onPageShow);
-    return () => {
-      window.removeEventListener(GAME_RESULT_EVENT, keepWaiting);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('pageshow', onPageShow);
-    };
-  }, []);
+  useStatsPersistence(setSaved, setSaid, setBlocked);
 
   /** What storage holds now, or undefined (and the switch shows off) when stats were turned off meanwhile. */
   const stillOn = (): GameStats | undefined => {
@@ -173,6 +199,7 @@ export default function GameStatsPanel({ games: order }: Props) {
       if (!storage) return false;
       if (stats.length === 0) storage.removeItem(STATS_STORAGE_KEY);
       else storage.setItem(STATS_STORAGE_KEY, serialize(stats));
+      reportStatsChanged();
       return true;
     } catch {
       return false;
@@ -236,7 +263,8 @@ export default function GameStatsPanel({ games: order }: Props) {
               const result = summary(saved.stats, game.id);
               const displayName = game.name;
               return (
-                <li key={game.id}>
+                <li key={game.id} className={result.played === 0 && playLinks?.[game.id] ? 'flex items-center justify-between gap-4' : undefined}>
+                  <div className="min-w-0">
                   <h3
                     ref={(node) => {
                       if (node) headings.current.set(game.id, node);
@@ -248,6 +276,7 @@ export default function GameStatsPanel({ games: order }: Props) {
                     {displayName}
                   </h3>
                   <p className="mt-1">{result.played === 0 ? 'not played yet.' : summaryInWords(result)}</p>
+                  </div>
                   {(result.played > 0 || (game.id === 'triage' && sudokuKept())) && (
                     <>
                       <p className="mt-1 text-sm text-ink-soft">{triesInWords(game.id, result.triesCounts)}</p>
@@ -265,6 +294,11 @@ export default function GameStatsPanel({ games: order }: Props) {
                         forget {displayName}
                       </button>
                     </>
+                  )}
+                  {result.played === 0 && playLinks?.[game.id] && (
+                    <a href={playLinks[game.id]} className={`${button} inline-flex shrink-0 items-center`} aria-label={`play ${displayName}`}>
+                      play
+                    </a>
                   )}
                 </li>
               );

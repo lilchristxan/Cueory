@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 
 // Visual-check regressions (#86): every project size (390 / 820 / 1440) in Light and Evening shows the whole board and
-// all ten number buttons, marks the chosen level with more than color, and keeps settings on screen.
+// all nine numbers and the separate x-mark button, marks the chosen level with more than color, and keeps settings on screen.
 const game = (page: Page) => page.getByTestId('sudoku');
 const rect = (locator: Locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
 
@@ -82,43 +82,43 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(boardCells.last()).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // All of 1–9 and x are on screen, 44 px or more, with nothing hidden in a sideways scroller.
+    // All nine digits are in reading order and every control, including x, keeps its tap target.
     const row = game(page).locator('.sudoku-number-row');
     expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     const rowBox = await rect(row);
     const pad = await row.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON() as DOMRect));
-    expect(pad).toHaveLength(10);
+    await expect(row.getByRole('button')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    const tools = game(page).getByRole('group', { name: 'board tools', exact: true });
+    await expect(tools.getByRole('button')).toHaveText(['Pencil · P', 'Undo', 'Hint']);
+    const toolsBox = await rect(tools);
+    expect(toolsBox.top).toBeGreaterThanOrEqual(rowBox.bottom);
+    const rowPositions = new Set(pad.map((key) => Math.round(key.top)));
+    if (width >= 820) expect(rowPositions.size).toBe(1);
+    if (width === 390) expect(rowPositions.size).toBe(2);
     for (const box of pad) {
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.left).toBeGreaterThanOrEqual(rowBox.left - 0.5);
       expect(box.right).toBeLessThanOrEqual(Math.min(rowBox.right, width) + 0.5);
     }
-    for (const control of [game(page).getByRole('checkbox', { name: /auto cues/ }), game(page).getByRole('button', { name: /settings/ })]) {
+    for (const control of [...await tools.getByRole('button').all(), page.getByTestId('game-frame-gear')]) {
       await expect(control).toBeVisible();
       const box = await rect(control);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(width);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // The chosen level shows a check mark and bold text, not only a darker fill.
-    await game(page).getByRole('button', { name: 'medium' }).click();
-    const medium = game(page).getByRole('button', { name: 'medium' });
-    const easy = game(page).getByRole('button', { name: 'easy' });
-    await expect(medium).toHaveAttribute('aria-pressed', 'true');
-    await expect(medium.locator('.segmented-check')).toHaveText('✓');
-    await expect(medium.locator('.segmented-check')).toBeVisible();
-    await expect(medium).toHaveCSS('font-weight', '700');
-    await expect(easy).toHaveAttribute('aria-pressed', 'false');
-    await expect(easy.locator('.segmented-check')).toHaveCount(0);
-    expect(await easy.evaluate((element) => getComputedStyle(element).fontWeight)).not.toBe('700');
-
-    if (scheme === 'light') {
-      for (const label of ['easy', 'medium', 'hard']) {
-        const level = game(page).getByRole('button', { name: label, exact: true });
-        const look = await painted(level);
-        expect(contrast(look.color, look.background), `${label} Light difficulty text`).toBeGreaterThanOrEqual(4.5);
+    // The selected level remains explicit in the framed difficulty picker.
+    const difficulty = page.getByTestId('game-frame-sudoku-difficulty');
+    for (const level of ['easy', 'medium', 'hard']) {
+      await difficulty.selectOption(level);
+      await expect(difficulty).toHaveValue(level);
+      if (scheme === 'light') {
+        const look = await painted(difficulty);
+        expect(contrast(look.color, look.background), `${level} Light difficulty text`).toBeGreaterThanOrEqual(4.5);
       }
     }
 
@@ -143,9 +143,9 @@ for (const scheme of ['light', 'dark'] as const) {
     const status = await effectivePaint(game(page).getByTestId('sudoku-status'));
     expect(contrast(status.color, status.background), `${scheme} status text`).toBeGreaterThanOrEqual(4.5);
 
-    // Settings fits the screen, scrolls inside itself, and its theme rows drive the footer's theme switch.
-    await game(page).getByRole('button', { name: /settings/ }).click();
-    const dialog = game(page).getByRole('dialog', { name: 'settings' });
+    // Settings fits the screen, scrolls inside itself, and its theme slider drives the footer's theme switch.
+    await page.getByTestId('game-frame-gear').click();
+    const dialog = page.getByRole('dialog', { name: 'sudoku settings' });
     await expect(dialog).toBeVisible();
     const card = dialog.locator('.game-settings');
     const cardBox = await rect(card);
@@ -168,7 +168,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(game(page).getByRole('button', { name: /settings/ })).toBeFocused();
+    await expect(page.getByTestId('game-frame-gear')).toBeFocused();
   });
 }
 
@@ -208,11 +208,59 @@ test('sudoku keeps usable cells in a contained scroll area at 320px with 32px ro
 // stats row header all use the same LEVEL_LABELS, so nobody hears "mid" while the button says "medium".
 test('the medium level is announced and listed as "medium"', async ({ page }) => {
   await page.goto('/play/sudoku');
-  const medium = game(page).getByRole('button', { name: 'medium', exact: true });
-  await medium.click();
-  await expect(medium).toHaveAttribute('aria-pressed', 'true');
+  const medium = page.getByTestId('game-frame-sudoku-difficulty');
+  await medium.selectOption('medium');
+  await expect(medium).toHaveValue('medium');
   await expect(game(page).getByTestId('sudoku-live')).toHaveText(/^medium puzzle ready\./);
-  await game(page).getByRole('button', { name: 'sudoku stats' }).click();
+  await page.getByTestId('game-frame-gear').click();
+  await expect(page.getByRole('dialog', { name: 'sudoku settings' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'medium', exact: true })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'mid', exact: true })).toHaveCount(0);
+});
+
+// Engine-independent form of the "last square fully in view" check: no ancestor that clips (overflow other than visible)
+// may cut a corner square, whether by its box or by its rounded corners. Safari measured 97.8 % of the last square in
+// view when the grid clipped with a 10 px radius; Chromium's viewport ratio ignores rounded clips, so this checks the
+// geometry itself in every engine.
+test('sudoku corner squares are never clipped by an ancestor', async ({ page }) => {
+  await page.goto('/play/sudoku');
+  const cells = game(page).getByRole('gridcell');
+  await expect(cells).toHaveCount(81);
+  const clipped = await cells.evaluateAll((all) => {
+    const problems: string[] = [];
+    for (const index of [0, 8, 72, 80]) {
+      const cell = all[index]!;
+      const box = cell.getBoundingClientRect();
+      const corners = [[box.left, box.top], [box.right, box.top], [box.left, box.bottom], [box.right, box.bottom]] as const;
+      for (let node = cell.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const outer = node.getBoundingClientRect();
+        const left = outer.left + parseFloat(style.borderLeftWidth);
+        const top = outer.top + parseFloat(style.borderTopWidth);
+        const right = outer.right - parseFloat(style.borderRightWidth);
+        const bottom = outer.bottom - parseFloat(style.borderBottomWidth);
+        // Inner radius of each corner: the outer radius minus the border on that side (never below 0).
+        const radius = (value: string, a: string, b: string) => Math.max(0, parseFloat(value) - Math.max(parseFloat(a), parseFloat(b)));
+        const radii = [
+          radius(style.borderTopLeftRadius, style.borderLeftWidth, style.borderTopWidth),
+          radius(style.borderTopRightRadius, style.borderRightWidth, style.borderTopWidth),
+          radius(style.borderBottomLeftRadius, style.borderLeftWidth, style.borderBottomWidth),
+          radius(style.borderBottomRightRadius, style.borderRightWidth, style.borderBottomWidth),
+        ];
+        const name = `${node.className || node.tagName}`;
+        corners.forEach(([x, y], corner) => {
+          if (x < left - 0.01 || x > right + 0.01 || y < top - 0.01 || y > bottom + 0.01) { problems.push(`square ${index} corner ${corner} is outside ${name}`); return; }
+          const r = radii[corner]!;
+          if (r === 0) return;
+          const centerX = corner % 2 === 0 ? left + r : right - r;
+          const centerY = corner < 2 ? top + r : bottom - r;
+          const inCornerBox = (corner % 2 === 0 ? x < centerX : x > centerX) && (corner < 2 ? y < centerY : y > centerY);
+          if (inCornerBox && Math.hypot(x - centerX, y - centerY) > r + 0.01) problems.push(`square ${index} corner ${corner} is cut by the rounded corner of ${name}`);
+        });
+      }
+    }
+    return problems;
+  });
+  expect(clipped).toEqual([]);
 });

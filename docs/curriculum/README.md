@@ -19,3 +19,15 @@ mental health, and exit-exam readiness.
 - Exam weighting numbers in the picture come from the NCSBN RN test plan (2023). Check the current plan before quoting
   them anywhere public.
 - Suggested build order: units 00 and 01 first (every later lesson leans on them), then the systems in the order shown.
+- [med-math-course-map.md](med-math-course-map.md) and [med-math-course-map.csv](med-math-course-map.csv): the planned structure of the nursing math course (skeleton only, no clinical facts).
+
+## Curriculum draft 4 (med-surg I)
+
+Med-surg I is moving from the 19-unit map above to curriculum draft 4: modules M00 to M17 and block ids like `M05-L02`.
+The private question bank uses the same block ids.
+
+- `content/curriculum/blocks-v4.csv`: one row per block (track, course, module, module title, block id, block title, scope, tags, default wave, retired, pointer). Med-surg I is the rows whose course is "Med-Surg I". Retired rows are skipped (their ids stay reserved). Pointer rows (for example M03-L08, which points to the Med Math course) are kept by the loader but are not lessons, so the map adapter leaves them out.
+- `content/curriculum/objectives-pilot-v4.csv`: pilot learning objectives, each tied to a block id.
+- Loader: `src/lessons/curriculum-v4.ts`. `parseCurriculumV4(blocksCsv, objectivesCsv)` returns the ordered modules and blocks plus a `problems` list (it never throws). `toMapUnits(modules)` gives the same shape the legacy map uses, so the course guide works unchanged. Unit id = module id (`M05`), topic id = `M05-T01`, lesson id = block id.
+- Tests: `tests/unit/curriculum-v4.test.ts` check the real files.
+- Next: the site switches its med-surg I course pages to this loader. The legacy map stays in the repository until then.

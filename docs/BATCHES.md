@@ -51,8 +51,36 @@ with `;`.
 | `type` | Optional column. Blank or `single`: one right answer. `sata`: select all that apply (D-45). |
 | `rationale` | Why the right answer is right. |
 | `rationale_a` … `rationale_e` | Why each choice is right or wrong, shown after the student answers. Required for every choice on all questions — the database requires a per-choice rationale before a version can be published (D-85). |
+| `concept`, `thinking_level`, `technique` | Optional for now: the tags the adaptive module path needs. See "Content tags" below. |
 | `fact_ids` | The facts the question relies on (`f-001;f-014`). At least one. |
 | `source_ids` | The sources the question cites (`s-01`). At least one. |
+
+#### Content tags (optional for now)
+
+Every item the adaptive module path uses must say what it tests, how hard it makes the student think and how it is
+studied. The allowed values are the engine's own lists (`THINKING_LEVELS` and `TECHNIQUES` in
+`src/islands/adaptive-learning/module-path.ts`), so this page never goes out of date by hand:
+
+| Column | Allowed values |
+| --- | --- |
+| `concept` | Free text: the concept the item is about, in plain words. |
+| `thinking_level` | `remember`, `understand`, `apply`, `analyze`, `evaluate` |
+| `technique` | `flashcards`, `label it`, `matching`, `fill in the blank`, `learning questions`, `case questions` |
+
+- A `thinking_level` or `technique` that is not in the list fails the item, and the reason names the `items.csv` row and
+  the allowed values.
+- A blank tag is only a **warning**: the item cannot join the adaptive path until it is tagged. A batch with none of
+  the three columns checks exactly as before and gets no such warning.
+- The importer carries the three tags through unchanged (`concept`, `thinkingLevel`, `technique` on each parsed
+  question). The database has no place for them yet, and they are not part of the integrity hash; the importer's
+  second check still validates them.
+
+Everyday sample row, only to show the shape (not a real question; write real ones from reviewed sources):
+
+```
+item_id,concept_id,stem,choice_a,...,concept,thinking_level,technique
+sample-01,sample-concept,"Sample: which of these is a fruit?",Apple,Chair,Cloud,Spoon,...,everyday objects,remember,flashcards
+```
 
 ### `key.csv`: the answer key
 
@@ -112,6 +140,8 @@ Warnings appear in the report but don't fail any question:
 - **Answer balance.** If one letter is the right answer much more or less often than an even share (more than 10
   percentage points off), the report says so. Only single-answer questions count, and only batches with 20 or more of
   them are judged. The report says how many select-all-that-apply questions the batch has.
+- **Missing content tags.** An item with a blank `concept`, `thinking_level` or `technique` (in a batch that has at least
+  one of those columns) is named with its row, and the report says it cannot join the adaptive path until tagged.
 - **Unreachable links** (only with `--check-links`).
 
 ## Result files

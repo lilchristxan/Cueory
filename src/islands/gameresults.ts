@@ -8,13 +8,30 @@
  */
 import type { KeyValueStorage } from '../scripts/storage';
 import { dayLabel } from './daily';
-import { LEVEL_LABELS, type SudokuResult } from './sudoku';
+import { LEVEL_LABELS } from './sudokulevels';
+import type { SudokuResult } from './sudoku';
 import type { StatRoundResult } from './stat';
 import { statGame } from '../config/games';
 import { migratePilloStatsToVialo, parseStats, serialize, type GameId, type GameStats } from './gamestats';
 
 /** The event a game sends on `window` when a round ends. */
 export const GAME_RESULT_EVENT = 'cueory:game-result';
+
+/** Fired only after the browser's shared game-history record has been saved or deleted. */
+export const GAME_STATS_CHANGED_EVENT = 'cueory:game-stats-changed';
+
+/** Fired when framed persistence has a user-facing save status to announce. */
+export const GAME_STATS_STATUS_EVENT = 'cueory:game-stats-status';
+
+export interface GameStatsStatusDetail {
+  message: string;
+}
+
+declare global {
+  interface WindowEventMap {
+    'cueory:game-stats-status': CustomEvent<GameStatsStatusDetail>;
+  }
+}
 
 /** The separate event that opens the shared finished-game dialog. */
 export const GAME_RESULT_CARD_EVENT = 'cueory:game-result-card';
@@ -96,8 +113,11 @@ export function sudokuRoundResult(detail: SudokuResult): RoundResult {
 
 /** Display-only Stat result. Questions, keys and private stats are never included. */
 export function statResultCard(detail: StatRoundResult): GameResultCard {
+  const isTachyyy = (detail.game as string) === 'tachyyy';
   return {
-    game: 'stat', name: statGame.name, date: resultDayLabel(detail.day),
+    game: detail.game ?? 'stat',
+    name: isTachyyy ? 'tachyyy' : statGame.name,
+    date: resultDayLabel(detail.day),
     result: `${detail.score}/${detail.total}`,
     summary: detail.practice ? 'practice round complete.' : 'round complete.',
     nextMessage: 'reviewed daily sets will come later.',
@@ -106,7 +126,7 @@ export function statResultCard(detail: StatRoundResult): GameResultCard {
       { label: 'average answer time', value: `${detail.averageSeconds} s` },
       { label: 'round', value: detail.practice ? 'practice' : 'today' },
     ],
-    path: '/play/stat',
+    path: isTachyyy ? '/play/tachyyy' : '/play/stat',
   };
 }
 
@@ -220,6 +240,19 @@ export function localDay(date: Date): string {
  */
 const held: RoundResult[] = [];
 const pendingCards: GameResultCard[] = [];
+let latestStatsStatus = '';
+
+/** Announces a persistence result to the visible framed stats island, including when it hydrates later. */
+export function reportStatsStatus(message: string): void {
+  latestStatsStatus = message;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<GameStatsStatusDetail>(GAME_STATS_STATUS_EVENT, { detail: { message } }));
+  }
+}
+
+export function currentStatsStatus(): string {
+  return latestStatsStatus;
+}
 
 /** Drops the waiting rounds of one game, or of every game, so none of them can be kept later. */
 export function forgetHeldRounds(game?: GameId): void {
@@ -261,6 +294,11 @@ export function reportRound(result: RoundResult): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<RoundResult>(GAME_RESULT_EVENT, { detail: result }));
   if (result.card) showResultCard(result.card);
+}
+
+/** Lets same-page consumers refresh after the stats panel has durably changed browser storage. */
+export function reportStatsChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(GAME_STATS_CHANGED_EVENT));
 }
 
 /** The rounds waiting to be kept, oldest first. Reading them leaves them waiting; forget them once they're kept. */

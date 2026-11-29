@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const card = {
   game: 'pulse',
@@ -205,7 +208,8 @@ async function tryScroll(page: Page, browserName: string, isMobile: boolean | un
 }
 
 test('an open result locks page scrolling and restores the exact page position and styles', async ({ page, browserName, isMobile }) => {
-  // Sudoku's page is tall enough on a phone to scroll 300 px past the starting point; any game page has the dialog.
+  // Sudoku's page must have room to scroll past the starting point, so an unlocked page would visibly move. Without the
+  // site header (Games v2 frame) the desktop page is about 300 px of travel, so the room needed is 150 px, not 300.
   await page.goto('/play/sudoku');
   await expect(page.getByTestId('sudoku').getByRole('gridcell')).toHaveCount(81);
   const before = await page.evaluate(() => {
@@ -231,7 +235,7 @@ test('an open result locks page scrolling and restores the exact page position a
       },
     };
   });
-  expect(before.maxY).toBeGreaterThan(before.y + 300);
+  expect(before.maxY).toBeGreaterThan(before.y + 150);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
 
   const dialog = await openResult(page);
@@ -339,21 +343,20 @@ test('a delayed close frame cannot move focus out of a newly opened result', asy
   await expect(returnTo).toBeFocused();
 });
 
-test('first-visit promo waits while the result dialog owns focus', async ({ page }) => {
+// The promo panel is switched off (Christian, 2026-11-25; tests/unit/promo.test.ts pins the switch), so this always runs.
+test('with the promo panel switched off, the result dialog keeps focus and no promo panel appears', async ({ page }) => {
   await page.evaluate(() => localStorage.removeItem('cueory-promo-seen'));
   await page.reload();
 
   const dialog = await openResult(page);
   const close = dialog.getByRole('button', { name: 'close results' });
   await expect(close).toBeFocused();
-
   await page.clock.runFor(5_500);
-
-  await expect(page.getByTestId('promo')).toBeHidden();
+  await expect(page.locator('[data-promo]')).toHaveCount(0);
   await expect(close).toBeFocused();
   await close.click();
   await page.clock.runFor(500);
-  await expect(page.getByTestId('promo')).toBeVisible();
+  await expect(page.locator('[data-promo]')).toHaveCount(0);
 });
 
 test('copy fallback stays plain and social destinations remain held', async ({ page }) => {

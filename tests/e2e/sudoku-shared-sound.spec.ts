@@ -31,7 +31,7 @@ for (const shared of [true, false]) {
     const cells = game.getByRole('grid', { name: 'sudoku grid' }).getByRole('gridcell');
     await expect(cells).toHaveCount(81);
     // Sudoku's own setting stays on, so only the shared switch decides.
-    await game.getByRole('button', { name: 'sudoku settings' }).click();
+    await page.getByTestId('game-frame-gear').click();
     await expect(page.getByRole('dialog', { name: 'sudoku settings' }).getByRole('checkbox', { name: 'play sound on solve' })).toBeChecked();
     await page.keyboard.press('Escape');
     for (const index of open) {
@@ -59,8 +59,13 @@ test('game sounds turned off in the sudoku dialog keep the solve silent even whe
     };
     const counted = window as unknown as { tones: number; AudioContext: unknown };
     counted.tones = 0;
+    // The first tap (the gear below) happens while sounds are still on, so the shared sound module makes its audio
+    // context then. This stand-in therefore counts scheduled sounds (oscillators started), not contexts made.
     counted.AudioContext = class {
-      constructor() { counted.tones += 1; throw new Error('no audio in tests'); }
+      state = 'running'; currentTime = 0; destination = {};
+      resume() { return Promise.resolve(); }
+      createGain() { return { connect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} } }; }
+      createOscillator() { return { type: '', frequency: { value: 0 }, connect() {}, start() { counted.tones += 1; }, stop() {} }; }
     };
   });
   await page.goto('/play/sudoku');
@@ -68,7 +73,7 @@ test('game sounds turned off in the sudoku dialog keep the solve silent even whe
   const cells = game.getByRole('grid', { name: 'sudoku grid' }).getByRole('gridcell');
   await expect(cells).toHaveCount(81);
 
-  await game.getByRole('button', { name: 'sudoku settings' }).click();
+  await page.getByTestId('game-frame-gear').click();
   const dialog = page.getByRole('dialog', { name: 'sudoku settings' });
   const sounds = dialog.getByRole('checkbox', { name: /game sounds/ });
   await expect(sounds).toBeChecked();

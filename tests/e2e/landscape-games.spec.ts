@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // A phone turned sideways (844 × 390): every game board on its own page and every game dialog fits without sideways scroll,
 // and the word path letter board fits the screen's height so a path can be dragged without scrolling.
@@ -70,11 +73,11 @@ test('game dialogs fit a sideways phone without sideways scroll', async ({ page 
 
   await open(page, '/play/sudoku');
   // Sudoku's gear opens the shared settings dialog with its own settings in it (#823).
-  await page.getByTestId('sudoku-section').getByRole('button', { name: 'sudoku settings' }).click();
+  await page.getByTestId('game-frame-gear').click();
   await check('.game-settings');
   await page.getByRole('dialog', { name: 'sudoku settings' }).getByRole('button', { name: 'close settings' }).click();
 
-  for (const [game, gameName] of [['pulse', 'pillo'], ['triage', 'sudoku'], ['cueword', 'crossword'], ['suture', 'word path']]) {
+  for (const [game, gameName] of [['pulse', 'pillo'], ['triage', 'sudoku'], ['cueword', 'crossword'], ['suture', 'piccline']]) {
     await page.evaluate(({ game, gameName }) => {
       window.dispatchEvent(new CustomEvent('cueory:game-result-card', {
         detail: {

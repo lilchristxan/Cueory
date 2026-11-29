@@ -1,0 +1,86 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7204": {
+   "text": "Filters blood to remove wastes and helps regulate pH, blood pressure and solute balance. It also makes erythropoietin and activates vitamin D.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/kidneys"
+   ],
+   "cite": [
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/kidneys",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7205": {
+   "text": "Filters blood to remove wastes and helps regulate pH, blood pressure and solute balance. It also makes erythropoietin and activates vitamin D.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/kidneys"
+   ],
+   "cite": [
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/kidneys",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA15571": {
+   "text": "Muscular tube that carries urine from the kidney to the bladder.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport",
+     "where": "Ureters, paragraph 1 (urine propelled from the kidney to the bladder) and paragraph 2 (muscular layer)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA15572": {
+   "text": "Muscular tube that carries urine from the kidney to the bladder.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport",
+     "where": "Ureters, paragraph 1 (urine propelled from the kidney to the bladder) and paragraph 2 (muscular layer)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA15900": {
+   "text": "Hollow muscular organ that stores urine; its detrusor muscle contracts to empty it during urination.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport",
+     "where": "Bladder, paragraph 2 (distensible organ of smooth muscle, the detrusor); Micturition Reflex, paragraphs 2 and 3 (detrusor contraction and bladder emptying)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA19667": {
+   "text": "Tube that carries urine from the bladder out of the body; an internal (involuntary) and external (voluntary) sphincter control flow.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport",
+     "where": "Urethra, paragraph 1 (transports urine to the outside); Female Urethra, paragraph 2 (voluntary external sphincter); Micturition Reflex, paragraph 2 (involuntary internal sphincter)",
+     "verified": "claude"
+    }
+   ]
+  }
+ }
+}

@@ -1,4 +1,4 @@
-/** Sudoku parity (#720): modes, Shift, auto candidates, undo, clear cell, check puzzle and per-level stats. */
+/** Sudoku parity (#720): Pencil mode, Shift, auto candidates, undo, hint, clear cell, check puzzle and per-level stats. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { dailySudokuSeed, generateSudoku } from '../../src/islands/sudoku';
@@ -27,24 +27,29 @@ for (const [size, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]
     await expect(cells(page)).toHaveCount(81);
     const mode = game(page).getByTestId('sudoku-mode');
 
-    // Space switches to cue mode; numbers then add small cues.
+    // Space switches to Pencil mode; numbers then add small pencil marks.
     await cells(page).nth(open[0]!).click();
     await page.keyboard.press('Space');
-    await expect(mode.getByRole('button', { name: 'cue', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const pencil = mode.getByRole('button', { name: /pencil/i });
+    await expect(pencil).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('3');
     await page.keyboard.press('5');
-    await expect(cells(page).nth(open[0]!)).toHaveAttribute('aria-label', /empty, cues 3, 5/);
+    await expect(cells(page).nth(open[0]!)).toHaveAttribute('aria-label', /empty, pencil marks 3, 5/);
     await expect(cells(page).nth(open[0]!)).toHaveClass(/has-candidates/);
 
     // Holding Shift flips back to normal for that moment only.
     await page.keyboard.down('Shift');
-    await expect(mode.getByRole('button', { name: 'normal' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pencil).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.up('Shift');
-    await expect(mode.getByRole('button', { name: 'cue', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pencil).toHaveAttribute('aria-pressed', 'true');
 
     // Tap back to normal and enter a wrong number: it is marked wrong with a slash and the word "wrong".
-    await mode.getByRole('button', { name: 'normal' }).click();
+    await pencil.click();
     await cells(page).nth(open[1]!).click();
+    await page.keyboard.press('p');
+    await expect(pencil).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('p');
+    await expect(pencil).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press(String(wrongDigit(open[1]!)));
     await expect(cells(page).nth(open[1]!)).toHaveClass(/is-wrong/);
     await expect(cells(page).nth(open[1]!)).toHaveAttribute('aria-label', /, wrong/);
@@ -61,26 +66,39 @@ for (const [size, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]
 
     // Clear cell by button and by Backspace.
     await page.keyboard.press(String(daily.solution[open[1]!]));
-    await game(page).getByRole('button', { name: 'clear cell' }).click();
+    await page.getByTestId('game-frame-gear').click();
+    await page.getByRole('dialog', { name: 'sudoku settings' }).getByRole('button', { name: 'clear cell' }).click();
     await expect(cells(page).nth(open[1]!)).toHaveAttribute('aria-label', /, empty$/);
     await cells(page).nth(open[0]!).click();
     await page.keyboard.press('Backspace');
     await expect(cells(page).nth(open[0]!)).toHaveAttribute('aria-label', /, empty$/);
 
+    // Hint is the established automatic-pencil-mark cue: it keeps entries, history and result accounting unchanged.
+    await cells(page).nth(open[0]!).click();
+    await game(page).getByRole('button', { name: 'hint' }).click();
+    await expect(game(page).getByRole('button', { name: 'hint' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(cells(page).nth(open[0]!)).toHaveAttribute('aria-label', /empty, pencil marks/);
+    await expect(live(page)).toContainText('auto pencil marks on');
+    await game(page).getByRole('button', { name: 'hint' }).click();
+    await expect(game(page).getByRole('button', { name: 'hint' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(cells(page).nth(open[0]!)).toHaveAttribute('aria-label', /, empty$/);
+
     // Check puzzle with live checking off: a wrong entry is marked only after the check.
-    await game(page).getByRole('button', { name: 'settings' }).click();
+    await page.getByTestId('game-frame-gear').click();
     await page.getByRole('checkbox', { name: 'check guesses when entered' }).uncheck();
     await page.getByRole('button', { name: 'close settings' }).click();
+    await expect(page.getByRole('dialog', { name: 'sudoku settings' })).toHaveCount(0);
     await cells(page).nth(open[2]!).click();
     await page.keyboard.press(String(wrongDigit(open[2]!)));
     await expect(cells(page).nth(open[2]!)).not.toHaveClass(/is-wrong/);
-    await game(page).getByRole('button', { name: 'check puzzle' }).click();
+    await page.getByTestId('game-frame-gear').click();
+    await page.getByRole('dialog', { name: 'sudoku settings' }).getByRole('button', { name: 'check puzzle' }).click();
     await expect(cells(page).nth(open[2]!)).toHaveClass(/is-wrong/);
     await expect(live(page)).toContainText('1 square is wrong');
 
-    // Auto cues fill every empty square.
-    await game(page).getByRole('checkbox', { name: /auto cues/ }).click();
-    await expect(cells(page).nth(open[3]!)).toHaveAttribute('aria-label', /empty, cues/);
+    // Auto pencil marks fill every empty square.
+    await game(page).getByRole('button', { name: 'hint' }).click();
+    await expect(cells(page).nth(open[3]!)).toHaveAttribute('aria-label', /empty, pencil marks/);
 
     for (const box of await game(page).locator('.sudoku-tools button').evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()))) {
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -96,9 +114,10 @@ test('sudoku stats are always kept (no switch), show each level, and "forget all
   await expect(cells(page)).toHaveCount(81);
   // Stats are always kept (2026-11-17): no switch, and the stats view shows the table straight away.
   await expect(page.getByRole('switch', { name: /keep my stats/ })).toHaveCount(0);
-  await game(page).getByRole('button', { name: 'sudoku stats' }).click();
-  await expect(game(page).getByTestId('sudoku-stats').getByRole('table')).toBeVisible();
-  await game(page).getByRole('button', { name: 'sudoku stats' }).click();
+  await page.getByTestId('game-frame-gear').click();
+  const initialSettings = page.getByRole('dialog', { name: 'sudoku settings' });
+  await expect(initialSettings.getByTestId('sudoku-stats')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // The first move of the day tells /play's daily status that sudoku is in progress.
   await page.evaluate(() => {
@@ -112,22 +131,22 @@ test('sudoku stats are always kept (no switch), show each level, and "forget all
   }
   await expect(game(page).getByTestId('sudoku-result')).toBeVisible();
   // The finished-game dialog is modal (the page behind it is inert and cannot scroll), so close it first.
-  const resultDialog = page.getByTestId('game-result-dialog');
-  await expect(resultDialog.getByRole('button', { name: 'close results' })).toBeFocused();
-  await resultDialog.getByRole('button', { name: 'close results' }).click();
+  await expect(page.getByTestId('share-dialog')).toBeFocused();
+  await page.getByTestId('share-dialog-close').click();
   await expect(live(page)).toContainText('added to your sudoku stats.');
   expect(await page.evaluate(() => (window as unknown as { seenProgress: unknown[] }).seenProgress)).toEqual([{ game: 'triage', day: '2026-11-01' }]);
-  // The shared stats record counts the solve too, so it survives a reload.
-  await expect(page.getByTestId('game-stats').getByRole('listitem').filter({ hasText: 'sudoku' })).toContainText('played 1 day, solved 1.');
+  // The shared stats record counts the solve too, and the framed page keeps its persistence island mounted.
   expect(await page.evaluate(() => localStorage.getItem('cueory-game-stats'))).toContain('"game":"triage"');
   expect(await page.evaluate(() => localStorage.getItem('cueory-sudoku-stats'))).toContain('"level":"easy"');
 
-  await game(page).getByRole('button', { name: 'sudoku stats' }).click();
-  const easy = game(page).getByTestId('sudoku-stats').getByRole('row', { name: /^easy/ });
+  await page.getByTestId('game-frame-gear').click();
+  const settings = page.getByRole('dialog', { name: 'sudoku settings' });
+  const easy = settings.getByTestId('sudoku-stats').getByRole('row', { name: /^easy/ });
   await expect(easy).toContainText('1');
   await expect(easy).toContainText('1 day');
 
   // "forget all my stats" deletes the sudoku record too.
-  await page.getByRole('button', { name: 'forget all my stats' }).click();
+  await settings.getByRole('button', { name: 'forget all my stats' }).click();
+  await settings.getByRole('button', { name: 'yes, forget all my stats' }).click();
   expect(await page.evaluate(() => localStorage.getItem('cueory-sudoku-stats'))).toBeNull();
 });
