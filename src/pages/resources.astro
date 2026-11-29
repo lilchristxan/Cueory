@@ -46,7 +46,7 @@ const toolCards = [
       <article class="veil mx-auto mt-6 max-w-prose p-6 sm:mt-10 sm:p-10" data-pagefind-ignore>
         <h1 class="display break-words text-title sm:text-title-lg">resources.</h1>
         <p class="mt-3 text-ink-soft" data-testid="resources-soon">resources are coming soon.</p>
-        <a href="/" class="icon-button mt-8" aria-label="back home"><Icon name="back" /></a>
+        <a href="/" class="icon-button nudge nudge-back mt-8" aria-label="back home"><Icon name="back" /></a>
       </article>
     ) : (
   <div class="grid min-w-0 gap-8 py-8 lg:grid-cols-4 lg:items-start">
@@ -86,7 +86,7 @@ const toolCards = [
 
       <section id="learning" class="veil scroll-mt-6 p-5 sm:p-8" aria-labelledby="learning-heading">
         <h2 id="learning-heading" class="display mb-5 break-words text-2xl tracking-display">how learning works</h2>
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="enter-list grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {
             learningCards.map((card) => (
               <div class="min-w-0 rounded-lg bg-page p-5">
@@ -112,8 +112,7 @@ const toolCards = [
           </div>
           <p class="text-sm font-semibold text-ink-soft" data-placeholder="resource">[submission link coming soon]</p>
         </div>
-        <p class="mt-5 text-sm text-ink-soft">filters are not available yet.</p>
-        <fieldset disabled class="mt-3 grid gap-4 sm:grid-cols-3">
+        <fieldset disabled class="mt-5 grid gap-4 sm:grid-cols-3">
           <legend class="sr-only">nurse pay filters (not available)</legend>
           <label class="flex min-w-0 flex-col gap-2 text-sm font-semibold">
             state
@@ -166,7 +165,7 @@ const toolCards = [
 
       <section id="adhd" class="veil scroll-mt-6 p-5 sm:p-8" aria-labelledby="adhd-heading">
         <h2 id="adhd-heading" class="display mb-5 break-words text-2xl tracking-display">adhd tools</h2>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="enter-list grid gap-4 sm:grid-cols-2">
           {
             toolCards.map((card) => (
               <div class="min-w-0 rounded-lg bg-page p-5">

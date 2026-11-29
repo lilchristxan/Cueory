@@ -8,6 +8,7 @@ import type { MapUnit } from '../islands/lessonmap';
 import type { CatalogLesson } from '../lessons/catalog';
 import { unitAvailability } from '../lessons/availability';
 import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
 
 interface Props {
   unit: MapUnit;
@@ -50,7 +51,7 @@ const panelId = `unit-panel-${unit.id.toLowerCase()}`;
       </ul>
     )}
   </div>
-  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">See the full unit plan</a>
+  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} aria-label="See the full unit plan" class="icon-button nudge mx-4 mb-3 focus-visible:outline-2 focus-visible:outline-focus"><Icon name="forward" /></a>
 </article>
 
 <style>

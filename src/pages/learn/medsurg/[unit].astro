@@ -57,7 +57,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
         </p>
       </header>
 
-      <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
+      <ul class="enter-list mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
         {plan.topics.map((topic) => (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <h2 class="text-lg font-semibold wrap-anywhere">{topic.title}</h2>
@@ -97,17 +97,14 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
         {previous ? (
           <a href={previous.href} aria-label={`Previous unit: ${previous.title}`}
-            class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>
+            class="nudge nudge-back inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>
         ) : <span />}
         {next ? (
           <a href={next.href} aria-label={`Next unit: ${next.title}`}
-            class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="next" /></a>
+            class="nudge inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="next" /></a>
         ) : <span />}
       </nav>
 
-      <p class="mt-8 text-center text-sm text-ink-soft">
-        Still developing · Not medical advice · Every lesson will cite its sources
-      </p>
     </div>
   </div>
 </Layout>

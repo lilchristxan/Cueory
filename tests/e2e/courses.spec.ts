@@ -41,7 +41,7 @@ test.describe('courses page', () => {
     // Planned courses never present a dead link.
     for (const id of ['med-surg-2', 'mental-health', 'med-math']) {
       const card = page.locator('[data-course-id="' + id + '"]');
-      await expect(card.getByText('no lessons yet · coming soon')).toBeVisible();
+      await expect(card.locator('span.chip', { hasText: 'coming soon' })).toBeVisible();
       await expect(card.getByRole('link')).toHaveCount(0);
     }
   });
@@ -105,7 +105,7 @@ test.describe('courses without JavaScript', () => {
     expect(response?.status()).toBe(200);
     for (const id of ['med-surg-2', 'mental-health', 'med-math']) {
       const course = page.locator('[data-course-id="' + id + '"]');
-      await expect(course.getByText('no lessons yet · coming soon')).toBeVisible();
+      await expect(course.locator('span.chip', { hasText: 'coming soon' })).toBeVisible();
       await expect(course.getByRole('link')).toHaveCount(0);
     }
   });

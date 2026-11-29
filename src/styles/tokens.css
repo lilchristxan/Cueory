@@ -581,8 +581,18 @@
   --border-control: 1px;        /* the outline of a quiet button or an icon button */
   --chip-pad-x: 0.75rem;        /* 12px */
   --chip-pad-y: 0.125rem;       /* 2px */
-  --icon-size: 1.25rem;         /* 20px */
+  --icon-line-size: 1.25rem;         /* 20px */
   --icon-stroke: 1.75;          /* one stroke weight for every line icon */
+
+  /* ---------- Calm motion (UX uniformity pass) ----------
+     Short, soft and never looping. Every rule that uses these sits inside prefers-reduced-motion: no-preference in
+     global.css, so none of it exists under reduced motion. Only opacity and translate/scale move: nothing shifts layout. */
+  --motion-enter-step: 60ms;     /* delay between neighbours when a list fades in */
+  --motion-enter-cap: 6;         /* neighbours after this one arrive together, so a long list never waits */
+  --motion-nudge: 0.1875rem;     /* 3px: how far an arrow slides toward where it points on hover */
+  --motion-press-scale: 0.96;    /* an icon button gives a little under a finger */
+  --motion-hover-scale: 1.06;    /* ...and swells a little under a pointer */
+  --chip-icon-size: var(--tap-min); /* a status icon that replaces a "coming soon" chip */
 
   /* ---------- Share sheet (Task 103) ---------- */
   --container-share-card: min(64vw, 17.5rem); /* one card style in the share sheet: most of a phone, 280px elsewhere */

@@ -27,14 +27,14 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/courses: "open course" is a full-width 44 px target and unavailable cards say "coming soon" once', async ({ page }) => {
+  test('/courses: "open course" is a 44 px icon target and unavailable cards say "coming soon" once', async ({ page }) => {
     await open(page, '/courses');
     const open_ = page.getByRole('link', { name: 'open course' });
     const box = (await open_.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
-    // The repeated line is kept for screen readers but takes no room on a phone.
-    const repeated = await page.getByText('no lessons yet · coming soon').first().locator('..').boundingBox();
-    expect(repeated!.height).toBeLessThanOrEqual(1);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    // The repeated "no lessons yet" line is gone: the one chip per planned card says it.
+    await expect(page.getByText('no lessons yet · coming soon')).toHaveCount(0);
     await expect(page.locator('span.chip', { hasText: 'coming soon' })).toHaveCount(3);
     await noSidewaysScroll(page);
   });
@@ -69,10 +69,6 @@ test.describe('phone layouts follow the desktop design', () => {
     const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
     const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
     expect(bg).toBe('rgba(0, 0, 0, 0)');
-    const helper = page.getByText('sharing your own idea is not open yet');
-    const list = page.getByRole('list', { name: 'all the ideas' });
-    const gap = (await helper.boundingBox())!.y - ((await list.boundingBox())!.y + (await list.boundingBox())!.height);
-    expect(gap).toBeGreaterThanOrEqual(48);
     await noSidewaysScroll(page);
   });
 

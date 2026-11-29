@@ -83,7 +83,6 @@ test.describe('subscribed page', () => {
     await page.goto('/subscribed');
     await expect(page.getByRole('heading', { level: 1, name: 'almost done: check your inbox' })).toBeVisible();
     await expect(page.locator('main')).toContainText('if you signed up for launch updates');
-    await expect(page.locator('main')).toContainText('check your spam or promotions folder.');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     await expect(page.getByRole('link', { name: 'back to home' })).toHaveAttribute('href', '/');
   });

@@ -1,46 +1,37 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import InfoTip from '../components/InfoTip.astro';
 import { courses } from '../config/courses';
 ---
 
 <Layout title="courses" description="nursing courses on cueory.">
   <div class="mx-auto max-w-3xl space-y-8 py-8">
-    <div class="space-y-2">
+    <div class="flex items-center justify-between gap-3">
       <h1 class="page-title text-ink">courses</h1>
-      <p class="text-sm text-ink-soft">
-        see what else is planned on our <a href="/coming-soon" class="underline">coming soon page</a>.
-      </p>
+      <a href="/coming-soon" class="icon-button nudge" aria-label="see what else is planned: the coming soon page"><Icon name="forward" /></a>
     </div>
 
-    <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+    <div class="enter-list grid min-w-0 gap-4 sm:grid-cols-2">
       {courses.map((course) => {
         const isAvailable = course.status === 'available' && Boolean(course.href);
         return (
           <div data-course-id={course.id} class="flex min-w-0 flex-col justify-between rounded-lg border border-line bg-surface p-5">
             <div class="space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h2 class="min-w-0 text-lg text-ink">{course.title}</h2>
                 {!isAvailable && (
                   <span class="chip text-ink">coming soon</span>
                 )}
+                <InfoTip id={`course-info-${course.id}`} label={course.title} text={course.description} />
               </div>
-              <p class="text-sm text-ink-soft">{course.description}</p>
             </div>
 
-            <div class:list={[isAvailable ? 'mt-4' : 'mt-4 max-sm:sr-only']}>
-              {isAvailable ? (
-                <a
-                  href={course.href}
-                  class="btn-quiet max-sm:w-full"
-                >
-                  open course
-                </a>
-              ) : (
-                <span class="inline-flex min-h-11 items-center text-sm text-ink-soft">
-                  no lessons yet · coming soon
-                </span>
-              )}
-            </div>
+            {isAvailable && (
+              <div class="mt-4">
+                <a href={course.href} class="icon-button nudge" aria-label="open course"><Icon name="forward" /></a>
+              </div>
+            )}
           </div>
         );
       })}

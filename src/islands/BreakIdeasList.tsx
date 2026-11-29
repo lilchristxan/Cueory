@@ -29,12 +29,14 @@ export default function BreakIdeasList({ ideas }: { ideas: readonly BreakIdea[] 
   return <div className="text-ink">
     <div className="flex flex-wrap gap-3">
       <button type="button" disabled={!ready || ideas.length === 0} onClick={showOne}
-        className="min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover disabled:opacity-60">
-        show me one
+        aria-label="show me one"
+        className="icon-button press bg-button text-on-button hover:bg-button-hover disabled:opacity-60">
+        <svg viewBox="0 0 24 24" className="icon-line" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" /><path d="M18.5 16.5v4M16.5 18.5h4" /></svg>
       </button>
       <button type="button" disabled={!ready || list.length < 2} onClick={shuffle}
-        className="min-h-11 rounded-pill border border-control bg-page px-5 py-2.5 text-ink disabled:opacity-60">
-        shuffle the ideas
+        aria-label="shuffle the ideas"
+        className="icon-button press bg-page text-ink disabled:opacity-60">
+        <svg viewBox="0 0 24 24" className="icon-line" aria-hidden="true" focusable="false"><path d="M4 7h3c5 0 5 10 10 10h3" /><path d="M4 17h3c1.6 0 2.7-.8 3.6-2" /><path d="M13.4 9c.9-1.2 2-2 3.6-2h3" /><path d="m17.5 4.5 2.5 2.5-2.5 2.5" /><path d="m17.5 14.5 2.5 2.5-2.5 2.5" /></svg>
       </button>
     </div>
     <p className="sr-only" role="status" aria-label="break idea update" aria-atomic="true">{notice}</p>
@@ -42,8 +44,8 @@ export default function BreakIdeasList({ ideas }: { ideas: readonly BreakIdea[] 
       <h2 id="one-idea-heading" className="text-sm font-bold">one idea to try</h2>
       <p className="mt-2 text-xl" data-testid="picked-break-idea">{selected.text}</p>
     </section>}
-    <h2 id="break-list-heading" className="mt-8 text-lg font-bold">all the ideas</h2>
-    {list.length > 0 ? <ul aria-labelledby="break-list-heading" className="mt-4 grid gap-4 max-sm:gap-0 max-sm:border-t max-sm:border-line sm:grid-cols-2 lg:grid-cols-3">
+    <h2 id="break-list-heading" className="sr-only">all the ideas</h2>
+    {list.length > 0 ? <ul aria-labelledby="break-list-heading" className="enter-list mt-4 grid gap-4 max-sm:gap-0 max-sm:border-t max-sm:border-line sm:grid-cols-2 lg:grid-cols-3">
       {list.map(idea => <li key={idea.id} className="rounded-lg border border-line bg-surface p-5 max-sm:rounded-none max-sm:border-0 max-sm:border-b max-sm:bg-transparent max-sm:px-0 max-sm:py-4">{idea.text}</li>)}
     </ul> : <p className="mt-4">there are no break ideas here yet.</p>}
   </div>;

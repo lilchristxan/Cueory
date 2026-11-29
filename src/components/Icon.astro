@@ -7,7 +7,7 @@
  * Icons only, never decoration: use one where it replaces a word whose meaning is clear.
  */
 interface Props {
-  name: 'back' | 'download' | 'print' | 'info';
+  name: 'back' | 'forward' | 'download' | 'print' | 'info' | 'heart' | 'clock' | 'home' | 'book' | 'play' | 'mail';
 }
 
 const { name } = Astro.props;
@@ -17,10 +17,18 @@ const paths = {
   download: ['M12 4v11', 'm7 11 5 5 5-5', 'M5 20h14'],
   print: ['M7 9V4h10v5', 'M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2', 'M7 14h10v6H7z'],
   info: ['M12 11v5.5', 'M12 7.6v.1'],
+  forward: ['M5 12h14', 'm13 6 6 6-6 6'],
+  heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  clock: ['M12 7.5V12l3 2'],
+  home: ['m4 11.5 8-6.5 8 6.5', 'M6 10v9h12v-9'],
+  book: ['M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0V5.5Z', 'M12 5.5V19'],
+  play: ['M8 5.5v13l11-6.5z'],
+  mail: ['M4 6h16v12H4z', 'm4 7 8 6 8-6'],
 } as const;
+const circled = ['info', 'clock'];
 ---
 
 <svg viewBox="0 0 24 24" class="icon-line" aria-hidden="true" focusable="false">
-  {name === 'info' && <circle cx="12" cy="12" r="9"></circle>}
+  {circled.includes(name) && <circle cx="12" cy="12" r="9"></circle>}
   {paths[name].map((d) => <path d={d}></path>)}
 </svg>

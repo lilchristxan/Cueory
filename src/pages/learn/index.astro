@@ -13,6 +13,7 @@ import Layout from '../../layouts/Layout.astro';
 import UnitCard from '../../components/UnitCard.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Glyph from '../../components/Glyph.astro';
+import Icon from '../../components/Icon.astro';
 import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
@@ -72,7 +73,7 @@ const loopSteps = [
                 value="0"
                 max={totalOpenCards || 1}
               ></progress>
-              <output class="mt-2 block text-sm text-ink-soft" for="course-progress-bar" data-testid="course-progress-text">
+              <output class="sr-only" for="course-progress-bar" data-testid="course-progress-text">
                 0% studied
               </output>
             </div>
@@ -85,8 +86,8 @@ const loopSteps = [
 
       <section class="mt-8" aria-labelledby="study-loop-title">
         <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-          <h2 id="study-loop-title" class="text-lg font-semibold">Study loop</h2>
-          <ol class="mt-4 grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="Study loop steps">
+          <h2 id="study-loop-title" class="sr-only">Study loop</h2>
+          <ol class="enter-list grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="Study loop steps">
             {loopSteps.map((step) => (
               <li class="min-w-0">
                 <span class="mb-2 inline-flex size-11 items-center justify-center rounded-full border border-line bg-page text-ink-soft" aria-hidden="true">
@@ -125,17 +126,18 @@ const loopSteps = [
             headingLevel={3}
           />
         ) : (
-          <ul class="space-y-4" data-testid="open-lessons">
+          <ul class="enter-list space-y-4" data-testid="open-lessons">
           {openLessons.map(({ lesson, deckId, cardIds, sampleCards, held }, index) => {
             const cardCount = cardIds.length;
             const progressId = `library-progress-${index + 1}`;
             return (
               <li data-open-lesson={lesson.id} data-lesson-name={lesson.name}>
                 <article class="featured-lesson lift rounded-xl border border-line bg-surface p-5 sm:p-6">
-                  {(held || lesson.labeled) && (
-                    <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
-                      {held ? 'Coming soon' : 'Sample'}
-                    </span>
+                  {held && (
+                    <span class="chip-icon"><Icon name="clock" /><span class="sr-only">Coming soon</span></span>
+                  )}
+                  {!held && lesson.labeled && (
+                    <span class="chip chip-strong">Sample</span>
                   )}
                   <h3 class:list={['text-lg font-semibold', (held || lesson.labeled) && 'mt-3']}>{lesson.name}</h3>
                   {!held && deckId && (
@@ -151,7 +153,7 @@ const loopSteps = [
                         value="0"
                         max={cardCount || 1}
                       ></progress>
-                      <output class="mt-2 block text-sm text-ink-soft" for={progressId} data-testid="library-progress-text" data-library-progress-text>
+                      <output class="sr-only" for={progressId} data-testid="library-progress-text" data-library-progress-text>
                         0 of {cardCount} cards
                       </output>
                     </div>
@@ -170,7 +172,7 @@ const loopSteps = [
 
       <section class="mt-8" aria-labelledby="planned-units-title">
         <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">Units</h2>
-        <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        <ol class="enter-list grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
           data-testid="unit-grid" aria-label="Units">
           {units.map((unit, index) => (
             <li class="min-w-0">
@@ -179,23 +181,18 @@ const loopSteps = [
           ))}
         </ol>
         <article class="mt-4 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
-          <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">Coming soon</span>
+          <span class="chip-icon"><Icon name="clock" /><span class="sr-only">Coming soon</span></span>
           <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">Course practice exam</h3>
         </article>
       </section>
 
       <section class="mt-8" aria-labelledby="mission-title">
-        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-          <h2 id="mission-title" class="text-lg font-semibold">Our mission</h2>
-          <p class="mt-1 text-sm text-ink-soft">Our goal is to make nursing school simpler. It stays free while we build the whole course.</p>
-          <a href="/support" class="copper-button mt-4 font-medium">Support our mission</a>
+        <div class="flex justify-center rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 id="mission-title" class="sr-only">Our mission</h2>
+          <a href="/support" class="copper-button icon-button" aria-label="Support our mission"><Icon name="heart" /></a>
         </div>
       </section>
 
-      <p class="mt-8 text-center text-sm text-ink-soft">
-        Still developing · Not medical advice · Every lesson will cite its sources<br />
-        By nursing students, for nursing students
-      </p>
     </div>
   </div>
 </Layout>

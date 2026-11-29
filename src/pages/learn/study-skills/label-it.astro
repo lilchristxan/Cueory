@@ -3,6 +3,7 @@ import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
 import InfoTip from '../../../components/InfoTip.astro';
+import Icon from '../../../components/Icon.astro';
 import { LabelItFromUrl } from '../../../islands/LabelItBoard';
 const hold = await lessonIsHeldBack('study-skills-01');
 ---
@@ -10,8 +11,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
 {hold ? <LessonComingSoon /> : (
 <Layout title="label it: lesson 1" description="uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study">
   <div class="mx-auto max-w-prose pt-8">
-    <p class="text-sm text-ink-soft">how to study for nursing school · lesson 1</p>
-    <div class="mt-2 flex flex-wrap items-center gap-x-1">
+    <div class="flex flex-wrap items-center gap-x-1">
       <h1 class="text-2xl">label it</h1>
       <InfoTip
         id="lesson-intro-info"
@@ -31,9 +31,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
       </noscript>
     </div>
 
-    <p class="mt-section text-sm">
-      <a href="/learn/study-skills">back to the lesson</a>
-    </p>
+    <a href="/learn/study-skills" class="icon-button nudge nudge-back mt-section" aria-label="back to the lesson"><Icon name="back" /></a>
   </div>
 </Layout>
 )}

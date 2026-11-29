@@ -3929,8 +3929,8 @@ html:has(dialog.mode-preview[open]) {
 
   /* The one line-icon style: 20 px, 1.75 stroke, round ends, drawn in the text color. */
   .icon-line {
-    inline-size: var(--icon-size);
-    block-size: var(--icon-size);
+    inline-size: var(--icon-line-size);
+    block-size: var(--icon-line-size);
     flex-shrink: 0;
     fill: none;
     stroke: currentColor;
@@ -4000,4 +4000,75 @@ html:has(dialog.mode-preview[open]) {
 @keyframes read-aloud-pulse {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--read-aloud-ring) 45%, transparent); }
   to { box-shadow: 0 0 0 var(--read-aloud-ring-reach) transparent; }
+}
+
+/*
+  Calm motion and icon-only status marks (UX uniformity pass, Christian 2026-11-29: "use icons, use animations, remove
+  as much text as possible"). Every durations and distance is a token in tokens.css. All motion lives inside
+  prefers-reduced-motion: no-preference, so under reduced motion nothing here animates, and nothing is hidden
+  before it animates (the "from" frame is only applied while the animation runs). Opacity, translate and scale only.
+*/
+@layer components {
+  /* A status mark that replaces a "coming soon" chip: a clock; the words stay for screen readers. */
+  .chip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--chip-icon-size);
+    block-size: var(--chip-icon-size);
+    border: var(--border-control) solid var(--color-control);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-soft);
+  }
+
+  /* Keep the room above the stage that the removed one-line sub-heading used to give. */
+  .platter-intro {
+    padding-block-end: calc(var(--platter-stage-gap) * var(--platter-px));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Children of .enter-list fade and rise in on load, a few milliseconds apart. */
+    .enter-list > * {
+      animation: enter-rise var(--duration-slow) var(--ease-emphasis) backwards;
+    }
+    .enter-list > :nth-child(2) { animation-delay: calc(var(--motion-enter-step) * 1); }
+    .enter-list > :nth-child(3) { animation-delay: calc(var(--motion-enter-step) * 2); }
+    .enter-list > :nth-child(4) { animation-delay: calc(var(--motion-enter-step) * 3); }
+    .enter-list > :nth-child(5) { animation-delay: calc(var(--motion-enter-step) * 4); }
+    .enter-list > :nth-child(n + 6) { animation-delay: calc(var(--motion-enter-step) * (var(--motion-enter-cap) - 1)); }
+
+    /* Icon buttons swell a little on hover and give a little when pressed. */
+    .icon-button,
+    .btn-quiet {
+      transition:
+        scale var(--duration-fast) var(--ease-soft),
+        background-color var(--duration-fast) var(--ease-soft);
+    }
+    .icon-button:hover {
+      scale: var(--motion-hover-scale);
+    }
+    .icon-button:active,
+    .btn-quiet:active {
+      scale: var(--motion-press-scale);
+    }
+
+    /* An arrow nudges toward where it points (away from it for a back arrow). */
+    .nudge .icon-line,
+    .nudge .glyph {
+      transition: translate var(--duration-base) var(--ease-soft);
+    }
+    .nudge:is(:hover, :focus-visible) .icon-line,
+    .nudge:is(:hover, :focus-visible) .glyph {
+      translate: var(--motion-nudge) 0;
+    }
+    .nudge-back:is(:hover, :focus-visible) .icon-line,
+    .nudge-back:is(:hover, :focus-visible) .glyph {
+      translate: calc(var(--motion-nudge) * -1) 0;
+    }
+
+    /* The unit folds' chevron turns rather than jumping. */
+    .unit-toggle .glyph {
+      transition: transform var(--duration-base) var(--ease-soft);
+    }
+  }
 }

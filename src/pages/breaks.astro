@@ -18,11 +18,9 @@ const entryHref = lessonEntryHref();
     <header>
       <p class="text-sm text-ink-soft">sample ideas · awaiting content approval</p>
       <h1 class="page-title mt-2 font-bold">break ideas</h1>
-      <p class="mt-4">a few ways to pause between study sessions.</p>
     </header>
     <BreakIdeasList ideas={ideas} client:load />
     <noscript><p>all the ideas are listed here. turn on javascript to shuffle them or choose one at random.</p></noscript>
-    <p class="mt-section text-ink-soft sm:mt-8">sharing your own idea is not open yet.</p>
-    <a href={entryHref} class="icon-button" aria-label={entryHref === '/learn' ? 'back to learn' : 'back to study skills'}><Icon name="back" /></a>
+    <a href={entryHref} class="icon-button nudge nudge-back" aria-label={entryHref === '/learn' ? 'back to learn' : 'back to study skills'}><Icon name="back" /></a>
   </div>
 </Layout>

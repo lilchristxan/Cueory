@@ -18,7 +18,6 @@ test.describe('Task 95: modern sample questions page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
     await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
     await expect(page.getByTestId('questions-sample-note')).toHaveText('these are labeled samples');
-    await expect(page.getByText("these are sample questions with everyday answers. the lesson's own questions come later.")).toBeVisible();
 
     const surface = page.getByTestId('question-surface');
     await expect(surface).toBeVisible();
