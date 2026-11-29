@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  functionFileKey, functionFilesForBuild, functionFor, functionUrl, loadAnatomyFunctions, sourceHost,
-  type AnatomyFunctionFile, type AnatomyFunctionMap,
+  citationFor, functionFileKey, functionFilesForBuild, functionFor, functionsWithReferences, functionUrl, loadAnatomyFunctions,
+  NOT_SUPPORTED, referenceRuns, sourceHost, withReferences,
+  type AnatomyFunctionFile, type AnatomyFunctionMap, type AnatomySources,
 } from '../../src/islands/anatomyfunction';
 
 const root = join(__dirname, '../..');
@@ -16,7 +17,12 @@ function readJson<T>(path: string): T {
 
 const systemFiles = readdirSync(visualsDir).filter((name) => /^anatomy-[a-z0-9-]+\.json$/.test(name));
 // fixture.json belongs to the browser tests' made-up shapes (tests/fixtures/anatomy-fixture.json), not to anatomy.
-const functionFiles = readdirSync(functionDir).filter((name) => name.endsWith('.json') && name !== 'fixture.json');
+// sources.json is the reference list: one APA 7 reference per source page, not a body system.
+const functionFiles = readdirSync(functionDir).filter((name) => name.endsWith('.json') && name !== 'fixture.json' && name !== 'sources.json');
+const sources = readJson<AnatomySources>(join(functionDir, 'sources.json'));
+// Systems whose entries have not been checked against their source pages yet (AWAITING). Take a system's name out
+// when its citations are added; the test below then holds every one of its entries to the rule.
+const awaitingCitation: readonly string[] = ['digestive', 'lungs', 'skeleton-axial', 'skeleton-limbs', 'muscle', 'vessels'];
 
 describe('anatomy function helpers', () => {
   it('reads the system key from a content path', () => {
@@ -36,6 +42,59 @@ describe('anatomy function helpers', () => {
   it('names a source by its host', () => {
     expect(sourceHost('https://www.ncbi.nlm.nih.gov/books/NBK1/')).toBe('ncbi.nlm.nih.gov');
     expect(sourceHost('not a url')).toBe('source');
+  });
+});
+
+describe('citations', () => {
+  const refs: AnatomySources = {
+    'https://example.org/a': { apa7: 'Test Author. (n.d.). *Test title*. Test Site. https://example.org/a', checked: '2026-11-28' },
+    'https://example.org/b': { apa7: 'Other Author. (n.d.). *Other title*. Test Site. https://example.org/b', checked: '2026-11-28' },
+  };
+  const file: AnatomyFunctionFile = {
+    status: 'draft',
+    functions: {
+      T1: { text: 'test text', sources: ['https://example.org/a'], cite: [{ url: 'https://example.org/a', where: 'Test heading, paragraph 1', verified: 'claude' }] },
+      T2: { text: 'test text', sources: ['https://example.org/b'], cite: [{ url: 'https://example.org/b', where: 'Test heading', verified: NOT_SUPPORTED, note: 'test note' }] },
+      T3: { text: 'test text', sources: ['https://example.org/c'] },
+    },
+  };
+  it('copies into a file only the references its checked citations use', () => {
+    expect(withReferences(file, refs).references).toEqual({ 'https://example.org/a': refs['https://example.org/a'].apa7 });
+    const none: AnatomyFunctionFile = { status: 'draft', functions: { T3: file.functions.T3 } };
+    expect(withReferences(none, refs)).toBe(none);
+  });
+  it('gives each loaded citation its reference', () => {
+    const loaded = functionsWithReferences(withReferences(file, refs));
+    expect(loaded.T1.cite?.[0].apa7).toBe(refs['https://example.org/a'].apa7);
+    expect(loaded.T2.cite?.[0].apa7).toBeUndefined();
+    expect(functionsWithReferences(file)).toBe(file.functions);
+  });
+  it('shows the reference and where the fact is stated for a checked source', () => {
+    const loaded = functionsWithReferences(withReferences(file, refs));
+    expect(citationFor(loaded.T1, 'https://example.org/a')).toEqual({ apa7: refs['https://example.org/a'].apa7, where: 'Test heading, paragraph 1' });
+  });
+  it('shows no reference for a page that does not state the fact, an unchecked entry, or another page', () => {
+    const loaded = functionsWithReferences(withReferences(file, refs));
+    expect(citationFor(loaded.T2, 'https://example.org/b')).toBeNull();
+    expect(citationFor(loaded.T3, 'https://example.org/c')).toBeNull();
+    expect(citationFor(loaded.T1, 'https://example.org/b')).toBeNull();
+    // A second checker's "not-supported" record for the same page wins over an earlier confirmation.
+    const disputed = { ...loaded.T1, cite: [...(loaded.T1.cite ?? []), { url: 'https://example.org/a', where: 'Test heading', verified: NOT_SUPPORTED, note: 'test note' }] };
+    expect(citationFor(disputed, 'https://example.org/a')).toBeNull();
+  });
+  it('splits a reference into plain and italic runs', () => {
+    expect(referenceRuns('Test Author. (n.d.). *Test title*. Test Site.')).toEqual([
+      { text: 'Test Author. (n.d.). ', italic: false }, { text: 'Test title', italic: true }, { text: '. Test Site.', italic: false },
+    ]);
+    expect(referenceRuns('No italics here.')).toEqual([{ text: 'No italics here.', italic: false }]);
+  });
+  it('the build gives each file its references and never writes the reference list as a system', () => {
+    const built = functionFilesForBuild({
+      '../../content/anatomy-function/set-a.json': file,
+      '../../content/anatomy-function/sources.json': refs,
+    }, new Set(), true);
+    expect([...built.keys()]).toEqual(['set-a']);
+    expect(built.get('set-a')?.references).toEqual({ 'https://example.org/a': refs['https://example.org/a'].apa7 });
   });
 });
 
@@ -103,4 +162,58 @@ describe('anatomy function content', () => {
       }
     });
   }
+
+  it('has an APA 7 reference for every source page, and no reference for a page nothing uses', () => {
+    const used = new Set<string>();
+    for (const name of functionFiles) {
+      for (const entry of Object.values(readJson<AnatomyFunctionFile>(join(functionDir, name)).functions)) {
+        if (entry.cite) for (const url of entry.sources) used.add(url);
+      }
+    }
+    for (const url of used) {
+      expect(sources[url]?.apa7.trim(), url).toBeTruthy();
+      expect(sources[url].checked, url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    for (const [url, source] of Object.entries(sources)) {
+      expect(used.has(url), url).toBe(true);
+      // APA 7 shape: a date in brackets (or "n.d."), and the page's address or the one it now lives at.
+      expect(source.apa7, url).toMatch(/\((?:n\.d\.|\d{4}(?:, [A-Z][a-z]+ \d{1,2})?)\)\. /);
+      expect(source.apa7, url).toMatch(/https:\/\/[^\s]+$/);
+      expect(referenceRuns(source.apa7).filter((run) => run.italic).length, url).toBe(1);
+    }
+  });
+
+  it('says where every entry\'s facts are stated, and counts the entries a source does not support', () => {
+    let checked = 0;
+    let notSupported = 0;
+    const waiting: string[] = [];
+    for (const name of functionFiles) {
+      const key = name.replace(/\.json$/, '');
+      const entries = Object.entries(readJson<AnatomyFunctionFile>(join(functionDir, name)).functions);
+      if (awaitingCitation.includes(key)) {
+        // A system is either wholly waiting or wholly cited.
+        expect(entries.every(([, entry]) => !entry.cite), key).toBe(true);
+        waiting.push(`${key} (${entries.length})`);
+        continue;
+      }
+      for (const [id, entry] of entries) {
+        const where = `${key} ${id}`;
+        expect(entry.cite?.length ?? 0, where).toBeGreaterThan(0);
+        for (const cite of entry.cite ?? []) {
+          expect(entry.sources, where).toContain(cite.url);
+          expect(sources[cite.url]?.apa7.trim(), where).toBeTruthy();
+          expect(cite.where.trim().length, where).toBeGreaterThan(0);
+          expect(cite.verified.trim().length, where).toBeGreaterThan(0);
+          // A record that says the page does not state the fact must say what is missing; others carry no note.
+          expect(Boolean(cite.note?.trim()), where).toBe(cite.verified === NOT_SUPPORTED);
+        }
+        checked += 1;
+        if (entry.cite?.some((cite) => cite.verified === NOT_SUPPORTED)) notSupported += 1;
+      }
+    }
+    // Reported, not failed: these entries wait for Christian to decide what to do with their text.
+    console.info(`anatomy function citations: ${checked} entries checked, ${notSupported} with a fact their source does not state`
+      + (waiting.length ? `; awaiting citation: ${waiting.join(', ')}` : ''));
+    expect(checked).toBeGreaterThan(0);
+  });
 });
