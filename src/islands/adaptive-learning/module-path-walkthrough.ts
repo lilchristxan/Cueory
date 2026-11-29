@@ -48,6 +48,8 @@ export function buildWalkthrough(module: SampleModule): Walkthrough {
       const right = model.item.role === 'exam' ? !MISSES.has(++examAnswers) : true;
       action = { type: 'answer', right };
       const picked = right ? model.item.choices[model.item.answer] : model.item.choices.find((_, index) => index !== model.item!.answer);
+      // This writes the chosen answer and its outcome into the built page, so it must only ever run on the labeled public
+      // sample, never on real items (CLAUDE.md rule 1).
       did = `Answered "${picked}" (${right ? 'right' : 'a miss'}).`;
     } else if (model.actions.watched) {
       action = { type: 'watched' };

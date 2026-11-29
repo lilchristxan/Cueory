@@ -17,6 +17,16 @@ test.describe('module path preview', () => {
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('did')).toContainText('video');
+    // Pressing next with the keyboard leaves focus on next, so the next press needs no Shift+Tab, and the change is announced.
+    await expect(next).toBeFocused();
+    await expect(page.getByTestId('step-announcement')).toContainText('step 2 of');
+    await page.keyboard.press('Enter');
+    await expect(next).toBeFocused();
+    await expect(page.getByTestId('step-announcement')).toContainText('step 3 of');
+    await page.getByRole('button', { name: 'back' }).click();
+    await page.getByRole('button', { name: 'back' }).click();
+    await next.focus();
+    await page.keyboard.press('Enter');
     const box = await next.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
 

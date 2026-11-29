@@ -23,10 +23,18 @@ export default function ModulePathPreview({ walkthrough }: Props) {
   const stageIndex = STAGES.findIndex(([stage]) => stage === model.stage);
   const last = index === frames.length - 1;
 
-  // After every move keep the keyboard user at the top of what changed, so a disabled button never drops focus.
+  // Pressing next keeps focus on next, so a keyboard user can keep pressing it. Focus only moves to the heading when the
+  // control that was pressed is about to be disabled (next on the last step, back or start over on the first).
+  const moveFocus = useRef(false);
   useEffect(() => {
-    if (index > 0) heading.current?.focus();
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    heading.current?.focus();
   }, [index]);
+  const goTo = (target: number, refocus: boolean) => {
+    moveFocus.current = refocus;
+    setIndex(target);
+  };
 
   return (
     <div className="space-y-6" data-testid="module-path-preview">
@@ -37,7 +45,7 @@ export default function ModulePathPreview({ walkthrough }: Props) {
       <nav aria-label="module stages">
         <ol className="flex flex-wrap gap-2">
           {STAGES.map(([stage, label], i) => {
-            const status = i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'later';
+            const status = model.skipped.includes(stage) ? 'skipped' : i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'later';
             return (
               <li
                 key={stage}
@@ -45,8 +53,8 @@ export default function ModulePathPreview({ walkthrough }: Props) {
                 className={`rounded-md border px-2 py-1 text-sm ${status === 'now' ? 'border-ink text-ink' : 'border-line text-ink-soft'}`}
                 data-testid={`stage-${stage}`}
               >
-                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : ''}{label}
-                <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : ' (later)'}</span>
+                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : status === 'skipped' ? '– ' : ''}{label}
+                <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : status === 'skipped' ? ' (skipped)' : ' (later)'}</span>
               </li>
             );
           })}
@@ -54,10 +62,13 @@ export default function ModulePathPreview({ walkthrough }: Props) {
       </nav>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={control} disabled={index === 0} onClick={() => setIndex(index - 1)}>back</button>
-        <button type="button" className={primary} disabled={last} onClick={() => setIndex(index + 1)}>next</button>
-        <button type="button" className={control} disabled={index === 0} onClick={() => setIndex(0)}>start over</button>
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(index - 1, index - 1 === 0)}>back</button>
+        <button type="button" className={primary} disabled={last} onClick={() => goTo(index + 1, index + 1 === frames.length - 1)}>next</button>
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(0, true)}>start over</button>
         <p className="text-sm text-ink-soft" data-testid="position">step {index + 1} of {frames.length}</p>
+        <p role="status" className="sr-only" data-testid="step-announcement">
+          step {index + 1} of {frames.length}, stage {model.stageLabel}. {frame.did}
+        </p>
       </div>
 
       <section aria-labelledby="mp-now" className="space-y-3 rounded-md border border-line bg-surface p-4">
