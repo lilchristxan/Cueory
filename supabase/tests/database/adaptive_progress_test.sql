@@ -40,7 +40,7 @@ select column_privs_are('public', 'adaptive_objective_progress', 'objective_id',
 select column_privs_are('public', 'adaptive_objective_progress', 'right_count', 'authenticated', array['INSERT', 'SELECT', 'UPDATE'],
   'a student can set and change the counts');
 select results_eq(
-  $$ select relname::text from pg_class
+  $$ select relname::text collate "default" from pg_class
      where relnamespace = 'public'::regnamespace and relname like 'adaptive\_%' and relkind = 'r' and relrowsecurity
      order by relname $$,
   $$ values ('adaptive_block_progress'), ('adaptive_objective_progress'), ('adaptive_study_days') $$,
