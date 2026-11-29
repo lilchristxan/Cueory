@@ -2,11 +2,12 @@
  * The full-page board of the math practice pages (ScratchBoard.tsx): the frame and the corner caps around BoardLayers, with
  * the question box in the middle. The study pages use QuestionBoard.tsx, which loads the same layers after the page opens.
  */
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import '../styles/math-board.css';
 import BoardLayers, { type BoardLayersProps, type SeedArt, type ShellApi } from './BoardLayers';
 import { BoardStage } from './BoardFrame';
 import { ZOOM_FLOOR } from '../lib/math-board/board';
+import { keepFocusOnScreen } from './boardfocus';
 
 export type { SeedArt, ShellApi };
 
@@ -21,6 +22,7 @@ export default function BoardShell({ activity, seed, top, panels, onFocusChange,
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (rootRef.current ? keepFocusOnScreen(rootRef.current) : undefined), []);
   return (
     <div className="mb-root" ref={rootRef} data-shell="math" data-activity={activity} data-focus="false" data-testid="board-root" data-practice-page={activity} data-zoom="1" data-floor={ZOOM_FLOOR}>
       <div className="mb-surface">
