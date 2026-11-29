@@ -155,7 +155,7 @@ test('reduced motion: the playing ring stays but does not animate', async ({ pag
   await expect(speaker).toHaveCSS('outline-style', 'solid');
 });
 
-test('learn mode: choose step has cross-outs, number keys and the actions row inside the box', async ({ page }) => {
+test('learn mode: choose step keeps its answers, speak, flag and don\'t know inside the panel', async ({ page }) => {
   await page.addInitScript(() => {
     try {
       localStorage.setItem('cueory-promo-seen', String(Date.now()));
@@ -163,21 +163,18 @@ test('learn mode: choose step has cross-outs, number keys and the actions row in
     } catch { /* optional storage */ }
   });
   await page.goto('/learn/study-skills/learn-mode');
-  const box = page.getByTestId('learn-box');
+  const panel = page.getByTestId('learn-panel');
   // Show answer, continue until the choose step.
   for (let i = 0; i < 8 && !/choose/i.test((await page.getByTestId('learn-step').textContent()) ?? ''); i++) {
-    const show = box.getByRole('button', { name: 'Show answer' });
+    const show = panel.getByRole('button', { name: 'Show answer' });
     if (await show.count()) await show.click();
-    await box.getByRole('button', { name: /Next card|Continue/ }).click();
+    await panel.getByRole('button', { name: /Next card|Continue/ }).click();
   }
-  await expect(page.getByTestId('learn-step')).toHaveText('Choose the answer');
-  await expect(box.getByTestId('question-actions').getByRole('button', { name: 'read aloud' })).toHaveCount(await box.getByTestId('read-aloud').count());
-  const crosses = box.getByTestId('cross-out');
-  expect(await crosses.count()).toBeGreaterThan(1);
-  await page.keyboard.press('Shift+1');
-  await expect(crosses.first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(box.getByTestId('question-actions')).toBeVisible();
+  await expect(page.getByTestId('learn-step')).toHaveText('Choose an answer');
+  expect(await panel.getByRole('list', { name: 'Answers' }).getByRole('button').count()).toBeGreaterThan(1);
+  await expect(panel.getByTestId('learn-flag')).toBeVisible();
+  await expect(panel.getByRole('button', { name: "don't know?" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.keyboard.press('2');
+  await panel.getByRole('list', { name: 'Answers' }).getByRole('button').first().click();
   await expect(page.getByTestId('learn-feedback')).toBeVisible();
 });

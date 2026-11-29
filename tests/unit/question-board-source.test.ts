@@ -17,7 +17,14 @@ describe('the scratch board around question boxes', () => {
     const source = read(path);
     expect(source).toContain("from './QuestionBoard'");
     expect(source).toContain('<QuestionBoard');
-    expect(source).toContain('<QuestionActions');
+    // Learn mode is the focused study screen (staging, 2026-11-29): its controls (speak, flag, don't know) are its own.
+    if (path.endsWith('LearnSession.tsx')) {
+      expect(source).toContain('<SpeakButton');
+      expect(source).toContain('data-testid="learn-flag"');
+      expect(source).toContain("don't know?");
+    } else {
+      expect(source).toContain('<QuestionActions');
+    }
   });
 
   it.each(islands)('%s asks for no calculator or rounding panel (those are for math pages only)', (path) => {
