@@ -1,0 +1,25 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ModulePathPreview from '../../islands/ModulePathPreview';
+import picnicRaw from '../../samples/preview/picnic-module.json';
+import { sampleModuleSchema } from '../../islands/adaptive-learning/module-path-preview-schema';
+import { buildWalkthrough } from '../../islands/adaptive-learning/module-path-walkthrough';
+
+// Runs at build time: the sample is checked and played through the real engine here, and only the screens are sent on.
+const walkthrough = buildWalkthrough(sampleModuleSchema.parse(picnicRaw));
+---
+
+<Layout
+  title="module path preview"
+  description="A private preview that walks one labeled sample module through every stage of the module path."
+  variant="study"
+  noindex
+  promo={false}
+>
+  <div class="mx-auto max-w-prose space-y-6 pt-8">
+    <h1 class="text-2xl">module path preview</h1>
+    <p>labeled sample only, about an everyday topic. this is a fixed walkthrough: use next and back to see each stage.</p>
+    <ModulePathPreview client:only="react" walkthrough={walkthrough} />
+    <noscript><p>this sample needs JavaScript to step through the module path.</p></noscript>
+  </div>
+</Layout>

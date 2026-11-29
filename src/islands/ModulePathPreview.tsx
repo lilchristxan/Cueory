@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Walkthrough } from './adaptive-learning/module-path-walkthrough';
+
+interface Props {
+  walkthrough: Walkthrough;
+}
+
+const STAGES = [
+  ['input', 'input'], ['practice', 'practice'], ['diagnostic', 'diagnostic'], ['adaptive', 'adaptive practice'],
+  ['ready', 'ready'], ['deeper', 'going deeper'], ['exam', 'exam'], ['complete', 'complete'],
+] as const;
+
+const control = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-left text-ink disabled:opacity-60';
+const primary = 'min-h-11 min-w-11 rounded-md border border-ink bg-ink px-4 py-2 text-page disabled:opacity-60';
+
+/** A thin screen over the frames the build made: it only steps back and forth, so it holds no learning rules. */
+export default function ModulePathPreview({ walkthrough }: Props) {
+  const { frames, conceptTitles } = walkthrough;
+  const [index, setIndex] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const frame = frames[index]!;
+  const model = frame.view;
+  const stageIndex = STAGES.findIndex(([stage]) => stage === model.stage);
+  const last = index === frames.length - 1;
+
+  // After every move keep the keyboard user at the top of what changed, so a disabled button never drops focus.
+  useEffect(() => {
+    if (index > 0) heading.current?.focus();
+  }, [index]);
+
+  return (
+    <div className="space-y-6" data-testid="module-path-preview">
+      <p className="inline-block rounded-md border border-ink px-2 py-1 text-sm text-ink">sample</p>
+      <h2 className="text-xl">{walkthrough.title}</h2>
+      <p className="text-ink-soft">{walkthrough.note}</p>
+
+      <nav aria-label="module stages">
+        <ol className="flex flex-wrap gap-2">
+          {STAGES.map(([stage, label], i) => {
+            const status = i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'later';
+            return (
+              <li
+                key={stage}
+                {...(status === 'now' ? { 'aria-current': 'step' as const } : {})}
+                className={`rounded-md border px-2 py-1 text-sm ${status === 'now' ? 'border-ink text-ink' : 'border-line text-ink-soft'}`}
+                data-testid={`stage-${stage}`}
+              >
+                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : ''}{label}
+                <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : ' (later)'}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={control} disabled={index === 0} onClick={() => setIndex(index - 1)}>back</button>
+        <button type="button" className={primary} disabled={last} onClick={() => setIndex(index + 1)}>next</button>
+        <button type="button" className={control} disabled={index === 0} onClick={() => setIndex(0)}>start over</button>
+        <p className="text-sm text-ink-soft" data-testid="position">step {index + 1} of {frames.length}</p>
+      </div>
+
+      <section aria-labelledby="mp-now" className="space-y-3 rounded-md border border-line bg-surface p-4">
+        <h3 id="mp-now" ref={heading} tabIndex={-1} className="text-lg" data-testid="current-stage">
+          stage: {model.stageLabel}
+        </h3>
+        <div aria-live="polite" className="space-y-1">
+          <p data-testid="did">{frame.did}</p>
+          <p data-testid="next-words">next: {model.next}</p>
+          {model.lastWords && <p className="text-ink-soft" data-testid="last-words">{model.lastWords}</p>}
+        </div>
+
+        {model.item && (
+          <div className="space-y-2" data-testid="sample-item">
+            <p className="text-ink">{model.item.prompt}</p>
+            <p className="text-sm text-ink-soft" data-testid="item-tags">
+              concept: {conceptTitles[model.item.concept]} · thinking level: {model.item.level} · technique: {model.item.technique}
+            </p>
+            <ul className="list-disc space-y-1 pl-5">
+              {model.item.choices.map((choice) => <li key={choice}>{choice}</li>)}
+            </ul>
+          </div>
+        )}
+        {model.stuck && <p className="text-ink-soft">The sample ran out of items here.</p>}
+      </section>
+
+      <section aria-labelledby="mp-levels" className="space-y-2">
+        <h3 id="mp-levels" className="text-lg">where each concept stands</h3>
+        {model.concepts.map((concept) => (
+          <div key={concept.id}>
+            <h4 className="text-ink">{concept.title}</h4>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid={`levels-${concept.id}`}>
+              {concept.levels.map((l) => (
+                <li key={l.level}><span className="text-ink-soft">{l.level}:</span> <span className="text-ink">{l.status}</span></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="text-sm text-ink-soft" data-testid="to-strengthen">
+          {model.toStrengthen.length > 0 ? `still to strengthen: ${model.toStrengthen.join(', ')}` : 'nothing left to strengthen at the practice-test levels'}
+        </p>
+      </section>
+
+      <section aria-labelledby="mp-moments" className="space-y-2">
+        <h3 id="mp-moments" className="text-lg">moments</h3>
+        <p className="text-sm text-ink-soft">this set: {model.openSet.asked} answered so far</p>
+        {model.moments.length === 0 ? <p className="text-ink-soft">none yet. a set is five answers in adaptive practice.</p> : (
+          <ul className="list-disc space-y-1 pl-5" data-testid="moments">
+            {model.moments.map((moment, i) => <li key={`${i}-${moment}`}>{moment}</li>)}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
