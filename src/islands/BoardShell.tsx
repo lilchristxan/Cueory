@@ -22,7 +22,7 @@ export default function BoardShell({ activity, seed, top, panels, onFocusChange,
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
   return (
-    <div className="mb-root" ref={rootRef} data-shell="math" data-activity={activity} data-focus="false" data-testid="board-root" data-zoom="1" data-floor={ZOOM_FLOOR}>
+    <div className="mb-root" ref={rootRef} data-shell="math" data-activity={activity} data-focus="false" data-testid="board-root" data-practice-page={activity} data-zoom="1" data-floor={ZOOM_FLOOR}>
       <div className="mb-surface">
         <BoardLayers layout="math" seed={seed} top={top} panels={panels} onFocusChange={onFocusChange} rootRef={rootRef} boxRef={boxRef} marksRef={marksRef}
           stage={<BoardStage boxRef={boxRef} marksRef={marksRef}>{children}</BoardStage>} />

@@ -2,6 +2,7 @@
 /** The printable worksheet, page 1 of 2 (approved board "worksheet", 2026-11-28). US Letter; the answers are on the key page. */
 import Layout from '../../../layouts/Layout.astro';
 import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
 import MathSheet from '../../../components/math/MathSheet.astro';
 import MathIcon from '../../../components/math/MathIcon.astro';
 import { loadCourse } from '../../../math/course';
@@ -10,7 +11,8 @@ const course = await loadCourse();
 const sheet = course.worksheet;
 ---
 <Layout title="worksheet A · nursing math" description="printable nursing math worksheet A, ten mixed-review problems on US Letter, with an answer key on its own page." variant="study" bareHeader wide noindex promo={false}>
-<MathFrame crumbs={['nursing math', 'worksheet A']} paper>
+<MathTop slot="header" crumbs={['nursing math', 'worksheet A']} />
+<MathFrame paper>
   <div class="mc-sheet-tools" data-print-hidden>
     <p class="mc-sheet-hint">use your browser's print command, or the button. the setups and answers are their own page.</p>
     <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>

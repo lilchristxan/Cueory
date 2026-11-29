@@ -128,7 +128,7 @@
 .mb-crumbs li { color: var(--mb-mute); text-overflow: ellipsis; overflow: hidden; }
 .mb-crumbs li[aria-current] { color: var(--mb-ink); }
 .mb-crumbs li + li::before { content: "/"; margin-right: calc(8 * var(--u)); color: var(--mb-mute); }
-.mb-logo { display: block; width: calc(115 * var(--u)); color: inherit; }
+.mb-logo { display: flex; align-items: center; width: calc(115 * var(--u)); min-height: var(--tap-min); color: inherit; }
 .mb-logo .logo { width: 100%; }
 .mb-clock { font-family: var(--mb-font-mono); font-size: calc(13 * var(--u)); font-weight: 600; padding: 0 calc(10 * var(--u)); height: calc(26 * var(--u)); display: inline-flex; align-items: center; border-radius: calc(13 * var(--u)); background: var(--mb-sel); color: var(--mb-atext); }
 

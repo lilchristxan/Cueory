@@ -63,7 +63,8 @@ export default function ScratchBoard(props: BoardProps) {
       seed={seed}
       onFocusChange={(f) => { if (f) setPanel(null); }}
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
-        <header className="mb-top">
+        {/* A div, not a header: a practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts), like a game page. */}
+        <div className="mb-top" role="group" aria-label="practice controls">
           <div className="mb-top-l">
             <IconButton icon="back" label="back to the module" href={backHref} />
             <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
@@ -85,7 +86,7 @@ export default function ScratchBoard(props: BoardProps) {
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
             <IconButton icon="close" label="close practice" href={closeHref} />
           </div>
-        </header>
+        </div>
       )}
       panels={({ focus }) => (
         <>

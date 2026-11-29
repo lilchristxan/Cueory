@@ -1963,9 +1963,11 @@
   /* layout (phone first) */
   --math-max: 90rem;
   --math-gutter: 1rem;
-  --math-top-cols: 1fr auto 1fr;
+  --math-top-cols: minmax(0, 1fr) auto minmax(0, 1fr);
   --math-top-areas: "back logo right" "crumbs crumbs crumbs";
   --math-top-left: contents;
+  /* room the sticky top bar takes, so a focused control or an in-page jump stops below it */
+  --math-top-clear: 9rem;
   --math-hero-cols: minmax(0, 1fr);
   --math-cols-modules: 1;
   --math-module-cols: minmax(0, 1fr);
@@ -2041,7 +2043,7 @@
   :root {
     --math-gutter: 1.5rem;
     --math-cols-modules: 2;
-    --math-ways-cols: 11.875rem minmax(0, 1fr);
+    --math-ways-cols: minmax(0, min(11.875rem, 40%)) minmax(0, 1fr);
     --math-path-label: 0.8125rem;
     --math-problem-cols: repeat(2, minmax(0, 1fr));
     --math-problem-height: 7.875rem;
@@ -2059,7 +2061,7 @@
     --math-title-sm: 2.75rem;
     --math-score-cols: repeat(2, minmax(0, 1fr));
     --math-score-areas: "gauge side" "skill skill";
-    --math-skill-cols: 9.375rem minmax(0, 1fr) 3rem 8.25rem;
+    --math-skill-cols: minmax(0, min(9.375rem, 30%)) minmax(0, 1fr) minmax(0, min(3rem, 12%)) minmax(0, min(8.25rem, 30%));
     --math-skill-areas: "name bar pct state";
     --math-credit-cols: repeat(2, minmax(0, 1fr));
     --math-sheet-height: 66rem;
@@ -2072,7 +2074,8 @@
   :root {
     --math-top-areas: "left logo right";
     --math-top-left: flex;
-    --math-hero-cols: minmax(0, 1fr) 28.25rem;
+    --math-top-clear: 6.5rem;
+    --math-hero-cols: minmax(0, 1fr) minmax(0, min(28.25rem, 45%));
     --math-final-margin: auto;
   }
 }
@@ -2081,7 +2084,7 @@
   :root {
     --math-gutter: 3.5rem;
     --math-cols-modules: 5;
-    --math-module-cols: 35rem minmax(0, 1fr);
+    --math-module-cols: minmax(0, min(35rem, 45%)) minmax(0, 1fr);
     --math-tile-cols: 2;
   }
 }
@@ -2089,7 +2092,7 @@
 @media (width >= 87.5rem) {
   :root {
     --math-tile-cols: 4;
-    --math-score-cols: 20rem minmax(0, 1fr) 22.5rem;
+    --math-score-cols: minmax(0, min(20rem, 26%)) minmax(0, 1fr) minmax(0, min(22.5rem, 30%));
     --math-score-areas: "gauge skill side";
   }
 }

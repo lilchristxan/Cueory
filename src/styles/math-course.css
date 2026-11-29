@@ -4,18 +4,22 @@
   type and spacing follow the visitor's text size. Layout switches (columns, gutters, title sizes) are tokens too.
 */
 
-.mc-page {
-  flex: 1;
+.mc-page, .mc-topbar {
   background-color: var(--math-page);
   background-image: linear-gradient(var(--math-grid) var(--math-1), transparent var(--math-1)), linear-gradient(90deg, var(--math-grid) var(--math-1), transparent var(--math-1));
   background-size: var(--math-28) var(--math-28);
   background-position: center top;
+  background-attachment: fixed;
+}
+.mc-page {
+  flex: 1;
   color: var(--math-ink);
   font-family: var(--font-body);
   line-height: 1.5;
 }
 main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-page :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; padding: 0; }
+.mc-page :where(h1, h2, h3) { overflow-wrap: anywhere; }
 .mc-page :where(ol, ul) { list-style: none; }
 .mc-page :focus-visible { outline: var(--math-3) solid var(--math-accent); outline-offset: var(--math-3); }
 .mc-page a { color: inherit; }
@@ -26,11 +30,24 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
   max-width: var(--math-max);
   margin-inline: auto;
   padding-inline: var(--math-gutter);
+  padding-top: var(--math-16);
   padding-bottom: var(--math-56);
 }
 
 /* ---------- top bar ---------- */
+/* The page's sticky header (outside <main>, in Layout's header slot). Focused controls and in-page links stop below it. */
+.mc-topbar { position: sticky; top: 0; z-index: 20; color: var(--math-ink); font-family: var(--font-body); line-height: 1.5; }
+.mc-topbar :where(h1, h2, h3, p, ol, ul) { margin: 0; padding: 0; }
+.mc-topbar :where(ol, ul) { list-style: none; }
+.mc-topbar :focus-visible { outline: var(--math-3) solid var(--math-accent); outline-offset: var(--math-3); }
+.mc-topbar a { color: inherit; }
+html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-top {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--math-max);
+  margin-inline: auto;
+  padding-inline: var(--math-gutter);
   display: grid;
   grid-template-columns: var(--math-top-cols);
   grid-template-areas: var(--math-top-areas);
@@ -38,13 +55,12 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
   gap: var(--math-8) var(--math-12);
   min-height: var(--math-72);
   padding-block: var(--math-14);
-  margin-bottom: var(--math-16);
 }
 .mc-top-left { grid-area: left; display: var(--math-top-left); align-items: center; gap: var(--math-12); min-width: 0; }
 .mc-top-left > :first-child { grid-area: back; justify-self: start; }
-.mc-top-logo { grid-area: logo; display: block; justify-self: center; padding: var(--math-4); }
-.mc-logo { display: block; width: var(--math-114); }
-.mc-top-right { grid-area: right; display: flex; align-items: center; justify-content: flex-end; gap: var(--math-10); }
+.mc-top-logo { grid-area: logo; display: flex; align-items: center; min-block-size: var(--math-44); justify-self: center; padding: var(--math-4); }
+.mc-logo { display: block; width: min(var(--math-114), 30vw); }
+.mc-top-right { grid-area: right; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--math-10); min-width: 0; }
 .mc-crumbs { grid-area: crumbs; min-width: 0; }
 .mc-crumbs ol {
   display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--math-8);
@@ -52,7 +68,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
   background: var(--math-glass); font-family: var(--math-font-mono); font-size: var(--math-12-5); line-height: 1.5; color: var(--math-mute);
 }
 .mc-crumbs li { display: inline-flex; gap: var(--math-8); align-items: center; }
-.mc-crumbs a { text-decoration: none; color: var(--math-mute); }
+.mc-crumbs a { display: inline-flex; align-items: center; min-block-size: var(--math-44); min-inline-size: var(--math-44); margin-block: calc((var(--math-44) - 1lh) / -2); text-decoration: none; color: var(--math-mute); }
 .mc-crumbs a:hover { color: var(--math-atext); }
 .mc-crumbs [aria-current] { color: var(--math-ink); }
 .mc-crumb-sep { color: var(--math-mute); }
@@ -80,7 +96,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-title-sm { font-size: var(--math-title-sm); }
 .mc-lede { max-width: var(--math-640); font-size: var(--math-17); line-height: 1.5; color: var(--math-mute); }
 .mc-lede-sm { font-size: var(--math-16); max-width: var(--math-760); }
-.mc-h2 { font-size: var(--math-19); font-weight: 900; line-height: 1.3; }
+.mc-h2 { font-size: var(--math-19); font-weight: 900; line-height: 1.5; }
 .mc-panel {
   box-sizing: border-box; background: var(--math-panel); border: var(--math-1) solid var(--math-line);
   border-radius: var(--math-20); box-shadow: var(--math-shadow);
@@ -125,22 +141,22 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 /* ---------- course home ---------- */
 .mc-hero { display: grid; grid-template-columns: var(--math-hero-cols); gap: var(--math-28) var(--math-40); align-items: center; margin-top: var(--math-12); }
 .mc-eyebrow-row { display: flex; align-items: center; gap: var(--math-6); }
-.mc-console { display: flex; align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
-.mc-console-body { flex: 1; min-width: 0; }
-.mc-console-title { margin-top: var(--math-4); font-size: var(--math-21); font-weight: 900; line-height: 1.3; }
+.mc-console { display: flex; flex-wrap: wrap; align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
+.mc-console-body { flex: 1 1 var(--math-176); min-width: 0; }
+.mc-console-title { margin-top: var(--math-4); font-size: var(--math-21); font-weight: 900; line-height: 1.5; }
 .mc-console-sub { margin-top: var(--math-2); font-size: var(--math-13-5); color: var(--math-mute); }
 .mc-console-actions { display: flex; align-items: center; gap: var(--math-10); margin-top: var(--math-14); flex-wrap: wrap; }
 .mc-modules { margin-top: var(--math-26); }
 .mc-cards { display: grid; grid-template-columns: repeat(var(--math-cols-modules), minmax(0, 1fr)); gap: var(--math-16); }
 .mc-card-item { display: flex; min-width: 0; }
 .mc-modcard {
-  display: flex; flex-direction: column; flex: 1; box-sizing: border-box; min-height: var(--math-188); padding: var(--math-16); border-radius: var(--math-18);
+  display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; box-sizing: border-box; min-height: var(--math-188); padding: var(--math-16); border-radius: var(--math-18);
   background: var(--math-panel); color: var(--math-ink); text-decoration: none; border: var(--math-1) solid var(--math-line); box-shadow: var(--math-shadow);
 }
 .mc-modcard:hover { border-color: var(--math-accent); }
 .mc-modcard-here { border: var(--math-1-5) solid var(--math-accent); }
 .mc-modcard-head { display: flex; justify-content: space-between; align-items: center; min-height: var(--math-26); }
-.mc-modcard-name { margin: var(--math-8) 0 var(--math-4); font-size: var(--math-17); font-weight: 900; line-height: 1.25; }
+.mc-modcard-name { margin: var(--math-8) 0 var(--math-4); font-size: var(--math-17); font-weight: 900; line-height: 1.5; }
 .mc-modcard-blurb { font-size: var(--math-13); line-height: 1.5; color: var(--math-mute); }
 .mc-modcard-foot { margin-top: auto; padding-top: var(--math-8); }
 .mc-modcard-meta { display: block; margin-top: var(--math-8); font-size: var(--math-12-5); color: var(--math-mute); }
@@ -165,7 +181,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-node-done { background: var(--math-good-bg); color: var(--math-good-ink); }
 .mc-node-cur { background: var(--math-solid); color: var(--math-solid-ink); box-shadow: 0 0 0 var(--math-5) var(--math-glow); }
 .mc-node-next { border: var(--math-1) solid var(--math-line2); background: var(--math-panel); color: var(--math-mute); font-weight: 400; }
-.mc-path-label { max-width: var(--math-84); font-size: var(--math-path-label); line-height: 1.25; text-align: center; color: var(--math-ink); overflow-wrap: anywhere; }
+.mc-path-label { max-width: var(--math-84); font-size: var(--math-path-label); line-height: 1.5; text-align: center; color: var(--math-ink); overflow-wrap: anywhere; }
 .mc-path-label-cur { font-weight: 900; }
 .mc-path-label-next { color: var(--math-mute); }
 .mc-lessons { display: flex; flex-direction: column; gap: var(--math-8); margin-top: var(--math-22); }
@@ -191,7 +207,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-method dd { font-family: var(--math-font-mono); font-size: var(--math-15); line-height: 1.5; overflow-wrap: anywhere; }
 .mc-sense {
   display: flex; gap: var(--math-12); align-items: flex-start; margin-top: var(--math-4); padding: var(--math-13) var(--math-16); border-radius: var(--math-14);
-  background: var(--math-good-bg); color: var(--math-good-ink); font-size: var(--math-14-5); line-height: 1.45;
+  background: var(--math-good-bg); color: var(--math-good-ink); font-size: var(--math-14-5); line-height: 1.5;
 }
 .mc-sense svg { flex: none; margin-top: var(--math-1); }
 .mc-tiles { display: grid; grid-template-columns: repeat(var(--math-tile-cols), minmax(0, 1fr)); gap: var(--math-12); margin-top: var(--math-20); }
@@ -199,7 +215,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-tile {
   display: flex; flex: 1; align-items: center; gap: var(--math-12); min-height: var(--math-64); padding: 0 var(--math-14); box-sizing: border-box; border-radius: var(--math-16);
   border: var(--math-1) solid var(--math-line); background: var(--math-panel); color: var(--math-ink); font-size: var(--math-14-5); font-weight: 700;
-  text-decoration: none; cursor: pointer; text-align: left; font-family: inherit; line-height: 1.25;
+  text-decoration: none; cursor: pointer; text-align: left; font-family: inherit; line-height: 1.5; min-width: 0; overflow-wrap: anywhere;
 }
 .mc-tile:hover:not([aria-disabled="true"]) { border-color: var(--math-accent); }
 .mc-bubble {
@@ -219,7 +235,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
   position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-height: var(--math-246); padding: var(--math-14) var(--math-16); border-radius: var(--math-18);
   background: var(--math-panel); border: var(--math-1) solid var(--math-line); box-shadow: var(--math-shadow); min-width: 0;
 }
-.mc-map-title { display: flex; align-items: baseline; gap: var(--math-10); font-size: var(--math-16); font-weight: 900; line-height: 1.3; }
+.mc-map-title { display: flex; align-items: baseline; gap: var(--math-10); font-size: var(--math-16); font-weight: 900; line-height: 1.5; }
 .mc-map-lessons { margin-top: var(--math-8); }
 .mc-map-lessons li { display: flex; gap: var(--math-8); font-size: var(--math-13); line-height: var(--math-21); }
 .mc-map-lessons .mc-dot { margin-top: var(--math-7); }
@@ -257,7 +273,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-meter-bad::-webkit-progress-value { background: var(--math-bad); }
 .mc-meter-bad::-moz-progress-bar { background: var(--math-bad); }
 .mc-skill-pct { grid-area: pct; font-family: var(--math-font-mono); font-size: var(--math-14); font-weight: 600; text-align: right; }
-.mc-skill-state { grid-area: state; display: inline-flex; align-items: center; gap: var(--math-6); font-size: var(--math-13); font-weight: 700; }
+.mc-skill-state { grid-area: state; min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: var(--math-6); font-size: var(--math-13); font-weight: 700; }
 .mc-skill-state-good { color: var(--math-good-ink); }
 .mc-skill-state-accent { color: var(--math-atext); }
 .mc-skill-state-bad { color: var(--math-bad-ink); }
@@ -272,14 +288,14 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-next-row:hover:not([aria-disabled="true"]) { border-color: var(--math-accent); }
 .mc-next-row > svg { flex: none; color: var(--math-atext); }
 .mc-next-text { flex: 1; min-width: 0; }
-.mc-next-title { display: block; font-size: var(--math-16); font-weight: 900; line-height: 1.4; }
+.mc-next-title { display: block; font-size: var(--math-16); font-weight: 900; line-height: 1.5; }
 .mc-next-meta { display: block; margin-top: var(--math-2); font-family: var(--math-font-mono); font-size: var(--math-12-5); color: var(--math-mute); }
 .mc-slips { padding-bottom: var(--math-12); }
 .mc-slips .mc-h2 { margin-bottom: var(--math-8); }
 .mc-slip { padding: var(--math-11) 0; border-top: var(--math-1) solid var(--math-line); }
 .mc-slip-title { display: flex; align-items: center; gap: var(--math-8); font-size: var(--math-15); font-weight: 900; }
 .mc-slip-title svg { flex: none; color: var(--math-bad); }
-.mc-slip-detail { margin-top: var(--math-3); font-size: var(--math-13-5); line-height: 1.45; color: var(--math-mute); }
+.mc-slip-detail { margin-top: var(--math-3); font-size: var(--math-13-5); line-height: 1.5; color: var(--math-mute); }
 
 /* ---------- credits ---------- */
 .mc-credits-head .mc-title { margin: var(--math-6) 0 var(--math-10); }
@@ -306,15 +322,15 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-sheet :where(h1, h2, p) { color: var(--math-sheet-ink); }
 .mc-sheet-top { display: flex; justify-content: space-between; align-items: center; gap: var(--math-12); flex-wrap: wrap; border-bottom: var(--math-1-5) solid var(--math-sheet-rule-strong); padding-bottom: var(--math-12); }
 .mc-sheet-logo { display: block; width: var(--math-104); height: auto; }
-.mc-sheet-top-right { display: flex; gap: var(--math-22); font-size: var(--math-13); color: var(--math-sheet-ink); }
+.mc-sheet-top-right { display: flex; flex-wrap: wrap; gap: var(--math-6) var(--math-22); font-size: var(--math-13); color: var(--math-sheet-ink); }
 .mc-sheet-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--math-4) var(--math-16); }
-.mc-sheet-title h1 { font-size: var(--math-26); font-weight: 900; line-height: 1.3; }
+.mc-sheet-title h1 { font-size: var(--math-26); font-weight: 900; line-height: 1.5; }
 .mc-sheet-title span { font-size: var(--math-13); color: var(--math-sheet-soft); }
 .mc-sheet-intro { font-size: var(--math-13); line-height: 1.5; }
 .mc-problems { display: grid; grid-template-columns: var(--math-problem-cols); grid-auto-rows: minmax(var(--math-problem-height), auto); gap: var(--math-12); }
 .mc-problem {
   display: flex; flex-direction: column; gap: var(--math-6); box-sizing: border-box; padding: var(--math-10) var(--math-12); border: var(--math-1) solid var(--math-sheet-card); border-radius: var(--math-10);
-  font-size: var(--math-13-5); line-height: 1.4; break-inside: avoid;
+  font-size: var(--math-13-5); line-height: 1.5; break-inside: avoid;
 }
 .mc-problem b { font-weight: 900; }
 .mc-problem-answer { margin-top: auto; text-align: right; font-size: var(--math-12); color: var(--math-sheet-soft); padding-top: var(--math-6); }
@@ -323,8 +339,8 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 }
 .mc-bonus { box-sizing: border-box; padding: var(--math-12) var(--math-16); border: var(--math-1) solid var(--math-sheet-ink); border-radius: var(--math-12); font-size: var(--math-13-5); line-height: 1.5; }
 .mc-bonus h2 { font-size: var(--math-14); font-weight: 900; margin-bottom: var(--math-6); }
-.mc-key-title { font-size: var(--math-24); font-weight: 900; line-height: 1.3; margin-top: var(--math-4); }
-.mc-key { width: 100%; border-collapse: collapse; font-size: var(--math-13); line-height: 1.45; }
+.mc-key-title { font-size: var(--math-24); font-weight: 900; line-height: 1.5; margin-top: var(--math-4); }
+.mc-key { width: 100%; border-collapse: collapse; font-size: var(--math-13); line-height: 1.5; }
 .mc-key th { text-align: left; font-weight: 400; padding: var(--math-6) var(--math-4); border-bottom: var(--math-1) solid var(--math-sheet-ink); }
 .mc-key td { padding: var(--math-8) var(--math-4); border-bottom: var(--math-1) solid var(--math-sheet-rule); vertical-align: middle; }
 .mc-key th:first-child, .mc-key td:first-child { width: 7%; }
