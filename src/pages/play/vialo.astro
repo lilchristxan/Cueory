@@ -1,20 +1,50 @@
 ---
 /**
- * The old address of wordpill (the game was called vialo until 26 Nov 2026). Old links and bookmarks land here and go on
- * to /play/wordpill. The build checks that every page carries the site's Content-Security-Policy tag, which Astro's own
- * static redirect pages do not, so this is a normal page: noindex, canonical to the new address, an external head script that
- * sends the browser on before the body is read (src/scripts/oldvialoaddress.ts) and a plain link for anyone without JavaScript.
+ * The old address of wordpill (the game was called vialo until 26 Nov 2026). Real visitors never load this page: the
+ * Cloudflare edge sends /play/vialo to /play/wordpill (public/_redirects). It stays as the fallback for hosts that ignore
+ * _redirects (Astro preview, which the tests use). Christian approved 2026-11-29 (option a): this one page is standalone,
+ * with no Layout, so it links no site CSS or script bundle. Firefox and Safari fetch those speculatively before the head
+ * script below can leave, which made the page fail in those engines.
+ * The page keeps what the build checks on every page: Astro adds the site's Content-Security-Policy <meta> to its head, and the
+ * theme script is the same one every page carries (the built-page tests look for both). It is noindex, canonical to the new
+ * address, and has a plain link for anyone without JavaScript. The redirect script is src/scripts/oldvialoaddress.ts.
  */
-import Layout from '../../layouts/Layout.astro';
 import { gameName } from '../../config/games';
 import { WORDPILL_PATH } from '../../scripts/oldvialoaddress';
+import { themeHeadScript } from '../../scripts/theme';
+import { socialImageMeta } from '../../config/socialimages';
+import { site } from '../../config/site';
 
 const name = gameName('vialo');
+const canonical = new URL(WORDPILL_PATH, Astro.site ?? 'https://cueory.app').href;
+const imagePath = '/share/games-scene.png';
+const image = socialImageMeta(imagePath);
+if (!image) throw new Error(`${imagePath} is not a share card listed in src/config/socialimages.ts`);
+const imageUrl = new URL(imagePath, site.url).href;
 ---
-<Layout title={`${name} has moved`} description={`${name} has a new address, ${WORDPILL_PATH}. this page sends you there, and has a link if it does not.`} socialImage="/share/games-scene.png" noindex={true} canonicalTo={WORDPILL_PATH} promo={false}>
-  <script is:inline slot="head" src="/old-vialo-address.js"></script>
-  <article class="mx-auto max-w-prose p-6 text-center" data-testid="old-vialo-address">
-    <h1 class="display text-title">{name} has moved</h1>
-    <p class="mt-4">{name} has a new address. <a class="underline" href={WORDPILL_PATH} data-testid="old-vialo-link">go to {name}</a>.</p>
-  </article>
-</Layout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <script is:inline src="/old-vialo-address.js"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name} has moved · cueory</title>
+    <meta name="description" content={`${name} has a new address, ${WORDPILL_PATH}. this page sends you there, and has a link if it does not.`} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content="cueory" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content={image.type} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={image.alt} />
+    <script is:inline set:html={themeHeadScript} />
+  </head>
+  <body>
+    <h1 data-testid="old-vialo-address">{name} has moved</h1>
+    <p>{name} has a new address. <a href={WORDPILL_PATH} data-testid="old-vialo-link">go to {name}</a>.</p>
+  </body>
+</html>

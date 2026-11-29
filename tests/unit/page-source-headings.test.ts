@@ -12,6 +12,9 @@ function astroPages(folder: string): string[] {
   }).sort();
 }
 
+// Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout, so no Layout h1 rule).
+const STANDALONE_PAGES = new Set(['play/vialo.astro']);
+
 // Pages whose single Layout holds mutually exclusive branches (coming-soon vs shown), each with its own h1.
 const EXCLUSIVE_BRANCH_H1 = new Set(['preview/prose.astro', 'resources.astro']);
 
@@ -158,6 +161,11 @@ describe('page source: one h1 per rendered page, main landmark owned by Layout',
     const name = relative(PAGES_ROOT, file);
     it(`${name} gives every Layout it renders an h1, and never two in one Layout`, () => {
       const source = readFileSync(file, 'utf8');
+      if (STANDALONE_PAGES.has(name)) {
+        expect(source).not.toMatch(/<Layout\b/);
+        expect(h1Count(strip(source.replace(/^---[\s\S]*?\n---/, ' ')))).toBe(1);
+        return;
+      }
       expect(headingProblems(name, source, componentHeadings(file, source))).toEqual([]);
     });
   }
