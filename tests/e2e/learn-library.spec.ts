@@ -44,8 +44,11 @@ test('the library shows real counts from the CSV and a link only to an open less
       }
     } else {
       await expect(card.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
-      await expect(card.locator('a')).toHaveCount(0);
+      await expect(card.locator('a')).toHaveCount(1);
     }
+    const planLink = card.getByRole('link', { name: 'see the full unit plan' });
+    await expect(planLink).toHaveAttribute('href', '/learn/medsurg/' + unit.id.toLowerCase());
+    expect((await page.request.get('/learn/medsurg/' + unit.id.toLowerCase())).status()).toBe(200);
     await summary.click();
   }
 
@@ -216,7 +219,7 @@ test.describe('library without JavaScript', () => {
 
     if (!unitAvailability(catalog.lessons, firstUnit.id).hasLessons) {
       await expect(first.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
-      await expect(first.locator('a')).toHaveCount(0);
+      await expect(first.locator('a')).toHaveCount(1);
     }
     await summary.press('Space');
     await expect(first.locator('details')).not.toHaveAttribute('open', '');
