@@ -20,6 +20,7 @@ import {
   pickedWord, specialFoundFirst, startPath, submit, submitInWords, takeHint, WORDS_PER_HINT, wordsToNextHint,
   type CellLook, type PathState, type SuturePathPuzzle, type WordPathPuzzle,
 } from './suturepath';
+import { focusBack } from './focusback';
 
 const PicclineShare = lazy(() => import('./PicclineShare'));
 const PicclineForfeit = lazy(() => import('./PicclineForfeit'));
@@ -566,7 +567,7 @@ export function PathBoard({ puzzle, name, framed = false, printPuzzles }: Props)
                 open={shareOpen}
                 onClose={() => {
                   setShareOpen(false);
-                  requestAnimationFrame(() => shareButton.current?.focus());
+                  focusBack(() => shareButton.current);
                 }}
                 found={state.found.map((index) => puzzle.words[index]!.special)}
                 solveMs={solveMs}

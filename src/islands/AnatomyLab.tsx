@@ -212,6 +212,9 @@ const plainPrimaryButton =
 const plainButton =
   'min-h-11 min-w-11 rounded-pill border border-control px-4 py-2 text-sm text-ink aria-pressed:border-button aria-pressed:bg-button aria-pressed:text-on-button disabled:opacity-60';
 
+/** How much of the "more" drawer (its heading and first tools) must already show before opening it leaves the page where it is. */
+const MORE_PEEK_PX = 160;
+
 const STEP = Math.PI / 24; // 7.5° a press
 const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
 const ZOOM_IN = 0.85;
@@ -404,8 +407,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [stage, setStage] = useState<'black' | 'white'>('black');
   const moreRef = useRef<HTMLDivElement>(null);
   // The other tools open under the stage; bring them into view so the tap visibly does something on a full-page lab.
+  // Only when the drawer's heading and first tools are still below the fold: a drawer that already begins on screen
+  // stays put, because scrolling a tall drawer to its far edge (which engines do differently) carries the 3D view
+  // out of sight, and a tap on it then lands on nothing.
   useEffect(() => {
-    if (moreOpen) moreRef.current?.scrollIntoView({ block: 'nearest' });
+    const drawer = moreRef.current;
+    if (moreOpen && drawer && drawer.getBoundingClientRect().top + MORE_PEEK_PX > window.innerHeight) {
+      drawer.scrollIntoView({ block: 'nearest' });
+    }
   }, [moreOpen]);
   const [orientation, setOrientation] = useState<ViewPreset | 'free' | null>('front');
   const [thumbs, setThumbs] = useState<Partial<Record<'front' | 'back' | 'left', string>>>({});
