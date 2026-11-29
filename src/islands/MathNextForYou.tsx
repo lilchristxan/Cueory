@@ -14,18 +14,20 @@ interface Props {
   units: MapUnit[];
   /** Guide only this unit (a unit page). Left out on the course page. */
   unit?: string;
+  /** What each lesson offers, as "activity|item" ids (no question content), so a used-up lesson is passed over. */
+  items?: Record<string, string[]>;
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export default function MathNextForYou({ units, unit }: Props) {
+export default function MathNextForYou({ units, unit, items }: Props) {
   const [next, setNext] = useState<{ href: string; title: string } | null>(null);
 
   useEffect(() => {
     const storage = browserStorage();
     const refresh = () => {
       const record = readAdaptive(storage);
-      const pick = mathGuide(units, record, clockFor(new Date()), unit).recommended;
+      const pick = mathGuide(units, record, clockFor(new Date()), unit, items).recommended;
       const href = pick ? lessonHref(pick.lesson, record) : undefined;
       setNext(pick && href ? { href, title: pick.title } : null);
     };
@@ -36,7 +38,7 @@ export default function MathNextForYou({ units, unit }: Props) {
       window.removeEventListener('storage', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [units, unit]);
+  }, [units, unit, items]);
 
   if (!next) return null;
   return (

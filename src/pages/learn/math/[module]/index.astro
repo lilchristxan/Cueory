@@ -11,6 +11,7 @@ import MathIcon from '../../../../components/math/MathIcon.astro';
 import MathTach from '../../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../../math/icons';
 import { pathSteps } from '../../../../math/course-schema';
+import { lessonItems } from '../../../../math/adaptive-items';
 import MathNextForYou from '../../../../islands/MathNextForYou';
 import { mathUnitsFromCsv } from '../../../../math/adaptive-units';
 import { PRACTICE_LESSON } from '../../../../math/adaptive';
@@ -52,7 +53,7 @@ const art = ways ? artFile[ways.art]! : undefined;
     <div class="mc-module-left">
       <div class="mc-eyebrow-row">
         <p class="mc-label mc-label-accent">module {module.number}</p>
-        <span class="contents"><MathNextForYou client:only="react" units={mapUnits} unit={unitId} /></span>
+        <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>
         <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
       </div>
       <h1 class="mc-title mc-title-lg">{module.name}</h1>

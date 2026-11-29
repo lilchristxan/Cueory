@@ -124,8 +124,42 @@ export function startedLessons(record: AdaptiveRecord): Map<string, StartedLesso
   return started;
 }
 
-/** The course guide for med math from what is stored. With `unitId`, only that unit is guided. */
-export function mathGuide(units: readonly MapUnit[], record: AdaptiveRecord, today: StudyClock, unitId?: string): CourseGuide {
+/**
+ * True when the student's latest answer to every item the lesson offers is right. The sample lessons have too few
+ * items for the engine to reach mastery, so such a lesson is "used up": not mastered, just nothing new left in it.
+ */
+export function lessonUsedUp(lesson: string, record: AdaptiveRecord, items: Readonly<Record<string, readonly string[]>>): boolean {
+  const offered = items[lesson];
+  if (!offered?.length) return false;
+  const latest = new Map<string, AdaptiveEvent>();
+  for (const event of record.events) {
+    if (event.course !== MATH_COURSE_ID || event.lesson !== lesson || !event.activity) continue;
+    const key = `${event.activity}|${event.item}`;
+    const seen = latest.get(key);
+    if (!seen || event.at >= seen.at) latest.set(key, event);
+  }
+  return offered.every((key) => latest.get(key)?.correct === true);
+}
+
+/**
+ * The course guide for med math from what is stored. With `unitId`, only that unit is guided. With `items` (what each
+ * lesson offers), a used-up lesson is not suggested again to keep going: the guide moves to another lesson. A review
+ * that falls due is still suggested, and nothing is marked mastered.
+ */
+export function mathGuide(
+  units: readonly MapUnit[], record: AdaptiveRecord, today: StudyClock, unitId?: string,
+  items?: Readonly<Record<string, readonly string[]>>,
+): CourseGuide {
   const scoped = unitId ? units.filter((unit) => unit.id === unitId) : units;
-  return courseGuide(scoped, openMathLessons(), startedLessons(record), today);
+  const open = new Set(openMathLessons());
+  const started = startedLessons(record);
+  let guide = courseGuide(scoped, open, started, today);
+  for (let guard = 0; guard < 64 && items; guard++) {
+    const pick = guide.recommended;
+    if (!pick || pick.kind === 'review' || !lessonUsedUp(pick.lesson, record, items)) break;
+    open.delete(pick.lesson);
+    started.delete(pick.lesson);
+    guide = courseGuide(scoped, open, started, today);
+  }
+  return guide;
 }

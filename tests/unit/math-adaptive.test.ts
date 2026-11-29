@@ -4,6 +4,8 @@ import {
   ACTIVITY_TAGS, clockFor, lessonHref, mathGuide, openMathLessons, practiceEvent, PRACTICE_LESSON, recordPractice, startedLessons,
 } from '../../src/math/adaptive';
 import { mathUnitsFromCsv } from '../../src/math/adaptive-units';
+import { lessonItems } from '../../src/math/adaptive-items';
+import { lessonUsedUp } from '../../src/math/adaptive';
 import { cleanEvent, readAdaptive, type AdaptiveEvent } from '../../src/scripts/adaptivestore';
 import type { KeyValueStorage } from '../../src/scripts/storage';
 import samples from '../../content/samples/math-practice.json';
@@ -43,6 +45,30 @@ describe('med math adaptive map', () => {
 });
 
 describe('next for you', () => {
+  it('moves on from a lesson whose items are all answered right, without marking it mastered', () => {
+    const items = lessonItems();
+    const offered = items['mm2-l01']!;
+    expect(offered.length).toBeGreaterThan(0);
+    const events: AdaptiveEvent[] = [];
+    // Ten days of right answers to everything oral meds offers.
+    for (let day = 1; day <= 10; day++) {
+      for (const key of offered) {
+        const [activity, item] = key.split('|') as [string, string];
+        events.push(practiceEvent('oral-meds', activity, item, true, clockFor(at(day)))!);
+      }
+    }
+    const record = { version: 1 as const, events };
+    expect(lessonUsedUp('mm2-l01', record, items)).toBe(true);
+    const today = clockFor(at(11));
+    expect(mathGuide(units, record, today).recommended?.lesson).toBe('mm2-l01');
+    const moved = mathGuide(units, record, today, undefined, items).recommended;
+    expect(moved?.lesson).not.toBe('mm2-l01');
+    expect(moved).toBeDefined();
+    // One wrong latest answer means the lesson still has something to work on.
+    const missed = { version: 1 as const, events: [...events, practiceEvent('oral-meds', offered[0]!.split('|')[0]!, offered[0]!.split('|')[1]!, false, clockFor(at(11)))!] };
+    expect(lessonUsedUp('mm2-l01', missed, items)).toBe(false);
+  });
+
   it('opens a started lesson at the activity that needs another go', () => {
     const ev = (activity: string, item: string, correct: boolean, day: number) => practiceEvent('oral-meds', activity, item, correct, clockFor(at(day)))!;
     const record = (...events: AdaptiveEvent[]) => ({ version: 1 as const, events });
