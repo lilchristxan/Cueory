@@ -32,7 +32,7 @@ const otherModes = lesson.modes
 {hold ? <LessonComingSoon /> : (
 <Layout title={title} description={`cards for ${lesson.about}.`} variant="study" bareHeader>
   {/* A focused screen, as in Christian's approved render (2026-11-26): the mode and its menu, the count and deck, close. */}
-  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="cards-bar">
+  <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="cards-bar" data-study-bar>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       <span class="min-w-0 text-lg font-bold">cards</span>
       {otherModes.length > 0 && (
@@ -42,7 +42,7 @@ const otherModes = lesson.modes
               <path d="M6 9l6 6 6-6" />
             </svg>
           </summary>
-          <ul class="absolute start-0 top-full z-10 min-w-48 rounded-xl border border-line bg-page p-2 shadow-card">
+          <ul class="absolute start-0 top-full z-10 w-max min-w-(--learn-menu-min) max-w-(--learn-menu-max) rounded-xl border border-line bg-page p-2 shadow-card">
             {otherModes.map((mode) => (
               <li><a href={mode.href} class="flex min-h-(--tap-min) items-center rounded-lg px-3 no-underline hover:bg-surface">{mode.name}</a></li>
             ))}
@@ -51,7 +51,7 @@ const otherModes = lesson.modes
       )}
     </div>
     {/* The logo, top middle on every study screen (Christian, 2026-11-26): the full logo from 640 px, the emblem on phones. */}
-    <a href="/" class="shrink-0 p-(--logo-clear) text-ink max-sm:order-first max-sm:flex max-sm:w-full max-sm:justify-center max-sm:py-0" aria-label={`${site.name} home`} data-testid="study-logo">
+    <a href="/" class="shrink-0 p-(--logo-clear) text-ink max-sm:order-first min-h-(--tap-min) max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-center max-sm:py-0" aria-label={`${site.name} home`} data-testid="study-logo">
       <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
       <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
     </a>
@@ -67,7 +67,7 @@ const otherModes = lesson.modes
       </svg>
     </a>
     </div>
-  </div>
+  </header>
 
   <div class="mx-auto max-w-3xl px-gutter pb-section">
     {/* The count and the deck's name sit just above the bar, centred. */}
