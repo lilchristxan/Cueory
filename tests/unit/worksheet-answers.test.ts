@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickWorksheetAnswer, worksheetAnswerList } from '../../src/math/worksheet-answers';
+import { readWorksheetAnswer, worksheetAnswerList, worksheetAnswerUrl } from '../../src/math/worksheet-answers';
 
 describe('worksheet answers', () => {
   const sheet = {
@@ -13,14 +13,15 @@ describe('worksheet answers', () => {
     ]);
   });
 
-  it('picks one item from a fetched list', () => {
-    expect(pickWorksheetAnswer(worksheetAnswerList(sheet), 2)).toEqual({ setup: 'sb', answer: 'ab' });
+  it('serves each item from its own file, numbered from 1', () => {
+    expect(worksheetAnswerUrl(0)).toBe('/learn/math/worksheet-answers/1.json');
+    expect(worksheetAnswerUrl(2)).toBe('/learn/math/worksheet-answers/3.json');
   });
 
-  it('treats an empty list (a drafts-closed build) or malformed data as missing', () => {
-    expect(pickWorksheetAnswer([], 0)).toBeUndefined();
-    expect(pickWorksheetAnswer({}, 0)).toBeUndefined();
-    expect(pickWorksheetAnswer([{ setup: 1, answer: 'x' }], 0)).toBeUndefined();
-    expect(pickWorksheetAnswer([null], 0)).toBeUndefined();
+  it('reads one fetched item and treats malformed data as missing', () => {
+    expect(readWorksheetAnswer({ setup: 'sb', answer: 'ab' })).toEqual({ setup: 'sb', answer: 'ab' });
+    expect(readWorksheetAnswer([{ setup: 's1', answer: 'a1' }])).toBeUndefined();
+    expect(readWorksheetAnswer({ setup: 1, answer: 'x' })).toBeUndefined();
+    expect(readWorksheetAnswer(null)).toBeUndefined();
   });
 });

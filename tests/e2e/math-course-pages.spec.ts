@@ -78,10 +78,19 @@ test('the worksheet has ten problems and a bonus, no answers in the page until a
   await expect(page.getByTestId('worksheet-solutions')).toHaveCount(0);
   await expect(page.locator('a[href*="worksheet-key"]')).toHaveCount(0);
   const first = items.first();
+  const answerFiles: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/worksheet-answers')) answerFiles.push(new URL(request.url()).pathname); });
+  // Nothing is revealed until the student submits an answer of their own.
+  await first.getByRole('button', { name: 'check my work' }).click();
+  await expect(first.getByRole('status')).toContainText('type your answer first');
+  await expect(page.getByTestId('worksheet-revealed')).toHaveCount(0);
+  expect(answerFiles).toEqual([]);
   await first.getByLabel(/your answer/).fill('250');
   await first.getByRole('button', { name: 'check my work' }).click();
   await expect(first.getByTestId('worksheet-revealed')).toContainText('answer: 250 mg');
   await expect(page.getByTestId('worksheet-revealed')).toHaveCount(1);
+  // Checking one item loads only that item's file, never the whole sheet.
+  expect(answerFiles).toEqual(['/learn/math/worksheet-answers/1.json']);
   expect(await page.content()).not.toContain('11:00 pm');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mc-top')).toBeHidden();
