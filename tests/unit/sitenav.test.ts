@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { aboutLinks, navLinks, visibleAboutLinks } from '../../src/config/sitenav';
+import { aboutLinks, aboutPageLinks, drawerPrimaryLinks, navLinks, visibleAboutLinks } from '../../src/config/sitenav';
 import { legalFooterRoutes } from '../../src/config/legalfooter';
-import { dailyGames, gamePages } from '../../src/config/games';
+import { dailyGames } from '../../src/config/games';
+import { gamePages } from '../../src/config/game-pages';
 
 describe('top bar links (redesign P2)', () => {
   it('lists study, games and support, in the renderings order, all lowercase', () => {
@@ -21,6 +22,19 @@ describe('top bar links (redesign P2)', () => {
     const shown = visibleAboutLinks().map((link) => link.href);
     expect(shown).toContain('/privacy');
     for (const href of shown) expect(['/privacy', ...Object.keys(legalFooterRoutes)]).toContain(href);
+  });
+
+  it('keeps the drafts-only pages out of the live side bar (resources, anatomy lab)', () => {
+    for (const href of ['/resources', '/preview/anatomy-lab']) {
+      const row = [...drawerPrimaryLinks, ...aboutPageLinks].find((link) => link.href === href);
+      expect(row?.draft, href).toBe(true);
+    }
+    for (const link of navLinks) expect(link.href).not.toBe('/resources');
+  });
+
+  it('the side bar holds exactly study, anatomy lab, games, support and about, and the about page holds the rest', () => {
+    expect(drawerPrimaryLinks.map((link) => link.label)).toEqual(['study', 'anatomy lab', 'games', 'support', 'about']);
+    expect(aboutPageLinks.map((link) => link.href)).toEqual(['/resources', '/coming-soon', '/message', '/progress', '/privacy', '/terms', '/disclaimer']);
   });
 
   it('points games at the hub, which still gates the closed games', () => {

@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { kitLandingUrl, newsletter, signupState } from '../../src/config/site';
+import { kitFormAction, kitLandingUrl, newsletter, signupState } from '../../src/config/site';
+import { crosswordShown, pageBuildEnv } from '../../src/config/crossword';
+import { helloCardsShown } from '../../src/islands/hello-cards';
 import { sizeOf } from './projects';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const homeSizes = new Set(['phone', 'desktop']);
 
@@ -22,36 +27,45 @@ test.describe('home page-specific behavior', () => {
     expect(response?.status()).toBe(200);
 
     const identifiedSections = page.locator('main > section[id]');
-    await expect(page.locator('main > section')).toHaveCount(5);
+    await expect(page.locator('main > section')).toHaveCount(6);
     await expect(identifiedSections).toHaveCount(4);
     const sectionIds = await identifiedSections.evaluateAll((sections) => sections.map((section) => section.id));
+    // Christian's final home board: games before the vials. The anatomy lab section sits under the vials (his
+    // rendering, 28 Nov) wherever the lab's drafts are built, as they are for these tests.
     expect(sectionIds).toEqual([
-      'how-it-works',
-      'ways-to-study',
       'daily-games',
+      'ways-to-study',
+      'anatomy-lab',
       'signup',
     ]);
 
-    await expect(page.getByRole('link', { name: "start with a lesson" })).toHaveAttribute('href', '/learn/study-skills');
     await expect(page.getByTestId('games-link')).toHaveAttribute('href', '/play');
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5);
-    const sectionHeadings = await page.getByRole('heading', { level: 2 }).allTextContents();
-    expect(sectionHeadings).toEqual([
-      'start with what you need.', // the hero's explore row (P5)
-      'how it works',
-      'ways to study',
-      'daily games',
-      'get launch updates',
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'start with what you need.',
+      "nurse's station games",
+      'one lesson, multiple ways to study',
+      'the anatomy lab',
+      'coming soon',
     ]);
+
+    await expect(page.getByText('inspired by your favorite daily games for you and your patients')).toBeVisible();
+    const games = page.getByTestId('games-stage');
+    await expect(games.locator('[data-game-card]')).toHaveCount(6);
+    // The Playwright web server builds a draft-enabled preview (see playwright.config.ts), so derive the expected
+    // card labels from that preview environment rather than the runner's own shell variables.
+    const buildEnv = { ...pageBuildEnv(), CUEORY_ANATOMY_DRAFTS: '1' };
+    await expect(games.locator('[data-game-card="crossword"]')).toContainText(crosswordShown(buildEnv) ? 'not started' : 'coming soon');
+    await expect(games.locator('[data-game-card="hello cards"]')).toContainText(helloCardsShown('sample', buildEnv) ? 'not started' : 'coming soon');
+    await expect(games.locator('[data-game-card="sudoku"]')).toContainText('a calm numbers break.');
 
     // The launch-updates box follows src/config/site.ts: Kit's form, a link to Kit's landing page, or the pending line.
     const state = signupState(newsletter.formAction, newsletter.landingUrl);
-    await expect(page.getByTestId('signup-form')).toHaveCount(state === 'form' ? 1 : 0);
-    await expect(page.getByTestId('signup-landing')).toHaveCount(state === 'landing' ? 1 : 0);
-    if (state === 'pending') await expect(page.getByTestId('signup-pending')).toHaveText('sign ups open soon.');
-    else await expect(page.getByTestId('signup-pending')).toHaveCount(0);
+    await expect(page.getByTestId('soon-form')).toHaveCount(state === 'form' ? 1 : 0);
+    await expect(page.getByTestId('soon-landing')).toHaveCount(state === 'landing' ? 1 : 0);
+    if (state === 'pending') await expect(page.getByTestId('soon-pending')).toHaveText('sign ups open soon.');
+    else await expect(page.getByTestId('soon-pending')).toHaveCount(0);
     if (state === 'landing') {
-      const landing = page.getByTestId('signup-landing');
+      const landing = page.getByTestId('soon-landing');
       await expect(landing).toHaveAttribute('href', kitLandingUrl(newsletter.landingUrl));
       await expect(landing).toHaveAttribute('target', '_blank');
       await expect(landing).toHaveAttribute('rel', /\bnoopener\b/);
@@ -68,28 +82,59 @@ test.describe('home page-specific behavior', () => {
       await expect(landing).toBeFocused();
       expect(await landing.evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none')).toBe(true);
     }
+    if (state === 'form') {
+      // The configured Kit path remains a plain HTML form. Do not submit it: that would create a real subscription.
+      const form = page.getByTestId('soon-form');
+      const email = form.getByLabel('email address');
+      const submit = form.getByRole('button', { name: 'join the list' });
+      await expect(form).toHaveAttribute('action', kitFormAction(newsletter.formAction));
+      await expect(email).toHaveAttribute('name', newsletter.emailFieldName);
+      await expect(email).toHaveAttribute('type', 'email');
+      await expect(email).toHaveAttribute('placeholder', 'your email');
+      await expect(submit).toBeVisible();
+      await email.scrollIntoViewIfNeeded();
+      await email.focus();
+      await page.keyboard.press('Tab');
+      await expect(submit).toBeFocused();
+    }
   });
 
-  test('opens and closes a study-mode preview with keyboard-safe focus', async ({ page }, testInfo) => {
+  test('keeps the daily-games action keyboard focus visible on its inverted stage in Light and Evening', async ({ page }, testInfo) => {
     test.skip(!homeSizes.has(sizeOf(testInfo)), 'Task 400 runs at phone and desktop sizes only.');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
 
-    const activeCard = page.locator('[data-mode-card][data-active]');
-    const openButton = activeCard.locator('[data-mode-open]');
-    await expect(openButton).toBeVisible();
-    const originalTitle = (await activeCard.locator('h3').textContent()) ?? '';
-    await openButton.click();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/');
+      const action = page.getByTestId('games-link');
+      await action.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(action).toBeFocused();
 
-    const dialog = page.getByRole('dialog', { name: /.+/ });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(originalTitle);
-    await expect(dialog.getByRole('button', { name: 'close preview' })).toBeFocused();
+      const focus = await action.evaluate((element) => {
+        const stage = element.closest<HTMLElement>('[data-testid="games-stage"]')!;
+        const rgb = (color: string) => color.match(/\d+/g)!.slice(0, 3).map(Number).map((channel) => channel / 255);
+        const luminance = (color: string) => {
+          const [red, green, blue] = rgb(color).map((channel) =>
+            channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+          );
+          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        const style = getComputedStyle(element);
+        const outline = luminance(style.outlineColor);
+        const stagePaint = luminance(getComputedStyle(stage).backgroundColor);
+        return {
+          visible: element.matches(':focus-visible') && style.outlineStyle !== 'none',
+          width: style.outlineWidth,
+          offset: style.outlineOffset,
+          contrast: (Math.max(outline, stagePaint) + 0.05) / (Math.min(outline, stagePaint) + 0.05),
+        };
+      });
 
-    await dialog.getByRole('button', { name: 'next study mode' }).click();
-    await expect(dialog.getByRole('heading', { level: 2 })).not.toHaveText(originalTitle);
-    await dialog.getByRole('button', { name: 'close preview' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.locator('[data-mode-card][data-active] [data-mode-open]')).toBeFocused();
+      expect(focus.visible).toBe(true);
+      expect(focus.width).toBe('3px');
+      expect(focus.offset).toBe('3px');
+      expect(focus.contrast).toBeGreaterThanOrEqual(3);
+    }
   });
 });

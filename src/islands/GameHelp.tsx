@@ -11,7 +11,6 @@ import { trappedFocusIndex } from './gamesettings';
  *
  *   const help = useGameHelp('triage');
  *   <GameHelpButton help={help} name="sudoku" className="sudoku-icon-button" />  // the "?" and its dialog
- *   <GameHelpCard help={help} name="sudoku" />                                    // the rules, on the first visit only
  *
  * The dialog traps focus, closes with Escape, the × or "got it", and gives focus back to the "?" button.
  */
@@ -20,7 +19,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1
 
 export interface GameHelpState {
   content: GameHelpContent;
-  /** True until the rules are dismissed or the "?" is used, on this device. */
+  /** Kept for callers; the first-visit rules open the "?" dialog itself. */
   firstVisit: boolean;
   open: boolean;
   button: RefObject<HTMLButtonElement | null>;
@@ -31,9 +30,20 @@ export interface GameHelpState {
 
 export function useGameHelp(topic: HelpTopic): GameHelpState {
   const content = GAME_HELP[topic];
-  const [firstVisit, setFirstVisit] = useState(() => !helpSeen(browserStorage(), content.game));
+  const [firstVisit, setFirstVisit] = useState(false);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // First visit to this game on this device (docs/GAMES-PARITY.md, D-177): open the same "?" dialog once. The saved
+  // "seen" mark is read here, after hydration, so the first client render matches the server HTML.
+  useEffect(() => {
+    const storage = browserStorage();
+    if (!storage || helpSeen(storage, content.game)) return;
+    markHelpSeen(storage, content.game);
+    // Blocked storage can't remember the mark: don't open a dialog over the game on every load.
+    if (!helpSeen(storage, content.game)) return;
+    setFirstVisit(true);
+    setOpen(true);
+  }, [content.game]);
   const seen = () => {
     markHelpSeen(browserStorage(), content.game);
     setFirstVisit(false);
@@ -52,14 +62,14 @@ export function useGameHelp(topic: HelpTopic): GameHelpState {
 
 /** The game's one-line description (src/config/games.ts), shown at the top of its help. */
 function gameLine(content: GameHelpContent): string | undefined {
-  return dailyGames.find((game) => game.id === content.game)?.line;
+  return (content.game === 'pulse' ? dailyGames[0] : dailyGames.find((game) => game.id === content.game))?.line;
 }
 
 function PlaySteps({ content }: { content: GameHelpContent }) {
   return <ol className="game-help-steps">{content.play.map((step) => <li key={step}>{step}</li>)}</ol>;
 }
 
-function GameHelpDialog({ help, name, extra }: { help: GameHelpState; name: string; extra?: ReactNode }) {
+export function GameHelpDialog({ help, name, extra }: { help: GameHelpState; name: string; extra?: ReactNode }) {
   const overlay = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -132,18 +142,4 @@ export function GameHelpButton({ help, name, className, extra }: { help: GameHel
     </button>
     <GameHelpDialog help={help} name={name} extra={extra} />
   </>;
-}
-
-/** The rules above the board on a game's first visit. "got it" (or the "?") puts them away for good on this device. */
-export function GameHelpCard({ help, name, extra }: { help: GameHelpState; name: string; extra?: ReactNode }) {
-  const id = useId();
-  if (!help.firstVisit) return null;
-  return <section className="game-help-first" aria-labelledby={`${id}-title`} data-testid="game-help-first">
-    <h3 id={`${id}-title`} className="game-help-subheading">new to {name}? here's how to play</h3>
-    {gameLine(help.content) && <p className="game-help-line">{gameLine(help.content)}</p>}
-    {extra}
-    <PlaySteps content={help.content} />
-    <p className="game-help-note">the ? button shows this again, with every setting.</p>
-    <div className="game-help-actions"><button type="button" className="game-help-action" onClick={help.dismiss}>got it</button></div>
-  </section>;
 }

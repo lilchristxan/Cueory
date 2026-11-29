@@ -1,4 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // Issue #743: at 320px wide with 32px root text, every game dialog on /play fits the screen (nothing scrolls
 // sideways inside it) and its 44px close button stays fully on screen, before and after the dialog scrolls.
@@ -90,14 +93,14 @@ test('finished-game result card keeps its close button on screen', async ({ page
 
 test('shared game settings keep their close button on screen', async ({ page }) => {
   // On sudoku's page the gear opens the shared settings with sudoku's own (#823).
-  await page.getByTestId('game-settings-button').click();
+  await page.getByTestId('game-frame-gear').click();
   const dialog = page.getByRole('dialog', { name: 'sudoku settings' });
   await expectCloseStaysVisible(page, page.locator('.game-settings'), dialog.getByRole('button', { name: 'close settings' }));
   await expect(dialog).toBeHidden();
 });
 
 test('sudoku settings keep their close button on screen', async ({ page }) => {
-  await page.getByTestId('sudoku-section').getByRole('button', { name: 'settings' }).click();
+  await page.getByTestId('game-frame-gear').click();
   const dialog = page.getByRole('dialog', { name: 'sudoku settings' });
   await expectCloseStaysVisible(page, dialog.locator('.game-settings'), dialog.getByRole('button', { name: 'close settings' }));
   await expect(dialog).toBeHidden();

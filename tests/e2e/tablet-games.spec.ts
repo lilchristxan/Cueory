@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // A tablet held upright (820 × 1180) and sideways (1180 × 820): all four daily boards, each on its own page, are centred in the
 // game column, no square grows past 72px (a crossword square) or drops under 44px, and nothing scrolls sideways.
@@ -8,7 +11,7 @@ const boards = [
   { name: 'pillo keys', path: '/play/pillo', board: '.pillo-keys', square: null },
   { name: 'sudoku', path: '/play/sudoku', board: '.sudoku-board', square: '.sudoku-cell' },
   { name: 'crossword', path: '/play/crossword', board: '.crossword-board', square: '.crossword-cell' },
-  { name: 'word path', path: '/play/word-path', board: '.wordpath-board', square: '.wordpath-board button[data-path]' },
+  { name: 'piccline', path: '/play/word-path', board: '.wordpath-board', square: '.wordpath-board button[data-path]' },
 ] as const;
 
 for (const [width, height] of [[820, 1180], [1180, 820]] as const) {
@@ -28,7 +31,7 @@ for (const [width, height] of [[820, 1180], [1180, 820]] as const) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), name).toBeLessThanOrEqual(0);
 
         // The middle of the column the game sits in (the main content box, inside its side padding).
-        const middle = await page.locator('main').evaluate((main) => {
+        const middle = await page.locator('.game-frame-main').evaluate((main) => {
           const box = main.getBoundingClientRect();
           const style = getComputedStyle(main);
           return (box.left + parseFloat(style.paddingLeft) + box.right - parseFloat(style.paddingRight)) / 2;

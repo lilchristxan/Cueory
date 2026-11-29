@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { recordCspEvents, withoutWebkitSelectReports } from './csp-allow';
 import { expect, test, type Page } from '@playwright/test';
 import { isDesktopOfEachEngine } from './projects';
+import { openLabPanels } from './anatomy-lab-panels';
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -29,23 +30,44 @@ async function watchErrors(page: Page): Promise<string[]> {
 async function openLab(page: Page, url = URL) {
   await page.goto(url);
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'reset view' })).toBeEnabled({ timeout: 20_000 });
 }
 
 const list = (page: Page) => page.getByRole('region', { name: 'structures' });
-const recall = (page: Page) => page.getByRole('region', { name: 'name it' });
+// The "name it" block in the "more" drawer (start and stop), and the question that runs on the stage.
+const recall = (page: Page) => page.getByRole('region', { name: 'name it', exact: true });
+const question = (page: Page) => page.getByRole('region', { name: 'name it question', exact: true });
+const remote = (page: Page) => page.getByTestId('anatomy-remote');
+
+/** Starts "name it" from the drawer; the drawer folds away and the question shows under the model. */
+async function startNameIt(page: Page) {
+  await recall(page).getByRole('button', { name: 'start name it' }).click();
+  await expect(question(page)).toBeVisible();
+}
+
+/** The remote starts folded to its circle on a phone: open it the way a student would. */
+async function openRemote(page: Page) {
+  const fold = remote(page).getByTestId('anatomy-remote-min');
+  if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click();
+  await expect(remote(page).getByTestId('anatomy-spin')).toBeVisible();
+}
 const sheet = (page: Page) => page.getByRole('region', { name: /^worksheet: / });
 const overlay = (page: Page) => page.getByTestId('anatomy-labels');
 
 /** Where every label sits on screen, by name: it changes when the camera really moves. */
 async function labelSpots(page: Page): Promise<Record<string, string>> {
   // Measured from the 3D view's own corner, so scrolling the page changes nothing.
-  return overlay(page).locator(':scope > span').evaluateAll((spans) =>
-    Object.fromEntries(spans.map((span) => {
-      const box = span.getBoundingClientRect();
-      const frame = span.parentElement!.getBoundingClientRect();
-      return [span.textContent ?? '', `${Math.round(box.x - frame.x)},${Math.round(box.y - frame.y)}`];
+  // Read in one step from the overlay itself: the labels are redrawn while the camera moves, so a label found a
+  // moment earlier may already be gone from the page.
+  return overlay(page).evaluateAll((overlays) =>
+    Object.fromEntries(overlays.flatMap((frameEl) => {
+      const frame = frameEl.getBoundingClientRect();
+      return [...frameEl.querySelectorAll(':scope > span')].map((span) => {
+        const box = span.getBoundingClientRect();
+        return [span.textContent ?? '', `${Math.round(box.x - frame.x)},${Math.round(box.y - frame.y)}`];
+      });
     })),
   );
 }
@@ -63,19 +85,28 @@ test.describe('anatomy lab: preset views and keys', () => {
     const start = await labelSpots(page);
 
     const presets = page.getByRole('group', { name: 'preset views' });
-    for (const name of ['front view', 'back view', 'left side view', 'right side view', 'top view']) {
+    // The orientation panel's three views carry Christian's words, shown under each picture: nothing says front,
+    // back or side. The top view is in the "more" drawer's views list.
+    for (const name of ['anterior view', 'posterior view', 'lateral view']) {
       const button = presets.getByRole('button', { name, exact: true });
       await expect(button).toBeEnabled();
       const box = (await button.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
+    await expect(presets).toContainText('anterior');
+    await expect(presets).toContainText('posterior');
+    await expect(presets).toContainText('lateral');
+    const anterior = presets.getByRole('button', { name: 'anterior view', exact: true });
+    await expect(anterior).toHaveAttribute('aria-pressed', 'true');
 
-    await presets.getByRole('button', { name: 'back view', exact: true }).click();
-    await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'back view' })).toHaveCount(1);
+    await presets.getByRole('button', { name: 'posterior view', exact: true }).click();
+    await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'posterior view' })).toHaveCount(1);
+    await expect(presets.getByRole('button', { name: 'posterior view', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(anterior).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => labelSpots(page)).not.toEqual(start);
     const back = await labelSpots(page);
 
-    await presets.getByRole('button', { name: 'top view', exact: true }).click();
+    await page.getByTestId('anatomy-tools').getByRole('button', { name: 'top', exact: true }).click();
     await expect.poll(() => labelSpots(page)).not.toEqual(back);
 
     await page.getByRole('button', { name: 'reset view' }).click();
@@ -93,7 +124,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     const canvas = page.locator('canvas');
     await canvas.focus();
     await page.keyboard.press('3');
-    await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'left side view' })).toHaveCount(1);
+    await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'lateral view' })).toHaveCount(1);
     await expect.poll(() => labelSpots(page)).not.toEqual(start);
     await page.keyboard.press('0');
     await expect.poll(() => labelSpots(page)).toEqual(start);
@@ -124,7 +155,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect(keys).toHaveAttribute('aria-expanded', 'true');
     const panel = page.getByRole('region', { name: 'keys for the 3D view' });
     await expect(panel).toBeVisible();
-    for (const line of ['turn the model left or right', 'zoom in or out', 'front view', 'top view', 'reset the view']) {
+    for (const line of ['turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
       await expect(panel.getByText(line, { exact: true })).toBeVisible();
     }
     await noSidewaysScroll(page);
@@ -143,7 +174,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await page.getByRole('button', { name: 'labels' }).click();
     await expect(overlay(page).locator(':scope > span').first()).toBeVisible();
     const start = await labelSpots(page);
-    await page.getByRole('button', { name: 'right side view', exact: true }).click();
+    await page.getByRole('button', { name: 'lateral view', exact: true }).click();
     await expect.poll(() => labelSpots(page)).not.toEqual(start);
     // Labels are laid out a moment after the camera lands (the "behind" check runs on the next frames). Once two
     // readings agree, nothing keeps drifting afterwards: the view stays where the button put it.
@@ -165,20 +196,24 @@ test.describe('anatomy lab: preset views and keys', () => {
 });
 
 test.describe('anatomy lab: name it', () => {
-  test('pick a name: wrong and right are said in words and marked with a symbol, and there is no score', async ({ page }) => {
+  test('pick a name: four choices, wrong and right are said in words and marked with a symbol, and there is no score', async ({ page }) => {
     const errors = await watchErrors(page);
     await openLab(page);
-    await recall(page).getByRole('button', { name: 'start name it' }).click();
-    await expect(recall(page).getByText('which structure is highlighted?', { exact: false })).toBeVisible();
+    await startNameIt(page);
+    await expect(question(page).getByText('which structure is highlighted?', { exact: false })).toBeAttached();
+    await question(page).getByRole('button', { name: 'four choices' }).click();
 
-    // The list is put away and labels are off, so the answer is not on screen.
-    await expect(page.getByTestId('anatomy-list-paused')).toBeVisible();
+    // Everything else is put away: the list, the labels, the name card, the panels and the "more" drawer.
+    await expect(page.getByTestId('anatomy-rail')).toBeHidden();
+    await expect(page.getByTestId('anatomy-inspector')).toBeHidden();
+    await expect(page.getByTestId('anatomy-more')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
     await expect(list(page).getByRole('button', { name: NAMES[0]!, exact: true })).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'labels' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveCount(0);
     await expect(page.locator('#anatomy-name-card')).toHaveCount(0);
 
-    const choices = recall(page).getByRole('group', { name: 'pick its name' }).getByRole('button');
+    const choices = question(page).getByRole('group', { name: 'pick its name' }).getByRole('button');
     await expect(choices).toHaveCount(4);
     const offered = await choices.allTextContents();
     expect(new Set(offered).size).toBe(4);
@@ -187,35 +222,34 @@ test.describe('anatomy lab: name it', () => {
       expect(box).toBeGreaterThanOrEqual(44);
     }
 
-    // Find the answer with "show me" on a first question, then answer the next one both ways.
-    await recall(page).getByRole('button', { name: 'show me' }).click();
-    const shown = recall(page).locator('[data-feedback="shown"]');
-    await expect(shown).toContainText('it is: fixture');
+    // Find the answer with "show me" on a first question, then answer the next one.
+    await question(page).getByRole('button', { name: 'show me' }).click();
+    await expect(question(page).locator('[data-feedback="shown"]')).toContainText('it is: fixture');
     await expect(choices.filter({ hasText: '✓' })).toHaveCount(1);
     for (const choice of await choices.all()) await expect(choice).toBeDisabled();
 
-    await recall(page).getByRole('button', { name: 'next' }).click();
-    await expect(recall(page).locator('[data-feedback]')).toHaveCount(0);
+    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await expect(question(page).locator('[data-feedback]')).toHaveCount(0);
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 2 / 5');
     const second = await choices.allTextContents();
     // Pick names until the lab says "right": every earlier pick is called wrong, by name.
     let wrongSeen = 0;
     for (const name of second) {
       await choices.filter({ hasText: name }).click();
-      // Either answer names the pick, so wait for that before reading which one it is.
-      await expect(recall(page).locator('[data-feedback]')).toContainText(name);
-      if (await recall(page).locator('[data-feedback="right"]').count()) {
-        await expect(recall(page).locator('[data-feedback="right"]')).toContainText(`✓ right: ${name}.`);
+      await expect(question(page).locator('[data-feedback]')).toContainText(name);
+      if (await question(page).locator('[data-feedback="right"]').count()) {
+        await expect(question(page).locator('[data-feedback="right"]')).toContainText(`✓ right: ${name}.`);
         break;
       }
       wrongSeen++;
-      await expect(recall(page).locator('[data-feedback="wrong"]')).toContainText(`✗ not this one: you picked ${name}.`);
+      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText(`✗ not this one: you picked ${name}.`);
+      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('try again, or choose show me.');
       await expect(choices.filter({ hasText: name })).toContainText('(not this one)');
     }
     expect(wrongSeen).toBeLessThan(4);
-    await expect(recall(page).locator('[data-feedback="right"]')).toBeVisible();
-    await expect(recall(page).getByText(/^score:/)).toHaveCount(0);
-    await expect(recall(page).getByText(/\d+ (of|out of|\/) \d+/)).toHaveCount(0);
-    await expect(recall(page).getByText('not a scored assessment', { exact: false })).toBeVisible();
+    await expect(question(page).locator('[data-feedback="right"]')).toBeVisible();
+    await expect(question(page).getByText(/^score:/)).toHaveCount(0);
+    await expect(question(page).getByText(/\d+ (of|out of) \d+/)).toHaveCount(0);
 
     await noSidewaysScroll(page);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
@@ -223,51 +257,136 @@ test.describe('anatomy lab: name it', () => {
     expect(await withoutWebkitSelectReports(page, errors)).toEqual([]);
   });
 
-  test('type a name by keyboard: a wrong answer is echoed, the official name in any capitals is right', async ({ page }) => {
+  test('type it: the letters fill a line of blanks as you type, a wrong answer is echoed, any capitals are right', async ({ page }) => {
     await openLab(page);
-    await recall(page).getByRole('button', { name: 'start name it' }).click();
-    const input = recall(page).getByLabel('or type its name');
-    const check = recall(page).getByRole('button', { name: 'check' });
+    await startNameIt(page);
+    const input = question(page).getByLabel('type its name');
+    const letters = question(page).getByTestId('anatomy-nameit-letters');
+    const check = question(page).getByRole('button', { name: 'check' });
+    await expect(question(page).getByRole('button', { name: 'type it' })).toHaveAttribute('aria-pressed', 'true');
     await expect(check).toBeDisabled();
+    // One blank per letter, the spaces as gaps; every blank starts empty.
+    const blanks = letters.locator('.lab-slot');
+    await expect(blanks.first()).toHaveText('');
+    expect(await letters.locator('.lab-slot-word').count()).toBe(3);
+    // The letters are large, and the line shows keyboard focus.
+    expect(await blanks.first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24);
 
-    await input.fill('not a fixture name');
+    // Typing on the keyboard fills the line, in order.
+    await input.focus();
+    await expect(letters).toBeVisible();
+    // No box around the line (Christian, 2026-11-28): keyboard focus shows on the blank being typed, which thickens.
+    const current = letters.locator('[data-current]');
+    const unfocusedWidth = await blanks.nth(1).evaluate((el) => parseFloat(getComputedStyle(el).borderBottomWidth));
+    expect(await current.evaluate((el) => parseFloat(getComputedStyle(el).borderBottomWidth))).toBeGreaterThan(unfocusedWidth);
+    await page.keyboard.type('Fixt');
+    await expect(blanks.nth(0)).toHaveText('f');
+    await expect(blanks.nth(3)).toHaveText('t');
+    await expect(blanks.nth(4)).toHaveText('');
+    // Backspace takes a letter back.
+    await page.keyboard.press('Backspace');
+    await expect(blanks.nth(3)).toHaveText('');
+
+    await input.fill('notaname');
     await input.press('Enter');
-    await expect(recall(page).locator('[data-feedback="wrong"]')).toContainText('✗ not this one: you typed not a fixture name.');
+    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('✗ not this one: you typed');
+    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('try again, or choose show me.');
+    await expect(input).toBeFocused();
 
     // Learn the answer from "show me" on this question, then type the next one from what is left.
-    await recall(page).getByRole('button', { name: 'show me' }).click();
-    const first = ((await recall(page).locator('[data-feedback="shown"]').textContent()) ?? '').replace(/^it is: /, '').replace(/\.$/, '');
+    await question(page).getByRole('button', { name: 'show me' }).click();
+    const first = ((await question(page).locator('[data-feedback="shown"]').textContent()) ?? '').replace(/^it is: /, '').replace(/\.$/, '');
     expect(NAMES).toContain(first);
-    await expect(input).toBeDisabled();
+    // The answer fills every blank.
+    await expect(blanks.last()).not.toHaveText('');
+    await expect(input).toHaveJSProperty('readOnly', true);
 
     const asked = [first];
-    for (let round = 0; round < NAMES.length - 1; round++) {
-      await recall(page).getByRole('button', { name: 'next' }).click();
-      await expect(input).toBeEnabled();
+    for (let step = 0; step < NAMES.length - 1; step++) {
+      await question(page).getByRole('button', { name: 'next', exact: true }).click();
       await expect(input).toHaveValue('');
-      // Try each name not yet asked, in capitals, until one is right.
       let found = '';
-      for (const name of NAMES.filter((n) => !asked.includes(n))) {
+      // The line has one blank per letter and fixed gaps, so only names laid out like it can be typed in full: try
+      // those (in capitals, with stray spaces: neither counts).
+      const shape = await letters.locator('.lab-slot-word').evaluateAll((words) => words.map((word) => word.children.length).join(','));
+      const fits = (name: string) => name.toLowerCase().split(/\s+/).map((word) => word.length).join(',') === shape;
+      for (const name of NAMES.filter((n) => !asked.includes(n) && fits(n))) {
         await input.fill(`  ${name.toUpperCase()} `);
-        await check.click();
-        // Either answer repeats the name (as typed, or as the official name), so wait for that before reading it.
-        await expect(recall(page).locator('[data-feedback]')).toContainText(name, { ignoreCase: true });
-        if (await recall(page).locator('[data-feedback="right"]').count()) {
+        await input.press('Enter');
+        await expect(question(page).locator('[data-feedback]')).toContainText(name, { ignoreCase: true });
+        if (await question(page).locator('[data-feedback="right"]').count()) {
           found = name;
           break;
         }
-        await expect(recall(page).locator('[data-feedback="wrong"]')).toBeVisible();
+        await expect(question(page).locator('[data-feedback="wrong"]')).toBeVisible();
       }
       expect(found).not.toBe('');
-      await expect(recall(page).locator('[data-feedback="right"]')).toContainText(`✓ right: ${found}.`);
+      await expect(question(page).locator('[data-feedback="right"]')).toContainText(`✓ right: ${found}.`);
       asked.push(found);
     }
 
     // Every structure has been asked once: the round ends and can start again.
-    await recall(page).getByRole('button', { name: 'next' }).click();
-    await expect(recall(page).getByText('round done: every structure in this round has been asked.')).toBeVisible();
-    await recall(page).getByRole('button', { name: 'start again' }).click();
-    await expect(recall(page).getByText('which structure is highlighted?', { exact: false })).toBeVisible();
+    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await expect(question(page).getByText('round done: every structure in this round has been asked.')).toBeVisible();
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 5 / 5');
+    await question(page).getByRole('button', { name: 'start again' }).click();
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 5');
+    await noSidewaysScroll(page);
+    expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
+  });
+
+  test('a letter past the last blank is not taken, and the switch keeps what was typed', async ({ page }) => {
+    await openLab(page);
+    await startNameIt(page);
+    const input = question(page).getByLabel('type its name');
+    await input.fill('abc');
+    await question(page).getByRole('button', { name: 'four choices' }).click();
+    await expect(question(page).getByLabel('type its name')).toHaveCount(0);
+    await expect(question(page).getByRole('group', { name: 'pick its name' }).getByRole('button')).toHaveCount(4);
+    await question(page).getByRole('button', { name: 'type it' }).click();
+    await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
+    await question(page).getByLabel('type its name').fill('abcdefghijklmnopqrstuvwxyz');
+    await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
+  });
+
+  test('the model turns by itself during a question and the remote pauses it and moves the view', async ({ page }) => {
+    await openLab(page);
+    await startNameIt(page);
+    await openRemote(page);
+    const spin = remote(page).getByTestId('anatomy-spin');
+    await expect(spin).toHaveAttribute('aria-pressed', 'true');
+    // The remote sits in the lower right corner of the screen, beside the answer area, not over it.
+    const stage = (await page.getByTestId('anatomy-stage').boundingBox())!;
+    const at = (await remote(page).boundingBox())!;
+    expect(at.x + at.width).toBeGreaterThan(stage.x + stage.width * 0.6);
+    const answer = (await question(page).boundingBox())!;
+    const overlap = at.x < answer.x + answer.width && at.x + at.width > answer.x && at.y < answer.y + answer.height && at.y + at.height > answer.y;
+    expect(overlap).toBe(false);
+    for (const name of ['undo', 'tilt up', 'turn left', 'turn the model by itself', 'turn right', 'tilt down', 'zoom out', 'zoom in']) {
+      const box = (await remote(page).getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+    }
+    await spin.click();
+    await expect(spin).toHaveAttribute('aria-pressed', 'false');
+    // The next question leaves the student's choice alone: still paused.
+    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await expect(spin).toHaveAttribute('aria-pressed', 'false');
+    await remote(page).getByRole('button', { name: 'turn left', exact: true }).click();
+    await spin.click();
+    await expect(spin).toHaveAttribute('aria-pressed', 'true');
+    // Stopping name it ends the question and leaves the model as it is.
+    await question(page).getByRole('button', { name: 'stop name it' }).click();
+    await expect(question(page)).toHaveCount(0);
+    await expect(page.getByTestId('anatomy-rail')).toBeAttached();
+  });
+
+  test('with reduced motion the model does not turn by itself during a question', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openLab(page);
+    await startNameIt(page);
+    await openRemote(page);
+    await expect(remote(page).getByTestId('anatomy-spin')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('"see it alone" hides the rest and stopping puts back exactly what was showing', async ({ page }) => {
@@ -277,16 +396,16 @@ test.describe('anatomy lab: name it', () => {
     await page.getByRole('button', { name: 'hide fixture slab E' }).click();
     await expect(list(page).getByRole('button', { name: /^fixture slab E/ })).toContainText('(hidden)');
 
-    await recall(page).getByRole('button', { name: 'start name it' }).click();
+    await startNameIt(page);
     // Four shapes are showing, so the hidden one is never asked: its name can still be a wrong choice.
-    const alone = recall(page).getByRole('button', { name: 'see it alone' });
+    const alone = question(page).getByRole('button', { name: 'see it alone' });
     await expect(alone).toHaveAttribute('aria-pressed', 'false');
     await alone.click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
-    await recall(page).getByRole('button', { name: 'next' }).click();
+    await question(page).getByRole('button', { name: 'next', exact: true }).click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
 
-    await recall(page).getByRole('button', { name: 'stop name it' }).click();
+    await question(page).getByRole('button', { name: 'stop name it' }).click();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
     for (const name of NAMES.slice(0, 4)) {
       await expect(list(page).getByRole('button', { name, exact: true })).toBeVisible();
@@ -298,13 +417,15 @@ test.describe('anatomy lab: name it', () => {
 
   test('starting "find it" ends "name it", and a tap on the 3D view never moves the highlight', async ({ page }) => {
     await openLab(page);
-    await recall(page).getByRole('button', { name: 'start name it' }).click();
+    await startNameIt(page);
     const box = (await page.locator('canvas').boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 4);
     // No name is announced or shown by the tap.
     await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: /^selected / })).toHaveCount(0);
     await expect(page.locator('#anatomy-name-card')).toHaveCount(0);
 
+    await question(page).getByRole('button', { name: 'stop name it' }).click();
+    await openLabPanels(page);
     await page.getByRole('button', { name: 'start the quiz' }).click();
     await expect(recall(page).getByRole('button', { name: 'start name it' })).toBeVisible();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
@@ -377,7 +498,7 @@ test.describe('anatomy lab: worksheet', () => {
   test('numbers only what is showing, and says why when nothing is', async ({ page }) => {
     await openLab(page);
     await list(page).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    await page.getByRole('button', { name: 'show only this' }).click();
+    await page.getByRole('button', { name: 'isolate' }).click();
     await page.getByRole('button', { name: 'make a worksheet' }).click();
     await expect(sheet(page)).toBeVisible({ timeout: 20_000 });
     const rows = sheet(page).getByRole('list', { name: 'names to fill in' }).getByRole('listitem');

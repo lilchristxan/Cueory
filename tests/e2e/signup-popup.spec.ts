@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { kitLandingUrl, newsletter, signupState } from '../../src/config/site';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
 import { isDesktopOfEachEngine } from './projects';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // The launch-updates pop-up (lane 14): 10 seconds after a page opens, at most once every 3 hours, never on study or
 // game screens, an accessible modal in Light and Evening. Fake time keeps every test fast.
@@ -95,15 +98,17 @@ test('leaving the page while it is open counts as closing, so the wait starts ag
   await expect(popup(page)).toBeHidden();
 });
 
-test('stays away on a page where the once-only promo panel is due', async ({ page }) => {
-  await openAt(page, '/', { promoDue: true });
-  await page.clock.runFor(15_000);
-  await expect(page.getByTestId('promo')).toBeVisible();
+// The brown promo panel (D-59) is switched off (Christian, 2026-11-25): the green pop-up is the only marketing pop-up.
+// This test always runs; tests/unit/promo.test.ts pins the switch.
+test('with the promo panel switched off, a first visit gets the green pop-up after 10 seconds and no brown panel', async ({ page }) => {
+  // promoDue clears the promo's remembered date, the state in which the brown panel would have come first.
+  await openAt(page, '/', { promoDue: true, paused: true });
+  await expect(page.locator('[data-promo]')).toHaveCount(0);
+  await page.clock.runFor(9_000);
   await expect(popup(page)).toBeHidden();
-  // Closing the promo panel doesn't bring the pop-up on this page either.
-  await page.getByTestId('promo').getByRole('button', { name: 'close' }).click();
-  await page.clock.runFor(15_000);
-  await expect(popup(page)).toBeHidden();
+  await page.clock.runFor(2_000);
+  await expect(popup(page)).toBeVisible();
+  await expect(page.getByTestId('promo')).toHaveCount(0);
 });
 
 // Rule (coordinator's decision on #832): once a "flag or comment" report has been opened on a page, the pop-up is
@@ -115,7 +120,7 @@ const savedTime = (page: Page) => page.evaluate((key) => localStorage.getItem(ke
 for (const scheme of ['light', 'dark'] as const) {
   test(`after a footer report is opened, skips the page view and leaves focus on the opener (${scheme === 'light' ? 'Light' : 'Evening'})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await openAt(page, '/');
+    await openAt(page, '/', { paused: true });
     const flag = footerFlag(page);
     await flag.click();
     await expect(flag).toHaveAttribute('aria-expanded', 'true');
@@ -213,7 +218,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await openAt(page, '/');
     // Focus starts on a page link, so the test can see it come back.
-    const before = page.getByRole('link', { name: "play today's games", exact: true }).first();
+    const before = page.getByTestId('games-link');
     await before.focus();
     await page.clock.runFor(11_000);
     const dialog = popup(page);
@@ -261,6 +266,29 @@ for (const scheme of ['light', 'dark'] as const) {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    if (state === 'form') {
+      // Keep this browser test from sending a request to Kit even if client-side validation regresses.
+      await page.route(newsletter.formAction, (route) => route.abort());
+      const email = dialog.getByLabel('email address', { exact: true });
+      await subscribe.focus();
+      await page.keyboard.press('Enter');
+      await expect(email).toHaveAttribute('aria-invalid', 'true');
+      await expect(email).toBeFocused();
+      await expect(email).toHaveCSS('border-top-style', 'dashed');
+      await expect(email).toHaveCSS('outline-style', 'solid');
+
+      await page.keyboard.press('Tab');
+      await expect(subscribe).toBeFocused();
+      await expect(email).toHaveCSS('border-top-style', 'dashed');
+      await expect(email).toHaveCSS('outline-style', 'none');
+
+      await page.keyboard.press('Shift+Tab');
+      await expect(email).toBeFocused();
+      await expect(email).toHaveCSS('border-top-style', 'dashed');
+      await expect(email).toHaveCSS('outline-style', 'solid');
+      expect(await email.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
+    }
 
     // Escape closes it, focus goes back, and the 3-hour wait starts again from now.
     await page.evaluate((key) => localStorage.removeItem(key), SIGNUP_POPUP_STORAGE_KEY);

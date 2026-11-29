@@ -47,6 +47,8 @@ export default function Onboarding() {
   const [saved] = useState(() => readProgress(storage).onboarding);
   const [course, setCourse] = useState<string>(saved.course ?? '');
   const [examDate, setExamDate] = useState(saved.examDate ?? '');
+  // WebKit retains a partial native date value after assigning ''. Incrementing this remounts the control on clear.
+  const [dateControlVersion, setDateControlVersion] = useState(0);
   const [step, setStep] = useState<OnboardingStep>(0);
   const [dateProblem, setDateProblem] = useState('');
   const [result, setResult] = useState<'saved' | 'skipped' | 'not-kept' | null>(null);
@@ -87,6 +89,13 @@ export default function Onboarding() {
   const changeExamDate = (value: string) => {
     touched.current.examDate = true;
     show({ ...answers.current, examDate: value, dateFromAccount: false });
+  };
+  const clearExamDate = () => {
+    changeExamDate('');
+    setDateProblem('');
+    setDateControlVersion((version) => version + 1);
+    // The date control is replaced to clear WebKit's internal partial value. Focus the replacement after it commits.
+    requestAnimationFrame(() => dateRef.current?.focus());
   };
 
   const connectAccount = () =>
@@ -186,7 +195,12 @@ export default function Onboarding() {
   const pendingFocus = useRef<{ step: OnboardingStep; before: Element | null } | null>(null);
   const focusPending = (next: OnboardingStep, before: Element | null) => {
     // Not if the student has already focused something else, or Enter would land on the heading (flaky e2e).
-    focusAfterRender(() => (ONBOARDING_FIELDS[next] === 'course' ? courseLegendRef.current : dateHeadingRef.current), {
+    focusAfterRender(() => {
+      const target = ONBOARDING_FIELDS[next] === 'course' ? courseLegendRef.current : dateHeadingRef.current;
+      // Firefox needs this new legend's layout to be committed before it accepts focus after Back replaces the button.
+      if (ONBOARDING_FIELDS[next] === 'course') target?.getBoundingClientRect();
+      return target;
+    }, {
       active: () => document.activeElement,
       body: () => document.body,
       schedule: (run) => requestAnimationFrame(run),
@@ -361,6 +375,7 @@ export default function Onboarding() {
             optional. later, reviews will be paced to this date.
           </p>
           <input
+            key={dateControlVersion}
             ref={dateRef}
             id="exam-date"
             type="date"
@@ -380,15 +395,10 @@ export default function Onboarding() {
             className="block min-h-14 w-full rounded-xl border border-control bg-page px-4 text-ink"
           />
           {dateProblem && <p id="exam-date-problem" className="text-sm" role="alert">{dateProblem}</p>}
-          {examDate && (
+          {(examDate || dateProblem) && (
             <button
               type="button"
-              onClick={() => {
-                changeExamDate('');
-                setDateProblem('');
-                // This button disappears after clearing; restore focus to the date field.
-                dateRef.current?.focus();
-              }}
+              onClick={clearExamDate}
               className={quietButton}
             >
               clear the date

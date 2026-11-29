@@ -3,14 +3,17 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { dayLabel } from './daily';
 import { localDay, reportRound } from './gameresults';
 import { printGame } from './gameprint';
-import { GameHelpCard, useGameHelp } from './GameHelp';
+import { usePrintRequest } from './useprintrequest';
+import { useGameHelp } from './GameHelp';
 import GameHeader from './GameHeader';
+import PicclineCue from './PicclineCue';
 import { site } from '../config/site';
 import { announceProgress } from './suturepath';
 import PrintLogo from './PrintLogo';
+
 import { cellLabel, clearPick, foundWord, isDone, moveCursor, outcomeInWords, parsePuzzle, pick, printableWords, selection, shareLine, startSuture, type Cell, type SuturePuzzle } from './suture';
 
-interface Props { puzzle: SuturePuzzle; name: string }
+interface Props { puzzle: SuturePuzzle; name: string; framed?: boolean }
 const printFoot = new URL(site.url).host;
 const button = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-ink disabled:opacity-50';
 // These static classes keep the grid width CSP-safe: style-src permits no inline styles.
@@ -43,7 +46,9 @@ export function shake(element: HTMLElement | null) {
   void animation.finished.then(cleanup, cleanup);
 }
 
-function Board({ puzzle, name }: Props) {
+function Board({ puzzle, name, framed = false }: Props) {
+  // The Frame's printer button announces the print; this is what the old print button ran.
+  usePrintRequest('suture', () => printGame('suture'));
   const [state, setState] = useState(() => startSuture(puzzle));
   const [focused, setFocused] = useState(0);
   const [said, setSaid] = useState('');
@@ -138,26 +143,16 @@ function Board({ puzzle, name }: Props) {
 
   return (
     <section aria-labelledby={puzzle.theme ? title : undefined} aria-label={puzzle.theme ? undefined : `${name} puzzle`} data-testid="suture" data-print-area="suture" className="wordpath">
+      <PrintLogo />
+      {puzzle.theme && <PicclineCue id={title} text={puzzle.theme} />}
       {/* The corner row (Christian's brief): the gear at the top left (word path has no settings of its own, so it holds
           the shared ones); print and the "?" at the top right. */}
       <GameHeader
+        framed={framed}
         name={name}
         help={howToPlay}
-        end={
-          <button type="button" className="wordpath-round" aria-label="print" data-testid="suture-print" onClick={() => printGame('suture')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <path d="M6 9V3h12v6" />
-              <rect x="3" y="9" width="18" height="9" rx="2" />
-              <path d="M7 14h10v7H7z" />
-            </svg>
-          </button>
-        }
       />
-      <PrintLogo />
-      <GameHelpCard help={howToPlay} name={name} />
-      <div className="wordpath-panel -mx-6 mt-6 sm:mx-0 sm:px-(--spacing-stack)">
-      {puzzle.theme && <p className="wordpath-label px-4 text-center text-ink-soft sm:px-0">cue of the day</p>}
-      {puzzle.theme && <h3 id={title} className="display px-4 sm:px-0 text-center text-2xl text-ink sm:text-3xl" data-testid="suture-theme">{puzzle.theme}</h3>}
+      <div className="wordpath-panel -mx-(--wordpath-bleed) mt-6 sm:mx-0 sm:px-(--spacing-stack)">
       <div
         className="wordpath-board-scroll mt-4"
         role="region"
@@ -182,7 +177,7 @@ function Board({ puzzle, name }: Props) {
               const isFirst = state.anchor?.[0] === r && state.anchor?.[1] === c;
               const inPick = picked.some(([pr, pc]) => pr === r && pc === c);
               const look = word !== undefined
-                ? 'bg-soft'
+                ? 'bg-soft underline decoration-2 underline-offset-2 print:no-underline'
                 : isFirst
                   ? 'bg-button text-on-button'
                   : inPick
@@ -256,9 +251,9 @@ function Board({ puzzle, name }: Props) {
 }
 
 /** Reviewed puzzle data and the configurable display name are supplied by the page. */
-export default function SutureGame({ puzzle, name }: Props) {
+export default function SutureGame({ puzzle, name, framed = false }: Props) {
   try {
     const parsed = parsePuzzle(puzzle);
-    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} />;
+    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} framed={framed} />;
   } catch { return <p role="alert">this puzzle could not be loaded. please try again later.</p>; }
 }

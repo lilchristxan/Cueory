@@ -3,21 +3,23 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { browserStorage } from '../scripts/storage';
 import { localDay, reportRound } from './gameresults';
 import { printGame } from './gameprint';
-import { GameHelpCard, useGameHelp } from './GameHelp';
+import { usePrintRequest } from './useprintrequest';
+import { useGameHelp } from './GameHelp';
 import GameHeader from './GameHeader';
 import ResultBrandMark from './ResultBrandMark';
 import { dayLabel } from './daily';
+import { playGameCue } from './gamesound';
 import { playSolvedTone } from './solvetone';
 import { useSharedGameSettings } from './GameSettings.tsx';
 import PrintLogo from './PrintLogo';
 import {
-  announceFirstEntry, arrow, autocheckAll, backspace, check, clueLeavesGrid, countsForStreak, currentWord, deleteLetter, emptyState, enter, getResult,
+  announceFirstEntry, arrow, autocheckAll, crosswordLevelLabels, backspace, check, clueLeavesGrid, countsForStreak, currentWord, deleteLetter, emptyState, enter, getResult,
   isFilledWrong, isLocked, isSolved, loadCrosswordSettings, moveClue, nextWord, numbering, parsePuzzle, previousWord,
   reveal, saveCrosswordSettings, selectCell, selectOrToggleCell, words,
   type CrosswordSettings, type CuewordPuzzle, type CuewordState, type CuewordWord, type Direction, type HelpScope,
 } from './cueword';
 
-interface Props { puzzle: CuewordPuzzle; name: string }
+interface Props { puzzle: CuewordPuzzle; name: string; framed?: boolean }
 const letterButton = 'flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md border border-control bg-page px-3 text-ink';
 const quietButton = 'min-h-(--tap-min) min-w-(--tap-min) rounded-md border border-control bg-page px-4 py-2 text-ink';
 const SCOPES: readonly HelpScope[] = ['square', 'word', 'puzzle'];
@@ -49,7 +51,7 @@ function cellLabel(state: CuewordState, cell: number, r: number, c: number, word
   return label;
 }
 
-function Board({ puzzle, name }: Props) {
+function Board({ puzzle, name, framed = false }: Props) {
   const [state, setState] = useState(() => emptyState(puzzle));
   const [settings, setSettings] = useState<CrosswordSettings>(() => loadCrosswordSettings(browserStorage()));
   // Pencil mode is gone (Christian's brief, 2026-11-17): every letter is a pen letter.
@@ -123,11 +125,11 @@ function Board({ puzzle, name }: Props) {
     reportRound({
       game: 'cueword', day: localDay(today), solved: true, tries: state.assists, streak,
       card: {
-        game: 'cueword', name, date: dayLabel(today), level: gameResult.level,
-        shareResult: `${gameResult.level} · solved in ${elapsedText(gameResult.seconds)}${helped ? ' with help' : ''}`,
+        game: 'cueword', name, date: dayLabel(today), level: crosswordLevelLabels[gameResult.level],
+        shareResult: `${crosswordLevelLabels[gameResult.level]} · solved in ${elapsedText(gameResult.seconds)}${helped ? ' with help' : ''}`,
         result: 'solved', summary: helped ? "you completed today's crossword with help." : "you completed today's crossword.",
         stats: [
-          { label: 'level', value: gameResult.level },
+          { label: 'level', value: crosswordLevelLabels[gameResult.level] },
           { label: 'time', value: elapsedText(gameResult.seconds) },
           { label: 'help', value: helped ? 'used' : 'none' },
         ],
@@ -185,10 +187,17 @@ function Board({ puzzle, name }: Props) {
     setPaused(!paused);
   };
 
-  const typeLetter = (letter: string) => update(enter(state, letter, settings, pencil));
+  /** A soft tick when a square's letter really changed (the shared "game sounds" switch applies; the solve tone has its own setting). */
+  const entryCue = (next: CuewordState, cue: 'place' | 'remove') => {
+    if (next.entries.some((value, index) => value !== state.entries[index])) playGameCue(cue, soundAllowed());
+    return next;
+  };
+  const typeLetter = (letter: string) => update(entryCue(enter(state, letter, settings, pencil), 'place'));
 
   // The shared print helper (Task 641): marks the page for the crossword's print rules and clears the mark after printing.
   const printPuzzle = () => printGame('crossword');
+  // The Frame's printer button announces the print; this is what the old corner button ran.
+  usePrintRequest('crossword', printPuzzle);
 
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
     if (solved || paused || event.ctrlKey || event.metaKey) return;
@@ -196,9 +205,9 @@ function Board({ puzzle, name }: Props) {
     if (event.altKey && event.key === 'ArrowLeft') next = previousWord(state);
     else if (event.altKey && event.key === 'ArrowRight') next = nextWord(state);
     else if (event.altKey) return;
-    else if (/^[a-z]$/i.test(event.key)) next = enter(state, event.key, settings, pencil);
-    else if (event.key === 'Backspace') next = backspace(state);
-    else if (event.key === 'Delete') next = deleteLetter(state);
+    else if (/^[a-z]$/i.test(event.key)) next = entryCue(enter(state, event.key, settings, pencil), 'place');
+    else if (event.key === 'Backspace') next = entryCue(backspace(state), 'remove');
+    else if (event.key === 'Delete') next = entryCue(deleteLetter(state), 'remove');
     else if (event.key === 'Tab') {
       // Tab on the last clue (Shift+Tab on the first) is left to the browser, so focus leaves the grid: no keyboard trap.
       const delta = event.shiftKey ? -1 : 1;
@@ -228,6 +237,7 @@ function Board({ puzzle, name }: Props) {
         <GameHeader
           name={name}
           help={howToPlay}
+          framed={framed}
           settings={
             <div data-testid="crossword-settings">
               <fieldset>
@@ -249,11 +259,6 @@ function Board({ puzzle, name }: Props) {
                 ))}
               </fieldset>
             </div>
-          }
-          end={
-            <button type="button" className="corner-button corner-button-quiet" aria-label="print this puzzle" onClick={printPuzzle}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>
-            </button>
           }
         />
       </div>
@@ -278,10 +283,10 @@ function Board({ puzzle, name }: Props) {
         </div>
       </div>
 
-      <GameHelpCard help={howToPlay} name={name} />
 
       {asking && (
-        <div className="crossword-warning crossword-no-print" role="alertdialog" aria-labelledby={warning + '-title'} aria-describedby={warning} data-testid="crossword-warning">
+        <div className="crossword-warning crossword-no-print" role="alertdialog" aria-labelledby={warning + '-title'} aria-describedby={warning} data-testid="crossword-warning"
+          onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelHelp(); } }}>
           <p id={warning + '-title'} className="font-medium">use {asking.kind} {asking.scope}?</p>
           <p id={warning} className="mt-1 text-sm">check and reveal still count as solved, but today's crossword won't extend your streak.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -390,7 +395,7 @@ function Board({ puzzle, name }: Props) {
             {[...'abcdefghijklmnopqrstuvwxyz'].map((letter) => <button type="button" key={letter} className={letterButton} onClick={() => typeLetter(letter)}>{letter}</button>)}
           </div>
           <div className="mt-3 flex justify-center">
-            <button ref={eraseButton} type="button" className={quietButton} onClick={() => update(backspace(state))}>erase</button>
+            <button ref={eraseButton} type="button" className={quietButton} onClick={() => update(entryCue(backspace(state), 'remove'))}>erase</button>
           </div>
         </div>
       )}
@@ -444,7 +449,7 @@ function Board({ puzzle, name }: Props) {
       {solved && (
         <div ref={result} tabIndex={-1} className="crossword-result mt-6 rounded-md border border-control p-4" data-testid="cueword-result" role="status">
           <p className="text-lg font-medium">solved.</p>
-          <p className="mt-2">{gameResult.level} · {elapsedText(gameResult.seconds)}</p>
+          <p className="mt-2">{crosswordLevelLabels[gameResult.level]} · {elapsedText(gameResult.seconds)}</p>
           <p className="crossword-badge mt-2" data-testid="crossword-badge" data-badge={helped ? 'helped' : 'clean'}>
             <span aria-hidden="true">{helped ? '◇' : '◆'} </span>
             {helped ? 'solved with help' : 'solved without help'}
@@ -461,10 +466,10 @@ function Board({ puzzle, name }: Props) {
   );
 }
 
-export default function CuewordGame({ puzzle, name }: Props) {
+export default function CuewordGame({ puzzle, name, framed = false }: Props) {
   try {
     const parsed = parsePuzzle(puzzle);
-    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} />;
+    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} framed={framed} />;
   } catch {
     return <p role="alert">this puzzle could not be loaded. please try again later.</p>;
   }

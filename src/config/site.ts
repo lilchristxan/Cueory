@@ -16,8 +16,18 @@ export const site = {
   /** The live address. */
   url: 'https://cueory.app',
 
-  /** Shows "we're still building. more coming soon." on every page. Set to false to remove it. */
+  /** Shows the building notice on every page. Set to false to remove it. */
   showBuildingNotice: true,
+
+  /**
+   * The notice's words: "we're still building. please support our development. more coming soon!" The middle word is a
+   * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
+   */
+  buildingNotice: {
+    before: "we're still building. please ",
+    link: 'support',
+    after: ' our development. more coming soon!',
+  },
 
   /** The supporting-our-mission page (Ko-fi; D-94). Leave empty to hide the button on /support. */
   tipPageUrl: 'https://ko-fi.com/cueory',
@@ -96,12 +106,14 @@ export const socials = [
 ] as const;
 
 export const footerLinks = [
+  { href: '/about', label: 'about us' },
   { href: '/courses', label: 'courses' },
   { href: '/coming-soon', label: 'coming soon' },
   { href: '/privacy', label: 'privacy' },
   { href: '/terms', label: 'terms' },
   { href: '/disclaimer', label: 'disclaimer' },
   { href: '/support', label: 'support cueory' },
+  { href: '/message', label: 'contact' },
 ] as const;
 
 /**
@@ -166,8 +178,12 @@ export const menuSmallLinks = [
  * sign-up; until then it goes to the launch-updates signup (`accountHref`).
  */
 export const promo = {
-  /** Set to false to turn the panel off on every page. */
-  show: true,
+  /**
+   * Set to false to turn the panel off on every page. It is off (Christian, 2026-11-25): the green launch-updates
+   * pop-up (SignupPopup.astro, D-156) is the only marketing pop-up. Set it back to true to bring the panel back; the
+   * green pop-up then stays away on a page where the panel is due, as before.
+   */
+  show: false,
   delaySeconds: 5,
   rememberDays: 30,
   heading: 'welcome to cueory.',

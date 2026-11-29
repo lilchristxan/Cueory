@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 /**
  * Redesign P2: the persistent top bar. A pill of links and an "about" dropdown on wide screens; phones and tablets keep
@@ -39,7 +42,8 @@ test.describe('wide screen', () => {
   });
 
   test('every control is at least 44 by 44 px, dropdown links included, and nothing scrolls sideways', async ({ page }) => {
-    await page.goto('/');
+    // Not the home page: its header has no link bar any more (boards of 2026-11-24; tests/e2e/home-header-menu.spec.ts).
+    await page.goto('/support');
     await page.locator('[data-about-menu] summary').click();
     await expect(page.locator('[data-about-menu]')).toHaveAttribute('open', '');
     for (const control of [

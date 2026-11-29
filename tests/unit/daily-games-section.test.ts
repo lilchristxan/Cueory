@@ -1,13 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dailyGames, statGame } from '../../src/config/games';
 
 // The verify script builds dist/ before unit tests, so these assertions check the actual visitor-facing HTML.
 const html = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
-
-// The crossword is left out of today's games while it is closed on this build (site.ts crosswordOpen).
-const crosswordClosed = readFileSync(new URL('../../dist/play/crossword.html', import.meta.url), 'utf8').includes('data-testid="crossword-soon"');
-const shownGames = dailyGames.filter((game) => game.id !== 'cueword' || !crosswordClosed);
 
 function gamesSection(): string {
   const section = html.match(/<section\b(?=[^>]*\bid="daily-games")[^>]*>[\s\S]*?<\/section>/)?.[0];
@@ -21,16 +16,25 @@ function summaryText(): string {
   return markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-describe('home daily games summary', () => {
-  it('names all ready games from the shared config and the separate stat preview', () => {
+describe('home daily games stage', () => {
+  it('uses the approved Home v2 copy and cards', () => {
     const summary = summaryText();
-    const readyNames = shownGames.filter((game) => game.ready).map((game) => game.name);
-    const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(readyNames);
+    const section = gamesSection();
 
-    expect(summary).toContain(list);
-    for (const name of readyNames) expect(summary).toContain(name);
-    for (const game of dailyGames.filter((game) => !game.ready || !shownGames.includes(game))) expect(summary).not.toContain(game.name);
-    expect(summary).toContain(`${statGame.name} is in preview`);
+    expect(summary).toBe('inspired by your favorite daily games for you and your patients');
+    expect([...section.matchAll(/data-game-card=/g)]).toHaveLength(6);
+    expect(section).toContain('data-game-card="vialo"');
+    expect(section).toContain('data-game-card="tachyyy"');
+    expect(section).toContain('data-game-card="piccline"');
+    expect(section).toContain('data-game-card="crossword"');
+    expect(section).toContain('data-game-card="sudoku"');
+    expect(section).toContain('data-game-card="hello cards"');
+    expect(section).toContain('guess the five-letter word in six tries.');
+    expect(section).toContain('quick questions against the clock.');
+    expect(section).toContain('trace hidden words through the letters.');
+    expect(section).toContain("a mini crossword from this week's lessons.");
+    expect(section).toContain('a calm numbers break.');
+    expect(section).toMatch(/flip a card,[\s\S]*?start a conversation\./);
     expect(summary).not.toMatch(/\bsort\b/i);
     expect(summary).toBe(summary.toLowerCase());
   });
@@ -45,10 +49,31 @@ describe('home daily games summary', () => {
     expect(section).toContain('the date changes at midnight on your device. some sample puzzles repeat.');
   });
 
-  it('keeps the single call to action on /play, without a direct stat link', () => {
+  it('links each card to its game route', () => {
     const section = gamesSection();
     const links = [...section.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g)].map((match) => match[1]);
-    expect(links).toEqual(['/play']);
-    expect(section).toContain('data-testid="games-link"');
+    expect(links.filter((href) => href !== '/play')).toEqual([
+      '/play/wordpill',
+      '/play/tachyyy',
+      '/play/piccline',
+      '/play/crossword',
+      '/play/sudoku',
+      '/play/hello-cards',
+    ]);
+    expect(links.filter((href) => href === '/play')).toEqual(['/play']);
+  });
+
+  it('shows coming soon instead of play-status badges for unreleased games on production builds', () => {
+    const section = gamesSection();
+    // Released games show play-status badges
+    expect(section).toContain('data-game-status="vialo"');
+    expect(section).toContain('data-game-status="piccline"');
+    expect(section).toContain('data-game-status="sudoku"');
+
+    // Unreleased games in production build show "coming soon" instead of play-status badges
+    expect(section).not.toContain('data-game-status="tachyyy"');
+    expect(section).not.toContain('data-game-status="crossword"');
+    expect(section).not.toContain('data-game-status="hello-cards"');
+    expect([...section.matchAll(/class="gstatus"[^>]*>\s*coming soon\s*<\/span>/g)]).toHaveLength(3);
   });
 });

@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const card = {
   game: 'pulse',
@@ -51,9 +54,80 @@ test('finished-game result announces the exact card and traps focus', async ({ p
   await expect(dialog).toContainText('pillo · easy · nov 11, 2026');
   await expect(dialog.getByRole('heading', { level: 2 })).toHaveText('4 / 6');
   await expect(dialog.getByTestId('result-share-line')).toHaveText('pillo · nov 11, 2026 · 4 / 6 · cueory.app');
+  const metadataGeometry = async () => dialog.locator('.result-meta').evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const card = element.closest('[data-testid="game-result-dialog"]')!.getBoundingClientRect();
+    const raw = [...range.getClientRects()]
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map((rect) => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }));
+    const lines: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const rect of raw.sort((a, b) => a.top - b.top || a.left - b.left)) {
+      const line = lines.find((candidate) => Math.abs(candidate.top - rect.top) <= 0.5 && Math.abs(candidate.bottom - rect.bottom) <= 0.5);
+      if (line) { line.left = Math.min(line.left, rect.left); line.right = Math.max(line.right, rect.right); }
+      else lines.push({ ...rect });
+    }
+    return {
+      raw,
+      lines,
+      deltas: lines.map((rect) => Math.abs((rect.left + rect.right) / 2 - (card.left + card.right) / 2)),
+      top: Math.min(...lines.map((rect) => rect.top)) - card.top,
+    };
+  });
+  const centered = await metadataGeometry();
+  expect(centered.deltas.length).toBeGreaterThan(0);
+  expect(Math.max(...centered.deltas), JSON.stringify(centered)).toBeLessThanOrEqual(1);
+  expect(centered.top).toBeLessThan(80);
+  const control = await page.evaluate(() => {
+    const find = (rules: CSSRuleList): { previous: string } | null => {
+      for (const rule of [...rules]) {
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes('.result-dialog') && rule.selectorText.includes('before')) {
+          const previous = rule.style.display;
+          rule.style.setProperty('display', 'none', 'important');
+          return { previous };
+        }
+        if ('cssRules' in rule) {
+          const found = find((rule as CSSGroupingRule).cssRules);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    for (const sheet of [...document.styleSheets]) {
+      let rules: CSSRuleList;
+      try { rules = sheet.cssRules; } catch { continue; }
+      const found = find(rules);
+      if (found) return found;
+    }
+    throw new Error('result-dialog balancing rule not found');
+  });
+  try {
+    const unbalanced = await metadataGeometry();
+    expect(Math.max(...unbalanced.deltas), JSON.stringify(unbalanced)).toBeGreaterThan(1);
+  } finally {
+    await page.evaluate(({ previous }) => {
+      const restore = (rules: CSSRuleList): boolean => {
+        for (const rule of [...rules]) {
+          if (rule instanceof CSSStyleRule && rule.selectorText.includes('.result-dialog') && rule.selectorText.includes('before')) {
+            if (previous) rule.style.setProperty('display', previous);
+            else rule.style.removeProperty('display');
+            return true;
+          }
+          if ('cssRules' in rule && restore((rule as CSSGroupingRule).cssRules)) return true;
+        }
+        return false;
+      };
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRuleList;
+        try { rules = sheet.cssRules; } catch { continue; }
+        if (restore(rules)) return;
+      }
+    }, control);
+  }
   await expect(dialog.locator('dt')).toHaveCount(3);
   await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('link', { name: /whatsapp/ })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'copy', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('link')).toHaveCount(0);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map((violation) => violation.id + ': ' + violation.help)).toEqual([]);
   await page.keyboard.press('Escape');
@@ -61,18 +135,41 @@ test('finished-game result announces the exact card and traps focus', async ({ p
   await expect(returnTo).toBeFocused();
 });
 
+test('result card matches the P4 capture notes: plain close, solid share pill, solid Ivory in Daytime', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  const dialog = await openResult(page);
+  // Daytime card is opaque Ivory (--color-page), not a see-through veil.
+  await expect(dialog).toHaveCSS('background-color', 'rgb(249, 245, 239)');
+  await expect(dialog.getByTestId('result-share-line')).toHaveCSS('border-top-style', 'solid');
+  const close = dialog.getByRole('button', { name: 'close results' });
+  await expect(close).toHaveCSS('border-top-width', '0px');
+  for (const [name, control] of [
+    ['close', close],
+    ['share', dialog.getByRole('button', { name: 'share', exact: true })],
+    ['copy', dialog.getByRole('button', { name: 'copy', exact: true })],
+  ] as const) {
+    const box = await control.boundingBox();
+    expect(box!.width, name).toBeGreaterThanOrEqual(44);
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+  }
+  // Keyboard focus back onto the close control still draws the visible focus ring.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-style', 'solid');
+});
+
 test('result footer stays truthful for repeating samples and respects explicit game copy', async ({ page }) => {
   const dialog = await openResult(page);
   const nextMessage = dialog.getByTestId('game-result-next-message');
-  await expect(nextMessage).toHaveText('thanks for playing.');
-  await expect(nextMessage).not.toContainText('tomorrow');
+  await expect(nextMessage).toHaveText('on a phone, share opens your device options.');
 
   await page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('cueory:game-result-card', {
       detail: { ...detail, game: 'hello-cards', name: 'hello cards', result: "today's card" },
     }));
   }, card);
-  await expect(nextMessage).toHaveText('thanks for playing.');
+  await expect(nextMessage).toHaveText('on a phone, share opens your device options.');
 
   await page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('cueory:game-result-card', {
@@ -111,7 +208,8 @@ async function tryScroll(page: Page, browserName: string, isMobile: boolean | un
 }
 
 test('an open result locks page scrolling and restores the exact page position and styles', async ({ page, browserName, isMobile }) => {
-  // Sudoku's page is tall enough on a phone to scroll 300 px past the starting point; any game page has the dialog.
+  // Sudoku's page must have room to scroll past the starting point, so an unlocked page would visibly move. Without the
+  // site header (Games v2 frame) the desktop page is about 300 px of travel, so the room needed is 150 px, not 300.
   await page.goto('/play/sudoku');
   await expect(page.getByTestId('sudoku').getByRole('gridcell')).toHaveCount(81);
   const before = await page.evaluate(() => {
@@ -137,7 +235,7 @@ test('an open result locks page scrolling and restores the exact page position a
       },
     };
   });
-  expect(before.maxY).toBeGreaterThan(before.y + 300);
+  expect(before.maxY).toBeGreaterThan(before.y + 150);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
 
   const dialog = await openResult(page);
@@ -245,44 +343,30 @@ test('a delayed close frame cannot move focus out of a newly opened result', asy
   await expect(returnTo).toBeFocused();
 });
 
-test('first-visit promo waits while the result dialog owns focus', async ({ page }) => {
+// The promo panel is switched off (Christian, 2026-11-25; tests/unit/promo.test.ts pins the switch), so this always runs.
+test('with the promo panel switched off, the result dialog keeps focus and no promo panel appears', async ({ page }) => {
   await page.evaluate(() => localStorage.removeItem('cueory-promo-seen'));
   await page.reload();
 
   const dialog = await openResult(page);
   const close = dialog.getByRole('button', { name: 'close results' });
   await expect(close).toBeFocused();
-
   await page.clock.runFor(5_500);
-
-  await expect(page.getByTestId('promo')).toBeHidden();
+  await expect(page.locator('[data-promo]')).toHaveCount(0);
   await expect(close).toBeFocused();
   await close.click();
   await page.clock.runFor(500);
-  await expect(page.getByTestId('promo')).toBeVisible();
+  await expect(page.locator('[data-promo]')).toHaveCount(0);
 });
 
-test('copy fallback and every platform link stay plain and tracker-free', async ({ page }) => {
+test('copy fallback stays plain and social destinations remain held', async ({ page }) => {
   const dialog = await openResult(page);
   const line = 'pillo · nov 11, 2026 · 4 / 6 · cueory.app';
   await dialog.getByRole('button', { name: 'copy', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('result copied.');
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(line);
 
-  const expected = {
-    facebook: ['facebook.com', 'u'],
-    x: ['x.com', 'url'],
-    threads: ['threads.com', 'url'],
-    reddit: ['reddit.com', 'url'],
-    whatsapp: ['wa.me', 'text'],
-  } as const;
-  for (const [name, [host, parameter]] of Object.entries(expected)) {
-    const href = await dialog.getByRole('link', { name: new RegExp('^' + name) }).getAttribute('href');
-    const url = new URL(href!);
-    expect(url.hostname).toContain(host);
-    expect(url.searchParams.get(parameter)).toBeTruthy();
-    expect([...url.searchParams.keys()].some((key) => key.startsWith('utm_'))).toBe(false);
-  }
+  await expect(dialog.getByRole('link')).toHaveCount(0);
 });
 
 test('native image sharing waits for a fresh click after image preparation', async ({ page }) => {
@@ -305,10 +389,15 @@ test('native image sharing waits for a fresh click after image preparation', asy
   });
   try {
     await dialog.getByRole('button', { name: 'share', exact: true }).click();
-    await expect.poll(() => requests).toBe(1);
+    // createStoryFile() gives the whole preparation STORY_ASSET_TIMEOUT_MS (4 s of wall time) before the copy fallback
+    // runs, and the held logo request spends that budget. So the hold covers this one check only: on a busy CI runner,
+    // three held checks used up the budget, the fallback copied the line and 'share image' never appeared.
     await expect(dialog.getByRole('button', { name: 'preparing image', exact: true })).toHaveAttribute('aria-disabled', 'true');
-    expect(await page.evaluate(() => (window as unknown as { nativeShares: unknown[] }).nativeShares)).toEqual([]);
     release();
+    await expect.poll(() => requests).toBe(1);
+    // The concrete end state: the image is ready (a 'result copied.' status here would mean the budget ran out), and the
+    // ready button waits for a fresh click. Nothing was shared during preparation or on its completion.
+    await expect(dialog.getByRole('status')).toHaveText('image ready. tap share image to open your share options.', { timeout: 10_000 });
     const shareImage = dialog.getByRole('button', { name: 'share image', exact: true });
     await expect(shareImage).toBeEnabled();
     expect(await page.evaluate(() => (window as unknown as { nativeShares: unknown[] }).nativeShares)).toEqual([]);

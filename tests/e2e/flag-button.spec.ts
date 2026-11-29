@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { lessonRoutes } from '../lessonroutes';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -55,14 +58,21 @@ for (const { name, url } of pages) {
   });
 }
 
-for (const game of ['pillo', 'sudoku', 'crossword', 'word-path']) {
-  test(`the ${game} corner opens the shared footer report while signed out`, async ({ page }) => {
-    await page.goto(`/play/${game}`);
+for (const game of [
+  { path: 'pillo', name: 'pillo' },
+  { path: 'sudoku', name: 'sudoku' },
+  { path: 'crossword', name: 'crossword' },
+  { path: 'word-path', name: 'piccline' },
+  { path: 'tachyyy', name: 'tachyyy' },
+  { path: 'hello-cards', name: 'hello cards' },
+]) {
+  test(`the ${game.name} corner opens the shared footer report while signed out`, async ({ page }) => {
+    await page.goto(`/play/${game.path}`);
     const link = page.locator('a[data-game-flag]');
     const footer = page.locator('#footer-flag');
     const trigger = footer.getByRole('button', { name: 'flag or comment', exact: true });
     await expect(trigger).toBeVisible();
-    await expect(link).toHaveAccessibleName(`flag or comment on ${game.replace('-', ' ')}`);
+    await expect(link).toHaveAccessibleName(`flag or comment on ${game.name}`);
     const box = await link.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
@@ -80,6 +90,7 @@ for (const game of ['pillo', 'sudoku', 'crossword', 'word-path']) {
 test('a first-visit promo waits while a game report is open', async ({ page }) => {
   // The suite suppresses the promo on the page fixture. A new page starts without that init script.
   const fresh = await page.context().newPage();
+  await markGameRulesSeen(fresh);
   await fresh.goto('/play/pillo');
   const opener = fresh.locator('a[data-game-flag]');
   const footer = fresh.locator('#footer-flag');
