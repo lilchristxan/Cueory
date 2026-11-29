@@ -15,12 +15,12 @@ import EmptyState from '../../components/EmptyState.astro';
 import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
-import { sampleLessonShown } from '../../lessons/draftgate';
+import { draftBuildEnv, sampleLessonShown } from '../../lessons/draftgate';
+import { curriculumSummary, lessonsOpenOnBuild } from '../../lessons/unitplan';
 
 const { units } = loadCourseCurriculum();
-const lessonCount = units.reduce((sum, unit) =>
-  sum + unit.topics.reduce((count, topic) => count + topic.lessons.length, 0), 0);
 const catalog = await lessonCatalog();
+const summary = curriculumSummary(units, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)));
 const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   const deck = lesson.cards ? await getEntry('cards', lesson.cards.id) : undefined;
   return {
@@ -56,7 +56,7 @@ const loopSteps = [
         <p class="text-sm font-medium text-ink-soft">course library</p>
         <h1 class="mt-2 font-bold text-title sm:text-title-lg">med-surg i</h1>
         <p class="mt-2 text-ink-soft" data-testid="curriculum-summary">
-          {units.length} planned units · {lessonCount} lessons coming soon.
+          {summary}
         </p>
         <ul class="mt-4 flex flex-wrap gap-2" aria-label="what this course covers">
           <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">adult and geriatric nursing</li>

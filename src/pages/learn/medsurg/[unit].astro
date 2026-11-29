@@ -8,7 +8,8 @@ import Layout from '../../../layouts/Layout.astro';
 import type { MapUnit } from '../../../islands/lessonmap';
 import { lessonCatalog } from '../../../lessons/load';
 import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
-import { buildUnitPlan } from '../../../lessons/unitplan';
+import { buildUnitPlan, lessonsOpenOnBuild } from '../../../lessons/unitplan';
+import { draftBuildEnv } from '../../../lessons/draftgate';
 
 export async function getStaticPaths() {
   const { units } = loadCourseCurriculum();
@@ -38,7 +39,7 @@ interface Props {
 const { unit, position, unitCount, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
-const plan = buildUnitPlan(unit, catalog.lessons, objectives);
+const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
 ---
 

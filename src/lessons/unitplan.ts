@@ -5,6 +5,7 @@
 import type { MapUnit } from '../islands/lessonmap';
 import { studyModes } from '../config/modes';
 import type { CatalogLesson } from './catalog';
+import { draftsAllowed, type BuildEnv } from '../islands/anatomylab';
 import type { PlanObjective } from './curriculum-v4-load';
 
 export interface PlanMode { id: string; href: string; label: string }
@@ -21,6 +22,22 @@ export interface PlanLesson {
 }
 export interface PlanTopic { id: string; title: string; lessons: PlanLesson[] }
 export interface UnitPlan { topics: PlanTopic[]; openCount: number; lessonCount: number }
+
+/**
+ * The lessons this build actually opens: the live build holds back sample and placeholder (labeled) lessons, the same
+ * gate as lessonIsHeldBack, so a plan never links to a page the build serves as coming soon.
+ */
+export function lessonsOpenOnBuild(lessons: readonly CatalogLesson[], env: BuildEnv): CatalogLesson[] {
+  return draftsAllowed(env) ? [...lessons] : lessons.filter((lesson) => !lesson.labeled);
+}
+
+/** Library summary line. Coming soon counts only planned blocks that are not open on this build. */
+export function curriculumSummary(units: readonly MapUnit[], open: readonly CatalogLesson[]): string {
+  const planned = units.flatMap((unit) => unit.topics.flatMap((topic) => topic.lessons.map((lesson) => lesson.lesson_id)));
+  const opened = new Set(open.map((lesson) => lesson.curriculumId).filter((id): id is string => !!id));
+  const comingSoon = planned.filter((id) => !opened.has(id)).length;
+  return `${units.length} planned units · ${comingSoon} ${comingSoon === 1 ? 'lesson' : 'lessons'} coming soon.`;
+}
 
 const MODE_LABELS: ReadonlyMap<string, string> = new Map(studyModes.map((mode) => [mode.id, mode.name]));
 
