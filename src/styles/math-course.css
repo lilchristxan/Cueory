@@ -227,7 +227,7 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 .mc-every { display: flex; align-items: center; flex-wrap: wrap; gap: var(--math-8) var(--math-20); min-height: var(--math-52); padding: var(--math-10) var(--math-20); margin-top: var(--math-16); }
 .mc-every-list { font-size: var(--math-14); }
 .mc-credit-pointer { margin-top: var(--math-12); font-size: var(--math-12-5); color: var(--math-mute); }
-.mc-credit-pointer a { color: var(--math-atext); }
+.mc-credit-pointer a { color: var(--math-ink); text-decoration: underline; }
 
 /* ---------- my math card ---------- */
 .mc-card-title { margin: var(--math-8) 0 var(--math-20); }
@@ -283,12 +283,12 @@ main:has(.mc-page) { display: flex; flex-direction: column; }
 
 /* ---------- credits ---------- */
 .mc-credits-head .mc-title { margin: var(--math-6) 0 var(--math-10); }
-.mc-credits-grid { display: grid; grid-template-columns: var(--math-credit-cols); gap: var(--math-20); margin-top: var(--math-22); align-items: start; }
+.mc-credits-grid { display: grid; grid-template-columns: var(--math-credit-cols); gap: var(--math-20); margin-top: var(--math-22); align-items: stretch; }
 .mc-credit-col { display: flex; flex-direction: column; gap: var(--math-20); }
 .mc-credit { padding: var(--math-20) var(--math-24); }
 .mc-credit .mc-h2 { margin-bottom: var(--math-8); }
 .mc-credit p { margin-bottom: var(--math-10); font-size: var(--math-14-5); line-height: 1.55; }
-.mc-credit a { color: var(--math-atext); }
+.mc-credit a { color: var(--math-atext); text-decoration: underline; }
 .mc-credit-list { margin-bottom: var(--math-4); }
 .mc-credit-list li { font-size: var(--math-13-5); line-height: 1.7; color: var(--math-mute); }
 .mc-credit-list strong { color: var(--math-ink); }

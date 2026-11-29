@@ -69,7 +69,7 @@ test('credits appear only on the credits page', async ({ page }) => {
 test('the worksheet has ten problems, the solutions page lists every answer, and print hides the top bar', async ({ page }) => {
   await page.goto('/learn/math/worksheet');
   await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(10);
-  await page.goto('/learn/math/worksheet-solutions');
+  await page.goto('/learn/math/worksheet-key');
   await expect(page.getByTestId('worksheet-solutions').locator('tbody tr')).toHaveCount(11);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mc-top')).toBeHidden();
