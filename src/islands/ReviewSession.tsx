@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { answer, currentCard, sessionHistories, startSession, summaryInWords, type ReviewSessionCard, type SessionHistories } from './reviewsession';
 import type { Review } from './review';
+import { IconButton, QuestionActions } from './QuestionParts';
+import { questionSpeech } from './readaloud';
 import type { ReviewSync, SyncOutcome } from './reviewsync';
 
 interface Props {
@@ -82,14 +84,14 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
             <p className="text-sm text-ink-soft">card {state.pos + 1} of {state.queue.length}</p>
             <p className="mt-2 break-words text-xl">{card.front}</p>
             {revealed && <div className="mt-4"><p className="text-sm text-ink-soft">answer</p><p className="mt-2 break-words text-lg">{card.back}</p></div>}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {revealed ? <>
-              <button type="button" className={primary} onClick={() => record('knew')}>know it</button>
-              <button type="button" className={secondary} onClick={() => record('missed')}>still learning</button>
-            </> : <button type="button" className={primary} onClick={() => {
-              setRevealed(true); setFocusRequest((request) => request + 1);
-            }}>show the answer</button>}
+            <QuestionActions speech={questionSpeech(revealed ? `${card.front} ${card.back}` : card.front)}>
+              {revealed ? <>
+                <IconButton icon="thumb-down" label="still learning" onClick={() => record('missed')} />
+                <IconButton primary icon="thumb-up" label="know it" onClick={() => record('knew')} />
+              </> : <IconButton primary icon="eye" label="show the answer" onClick={() => {
+                setRevealed(true); setFocusRequest((request) => request + 1);
+              }} />}
+            </QuestionActions>
           </div>
         </>
       ) : <div ref={end} tabIndex={-1} className="mt-4 text-lg">{summaryInWords(state)}</div>}

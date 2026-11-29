@@ -45,6 +45,8 @@ async function pressEnter(page: Page, control: Locator) {
 const stepOf = async (page: Page) => (await page.getByTestId('learn-step').textContent()) ?? '';
 const cardOnScreen = async (page: Page) => deck[(await page.getByTestId('learn-prompt').textContent()) ?? '']!;
 const answers = (page: Page) => page.getByRole('list', { name: 'Answers' });
+// The answer buttons only: each option also has a cross-out button beside it (question-box.spec.ts covers those).
+const answerButtons = (page: Page) => answers(page).locator('li > button:not([data-testid="cross-out"])');
 
 /** Shows and passes every new card by keyboard until the first "Choose the answer" step is on screen. */
 async function reachChoice(page: Page) {
@@ -146,7 +148,7 @@ test('a wrong choice says so in words, with a cross, and names the right answer'
   await page.goto(LEARN_URL);
   await reachChoice(page);
   const card = await cardOnScreen(page);
-  const wrong = (await answers(page).getByRole('button').allTextContents()).find((a) => a !== card.back)!;
+  const wrong = (await answerButtons(page).allTextContents()).find((a) => a !== card.back)!;
   await answers(page).getByRole('button', { name: wrong, exact: true }).click();
 
   const feedback = page.getByTestId('learn-feedback');
@@ -241,7 +243,7 @@ for (const size of sizes) {
       // With the answers and feedback on screen too.
       await reachChoice(page);
       const card = await cardOnScreen(page);
-      const wrong = (await answers(page).getByRole('button').allTextContents()).find((a) => a !== card.back)!;
+      const wrong = (await answerButtons(page).allTextContents()).find((a) => a !== card.back)!;
       expect(await scan()).toEqual([]);
       await answers(page).getByRole('button', { name: wrong, exact: true }).click();
       await expect(page.getByTestId('learn-feedback')).toBeVisible();

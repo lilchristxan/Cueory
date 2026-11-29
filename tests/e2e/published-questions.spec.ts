@@ -55,14 +55,13 @@ test.beforeAll(async () => {
         await client.auth._notifyAllSubscribers('SIGNED_IN', value);
       };
       import PublishedQuestions from './src/islands/PublishedQuestions.tsx';
-      import FlagMount from './src/islands/FlagMount.tsx';
       import { onFlagItem } from './src/islands/flagitem.ts';
       function FlagProbe() {
         const [item, setItem] = useState('none');
         useEffect(() => onFlagItem(next => setItem(next ? next.itemId + ' ' + next.itemVersionId : 'none')), []);
         return <p data-testid="flag-probe">{item}</p>;
       }
-      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{new URLSearchParams(location.search).has('flag') && <div className="mt-section pt-section"><div className="mt-section pt-section"><FlagMount page="/learn/questions" variant="icon" /></div></div>}</>);
+      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{/* The question box holds the flag itself now (QuestionParts.tsx), also after the last question. */}</>);
     `, resolveDir: process.cwd(), loader: 'tsx' },
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', logLevel: 'silent',
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],

@@ -116,7 +116,7 @@ describe('the shared logo source equals what the game pages use (GameFrame.astro
       expect(source.card.wordmark).toBe(source.wordmark.day);
     });
   }
-  it('has no difference left: every surface draws the same icon file, in both palettes (tachyyy uses its light tile everywhere, 2026-11-25)', () => {
+  it('has no difference left: every surface draws the same icon file per palette (tachyyy: Light file by day, Evening file at night, 2026-11-28)', () => {
     const differing = frameIds.filter(([key]) => {
       const source = gameLogos[key];
       return source.kind === 'image' && source.card.icon !== source.icon.day;
@@ -125,9 +125,13 @@ describe('the shared logo source equals what the game pages use (GameFrame.astro
     for (const key of ['vialo', 'tachyyy', 'piccline'] as const) {
       const source = gameLogos[key];
       if (source.kind !== 'image') throw new Error('image art expected');
+      if (key === 'tachyyy') continue;
       expect(source.icon.evening).toBe(source.icon.day);
     }
     expect(gameLogos.tachyyy.icon.day).toBe('/brand/games/tachyyy-light.svg');
+    expect(gameLogos.tachyyy.icon.evening).toBe('/brand/games/tachyyy-dark.svg');
+    // The carousel's cream cards always show the Light file.
+    expect(gameLogos.tachyyy.card.icon).toBe('/brand/games/tachyyy-light.svg');
   });
   it('has the same glyphs as the game page for crossword, sudoku and hello cards', () => {
     expect(frameConfig('cueword')).toContain("iconType: 'grid'");

@@ -1915,6 +1915,17 @@
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }
 
+/* sitewide question pages: the read-aloud button's "playing" ring and a struck-out option. Colors come from the
+   existing ink and line tokens, so Light and Evening both follow the site's theme switch. */
+:root {
+  --read-aloud-ring: var(--color-ink);
+  --read-aloud-ring-width: 0.125rem;
+  --read-aloud-ring-gap: 0.125rem;
+  --read-aloud-ring-reach: 0.5rem;
+  --read-aloud-pulse: 1.4s;
+  --crossed-out-opacity: 0.55;
+}
+
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
   docs/status/in-review/task-178-lab-redesign-shell.md) ----------

@@ -514,7 +514,8 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
       await page.getByRole('button', { name: 'Next card' }).focus();
       await page.keyboard.press('Enter');
     } else if (step === 'Choose the answer') {
-      const answers = await page.getByRole('list', { name: 'Answers' }).getByRole('button').allTextContents();
+      // The answer buttons only: each option also has a cross-out button beside it.
+      const answers = await page.getByRole('list', { name: 'Answers' }).locator('li > button:not([data-testid="cross-out"])').allTextContents();
       expect(answers).toContain(card.back);
       const pick = missedOnce ? card.back : answers.find((a) => a !== card.back)!;
       await page.getByRole('button', { name: pick, exact: true }).click();

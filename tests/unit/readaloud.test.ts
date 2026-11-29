@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { bestVoice, createReadAloud, questionSpeech } from '../../src/islands/readaloud';
+
+describe('questionSpeech', () => {
+  it('reads the question, then each choice with its letter', () => {
+    expect(questionSpeech('Which is first', ['Wash hands', 'Put on gloves.'])).toBe('Which is first. A: Wash hands. B: Put on gloves.');
+  });
+  it('tidies spaces, keeps question marks and skips empty choices', () => {
+    expect(questionSpeech('  What  now? ', ['one', '  ', 'two'])).toBe('What now? A: one. C: two.');
+  });
+  it('reads a question with no choices', () => {
+    expect(questionSpeech('Say it')).toBe('Say it.');
+  });
+});
+
+const voice = (name: string, lang: string, extra: Partial<SpeechSynthesisVoice> = {}) =>
+  ({ name, lang, localService: true, default: false, ...extra }) as SpeechSynthesisVoice;
+
+describe('bestVoice', () => {
+  it('prefers an exact-region natural voice over a plain one', () => {
+    const plain = voice('Basic', 'en-US');
+    const natural = voice('Microsoft Aria Online (Natural)', 'en-US', { localService: false });
+    expect(bestVoice([plain, natural])).toBe(natural);
+  });
+  it('prefers the exact region over another English region', () => {
+    const gb = voice('Daniel', 'en-GB');
+    const us = voice('Fred', 'en-US');
+    expect(bestVoice([gb, us])).toBe(us);
+    expect(bestVoice([gb])).toBe(gb);
+  });
+  it('accepts underscores in the language tag and returns null for other languages', () => {
+    const es = voice('Monica', 'es-ES');
+    const us = voice('Fred', 'en_US');
+    expect(bestVoice([es, us])).toBe(us);
+    expect(bestVoice([es])).toBeNull();
+    expect(bestVoice([])).toBeNull();
+  });
+});
+
+class FakeUtterance {
+  text: string; lang = ''; rate = 1; voice: unknown = null;
+  onend: (() => void) | null = null; onerror: (() => void) | null = null;
+  constructor(text: string) { this.text = text; }
+}
+function fake(voices: SpeechSynthesisVoice[] = []) {
+  const spoken: FakeUtterance[] = [];
+  const synthesis = {
+    spoken, cancels: 0,
+    speak(u: FakeUtterance) { spoken.push(u); },
+    cancel() { this.cancels++; },
+    getVoices: () => voices,
+  };
+  return { synthesis, spoken, Utterance: FakeUtterance as unknown as new (t: string) => SpeechSynthesisUtterance };
+}
+
+describe('createReadAloud', () => {
+  it('starts playing with the best voice and goes back to idle when speech ends', () => {
+    const best = voice('Aria Natural', 'en-US');
+    const { synthesis, spoken, Utterance } = fake([voice('Basic', 'en-US'), best]);
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance });
+    const seen: boolean[] = [];
+    player.subscribe((p) => seen.push(p));
+    expect(player.toggle('question. A: yes.')).toBe(true);
+    expect(player.isPlaying()).toBe(true);
+    expect(spoken[0]!.text).toBe('question. A: yes.');
+    expect(spoken[0]!.voice).toBe(best);
+    spoken[0]!.onend!();
+    expect(player.isPlaying()).toBe(false);
+    expect(seen).toEqual([true, false]);
+  });
+  it('stops on the second tap and ignores the cut-off utterance', () => {
+    const { synthesis, spoken, Utterance } = fake();
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance });
+    player.toggle('hello');
+    const first = spoken[0]!;
+    const cancelsBefore = synthesis.cancels;
+    expect(player.toggle('hello')).toBe(false);
+    expect(player.isPlaying()).toBe(false);
+    expect(synthesis.cancels).toBeGreaterThan(cancelsBefore);
+    player.toggle('hello again');
+    first.onend!();
+    expect(player.isPlaying()).toBe(true);
+  });
+  it('does nothing, without throwing, where the browser cannot speak', () => {
+    const player = createReadAloud({ synthesis: undefined, Utterance: undefined });
+    expect(player.toggle('hello')).toBe(false);
+    expect(player.isPlaying()).toBe(false);
+    player.stop();
+  });
+  it('stays idle for blank text', () => {
+    const { synthesis, Utterance } = fake();
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance });
+    expect(player.toggle('   ')).toBe(false);
+    expect(player.isPlaying()).toBe(false);
+  });
+});
