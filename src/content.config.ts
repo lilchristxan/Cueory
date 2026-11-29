@@ -18,6 +18,12 @@ import { loadModulePaths } from './lessons/module-sources';
  * The build fails with a clear message if a file is missing a field or has a
  * value of the wrong shape.
  */
+/**
+ * How a cards, fill-in or organizer file names its lesson: the lesson file's name (u00-t01-l01), or a curriculum
+ * draft 4 block id (M05-L02, either case). The catalog checks the id exists (src/lessons/catalog.ts).
+ */
+const lessonRef = z.string().regex(/^([a-z0-9-]+|M\d{2}-L\d{2})$/, 'use lowercase letters, digits and dashes only (or a draft 4 block id like M05-L02), with no spaces');
+
 const lessons = defineCollection({
   loader: glob({ base: './content/lessons', pattern: '**/*.json' }),
   schema: z.object({
@@ -50,7 +56,7 @@ const lessons = defineCollection({
 const cards = defineCollection({
   loader: glob({ base: './content/cards', pattern: '**/*.json' }),
   schema: z.object({
-    lesson: z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes only, with no spaces or capitals'),
+    lesson: lessonRef,
     title: z.string().min(1, 'this cannot be empty').max(120, 'too long: keep it to 120 characters or fewer'),
     status: z.enum(['placeholder', 'sample', 'draft', 'in_review', 'published'], 'must be one of: placeholder, sample, draft, in_review, published'),
     cards: z
@@ -130,7 +136,7 @@ const organizer = defineCollection({
   loader: glob({ base: './content/organizer', pattern: '*.json' }),
   schema: z
     .object({
-      lesson: z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes only, with no spaces or capitals'),
+      lesson: lessonRef,
       status: z.literal('sample', 'must be exactly "sample"'),
       title: z.string().min(1, 'this cannot be empty').max(200, 'too long: keep it to 200 characters or fewer'),
       groups: z
@@ -162,7 +168,7 @@ const fillIn = defineCollection({
   loader: glob({ base: './content/fill-in', pattern: '*.json' }),
   schema: z
     .object({
-      lesson: z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes only, with no spaces or capitals'),
+      lesson: lessonRef,
       status: z.literal('sample', 'must be exactly "sample"'),
       items: z
         .array(

@@ -11,8 +11,13 @@
  * (`u00-t01-l01.json` is lesson U00-T01-L01) and is served at /learn/<file name>. The one older lesson that predates
  * the map keeps its address (study-skills-01 at /learn/study-skills). Cards, fill-in and organizer files name their
  * lesson in their `lesson` field.
+ *
+ * Curriculum draft 4 (med-surg I): a lesson file may instead be named by a draft 4 block id, lowercase, like
+ * `m05-l02.json` (served at /learn/m05-l02; companions write "M05-L02" in `lesson`). The id must be an active,
+ * non-pointer block in content/curriculum/blocks-v4.csv.
  */
 import type { MapUnit } from '../islands/lessonmap';
+import type { V4Directory } from './curriculum-v4';
 
 export type Visibility = 'normal' | 'labeled' | 'hidden';
 
@@ -51,6 +56,8 @@ export const HAND_BUILT_MODES: Readonly<Record<string, readonly ('label-it' | 'q
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set(['index', 'questions', 'video-sample']);
 
 const CURRICULUM_FILE = /^u(\d{2})-t(\d{2})-l(\d{2})$/;
+const V4_FILE = /^m(\d{2})-l(\d{2})$/;
+const V4_REF = /^M\d{2}-L\d{2}$/i;
 
 /** The generated study-mode pages, in the hub's order, with the address each one gets under its lesson. */
 export const GENERATED_MODES = [
@@ -81,6 +88,8 @@ export interface CatalogInput {
   fillIn: readonly CompanionFile[];
   organizer: readonly CompanionFile[];
   units: readonly MapUnit[];
+  /** Draft 4 blocks. Without it, a file named by a draft 4 id is a problem. */
+  v4?: V4Directory;
 }
 
 export interface CatalogCompanion { id: string; labeled: boolean }
@@ -119,6 +128,34 @@ function findInMap(units: readonly MapUnit[], lessonId: string) {
   return undefined;
 }
 
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
+}
+
+/** Checks a draft 4 id against blocks-v4.csv. Returns the place, or the problem text. */
+function findV4(v4: V4Directory | undefined, blockId: string, file: string) {
+  const prefix = `content/lessons/${file}.json:`;
+  if (!v4) return { problem: `${prefix} lesson ${blockId} is a draft 4 id, but content/curriculum/blocks-v4.csv was not loaded.` };
+  for (const module of v4.modules) {
+    const block = module.blocks.find((candidate) => candidate.id === blockId);
+    if (block) {
+      if (block.pointer) return { problem: `${prefix} ${blockId} only points to another course; it is not a lesson. Use a lesson id from content/curriculum/blocks-v4.csv.` };
+      return { module, block };
+    }
+  }
+  if (v4.retired.includes(blockId)) return { problem: `${prefix} ${blockId} is retired in content/curriculum/blocks-v4.csv (its id stays reserved). Use an active lesson id.` };
+  const active = v4.modules.flatMap((module) => module.blocks.filter((block) => !block.pointer).map((block) => block.id));
+  const closest = active.map((id) => ({ id, d: distance(id, blockId) })).sort((a, b) => a.d - b.d || a.id.localeCompare(b.id))[0];
+  const hint = closest ? ` The closest id is ${closest.id.toLowerCase()}.json.` : '';
+  return { problem: `${prefix} ${blockId} is not a block in content/curriculum/blocks-v4.csv.${hint}` };
+}
+
 /**
  * Builds the catalog, or lists every problem (a file name that isn't a lesson id, a companion naming a lesson that
  * doesn't exist, two files of one mode for the same lesson). The pages refuse to build while there are problems.
@@ -132,8 +169,35 @@ export function buildCatalog(input: CatalogInput): Catalog {
   for (const file of input.lessons) {
     const legacy = LEGACY_LESSONS[file.id];
     const match = CURRICULUM_FILE.exec(file.id);
-    if (!legacy && !match) {
-      problems.push(`content/lessons/${file.id}.json: name a lesson file by its lesson id from docs/curriculum/medsurg-lesson-map.csv, in lowercase, like u00-t01-l01.json.`);
+    const v4Match = V4_FILE.exec(file.id);
+    if (!legacy && !match && !v4Match) {
+      problems.push(`content/lessons/${file.id}.json: name a lesson file by its lesson id, in lowercase, like m05-l02.json (curriculum draft 4) or u00-t01-l01.json (older map).`);
+      continue;
+    }
+    if (v4Match) {
+      const blockId = `M${v4Match[1]}-L${v4Match[2]}`;
+      const found = findV4(input.v4, blockId, file.id);
+      if (!found.block) { problems.push(found.problem!); continue; }
+      if (RESERVED_SLUGS.has(file.id) || slugs.has(file.id)) {
+        problems.push(`content/lessons/${file.id}.json: the address /learn/${file.id} is already taken.`);
+        continue;
+      }
+      slugs.add(file.id);
+      const shown = visibility(file.data.status);
+      if (shown === 'hidden') continue;
+      lessons.push({
+        id: file.id,
+        slug: file.id,
+        href: `/learn/${file.id}`,
+        curriculumId: blockId,
+        unitId: found.module.id,
+        name: file.data.title,
+        context: found.module.title,
+        short: file.data.title,
+        about: file.data.title,
+        labeled: shown === 'labeled',
+        modes: [],
+      });
       continue;
     }
     const curriculumId = match ? `U${match[1]}-T${match[2]}-L${match[3]}` : undefined;
@@ -171,7 +235,7 @@ export function buildCatalog(input: CatalogInput): Catalog {
   const attach = (kind: CompanionKind, files: readonly CompanionFile[], key: 'cards' | 'fillIn' | 'organizer') => {
     const seen = new Map<string, string>();
     for (const file of files) {
-      const owner = file.data.lesson;
+      const owner = V4_REF.test(file.data.lesson) ? file.data.lesson.toLowerCase() : file.data.lesson;
       if (!lessonIds.has(owner)) {
         problems.push(`content/${kind}/${file.id}.json: its lesson "${owner}" has no file in content/lessons.`);
         continue;

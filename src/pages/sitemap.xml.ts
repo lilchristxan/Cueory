@@ -3,6 +3,7 @@ import { relative, resolve } from 'node:path';
 import type { APIRoute } from 'astro';
 import { site } from '../config/site';
 import { indexablePages, sampleLessonPages } from '../config/routes';
+import { parseV4Directory } from '../lessons/curriculum-v4';
 import { buildCatalog, contentEntryId, generatedRoutes, type CompanionFile, type LessonFile } from '../lessons/catalog';
 import { parseLessonMap } from '../islands/lessonmap';
 import { loadCourseCurriculum } from '../lessons/curriculum-v4-load';
@@ -144,6 +145,7 @@ function generatedLessonPaths(): ReadonlySet<string> {
       fillIn: contentEntries<CompanionFile['data']>('fill-in'),
       organizer: contentEntries<CompanionFile['data']>('organizer'),
       units: map.units,
+      v4: parseV4Directory(readFileSync(resolve('content/curriculum/blocks-v4.csv'), 'utf8')),
     });
     return catalog.problems.length ? new Set() : new Set(generatedRoutes(catalog));
   } catch {
