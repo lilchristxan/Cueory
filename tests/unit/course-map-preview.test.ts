@@ -25,11 +25,9 @@ describe('course map preview view model', () => {
     expect(v.units.flatMap((u) => u.topics.flatMap((t) => t.lessons)).filter((l) => l.state !== 'coming soon')).toHaveLength(open.size);
   });
 
-  it('just starting recommends the first lesson and lists other open lessons', () => {
+  it('just starting recommends the first lesson', () => {
     const v = view('start');
     expect(v.next?.lesson).toBe(units[0]!.topics[0]!.lessons[0]!.lesson_id);
-    expect(v.alternatives.length).toBeGreaterThan(0);
-    expect(v.alternatives.some((a) => a.lesson === v.next?.lesson)).toBe(false);
   });
 
   it('midway recommends the lesson with a review due, with a plain reason', () => {

@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "prebuild": "node scripts/check-legal-release.mjs",
     "build": "astro build && node scripts/prune-preview.mjs && node scripts/prod-prune-guard.mjs && pagefind --site dist",
+    "postbuild": "node scripts/check-anatomy-build.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
@@ -20,7 +21,8 @@
     "content:check": "node scripts/content/check.mjs",
     "content:calendar": "node scripts/content/calendar.mjs",
     "content:csv": "node scripts/content/from-csv.mjs",
-    "verify": "npm run check && npm run build && npm test && npm run test:e2e"
+    "verify": "npm run check && npm run build && npm test && npm run test:e2e",
+    "deploy:production": "node scripts/anatomy-production-deploy.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.2",
