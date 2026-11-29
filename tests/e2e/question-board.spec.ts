@@ -238,6 +238,16 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: 'rounding settings' })).toHaveCount(0);
     });
 
+    test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {
+      await open(page, questionsRoute, theme);
+      await page.getByRole('button', { name: 'highlighter' }).first().click();
+      await page.getByTestId('focus').click();
+      await page.getByRole('radio').first().click({ timeout: 5000 });
+      await expect(page.getByRole('radio').first()).toBeChecked();
+      await page.getByTestId('focus').click();
+      await expect(page.getByRole('button', { name: 'highlighter' }).first()).toHaveAttribute('aria-pressed', 'true');
+    });
+
     test('hide tools (the eye) clears the board for writing room, and tachyyy shows a clock', async ({ page }) => {
       await open(page, learnRoute, theme);
       const eye = page.getByTestId('focus');
