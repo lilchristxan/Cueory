@@ -87,7 +87,7 @@ const publicFiles: Record<string, PublicFile> = {
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
   'samples/math-practice.json': { kind: 'sample', sha256: 'b6423a72b0e954e314c788107a1e246cf7def3d00ad418bb0e687ef583b08f67' },
-  'samples/math-course/course.json': { kind: 'sample', sha256: '99e9a03c9dcc93c6ac0b683138cb747744b9c8493e5ce78c234c9498e9effc8f' },
+  'samples/math-course/course.json': { kind: 'sample', sha256: 'addbb6b9e9db52e44548e92b29cdfecb10afe6ac760b48168ef0ebfd7a48b050' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
