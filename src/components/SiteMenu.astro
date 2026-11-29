@@ -9,6 +9,7 @@ import { drawerPrimaryLinks } from '../config/sitenav';
 import SocialLinks from './SocialLinks.astro';
 import { currentHref } from '../scripts/menu';
 import { draftsAllowed } from '../islands/anatomylab';
+import { publicAnatomySystems } from '../islands/anatomypublic';
 
 interface Props {
   /** Study screens: the same button, without the frosted circle. */
@@ -16,13 +17,20 @@ interface Props {
 }
 
 const { quiet = false } = Astro.props;
-// Drafts (the anatomy lab, the resources page) show only where this build may show drafts (staging, previews, local).
+// Drafts (the anatomy lab preview, the resources page) show only where this build may show drafts (staging, previews, local).
 const drafts = draftsAllowed({
   WORKERS_CI: process.env.WORKERS_CI,
   WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
   CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
 });
-const primary = drawerPrimaryLinks.filter((link) => link.draft !== true || drafts);
+// Public navigation reads the SAME source/build gate as /anatomy. Preview opt-in
+// never makes an unapproved model eligible for a public menu link: the public
+// "anatomy lab" row appears only once the founder has approved a system.
+const anatomyFiles = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
+const anatomyPublic = publicAnatomySystems(anatomyFiles).length > 0;
+const primary = drawerPrimaryLinks
+  .map((link) => (anatomyPublic && link.label === 'anatomy lab' ? { href: '/anatomy', label: link.label } : link))
+  .filter((link) => ('draft' in link && link.draft === true ? drafts : true));
 const current = currentHref(
   Astro.url.pathname,
   primary.map((link) => link.href),

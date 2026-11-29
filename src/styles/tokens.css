@@ -228,6 +228,8 @@
   --game-deck-tile-size: 2.5rem;         /* 40px icon tile */
   --game-deck-tile-radius: 0.625rem;     /* 10px */
   --game-deck-tile-glyph-size: 1.375rem; /* 22px */
+  --game-deck-grid-cell: 0.5rem;         /* 8px: the crossword's drawn grid in the deck tile */
+  --game-deck-grid-gap: 0.125rem;        /* 2px */
   --game-deck-name-left: 4.375rem;       /* 70px, the name beside the top tile */
   --game-deck-name-top: 1.625rem;        /* 26px */
   --game-deck-name-height: 1.75rem;      /* 28px */
@@ -1097,7 +1099,7 @@
   /* Frosted panels: Ivory, three-quarters opaque. A plain rgb() so every browser gets the right panel color. */
   --veil-rgb: 249 245 239;      /* Ivory */
   --veil-alpha: 0.74;
-  --silk-grain: url("/textures/grain-day.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint paper grain for marketing pages (D-41): noise tinted Espresso %233E2C23 at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.243  0 0 0 0 0.173  0 0 0 0 0.137  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   /* Glassy hero button (D-46): Espresso glass, Bronze on hover, an Ivory rim. Opaque enough for AA text. */
   --glass-rgb: 62 44 35;        /* Espresso */
   --glass-alpha: 0.8;
@@ -1362,7 +1364,7 @@
     --veil-rgb: 58 45 36;         /* Walnut */
     --veil-alpha: 0.78;
     --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-    --silk-grain: url("/textures/grain-evening.svg");
+    --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
     --glass-rgb: 203 184 164;     /* Sand */
     --glass-alpha: 0.82;
     --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1494,7 +1496,7 @@
   --veil-rgb: 58 45 36;         /* Walnut */
   --veil-alpha: 0.78;
   --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-  --silk-grain: url("/textures/grain-evening.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   --glass-rgb: 203 184 164;     /* Sand */
   --glass-alpha: 0.82;
   --glass-hover-rgb: 249 245 239; /* Ivory */
