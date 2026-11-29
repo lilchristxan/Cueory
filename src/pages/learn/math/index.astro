@@ -1,0 +1,100 @@
+---
+/**
+ * Nursing math, course home (approved board "Main", 2026-11-28): the hero, the continue console with the progress
+ * ring, the 10 module cards and the "every module ends with" strip. All names, counts and progress come from the
+ * labeled sample file content/samples/math-course/course.json; the progress is a sample until accounts track it.
+ */
+import Layout from '../../../layouts/Layout.astro';
+import MathFrame from '../../../components/math/MathFrame.astro';
+import MathIcon from '../../../components/math/MathIcon.astro';
+import MathIconButton from '../../../components/math/MathIconButton.astro';
+import MathTach from '../../../components/math/MathTach.astro';
+import type { MathIconName } from '../../../math/icons';
+import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
+
+const course = await loadCourse();
+const { lessons, done, percent } = totals(course);
+const here = course.modules.find((module) => module.id === course.current.module)!;
+const nextLesson = here.lessons[course.current.lesson - 1]!;
+const arc = ringArc(percent, 96, 8);
+---
+<Layout title={course.title} description={`${course.title}: ${course.intro}`} variant="study" bareHeader wide noindex promo={false}>
+<MathFrame home account>
+  <section class="mc-hero" aria-labelledby="mc-home-title">
+    <div>
+      <div class="mc-eyebrow-row">
+        <span class="mc-label mc-label-accent">course</span>
+        <MathIconButton icon="info" label="more about this course" variant="bare" small iconSize={16} />
+      </div>
+      <h1 id="mc-home-title" class="mc-title mc-title-xl">{course.title}</h1>
+      <p class="mc-lede">{course.intro}</p>
+    </div>
+    <section class="mc-panel mc-console" aria-label="continue where you left off" data-testid="math-continue">
+      <span class="mc-ring mc-ring-md">
+        <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`${percent} percent of the course done, sample`}>
+          <circle class="mc-ring-track" cx="48" cy="48" r={arc.radius} fill="none" stroke-width="8"></circle>
+          <circle class="mc-ring-fill" cx="48" cy="48" r={arc.radius} fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${arc.dash.toFixed(1)} ${arc.circumference.toFixed(1)}`} transform="rotate(-90 48 48)"></circle>
+        </svg>
+        <span class="mc-ring-text" aria-hidden="true">{percent}%</span>
+      </span>
+      <div class="mc-console-body">
+        <p class="mc-label">up next · sample progress</p>
+        <p class="mc-console-title">{here.name}, lesson {course.current.lesson}</p>
+        <p class="mc-console-sub">{nextLesson.title} · {done} of {lessons} lessons done</p>
+        <div class="mc-console-actions">
+          <a class="mc-solid" href={moduleHref(here.id)}>continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
+          <MathIconButton icon="target" label="take the placement check" />
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section aria-labelledby="mc-modules-title" class="mc-modules">
+    <h2 id="mc-modules-title" class="sr-only">the 10 modules</h2>
+    <ol class="mc-cards" data-testid="math-modules">
+      {course.modules.map((module) => {
+        const isHere = module.id === course.current.module;
+        const chip = moduleChip(module, isHere);
+        const total = module.lessons.length;
+        const meta = [`${total} lessons`, isHere ? `${module.done} done` : null, module.note ?? null].filter(Boolean).join(' · ');
+        return (
+          <li class="mc-card-item">
+            <a class:list={['mc-modcard', isHere && 'mc-modcard-here']} href={moduleHref(module.id)} data-module={module.id} aria-current={isHere ? 'step' : undefined}>
+              <span class="mc-modcard-head">
+                <span class="mc-num">{module.number}</span>
+                {chip && (
+                  <span class:list={['mc-chip', `mc-chip-${chip.tone}`]}>
+                    {chip.tone === 'good' && <MathIcon name="check" size={14} weight={2.2} />}
+                    {chip.text}
+                  </span>
+                )}
+              </span>
+              <h3 class="mc-modcard-name">{module.name}</h3>
+              <span class="mc-modcard-blurb">{module.blurb}</span>
+              <span class="mc-modcard-foot">
+                <span class="mc-segs" aria-hidden="true">
+                  {module.lessons.map((_, index) => <span class:list={['mc-seg', index < module.done && 'mc-seg-on']}></span>)}
+                </span>
+                <span class="mc-modcard-meta">{meta}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+
+  <section class="mc-panel mc-strip" aria-label="every module ends with">
+    <p class="mc-label">every module ends with</p>
+    <ul class="mc-strip-list">
+      {course.moduleEnds.map((item) => (
+        <li>
+          {item.icon === 'tachyyy' ? <MathTach size="small" /> : <MathIcon name={item.icon as MathIconName} size={18} />}
+          {item.label}
+        </li>
+      ))}
+    </ul>
+    <p class="mc-strip-final">then the course final: <strong>{course.finalExam}</strong></p>
+  </section>
+</MathFrame>
+</Layout>

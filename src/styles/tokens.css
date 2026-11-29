@@ -1915,6 +1915,224 @@
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }
 
+/* ==========================================================================================================
+   math course (nursing math course v2, Claude Design canvas approved 2026-11-28)
+   Used only by src/styles/math-course.css and the pages under src/pages/learn/math/. Colours follow the approved
+   boards: Light is the Daytime palette on white grid paper, Evening is the brand's Evening palette on Charcoal. The
+   sizes below are generated from the boards' pixel values (12px is 0.75rem) so type and spacing follow the visitor's
+   text size; layout switches (columns, gutters, title sizes, the top bar rows) are tokens too. Phone first, then
+   480 px (30rem), 768 px (48rem), 1024 px (64rem), 1200 px (75rem) and 1400 px (87.5rem).
+   ========================================================================================================== */
+:root {
+  /* palette: Light */
+  --math-page: var(--study-page);
+  --math-grid: rgb(62 44 35 / 0.045);
+  --math-panel: #ffffff;
+  --math-sunk: #f9f5ef;
+  --math-line: #e6dacd;
+  --math-line2: #d8c7b6;
+  --math-ink: var(--color-ink);
+  --math-mute: var(--color-ink-soft);
+  --math-accent: #b87348;
+  --math-atext: #8a5128;
+  --math-good: #2f6b3f;
+  --math-good-bg: #e7f1e5;
+  --math-good-ink: #274a30;
+  --math-bad: #a33c2b;
+  --math-bad-ink: #7a2a1f;
+  --math-sel: #f5e9e0;
+  --math-glass: rgb(255 255 255 / 0.88);
+  --math-shadow: 0 1px 2px rgb(62 44 35 / 0.05), 0 18px 38px -24px rgb(62 44 35 / 0.30);
+  --math-solid: linear-gradient(180deg, #e3a87d, #b87348);
+  --math-solid-ink: #1c1917;
+  --math-glow: rgb(184 115 72 / 0.18);
+  /* the paper worksheet is always Daytime on white, whatever the screen's palette */
+  --math-sheet-paper: #ffffff;
+  --math-sheet-ink: #2a201b;
+  --math-sheet-soft: #5a4a40;
+  --math-sheet-card: #b89c87;
+  --math-sheet-rule: #d9c8b8;
+  --math-sheet-rule-strong: #3e2c23;
+  --math-sheet-note: #f6efe7;
+  /* type */
+  --math-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* layout (phone first) */
+  --math-max: 90rem;
+  --math-gutter: 1rem;
+  --math-top-cols: 1fr auto 1fr;
+  --math-top-areas: "back logo right" "crumbs crumbs crumbs";
+  --math-top-left: contents;
+  --math-hero-cols: minmax(0, 1fr);
+  --math-cols-modules: 1;
+  --math-module-cols: minmax(0, 1fr);
+  --math-tile-cols: 2;
+  --math-ways-cols: minmax(0, 1fr);
+  --math-path-label: 0.6875rem;
+  --math-title-xl: 2.75rem;
+  --math-title-lg: 2.5rem;
+  --math-title-md: 2.25rem;
+  --math-title-sm: 2rem;
+  --math-score-cols: minmax(0, 1fr);
+  --math-score-areas: "gauge" "skill" "side";
+  --math-skill-cols: minmax(0, 1fr) auto;
+  --math-skill-areas: "name pct" "bar state";
+  --math-credit-cols: minmax(0, 1fr);
+  --math-final-margin: 0;
+  --math-problem-cols: minmax(0, 1fr);
+  --math-problem-height: 5rem;
+  --math-sheet-width: 51rem;
+  --math-sheet-height: 0px;
+  --math-sheet-pad-x: 1rem;
+  --math-sheet-pad-y: 1.25rem;
+  --math-1: 1px;
+  --math-1-5: 1.5px;
+  --math-2: 2px;
+  --math-3: 0.1875rem;
+  --math-4: 0.25rem;
+  --math-5: 0.3125rem;
+  --math-6: 0.375rem;
+  --math-7: 0.4375rem;
+  --math-8: 0.5rem;
+  --math-9: 0.5625rem;
+  --math-10: 0.625rem;
+  --math-11: 0.6875rem;
+  --math-12: 0.75rem;
+  --math-12-5: 0.7812rem;
+  --math-13: 0.8125rem;
+  --math-13-5: 0.8438rem;
+  --math-14: 0.875rem;
+  --math-14-5: 0.9062rem;
+  --math-15: 0.9375rem;
+  --math-16: 1rem;
+  --math-17: 1.0625rem;
+  --math-18: 1.125rem;
+  --math-19: 1.1875rem;
+  --math-20: 1.25rem;
+  --math-21: 1.3125rem;
+  --math-22: 1.375rem;
+  --math-24: 1.5rem;
+  --math-26: 1.625rem;
+  --math-28: 1.75rem;
+  --math-32: 2rem;
+  --math-40: 2.5rem;
+  --math-44: 2.75rem;
+  --math-48: 3rem;
+  --math-52: 3.25rem;
+  --math-56: 3.5rem;
+  --math-60: 3.75rem;
+  --math-64: 4rem;
+  --math-72: 4.5rem;
+  --math-84: 5.25rem;
+  --math-96: 6rem;
+  --math-104: 6.5rem;
+  --math-114: 7.125rem;
+  --math-176: 11rem;
+  --math-188: 11.75rem;
+  --math-246: 15.375rem;
+  --math-640: 40rem;
+  --math-760: 47.5rem;
+}
+
+@media (width >= 30rem) {
+  :root {
+    --math-gutter: 1.5rem;
+    --math-cols-modules: 2;
+    --math-ways-cols: 11.875rem minmax(0, 1fr);
+    --math-path-label: 0.8125rem;
+    --math-problem-cols: repeat(2, minmax(0, 1fr));
+    --math-problem-height: 7.875rem;
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --math-gutter: 2.5rem;
+    --math-cols-modules: 3;
+    --math-tile-cols: 4;
+    --math-title-xl: 4rem;
+    --math-title-lg: 3.5rem;
+    --math-title-md: 3rem;
+    --math-title-sm: 2.75rem;
+    --math-score-cols: repeat(2, minmax(0, 1fr));
+    --math-score-areas: "gauge side" "skill skill";
+    --math-skill-cols: 9.375rem minmax(0, 1fr) 3rem 8.25rem;
+    --math-skill-areas: "name bar pct state";
+    --math-credit-cols: repeat(2, minmax(0, 1fr));
+    --math-sheet-height: 66rem;
+    --math-sheet-pad-x: 3.25rem;
+    --math-sheet-pad-y: 2.875rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --math-top-areas: "left logo right";
+    --math-top-left: flex;
+    --math-hero-cols: minmax(0, 1fr) 28.25rem;
+    --math-final-margin: auto;
+  }
+}
+
+@media (width >= 75rem) {
+  :root {
+    --math-gutter: 3.5rem;
+    --math-cols-modules: 5;
+    --math-module-cols: 35rem minmax(0, 1fr);
+    --math-tile-cols: 2;
+  }
+}
+
+@media (width >= 87.5rem) {
+  :root {
+    --math-tile-cols: 4;
+    --math-score-cols: 20rem minmax(0, 1fr) 22.5rem;
+    --math-score-areas: "gauge skill side";
+  }
+}
+
+/* palette: Evening. The same list twice (Follow device, and a Dark pick), like the brand palette above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --math-grid: rgb(249 245 239 / 0.05);
+    --math-panel: #211c19;
+    --math-sunk: #2b241f;
+    --math-line: rgb(249 245 239 / 0.14);
+    --math-line2: rgb(249 245 239 / 0.28);
+    --math-accent: #d9976a;
+    --math-atext: #e3aa82;
+    --math-good: #8fc79a;
+    --math-good-bg: #25332a;
+    --math-good-ink: #bfe0c5;
+    --math-bad: #e39a8b;
+    --math-bad-ink: #f2c0b5;
+    --math-sel: #3a2a20;
+    --math-glass: rgb(33 28 25 / 0.84);
+    --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+    --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+    --math-glow: rgb(203 184 164 / 0.16);
+  }
+}
+
+:root[data-theme="dark"] {
+  --math-grid: rgb(249 245 239 / 0.05);
+  --math-panel: #211c19;
+  --math-sunk: #2b241f;
+  --math-line: rgb(249 245 239 / 0.14);
+  --math-line2: rgb(249 245 239 / 0.28);
+  --math-accent: #d9976a;
+  --math-atext: #e3aa82;
+  --math-good: #8fc79a;
+  --math-good-bg: #25332a;
+  --math-good-ink: #bfe0c5;
+  --math-bad: #e39a8b;
+  --math-bad-ink: #f2c0b5;
+  --math-sel: #3a2a20;
+  --math-glass: rgb(33 28 25 / 0.84);
+  --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+  --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+  --math-glow: rgb(203 184 164 / 0.16);
+}
+
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
   docs/status/in-review/task-178-lab-redesign-shell.md) ----------
@@ -2071,3 +2289,4 @@
     --game-frame-account-pad: calc(var(--spacing) * 6);
   }
 }
+

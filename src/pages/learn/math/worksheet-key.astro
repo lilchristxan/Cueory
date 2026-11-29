@@ -1,0 +1,40 @@
+---
+/** The worksheet's answer key, page 2 of 2 (approved board "worksheet-key", 2026-11-28). Sample problems, held for nurse review. */
+import Layout from '../../../layouts/Layout.astro';
+import MathFrame from '../../../components/math/MathFrame.astro';
+import MathSheet from '../../../components/math/MathSheet.astro';
+import MathIcon from '../../../components/math/MathIcon.astro';
+import { loadCourse } from '../../../math/course';
+
+const course = await loadCourse();
+const sheet = course.worksheet;
+---
+<Layout title="worksheet A setups and answers · nursing math" description="setups and answers for nursing math worksheet A: the work and the result for each problem, on its own US Letter page." variant="study" bareHeader wide noindex promo={false}>
+<MathFrame crumbs={['nursing math', 'worksheet A answers']} backHref="/learn/math/worksheet" backLabel="back to the worksheet" paper>
+  <div class="mc-sheet-tools" data-print-hidden>
+    <p class="mc-sheet-hint">page 2 of the worksheet. print it on its own.</p>
+    <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>
+    <a class="mc-link-pill" href="/learn/math/worksheet">worksheet</a>
+  </div>
+  <MathSheet page={2} testid="worksheet-key-page">
+    <Fragment slot="top"><span>nursing math · worksheet A</span></Fragment>
+    <section class="mc-bonus" aria-labelledby="mc-bonus-title">
+      <h2 id="mc-bonus-title">{sheet.bonus.title}</h2>
+      <p>{sheet.bonus.prompt}</p>
+      <p class="mc-problem-answer">answer: ________ {sheet.bonus.unit}</p>
+    </section>
+    <h1 class="mc-key-title">setups and answers</h1>
+    <table class="mc-key" data-testid="worksheet-solutions">
+      <thead><tr><th scope="col">#</th><th scope="col">setup</th><th scope="col" class="mc-key-ans">answer</th></tr></thead>
+      <tbody>
+        {sheet.problems.map((problem, index) => (
+          <tr><td>{index + 1}</td><td>{problem.setup}</td><td class="mc-key-ans">{problem.answer}</td></tr>
+        ))}
+        <tr><td aria-label="bonus">★</td><td>{sheet.bonus.setup}</td><td class="mc-key-ans">{sheet.bonus.answer}</td></tr>
+      </tbody>
+    </table>
+    <p class="mc-key-note"><strong>missed some?</strong> {sheet.keyNote}</p>
+  </MathSheet>
+</MathFrame>
+</Layout>
+<script>import '../../../scripts/math-print';</script>

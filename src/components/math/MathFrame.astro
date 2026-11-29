@@ -1,0 +1,60 @@
+---
+/**
+ * The frame of every nursing math course screen (the approved boards, Claude Design canvas of 2026-11-28): a
+ * grid-paper page, a top bar (back button and breadcrumb on the left, the cueory logo in the middle, the account on the
+ * right) and the content. Each page wraps it in Layout (variant study, bareHeader, wide, noindex) so the skip link, the
+ * footer and the theme come with it. The
+ * course home keeps the "still building" strip and the ☰ menu in place of the back button.
+ */
+import '../../styles/math-course.css';
+import AccountCorner from '../AccountCorner.astro';
+import BuildingNotice from '../BuildingNotice.astro';
+import SiteMenu from '../SiteMenu.astro';
+import Wordmark from '../Wordmark.astro';
+import MathIconButton from './MathIconButton.astro';
+import { courseHome } from '../../math/course';
+
+interface Props {
+  /** The breadcrumb, first to last: the last one is the page itself. Leave empty on the course home. */
+  crumbs?: string[];
+  backHref?: string;
+  backLabel?: string;
+  /** The course home: ☰ menu and the "still building" strip. */
+  home?: boolean;
+  /** Show the account button on the right. */
+  account?: boolean;
+  /** Printable pages: the paper sheet stands alone and the top bar stays off the print. */
+  paper?: boolean;
+}
+const { crumbs = [], backHref = courseHome, backLabel = 'back to the course', home = false, account = false, paper = false } = Astro.props;
+---
+  <div class:list={['mc-page', paper && 'mc-page-paper']} data-math-page>
+    <BuildingNotice />
+    <div class="mc-wrap">
+      <header class="mc-top" data-print-hidden>
+        <div class="mc-top-left">
+          {home ? <SiteMenu quiet /> : <MathIconButton icon="back" label={backLabel} href={backHref} />}
+          {crumbs.length > 0 && (
+            <nav class="mc-crumbs" aria-label="breadcrumb">
+              <ol>
+                {crumbs.map((crumb, index) => (
+                  <li>
+                    {index > 0 && <span aria-hidden="true" class="mc-crumb-sep">/</span>}
+                    {index === crumbs.length - 1 ? <span aria-current="page">{crumb}</span> : <a href={index === 0 ? courseHome : backHref}>{crumb}</a>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+        </div>
+        <a class="mc-top-logo" href={courseHome} aria-label="cueory, nursing math course home">
+          <Wordmark loading="eager" class="mc-logo" sizes="7.125rem" />
+        </a>
+        <div class="mc-top-right">
+          <slot name="actions" />
+          {account && <AccountCorner />}
+        </div>
+      </header>
+      <slot />
+    </div>
+  </div>

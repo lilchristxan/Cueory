@@ -67,6 +67,7 @@ const publicFiles: Record<string, PublicFile> = {
   'organizer/study-skills-01.json': { kind: 'sample', sha256: 'fc9c698f5fa9461d52a5ad7cde7183aa00d50a9153197b83d86114916bf7823d' },
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
+  'samples/math-course/course.json': { kind: 'sample', sha256: 'b2f37489059797bf1c04b3eec48756875581197fbff59a6c301a5de7b3cfa219' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
