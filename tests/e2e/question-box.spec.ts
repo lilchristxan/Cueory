@@ -35,7 +35,7 @@ async function open(page: Page, theme: 'light' | 'dark') {
     (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { text: string; lang = ''; voice = null; rate = 1; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
-      value: { getVoices: () => [{ name: 'Test local voice', lang: 'en-US', localService: true, default: true, voiceURI: 'local' }], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
+      value: { getVoices: () => [{ name: 'Test voice', lang: 'en-US', localService: true, default: true, voiceURI: 'test' }], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
     });
   }, theme);
   await page.route(dataRoute, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
@@ -52,8 +52,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(row).toBeVisible();
       await expect(row.getByRole('button', { name: 'check' })).toBeVisible();
       await expect(row.getByRole('button', { name: 'read aloud' })).toBeVisible();
-      await expect(row.getByRole('button', { name: 'flag or comment' })).toBeVisible();
-      // Only one flag on the page: the footer's is hidden here.
+      // Exactly one flag on the page: the footer's. The question box adds none (BoxFlagContext).
+      await expect(row.getByRole('button', { name: 'flag or comment' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'flag or comment' })).toHaveCount(1);
       const boxBox = (await box.boundingBox())!;
       const rowBox = (await row.boundingBox())!;
@@ -65,13 +65,6 @@ for (const theme of ['light', 'dark'] as const) {
         expect(size.width).toBeGreaterThanOrEqual(44);
         expect(size.height).toBeGreaterThanOrEqual(44);
       }
-      // The flag's panel opens below the row, so it is never pushed off the top of the page.
-      await row.getByRole('button', { name: 'flag or comment' }).click();
-      const panel = (await page.locator('[data-testid="flag-form"] [id]').first().boundingBox())!;
-      const rowNow = (await row.boundingBox())!;
-      expect(panel.y).toBeGreaterThanOrEqual(rowNow.y + rowNow.height - 1);
-      expect(panel.x).toBeGreaterThanOrEqual(0);
-      expect(panel.x + panel.width).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 
@@ -111,8 +104,8 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('keyboard: 1 to 3 pick, Shift+1 to 3 cross out, and digits stay digits in a text field', async ({ page }) => {
       await open(page, theme);
-      // The shortcuts act only while focus is inside the question box (WCAG 2.1.4).
-      await page.getByTestId('cross-out').first().focus();
+      // Number keys act only while focus is inside the question (WCAG 2.1.4): start on its text.
+      await page.getByTestId('question-surface').getByText('[sample question 1]').click();
       await page.keyboard.press('Shift+3');
       await expect(page.getByTestId('cross-out').nth(2)).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('Shift+3');
@@ -172,7 +165,21 @@ test('reduced motion: the playing ring stays but does not animate', async ({ pag
   await expect(speaker).toHaveCSS('outline-style', 'solid');
 });
 
-test('learn mode: choose step keeps its answers, speak, flag and don\'t know inside the panel', async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) {
+  test(`a crossed-out choice keeps AA contrast, ${theme}`, async ({ page }) => {
+    await open(page, theme);
+    await page.getByTestId('question-surface').getByText('[sample question 1]').click();
+    await page.keyboard.press('Shift+2');
+    await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.choice-crossed .choice-text')).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(page.locator('.choice-crossed .choice-text')).toContainText('[sample choice B]');
+    await expect(page.locator('.choice-crossed')).toHaveCSS('opacity', '1');
+    const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+}
+
+test('learn mode: the focused panel holds the card, the answers and its own listen, flag and don\'t-know controls', async ({ page }) => {
   await page.addInitScript(() => {
     try {
       localStorage.setItem('cueory-promo-seen', String(Date.now()));
@@ -181,17 +188,63 @@ test('learn mode: choose step keeps its answers, speak, flag and don\'t know ins
   });
   await page.goto('/learn/study-skills/learn-mode');
   const panel = page.getByTestId('learn-panel');
-  // Show answer, continue until the choose step.
   for (let i = 0; i < 8 && !/choose/i.test((await page.getByTestId('learn-step').textContent()) ?? ''); i++) {
     const show = panel.getByRole('button', { name: 'Show answer' });
     if (await show.count()) await show.click();
     await panel.getByRole('button', { name: /Next card|Continue/ }).click();
   }
   await expect(page.getByTestId('learn-step')).toHaveText('Choose an answer');
-  expect(await panel.getByRole('list', { name: 'Answers' }).getByRole('button').count()).toBeGreaterThan(1);
   await expect(panel.getByTestId('learn-flag')).toBeVisible();
   await expect(panel.getByRole('button', { name: "don't know?" })).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Answers' }).getByRole('button').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await panel.getByRole('list', { name: 'Answers' }).getByRole('button').first().click();
   await expect(page.getByTestId('learn-feedback')).toBeVisible();
+});
+
+test('number keys act only while focus is inside the question (WCAG 2.1.4), not from a link or button elsewhere', async ({ page }) => {
+  await open(page, 'light');
+  const choices = page.getByRole('radio');
+  // Focus on a link outside the question, then a button outside it: 1 changes nothing.
+  await page.getByRole('link', { name: 'skip to content' }).focus();
+  await page.keyboard.press('1');
+  await expect(choices.first()).not.toBeChecked();
+  const outside = page.locator('header button, header a').first();
+  await outside.focus();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Shift+2');
+  await expect(choices.first()).not.toBeChecked();
+  await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'false');
+  // Inside the question the same keys work.
+  await page.getByTestId('question-surface').getByText('[sample question 1]').click();
+  await choices.first().focus();
+  await page.keyboard.press('Shift+2');
+  await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('1');
+  await expect(choices.first()).toBeChecked();
+});
+
+test('with no on-device voice, read-aloud says so in plain words and is not offered', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* optional storage */ }
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { constructor(public text: string) {} };
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [{ name: 'Cloud', lang: 'en-US', localService: false, default: true, voiceURI: 'cloud' }], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {}, speaking: false },
+    });
+  });
+  await page.route(dataRoute, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
+  await page.goto(route);
+  await expect(page.getByText('question 1 of 1')).toBeVisible();
+  await expect(page.getByTestId('read-aloud')).toHaveCount(0);
+  await expect(page.getByTestId('read-aloud-unavailable')).toHaveText('read aloud needs a voice installed on this device.');
+});
+
+test('the real questions page keeps exactly one page-level flag when questions are closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* optional storage */ }
+  });
+  await page.goto('/learn/questions?concept=sample-concept');
+  await expect(page.locator('main')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'flag or comment', exact: true })).toHaveCount(1);
 });

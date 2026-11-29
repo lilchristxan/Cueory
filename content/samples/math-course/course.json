@@ -190,7 +190,7 @@
       "id": "injections-syringes",
       "number": "06",
       "name": "injections & syringes",
-      "blurb": "reading syringes, reconstitution, insulin and heparin units.",
+      "blurb": "reading syringes, reconstitution, insulin and other unit doses.",
       "done": 0,
       "note": "best after module 5",
       "reference": "reference lesson 13",
@@ -216,7 +216,7 @@
           "minutes": 12
         },
         {
-          "title": "heparin and other unit doses",
+          "title": "other unit doses",
           "addedByCueory": false,
           "minutes": 12
         },
@@ -403,7 +403,7 @@
         "title": "one problem, three ways",
         "hint": "pick the method your school teaches",
         "art": "bottle",
-        "order": "order: amoxicillin 500 mg by mouth · on hand: 250 mg per 5 mL",
+        "order": "order: Drug X 500 mg by mouth · on hand: 250 mg per 5 mL",
         "methods": [
           {
             "name": "dimensional analysis",
@@ -604,13 +604,13 @@
         "answer": "½ tablet"
       },
       {
-        "prompt": "order: acetaminophen 650 mg by mouth. on hand: 325 mg tablets.",
+        "prompt": "order: Drug A 650 mg by mouth. on hand: 325 mg tablets.",
         "unit": "tablet(s)",
         "setup": "650 mg × 1 tablet ⁄ 325 mg",
         "answer": "2 tablets"
       },
       {
-        "prompt": "order: amoxicillin 400 mg by mouth. on hand: 250 mg per 5 mL.",
+        "prompt": "order: Drug X 400 mg by mouth. on hand: 250 mg per 5 mL.",
         "unit": "mL",
         "setup": "400 mg × 5 mL ⁄ 250 mg",
         "answer": "8 mL"
@@ -622,7 +622,7 @@
         "answer": "2 mL"
       },
       {
-        "prompt": "order: furosemide 40 mg IV push. on hand: 10 mg per mL.",
+        "prompt": "order: Drug C 40 mg IV push. on hand: 10 mg per mL.",
         "unit": "mL",
         "setup": "40 mg × 1 mL ⁄ 10 mg",
         "answer": "4 mL"
@@ -642,9 +642,9 @@
     ],
     "bonus": {
       "title": "bonus · is this safe?",
-      "prompt": "order: enoxaparin 1 mg/kg subcut every 12 hours. the patient weighs 198 lb. on hand: 100 mg per mL. how many mL do you give, and does the order make sense for this patient?",
+      "prompt": "order: Drug W 1 mg/kg subcut every 12 hours. the patient weighs 198 lb. on hand: 100 mg per mL. how many mL do you give, and does the order make sense for this patient?",
       "unit": "mL",
-      "setup": "198 lb ÷ 2.2 = 90 kg · 90 kg × 1 mg/kg = 90 mg · 90 mg × 1 mL ⁄ 100 mg. the dose matches the order's mg/kg for this weight, so it makes sense; give it per your facility's high-alert policy.",
+      "setup": "198 lb ÷ 2.2 = 90 kg · 90 kg × 1 mg/kg = 90 mg · 90 mg × 1 mL ⁄ 100 mg. the dose matches the order's mg/kg for this weight, so the numbers agree. sample numbers only, not clinical guidance.",
       "answer": "0.9 mL"
     },
     "keyNote": "each answer above links to a short lesson on cueory.app. log your score in the course and adaptive practice will pick up where you slipped."

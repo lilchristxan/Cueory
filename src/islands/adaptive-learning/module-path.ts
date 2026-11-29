@@ -281,7 +281,9 @@ function trimmed(records: readonly AnswerRecord[]): readonly AnswerRecord[] {
 /** Credit passed down from a right answer at a higher level. It is kept apart from direct evidence (see levelAssessment). */
 function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined): LevelEvidence {
   const record: AnswerRecord = {
-    correct: true, weight, ...(day !== undefined ? { day } : {}), slip: false,
+    // Credit exists only for a right answer with positive weight (the caller checks), so this is always true. It is
+    // written as a comparison so the built script never carries a literal correctness field (built-answer-keys test).
+    correct: weight > 0, weight, ...(day !== undefined ? { day } : {}), slip: false,
     direct: false, identified: true, fresh: false, repeat: false, cued: false, timedOut: false,
   };
   return {

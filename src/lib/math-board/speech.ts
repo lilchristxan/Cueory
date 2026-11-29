@@ -14,16 +14,16 @@ type VoiceLike = ReturnType<SpeechLike['getVoices']>[number];
 
 /**
  * The best voice for English: prefers a named high-quality voice (Siri, Enhanced, Premium, Natural, Google US English),
- * then a US English voice, then any English voice, then the device default. Returns undefined when there is none.
+ * then a US English voice, then any English voice. Only on-device voices (`localService === true`) are ever chosen, so the
+ * question text never goes to a remote speech service. Returns undefined when there is none; the caller then stays silent.
  */
 export function bestVoice(voices: readonly VoiceLike[], lang = 'en'): VoiceLike | undefined {
-  const english = voices.filter((v) => v.lang.toLowerCase().startsWith(lang));
+  const english = voices.filter((v) => v.localService === true && v.lang.toLowerCase().startsWith(lang));
   const quality = /premium|enhanced|natural|siri|neural|google us english|samantha|ava|allison/i;
   return english.find((v) => quality.test(v.name) && /en[-_]us/i.test(v.lang))
     ?? english.find((v) => quality.test(v.name))
     ?? english.find((v) => /en[-_]us/i.test(v.lang))
-    ?? english[0]
-    ?? voices.find((v) => v.default);
+    ?? english[0];
 }
 
 /** Turns a question and its choices into one script: "1. 1 tablet. 2. 2 tablets." with numbers spoken as list numbers. */
@@ -61,8 +61,10 @@ export class ReadAloud {
     this.synth.cancel();
     const u = this.makeUtterance(text);
     const voice = bestVoice(this.synth.getVoices());
-    if (voice) u.voice = voice;
-    u.lang = (voice as VoiceLike | undefined)?.lang ?? 'en-US';
+    // No on-device voice: say nothing rather than let the browser pick (possibly a remote) one.
+    if (!voice) return;
+    u.voice = voice;
+    u.lang = voice.lang;
     u.rate = 0.95;
     u.onend = () => this.set(false);
     u.onerror = () => this.set(false);

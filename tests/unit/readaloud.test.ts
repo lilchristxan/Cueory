@@ -19,7 +19,7 @@ const voice = (name: string, lang: string, extra: Partial<SpeechSynthesisVoice> 
 describe('bestVoice', () => {
   it('prefers an exact-region natural voice over a plain one', () => {
     const plain = voice('Basic', 'en-US');
-    const natural = voice('Microsoft Aria (Natural)', 'en-US');
+    const natural = voice('Microsoft Aria Online (Natural)', 'en-US');
     expect(bestVoice([plain, natural])).toBe(natural);
   });
   it('prefers the exact region over another English region', () => {
@@ -34,6 +34,26 @@ describe('bestVoice', () => {
     expect(bestVoice([es, us])).toBe(us);
     expect(bestVoice([es])).toBeNull();
     expect(bestVoice([])).toBeNull();
+  });
+});
+
+describe('on-device voices only', () => {
+  it('skips a remote voice even when it sounds better or is the default', () => {
+    const remote = voice('Google US English (Natural)', 'en-US', { localService: false, default: true });
+    const local = voice('Basic', 'en-US');
+    expect(bestVoice([remote, local])).toBe(local);
+    expect(bestVoice([local, remote])).toBe(local);
+  });
+  it('returns null for a remote-only list, so nothing falls back to a default voice', () => {
+    const remote = voice('Cloud', 'en-US', { localService: false, default: true });
+    expect(bestVoice([remote])).toBeNull();
+    expect(hasLocalVoice({ getVoices: () => [remote] })).toBe(false);
+    expect(hasLocalVoice({ getVoices: () => [remote, voice('Basic', 'en-US')] })).toBe(true);
+    expect(hasLocalVoice(undefined)).toBe(false);
+  });
+  it('treats a missing localService flag as not local', () => {
+    const unknown = { name: 'X', lang: 'en-US', default: true } as SpeechSynthesisVoice;
+    expect(bestVoice([unknown])).toBeNull();
   });
 });
 
@@ -52,28 +72,6 @@ function fake(voices: SpeechSynthesisVoice[] = []) {
   };
   return { synthesis, spoken, Utterance: FakeUtterance as unknown as new (t: string) => SpeechSynthesisUtterance };
 }
-
-describe('on-device voices only', () => {
-  it('skips an online voice even when it is the better name, in a mixed list', () => {
-    const online = voice('Microsoft Aria Online (Natural)', 'en-US', { localService: false });
-    const local = voice('Basic', 'en-US');
-    expect(bestVoice([online, local])).toBe(local);
-  });
-  it('picks nothing from a list of only online voices, and reports no local voice', () => {
-    const online = [voice('Google US English', 'en-US', { localService: false, default: true })];
-    expect(bestVoice(online)).toBeNull();
-    expect(hasLocalVoice({ getVoices: () => online })).toBe(false);
-    expect(hasLocalVoice({ getVoices: () => [...online, voice('Basic', 'en-US')] })).toBe(true);
-    expect(hasLocalVoice({ getVoices: () => [] })).toBe(false);
-  });
-  it('does not speak at all, and never falls back to the default voice, when only online voices exist', () => {
-    const { synthesis, spoken, Utterance } = fake([voice('Google US English', 'en-US', { localService: false, default: true })]);
-    const player = createReadAloud({ synthesis: synthesis as never, Utterance });
-    expect(player.toggle('question text')).toBe(false);
-    expect(spoken).toHaveLength(0);
-    expect(player.isPlaying()).toBe(false);
-  });
-});
 
 describe('createReadAloud', () => {
   it('starts playing with the best voice and goes back to idle when speech ends', () => {
@@ -109,8 +107,21 @@ describe('createReadAloud', () => {
     expect(player.isPlaying()).toBe(false);
     player.stop();
   });
+  it('speaks nothing with a remote-only voice list, and does speak with a mixed one', () => {
+    const remote = voice('Cloud', 'en-US', { localService: false, default: true });
+    const only = fake([remote]);
+    const none = createReadAloud({ synthesis: only.synthesis as never, Utterance: only.Utterance });
+    expect(none.toggle('hello')).toBe(false);
+    expect(none.isPlaying()).toBe(false);
+    expect(only.spoken).toHaveLength(0);
+    const local = voice('Basic', 'en-US');
+    const mixed = fake([remote, local]);
+    const player = createReadAloud({ synthesis: mixed.synthesis as never, Utterance: mixed.Utterance });
+    expect(player.toggle('hello')).toBe(true);
+    expect(mixed.spoken[0]!.voice).toBe(local);
+  });
   it('stays idle for blank text', () => {
-    const { synthesis, Utterance } = fake();
+    const { synthesis, Utterance } = fake([voice('Basic', 'en-US')]);
     const player = createReadAloud({ synthesis: synthesis as never, Utterance });
     expect(player.toggle('   ')).toBe(false);
     expect(player.isPlaying()).toBe(false);
