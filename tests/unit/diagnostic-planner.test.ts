@@ -232,7 +232,7 @@ it('tries each due card once per session so cued reviews leave a turn for new ma
   expect(next([])).toMatchObject({ kind: 'practice', purpose: 'spaced review', item: { activity: 'label-it' } });
 });
 
-it('does not recycle a due label as a scaffold after a later miss in the same session', () => {
+it.each([true, false])('does not recycle a due label as a scaffold after a later miss in the same session (cued: %s)', cued => {
   const label = item(a, 'label', 'label-it', 'understand');
   const matching = item(a, 'recognize', 'matching', 'remember');
   const application = item(a, 'apply', 'learning-question', 'apply');
@@ -246,7 +246,7 @@ it('does not recycle a due label as a scaffold after a later miss in the same se
   const first = planRemediation([objectives[0]!], pool, progress, [], [], today, () => 0);
   if (first.kind !== 'practice') throw new Error('Expected the overdue label.');
   expect(first).toMatchObject({ item: label, purpose: 'spaced review' });
-  progress = recordPracticeAnswer(progress, first, true, today, { cued: true });
+  progress = recordPracticeAnswer(progress, first, true, today, { cued });
   progress = recordModuleAnswer(progress, a, 'apply', false, { itemId: application.id, clock: today });
   // Complete B in this session, leaving A as the only objective needing a scaffold.
   for (const tier of ['understand', 'apply'] as const) for (let n = 0; n < 8; n++) {
@@ -290,4 +290,28 @@ it('shares turns between fresh practice and an overdue developing card when both
   if (first.kind !== 'practice') throw new Error('Expected fresh practice');
   expect(options).toContainEqual(first.item);
   expect(next([first.item.id])).toMatchObject({ kind: 'practice', item: due, purpose: 'spaced review' });
+});
+
+it('alternates fresh and overdue work for each of two interleaved objectives', () => {
+  const due = objectives.map(lo => item(lo.id, 'old', 'fill-in', 'understand'));
+  const pool = [...due, ...objectives.flatMap(lo => [
+    item(lo.id, 'match', 'matching', 'remember'), item(lo.id, 'fill', 'fill-in', 'understand'),
+    item(lo.id, 'apply', 'learning-question', 'apply'),
+  ])];
+  let state = before;
+  const history: PracticeEvent[] = [];
+  for (const card of due) {
+    state = recordModuleAnswer(state, card.lo, card.bloom, true, { itemId: card.id, clock });
+    history.push(answer(card.id, true), { lo: card.lo, visitedAnchor: card.lo + '-reading' });
+  }
+  const today = { day: '2028-01-03', now: Date.UTC(2028, 0, 3) };
+  const session: string[] = [];
+  for (const [lo, purpose] of [[a, 'practice'], [b, 'practice'], [a, 'spaced review'], [b, 'spaced review']]) {
+    const action = planRemediation(objectives, pool, state, history, session, today, () => 0);
+    expect(action).toMatchObject({ kind: 'practice', item: { lo }, purpose });
+    if (action.kind !== 'practice') throw new Error('Expected an eligible item');
+    state = recordPracticeAnswer(state, action, true, today);
+    history.push(answer(action.item.id, true));
+    session.push(action.item.id);
+  }
 });
