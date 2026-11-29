@@ -3068,8 +3068,9 @@ html:has(dialog.mode-preview[open]) {
 @layer components {
   .labtease {
     overflow-x: clip;
-    /* Half a section below: the coming-soon section under it brings its own space, and together they keep the page's rhythm. */
-    padding-block: var(--spacing-section) calc(var(--spacing-section) / 2);
+    /* Three quarters of a section above (the vial platter ends with room of its own) and half below (the coming-soon
+       section brings its own space), so the gaps keep the page's rhythm of about 64 px on every engine. */
+    padding-block: calc(var(--spacing-section) * 3 / 4) calc(var(--spacing-section) / 2);
     padding-inline: var(--spacing-gutter);
   }
 
