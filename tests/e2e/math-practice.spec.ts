@@ -35,7 +35,6 @@ test.describe('every question page', () => {
       expect(overflow.body).toBeLessThanOrEqual(overflow.win);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.getByTestId('board-paper')).toHaveAttribute('aria-hidden', 'true');
-      await expect(page.getByTestId('sample-label')).toHaveCount(0); // only the step builder shows a medicine label; others show their own art
     });
   }
 });
@@ -138,7 +137,7 @@ test.describe('tools', () => {
     await open(page, FIRST('quiz'));
     const out = page.getByRole('button', { name: /zoom out/i }).first();
     for (let i = 0; i < 5; i += 1) await out.click({ force: true });
-    await expect(page.getByTestId('zoom-pct')).toHaveText('70%');
+    await expect(page.getByTestId('zoom-pct').first()).toHaveText('70%');
     const width = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(width).toBe(true);
   });

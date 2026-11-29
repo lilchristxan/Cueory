@@ -50,11 +50,20 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
   const result: SyringeResult = checkSyringe(v, p.targetV, checked);
   const set = (n: number) => { setV(clampV(n)); setChecked(false); };
 
-  // Arrow keys nudge the plunger from anywhere on the page except a field that wants them (the slider itself already does).
+  // Arrow keys nudge the plunger from anywhere on the page except a field that wants them. On the slider itself the page does the nudge too (the same step, once).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.defaultPrevented || typingTarget(t) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Enter checks the dose, except on a button or link (which Enter presses) and in a field that is not the slider.
+      if (e.key === 'Enter') {
+        const tag = (t?.tagName ?? '').toUpperCase();
+        if (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        setChecked(true);
+        return;
+      }
+      if (typingTarget(t) && t?.getAttribute('type') !== 'range') return;
       if (!e.key.startsWith('Arrow')) return;
       const n = nudgeFromKey(v, e.key, e.shiftKey);
       if (n === null) return;

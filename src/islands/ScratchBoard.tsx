@@ -6,7 +6,7 @@
  *
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
  */
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import '../styles/math-board.css';
 import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
 import { CALC_KEYS, CALC_START, calcDisplay, calcKey, keyboardToCalc, type CalcState } from '../lib/math-board/calculator';
@@ -70,7 +70,7 @@ function Seed({ art }: { art: SeedArt }) {
 
 function Tog({ label, pressed, onClick, children, testId }: { label: string; pressed: boolean; onClick: () => void; children: ReactNode; testId?: string }) {
   return (
-    <button type="button" className="mb-tog" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick} data-testid={testId}>
+    <button type="button" className="mb-tog" aria-label={label} aria-pressed={pressed} onClick={onClick} data-testid={testId}>
       <span>{children}</span>
     </button>
   );
@@ -134,23 +134,23 @@ export default function ScratchBoard(props: BoardProps) {
     return () => window.clearInterval(t);
   }, [race === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inputFrom = useCallback((e: RPointerEvent): PointerInput => {
+  const inputFrom = useCallback((e: PointerEvent): PointerInput => {
     const pad = padRef.current!.getBoundingClientRect();
     const box = boxRef.current!.getBoundingClientRect();
     const r1 = (n: number) => Math.round(n * 10) / 10;
     return { board: [r1(e.clientX - pad.left), r1(e.clientY - pad.top)], box: toLocal(e.clientX, e.clientY, box, m.zoom), pressure: e.pressure, pointerType: e.pointerType };
   }, [m]);
 
-  const onDown = (e: RPointerEvent) => {
+  const onDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (m.down(inputFrom(e), performance.now())) {
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
       e.preventDefault();
     }
     redraw();
   };
-  const onMove = (e: RPointerEvent) => {
-    const native = e.nativeEvent as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] };
+  const onMove = (e: PointerEvent) => {
+    const native = e as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] };
     const list = (m.active && native.getCoalescedEvents?.()) || [];
     if (list.length > 1) {
       const pad = padRef.current!.getBoundingClientRect();
@@ -159,7 +159,29 @@ export default function ScratchBoard(props: BoardProps) {
     } else m.move(inputFrom(e), performance.now());
     if (m.active) redraw();
   };
-  const onUp = (e: RPointerEvent) => { m.up({ pointerType: e.pointerType }, performance.now()); redraw(); };
+  const onUp = (e: PointerEvent) => { m.up({ pointerType: e.pointerType }, performance.now()); redraw(); };
+
+  // The writing surface is a drawing area only (aria-hidden); every question and tool works from the keyboard without it.
+  // Its pointer listeners are added here rather than as props, so the page never offers a pointer-only control to a screen reader.
+  const padHandlers = useRef({ onDown, onMove, onUp });
+  padHandlers.current = { onDown, onMove, onUp };
+  useEffect(() => {
+    const pad = padRef.current;
+    if (!pad) return;
+    const down = (e: PointerEvent) => padHandlers.current.onDown(e);
+    const move = (e: PointerEvent) => padHandlers.current.onMove(e);
+    const up = (e: PointerEvent) => padHandlers.current.onUp(e);
+    pad.addEventListener('pointerdown', down);
+    pad.addEventListener('pointermove', move);
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    return () => {
+      pad.removeEventListener('pointerdown', down);
+      pad.removeEventListener('pointermove', move);
+      pad.removeEventListener('pointerup', up);
+      pad.removeEventListener('pointercancel', up);
+    };
+  }, []);
 
   const act = (fn: () => void) => () => { fn(); redraw(); };
   /** Tapping the highlighter or eraser again hands the page back to the question (the pointer). */
@@ -216,10 +238,6 @@ export default function ScratchBoard(props: BoardProps) {
           data-tool={m.tool}
           data-over={covering ? 'true' : 'false'}
           data-strokes={m.strokes.length}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
         >
           {m.seed ? <Seed art={seed} /> : null}
           <svg className="mb-ink-layer" focusable="false" data-testid="board-strokes">
@@ -347,7 +365,7 @@ export default function ScratchBoard(props: BoardProps) {
               <Tog label="marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
               <Tog label="highlighter" pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
               <Tog label="eraser" pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
-              <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} title="change color" onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
+              <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />
               <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />

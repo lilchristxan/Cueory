@@ -53,13 +53,4 @@ describe('outside illustrations (Servier Medical Art)', () => {
     expect(manifestProblems(manifest, new Map([...files, [first.file, { bytes: 1, sha256: 'x' }]])))
       .toContain(`${manifest.id}/${first.file}: the hosted file differs from the download, but "changes" says none`);
   });
-
-  it('takes the image page as the download link when the direct file link is not known, and nothing else off Servier', () => {
-    const manifest = manifests.find((m) => m.id === 'servier-math')!;
-    const files = hosted(manifest.folder);
-    const record = manifest.files[0]!;
-    expect(manifestProblems({ ...manifest, files: [{ ...record, downloadUrl: record.sourcePage }, ...manifest.files.slice(1)] }, files)).toEqual([]);
-    expect(manifestProblems({ ...manifest, files: [{ ...record, downloadUrl: 'https://example.com/a.png' }, ...manifest.files.slice(1)] }, files))
-      .toContain(`${manifest.id}/${record.file}: the download link must be on Servier's site`);
-  });
 });

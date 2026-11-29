@@ -68,7 +68,8 @@ const publicFiles: Record<string, PublicFile> = {
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
-  'samples/math-practice.json': { kind: 'sample', sha256: 'bb5f24240d968b0f811daf5c879f2716df7af02496988776fb51b2151950a0e2' },
+  'samples/math-practice.json': { kind: 'sample', sha256: 'b6423a72b0e954e314c788107a1e246cf7def3d00ad418bb0e687ef583b08f67' },
+  'samples/math-course/course.json': { kind: 'sample', sha256: '99e9a03c9dcc93c6ac0b683138cb747744b9c8493e5ce78c234c9498e9effc8f' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
@@ -87,7 +88,7 @@ const publicFiles: Record<string, PublicFile> = {
   'visuals/anatomy-skin.json': { kind: 'visual-source-metadata', sha256: '73f20f878e9a85585efa9a710c455ef5c37bfc9ba8aaf738df741d7c3c2979e7' },
   'visuals/anatomy-vessels.json': { kind: 'visual-source-metadata', sha256: '32328b9f797275a5b8ef54db1f7c3937164b0e222af74a96ee40dce131fbe7cf' },
   // Licence records for outside illustrations (Servier Medical Art, Christian 2026-11-26): titles, links and hashes only.
-  'images/servier-math.json': { kind: 'visual-source-metadata', sha256: '7bd620c713e75c78f6bcbdbcc7fe1d3fdc40b8fbbcd8f0f38a65484443612686' },
+  'images/servier-math-objects.json': { kind: 'visual-source-metadata', sha256: '69ba8356d432fbbab5e9225ece150825825df02005fa79e9f0eeea366fea906c' },
   'images/servier-respiratory.json': { kind: 'visual-source-metadata', sha256: '3d60e473cfdbb5942e55b3bd2f1d2ef61991b827bb7e4491d9efc350bc0107cf' },
   'visuals/fluid-compartments.json': { kind: 'visual-source-metadata', sha256: '2eae0645afe44a8a615704280bea45d3936e9d2af0056e769de92df7ebf774be' },
   'visuals/osmosis-fluid-shifts.json': { kind: 'visual-source-metadata', sha256: '4f8d84befcfcd5eb49502f5924525402fc175d119587769b378073309d026aa2' },

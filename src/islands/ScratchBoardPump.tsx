@@ -76,8 +76,8 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
               {KEYS.map((k) => (
                 <button key={k} type="button" className="mb-pkey" aria-label={KEY_NAMES[k] ?? k} onClick={() => edit(() => setRate((r) => pumpKey(r, k)))} data-testid={`pump-key-${k}`}>{k}</button>
               ))}
-              <button type="button" className="mb-pgo" aria-label="start the infusion" title="start the infusion" aria-pressed={running} onClick={() => setRunning(true)}><Icon name="play" size={18} sw={2} /></button>
-              <button type="button" className="mb-pkey" aria-label="pause" title="pause" onClick={() => setRunning(false)}><Icon name="pause" size={18} sw={2} /></button>
+              <button type="button" className="mb-pgo" aria-label="start the infusion" aria-pressed={running} onClick={() => setRunning(true)}><Icon name="play" size={18} sw={2} /></button>
+              <button type="button" className="mb-pkey" aria-label="pause" onClick={() => setRunning(false)}><Icon name="pause" size={18} sw={2} /></button>
             </div>
           </div>
           {reveal ? (

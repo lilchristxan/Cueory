@@ -463,6 +463,70 @@
   },
   "pages": [
     {
+      "module": "math-refresh",
+      "activity": "step-builder"
+    },
+    {
+      "module": "math-refresh",
+      "activity": "measure-it"
+    },
+    {
+      "module": "math-refresh",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "math-refresh",
+      "activity": "quiz"
+    },
+    {
+      "module": "units-conversions",
+      "activity": "step-builder"
+    },
+    {
+      "module": "units-conversions",
+      "activity": "measure-it"
+    },
+    {
+      "module": "units-conversions",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "units-conversions",
+      "activity": "quiz"
+    },
+    {
+      "module": "intake-output",
+      "activity": "step-builder"
+    },
+    {
+      "module": "intake-output",
+      "activity": "measure-it"
+    },
+    {
+      "module": "intake-output",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "intake-output",
+      "activity": "quiz"
+    },
+    {
+      "module": "orders-labels",
+      "activity": "step-builder"
+    },
+    {
+      "module": "orders-labels",
+      "activity": "measure-it"
+    },
+    {
+      "module": "orders-labels",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "orders-labels",
+      "activity": "quiz"
+    },
+    {
       "module": "oral-meds",
       "activity": "step-builder"
     },
@@ -484,6 +548,42 @@
     },
     {
       "module": "injections-syringes",
+      "activity": "step-builder"
+    },
+    {
+      "module": "injections-syringes",
+      "activity": "measure-it"
+    },
+    {
+      "module": "injections-syringes",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "injections-syringes",
+      "activity": "quiz"
+    },
+    {
+      "module": "weight-based-dosing",
+      "activity": "step-builder"
+    },
+    {
+      "module": "weight-based-dosing",
+      "activity": "measure-it"
+    },
+    {
+      "module": "weight-based-dosing",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "weight-based-dosing",
+      "activity": "quiz"
+    },
+    {
+      "module": "iv-fluids-infusions",
+      "activity": "step-builder"
+    },
+    {
+      "module": "iv-fluids-infusions",
       "activity": "measure-it"
     },
     {
@@ -491,8 +591,44 @@
       "activity": "pump"
     },
     {
-      "module": "weight-based-dosing",
+      "module": "iv-fluids-infusions",
       "activity": "is-this-safe"
+    },
+    {
+      "module": "iv-fluids-infusions",
+      "activity": "quiz"
+    },
+    {
+      "module": "piggybacks-iv-push",
+      "activity": "step-builder"
+    },
+    {
+      "module": "piggybacks-iv-push",
+      "activity": "measure-it"
+    },
+    {
+      "module": "piggybacks-iv-push",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "piggybacks-iv-push",
+      "activity": "quiz"
+    },
+    {
+      "module": "critical-care-drips",
+      "activity": "step-builder"
+    },
+    {
+      "module": "critical-care-drips",
+      "activity": "measure-it"
+    },
+    {
+      "module": "critical-care-drips",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "critical-care-drips",
+      "activity": "quiz"
     }
   ]
 }
