@@ -28,6 +28,7 @@
   --color-page: #f9f5ef;        /* Ivory    — page background */
   --study-page: #ffffff;        /* study screens sit on plain white in Daytime (Christian, 2026-11-26); not a brand colour, so not a --color-* token */
   --color-surface: #eadccf;     /* Linen    — cards and panels */
+  --study-card: #fffdf9;        /* the focused study card (learn, cards): a step lighter than the Ivory page, from Christian's approved renders (2026-11-26); in Evening it is Walnut */
   --color-soft: #d3b7a1;        /* Taupe    — decorative / soft fill (notice bar) */
   --color-highlight: #8b6f5b;   /* Mocha    — accents and highlights (not for small text) */
   --color-ink: #3e2c23;         /* Espresso — primary text, logo, buttons */
@@ -77,6 +78,14 @@
   --anatomy-white-matter: #fafad2; /* white matter rgb(250,250,210) */
   --anatomy-csf: #586ad7;         /* ventricles of brain rgb(88,106,215) */
   --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
+  /* The heart's parts (Christian, 2026-11-28: "fix both"). Ventricle is 3D Slicer's "left ventricle of heart"
+     rgb(152,55,13), the dark end of the heart's reds. Atrium is a lighter red of the heart colour, lighter than Slicer's
+     "atrial septum" rgb(233,138,112) because Slicer's own atria values are too close to the heart to tell apart (Delta E 2).
+     Valve is a pale cream: Slicer's valve values sit among the heart reds, so it is not copied from a table (no sourced
+     pale valve colour was found). The pulmonary trunk takes --anatomy-vein, as the other oxygen-poor vessels do. */
+  --anatomy-atrium: #f0987f;
+  --anatomy-ventricle: #98370d;
+  --anatomy-valve: #f2d6c6;
   --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
   --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
   --anatomy-kidney: #903c54;      /* Servier Medical Art, kidney */
@@ -219,6 +228,8 @@
   --game-deck-tile-size: 2.5rem;         /* 40px icon tile */
   --game-deck-tile-radius: 0.625rem;     /* 10px */
   --game-deck-tile-glyph-size: 1.375rem; /* 22px */
+  --game-deck-grid-cell: 0.5rem;         /* 8px: the crossword's drawn grid in the deck tile */
+  --game-deck-grid-gap: 0.125rem;        /* 2px */
   --game-deck-name-left: 4.375rem;       /* 70px, the name beside the top tile */
   --game-deck-name-top: 1.625rem;        /* 26px */
   --game-deck-name-height: 1.75rem;      /* 28px */
@@ -678,6 +689,8 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
+  --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
   --coming-soon-min-height: 55svh;    /* a coming-soon page fills the first screen instead of sitting half empty */
 
   /* ---------- Crossword levels (Task 627) ---------- */
@@ -738,6 +751,7 @@
   --anatomy-small-bowel: #c2a7a7;
   --anatomy-colon: #d7a191;
   --anatomy-pancreas: #e0a163;
+  --anatomy-valve: #c8a78f;
 }
 
 /* From the xl width the hero figure uses the long fade-out mask (kept here because media conditions in components may not hold values). */
@@ -1253,6 +1267,7 @@
 .always-daytime {
   --color-page: #f9f5ef;
   --color-surface: #eadccf;
+  --study-card: #fffdf9;
   --color-soft: #d3b7a1;
   --color-highlight: #8b6f5b;
   --color-ink: #3e2c23;
@@ -1281,6 +1296,7 @@
     --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
     --share-story-dark-logo: 1;
     --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+    --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
     --color-soft: #3a2d24;      /* Walnut        — notice bar */
     --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
     --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */
@@ -1414,6 +1430,7 @@
   --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
   --share-story-dark-logo: 1;
   --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+  --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
   --color-soft: #3a2d24;      /* Walnut        — notice bar */
   --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
   --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */
@@ -2198,6 +2215,13 @@
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
   --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
+  --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
+  --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
+  --lab-nameit-remote-top: calc(var(--lab-nameit-view-height) - var(--lab-edge-inset)); /* the remote's lower edge there */
+  --lab-nameit-slot: 3rem;      /* the width of one blank on the answer line */
+  --lab-nameit-slot-small: 1.25rem; /* the same on a narrow screen */
+  --lab-nameit-letter: 3.75rem;     /* a typed letter on the answer line */
+  --lab-nameit-letter-small: 1.875rem; /* the same on a narrow screen */
   --lab-study-clear: 17rem;        /* room under the model for the answer cells while a round runs */
   --lab-cell-gap: 0.25rem;         /* between cells of a word */
   --lab-word-gap: 1.25rem;         /* between words */

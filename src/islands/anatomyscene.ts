@@ -228,7 +228,8 @@ export interface LabScene {
   /** One of the six standard views of the visible model (animated unless reduced motion is on). */
   viewPreset(preset: ViewPreset): void;
   /** Frames one structure's box; false when it is not in the model or is hidden. */
-  focusOn(id: string): boolean;
+  /** `pullBack` stands the camera that many times further off than a tight fit, so the surroundings show too. */
+  focusOn(id: string, pullBack?: number): boolean;
   /** Turns the whole model to stand or lie on its back, then shows it from that posture's home view. */
   setPosture(posture: Posture): void;
   /**
@@ -770,13 +771,24 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     moveCamera(cameraForPreset(preset, center, distance, posture), center);
   }
 
-  function focusOn(id: string): boolean {
+  /** With a pull back, the closest the camera stands: this share of the distance that fits every structure. */
+  const FOCUS_CONTEXT_SHARE = 0.4;
+  function focusOn(id: string, pullBack = 1): boolean {
     const box = boxes.get(id);
     if (!box || appearance.hidden.has(id) || (meshesById.get(id)?.length ?? 0) === 0) return false;
     const center = box.getCenter(new THREE.Vector3());
     const dir = { x: camera.position.x - controls.target.x, y: camera.position.y - controls.target.y, z: camera.position.z - controls.target.z };
     const camSize = boxSizeInCameraFrame(box.getSize(new THREE.Vector3()), dir);
-    const distance = Math.max(controls.minDistance, fitDistance(camSize, camera.fov, camera.aspect));
+    let distance = Math.max(controls.minDistance, fitDistance(camSize, camera.fov, camera.aspect) * pullBack);
+    if (pullBack > 1) {
+      // A small structure deep inside (a bone within the skull) would put a pulled-back camera inside its neighbours:
+      // never stand closer than a share of the distance that shows everything on screen.
+      const whole = new THREE.Box3();
+      for (const [other, otherBox] of boxes) if ((meshesById.get(other)?.length ?? 0) > 0) whole.union(otherBox);
+      const wholeSize = boxSizeInCameraFrame(whole.getSize(new THREE.Vector3()), dir);
+      distance = Math.max(distance, fitDistance(wholeSize, camera.fov, camera.aspect) * FOCUS_CONTEXT_SHARE);
+    }
+    distance = Math.min(controls.maxDistance, distance);
     moveCamera(focusCamera(camera.position, controls.target, center, distance), center);
     return true;
   }
