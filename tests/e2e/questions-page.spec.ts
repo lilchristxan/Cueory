@@ -52,12 +52,22 @@ test.describe('Task 95: modern sample questions page', () => {
 
     // The bar's back and close links and its menu replace the old row of links below the questions.
     const bar = page.getByTestId('questions-bar');
-    await expect(bar.getByRole('link', { name: 'back to the lesson' })).toHaveAttribute('href', '/learn/study-skills');
-    await expect(bar.getByRole('link', { name: 'close questions' })).toHaveAttribute('href', '/learn/study-skills');
+    const back = bar.getByRole('link', { name: 'back to the lesson' });
+    const close = bar.getByRole('link', { name: 'close questions' });
+    await expect(back).toHaveAttribute('href', '/learn/study-skills');
+    await expect(close).toHaveAttribute('href', '/learn/study-skills');
+    for (const control of [back, close]) {
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
     await bar.locator('summary').click();
     const learn = bar.getByRole('link', { name: 'learn', exact: true });
     await expect(learn).toHaveAttribute('href', '/learn/study-skills/learn-mode');
-    expect((await learn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(learn).toBeVisible();
+    const learnBox = (await learn.boundingBox())!;
+    expect(learnBox.width).toBeGreaterThanOrEqual(44);
+    expect(learnBox.height).toBeGreaterThanOrEqual(44);
 
     await learn.click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/learn-mode$/);
