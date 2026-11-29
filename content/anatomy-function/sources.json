@@ -3,6 +3,10 @@
   "apa7": "Angular gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Angular_gyrus",
   "checked": "2026-11-28"
  },
+ "https://en.wikipedia.org/wiki/Bronchopulmonary_segment": {
+  "apa7": "Bronchopulmonary segment. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Ciliary_ganglion": {
   "apa7": "Ciliary ganglion. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Ciliary_ganglion",
   "checked": "2026-11-28"
@@ -67,6 +71,10 @@
   "apa7": "Pineal gland. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Pineal_gland",
   "checked": "2026-11-28"
  },
+ "https://en.wikipedia.org/wiki/Pulmonary_vein": {
+  "apa7": "Pulmonary vein. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Pulmonary_vein",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Superior_frontal_gyrus": {
   "apa7": "Superior frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Superior_frontal_gyrus",
   "checked": "2026-11-28"
@@ -101,6 +109,10 @@
  },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways": {
   "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 20.5 Circulatory pathways. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+  "checked": "2026-11-28"
+ },
+ "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system": {
+  "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 22.1 Organs and structures of the respiratory system. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system",
   "checked": "2026-11-28"
  },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system": {
@@ -139,6 +151,10 @@
   "apa7": "National Cancer Institute. (n.d.). *Structure of the heart*. SEER Training Modules. Retrieved November 28, 2026, from https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html",
   "checked": "2026-11-28"
  },
+ "https://www.kenhub.com/en/library/anatomy/bronchi": {
+  "apa7": "Ferng, A. (n.d.). *Bronchi*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/bronchi",
+  "checked": "2026-11-28"
+ },
  "https://www.kenhub.com/en/library/anatomy/internal-capsule": {
   "apa7": "Grujičić, R. (n.d.). *Internal capsule*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/internal-capsule",
   "checked": "2026-11-28"
@@ -151,8 +167,16 @@
   "apa7": "Ocran, E. (n.d.). *Superior colliculus*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/superior-colliculus",
   "checked": "2026-11-28"
  },
+ "https://www.ncbi.nlm.nih.gov/books/NBK470197/": {
+  "apa7": "Chaudhry, R., Omole, A. E., & Bordoni, B. (2024). Anatomy, thorax, lungs. In *StatPearls*. StatPearls Publishing. https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+  "checked": "2026-11-28"
+ },
  "https://www.statpearls.com/point-of-care/24148": {
   "apa7": "*Anatomy, thorax, heart left anterior descending (LAD) artery*. (2026, April 12). StatPearls. https://www.statpearls.com/point-of-care/24148",
+  "checked": "2026-11-28"
+ },
+ "https://www.statpearls.com/point-of-care/28060": {
+  "apa7": "*Anatomy, thorax, lung veins*. (2025, July 26). StatPearls. https://www.statpearls.com/point-of-care/28060",
   "checked": "2026-11-28"
  }
 }
