@@ -90,8 +90,8 @@ const itemKey = (event: AdaptiveEvent) => [event.course, event.lesson, event.con
 
 /**
  * Oldest first. Per item it keeps at most MAX_PER_ITEM events without rewriting the item's history: the first attempt
- * ever (the independent evidence the mastery model reads) always stays, and of the later attempts it keeps the first
- * one on each study day, newest days first (a same-day retry adds no spacing, a later day's first try is a review).
+ * ever (the independent evidence the mastery model reads) and the latest one (where the student stands now) always stay,
+ * and of the other attempts it keeps the first one on each study day, newest days first (a same-day retry adds no spacing, a later day's first try is a review).
  * So trimming never turns a first wrong answer into a first-try success. Overall it keeps the newest MAX_EVENTS.
  */
 export function capEvents(events: readonly AdaptiveEvent[]): AdaptiveEvent[] {
@@ -117,9 +117,15 @@ export function capEvents(events: readonly AdaptiveEvent[]): AdaptiveEvent[] {
       if (seenDays.has(event.day)) retries.push(event);
       else { seenDays.add(event.day); dayFirsts.push(event); }
     }
-    keep.add(first);
-    // Newest review days first, then (only if room is left) the newest same-day retries.
-    for (const event of [...dayFirsts.reverse(), ...retries.reverse()].slice(0, MAX_PER_ITEM - 1)) keep.add(event);
+    const latest = list[list.length - 1]!;
+    // The latest answer always stays too: it is where the student stands now (a same-day correction included).
+    const chosen = new Set<AdaptiveEvent>([first, latest]);
+    // Then the newest review days, then (only if room is left) the newest same-day retries.
+    for (const event of [...dayFirsts.reverse(), ...retries.reverse()]) {
+      if (chosen.size >= MAX_PER_ITEM) break;
+      chosen.add(event);
+    }
+    chosen.forEach((event) => keep.add(event));
   }
   const kept = sorted.filter((event) => keep.has(event));
   return kept.slice(-MAX_EVENTS);

@@ -87,6 +87,20 @@ describe('adaptive store', () => {
     expect(capped.map((e) => e.at)).toEqual([...capped.map((e) => e.at)].sort((a, b) => a - b));
   });
 
+  it('keeps an item\'s latest answer even after many review days', () => {
+    const days = Array.from({ length: MAX_PER_ITEM + 2 }, (_, i) => event({ correct: true, day: `2026-10-${String(1 + i).padStart(2, '0')}`, at: Date.UTC(2026, 9, 1 + i) }));
+    const lastDay = days.at(-1)!;
+    const correction = event({ correct: false, day: lastDay.day, at: lastDay.at + 1000 });
+    const other = Array.from({ length: MAX_PER_ITEM + 2 }, (_, i) => event({ item: 'other', day: `2026-10-${String(1 + i).padStart(2, '0')}`, at: Date.UTC(2026, 9, 1 + i) + 500 }));
+    const capped = capEvents([...days, correction, ...other]);
+    const mine = capped.filter((e) => e.item !== 'other');
+    expect(mine).toHaveLength(MAX_PER_ITEM);
+    expect(mine.at(-1)).toEqual(correction);
+    expect(mine[0]).toEqual(days[0]);
+    // Each item is capped on its own.
+    expect(capped.filter((e) => e.item === 'other')).toHaveLength(MAX_PER_ITEM);
+  });
+
   it('reads at most a bounded slice of an oversized value', () => {
     const huge = Array.from({ length: MAX_EVENTS * 3 }, (_, i) => event({ item: `item-${i}`, at: Date.UTC(2026, 0, 1) + i * 1000 }));
     expect(parseAdaptive(JSON.stringify({ version: 1, events: huge })).events.length).toBeLessThanOrEqual(MAX_EVENTS);
