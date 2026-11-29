@@ -39,6 +39,7 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   };
 }));
 const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
+const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
 
 /** The study loop every unit follows (Christian's module flow decision, 2026-11-01 and 2026-11-28). */
 const loopSteps = [
@@ -69,6 +70,23 @@ const loopSteps = [
           <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">pharmacology woven into every unit</li>
           <li class="rounded-full border border-line px-3 py-1 text-sm text-ink-soft">case studies through the nursing process</li>
         </ul>
+        {firstOpen && (
+          <div class="mt-6" data-course-progress>
+            <progress
+              id="course-progress-bar"
+              class="library-progress block w-full"
+              aria-label="open lesson cards studied on this device"
+              data-testid="course-progress-bar"
+              value="0"
+              max={totalOpenCards || 1}
+            ></progress>
+            <output class="mt-2 block text-sm text-ink-soft" for="course-progress-bar" data-testid="course-progress-text">
+              0% of open lesson cards studied on this device
+            </output>
+            <a href={firstOpen.href} data-testid="course-continue" data-course-continue
+              class="mt-2 inline-flex min-h-(--tap-min) items-center font-medium underline underline-offset-4">continue: {firstOpen.name}</a>
+          </div>
+        )}
         <div class="mt-6 flex flex-wrap items-center gap-3">
           {firstOpen && (
             <a href={firstOpen.href} class="copper-button font-medium" aria-label={`start the free sample lesson: ${firstOpen.name}`}>
@@ -130,7 +148,7 @@ const loopSteps = [
             const cardCount = cardIds.length;
             const progressId = `library-progress-${index + 1}`;
             return (
-              <li data-open-lesson={lesson.id}>
+              <li data-open-lesson={lesson.id} data-lesson-name={lesson.name}>
                 <article class="featured-lesson lift rounded-xl border border-line bg-surface p-5 sm:p-6">
                   <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
                     {held ? 'coming soon' : lesson.labeled ? 'open now · sample' : 'open now'}
@@ -161,7 +179,7 @@ const loopSteps = [
                     </div>
                   )}
                   {!held && (
-                  <a href={lesson.href} aria-label={`start the lesson: ${lesson.name}`}
+                  <a href={lesson.href} data-lesson-start aria-label={`start the lesson: ${lesson.name}`}
                     class="mt-4 inline-flex min-h-(--tap-min) items-center font-medium underline underline-offset-4">start the lesson</a>
                   )}
                 </article>
@@ -243,7 +261,35 @@ const loopSteps = [
 </style>
 
 <script>
+  import { courseProgressText, summarizeCourse, type CourseLesson } from '../../scripts/courseprogress';
   import { deckProgress, PROGRESS_STORAGE_KEY, readProgress } from '../../scripts/progress';
+
+  function refreshCourseProgress(saved: ReturnType<typeof readProgress> | undefined): void {
+    const bar = document.querySelector<HTMLProgressElement>('[data-testid="course-progress-bar"]');
+    const text = document.querySelector<HTMLOutputElement>('[data-testid="course-progress-text"]');
+    const link = document.querySelector<HTMLAnchorElement>('[data-course-continue]');
+    if (!bar || !text || !link) return;
+    const lessons: CourseLesson[] = [];
+    for (const item of document.querySelectorAll<HTMLElement>('[data-open-lesson]')) {
+      const start = item.querySelector<HTMLAnchorElement>('[data-lesson-start]');
+      const deckBar = item.querySelector<HTMLElement>('[data-library-progress-bar]');
+      lessons.push({
+        name: item.dataset.lessonName ?? '',
+        href: start?.getAttribute('href') ?? '',
+        held: !start,
+        deckId: deckBar?.dataset.deckId,
+        cardIds: (deckBar?.dataset.cardIds ?? '').split(',').filter(Boolean),
+      });
+    }
+    const summary = summarizeCourse(lessons, saved);
+    bar.max = 100;
+    bar.value = summary.percent;
+    text.textContent = courseProgressText(summary);
+    if (summary.continueLesson) {
+      link.href = summary.continueLesson.href;
+      link.textContent = 'continue: ' + summary.continueLesson.name;
+    }
+  }
 
   function refreshLibraryProgress(): void {
     let saved: ReturnType<typeof readProgress> | undefined;
@@ -266,6 +312,7 @@ const loopSteps = [
       progressBar.value = studied;
       progressLabel.textContent = studied + ' of ' + cardIds.length + ' cards studied on this device';
     }
+    refreshCourseProgress(saved);
   }
 
   refreshLibraryProgress();

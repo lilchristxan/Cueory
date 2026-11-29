@@ -91,6 +91,39 @@ test('the library uses actual device progress, not a sample percentage from the 
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('max', cards.length);
 });
 
+test('the course figure and continue link default without progress and follow device progress', async ({ page, browser }) => {
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  const bare = await plain.newPage();
+  await bare.goto('/learn');
+  await expect(bare.getByTestId('course-progress-text')).toHaveText('0% of open lesson cards studied on this device');
+  await expect(bare.getByTestId('course-continue')).toHaveAttribute('href', /\/learn\//);
+  await plain.close();
+
+  await page.goto('/learn');
+  await expect(page.getByTestId('course-progress-text')).toHaveText('0% of open lesson cards studied on this device');
+  await expect(page.getByTestId('course-progress-bar')).toHaveJSProperty('value', 0);
+  const link = page.getByTestId('course-continue');
+  await expect(link).toContainText('continue: ');
+  const box = await link.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const defaultHref = await link.getAttribute('href');
+
+  const ids = deck.cards.map((card) => card.id);
+  await page.evaluate((all: string[]) => {
+    localStorage.setItem('cueory-progress', JSON.stringify({
+      version: 1, onboarding: { course: null, examDate: null, done: false },
+      decks: { 'study-skills-01': { know: all.slice(0, 1), learning: all.slice(1, 2), starred: [] } },
+    }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'cueory-progress' }));
+  }, ids);
+  const open = await page.locator('[data-library-progress-bar]').count();
+  expect(open).toBeGreaterThan(0);
+  await expect(page.getByTestId('course-progress-text')).not.toHaveText('0% of open lesson cards studied on this device');
+  await expect(page.getByTestId('course-progress-text')).toContainText('% of open lesson cards studied on this device');
+  await expect(page.getByTestId('course-progress-bar')).not.toHaveJSProperty('value', 0);
+  await expect(link).toHaveAttribute('href', /\/learn\//);
+  expect(defaultHref).toBeTruthy();
+});
 
 test('progress refreshes after another tab saves and forgets its cards', async ({ page, context }) => {
   await page.goto('/learn');
