@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
+import QuestionBoard from './QuestionBoard';
 import { BoxFlagContext, CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
 import { questionSpeech } from './readaloud';
@@ -332,6 +333,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
     })));
 
   return (
+    <QuestionBoard>
     <div className="text-ink" data-question-scope>
       <ResumePrompt page={page} onContinue={continueSaved} onStartOver={startOver} />
       <div inert={resumePending} data-testid="fill-in-session">
@@ -480,5 +482,6 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
         )}
       </div>
     </div>
+    </QuestionBoard>
   );
 }

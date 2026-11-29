@@ -26,7 +26,7 @@ const exceptions: Exception[] = [
   {
     kind: 'font',
     path: 'styles/global.css',
-    matches: text => /font-family:\s*"(?:Lato|Bodoni Moda)"/.test(text),
+    matches: text => /font-family:\s*"(?:Lato|Bodoni Moda|IBM Plex Mono|Kalam)"/.test(text),
     reason: '@font-face declarations require the actual family name',
   },
   {

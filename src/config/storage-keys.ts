@@ -13,6 +13,7 @@ import { RESUME_STORAGE_KEY } from '../scripts/resume';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../scripts/signuppopup';
 import { THEME_STORAGE_KEY } from '../scripts/theme';
 import { CROSSWORD_SETTINGS_KEY } from '../islands/cuewordkeys';
+import { ROUNDING_STORAGE_KEY } from '../lib/math-board/rounding';
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
 import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
@@ -71,6 +72,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: HOME_TIP_STORAGE_KEY, storage: 'local', holds: 'up to three days you finished a puzzle, and whether you dismissed the tip', purpose: 'decide when to suggest adding cueory to the home screen', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'up to three dates on which you finished a puzzle' } },
   { name: LAST_WELCOME_STORAGE_KEY, storage: 'local', holds: 'the previous welcome note', purpose: 'show a different one next visit', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'the last welcome note on this device' } },
   { name: NOTE_SOUND_STORAGE_KEY, storage: 'local', holds: 'whether glove-note sounds are on', purpose: 'remember the glove-note sound choice', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'your note-sound choice' } },
+  { name: ROUNDING_STORAGE_KEY, storage: 'local', holds: 'how you chose to round answers on the nursing math practice boards (a setting for each kind of answer)', purpose: 'remember your rounding choices', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The nursing math practice boards can remember how you chose to round answers on this device.' } },
   ...SURVEY_STORAGE_KEYS.map((name) => ({ name, storage: 'local' as const, holds: 'that you closed the survey prompt', purpose: 'keep the prompt closed', onDeletion: 'cleared' as const, disclosure: { section: SETTINGS, phrase: 'A survey prompt can remember that you dismissed it.' } })),
   { name: `${GUEST_IMPORT_MARKER_PREFIX}<id>`, prefix: GUEST_IMPORT_MARKER_PREFIX, storage: 'local', holds: "that this browser's progress was imported into an account, or that you said no", purpose: 'ask only once per account', onDeletion: 'cleared', disclosure: 'accounts-closed' },
   { name: AUTH_STORAGE_KEY, storage: 'local', holds: 'your sign-in session', purpose: 'keep you signed in', onDeletion: 'sign-out', disclosure: 'accounts-closed' },

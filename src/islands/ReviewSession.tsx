@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { answer, currentCard, sessionHistories, startSession, summaryInWords, type ReviewSessionCard, type SessionHistories } from './reviewsession';
 import type { Review } from './review';
 import { IconButton, QuestionActions } from './QuestionParts';
+import QuestionBoard from './QuestionBoard';
 import { questionSpeech } from './readaloud';
 import type { ReviewSync, SyncOutcome } from './reviewsync';
 
@@ -76,7 +77,7 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
   };
 
   return (
-    <div className="text-ink">
+    <QuestionBoard>
       <p className="text-sm text-ink-soft">{state.queue.length} {state.queue.length === 1 ? 'card' : 'cards'} to review today</p>
       {card ? (
         <>
@@ -101,6 +102,6 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
         if (syncError && sync) syncSaved(sync.retry());
         setFocusRequest((request) => request + 1);
       }}>try saving again</button>}
-    </div>
+    </QuestionBoard>
   );
 }

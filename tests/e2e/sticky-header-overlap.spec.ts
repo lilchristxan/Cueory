@@ -87,6 +87,16 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
         return;
       }
+      // Math practice pages (/learn/math/<module>/practice/<activity>) are full-screen focused study screens in the same
+      // way: the scratch board owns the whole screen, with its own back, tools and close buttons along the top and no
+      // site header, so nothing sticky can cover the board's controls. Only these pages carry data-practice-page.
+      if (await page.locator('[data-practice-page]').count() > 0) {
+        await expect(header, `${route}: a practice page must not have a sticky site header`).toHaveCount(0);
+        // The board's own top bar is a real header element (the page's top region); it is the only header, and it is not the site header.
+        await expect(page.locator('header'), `${route}: a practice page has exactly one header, the board's own top bar`).toHaveCount(1);
+        await expect(page.locator('header.mb-top'), `${route}: that header is the board's top bar`).toHaveCount(1);
+        return;
+      }
       // Focused study screens (learn, cards and the other study modes; Christian, 2026-11-26 and 2026-11-29) replace the
       // site header with their own top bar, which is not sticky and so cannot cover a heading or a focused control.
       // Assert that contract instead: no sticky site header, and the study bar is the page's only header.

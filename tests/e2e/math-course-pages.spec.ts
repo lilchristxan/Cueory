@@ -1,0 +1,75 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
+
+const pages = [
+  { path: '/learn/math', heading: 'nursing math' },
+  { path: '/learn/math/oral-meds', heading: 'oral meds' },
+  { path: '/learn/math/critical-care-drips', heading: 'critical-care drips' },
+  { path: '/learn/math/lesson-map', heading: 'lesson map' },
+  { path: '/learn/math/card', heading: 'my math card' },
+  { path: '/learn/math/credits', heading: 'credits & sources' },
+  { path: '/learn/math/worksheet', heading: 'nursing math · worksheet A' },
+] as const;
+
+for (const { path, heading } of pages) {
+  test(`${path} has its heading, no sideways scroll, and passes the accessibility scan`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+}
+
+test('the course home shows 10 module cards that open their module pages', async ({ page }) => {
+  await page.goto('/learn/math');
+  const cards = page.getByTestId('math-modules').locator('a');
+  await expect(cards).toHaveCount(10);
+  await expect(page.getByTestId('math-continue').getByRole('link', { name: /continue/ })).toHaveAttribute('href', '/learn/math/oral-meds');
+  await expect(cards.nth(4)).toHaveAttribute('href', '/learn/math/oral-meds');
+});
+
+test('module cards reflow 5, 3, 2, 1 columns by window width', async ({ page }) => {
+  const columns = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/learn/math');
+    return page.getByTestId('math-modules').evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length);
+  };
+  expect(await columns(1440)).toBe(5);
+  expect(await columns(820)).toBe(3);
+  expect(await columns(600)).toBe(2);
+  expect(await columns(390)).toBe(1);
+});
+
+test('the oral meds page links its practice tiles to the practice routes', async ({ page }) => {
+  await page.goto('/learn/math/oral-meds');
+  const tile = (key: string) => page.getByTestId('practice-tiles').locator(`[data-tile="${key}"]`);
+  await expect(tile('step-builder')).toHaveAttribute('href', '/learn/math/oral-meds/practice/step-builder');
+  await expect(tile('measure-it')).toHaveAttribute('href', '/learn/math/oral-meds/practice/measure-it');
+  await expect(tile('is-this-safe')).toHaveAttribute('href', '/learn/math/oral-meds/practice/is-this-safe');
+  await expect(tile('learn')).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
+  await expect(tile('worksheet')).toHaveAttribute('href', '/learn/math/worksheet');
+  await expect(page.getByTestId('three-ways')).toContainText('does it make sense?');
+});
+
+test('credits appear only on the credits page', async ({ page }) => {
+  await page.goto('/learn/math/credits');
+  await expect(page.getByRole('link', { name: 'Servier Medical Art' })).toBeVisible();
+  for (const path of ['/learn/math', '/learn/math/oral-meds', '/learn/math/lesson-map', '/learn/math/card']) {
+    await page.goto(path);
+    await expect(page.locator('main')).not.toContainText('Servier');
+  }
+});
+
+test('the worksheet has ten problems, no public answer key exists, and print hides the top bar', async ({ page }) => {
+  await page.goto('/learn/math/worksheet');
+  await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(10);
+  await expect(page.getByTestId('worksheet-solutions')).toHaveCount(0);
+  await expect(page.locator('a[href*="worksheet-key"]')).toHaveCount(0);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.mc-top')).toBeHidden();
+});
