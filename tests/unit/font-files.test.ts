@@ -7,9 +7,8 @@ const css = readFileSync(resolve('src/styles/global.css'), 'utf8');
 
 // Font files that are shipped on purpose but have no @font-face yet. Each needs a reason.
 // Delete the entry when the feature adds its @font-face (the test below fails if it goes stale).
-const staged = new Map([
-  ['kalam-latin-400-normal.woff2', 'Kalam handwriting for glove notes (D-94, public/gloves/README.txt); the glove-note text is not wired to it yet'],
-]);
+// Kalam is wired up now: the sample handwriting on the nursing math question pages uses it.
+const staged = new Map<string, string>();
 
 const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(match => match[1]);
 const fontFiles = readdirSync(fontsDir).filter(name => name.endsWith('.woff2'));

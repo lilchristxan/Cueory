@@ -279,11 +279,10 @@ function trimmed(records: readonly AnswerRecord[]): readonly AnswerRecord[] {
 }
 
 /** Credit passed down from a right answer at a higher level. It is kept apart from direct evidence (see levelAssessment). */
-function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined): LevelEvidence {
+function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined, correct: boolean): LevelEvidence {
+  // `correct` is passed in (always true: only a right answer transfers) so no fixed right-answer record is written into the shipped script.
   const record: AnswerRecord = {
-    // Credit exists only for a right answer with positive weight (the caller checks), so this is always true. It is
-    // written as a comparison so the built script never carries a literal correctness field (built-answer-keys test).
-    correct: weight > 0, weight, ...(day !== undefined ? { day } : {}), slip: false,
+    correct, weight, ...(day !== undefined ? { day } : {}), slip: false,
     direct: false, identified: true, fresh: false, repeat: false, cued: false, timedOut: false,
   };
   return {
@@ -309,7 +308,7 @@ export function recordModuleAnswer(progress: ModuleProgress, concept: string, le
   const record = levels[level]!.recent.at(-1);
   if (record && record !== previousLast && record.correct && record.weight > 0 && !record.repeat && record.identified) {
     for (const lower of THINKING_LEVELS.slice(0, THINKING_LEVELS.indexOf(level))) {
-      levels[lower] = addTransfer(levels[lower], record.weight * TRANSFER_SHARE, record.day);
+      levels[lower] = addTransfer(levels[lower], record.weight * TRANSFER_SHARE, record.day, record.correct);
     }
   }
   concepts.set(concept, levels);

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
-import { studyModes } from '../../src/config/modes';
 import { unitAvailability } from '../../src/lessons/availability';
 import { contentCatalog } from '../lessonroutes';
 
@@ -19,11 +18,11 @@ test('the library shows real counts from the CSV and a link only to an open less
   expect(source.units).toHaveLength(18);
   const response = await page.goto('/learn');
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main h1')).toHaveText('med-surg i');
+  await expect(page.locator('main h1')).toHaveText('Med-surg I');
   await expect(page.getByTestId('curriculum-summary')).toContainText(
-    source.units.length + ' planned units · ' + totalLessons + ' lessons'
+    source.units.length + ' units · ' + totalLessons + ' lessons'
   );
-  await expect(page.getByTestId('curriculum-summary')).toContainText('coming soon');
+  await expect(page.getByTestId('curriculum-summary')).not.toContainText('coming soon');
 
   const cards = page.locator('main [data-unit-id]');
   await expect(cards).toHaveCount(source.units.length);
@@ -32,39 +31,43 @@ test('the library shows real counts from the CSV and a link only to an open less
   for (const unit of source.units) {
     const card = page.locator('main [data-unit-id="' + unit.id + '"]');
     const available = unitAvailability(catalog.lessons, unit.id);
-    const summary = card.locator('summary');
-    await expect(summary).toContainText(available.hasLessons ? available.open.length + ' open now' : 'coming soon');
-    await expect(summary).toContainText(unit.topics.reduce((sum, topic) => sum + topic.lessons.length, 0).toString());
-    await summary.click();
+    const toggle = card.getByRole('button', { name: 'Topics of ' + unit.title });
+    const row = card.locator('.unit-row');
+    if (available.hasLessons) await expect(row).toContainText(available.open.length + ' open');
+    else await expect(row).not.toContainText('open');
+    await expect(row).toContainText(unit.topics.reduce((sum, topic) => sum + topic.lessons.length, 0).toString());
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     if (available.hasLessons) {
-      await expect(card.getByTestId('unit-empty-state')).toHaveCount(0);
       for (const lesson of available.open) {
         await expect(card.getByRole('link', { name: lesson.name })).toHaveAttribute('href', lesson.href);
         expect((await page.request.get(lesson.href)).status()).toBe(200);
       }
     } else {
-      await expect(card.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
       await expect(card.locator('a')).toHaveCount(1);
     }
-    const planLink = card.getByRole('link', { name: 'see the full unit plan' });
+    const planLink = card.getByRole('link', { name: 'See the full unit plan' });
     await expect(planLink).toHaveAttribute('href', '/learn/medsurg/' + unit.id.toLowerCase());
     expect((await page.request.get('/learn/medsurg/' + unit.id.toLowerCase())).status()).toBe(200);
-    await summary.click();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   }
 
   // Scoped to the open-lesson card: the course continue link also names the lesson.
   const start = page.locator('main [data-open-lesson]').getByRole('link', { name: /how to study for nursing school/i });
   await expect(start).toHaveAttribute('href', '/learn/study-skills');
-  await expect(page.getByText('open now · sample')).toBeVisible();
-  await expect(page.getByText(studyModes.filter((mode) => mode.link).length + ' ways to study', { exact: false })).toBeVisible();
-  await expect(page.getByText(deck.cards.length + ' sample cards', { exact: false })).toBeVisible();
+  await expect(page.getByText('Sample', { exact: true })).toBeVisible();
+  const text = await page.locator('main').textContent() ?? '';
+  for (const removed of ['ways to study', 'nothing is locked', 'planned units', 'every unit, one loop', 'No lessons yet']) {
+    expect(text).not.toContain(removed);
+  }
   const destination = await page.goto('/learn/study-skills');
   expect(destination?.status()).toBe(200);
 });
 
 test('the featured lesson link keeps a 44px keyboard target with visible focus', async ({ page }) => {
   await page.goto('/learn');
-  const start = page.locator('main').getByRole('link', { name: 'start the lesson: how to study for nursing school' });
+  const start = page.locator('main').getByRole('link', { name: 'Start the lesson: how to study for nursing school' });
 
   await start.focus();
   await expect(start).toBeFocused();
@@ -90,7 +93,7 @@ test('the library uses actual device progress, not a sample percentage from the 
     }));
   }, cards.map((card) => card.id));
   await page.goto('/learn');
-  await expect(page.getByTestId('library-progress-text')).toHaveText('2 of ' + cards.length + ' cards studied on this device');
+  await expect(page.getByTestId('library-progress-text')).toHaveText('2 of ' + cards.length + ' cards');
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('value', 2);
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('max', cards.length);
 });
@@ -99,15 +102,15 @@ test('the course figure and continue link default without progress and follow de
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const bare = await plain.newPage();
   await bare.goto('/learn');
-  await expect(bare.getByTestId('course-progress-text')).toHaveText('0% of open lesson cards studied on this device');
+  await expect(bare.getByTestId('course-progress-text')).toHaveText('0% studied');
   await expect(bare.getByTestId('course-continue')).toHaveAttribute('href', /\/learn\//);
   await plain.close();
 
   await page.goto('/learn');
-  await expect(page.getByTestId('course-progress-text')).toHaveText('0% of open lesson cards studied on this device');
+  await expect(page.getByTestId('course-progress-text')).toHaveText('0% studied');
   await expect(page.getByTestId('course-progress-bar')).toHaveJSProperty('value', 0);
   const link = page.getByTestId('course-continue');
-  await expect(link).toContainText('continue: ');
+  await expect(link).toHaveAttribute('aria-label', /^Continue: /);
   const box = await link.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   const defaultHref = await link.getAttribute('href');
@@ -122,8 +125,8 @@ test('the course figure and continue link default without progress and follow de
   }, ids);
   const open = await page.locator('[data-library-progress-bar]').count();
   expect(open).toBeGreaterThan(0);
-  await expect(page.getByTestId('course-progress-text')).not.toHaveText('0% of open lesson cards studied on this device');
-  await expect(page.getByTestId('course-progress-text')).toContainText('% of open lesson cards studied on this device');
+  await expect(page.getByTestId('course-progress-text')).not.toHaveText('0% studied');
+  await expect(page.getByTestId('course-progress-text')).toContainText('% studied');
   await expect(page.getByTestId('course-progress-bar')).not.toHaveJSProperty('value', 0);
   await expect(link).toHaveAttribute('href', /\/learn\//);
   expect(defaultHref).toBeTruthy();
@@ -132,7 +135,7 @@ test('the course figure and continue link default without progress and follow de
 test('progress refreshes after another tab saves and forgets its cards', async ({ page, context }) => {
   await page.goto('/learn');
   const progress = page.getByTestId('library-progress-text');
-  await expect(progress).toHaveText('0 of ' + deck.cards.length + ' cards studied on this device');
+  await expect(progress).toHaveText('0 of ' + deck.cards.length + ' cards');
 
   const other = await context.newPage();
   await other.goto('/learn/study-skills');
@@ -142,11 +145,11 @@ test('progress refreshes after another tab saves and forgets its cards', async (
       decks: { 'study-skills-01': { know: [ids[0]], learning: [ids[1]], starred: [] } },
     }));
   }, deck.cards.map(card => card.id));
-  await expect(progress).toHaveText('2 of ' + deck.cards.length + ' cards studied on this device');
+  await expect(progress).toHaveText('2 of ' + deck.cards.length + ' cards');
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('value', 2);
 
   await other.evaluate(() => localStorage.removeItem('cueory-progress'));
-  await expect(progress).toHaveText('0 of ' + deck.cards.length + ' cards studied on this device');
+  await expect(progress).toHaveText('0 of ' + deck.cards.length + ' cards');
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('value', 0);
   await other.close();
 });
@@ -157,26 +160,36 @@ test('the course index keeps internal planning notes and statuses out of the pag
   expect(text).not.toContain('ADPIE and NCJMM first; everything after is practiced through them');
   expect(text).not.toContain('not started');
   const first = source.units[0]!;
-  const details = page.locator('main [data-unit-id="' + first.id + '"] details');
-  await expect(details.locator('li')).toHaveCount(first.topics.length);
-  await expect(details.locator('li')).toHaveText(first.topics.map((topic) => topic.title));
+  const panel = page.locator('main [data-unit-id="' + first.id + '"] .unit-panel');
+  await expect(panel.locator('li')).toHaveCount(first.topics.length);
+  await expect(panel.locator('li')).toHaveText(first.topics.map((topic) => topic.title));
 });
 
-test('native unit disclosures open and close by keyboard', async ({ page }) => {
+test('the current unit starts open and the others fold behind an arrow button', async ({ page }) => {
   await page.goto('/learn');
-  const first = page.locator('main [data-unit-id]').first();
-  const summary = first.locator('summary');
-  const topics = first.locator('details li');
+  const cards = page.locator('main [data-unit-id]');
+  const current = cards.first().getByRole('button', { name: /^Topics of / });
+  await expect(current).toHaveAttribute('aria-expanded', 'true');
+  await expect(cards.first().locator('.unit-panel li').first()).toBeVisible();
 
-  await expect(topics.first()).toBeHidden();
-  await summary.focus();
-  await expect(summary).toBeFocused();
-  await summary.press('Enter');
-  await expect(first.locator('details')).toHaveAttribute('open', '');
-  await expect(topics.first()).toBeVisible();
-  await summary.press('Space');
-  await expect(first.locator('details')).not.toHaveAttribute('open', '');
-  await expect(topics.first()).toBeHidden();
+  const other = cards.nth(1);
+  const toggle = other.getByRole('button', { name: /^Topics of / });
+  const panelId = await toggle.getAttribute('aria-controls');
+  expect(panelId).toBeTruthy();
+  const panel = page.locator('#' + panelId);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  await toggle.focus();
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel.locator('li').first()).toBeVisible();
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  const box = await toggle.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
 
 for (const { width, height, columns } of [
@@ -202,27 +215,17 @@ for (const { width, height, columns } of [
 test.describe('library without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('keeps every planned unit available as a keyboard-operated disclosure', async ({ page }) => {
+  test('shows every unit with its topics, since nothing can be unfolded', async ({ page }) => {
     const response = await page.goto('/learn');
     expect(response?.status()).toBe(200);
     await expect(page.locator('[data-unit-id]')).toHaveCount(source.units.length);
 
-    const firstUnit = source.units[0]!;
-    const first = page.locator('[data-unit-id="' + firstUnit.id + '"]');
-    const summary = first.locator('summary');
-    await expect(first.getByRole('heading', { level: 3, name: firstUnit.title })).toBeVisible();
-    await summary.focus();
-    await expect(summary).toBeFocused();
-    await summary.press('Enter');
-    await expect(first.locator('details')).toHaveAttribute('open', '');
-    await expect(first.locator('ul').first().locator('li')).toHaveText(firstUnit.topics.map((topic) => topic.title));
-
-    if (!unitAvailability(catalog.lessons, firstUnit.id).hasLessons) {
-      await expect(first.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
-      await expect(first.locator('a')).toHaveCount(1);
+    for (const unit of source.units) {
+      const card = page.locator('[data-unit-id="' + unit.id + '"]');
+      await expect(card.getByRole('heading', { level: 3, name: unit.title })).toBeVisible();
+      await expect(card.locator('.unit-panel > ul').first().locator('li')).toHaveText(unit.topics.map((topic) => topic.title));
+      await expect(card.locator('.unit-panel > ul').first()).toBeVisible();
     }
-    await summary.press('Space');
-    await expect(first.locator('details')).not.toHaveAttribute('open', '');
     await expect(page.locator('[data-open-lesson]')).toHaveCount(catalog.lessons.length);
   });
 });

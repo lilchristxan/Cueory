@@ -32,6 +32,38 @@ function sampleGuest() {
   return withStars(learning, 'sample-deck', ['sample-card-a', 'sample-card-c']);
 }
 
+describe('adaptive study history section', () => {
+  const event = {
+    course: 'fundamentals', module: 'module-1', lesson: 'lesson-1', concept: 'concept-1', level: 'apply', item: 'item-1',
+    activity: 'quiz', correct: true, day: '2026-11-28', at: 1_795_200_000_000, technique: 'matching', options: 4,
+  };
+  const bare: Record<string, unknown> = { ...event, item: 'item-2', correct: false };
+  delete bare.activity;
+  delete bare.technique;
+  delete bare.options;
+  it('is written to JSON and to adaptive.csv, one row per event in field order', () => {
+    const adaptive = { version: 1, events: [event, bare] };
+    expect(json({ adaptive }).adaptive).toEqual(adaptive);
+    expect(json({ adaptive }).dropped).toEqual([]);
+    expect(parseRows(file({ adaptive }, 'adaptive'))).toEqual([
+      ['course', 'module', 'lesson', 'concept', 'level', 'item', 'activity', 'correct', 'day', 'at', 'technique', 'options'],
+      ['fundamentals', 'module-1', 'lesson-1', 'concept-1', 'apply', 'item-1', 'quiz', 'true', '2026-11-28', '1795200000000', 'matching', '4'],
+      ['fundamentals', 'module-1', 'lesson-1', 'concept-1', 'apply', 'item-2', '', 'false', '2026-11-28', '1795200000000', '', ''],
+    ]);
+  });
+  it('is left out of JSON and the file list when not supplied', () => {
+    expect('adaptive' in json({})).toBe(false);
+    expect(exportCsv({}).some(entry => entry.fileName === 'adaptive.csv')).toBe(false);
+  });
+  it('drops unknown fields by name, never by value', () => {
+    const out = json({ adaptive: { version: 1, extra: 'x', events: [{ ...event, answerText: 'secret', userId: 'u' }, { ...event, level: 'bogus' }] } });
+    expect(out.adaptive.events).toHaveLength(1);
+    expect(out.adaptive.events[0]).toEqual(event);
+    expect(out.dropped).toEqual(expect.arrayContaining(['adaptive.extra', 'adaptive.events[0].answerText', 'adaptive.events[0].userId', 'adaptive.events[1].level', 'adaptive.events[1]']));
+    expect(JSON.stringify(out.dropped)).not.toContain('secret');
+  });
+});
+
 describe('JSON export', () => {
   it('round-trips a validated study resume snapshot in JSON and CSV', () => {
     const resume = {

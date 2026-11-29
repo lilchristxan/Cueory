@@ -8,6 +8,7 @@
  *
  * The review scheduler (Task 8) reads progress through `readProgress` and `deckProgress` only.
  */
+import { clearAdaptive, type AdaptiveRecord } from './adaptivestore';
 import { clearResume } from './resume';
 import type { KeyValueStorage } from './storage';
 
@@ -197,7 +198,9 @@ export function forgetProgress(storage: KeyValueStorage | undefined, deckIds: re
   try {
     storage.removeItem(PROGRESS_STORAGE_KEY);
     for (const key of new Set([...legacyStarKeys(storage), ...deckIds.map(legacyStarsKey)])) storage.removeItem(key);
-    return clearResume(storage);
+    // Both must be tried, so a failure to clear one never leaves the other behind.
+    const adaptive = clearAdaptive(storage);
+    return clearResume(storage) && adaptive;
   } catch {
     return false;
   }
@@ -297,12 +300,13 @@ export function saveSort(storage: KeyValueStorage | undefined, deckId: string, c
 }
 
 /** The file "download my progress" gives the student: readable JSON with a short note of what it is. */
-export function exportProgress(progress: Progress, today: string): string {
+export function exportProgress(progress: Progress, today: string, adaptive?: AdaptiveRecord): string {
   return `${JSON.stringify(
     {
       about: 'your cueory progress, saved in this browser only. nothing here was sent to cueory.',
       exportedOn: today,
       ...progress,
+      ...(adaptive && adaptive.events.length ? { adaptive } : {}),
     },
     null,
     2,

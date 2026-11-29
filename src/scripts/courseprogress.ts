@@ -51,5 +51,5 @@ export function summarizeCourse(lessons: CourseLesson[], saved: Progress | undef
 }
 
 export function courseProgressText(summary: CourseSummary): string {
-  return summary.percent + '% of open lesson cards studied on this device';
+  return summary.percent + '% studied';
 }

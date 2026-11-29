@@ -33,7 +33,7 @@ export interface Recommendation {
   lesson: string;
   title: string;
   kind: 'review' | 'keep going' | 'start' | 'practice test';
-  /** Plain words for the student. */
+  /** Plain words for the student. Empty when the lesson speaks for itself; the course map does not show it. */
   reason: string;
 }
 
@@ -121,7 +121,7 @@ export function courseGuide(
   } else if (learning && isStage(learning)) {
     recommended = { lesson: learning.id, title: learning.title, kind: 'keep going', reason: `You started this lesson; next, ${STAGE_WORDS[learning.state]}.` };
   } else if (fresh) {
-    recommended = { lesson: fresh.id, title: fresh.title, kind: 'start', reason: 'This is the next open lesson in the course order. You can start any open lesson instead.' };
+    recommended = { lesson: fresh.id, title: fresh.title, kind: 'start', reason: '' };
   } else if (finishing && isStage(finishing)) {
     recommended = { lesson: finishing.id, title: finishing.title, kind: 'practice test', reason: `You have shown enough here to move on; next, ${STAGE_WORDS[finishing.state]}.` };
   }

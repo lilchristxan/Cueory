@@ -167,6 +167,26 @@ describe('download my data', () => {
     expect(files.csv.map(file => file.fileName)).toContain(`cueory-data-${today}-resume.csv`);
   });
 
+  it('includes the on-device adaptive history in JSON and CSV, and omits it when there is none', async () => {
+    const local = new MemoryStorage();
+    const empty = await gatherExport(reader(), { email: '', storage: local, today });
+    expect(empty.ok && 'adaptive' in empty.data).toBe(false);
+    const event = {
+      course: 'fundamentals', module: 'module-1', lesson: 'lesson-1', concept: 'concept-1', level: 'apply', item: 'item-1',
+      correct: true, day: '2026-11-17', at: 1_795_200_000_000,
+    };
+    local.setItem('cueory-adaptive', JSON.stringify({ version: 1, events: [event] }));
+    const result = await gatherExport(reader(), { email: '', storage: local, today });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.adaptive).toEqual({ version: 1, events: [event] });
+    const files = downloadFiles(result.data, today);
+    expect(files.ok).toBe(true);
+    if (!files.ok) return;
+    expect(JSON.parse(await files.json.blob.text()).adaptive.events).toEqual([event]);
+    expect(files.csv.map(file => file.fileName)).toContain(`cueory-data-${today}-adaptive.csv`);
+  });
+
   it("builds the JSON file and the spreadsheet files from loadExport's pages", async () => {
     const result = await prepareDownload(reader({ events: [event] }), { email: 'student@example.test', storage: undefined, today });
     expect(result.ok).toBe(true);

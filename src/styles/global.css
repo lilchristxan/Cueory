@@ -15,6 +15,17 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Kalam: the sample handwriting on the math question pages (the font the glove notes use). */
+@font-face {
+  font-family: "Kalam";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/kalam-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @font-face {
   font-family: "Lato";
   font-style: italic;
@@ -66,6 +77,37 @@
   font-weight: 400 900;
   font-display: optional;
   src: url("/fonts/bodoni-moda-latin-opsz-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* IBM Plex Mono (SIL OFL, public/fonts/ibm-plex-mono-OFL.txt): the numerals and labels of the nursing math course (D-pending). */
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -152,6 +194,85 @@
   Every color is a brand color from tokens.css, some mixed toward transparent; tests/unit/tokens.test.ts checks text
   contrast on the darkest and lightest points of each background.
 */
+/*
+  A name tip above an icon-only control (the card deck's button row). It shows under a mouse cursor or on keyboard focus,
+  and the control keeps its own accessible name, so the tip is aria-hidden. Opacity only, never display or visibility.
+  A touch screen has no hover, so the deck's key hint and each button's accessible name carry the meaning there.
+*/
+@layer components {
+  .icon-tip-host {
+    position: relative;
+  }
+
+  .icon-tip {
+    position: absolute;
+    inset-inline-start: 50%;
+    bottom: 100%;
+    translate: -50% 0;
+    margin-bottom: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    width: max-content;
+    max-width: var(--icon-tip-max);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-page);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+  }
+
+  .icon-tip-host:focus-visible .icon-tip,
+  .icon-tip-host:has(:focus-visible) .icon-tip {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .icon-tip-host:hover .icon-tip {
+      opacity: 1;
+    }
+  }
+}
+
+/*
+  A name tip beside an icon-only chip (tachyyy mode). It shows under a mouse cursor or on keyboard focus; on a touch
+  screen the chip's panel names it instead, so nothing is learned only by hovering. Opacity only, never display or
+  visibility, so the tip is never the one way to read the name.
+*/
+@layer components {
+  .chip-tip {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    margin-inline-end: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-page);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+    font-weight: 400;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .chip-tip-host:focus-visible .chip-tip {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .chip-tip-host:hover .chip-tip {
+      opacity: 1;
+    }
+  }
+}
+
 @layer components {
   /*
     A link that opens in a new tab shows a small ↗ after it, so sighted visitors know before they click, not only
@@ -3750,4 +3871,34 @@ html:has(dialog.mode-preview[open]) {
       transition: none;
     }
   }
+}
+
+/*
+  Sitewide question pages: the read-aloud button's "playing" state and a struck-out option.
+  The playing state is also shown by the icon (a stop square instead of a speaker), so the pulse is only a bonus:
+  under reduced motion the ring stays still.
+*/
+@layer components {
+  .read-aloud[aria-pressed="true"] {
+    outline: var(--read-aloud-ring-width) solid var(--read-aloud-ring);
+    outline-offset: var(--read-aloud-ring-gap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .read-aloud[aria-pressed="true"] {
+      animation: read-aloud-pulse var(--read-aloud-pulse) ease-out infinite;
+    }
+  }
+
+  /* A crossed-out choice keeps full-strength secondary-text colour (AA in Light and Evening) and a line through it;
+     it is never dimmed with opacity, which dropped it below 4.5:1. The screen-reader text says "(crossed out)". */
+  .choice-crossed .choice-text {
+    color: var(--color-ink-soft);
+    text-decoration: line-through;
+  }
+}
+
+@keyframes read-aloud-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--read-aloud-ring) 45%, transparent); }
+  to { box-shadow: 0 0 0 var(--read-aloud-ring-reach) transparent; }
 }
