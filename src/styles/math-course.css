@@ -89,7 +89,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-label-accent { color: var(--math-atext); }
 .mc-num { font-family: var(--math-font-mono); font-size: var(--math-13); font-weight: 600; color: var(--math-atext); }
 .mc-mono-soft { font-family: var(--math-font-mono); font-size: var(--math-13); color: var(--math-mute); }
-.mc-title { font-family: var(--font-display); font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; margin: var(--math-6) 0 var(--math-10); }
+.mc-title { font-family: var(--font-display); font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; font-optical-sizing: none; margin: var(--math-6) 0 var(--math-10); }
 .mc-title-xl { font-size: var(--math-title-xl); }
 .mc-title-lg { font-size: var(--math-title-lg); }
 .mc-title-md { font-size: var(--math-title-md); }

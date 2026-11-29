@@ -1,6 +1,6 @@
 /** Multiple-choice quiz with cross-outs. Keys: 1 to 4 pick, Shift + 1 to 4 cross out, Enter submits. */
 import { useEffect, useState } from 'react';
-import { actionFromKey, applyAction, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
+import { actionFromKey, applyAction, giveUpChoice, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import { buildSeed } from '../lib/math-board/seed';
 import type { QuizProblem } from '../lib/math-board/problems';
@@ -52,6 +52,11 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       <div className="mb-mt-16">
         <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="answer choices" />
       </div>
+      {submitted ? null : (
+        <div className="mb-mt-8">
+          <button type="button" className="mb-dontknow" onClick={() => setS((c) => giveUpChoice(c))}>don't know?</button>
+        </div>
+      )}
       {v === 'right' ? <div className="mb-mt-12"><Feedback tone="good" testId="quiz-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
       {v === 'wrong' ? <div className="mb-mt-12"><Feedback tone="bad" testId="quiz-feedback"><Rich text={p.feedWrong} /></Feedback></div> : null}
     </ScratchBoard>
