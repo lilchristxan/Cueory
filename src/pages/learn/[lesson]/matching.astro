@@ -7,6 +7,7 @@ import { lessonIsHeldBack } from '../../../lessons/holdback';
 import MatchingBoard from '../../../islands/MatchingBoard';
 import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
+import SampleTag from '../../../components/SampleTag.astro';
 import StudyBar from '../../../components/StudyBar.astro';
 import { otherModesOf } from '../../../lessons/othermodes';
 
@@ -26,7 +27,7 @@ const page = `${lesson.href}/matching`;
 
 {hold ? <LessonComingSoon /> : (
 <Layout title={`matching: ${title}`} description={`matching for ${lesson.about}.`} variant="study" bareHeader>
-  <StudyBar id="matching" name="matching" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'matching')} />
+  <StudyBar id="matching" name="matching" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'matching')} info="pick a term, then its meaning. no timer." />
 
   <div class="mx-auto max-w-prose px-gutter pb-section">
     <div class="mt-6">
@@ -37,13 +38,8 @@ const page = `${lesson.href}/matching`;
       </noscript>
     </div>
 
-    {/* The context and notes sit below the work, so the first screen is the bar and the board. */}
-    <div class="mt-section space-y-2 text-sm text-ink-soft">
-      <p>{lesson.context}</p>
-      {cardsNotice && <p>{cardsNotice}</p>}
-    </div>
-    <div class="mt-8">
-      <ContentLabel />
+    <div class="mt-8 space-y-3">
+      {cardsNotice && <SampleTag testid="matching-sample-note" word={status === 'placeholder' ? 'placeholder' : 'sample'} />}
     </div>
   </div>
 </Layout>

@@ -1,0 +1,19 @@
+---
+/**
+ * A tiny picture of how each study mode works, shown inside the bar's "i" panel in place of a sentence
+ * (Christian, 2026-11-29: icons and diagrams instead of descriptions). Decorative: hidden from screen readers, which get
+ * the panel's words. Only currentColor, so it follows the brand palette in Light and Evening. No medical imagery.
+ */
+interface Props {
+  mode: string;
+}
+const { mode } = Astro.props;
+---
+
+<svg aria-hidden="true" focusable="false" viewBox="0 0 96 24" class="mt-2 h-6 w-24 text-ink" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  {mode === 'matching' && <><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M27 12h42" stroke-dasharray="2 4" /><rect x="75" y="6" width="18" height="12" rx="3" /></>}
+  {mode === 'organizer' && <><rect x="3" y="9" width="16" height="10" rx="3" /><path d="M24 14h14M33 9l5 5-5 5" /><rect x="45" y="3" width="22" height="18" rx="3" /><rect x="72" y="3" width="22" height="18" rx="3" /></>}
+  {mode === 'fill-in' && <><path d="M3 18h28M41 18h22" /><path d="M72 18h21" /><path d="M76 8v8" /></>}
+  {mode === 'label-it' && <><rect x="3" y="4" width="22" height="16" rx="3" /><path d="M33 12h12" /><path d="M54 12s5-7 12-7 12 7 12 7-5 7-12 7-12-7-12-7z" /><circle cx="66" cy="12" r="2.5" /><path d="M84 12l4 4 6-8" /></>}
+  {mode === 'questions' && <><circle cx="8" cy="6" r="3" /><circle cx="8" cy="18" r="3" /><path d="M18 6h30M18 18h30" /><path d="M70 12l6 6 12-12" /></>}
+</svg>

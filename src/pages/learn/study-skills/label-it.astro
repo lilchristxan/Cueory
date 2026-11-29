@@ -2,9 +2,8 @@
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
+import SampleTag from '../../../components/SampleTag.astro';
 import StudyBar from '../../../components/StudyBar.astro';
-import InfoTip from '../../../components/InfoTip.astro';
 import { LabelItFromUrl } from '../../../islands/LabelItBoard';
 import { lessonCatalog } from '../../../lessons/load';
 import { otherModesOf } from '../../../lessons/othermodes';
@@ -15,7 +14,7 @@ if (!lesson) throw new Error('The study-skills lesson is missing from the catalo
 
 {hold ? <LessonComingSoon /> : (
 <Layout title="label it: lesson 1" description="uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study" bareHeader>
-  <StudyBar id="label-it" name="label it" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'label-it')} />
+  <StudyBar id="label-it" name="label it" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'label-it')} info="uncover a label, then mark it." />
 
   <div class="mx-auto max-w-prose px-gutter pb-section">
     <div class="mt-6">
@@ -26,16 +25,8 @@ if (!lesson) throw new Error('The study-skills lesson is missing from the catalo
       </noscript>
     </div>
 
-    {/* The context and notes sit below the work, so the first screen is the bar and the diagram. */}
-    <div class="mt-section space-y-2 text-sm text-ink-soft">
-      <div class="flex flex-wrap items-center gap-x-1">
-        <p>{lesson.context}</p>
-        <InfoTip id="lesson-intro-info" label="label it" text="the labels on the drawing are covered. uncover them one at a time, or all at once, and mark each one." />
-      </div>
-      <p data-testid="label-it-sample-note">this is a sample with an everyday drawing. the lesson's own diagrams come later.</p>
-    </div>
-    <div class="mt-8">
-      <ContentLabel />
+    <div class="mt-section space-y-3">
+      <SampleTag testid="label-it-sample-note" />
     </div>
   </div>
 </Layout>

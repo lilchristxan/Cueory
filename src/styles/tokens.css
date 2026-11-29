@@ -675,6 +675,12 @@
   --duration-fast: 150ms;                         /* micro-interactions */
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
+  --study-settle-distance: 0.5rem;               /* study screens: items rise this far while settling in */
+  --study-stagger: 40ms;                          /* study screens: the wait between one item and the next */
+  --study-stagger-steps: 8;                       /* study screens: after this many items the wait stops growing */
+  --study-pop-scale: 1.1;                         /* study screens: a right answer grows to this size and back */
+  --study-shake-distance: 0.25rem;                /* study screens: a wrong answer moves this far each way */
+  --study-drop-distance: 0.375rem;                /* study screens: menus and help panels slide this far */
 
   /* ---------- Depth (interactive elements: cards, lift, hover) ---------- */
   /* Built from --shadow-tint (Espresso in Daytime), like the existing marketing shadows. */

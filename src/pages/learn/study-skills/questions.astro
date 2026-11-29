@@ -4,9 +4,8 @@ import '../../../styles/math-board.css';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
+import SampleTag from '../../../components/SampleTag.astro';
 import StudyBar from '../../../components/StudyBar.astro';
-import InfoTip from '../../../components/InfoTip.astro';
 import { lessonCatalog } from '../../../lessons/load';
 import { otherModesOf } from '../../../lessons/othermodes';
 import QuestionsSample from '../../../islands/QuestionsSample';
@@ -27,7 +26,7 @@ if (!catalogLesson) throw new Error('The study-skills lesson is missing from the
   variant="study"
   bareHeader
 >
-  <StudyBar id="questions" name="questions" lessonHref={catalogLesson.href} otherModes={otherModesOf(catalogLesson, 'questions')} />
+  <StudyBar id="questions" name="questions" lessonHref={catalogLesson.href} otherModes={otherModesOf(catalogLesson, 'questions')} info="pick an answer, then check." />
 
   <div class="mx-auto w-full max-w-prose px-gutter pb-section">
     <section
@@ -37,7 +36,7 @@ if (!catalogLesson) throw new Error('The study-skills lesson is missing from the
       <div data-testid="questions">
         {/* Only the address is in HTML. The public sample questions load after the page, never as island props. */}
         <QuestionsSample client:only="react" src="/learn/study-skills/questions/study-skills-01.json">
-          <p slot="fallback" class="text-sm text-ink-soft" role="status">loading questions…</p>
+          <p slot="fallback" class="sr-only" role="status">loading questions…</p>
         </QuestionsSample>
         <noscript>
           <p>
@@ -48,16 +47,8 @@ if (!catalogLesson) throw new Error('The study-skills lesson is missing from the
       </div>
     </section>
 
-    {/* The lesson's name and the notes sit below the work, so the first screen is the bar and the question. */}
-    <div class="mt-section space-y-2 text-sm text-ink-soft">
-      <div class="flex flex-wrap items-center gap-x-1">
-        <p data-testid="questions-lesson-name">{lesson.data.title}</p>
-        <InfoTip id="lesson-intro-info" label="questions" text="pick your answer and check it. then you see why each choice is right or not." />
-      </div>
-      <p data-testid="questions-sample-note">these are labeled samples with everyday answers. the lesson's own questions come later.</p>
-    </div>
-    <div class="mt-8">
-      <ContentLabel />
+    <div class="mt-section space-y-3">
+      <SampleTag testid="questions-sample-note" />
     </div>
   </div>
 </Layout>

@@ -5,9 +5,8 @@ import '../../../styles/math-board.css';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
+import SampleTag from '../../../components/SampleTag.astro';
 import StudyBar from '../../../components/StudyBar.astro';
-import InfoTip from '../../../components/InfoTip.astro';
 import { otherModesOf } from '../../../lessons/othermodes';
 import FillInBoard from '../../../islands/FillInBoard';
 import { parseItems } from '../../../islands/fillin';
@@ -29,7 +28,7 @@ const page = `${lesson.href}/fill-in`;
 
 {hold ? <LessonComingSoon /> : (
 <Layout title={`fill-in: ${lesson.short}`} description={`recall the missing word for ${lesson.about}.`} variant="study" bareHeader>
-  <StudyBar id="fill-in" name="fill-in" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'fill-in')} />
+  <StudyBar id="fill-in" name="fill-in" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'fill-in')} info="type the missing word. the bulb shows its first letter." />
 
   <div class="mx-auto max-w-prose px-gutter pb-section">
     <div class="mt-6" data-testid="fill-in">
@@ -40,21 +39,8 @@ const page = `${lesson.href}/fill-in`;
       </noscript>
     </div>
 
-    <div class="mt-section space-y-2 text-sm text-ink-soft">
-      <div class="flex flex-wrap items-center gap-x-1">
-        <p>{lesson.context}</p>
-        <InfoTip id="lesson-intro-info" label="fill-in" text="read each sentence and type the missing word. a hint shows its first letter." />
-      </div>
-      {
-        lesson.fillIn!.labeled && (
-          <p data-testid="fill-in-sample-note">
-            this is a sample with everyday sentences. the lesson's own sentences come later.
-          </p>
-        )
-      }
-    </div>
-    <div class="mt-8">
-      <ContentLabel />
+    <div class="mt-section space-y-3">
+      {lesson.fillIn!.labeled && <SampleTag testid="fill-in-sample-note" />}
     </div>
   </div>
 </Layout>

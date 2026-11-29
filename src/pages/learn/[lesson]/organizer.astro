@@ -4,9 +4,8 @@ import { getEntry } from 'astro:content';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
+import SampleTag from '../../../components/SampleTag.astro';
 import StudyBar from '../../../components/StudyBar.astro';
-import InfoTip from '../../../components/InfoTip.astro';
 import { otherModesOf } from '../../../lessons/othermodes';
 import OrganizerBoard from '../../../islands/OrganizerBoard';
 import { parseSet } from '../../../islands/organizer';
@@ -28,7 +27,7 @@ const page = `${lesson.href}/organizer`;
 
 {hold ? <LessonComingSoon /> : (
 <Layout title={`organizer: ${lesson.short}`} description={`sort ideas into groups for ${lesson.about}.`} variant="study" bareHeader>
-  <StudyBar id="organizer" name="organizer" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'organizer')} />
+  <StudyBar id="organizer" name="organizer" lessonHref={lesson.href} otherModes={otherModesOf(lesson, 'organizer')} info="pick an item, then a group. press check when ready." />
 
   <div class="mx-auto max-w-prose px-gutter pb-section">
     <div class="mt-6">
@@ -39,21 +38,8 @@ const page = `${lesson.href}/organizer`;
       </noscript>
     </div>
 
-    <div class="mt-section space-y-2 text-sm text-ink-soft">
-      <div class="flex flex-wrap items-center gap-x-1">
-        <p>{lesson.context}</p>
-        <InfoTip id="lesson-intro-info" label="organizer" text="sort each item into the group it belongs to. nothing is marked until you press check." />
-      </div>
-      {
-        lesson.organizer!.labeled && (
-          <p data-testid="organizer-sample-note">
-            this is a sample with everyday words. the lesson's own sets come later.
-          </p>
-        )
-      }
-    </div>
-    <div class="mt-8">
-      <ContentLabel />
+    <div class="mt-section space-y-3">
+      {lesson.organizer!.labeled && <SampleTag testid="organizer-sample-note" />}
     </div>
   </div>
 </Layout>

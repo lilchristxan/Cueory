@@ -4,6 +4,9 @@
  * menu to the other ways to study, the logo top middle (the emblem on its own line above the bar on phones), then
  * settings and close. One component, so every mode's bar looks and behaves alike.
  */
+import '../styles/study-motion.css';
+import InfoTip from './InfoTip.astro';
+import StudyHowTo from './StudyHowTo.astro';
 import Wordmark from './Wordmark.astro';
 import StudySettings from '../islands/StudySettings';
 import { site } from '../config/site';
@@ -24,12 +27,14 @@ interface Props {
   closeLabel?: string;
   /** Extra words only a screen reader hears after the name, e.g. " mode". */
   nameSuffix?: string;
+  /** The words behind the round "i" button: the one place help lives. Keep it to a line. The button is left out when there are none. */
+  info?: string;
 }
 
-const { id, name, lessonHref, otherModes, back = true, settings = true, closeLabel, nameSuffix } = Astro.props;
+const { id, name, lessonHref, otherModes, back = true, settings = true, closeLabel, nameSuffix, info } = Astro.props;
 ---
 
-<header data-study-bar class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
+<header data-study-bar class="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
   <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     {back && (
       <a href={lessonHref} aria-label="back to the lesson" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
@@ -53,6 +58,15 @@ const { id, name, lessonHref, otherModes, back = true, settings = true, closeLab
           ))}
         </ul>
       </details>
+    )}
+    {info && (
+      <div class="[&_[data-infotip-panel]]:absolute [&_[data-infotip-panel]]:start-gutter [&_[data-infotip-panel]]:end-gutter [&_[data-infotip-panel]]:top-full [&_[data-infotip-panel]]:z-10 [&_[data-infotip-panel]]:max-w-prose [&_[data-infotip-panel]]:shadow-card">
+        <InfoTip id={`${id}-info`} label={name} text={info}>
+          <StudyHowTo mode={id} />
+          {/* The content notice lives here now, not under the work (Christian, 2026-11-29: hide descriptions behind the "i"). */}
+          <p class="mt-2 text-xs text-ink-soft">{site.contentNotice} · <a href="/disclaimer" class="underline hover:text-ink">disclaimer</a></p>
+        </InfoTip>
+      </div>
     )}
   </div>
   {/* The logo, top middle on every study screen (Christian, 2026-11-26): the full logo from 640 px; on phones the emblem, on its own line above the bar. */}

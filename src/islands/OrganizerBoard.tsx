@@ -5,6 +5,24 @@ import ResumePrompt from './ResumePrompt';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
 import { CheckMark, ResetArrow, roundPlain, roundPrimary } from './StudyIcons';
 
+/** A tick, drawn once, so a right item never depends on color alone. */
+function TickIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="study-check size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 12.5 L9.5 18 L20 6" pathLength={1} />
+    </svg>
+  );
+}
+
+/** A cross for an item sent back to the tray. */
+function CrossIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
 interface Props { set: OrganizerSet; page?: string }
 interface Drag { id: string; pointer: number; x: number; y: number; active: boolean }
@@ -79,6 +97,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     progressFill.current?.style.setProperty('--progress', String(set.items.length ? state.locked.length / set.items.length : 0));
   }, [state.locked.length, set.items.length]);
   useEffect(() => { if (done) result.current?.focus(); }, [done]);
+
 
   // A newly checked correct item settles in place. Reduced-motion users get an opacity-only fade.
   useEffect(() => {
@@ -178,7 +197,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     const item = set.items.find((candidate) => candidate.id === id)!;
     const right = state.locked.includes(id);
     const returned = place === 'tray' && state.last?.returned.includes(id);
-    return <li key={id}>
+    return <li key={id} className={returned ? 'study-shake' : undefined}>
       <button
         ref={(element) => { if (element) itemButtons.current.set(id, element); else itemButtons.current.delete(id); }}
         type="button" aria-pressed={right ? undefined : picked === id} aria-disabled={right || undefined}
@@ -189,9 +208,9 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
         onPointerCancel={() => { drag.current = null; setDragged(undefined); setHovered(undefined); }}
       >
         {item.text}
-        {right && <span className="mt-1 block text-sm">✓ right</span>}
-        {picked === id && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
-        {returned && <span className="mt-1 block text-sm">back in the tray to try again</span>}
+        {right && <span className="mt-1 flex items-center gap-1 text-sm"><TickIcon /><span className="sr-only">right</span></span>}
+        {picked === id && <span className="sr-only">selected</span>}
+        {returned && <span className="mt-1 flex items-center gap-1 text-sm"><CrossIcon /><span className="sr-only">back in the tray to try again</span></span>}
       </button>
     </li>;
   });
@@ -244,7 +263,8 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     {/* Keep the board inactive until a saved session is continued or discarded. */}
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
-    <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
+    <p className="sr-only">{state.locked.length} of {set.items.length} sorted correctly</p>
+    <p className="mt-4 flex items-center gap-1 text-sm text-ink-soft" aria-hidden="true"><TickIcon />{state.locked.length}/{set.items.length}</p>
     <div
       role="progressbar" aria-label="organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
       aria-valuenow={state.locked.length} aria-valuetext={`${state.locked.length} of ${set.items.length} sorted correctly`}
@@ -254,21 +274,21 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     </div>
     <div className="mt-4 min-w-0 rounded-md border border-line p-3" data-drop-place="tray">
       <h3><button type="button" className={`${chip} w-full break-words text-left font-medium ${hovered === 'tray' ? 'outline outline-2 outline-ink' : ''}`} onClick={() => destination('tray')}>0. tray</button></h3>
-      <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label="tray">{itemsAt('tray')}</ul>
-      {state.order.every((id) => state.positions[id] !== 'tray') && <p className="mt-2 text-sm text-ink-soft">the tray is empty.</p>}
+      <ul className="study-settle mt-3 flex min-w-0 flex-col gap-2" aria-label="tray">{itemsAt('tray')}</ul>
+      {state.order.every((id) => state.positions[id] !== 'tray') && <p className="sr-only">the tray is empty.</p>}
     </div>
     <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
       {set.groups.map((group, index) => <div key={group.id} className="min-w-0 rounded-md border border-line p-3" data-drop-place={group.id}>
         <h3><button ref={index === 0 ? firstGroup : undefined} type="button" className={`${chip} w-full break-words text-left font-medium ${hovered === group.id ? 'outline outline-2 outline-ink' : ''}`} onClick={() => destination(group.id)}>{index + 1}. {group.name}</button></h3>
-        <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label={group.name}>{itemsAt(group.id)}</ul>
+        <ul className="study-settle mt-3 flex min-w-0 flex-col gap-2" aria-label={group.name}>{itemsAt(group.id)}</ul>
       </div>)}
     </div>
     {!done && <button type="button" className={`${roundPrimary} mt-4`} disabled={!canCheck(state)} aria-label="check" onClick={checkAndSave}><CheckMark /></button>}
-    <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true" data-testid="organizer-live">{said}</p>
-    {/* The how-to sits below the work (Christian, 2026-11-29); each item still points to it with aria-describedby. */}
-    <p id={help} className="mt-section text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse.</p>
+    <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="organizer-live">{said}</p>
+    {/* The how-to is no longer on screen (Christian, 2026-11-29: the "i" holds the help); a screen reader still gets the keys, since each item points here with aria-describedby. */}
+    <p id={help} className="sr-only">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse.</p>
     {done && <div ref={result} tabIndex={-1} className="mt-4 rounded-md border border-control p-4" data-testid="organizer-result">
-      <p className="font-medium">{summary(state)}</p>
+      <p className="flex items-center gap-2 font-medium"><TickIcon /><span className="sr-only">{summary(state)}</span></p>
       <button type="button" aria-label="sort again" className={`${roundPlain} mt-3`} onClick={restart}><ResetArrow /></button>
     </div>}
     </div>

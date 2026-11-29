@@ -16,10 +16,9 @@ test.describe('Task 95: modern sample questions page', () => {
     await expect(page).toHaveTitle(/questions: lesson 1/);
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
-    await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
-    await expect(page.getByTestId('questions-sample-note')).toHaveText(
-      "these are labeled samples with everyday answers. the lesson's own questions come later.",
-    );
+    // Fewer words (Christian, 2026-11-29): no lesson name line, and the sample note is one word.
+    await expect(page.getByTestId('questions-lesson-name')).toHaveCount(0);
+    await expect(page.getByTestId('questions-sample-note')).toHaveText('sample');
 
     const surface = page.getByTestId('question-surface');
     await expect(surface).toBeVisible();
