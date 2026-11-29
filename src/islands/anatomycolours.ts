@@ -17,9 +17,13 @@
  *     the default colour table of a widely used medical imaging program. The rgb values are in src/styles/tokens.css
  *     beside each `--anatomy-*` token.
  *   - Christian's own reference (2026-11-28): Servier Medical Art (https://smart.servier.com, CC BY 4.0). For the parts
- *     its illustrations show (lungs, airway cartilage, kidney, ureter, liver, gallbladder, intestines) the colour is
+ *     its illustrations show (lungs, airway cartilage, kidney, ureter, liver, gallbladder, esophagus, intestines) the colour is
  *     sampled from the illustration itself and replaces the table's value. Only colours were read from the artwork;
  *     no Servier image is used on the site by this change.
+ *
+ * Contrast (Christian, 2026-11-28): every colour must be easy to see on the black and on the white stage, and parts
+ * shown together must be easy to tell apart. The white stage re-points the pale colours to darker shades of the same
+ * hue (tokens.css, `.lab-page[data-stage='white']`); tests/unit/anatomy-colours.test.ts measures both.
  *
  * Which part is which is read from the words in the data (content/visuals/anatomy-*.json: each structure's name and
  * group, and its system), never decided here from anatomy. That makes this a DRAFT colouring: a vessel whose name does
@@ -30,7 +34,7 @@
 
 export type AnatomyTint =
   | 'artery' | 'vein' | 'nerve' | 'muscle'
-  | 'bone' | 'brain' | 'heart' | 'lung' | 'airway' | 'kidney' | 'ureter' | 'bladder' | 'urethra' | 'skin'
+  | 'bone' | 'cartilage' | 'brain' | 'whiteMatter' | 'csf' | 'heart' | 'lung' | 'airway' | 'kidney' | 'ureter' | 'bladder' | 'urethra' | 'skin'
   | 'liver' | 'stomach' | 'esophagus' | 'duodenum' | 'smallBowel' | 'colon' | 'pancreas' | 'gallbladder' | 'biliary';
 
 /** The colour token for each tint. A structure with no tint keeps the lab's model colour. */
@@ -40,7 +44,10 @@ export const TINT_TOKEN: Record<AnatomyTint, string> = {
   nerve: '--anatomy-nerve',
   muscle: '--anatomy-muscle',
   bone: '--anatomy-bone',
+  cartilage: '--anatomy-cartilage',
   brain: '--anatomy-brain',
+  whiteMatter: '--anatomy-white-matter',
+  csf: '--anatomy-csf',
   heart: '--anatomy-heart',
   lung: '--anatomy-lung',
   airway: '--anatomy-airway',
@@ -77,6 +84,12 @@ const DIGESTIVE_SYSTEM = /(^|-)digestive$/;
 const SKIN_SYSTEM = /(^|-)skin$/;
 
 /** Organ words, read from a structure's own name first and its group second. Order matters: the first match wins. */
+const CARTILAGE_WORDS = /\b(cartilage|cartilages|cartilaginous)\b/;
+/** Inside the brain and spinal cord: the fluid spaces and the white matter have their own published colours. */
+const BRAIN_WORDS: [RegExp, AnatomyTint][] = [
+  [/\b(ventricle|ventricles|aqueduct|central canal)\b/, 'csf'],
+  [/\bwhite matter\b/, 'whiteMatter'],
+];
 const AIRWAY_WORDS = /\b(trachea|tracheal|bronchus|bronchi|bronchial)\b/;
 const URINARY_WORDS: [RegExp, AnatomyTint][] = [
   [/\burethra\b/, 'urethra'],
@@ -85,13 +98,13 @@ const URINARY_WORDS: [RegExp, AnatomyTint][] = [
 ];
 const DIGESTIVE_WORDS: [RegExp, AnatomyTint][] = [
   [/\bgallbladder\b/, 'gallbladder'],
-  [/\b(biliary|bile)\b/, 'biliary'],
+  [/\b(biliary|bile|hepatic duct)\b/, 'biliary'],
   [/\b(pancreas|pancreatic)\b/, 'pancreas'],
   [/\b(esophagus|esophageal)\b/, 'esophagus'],
   [/\b(stomach|gastric)\b/, 'stomach'],
   [/\b(duodenum|duodenal)\b/, 'duodenum'],
   [/\b(large intestine|colon|colic|appendix|taenia|cecum|rectum)\b/, 'colon'],
-  [/\b(jejunum|ileum|small intestine|intestine)\b/, 'smallBowel'],
+  [/\b(jejunum|ileum|ileocecal|small intestine|intestine)\b/, 'smallBowel'],
   [/\b(liver|hepatic|hepatovenous|caudate)\b/, 'liver'],
 ];
 
@@ -119,8 +132,8 @@ export function conventionalTint(systemKey: string, name: string, group: string 
   if (NERVE_WORDS.test(words) || NERVE_SYSTEM.test(systemKey)) return 'nerve';
   if (MUSCLE_SYSTEM.test(systemKey)) return 'muscle';
   // Bones, the brain and the organs: by system, with an organ's own word deciding inside a system that holds several.
-  if (BONE_SYSTEM.test(systemKey)) return 'bone';
-  if (BRAIN_SYSTEM.test(systemKey)) return 'brain';
+  if (BONE_SYSTEM.test(systemKey)) return CARTILAGE_WORDS.test(words) ? 'cartilage' : 'bone';
+  if (BRAIN_SYSTEM.test(systemKey)) return firstMatch(BRAIN_WORDS, own, words) ?? 'brain';
   if (HEART_SYSTEM.test(systemKey)) return 'heart';
   if (LUNG_SYSTEM.test(systemKey)) return AIRWAY_WORDS.test(words) ? 'airway' : 'lung';
   if (KIDNEY_SYSTEM.test(systemKey)) return firstMatch(URINARY_WORDS, own, words) ?? 'kidney';

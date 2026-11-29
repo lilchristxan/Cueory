@@ -72,7 +72,10 @@
      from 3D Slicer's published "2010 Generic Anatomy Colors" table, with the table's rgb beside each. Sources are
      in src/islands/anatomycolours.ts. */
   --anatomy-bone: #efe9dc;        /* white bones, a little warm so the shading still reads on the white stage */
+  --anatomy-cartilage: #6fb8d2;   /* cartilage rgb(111,184,210) */
   --anatomy-brain: #e3a08f;       /* salmon pink */
+  --anatomy-white-matter: #fafad2; /* white matter rgb(250,250,210) */
+  --anatomy-csf: #586ad7;         /* ventricles of brain rgb(88,106,215) */
   --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
   --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
   --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
@@ -83,10 +86,10 @@
   --anatomy-skin: #b17a65;        /* skin rgb(177,122,101) */
   --anatomy-liver: #9c6c78;       /* Servier Medical Art, liver and gallbladder: the liver */
   --anatomy-stomach: #d88469;     /* stomach rgb(216,132,105) */
-  --anatomy-esophagus: #d3ab8f;   /* esophagus rgb(211,171,143) */
+  --anatomy-esophagus: #d08898;   /* Servier Medical Art, digestive system: the esophagus */
   --anatomy-duodenum: #fffde5;    /* duodenum rgb(255,253,229) */
-  --anatomy-small-bowel: #e4c0c0; /* Servier Medical Art, digestive system: the intestines */
-  --anatomy-colon: #e4c0c0;       /* Servier Medical Art, digestive system: the intestines */
+  --anatomy-small-bowel: #e0c0c0; /* Servier Medical Art, digestive system: the small intestine */
+  --anatomy-colon: #e0a898;       /* Servier Medical Art, digestive system: the large intestine, its shaded tone, to tell it from the small */
   --anatomy-pancreas: #f9b46f;    /* pancreas rgb(249,180,111) */
   --anatomy-gallbladder: #6ca818; /* Servier Medical Art, liver and gallbladder: the gallbladder */
   --anatomy-biliary: #00911e;     /* biliary tree rgb(0,145,30) */
@@ -2017,6 +2020,21 @@
   --lab-model: var(--lab-bronze);
   --lab-model-alt: var(--lab-walnut);
   --lab-model-selected: var(--lab-copper-deep);
+  /* Anatomy colours on the white stage (Christian, 2026-11-28: enough contrast to see every part on either
+     background). The pale ones are the same hues taken darker until they reach 2:1 against Ivory; bone takes Servier
+     Medical Art's own shaded bone tone. tests/unit/anatomy-colours.test.ts checks both stages. */
+  --anatomy-nerve: #ceab37;
+  --anatomy-bone: #c0a890;
+  --anatomy-brain: #e09e8d;
+  --anatomy-white-matter: #aeae92;
+  --anatomy-lung: #c0a7ac;
+  --anatomy-airway: #9cb1c6;
+  --anatomy-ureter: #c7a96d;
+  --anatomy-urethra: #79b6da;
+  --anatomy-duodenum: #afae9e;
+  --anatomy-small-bowel: #c2a7a7;
+  --anatomy-colon: #d7a191;
+  --anatomy-pancreas: #e0a163;
 }
 
 /* The lab alone keeps the dark instrument look in Light and in Evening: the colour tokens its components use are
