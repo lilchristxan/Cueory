@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 // The .tsx extension is explicit: on a case-insensitive disk a bare 'PlayStatus' would resolve to playstatus.ts first.
 import PlayStatus from '../../src/islands/PlayStatus.tsx';
-import { gameLogos, imageLogo, type GameLogoKey } from '../../src/config/gamelogos';
+import { crosswordGridCells, gameLogos, imageLogo, type GameLogoKey } from '../../src/config/gamelogos';
 import { hubLines } from '../../src/config/homegames';
 
 // One logo source (src/config/gamelogos.ts) feeds the home carousel and the /play hub, and must equal what the game
@@ -252,4 +252,65 @@ describe('the game deck on a game page shows the same art as the carousel, hub a
     const found = new Set(srcs(deckItem('stat')));
     expect(found).toEqual(new Set([gameLogos.tachyyy.icon.day, gameLogos.tachyyy.wordmark.day, gameLogos.tachyyy.wordmark.evening]));
   });
+});
+
+// The side deck (src/components/GameDeck.astro) reads gameLogos too. A game page with every other game open (the e2e build
+// shows drafts) is read from the built dist/, so a deck tile can never go back to its own glyph (crossword once showed "+").
+describe('the side deck draws the same logo as every other surface', () => {
+  const deckGames: ReadonlyArray<{ deckId: string; key: GameLogoKey }> = [
+    { deckId: 'pulse', key: 'vialo' },
+    { deckId: 'hello-cards', key: 'helloCards' },
+    { deckId: 'triage', key: 'sudoku' },
+    { deckId: 'cueword', key: 'crossword' },
+    { deckId: 'suture', key: 'piccline' },
+    { deckId: 'stat', key: 'tachyyy' },
+  ];
+  const deckPage = (name: string) => readFileSync(new URL(`../../dist/play/${name}.html`, import.meta.url), 'utf8');
+  // A page leaves its own game out of its deck, so sudoku's card is read from the hello cards page and the rest from sudoku's.
+  const pageFor = (deckId: string) => deckPage(deckId === 'triage' ? 'hello-cards' : 'sudoku');
+  // A game that is closed in this build (a draft, in a plain build) has no card; those cards are covered by the source check
+  // below and by the e2e build, which shows drafts.
+  const cardOf = (deckId: string) => pageFor(deckId).match(new RegExp(`<li class="game-deck-item"[^>]*data-game="${deckId}"[\\s\\S]*?</li>`))?.[0];
+  const deckSource = readFileSync(new URL('../../src/components/GameDeck.astro', import.meta.url), 'utf8');
+
+  it('reads every glyph from gameLogos in the source: no glyph literal of its own', () => {
+    expect(deckSource).not.toMatch(/glyph: '/);
+    expect(deckSource).toContain("glyph: glyphOf('crossword')");
+    expect(deckSource).toContain("glyph: glyphOf('sudoku')");
+    expect(deckSource).toContain("glyph: glyphOf('helloCards')");
+    expect(deckSource).toContain("imageLogo('piccline').deckIcon");
+  });
+
+  it('shows the crossword as the drawn grid, never a "+"', () => {
+    const item = cardOf('cueword');
+    if (!item) return;
+    expect(item).not.toContain('>+<');
+    expect(item).not.toContain('game-deck-glyph');
+    expect(item.match(/<span class="game-deck-grid"/g)).toHaveLength(2);
+    const cells = [...item.matchAll(/class="game-deck-grid-cell( is-filled)?"/g)].slice(0, 9).map((m) => Boolean(m[1]));
+    expect(cells).toEqual([...crosswordGridCells]);
+    expect(gameLogos.crossword.kind).toBe('grid');
+  });
+
+  for (const { deckId, key } of deckGames) {
+    it(`${key}: the deck card's tile is gameLogos' ${gameLogos[key].kind} logo`, () => {
+      const source = gameLogos[key];
+      const item = cardOf(deckId);
+      if (!item) return;
+      const tileImgs = [...item.matchAll(/<img class="game-deck-tile-art[^"]*" src="([^"]+)"/g)].map((m) => m[1]);
+      if (source.kind === 'image') {
+        const icon = 'deckIcon' in source && source.deckIcon ? source.deckIcon : source.icon;
+        // Two tiles (top and bottom corner), each a Daytime then an Evening file.
+        expect(tileImgs).toEqual([icon.day, icon.evening, icon.day, icon.evening]);
+        expect(item).not.toContain('game-deck-glyph');
+        expect(item).not.toContain('game-deck-grid');
+      } else if (source.kind === 'grid') {
+        expect(tileImgs).toEqual([]);
+        expect(item).toContain('game-deck-grid');
+      } else {
+        expect(tileImgs).toEqual([]);
+        expect(item.match(new RegExp(`class="game-deck-glyph${'italic' in source && source.italic ? ' is-italic' : ''}">${source.text}</span>`, 'g'))).toHaveLength(2);
+      }
+    });
+  }
 });

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { parseLessonMap } from '../../src/islands/lessonmap';
+import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
 import { studyModes } from '../../src/config/modes';
 import { unitAvailability } from '../../src/lessons/availability';
 import { contentCatalog } from '../lessonroutes';
 
-const sourceCsv = readFileSync(new URL('../../docs/curriculum/medsurg-lesson-map.csv', import.meta.url), 'utf8');
-const source = parseLessonMap(sourceCsv);
+// Curriculum draft 4: one unit per module M00 to M17; lessons are its blocks.
+const source = loadCourseCurriculum();
 const totalLessons = source.units.reduce((sum, unit) =>
   sum + unit.topics.reduce((count, topic) => count + topic.lessons.length, 0), 0);
 const catalog = contentCatalog();
@@ -16,7 +16,7 @@ const deck = JSON.parse(readFileSync(new URL('../../content/cards/study-skills-0
 };
 
 test('the library shows real counts from the CSV and a link only to an open lesson', async ({ page }) => {
-  expect(source.problems).toEqual([]);
+  expect(source.units).toHaveLength(18);
   const response = await page.goto('/learn');
   expect(response?.status()).toBe(200);
   await expect(page.locator('main h1')).toHaveText('med-surg i');
@@ -44,8 +44,11 @@ test('the library shows real counts from the CSV and a link only to an open less
       }
     } else {
       await expect(card.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
-      await expect(card.locator('a')).toHaveCount(0);
+      await expect(card.locator('a')).toHaveCount(1);
     }
+    const planLink = card.getByRole('link', { name: 'see the full unit plan' });
+    await expect(planLink).toHaveAttribute('href', '/learn/medsurg/' + unit.id.toLowerCase());
+    expect((await page.request.get('/learn/medsurg/' + unit.id.toLowerCase())).status()).toBe(200);
     await summary.click();
   }
 
@@ -216,7 +219,7 @@ test.describe('library without JavaScript', () => {
 
     if (!unitAvailability(catalog.lessons, firstUnit.id).hasLessons) {
       await expect(first.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
-      await expect(first.locator('a')).toHaveCount(0);
+      await expect(first.locator('a')).toHaveCount(1);
     }
     await summary.press('Space');
     await expect(first.locator('details')).not.toHaveAttribute('open', '');

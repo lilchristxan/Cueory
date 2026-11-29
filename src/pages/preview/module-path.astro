@@ -1,0 +1,24 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ModulePathPreview from '../../islands/ModulePathPreview';
+import picnicRaw from '../../../content/samples/preview/picnic-module.json';
+import { sampleModuleSchema } from '../../islands/adaptive-learning/module-path-preview-schema';
+
+// Checked at build time, so a bad sample file fails the build instead of the page.
+const picnic = sampleModuleSchema.parse(picnicRaw);
+---
+
+<Layout
+  title="module path preview"
+  description="A private preview that walks one labeled sample module through every stage of the module path."
+  variant="study"
+  noindex
+  promo={false}
+>
+  <div class="mx-auto max-w-prose space-y-6 pt-8">
+    <h1 class="text-2xl">module path preview</h1>
+    <p>labeled sample only, about an everyday topic. your answers stay in this page until you reload.</p>
+    <ModulePathPreview client:only="react" module={picnic} />
+    <noscript><p>this sample needs JavaScript to run the module path.</p></noscript>
+  </div>
+</Layout>

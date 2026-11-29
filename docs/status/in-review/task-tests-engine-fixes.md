@@ -1,0 +1,1 @@
+status: fixes for the WebKit and Firefox failures on the release pull request: opening the anatomy lab's "more" drawer no longer scrolls the 3D view away when the drawer already starts on screen, the print bubble listens for Escape from the moment it shows, and focus returns to the share button after a share card closes even if the engine drops the first attempt. done.

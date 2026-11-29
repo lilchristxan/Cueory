@@ -6,6 +6,7 @@ import { dailyGames } from '../../src/config/games';
 import { crosswordOpen } from '../../src/config/site';
 import { draftsAllowed } from '../../src/islands/anatomylab';
 import { draftBuildEnv } from '../../src/lessons/draftgate';
+import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
 import { GET, pageSourcePath, routeDeclaresNoindex, sitemapPages, sitemapXml, sourceDeclaresNoindex } from '../../src/pages/sitemap.xml';
 
 // Keep this response test independent of Astro's live content collection.
@@ -20,6 +21,8 @@ const noindexPages = [
   '/auth/callback', '/reset-password', '/signin', '/signup', '/start', '/subscribed',
   '/progress', '/breaks', '/play/hello-cards', '/play/stat', '/account/two-factor',
 ];
+
+const unitPlanRoutes = loadCourseCurriculum().units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`);
 
 describe('sitemap', () => {
   it('lists every indexable page and no noindex page', () => {
@@ -180,7 +183,7 @@ describe('sitemap', () => {
   it('excludes noindex pages from sitemapPages as well as sitemapXml', async () => {
     const pages = await sitemapPages();
     // The two hand-built sample-lesson pages join the sitemap only on builds that show the sample lesson.
-    expect(pages).toEqual([...indexablePages, ...(draftsAllowed(draftBuildEnv(process.env)) ? sampleLessonPages : [])]);
+    expect(pages).toEqual([...indexablePages, ...unitPlanRoutes, ...(draftsAllowed(draftBuildEnv(process.env)) ? sampleLessonPages : [])]);
     expect(pages.every((page) => !routeDeclaresNoindex(page))).toBe(true);
   });
 
