@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barLeft, clampSeconds, clock, defaultSettings, inWords, parseSettings, secondsLeft, serializeSettings, stepSeconds } from '../../src/islands/tachyyymode';
+import { barLeft, clampSeconds, clock, defaultSettings, inWords, parseSettings, remainingInWords, resumedDeadline, secondsLeft, serializeSettings, stepSeconds } from '../../src/islands/tachyyymode';
 
 describe('tachyyy mode: the countdown a student sets for each question', () => {
   it('is off until turned on, at 10 seconds', () => {
@@ -42,5 +42,29 @@ describe('tachyyy mode: the countdown a student sets for each question', () => {
     expect(inWords(60)).toBe('1 minute');
     expect(inWords(90)).toBe('1 minute 30 seconds');
     expect(inWords(120)).toBe('2 minutes');
+  });
+});
+
+describe('tachyyy mode: pausing and reading the clock', () => {
+  it('gives back the time spent in the settings', () => {
+    expect(resumedDeadline(30_000, 10_000, 20_000)).toBe(40_000);
+    expect(resumedDeadline(30_000, 20_000, 10_000)).toBe(30_000);
+  });
+
+  it('counts a replaced deadline from the replacement, so 20 s in the panel then a 5 s choice leaves about 5 s', () => {
+    const openedAt = 0;
+    const changedAt = 20_000;
+    const newDeadline = changedAt + 5_000;
+    const closedAt = 21_000;
+    // Counting from when the panel opened (the old behaviour) would add 21 s; from the change it adds only 1 s.
+    expect(resumedDeadline(newDeadline, openedAt, closedAt) - closedAt).toBe(25_000);
+    expect(resumedDeadline(newDeadline, changedAt, closedAt) - closedAt).toBe(5_000);
+  });
+
+  it('says the time left in words for a screen reader', () => {
+    expect(remainingInWords(6)).toBe('6 seconds left');
+    expect(remainingInWords(1)).toBe('1 second left');
+    expect(remainingInWords(90)).toBe('1 minute 30 seconds left');
+    expect(remainingInWords(-3)).toBe('0 seconds left');
   });
 });

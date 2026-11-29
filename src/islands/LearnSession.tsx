@@ -74,6 +74,8 @@ function ResultIcon({ correct }: { correct: boolean }) {
 export default function LearnSession({ cards, lessonHref = '/learn/study-skills', tachyyyIcon = '/brand/games/tachyyy-light.svg' }: Props) {
   const [state, setState] = useState<LearnState>(() => startLearn(cards));
   const [timedOut, setTimedOut] = useState('');
+  // Counts every card shown, so a card that comes straight back at the same step still gets its own countdown.
+  const [presentation, setPresentation] = useState(0);
   const [typed, setTyped] = useState('');
   // Every action moves keyboard focus to the card, so the next thing to do is right there.
   const [focusRequest, setFocusRequest] = useState(0);
@@ -113,6 +115,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
 
   const act = (next: (s: LearnState) => LearnState) => {
     setState(next);
+    setPresentation((n) => n + 1);
     setFocusRequest((n) => n + 1);
   };
   const moveOn = () => {
@@ -223,10 +226,13 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
         */}
         {/* Outside the live region, so the running clock is never read out second by second. */}
         <TachyyyMode
-          questionKey={`${state.queue.length}-${index}-${step}-${masteredCount(state)}`}
+          questionKey={`${presentation}-${state.queue.length}-${index}-${step}-${masteredCount(state)}`}
           guessing={step !== 'see' && !result}
           icon={tachyyyIcon}
           onTimeUp={() => {
+            // The same tidy-up as moving on: the typed text goes, and the card is remembered as missed for its retry.
+            setMissed((before) => new Set(before).add(index));
+            setTyped('');
             setProblem('');
             setTimedOut(`time is up: ${card.front} is marked not right.`);
             // Marked not right, and the next card comes up at once (no feedback screen to dismiss).

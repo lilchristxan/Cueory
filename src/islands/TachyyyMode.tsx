@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { browserStorage } from '../scripts/theme';
 import {
-  barLeft, clock, inWords, MAX_SECONDS, MIN_SECONDS, parseSettings, secondsLeft, serializeSettings, stepSeconds, STORAGE_KEY,
+  barLeft, clock, inWords, MAX_SECONDS, MIN_SECONDS, parseSettings, remainingInWords, resumedDeadline, secondsLeft, serializeSettings, stepSeconds, STORAGE_KEY,
   type TachyyySettings,
 } from './tachyyymode';
 
@@ -36,9 +36,12 @@ export default function TachyyyMode({
   // The deadline remembers which question it belongs to, so a new question never inherits the last one's spent time.
   const [timer, setTimer] = useState({ key: '', deadline: 0 });
   const fired = useRef(false);
+  const pausedAt = useRef<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const chip = useRef<HTMLButtonElement>(null);
+  const less = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const timeUp = useRef(onTimeUp);
   timeUp.current = onTimeUp;
   const panelId = useId();
@@ -56,6 +59,14 @@ export default function TachyyyMode({
     }
   }, []);
 
+  // A button that reaches its limit turns off; focus moves to the other one first, so it never falls to the page.
+  const step = (direction: 1 | -1) => {
+    const seconds = stepSeconds(settings.seconds, direction);
+    if (seconds <= MIN_SECONDS) more.current?.focus();
+    else if (seconds >= MAX_SECONDS) less.current?.focus();
+    save({ ...settings, seconds });
+  };
+
   const save = (next: TachyyySettings) => {
     setSettings(next);
     try {
@@ -69,19 +80,21 @@ export default function TachyyyMode({
   useEffect(() => {
     fired.current = false;
     const start = Date.now();
+    // A new deadline made while the settings are open is full length from now, so the pause is counted from now too.
+    if (pausedAt.current !== null) pausedAt.current = start;
     setNow(start);
     setTimer({ key: timerKey, deadline: start + settings.seconds * 1000 });
   }, [timerKey, settings.seconds]);
 
   // While the settings are open the countdown waits: on closing, the deadline moves by the time spent there.
-  const pausedAt = useRef<number | null>(null);
   useEffect(() => {
     if (open) pausedAt.current = Date.now();
     else if (pausedAt.current !== null) {
-      const waited = Date.now() - pausedAt.current;
+      const from = pausedAt.current;
+      const resumed = Date.now();
       pausedAt.current = null;
-      setTimer((t) => ({ ...t, deadline: t.deadline + waited }));
-      setNow(Date.now());
+      setTimer((t) => ({ ...t, deadline: resumedDeadline(t.deadline, from, resumed) }));
+      setNow(resumed);
     }
   }, [open]);
 
@@ -165,6 +178,12 @@ export default function TachyyyMode({
         </button>
       </div>
       {settings.on && (
+        // The time left, for screen readers: a timer is not announced as it changes, so it is read when someone looks.
+        <p role="timer" className="sr-only" data-testid="tachyyy-remaining">
+          {guessing ? remainingInWords(left) : `${inWords(settings.seconds)} for each question`}
+        </p>
+      )}
+      {settings.on && (
         <div className="progress-track mt-2 h-1.5" aria-hidden="true">
           <div ref={bar} className="progress-fill" data-testid="tachyyy-bar" />
         </div>
@@ -181,14 +200,14 @@ export default function TachyyyMode({
             </button>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <button type="button" className={round} aria-label="less time" disabled={settings.seconds <= MIN_SECONDS} onClick={() => save({ ...settings, seconds: stepSeconds(settings.seconds, -1) })}>
+            <button ref={less} type="button" className={round} aria-label="less time" disabled={settings.seconds <= MIN_SECONDS} onClick={() => step(-1)}>
               <span aria-hidden="true">−</span>
             </button>
             <p className="text-lg font-bold" aria-live="polite">
               <span aria-hidden="true" data-testid="tachyyy-seconds">{settings.seconds}s</span>
               <span className="sr-only">{inWords(settings.seconds)}</span>
             </p>
-            <button type="button" className={round} aria-label="more time" disabled={settings.seconds >= MAX_SECONDS} onClick={() => save({ ...settings, seconds: stepSeconds(settings.seconds, 1) })}>
+            <button ref={more} type="button" className={round} aria-label="more time" disabled={settings.seconds >= MAX_SECONDS} onClick={() => step(1)}>
               <span aria-hidden="true">+</span>
             </button>
           </div>

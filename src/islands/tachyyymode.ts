@@ -71,3 +71,17 @@ export function inWords(seconds: number): string {
   if (rest || !minutes) parts.push(`${rest} ${rest === 1 ? 'second' : 'seconds'}`);
   return parts.join(' ');
 }
+
+/**
+ * The deadline after the settings were open from `pausedAt` until `now`: the time spent there is given back.
+ * A deadline replaced while they were open (a new length chosen) counts from that moment, so pass the moment of the
+ * replacement as `pausedAt`, not the moment the panel opened.
+ */
+export function resumedDeadline(deadline: number, pausedAt: number, now: number): number {
+  return deadline + Math.max(0, now - pausedAt);
+}
+
+/** What a screen reader finds when it checks the clock: "6 seconds left", "1 minute 30 seconds left". */
+export function remainingInWords(seconds: number): string {
+  return `${inWords(Math.max(0, Math.floor(seconds)))} left`;
+}

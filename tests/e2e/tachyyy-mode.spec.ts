@@ -90,3 +90,52 @@ test('the countdown waits while the settings are open', async ({ page }) => {
   await page.clock.runFor(20_000);
   await expect(page.getByTestId('tachyyy-said')).toHaveText('');
 });
+
+test('screen readers can check the time left without it being announced second by second', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":10}'));
+  await page.goto(LEARN);
+  await toGuessingStep(page);
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText('10 seconds left');
+  await page.clock.runFor(3200);
+  await expect(timer).toHaveText('6 seconds left');
+  // A timer role is silent as it changes, and it sits outside the deck's live region.
+  expect(await timer.evaluate((el) => !el.closest('[aria-live]'))).toBe(true);
+});
+
+test('changing the time while the settings are open starts the new length when they close', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":10}'));
+  await page.goto(LEARN);
+  await toGuessingStep(page);
+  await page.getByTestId('tachyyy-chip').click();
+  await page.clock.runFor(20_000);
+  await page.getByRole('button', { name: 'less time' }).click();
+  await expect(page.getByTestId('tachyyy-seconds')).toHaveText('5s');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('tachyyy-panel')).toBeHidden();
+  await page.clock.runFor(4000);
+  await expect(page.getByTestId('tachyyy-said')).toHaveText('');
+  await page.clock.runFor(1500);
+  await expect(page.getByTestId('tachyyy-said')).not.toHaveText('');
+});
+
+test('after a timeout the next card starts a fresh countdown and a half-typed answer is gone', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
+  await page.goto(LEARN);
+  await toGuessingStep(page);
+  const field = page.getByRole('textbox');
+  if (await field.count()) await field.first().fill('half an answer');
+  await page.clock.runFor(5500);
+  await expect(page.getByTestId('tachyyy-said')).not.toHaveText('');
+  if (await field.count()) await expect(field.first()).toHaveValue('');
+  // Whatever comes next, the clock is running again rather than stuck at zero, and it runs out again.
+  await toGuessingStep(page);
+  await expect(page.getByRole('timer')).not.toHaveText('0 seconds left');
+  const said = await page.getByTestId('tachyyy-said').textContent();
+  await page.clock.runFor(5500);
+  await expect(page.getByTestId('tachyyy-said')).toHaveText(/time is up/);
+  expect(said).toContain('time is up');
+});
