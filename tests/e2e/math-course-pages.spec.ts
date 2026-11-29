@@ -102,6 +102,7 @@ test('the worksheet, bonus included, prints on one US Letter page', async ({ pag
   await page.goto('/learn/math/worksheet');
   await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(11);
   await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => document.fonts.ready);
   const pdf = await page.pdf({ format: 'Letter', preferCSSPageSize: true, printBackground: true });
   const pages = pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? [];
   expect(pages.length).toBe(1);

@@ -356,6 +356,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
   }
   .mc-sheet:last-of-type { break-after: auto; }
   .mc-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--math-problem-height-print), auto); gap: var(--math-8); }
+  .mc-problem { padding: var(--math-6) var(--math-10); gap: var(--math-4); }
   .mc-print-only { display: block; }
   .mc-check, .mc-check-result { display: none; }
 }
