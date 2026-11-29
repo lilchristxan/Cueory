@@ -12,8 +12,9 @@
  * tools) is loaded after the page opens, so it never weighs on a study page's first load; if it cannot load, the question
  * still works. In the page, the question comes before the tools, so a keyboard reaches it first.
  */
-import { lazy, Suspense, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { BoardStage, setVars } from './BoardFrame';
+import { keepFocusOnScreen } from './boardfocus';
 import type { QuestionBoardOptions } from './QuestionBoardLayers';
 
 // If the board's code cannot be fetched (offline, a stale page), the question simply stays as it is.
@@ -32,6 +33,7 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (rootRef.current ? keepFocusOnScreen(rootRef.current) : undefined), []);
   // On a study page the board runs edge to edge: it grows out of the page's text column to the full width of the window
   // (clientWidth leaves out the scrollbar, so the page never scrolls sideways).
   useLayoutEffect(() => {
@@ -44,10 +46,12 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
       setVars(root, { '--mb-bleed-left': `${margin}px`, '--mb-bleed-w': `${document.documentElement.clientWidth}px` });
     };
     fit();
-    if (typeof ResizeObserver === 'undefined') return;
+    // The resize event as well as the observer: WebKit can report a window resize to the observer a frame or more late.
+    window.addEventListener('resize', fit);
+    if (typeof ResizeObserver === 'undefined') return () => window.removeEventListener('resize', fit);
     const ro = new ResizeObserver(fit);
     ro.observe(document.documentElement);
-    return () => ro.disconnect();
+    return () => { window.removeEventListener('resize', fit); ro.disconnect(); };
   }, []);
 
   return (

@@ -1,5 +1,6 @@
 /** Worksheet A on screen: each problem has a box for the student's answer and a check button that reveals that item's setup and answer. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { keepFocusOnScreen } from './boardfocus';
 import { readWorksheetAnswer, worksheetAnswerUrl } from '../math/worksheet-answers';
 
 export interface WorksheetItem { prompt: string; unit?: string }
@@ -46,8 +47,11 @@ function Item({ item, index, label }: { item: WorksheetItem; index: number; labe
 }
 
 export default function WorksheetChecks({ problems, bonus }: { problems: WorksheetItem[]; bonus: WorksheetItem }) {
+  // WebKit on a phone can leave a focused answer field off screen; bring it back (src/islands/boardfocus.ts).
+  const listRef = useRef<HTMLOListElement>(null);
+  useEffect(() => (listRef.current ? keepFocusOnScreen(listRef.current) : undefined), []);
   return (
-    <ol className="mc-problems" data-testid="worksheet-problems">
+    <ol ref={listRef} className="mc-problems" data-testid="worksheet-problems">
       {problems.map((problem, index) => <Item key={index} item={problem} index={index} label={`${index + 1}.`} />)}
       <Item item={bonus} index={problems.length} label="★" />
     </ol>

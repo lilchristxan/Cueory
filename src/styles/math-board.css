@@ -405,6 +405,8 @@
   /* The tools (math board and study-page board alike) are fixed to the bottom of the screen on a phone or tablet, so at the end of the page they would sit on top
      of the site footer's links button and block taps on it. Room under the footer lets it scroll up clear of them. */
   body:has(.mb-root) { padding-bottom: calc(var(--tap-min) * 2); }
+  /* Keyboard focus scrolls a text field clear of the fixed tools strip below and the top bar above (the same room the stage's padding leaves). */
+  .mb-root :is(input, select, textarea) { scroll-margin-block: calc(86 * var(--u)) calc(150 * var(--u)); }
   .mb-dock-l { display: none; }
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
@@ -480,7 +482,8 @@
    on the side (from 60rem) or along the bottom, and a small cluster of buttons sits at the top right. The question box is the
    page's own markup inside .qb-content. Light and Evening follow the --mb-* tokens, as on the math pages.
    =================================================================================================================== */
-.mb-root[data-shell="page"] { --mb-box-w: calc(760 * var(--u)); min-height: 0; padding: 0; background: var(--mb-board); width: var(--mb-bleed-w); margin-left: var(--mb-bleed-left); }
+/* width is capped at the window's: if the window narrows before the page has re-measured (WebKit reports the resize late), the board is never wider than the window, so the page cannot scroll sideways. */
+.mb-root[data-shell="page"] { --mb-box-w: calc(760 * var(--u)); min-height: 0; padding: 0; background: var(--mb-board); width: min(var(--mb-bleed-w), 100vw); margin-left: var(--mb-bleed-left); }
 .mb-root[data-shell="page"] .mb-surface { min-height: max(calc(620 * var(--u)), calc(100dvh - 140 * var(--u))); border-radius: 0; overflow: visible; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--mb-edge); }
 /* The flag form opens below the box's row and may reach past the board's edge: it is never clipped. */
 .mb-root[data-shell="page"] .mb-paper, .mb-root[data-shell="page"] .mb-grain { overflow: clip; }
