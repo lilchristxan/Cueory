@@ -52,6 +52,10 @@ describe('nursing math course sample data', () => {
   it('rejects data with a missing module, a wrong count or a lost label', () => {
     expect(mathCourseSchema.safeParse({ ...raw, modules: raw.modules.slice(1) }).success).toBe(false);
     expect(mathCourseSchema.safeParse({ ...raw, label: 'final' }).success).toBe(false);
+    // The home page's current lesson and the module page's done count must agree.
+    expect(mathCourseSchema.safeParse({ ...raw, current: { ...raw.current, lesson: raw.current.lesson + 1 } }).success).toBe(false);
+    const moved = raw.modules.map((module: { id: string; done: number }) => (module.id === raw.current.module ? { ...module, done: module.done + 1 } : module));
+    expect(mathCourseSchema.safeParse({ ...raw, modules: moved }).success).toBe(false);
     const swapped = structuredClone(raw);
     swapped.modules[0].lessons.pop();
     expect(mathCourseSchema.safeParse(swapped).success).toBe(false);

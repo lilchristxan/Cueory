@@ -28,6 +28,10 @@ async function open(page: Page, route: string, theme: 'light' | 'dark') {
       localStorage.setItem('cueory-signup-popup-seen', String(Date.now()));
       localStorage.setItem('cueory-theme', pick);
     } catch { /* optional storage */ }
+    // Read-aloud uses only on-device voices, and a headless browser has none: give it one (a recording stand-in).
+    const synth = { getVoices: () => [{ name: 'Test local voice', lang: 'en-US', localService: true, default: true, voiceURI: 'local' }], cancel() {}, speak() {}, speaking: false, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { text: string; constructor(t: string) { this.text = t; } };
   }, theme);
   await page.route(dataRoute, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
   await page.goto(route);
@@ -76,14 +80,14 @@ for (const theme of ['light', 'dark'] as const) {
       // Edge to edge: the board grows out of the text column to the window's width.
       expect(Math.round(rect.x)).toBeLessThanOrEqual(1);
       expect(Math.round(rect.width)).toBeGreaterThanOrEqual(viewport.width - 20);
-      await expect(page.getByTestId('learn-box')).toBeVisible();
-      // The learn box sits in the board's question box, with its one row of actions.
-      await expect(page.getByTestId('question-box').getByTestId('learn-box')).toBeVisible();
+      await expect(page.getByTestId('learn-panel')).toBeVisible();
+      // The learn panel (the focused study screen's own controls) sits in the board's question box.
+      await expect(page.getByTestId('question-box').getByTestId('learn-panel')).toBeVisible();
       if (viewport.width >= 960) {
         const palette = page.getByRole('region', { name: 'writing tools' }).first();
         await expect(palette).toBeVisible();
         const p = (await palette.boundingBox())!;
-        const box = (await page.getByTestId('learn-box').boundingBox())!;
+        const box = (await page.getByTestId('learn-panel').boundingBox())!;
         expect(p.x + p.width).toBeLessThanOrEqual(box.x + 1);
       } else {
         // Narrow screens: the tools are a strip along the bottom of the window.
@@ -140,18 +144,18 @@ for (const theme of ['light', 'dark'] as const) {
       const before = await paper.getAttribute('data-paper');
       await page.getByRole('button', { name: /^paper:/ }).click();
       expect(await paper.getAttribute('data-paper')).not.toBe(before);
-      await expect(page.getByTestId('learn-box')).toBeVisible();
+      await expect(page.getByTestId('learn-panel')).toBeVisible();
     });
 
     test('the highlighter draws over the question box, with a hint to tap the pointer to answer', async ({ page }) => {
       await open(page, learnRoute, theme);
-      const box = (await page.getByTestId('learn-box').boundingBox())!;
+      const box = (await page.getByTestId('learn-panel').boundingBox())!;
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.getByTestId('learn-box').scrollIntoViewIfNeeded();
+      await page.getByTestId('learn-panel').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'highlighter' }).click();
       await expect(page.getByTestId('board-hint')).toBeVisible();
       await expect(page.getByTestId('board-hint')).toContainText(/tap (the pointer|the tool again) to answer/);
-      const now = (await page.getByTestId('learn-box').boundingBox())!;
+      const now = (await page.getByTestId('learn-panel').boundingBox())!;
       void box;
       const y = now.y + Math.min(now.height / 2, 100);
       await page.mouse.move(now.x + 30, y);
@@ -181,7 +185,7 @@ for (const theme of ['light', 'dark'] as const) {
       const small = (await boxLocator.boundingBox())!;
       expect(small.width).toBeLessThan(full.width * 0.75);
       expect(small.width).toBeGreaterThan(full.width * 0.65);
-      for (const button of await page.getByTestId('question-actions').getByRole('button').all()) {
+      for (const button of await page.getByTestId('learn-panel').getByRole('button').all()) {
         const size = (await button.boundingBox())!;
         expect(size.width).toBeGreaterThanOrEqual(43.5);
         expect(size.height).toBeGreaterThanOrEqual(43.5);
@@ -201,9 +205,11 @@ for (const theme of ['light', 'dark'] as const) {
         return check.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING ? 'question first' : 'tools first';
       });
       expect(order).toBe('question first');
+      const check = page.getByTestId('question-actions').getByRole('button', { name: 'check' });
+      // The number keys act while focus is inside the question box (WCAG 2.1.4), so put focus there first.
+      await page.getByRole('radio').nth(1).focus();
       await page.keyboard.press('1');
       await expect(page.getByRole('radio').first()).toBeChecked();
-      const check = page.getByTestId('question-actions').getByRole('button', { name: 'check' });
       await check.focus();
       await page.keyboard.press('Enter');
       await expect(page.getByText('right.').first()).toBeVisible();
@@ -301,7 +307,7 @@ test('the board fits 390, 820 and 1440 wide in Light and Evening, with no sidewa
     await open(page, learnRoute, theme);
     for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
       await page.setViewportSize({ width, height });
-      await expect(page.getByTestId('learn-box')).toBeVisible();
+      await expect(page.getByTestId('learn-panel')).toBeVisible();
       // The board re-measures its width a moment after the window changes.
       await expect.poll(() => noSidewaysScroll(page), { message: `${theme} ${width}x${height}` }).toBe(true);
       const root = (await page.getByTestId('board-root').boundingBox())!;
@@ -323,7 +329,7 @@ test('if the board cannot load, the question still works', async ({ page }) => {
   });
   await page.route(/QuestionBoardLayers[^/]*\.js$/, (r) => r.abort());
   await page.goto(learnRoute);
-  await expect(page.getByTestId('learn-box')).toBeVisible();
+  await expect(page.getByTestId('learn-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(page.getByRole('button', { name: /Next card|Continue/ })).toBeVisible();
   await expect(page.getByTestId('board-pad')).toHaveCount(0);

@@ -48,3 +48,12 @@ describe('sitewide question pages', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*{\s*\.read-aloud\[aria-pressed="true"\]\s*{\s*animation:/);
   });
 });
+
+describe('the real questions page keeps one page-level flag in every state', () => {
+  it('the page hides the footer flag and the island supplies the one flag until the question box (which has its own) shows', () => {
+    expect(read('src/pages/learn/questions.astro')).toContain('hideFlag');
+    const source = read('src/islands/PublishedQuestions.tsx');
+    expect(source).toContain('<FlagMount');
+    expect(source).toMatch(/status !== 'ready'/);
+  });
+});

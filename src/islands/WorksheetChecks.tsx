@@ -1,5 +1,6 @@
 /** Worksheet A on screen: each problem has a box for the student's answer and a check button that reveals that item's setup and answer. */
 import { useState } from 'react';
+import { pickWorksheetAnswer, WORKSHEET_ANSWERS_URL } from '../math/worksheet-answers';
 
 export interface WorksheetItem { prompt: string; unit?: string }
 interface Revealed { setup: string; answer: string }
@@ -10,9 +11,9 @@ function Item({ item, index, label }: { item: WorksheetItem; index: number; labe
   const id = `ws-${index}`;
   async function check() {
     try {
-      // The answers load now, not with the page.
-      const { worksheetAnswer } = await import('../math/worksheet-answers');
-      const found = worksheetAnswer(index);
+      // The answers load now, not with the page, and never from a bundled script: a drafts-closed build serves an empty list.
+      const response = await fetch(WORKSHEET_ANSWERS_URL, { credentials: 'same-origin' });
+      const found = response.ok ? pickWorksheetAnswer(await response.json(), index) : undefined;
       if (found) setRevealed(found); else setFailed(true);
     } catch { setFailed(true); }
   }

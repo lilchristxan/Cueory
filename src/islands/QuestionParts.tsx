@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import FlagMount from './FlagMount';
 import { canSpeak } from './anatomyspeech';
 import { choiceKey, crossShortcut, isTypingTarget, type ChoiceKey } from './crossout';
-import { createReadAloud, type ReadAloud } from './readaloud';
+import { createReadAloud, watchLocalVoice, NO_LOCAL_VOICE_MESSAGE, type ReadAloud } from './readaloud';
 
 /**
  * The shared pieces of every question box: icon buttons, the bottom row (primary action, read-aloud, flag), the
@@ -62,16 +62,21 @@ export function ReadAloudButton({ text }: { text: string }) {
   const player = useRef<ReadAloud | null>(null);
   const [playing, setPlaying] = useState(false);
   const [able, setAble] = useState(false);
+  const [voiceOk, setVoiceOk] = useState(false);
   useEffect(() => {
     setAble(canSpeak());
+    const stopWatching = watchLocalVoice(setVoiceOk);
     const made = createReadAloud();
     player.current = made;
     const off = made.subscribe(setPlaying);
-    return () => { off(); made.stop(); player.current = null; };
+    return () => { off(); made.stop(); player.current = null; stopWatching(); };
   }, []);
   // A different question stops the old one being read.
   useEffect(() => () => { player.current?.stop(); }, [text]);
   if (!able) return null;
+  if (!voiceOk) {
+    return <p className="text-sm text-ink-soft" data-testid="read-aloud-unavailable">{NO_LOCAL_VOICE_MESSAGE}</p>;
+  }
   const label = playing ? 'stop reading' : 'read aloud';
   return (
     <button type="button" aria-pressed={playing} aria-label={label} data-testid="read-aloud"
@@ -108,7 +113,7 @@ export function CrossOutButton({ index, crossed, onToggle, disabled }: {
   );
 }
 
-/** Listens for 1 to 9 (pick) and Shift+1 to 9 (cross out) while `active`, except while typing or in the flag form. */
+/** Listens for 1 to 9 (pick) and Shift+1 to 9 (cross out) while `active` and focus is inside the question box, except while typing or in the flag form. */
 export function useChoiceShortcuts(optionCount: number, active: boolean, onKey: (key: ChoiceKey) => void) {
   const handler = useRef(onKey);
   handler.current = onKey;
@@ -117,7 +122,10 @@ export function useChoiceShortcuts(optionCount: number, active: boolean, onKey: 
     if (!active) return;
     const listen = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (isTypingTarget(target) || target?.closest?.('[data-testid="flag-form"]')) return;
+      // WCAG 2.1.4: single-key shortcuts act only while focus is inside the question box (.qb-content). Focus on the
+      // board's toolbar, the page, or anything outside the box never picks or crosses out an answer.
+      if (!target?.closest?.('.qb-content')) return;
+      if (isTypingTarget(target) || target.closest('[data-testid="flag-form"]')) return;
       const found = choiceKey(event, count);
       if (!found) return;
       event.preventDefault();

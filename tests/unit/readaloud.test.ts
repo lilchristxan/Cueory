@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestVoice, createReadAloud, questionSpeech } from '../../src/islands/readaloud';
+import { bestVoice, createReadAloud, hasLocalVoice, questionSpeech } from '../../src/islands/readaloud';
 
 describe('questionSpeech', () => {
   it('reads the question, then each choice with its letter', () => {
@@ -19,7 +19,7 @@ const voice = (name: string, lang: string, extra: Partial<SpeechSynthesisVoice> 
 describe('bestVoice', () => {
   it('prefers an exact-region natural voice over a plain one', () => {
     const plain = voice('Basic', 'en-US');
-    const natural = voice('Microsoft Aria Online (Natural)', 'en-US', { localService: false });
+    const natural = voice('Microsoft Aria (Natural)', 'en-US');
     expect(bestVoice([plain, natural])).toBe(natural);
   });
   it('prefers the exact region over another English region', () => {
@@ -53,6 +53,28 @@ function fake(voices: SpeechSynthesisVoice[] = []) {
   return { synthesis, spoken, Utterance: FakeUtterance as unknown as new (t: string) => SpeechSynthesisUtterance };
 }
 
+describe('on-device voices only', () => {
+  it('skips an online voice even when it is the better name, in a mixed list', () => {
+    const online = voice('Microsoft Aria Online (Natural)', 'en-US', { localService: false });
+    const local = voice('Basic', 'en-US');
+    expect(bestVoice([online, local])).toBe(local);
+  });
+  it('picks nothing from a list of only online voices, and reports no local voice', () => {
+    const online = [voice('Google US English', 'en-US', { localService: false, default: true })];
+    expect(bestVoice(online)).toBeNull();
+    expect(hasLocalVoice({ getVoices: () => online })).toBe(false);
+    expect(hasLocalVoice({ getVoices: () => [...online, voice('Basic', 'en-US')] })).toBe(true);
+    expect(hasLocalVoice({ getVoices: () => [] })).toBe(false);
+  });
+  it('does not speak at all, and never falls back to the default voice, when only online voices exist', () => {
+    const { synthesis, spoken, Utterance } = fake([voice('Google US English', 'en-US', { localService: false, default: true })]);
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance });
+    expect(player.toggle('question text')).toBe(false);
+    expect(spoken).toHaveLength(0);
+    expect(player.isPlaying()).toBe(false);
+  });
+});
+
 describe('createReadAloud', () => {
   it('starts playing with the best voice and goes back to idle when speech ends', () => {
     const best = voice('Aria Natural', 'en-US');
@@ -69,7 +91,7 @@ describe('createReadAloud', () => {
     expect(seen).toEqual([true, false]);
   });
   it('stops on the second tap and ignores the cut-off utterance', () => {
-    const { synthesis, spoken, Utterance } = fake();
+    const { synthesis, spoken, Utterance } = fake([voice('Basic', 'en-US')]);
     const player = createReadAloud({ synthesis: synthesis as never, Utterance });
     player.toggle('hello');
     const first = spoken[0]!;

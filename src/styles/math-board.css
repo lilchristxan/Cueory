@@ -492,6 +492,8 @@
 .qb-content { color: var(--color-ink); line-height: 1.5; min-width: 0; }
 /* The box's own row keeps its 44 px buttons when the box is zoomed out (the same counter-scale as the math pages' row). */
 .qb-content [data-testid="question-actions"] { zoom: var(--mb-inv); }
+/* Same for the focused learn screen: its buttons and field keep their 44 px tap size when the box is zoomed out. */
+.qb-content [data-testid="learn-panel"] :is(button, input, summary) { zoom: var(--mb-inv); }
 @variant max-mathpal {
   .mb-root[data-shell="page"] .mb-stage { padding: calc(64 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
   .mb-root[data-shell="page"] .mb-box { width: min(calc(720 * var(--u)), 100%); }

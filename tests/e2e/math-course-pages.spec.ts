@@ -75,6 +75,8 @@ test('the worksheet has ten problems and a bonus, no answers in the page until a
   await expect(items).toHaveCount(11);
   await expect(page.getByRole('link', { name: 'setups and answers' })).toHaveCount(0);
   await expect(page.getByTestId('worksheet-revealed')).toHaveCount(0);
+  await expect(page.getByTestId('worksheet-solutions')).toHaveCount(0);
+  await expect(page.locator('a[href*="worksheet-key"]')).toHaveCount(0);
   const first = items.first();
   await first.getByLabel(/your answer/).fill('250');
   await first.getByRole('button', { name: 'check my work' }).click();

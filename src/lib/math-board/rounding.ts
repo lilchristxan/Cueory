@@ -54,11 +54,27 @@ export function injectionUnit(mL: number): RoundUnit {
   return mL < 1 ? 'injUnder1' : 'inj1Up';
 }
 
+/**
+ * The number a student typed, or null when it is not a well-formed number. A period is the only decimal mark. A comma is
+ * accepted only as a thousands separator: groups of exactly three digits after the first group ("1,000", "12,500.5").
+ * Anything else ("1,0", "1,00", "1,0000", ",5") is malformed, never read as a different number.
+ */
+export function parseTyped(typed: string): number | null {
+  const t = typed.trim();
+  const grouped = /^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(t);
+  if (!grouped && !/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  return parseFloat(grouped ? t.replace(/,/g, '') : t);
+}
+
+/** True when something was typed and it is not a well-formed number (the page says "check the number format"). */
+export function isBadNumberFormat(typed: string): boolean {
+  return typed.trim() !== '' && parseTyped(typed) === null;
+}
+
 /** True when what was typed equals the target rounded the course's way (typed zeros after the point do not matter). */
 export function sameAnswer(typed: string, target: number, mode: RoundMode): boolean {
-  const t = typed.trim().replace(/,/g, '');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return false;
-  return Math.abs(parseFloat(t) - roundTo(target, mode)) < 1e-9;
+  const value = parseTyped(typed);
+  return value !== null && Math.abs(value - roundTo(target, mode)) < 1e-9;
 }
 
 function isMode(v: unknown, row: RoundRow): v is RoundMode {
