@@ -3,6 +3,10 @@ import { CheckMark, HintBulb, NextArrow, roundPlain, roundPrimary } from './Stud
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
+import QuestionBoard from './QuestionBoard';
+import { BoxFlagContext, CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
+import { NO_CROSS_OUTS, clearCrossOut, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
+import { questionSpeech } from './readaloud';
 import {
   answerCurrent, blankOptions, boundTyped, currentIndex, encodeFillInAttempt, isCheckKey, nextItem,
   normalizeAnswer, parseItems, parseSavedFillInAttempt, sentenceParts, showHint,
@@ -12,9 +16,6 @@ import {
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own fill-in page). */
 interface Props { items: FillInItem[]; page?: string }
 
-const primaryButton =
-  'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover disabled:opacity-50';
-const secondaryButton = 'min-h-11 rounded-pill border border-control px-5 py-2.5 text-ink disabled:opacity-50';
 const FILL_IN_PAGE = '/learn/study-skills/fill-in';
 
 /** Sample content IDs can themselves reveal the blank's answer. Store opaque positions instead. */
@@ -143,13 +144,19 @@ function restoreFillIn(items: readonly FillInItem[], snapshot: ResumeSnapshot, p
 
 /** The key starts a fresh session when a parent replaces the items. */
 export default function FillInBoard(props: Props) {
-  return <Session key={JSON.stringify(props.items)} items={props.items} page={props.page ?? FILL_IN_PAGE} />;
+  // The page keeps its footer flag in every state (loading, ready, complete), so the board's box adds none.
+  return (
+    <BoxFlagContext.Provider value={false}>
+      <Session key={JSON.stringify(props.items)} items={props.items} page={props.page ?? FILL_IN_PAGE} />
+    </BoxFlagContext.Provider>
+  );
 }
 
 function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
   const [items] = useState(() => parseItems(suppliedItems));
   const [state, setState] = useState(() => startFillIn(items));
   const [typed, setTyped] = useState('');
+  const [crossed, setCrossed] = useState<CrossedOut>(NO_CROSS_OUTS);
   const [inputMode, setInputMode] = useState<'dropdown' | 'type'>('dropdown');
   const [focusInput, setFocusInput] = useState(0);
   const [resumePending, setResumePending] = useState(() => {
@@ -194,6 +201,21 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
   // A resumed free-text attempt may not be one of the dropdown's options.
   // In dropdown mode, check is disabled until an option is picked. In typed mode, check stays on.
   const canSubmit = inputMode === 'type' || options.includes(typed);
+
+  // Each item starts with no strike-outs.
+  const itemSignature = `${state.roundNumber}-${state.pos}`;
+  useEffect(() => { setCrossed(NO_CROSS_OUTS); }, [itemSignature]);
+  const pickOption = (option: string) => {
+    setTyped(option);
+    setProblem('');
+    setCrossed((previous) => clearCrossOut(previous, option));
+  };
+  useChoiceShortcuts(options.length, inputMode === 'dropdown' && !answered && !state.done && !resumePending, ({ kind, index: at }) => {
+    const option = options[at];
+    if (option === undefined) return;
+    if (kind === 'pick') pickOption(option);
+    else if (typed !== option) setCrossed((previous) => toggleCrossOut(previous, option));
+  });
 
   // Do not overwrite a different mode's save merely by visiting this page.
   useEffect(() => attachResumeLifecycle(browserStorage(), () => latestDraft.current), []);
@@ -312,7 +334,8 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
     })));
 
   return (
-    <div className="text-ink">
+    <QuestionBoard>
+    <div className="text-ink" data-question-scope>
       <ResumePrompt page={page} onContinue={continueSaved} onStartOver={startOver} />
       <div inert={resumePending} data-testid="fill-in-session">
         {state.done ? (
@@ -321,6 +344,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
           </div>
         ) : item && parts ? (
           <>
+            <div className="rounded-xl border border-line bg-page p-5 sm:p-8" data-testid="fill-in-box">
             <p className="text-sm text-ink-soft">
               round {state.roundNumber} · item {state.pos + 1} of {state.round.length}
             </p>
@@ -368,9 +392,9 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                   className="mt-2 grid gap-2"
                 >
                   {options.map((option, optIdx) => (
+                    <div key={`${option}-${optIdx}`} className={`flex min-w-0 items-center gap-2${crossed.has(option) ? ' choice-crossed' : ''}`}>
                     <label
-                      key={`${option}-${optIdx}`}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-control bg-surface px-4 py-2.5 text-ink has-checked:border-ink has-checked:inset-ring-1 has-checked:inset-ring-ink has-disabled:cursor-default"
+                      className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border border-control bg-surface px-4 py-2.5 text-ink has-checked:border-ink has-checked:inset-ring-1 has-checked:inset-ring-ink has-disabled:cursor-default"
                     >
                       <input
                         type="radio"
@@ -378,10 +402,8 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                         value={option}
                         checked={typed === option}
                         disabled={answered}
-                        onChange={() => {
-                          setTyped(option);
-                          setProblem('');
-                        }}
+                        aria-keyshortcuts={pickShortcut(optIdx)}
+                        onChange={() => pickOption(option)}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter') {
                             event.preventDefault();
@@ -392,8 +414,14 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                         // choices are disabled after "check" (a disabled native radio turns grey, worst in Evening).
                         className="size-6 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control bg-surface checked:border-ink checked:bg-ink checked:inset-ring-4 checked:inset-ring-surface disabled:cursor-default forced-colors:appearance-auto"
                       />
-                      <span>{option}</span>
+                      <span className="choice-text min-w-0 wrap-anywhere">{option}</span>
+                      {crossed.has(option) && <span className="sr-only"> (crossed out)</span>}
                     </label>
+                    {!answered && (
+                      <CrossOutButton index={optIdx} crossed={crossed.has(option)} disabled={typed === option}
+                        onToggle={() => setCrossed((previous) => toggleCrossOut(previous, option))} />
+                    )}
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -429,16 +457,17 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
             <p id={`${id}-message`} className="mt-4 min-h-6" aria-live="polite" aria-atomic="true">{message}</p>
 
-            <div className="mt-4 flex flex-wrap gap-3">
+            <QuestionActions speech={questionSpeech(`${parts.before} blank ${parts.after}`, inputMode === 'dropdown' ? options : [])}>
               {answered ? (
-                <button ref={nextButton} type="button" aria-label="next" className={roundPrimary} onClick={advance}><NextArrow /></button>
+                <IconButton primary buttonRef={nextButton} icon="next" label="next" onClick={advance} />
               ) : (
                 <>
-                  <button type="button" aria-label="check" className={roundPrimary} disabled={!canSubmit} onClick={check}><CheckMark /></button>
-                  <button type="button" aria-label="hint" className={roundPlain} disabled={state.hinted} onClick={hint}><HintBulb /></button>
+                  <IconButton icon="hint" label="hint" disabled={state.hinted} onClick={hint} />
+                  <IconButton primary icon="check" label="check" disabled={!canSubmit} onClick={check} />
                 </>
               )}
-            </div>
+            </QuestionActions>
+          </div>
           </>
         ) : null}
 
@@ -454,5 +483,6 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
         )}
       </div>
     </div>
+    </QuestionBoard>
   );
 }

@@ -1,10 +1,10 @@
 ---
 /** Learn mode for a lesson's cards (Task 300: built for every lesson whose deck may show; src/lessons/catalog.ts). */
 import { getEntry } from 'astro:content';
+import '../../../styles/math-board.css';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import InfoTip from '../../../components/InfoTip.astro';
 import LearnSession from '../../../islands/LearnSession';
 import StudyBar from '../../../components/StudyBar.astro';
@@ -65,7 +65,6 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
       </div>
       {cardsNotice && <p>{cardsNotice}</p>}
       <p>anything you miss comes back a little later, until you know every card. nothing is saved yet.</p>
-      <ContentLabel />
     </div>
   </div>
 </Layout>

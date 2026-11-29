@@ -11,13 +11,9 @@ import { dayNumber, type StudyClock } from './calendar';
 import { recordAnswer, predictedRecall, type CardMemory } from './memory';
 import { reviewDue } from './scheduler';
 
-/** Thinking levels, lowest first (Bloom's revised taxonomy, without "create"). */
-export const THINKING_LEVELS = ['remember', 'understand', 'apply', 'analyze', 'evaluate'] as const;
-export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
-
-/** The ways to study an item. Each trains some thinking levels better than others. */
-export const TECHNIQUES = ['flashcards', 'label it', 'matching', 'fill in the blank', 'learning questions', 'case questions'] as const;
-export type Technique = (typeof TECHNIQUES)[number];
+// Defined in module-tags.ts (no imports, so the batch scripts can load it under plain Node); re-exported here.
+import { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique } from './module-tags';
+export { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique };
 
 /** Which techniques can carry which thinking level, best fit first. */
 export const TECHNIQUES_FOR_LEVEL: Readonly<Record<ThinkingLevel, readonly Technique[]>> = {
@@ -283,9 +279,10 @@ function trimmed(records: readonly AnswerRecord[]): readonly AnswerRecord[] {
 }
 
 /** Credit passed down from a right answer at a higher level. It is kept apart from direct evidence (see levelAssessment). */
-function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined): LevelEvidence {
+function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined, correct: boolean): LevelEvidence {
+  // `correct` is passed in (always true: only a right answer transfers) so no fixed right-answer record is written into the shipped script.
   const record: AnswerRecord = {
-    correct: true, weight, ...(day !== undefined ? { day } : {}), slip: false,
+    correct, weight, ...(day !== undefined ? { day } : {}), slip: false,
     direct: false, identified: true, fresh: false, repeat: false, cued: false, timedOut: false,
   };
   return {
@@ -311,7 +308,7 @@ export function recordModuleAnswer(progress: ModuleProgress, concept: string, le
   const record = levels[level]!.recent.at(-1);
   if (record && record !== previousLast && record.correct && record.weight > 0 && !record.repeat && record.identified) {
     for (const lower of THINKING_LEVELS.slice(0, THINKING_LEVELS.indexOf(level))) {
-      levels[lower] = addTransfer(levels[lower], record.weight * TRANSFER_SHARE, record.day);
+      levels[lower] = addTransfer(levels[lower], record.weight * TRANSFER_SHARE, record.day, record.correct);
     }
   }
   concepts.set(concept, levels);

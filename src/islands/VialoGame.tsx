@@ -47,6 +47,7 @@ const VIALO_FORFEIT_EVENT = 'cueory:vialo-forfeited';
 import { VIALO_KEY_ROWS } from './vialokeys';
 import { newTimer, pauseTimer, resumeTimer, startTimer, stopTimer, timerElapsed, type SolveTimer } from './vialotimer';
 import { site } from '../config/site';
+import { focusBack } from './focusback';
 
 // The share card and its canvas drawing code load only once a game has ended.
 const VialoShare = lazy(() => import('./VialoShare'));
@@ -542,7 +543,7 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
                   open={shareOpen}
                   onClose={() => {
                     setShareOpen(false);
-                    requestAnimationFrame(() => shareButton.current?.focus());
+                    focusBack(() => shareButton.current);
                   }}
                   rows={state.guesses.map((guess) => guess.marks)}
                   solved={state.status === 'solved'}

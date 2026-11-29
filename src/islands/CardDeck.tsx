@@ -151,9 +151,14 @@ const FlipIcon = () => <svg {...iconProps} className="size-6"><path d="M4 12a8 8
 
 // The row of icon buttons under the card (Christian's approved render, 2026-11-26). Each keeps a spoken name and a
 // tooltip (title), so an icon is never the only way to know what it does.
-const roundButton = 'press inline-flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-(--study-card) text-ink disabled:opacity-40';
-const bareButton = 'press relative inline-flex size-13 shrink-0 items-center justify-center rounded-pill text-ink has-checked:bg-surface has-disabled:opacity-40';
-const flipButton = 'press inline-flex size-16 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover';
+/** A visible name for an icon-only control: shown on hover and keyboard focus (.icon-tip in global.css), silent to screen readers. */
+function Tip({ children }: { children: string }) {
+  return <span aria-hidden="true" className="icon-tip" data-testid="icon-tip">{children}</span>;
+}
+
+const roundButton = 'icon-tip-host press inline-flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-(--study-card) text-ink disabled:opacity-40';
+const bareButton = 'icon-tip-host press relative inline-flex size-13 shrink-0 items-center justify-center rounded-pill text-ink has-checked:bg-surface has-disabled:opacity-40';
+const flipButton = 'icon-tip-host press inline-flex size-16 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover';
 
 function CloseIcon() {
   return (
@@ -292,6 +297,17 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
     if (next.size === 0) setStarredOnly(false);
   };
 
+  // Looking at an answer marks the card as seen, whichever way it is turned (tap, Enter, the button or a shortcut).
+  const markSeen = () => {
+    const index = current(state);
+    const id = index === undefined ? undefined : cards[index]?.id;
+    if (id !== undefined) setSeen((before) => (before.has(id) ? before : new Set(before).add(id)));
+  };
+  const turn = () => {
+    markSeen();
+    act(flip);
+  };
+
   // Keyboard shortcuts (cardkeys.ts). The listener is added once and always calls this render's handler, so it never
   // acts on an old card. Keys pressed in the header, footer or an open dialog belong to them, not to the deck.
   const onShortcut = (e: KeyboardEvent) => {
@@ -304,7 +320,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
     switch (action) {
       case 'flip':
         e.preventDefault();
-        act(flip);
+        turn();
         break;
       case 'back':
         if (state.pos > 0) {
@@ -315,7 +331,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
       case 'advance':
         if (!state.flipped) {
           e.preventDefault();
-          act(flip);
+          turn();
         }
         break;
       case 'know':
@@ -367,6 +383,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
       <ShuffleIcon />
       {onDot}
       <span className="sr-only">Shuffle</span>
+      <Tip>Shuffle</Tip>
     </label>
   );
   const starredToggle = (
@@ -381,6 +398,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
       <StarIcon filled />
       {onDot}
       <span className="sr-only">Only starred cards ({starred.size})</span>
+      <Tip>Only starred cards</Tip>
     </label>
   );
   const options = (
@@ -397,7 +415,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
       aria-label="Cards in this round"
       aria-valuemin={0}
       aria-valuemax={state.round.length}
-      aria-valuenow={roundOver ? state.round.length : state.pos + 1}
+      aria-valuenow={roundOver ? state.round.length : state.pos}
       aria-valuetext={label}
     >
       <div ref={fillRef} className="progress-fill" />
@@ -474,18 +492,13 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
   const position = `${round}Card ${state.pos + 1} of ${state.round.length}`;
   const face = 'col-start-1 row-start-1 flex min-h-96 min-w-0 flex-col items-center justify-center rounded-2xl border border-line bg-(--study-card) px-6 py-20 text-center shadow-card sm:min-h-108 sm:px-10';
   const isNew = !seen.has(card.id) && !state.flipped;
-  const markSeen = () => setSeen((before) => (before.has(card.id) ? before : new Set(before).add(card.id)));
-  const turn = () => {
-    markSeen();
-    act(flip);
-  };
 
   return (
     <>
     {resumeChoice}
     {countSlot && createPortal(<span data-testid="card-count">{state.pos} / {state.round.length}</span>, countSlot)}
     <div ref={rootRef}>
-      {progressBar(position)}
+      {progressBar(`${state.pos} of ${state.round.length} cards done`)}
 
       <div className="relative mt-6">
         {/*
@@ -553,23 +566,27 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
         Icons only (Christian, 2026-11-26): shuffle, back, flip, next, starred only. Once the answer shows, back and
         next become the two piles (still learning, know it); "next" before flipping passes the card as still learning.
       */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-4" role="group" aria-label="Study options">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 overflow-x-clip sm:gap-4" role="group" aria-label="Study options">
         {shuffleToggle}
         {state.flipped ? (
           <button type="button" onClick={() => sort('learning')} aria-label="Still learning" className={roundButton}>
             <RepeatIcon />
+            <Tip>Still learning</Tip>
           </button>
         ) : (
           <button type="button" onClick={goBack} disabled={state.pos === 0} aria-label="Back" className={roundButton}>
             <PrevIcon />
+            <Tip>Back</Tip>
           </button>
         )}
         <button type="button" onClick={turn} aria-label={state.flipped ? 'Show question' : 'Show answer'} className={flipButton}>
           <FlipIcon />
+          <Tip>{state.flipped ? 'Show question' : 'Show answer'}</Tip>
         </button>
         {state.flipped ? (
           <button type="button" onClick={() => sort('know')} aria-label="Know it" className={roundButton}>
             <CheckIcon />
+            <Tip>Know it</Tip>
           </button>
         ) : (
           <button
@@ -582,6 +599,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
             className={roundButton}
           >
             <NextIcon />
+            <Tip>Next card</Tip>
           </button>
         )}
         {starredToggle}

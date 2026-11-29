@@ -1,0 +1,53 @@
+{
+  "id": "servier-math-objects",
+  "status": "draft",
+  "source": "Servier Medical Art",
+  "sourceUrl": "https://smart.servier.com/",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "credit": "Image provided by Servier Medical Art (https://smart.servier.com/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "creditAdapted": "Image adapted from Servier Medical Art (https://smart.servier.com/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "folder": "/images/servier/math-objects/",
+  "files": [
+    {
+      "file": "sma-syrup-bottle.png",
+      "title": "Syrup",
+      "sourcePage": "https://smart.servier.com/smart_image/syrup/",
+      "downloadUrl": "https://smart.servier.com/wp-content/uploads/2016/10/sirop.png",
+      "downloadDate": "2026-11-27",
+      "bytes": 30053,
+      "sha256": "be0051d69b5ae817e8ca5122dc3cf0bde4abf64cc94aabf6b385145a61e4b485",
+      "changes": "none"
+    },
+    {
+      "file": "sma-vial.png",
+      "title": "Injectable solution",
+      "sourcePage": "https://smart.servier.com/smart_image/injectable/",
+      "downloadUrl": "https://smart.servier.com/wp-content/uploads/2016/10/injectable.png",
+      "downloadDate": "2026-11-27",
+      "bytes": 19572,
+      "sha256": "c46def030cae8958315db69b5a61bba1fc286a3a4700418ec768399e59544c8c",
+      "changes": "none"
+    },
+    {
+      "file": "sma-iv-bag.png",
+      "title": "Perfusion",
+      "sourcePage": "https://smart.servier.com/smart_image/perfusion-overview/",
+      "downloadUrl": "https://smart.servier.com/wp-content/uploads/2016/10/Perfusion_poche.png",
+      "downloadDate": "2026-11-27",
+      "bytes": 39346,
+      "sha256": "c2837c89f54e494e36cbd06e97d00e9278e00cd12d8d3dbf32010464a8c7ff5c",
+      "changes": "none"
+    },
+    {
+      "file": "sma-tablet.png",
+      "title": "Tablet",
+      "sourcePage": "https://smart.servier.com/smart_image/tablet-ov/",
+      "downloadUrl": "https://smart.servier.com/wp-content/uploads/2016/10/comprime2.png",
+      "downloadDate": "2026-11-27",
+      "bytes": 23170,
+      "sha256": "ac39add94ed0393d14131e58e17234cad2b2710f879198c8e3f2cfe651b77593",
+      "changes": "none"
+    }
+  ]
+}

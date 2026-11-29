@@ -2,6 +2,7 @@
  * Batch checker logic (Roadmap Task 3). Pure functions only: no files, no network, so every rule is unit tested.
  * Batch format: docs/BATCHES.md.
  */
+import { TECHNIQUES, THINKING_LEVELS } from '../../src/islands/adaptive-learning/module-tags.ts';
 import type { CsvRow } from './csv.ts';
 
 export const ITEM_COLUMNS = [
@@ -16,6 +17,11 @@ export const ITEM_COLUMNS = [
   'fact_ids',
   'source_ids',
 ] as const;
+/**
+ * Optional items.csv columns the adaptive module path needs (docs/design/module-mastery-path.md). Optional for now: a
+ * batch without them checks exactly as before. The allowed values are the engine's own lists, never a second copy.
+ */
+export const TAG_COLUMNS = ['concept', 'thinking_level', 'technique'] as const;
 export const KEY_COLUMNS = ['item_id', 'answer'] as const;
 export const REVIEWER_COLUMNS = ['item_id', 'answer', 'verdict'] as const;
 export const FACT_COLUMNS = ['fact_id', 'source_id'] as const;
@@ -232,6 +238,26 @@ export function checkBatch(input: BatchInput): BatchResult {
       const twin = seenChoices.get(text);
       if (twin) reasons.push(`choices ${twin} and ${l} are the same`);
       else seenChoices.set(text, l);
+    }
+
+    // Adaptive-path tags: a value that is present must be an allowed one (an error); a missing one only warns.
+    const rowNumber = input.items.indexOf(item) + 2;
+    const hasTagColumns = TAG_COLUMNS.some((c) => input.items.some((it) => c in it));
+    const level = item.thinking_level ?? '';
+    if (level !== '' && !(THINKING_LEVELS as readonly string[]).includes(level)) {
+      reasons.push(`items.csv row ${rowNumber}: thinking_level "${level}" is not allowed; use one of ${THINKING_LEVELS.join(', ')}`);
+    }
+    const technique = item.technique ?? '';
+    if (technique !== '' && !(TECHNIQUES as readonly string[]).includes(technique)) {
+      reasons.push(`items.csv row ${rowNumber}: technique "${technique}" is not allowed; use one of ${TECHNIQUES.join(', ')}`);
+    }
+    if (hasTagColumns) {
+      const missing = TAG_COLUMNS.filter((c) => (item[c] ?? '') === '');
+      if (missing.length > 0) {
+        warnings.push(
+          `items.csv row ${rowNumber} (${id}): no ${missing.join(', ')}; the item cannot join the adaptive path until it is tagged`,
+        );
+      }
     }
 
     const sameStem = (stemOwners.get(normalize(item.stem ?? '')) ?? []).filter((other) => other !== id);

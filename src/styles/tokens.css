@@ -23,6 +23,10 @@
   /* The card deck shows from 70rem (1120 px); below it the other games are a plain row under the board. Tailwind turns
      this into the deck: and max-deck: variants, which gameframe.css uses through @variant. */
   --breakpoint-deck: 70rem;
+  /* Math course question pages (the "question pages" token block above the anatomy-lab look): below mathpal the writing tools become a strip along
+     the bottom like the phone's; below mathphone the top bar is the phone's. Breakpoints must live in @theme. */
+  --breakpoint-mathpal: 60rem;
+  --breakpoint-mathphone: 40rem;
 
   /* ---------- Daytime palette (brand guide) ---------- */
   --color-page: #f9f5ef;        /* Ivory    — page background */
@@ -78,6 +82,14 @@
   --anatomy-white-matter: #fafad2; /* white matter rgb(250,250,210) */
   --anatomy-csf: #586ad7;         /* ventricles of brain rgb(88,106,215) */
   --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
+  /* The heart's parts (Christian, 2026-11-28: "fix both"). Ventricle is 3D Slicer's "left ventricle of heart"
+     rgb(152,55,13), the dark end of the heart's reds. Atrium is a lighter red of the heart colour, lighter than Slicer's
+     "atrial septum" rgb(233,138,112) because Slicer's own atria values are too close to the heart to tell apart (Delta E 2).
+     Valve is a pale cream: Slicer's valve values sit among the heart reds, so it is not copied from a table (no sourced
+     pale valve colour was found). The pulmonary trunk takes --anatomy-vein, as the other oxygen-poor vessels do. */
+  --anatomy-atrium: #f0987f;
+  --anatomy-ventricle: #98370d;
+  --anatomy-valve: #f2d6c6;
   --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
   --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
   --anatomy-kidney: #903c54;      /* Servier Medical Art, kidney */
@@ -220,6 +232,8 @@
   --game-deck-tile-size: 2.5rem;         /* 40px icon tile */
   --game-deck-tile-radius: 0.625rem;     /* 10px */
   --game-deck-tile-glyph-size: 1.375rem; /* 22px */
+  --game-deck-grid-cell: 0.5rem;         /* 8px: the crossword's drawn grid in the deck tile */
+  --game-deck-grid-gap: 0.125rem;        /* 2px */
   --game-deck-name-left: 4.375rem;       /* 70px, the name beside the top tile */
   --game-deck-name-top: 1.625rem;        /* 26px */
   --game-deck-name-height: 1.75rem;      /* 28px */
@@ -679,6 +693,7 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --icon-tip-max: 10rem;              /* the card deck's icon name tips wrap at this width, so they never run past a phone screen */
   --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
   --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
   --coming-soon-min-height: 55svh;    /* a coming-soon page fills the first screen instead of sitting half empty */
@@ -741,6 +756,7 @@
   --anatomy-small-bowel: #c2a7a7;
   --anatomy-colon: #d7a191;
   --anatomy-pancreas: #e0a163;
+  --anatomy-valve: #c8a78f;
 }
 
 /* From the xl width the hero figure uses the long fade-out mask (kept here because media conditions in components may not hold values). */
@@ -1087,7 +1103,7 @@
   /* Frosted panels: Ivory, three-quarters opaque. A plain rgb() so every browser gets the right panel color. */
   --veil-rgb: 249 245 239;      /* Ivory */
   --veil-alpha: 0.74;
-  --silk-grain: url("/textures/grain-day.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint paper grain for marketing pages (D-41): noise tinted Espresso %233E2C23 at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.243  0 0 0 0 0.173  0 0 0 0 0.137  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   /* Glassy hero button (D-46): Espresso glass, Bronze on hover, an Ivory rim. Opaque enough for AA text. */
   --glass-rgb: 62 44 35;        /* Espresso */
   --glass-alpha: 0.8;
@@ -1352,7 +1368,7 @@
     --veil-rgb: 58 45 36;         /* Walnut */
     --veil-alpha: 0.78;
     --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-    --silk-grain: url("/textures/grain-evening.svg");
+    --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
     --glass-rgb: 203 184 164;     /* Sand */
     --glass-alpha: 0.82;
     --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1484,7 +1500,7 @@
   --veil-rgb: 58 45 36;         /* Walnut */
   --veil-alpha: 0.78;
   --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-  --silk-grain: url("/textures/grain-evening.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   --glass-rgb: 203 184 164;     /* Sand */
   --glass-alpha: 0.82;
   --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1920,6 +1936,400 @@
 /* Very narrow screens or enlarged text (the page is under 21 rem wide: 336 px at the normal text size): the logo sits on a
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }
+
+/* ==========================================================================================================
+   math course (nursing math course v2, Claude Design canvas approved 2026-11-28)
+   Used only by src/styles/math-course.css and the pages under src/pages/learn/math/. Colours follow the approved
+   boards: Light is the Daytime palette on white grid paper, Evening is the brand's Evening palette on Charcoal. The
+   sizes below are generated from the boards' pixel values (12px is 0.75rem) so type and spacing follow the visitor's
+   text size; layout switches (columns, gutters, title sizes, the top bar rows) are tokens too. Phone first, then
+   480 px (30rem), 768 px (48rem), 1024 px (64rem), 1200 px (75rem) and 1400 px (87.5rem).
+   ========================================================================================================== */
+:root {
+  /* palette: Light */
+  --math-page: var(--study-page);
+  --math-grid: rgb(62 44 35 / 0.045);
+  --math-panel: #ffffff;
+  --math-sunk: #f9f5ef;
+  --math-line: #e6dacd;
+  --math-line2: #d8c7b6;
+  --math-ink: var(--color-ink);
+  --math-mute: var(--color-ink-soft);
+  --math-accent: #b87348;
+  --math-atext: #8a5128;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
+  --math-sel: #f5e9e0;
+  --math-glass: rgb(255 255 255 / 0.88);
+  --math-shadow: 0 1px 2px rgb(62 44 35 / 0.05), 0 18px 38px -24px rgb(62 44 35 / 0.30);
+  --math-solid: linear-gradient(180deg, #e3a87d, #b87348);
+  --math-solid-ink: #1c1917;
+  --math-glow: rgb(184 115 72 / 0.18);
+  /* the paper worksheet is always Daytime on white, whatever the screen's palette */
+  --math-sheet-paper: #ffffff;
+  --math-sheet-ink: #2a201b;
+  --math-sheet-soft: #5a4a40;
+  --math-sheet-card: #b89c87;
+  --math-sheet-rule: #d9c8b8;
+  --math-sheet-rule-strong: #3e2c23;
+  --math-sheet-note: #f6efe7;
+  /* type */
+  --math-font-mono: var(--font-body); /* study screens use Lato (BRAND.md); change here only if Christian approves a mono exception */
+  --math-font-title: var(--font-body);
+  /* layout (phone first) */
+  --math-max: 90rem;
+  --math-gutter: 1rem;
+  --math-top-cols: minmax(0, 1fr) auto minmax(0, 1fr);
+  --math-top-areas: "back logo right" "crumbs crumbs crumbs";
+  --math-top-left: contents;
+  /* room the sticky top bar takes, so a focused control or an in-page jump stops below it */
+  --math-top-clear: 9rem;
+  --math-hero-cols: minmax(0, 1fr);
+  --math-cols-modules: 1;
+  --math-module-cols: minmax(0, 1fr);
+  --math-tile-cols: 2;
+  --math-ways-cols: minmax(0, 1fr);
+  --math-path-label: 0.6875rem;
+  --math-title-xl: 2.75rem;
+  --math-title-lg: 2.5rem;
+  --math-title-md: 2.25rem;
+  --math-title-sm: 2rem;
+  --math-score-cols: minmax(0, 1fr);
+  --math-score-areas: "gauge" "skill" "side";
+  --math-skill-cols: minmax(0, 1fr) auto;
+  --math-skill-areas: "name pct" "bar state";
+  --math-credit-cols: minmax(0, 1fr);
+  --math-final-margin: 0;
+  --math-problem-cols: minmax(0, 1fr);
+  --math-problem-height: 5rem;
+  /* Printed worksheet rows: ten problems and the bonus (six rows) fit one US Letter page. */
+  --math-problem-height-print: 6.25rem;
+  --math-sheet-width: 51rem;
+  --math-sheet-height: 0px;
+  --math-sheet-pad-x: 1rem;
+  --math-sheet-pad-y: 1.25rem;
+  --math-1: 1px;
+  --math-1-5: 1.5px;
+  --math-2: 2px;
+  --math-3: 0.1875rem;
+  --math-4: 0.25rem;
+  --math-5: 0.3125rem;
+  --math-6: 0.375rem;
+  --math-7: 0.4375rem;
+  --math-8: 0.5rem;
+  --math-9: 0.5625rem;
+  --math-10: 0.625rem;
+  --math-11: 0.6875rem;
+  --math-12: 0.75rem;
+  --math-12-5: 0.7812rem;
+  --math-13: 0.8125rem;
+  --math-13-5: 0.8438rem;
+  --math-14: 0.875rem;
+  --math-14-5: 0.9062rem;
+  --math-15: 0.9375rem;
+  --math-16: 1rem;
+  --math-17: 1.0625rem;
+  --math-18: 1.125rem;
+  --math-19: 1.1875rem;
+  --math-20: 1.25rem;
+  --math-21: 1.3125rem;
+  --math-22: 1.375rem;
+  --math-24: 1.5rem;
+  --math-26: 1.625rem;
+  --math-28: 1.75rem;
+  --math-32: 2rem;
+  --math-40: 2.5rem;
+  --math-44: 2.75rem;
+  --math-48: 3rem;
+  --math-52: 3.25rem;
+  --math-56: 3.5rem;
+  --math-60: 3.75rem;
+  --math-64: 4rem;
+  --math-72: 4.5rem;
+  --math-84: 5.25rem;
+  --math-96: 6rem;
+  --math-104: 6.5rem;
+  --math-114: 7.125rem;
+  --math-176: 11rem;
+  --math-188: 11.75rem;
+  --math-246: 15.375rem;
+  --math-640: 40rem;
+  --math-760: 47.5rem;
+}
+
+@media (width >= 30rem) {
+  :root {
+    --math-gutter: 1.5rem;
+    --math-cols-modules: 2;
+    --math-ways-cols: minmax(0, min(11.875rem, 40%)) minmax(0, 1fr);
+    --math-path-label: 0.8125rem;
+    --math-problem-cols: repeat(2, minmax(0, 1fr));
+    --math-problem-height: 7.875rem;
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --math-gutter: 2.5rem;
+    --math-cols-modules: 3;
+    --math-tile-cols: 4;
+    --math-title-xl: 4rem;
+    --math-title-lg: 3.5rem;
+    --math-title-md: 3rem;
+    --math-title-sm: 2.75rem;
+    --math-score-cols: repeat(2, minmax(0, 1fr));
+    --math-score-areas: "gauge side" "skill skill";
+    --math-skill-cols: minmax(0, min(9.375rem, 30%)) minmax(0, 1fr) minmax(0, min(3rem, 12%)) minmax(0, min(8.25rem, 30%));
+    --math-skill-areas: "name bar pct state";
+    --math-credit-cols: repeat(2, minmax(0, 1fr));
+    --math-sheet-height: 66rem;
+    --math-sheet-pad-x: 3.25rem;
+    --math-sheet-pad-y: 2.875rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --math-top-areas: "left logo right";
+    --math-top-left: flex;
+    --math-top-clear: 6.5rem;
+    --math-hero-cols: minmax(0, 1fr) minmax(0, min(28.25rem, 45%));
+    --math-final-margin: auto;
+  }
+}
+
+@media (width >= 75rem) {
+  :root {
+    --math-gutter: 3.5rem;
+    --math-cols-modules: 5;
+    --math-module-cols: minmax(0, min(35rem, 45%)) minmax(0, 1fr);
+    --math-tile-cols: 2;
+  }
+}
+
+@media (width >= 87.5rem) {
+  :root {
+    --math-tile-cols: 4;
+    --math-score-cols: minmax(0, min(20rem, 26%)) minmax(0, 1fr) minmax(0, min(22.5rem, 30%));
+    --math-score-areas: "gauge skill side";
+  }
+}
+
+/* palette: Evening. The same list twice (Follow device, and a Dark pick), like the brand palette above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --math-grid: rgb(249 245 239 / 0.05);
+    --math-panel: #211c19;
+    --math-sunk: #2b241f;
+    --math-line: rgb(249 245 239 / 0.14);
+    --math-line2: rgb(249 245 239 / 0.28);
+    --math-accent: #d9976a;
+    --math-atext: #e3aa82;
+    --math-good: var(--math-accent);
+    --math-good-bg: var(--math-sel);
+    --math-good-ink: var(--math-ink);
+    --math-bad: var(--math-mute);
+    --math-bad-ink: var(--math-ink);
+    --math-sel: #3a2a20;
+    --math-glass: rgb(33 28 25 / 0.84);
+    --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+    --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+    --math-glow: rgb(203 184 164 / 0.16);
+  }
+}
+
+:root[data-theme="dark"] {
+  --math-grid: rgb(249 245 239 / 0.05);
+  --math-panel: #211c19;
+  --math-sunk: #2b241f;
+  --math-line: rgb(249 245 239 / 0.14);
+  --math-line2: rgb(249 245 239 / 0.28);
+  --math-accent: #d9976a;
+  --math-atext: #e3aa82;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
+  --math-sel: #3a2a20;
+  --math-glass: rgb(33 28 25 / 0.84);
+  --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+  --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+  --math-glow: rgb(203 184 164 / 0.16);
+}
+
+/* ===============================================================================================================
+
+/* ======================================================================================================================
+   math course · question pages (task-math-v2/practice-board)
+   The scratch-board look from the approved Claude Design canvas (28 Nov 2026): whiteboard in Daytime, chalkboard in
+   Evening. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
+   guide §4.3). Everything the question pages draw reads these names; sizes use --mb-px so the 1440 x 900 rendering can
+   be matched to the pixel with token-only CSS.
+   ====================================================================================================================== */
+:root {
+  --mb-px: 1px;
+  /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
+  --mb-bleed-left: 0px;
+  --mb-bleed-w: 100%;
+  --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
+  --mb-font-hand: "Kalam", "Segoe Print", cursive;
+  --mb-target: calc(44 * var(--mb-px));
+  /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
+  --mb-edge: rgba(0, 0, 0, 0.12);
+  --mb-edge-soft: rgba(0, 0, 0, 0.08);
+  --mb-drop: rgba(0, 0, 0, 0.45);
+  --mb-ring: rgba(128, 128, 128, 0.45);
+
+  --mb-frame: linear-gradient(180deg, #f4f4f3, #dbdad7 55%, #ecebe9);
+  --mb-cap: #3e2c23;
+  --mb-board: linear-gradient(180deg, #ffffff, #f8f7f5);
+  --mb-paper: rgba(62, 44, 35, 0.085);
+  --mb-dot: rgba(62, 44, 35, 0.26);
+  --mb-panel: #ffffff;
+  --mb-sunk: #f9f5ef;
+  --mb-line: #e6dacd;
+  --mb-line2: #d8c7b6;
+  --mb-ink: #3e2c23;
+  --mb-mute: #6b5243;
+  --mb-accent: #b87348;
+  --mb-atext: #8a5128;
+  --mb-good: #2f6b3f;
+  --mb-goodbg: #e7f1e5;
+  --mb-goodink: #274a30;
+  --mb-bad: #a33c2b;
+  --mb-badbg: #f8e5df;
+  --mb-badink: #7a2a1f;
+  --mb-strike: #6f5a4d;
+  --mb-glass: rgba(255, 255, 255, 0.88);
+  --mb-sel: #f5e9e0;
+  --mb-shadow: 0 1px 2px rgba(62, 44, 35, 0.05), 0 18px 38px -24px rgba(62, 44, 35, 0.3);
+  --mb-solid: linear-gradient(180deg, #e3a87d, #b87348);
+  --mb-solid-ink: #1c1917;
+  --mb-glow: rgba(184, 115, 72, 0.18);
+  --mb-ink-0: #2b211c;
+  --mb-ink-1: #2456c9;
+  --mb-ink-2: #c23a2b;
+  --mb-hand: #2b211c;
+  --mb-hand2: #c23a2b;
+  --mb-hand-op: 0.92;
+  --mb-screen: #1c1917;
+  --mb-screen-ink: #f9f5ef;
+  --mb-screen-mute: #c2b2a3;
+  --mb-grain-display: none;
+  --mb-hit: rgba(184, 115, 72, 0.3);
+
+  /* Objects drawn in the question box look the same in both palettes (plastic, steel, rubber, water). */
+  --mb-syr-plastic: #8fa6b5;
+  --mb-syr-steel: #9aa3aa;
+  --mb-syr-rubber: #2c2c30;
+  --mb-syr-liquid: rgba(150, 195, 228, 0.4);
+  --mb-syr-glass-a: rgba(255, 255, 255, 0.95);
+  --mb-syr-glass-b: rgba(222, 234, 242, 0.6);
+  --mb-syr-glass-c: rgba(255, 255, 255, 0.9);
+  --mb-syr-white: #ffffff;
+  --mb-syr-flange: #eef3f6;
+  --mb-syr-rod: rgba(255, 255, 255, 0.8);
+  --mb-syr-shine: rgba(255, 255, 255, 0.35);
+  --mb-drip-line: #9fb4c2;
+  --mb-drip-edge: #8fa6b5;
+  --mb-drip-water: rgba(150, 195, 228, 0.5);
+  --mb-drip-drop: #7fb2d8;
+  --mb-drip-glass-a: rgba(255, 255, 255, 0.95);
+  --mb-drip-glass-b: rgba(222, 234, 242, 0.7);
+  --mb-drip-clamp: #f4f8fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+    --mb-cap: #1c1917;
+    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+    --mb-paper: rgba(249, 245, 239, 0.075);
+    --mb-dot: rgba(249, 245, 239, 0.24);
+    --mb-panel: #1e1815;
+    --mb-sunk: #28211d;
+    --mb-line: rgba(249, 245, 239, 0.14);
+    --mb-line2: rgba(249, 245, 239, 0.28);
+    --mb-ink: #f9f5ef;
+    --mb-mute: #c2b2a3;
+    --mb-accent: #d9976a;
+    --mb-atext: #e3aa82;
+    --mb-good: #8fc79a;
+    --mb-goodbg: #25332a;
+    --mb-goodink: #bfe0c5;
+    --mb-bad: #e39a8b;
+    --mb-badbg: #3b2621;
+    --mb-badink: #f2c0b5;
+    --mb-strike: #a8978a;
+    --mb-glass: rgba(30, 24, 21, 0.84);
+    --mb-sel: #3a2a20;
+    --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
+    --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+    --mb-solid-ink: #1c1917;
+    --mb-glow: rgba(203, 184, 164, 0.16);
+    --mb-ink-0: #f9f5ef;
+    --mb-ink-1: #9fc3ff;
+    --mb-ink-2: #ff9c8a;
+    --mb-hand: #f9f5ef;
+    --mb-hand2: #ff9c8a;
+    --mb-hand-op: 0.88;
+    --mb-screen: #120f0e;
+    --mb-grain-display: block;
+    --mb-hit: rgba(217, 151, 106, 0.4);
+  }
+}
+
+:root[data-theme="dark"] {
+  --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+  --mb-cap: #1c1917;
+  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+  --mb-paper: rgba(249, 245, 239, 0.075);
+  --mb-dot: rgba(249, 245, 239, 0.24);
+  --mb-panel: #1e1815;
+  --mb-sunk: #28211d;
+  --mb-line: rgba(249, 245, 239, 0.14);
+  --mb-line2: rgba(249, 245, 239, 0.28);
+  --mb-ink: #f9f5ef;
+  --mb-mute: #c2b2a3;
+  --mb-accent: #d9976a;
+  --mb-atext: #e3aa82;
+  --mb-good: #8fc79a;
+  --mb-goodbg: #25332a;
+  --mb-goodink: #bfe0c5;
+  --mb-bad: #e39a8b;
+  --mb-badbg: #3b2621;
+  --mb-badink: #f2c0b5;
+  --mb-strike: #a8978a;
+  --mb-glass: rgba(30, 24, 21, 0.84);
+  --mb-sel: #3a2a20;
+  --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
+  --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+  --mb-solid-ink: #1c1917;
+  --mb-glow: rgba(203, 184, 164, 0.16);
+  --mb-ink-0: #f9f5ef;
+  --mb-ink-1: #9fc3ff;
+  --mb-ink-2: #ff9c8a;
+  --mb-hand: #f9f5ef;
+  --mb-hand2: #ff9c8a;
+  --mb-hand-op: 0.88;
+  --mb-screen: #120f0e;
+  --mb-grain-display: block;
+  --mb-hit: rgba(217, 151, 106, 0.4);
+}
+
+/* sitewide question pages: the read-aloud button's "playing" ring and a struck-out option. Colors come from the
+   existing ink and line tokens, so Light and Evening both follow the site's theme switch. */
+:root {
+  --read-aloud-ring: var(--color-ink);
+  --read-aloud-ring-width: 0.125rem;
+  --read-aloud-ring-gap: 0.125rem;
+  --read-aloud-ring-reach: 0.5rem;
+  --read-aloud-pulse: 1.4s;
+}
 
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in

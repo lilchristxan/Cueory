@@ -4,7 +4,6 @@ import { getEntry } from 'astro:content';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import CardDeck from '../../../islands/CardDeck';
 import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
@@ -32,7 +31,7 @@ const otherModes = lesson.modes
 {hold ? <LessonComingSoon /> : (
 <Layout title={title} description={`cards for ${lesson.about}.`} variant="study" bareHeader>
   {/* A focused screen, as in Christian's approved render (2026-11-26): the mode and its menu, the count and deck, close. */}
-  <header data-study-bar class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="cards-bar">
+  <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="cards-bar" data-study-bar>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       <span class="min-w-0 text-lg font-bold">cards</span>
       {otherModes.length > 0 && (
@@ -99,9 +98,6 @@ const otherModes = lesson.modes
       <li><a class="inline-flex min-h-12 items-center" href={`${lesson.href}/learn-mode`}>learn these cards in learn mode</a></li>
       <li><a class="inline-flex min-h-12 items-center" href={lesson.href}>back to the lesson</a></li>
     </ul>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
   </div>
 </Layout>
 )}

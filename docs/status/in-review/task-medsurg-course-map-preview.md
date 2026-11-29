@@ -1,0 +1,1 @@
+status: Add a noindex preview page (/preview/course-map) that shows how students will be guided through the med-surg I course map, using clearly labeled sample progress from the course guide. No real progress is stored; stacks on the course-guide branch.

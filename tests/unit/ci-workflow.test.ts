@@ -47,7 +47,7 @@ describe('CI workflow', () => {
     // One condition decides both the projects (two for a staging pull request, all four otherwise) and the parts.
     const stagingPullRequest = 'if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_BASE_REF" = "staging" ]; then';
     expect(checks).toContain(
-      `${stagingPullRequest}\n            echo "browser_parts=[1, 2, 3, 4]" >> "$GITHUB_OUTPUT"\n          else\n` +
+      `${stagingPullRequest}\n            echo "browser_parts=[1, 2, 3, 4, 5, 6]" >> "$GITHUB_OUTPUT"\n          else\n` +
         '            echo "browser_parts=[1, 2, 3, 4, 5, 6, 7, 8]" >> "$GITHUB_OUTPUT"\n          fi',
     );
     expect(browser).toContain(
@@ -55,7 +55,7 @@ describe('CI workflow', () => {
         '            npm run test:e2e -- --shard="$SHARD/$SHARDS"\n          fi',
     );
     expect(checks).toContain('browser_parts: ${{ steps.scope.outputs.browser_parts }}');
-    expect(browser).toContain("shard: ${{ fromJSON(needs.checks.outputs.browser_parts || '[1, 2, 3, 4]') }}");
+    expect(browser).toContain("shard: ${{ fromJSON(needs.checks.outputs.browser_parts || '[1, 2, 3, 4, 5, 6]') }}");
     // Every list of parts counts 1, 2, 3 ... with no gap. The total is the number of jobs (checked above), so the
     // parts of one run always cover every test exactly once.
     const lists = [...`${checks}${browser}`.matchAll(/\[(\d+(?:, \d+)*)\]/g)].map((m) => m[1].split(', ').map(Number));

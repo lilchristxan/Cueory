@@ -18,6 +18,10 @@ export interface SpeakOptions {
   lang?: string;
   /** 0.1 to 10; names are easier to catch a little slower than the default 1. */
   rate?: number;
+  /** A specific voice (the question pages pick the device's best one, readaloud.ts). Left out: the browser's default. */
+  voice?: SpeechSynthesisVoice | null;
+  /** Called once when speaking ends, is cut off, or fails: the "playing" state of a button follows it. */
+  onEnd?: () => void;
 }
 
 type UtteranceFactory = new (text: string) => SpeechSynthesisUtterance;
@@ -56,6 +60,14 @@ export function speak(
     const utterance = new Utterance(words);
     utterance.lang = options.lang ?? 'en';
     if (options.rate !== undefined) utterance.rate = Math.min(10, Math.max(0.1, options.rate));
+    if (options.voice) {
+      utterance.voice = options.voice;
+      if (options.voice.lang) utterance.lang = options.voice.lang;
+    }
+    if (options.onEnd) {
+      utterance.onend = options.onEnd;
+      utterance.onerror = options.onEnd;
+    }
     synthesis.cancel();
     synthesis.speak(utterance);
     return true;
