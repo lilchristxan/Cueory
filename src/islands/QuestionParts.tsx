@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import FlagMount from './FlagMount';
 import { canSpeak } from './anatomyspeech';
 import { choiceKey, crossShortcut, isTypingTarget, type ChoiceKey } from './crossout';
-import { createReadAloud, type ReadAloud } from './readaloud';
+import { createReadAloud, watchLocalVoice, type ReadAloud } from './readaloud';
 
 /**
  * The shared pieces of every question box: icon buttons, the bottom row (primary action, read-aloud, flag), the
@@ -57,21 +57,36 @@ export function IconButton({ icon, label, onClick, primary = false, disabled, ar
   );
 }
 
-/** Reads `text` aloud. Shows a pulsing ring and a stop icon while playing; a second tap stops. Hidden where the browser cannot speak. */
+/**
+ * Reads `text` aloud with an on-device voice only. Shows a pulsing ring and a stop icon while playing; a second tap
+ * stops. Hidden where the browser cannot speak; where it can but the device has no on-device voice, it says so in plain
+ * words instead of falling back to a remote voice.
+ */
 export function ReadAloudButton({ text }: { text: string }) {
   const player = useRef<ReadAloud | null>(null);
   const [playing, setPlaying] = useState(false);
   const [able, setAble] = useState(false);
+  const [voiced, setVoiced] = useState(false);
   useEffect(() => {
-    setAble(canSpeak());
+    const canTalk = canSpeak();
+    setAble(canTalk);
     const made = createReadAloud();
     player.current = made;
     const off = made.subscribe(setPlaying);
-    return () => { off(); made.stop(); player.current = null; };
+    // Some browsers fill the voice list a moment after the page loads; the watcher hears about it.
+    const unwatch = canTalk ? watchLocalVoice(setVoiced) : () => {};
+    return () => { unwatch(); off(); made.stop(); player.current = null; };
   }, []);
   // A different question stops the old one being read.
   useEffect(() => () => { player.current?.stop(); }, [text]);
   if (!able) return null;
+  if (!voiced) {
+    return (
+      <span className="inline-flex min-h-(--tap-min) items-center text-sm text-ink-soft" data-testid="read-aloud-unavailable">
+        read aloud needs a voice installed on this device.
+      </span>
+    );
+  }
   const label = playing ? 'stop reading' : 'read aloud';
   return (
     <button type="button" aria-pressed={playing} aria-label={label} data-testid="read-aloud"
@@ -81,16 +96,22 @@ export function ReadAloudButton({ text }: { text: string }) {
   );
 }
 
+/** False inside a page that already has its own page-level flag (the real questions page), so there is exactly one. */
+export const BoxFlagContext = createContext(true);
+
 /**
  * The question box's bottom row, inside the box: the primary actions first (so Tab reaches them straight after the
  * question), then read-aloud, then flag. The flag's panel opens above the row, against the row's own edge.
  */
 export function QuestionActions({ speech, page, children }: { speech: string; page?: string; children?: ReactNode }) {
+  const boxFlag = useContext(BoxFlagContext);
   return (
     <div className="relative mt-stack flex flex-wrap items-center gap-2 border-t border-line pt-4 [&_[data-testid=flag-form]]:static" role="group" aria-label="question actions" data-testid="question-actions">
       {children}
       {speech.trim() !== '' && <ReadAloudButton text={speech} />}
-      <FlagMount page={page ?? (typeof window === 'undefined' ? '/' : window.location.pathname)} variant="icon" opens="down" />
+      {boxFlag && (
+        <FlagMount page={page ?? (typeof window === 'undefined' ? '/' : window.location.pathname)} variant="icon" opens="down" />
+      )}
     </div>
   );
 }
@@ -108,7 +129,7 @@ export function CrossOutButton({ index, crossed, onToggle, disabled }: {
   );
 }
 
-/** Listens for 1 to 9 (pick) and Shift+1 to 9 (cross out) while `active`, except while typing or in the flag form. */
+/** Listens for 1 to 9 (pick) and Shift+1 to 9 (cross out) while `active` and focus is inside a `[data-question-scope]` element, except while typing or in the flag form. */
 export function useChoiceShortcuts(optionCount: number, active: boolean, onKey: (key: ChoiceKey) => void) {
   const handler = useRef(onKey);
   handler.current = onKey;
@@ -117,7 +138,10 @@ export function useChoiceShortcuts(optionCount: number, active: boolean, onKey: 
     if (!active) return;
     const listen = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (isTypingTarget(target) || target?.closest?.('[data-testid="flag-form"]')) return;
+      // Single-character shortcuts act only while focus is inside a question component (WCAG 2.1.4), never from a
+      // link, button or field elsewhere on the page.
+      if (!target?.closest?.('[data-question-scope]')) return;
+      if (isTypingTarget(target) || target.closest('[data-testid="flag-form"]')) return;
       const found = choiceKey(event, count);
       if (!found) return;
       event.preventDefault();

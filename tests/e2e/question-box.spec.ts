@@ -35,7 +35,7 @@ async function open(page: Page, theme: 'light' | 'dark') {
     (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { text: string; lang = ''; voice = null; rate = 1; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
-      value: { getVoices: () => [], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
+      value: { getVoices: () => [{ name: 'Test voice', lang: 'en-US', localService: true, default: true, voiceURI: 'test' }], cancel() { current = null; }, speak(u: { text: string; onend?: () => void }) { spoken.push(u.text); current = u; }, get speaking() { return current !== null; } },
     });
   }, theme);
   await page.route(dataRoute, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
@@ -96,6 +96,8 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('keyboard: 1 to 3 pick, Shift+1 to 3 cross out, and digits stay digits in a text field', async ({ page }) => {
       await open(page, theme);
+      // Number keys act only while focus is inside the question (WCAG 2.1.4): start on its text.
+      await page.getByTestId('question-surface').getByText('[sample question 1]').click();
       await page.keyboard.press('Shift+3');
       await expect(page.getByTestId('cross-out').nth(2)).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('Shift+3');
@@ -155,7 +157,7 @@ test('reduced motion: the playing ring stays but does not animate', async ({ pag
   await expect(speaker).toHaveCSS('outline-style', 'solid');
 });
 
-test('learn mode: choose step has cross-outs, number keys and the actions row inside the box', async ({ page }) => {
+test('learn mode: the focused panel holds the card, the answers and its own listen, flag and don\'t-know controls', async ({ page }) => {
   await page.addInitScript(() => {
     try {
       localStorage.setItem('cueory-promo-seen', String(Date.now()));
@@ -163,21 +165,64 @@ test('learn mode: choose step has cross-outs, number keys and the actions row in
     } catch { /* optional storage */ }
   });
   await page.goto('/learn/study-skills/learn-mode');
-  const box = page.getByTestId('learn-box');
-  // Show answer, continue until the choose step.
+  const panel = page.getByTestId('learn-panel');
   for (let i = 0; i < 8 && !/choose/i.test((await page.getByTestId('learn-step').textContent()) ?? ''); i++) {
-    const show = box.getByRole('button', { name: 'Show answer' });
+    const show = panel.getByRole('button', { name: 'Show answer' });
     if (await show.count()) await show.click();
-    await box.getByRole('button', { name: /Next card|Continue/ }).click();
+    await panel.getByRole('button', { name: /Next card|Continue/ }).click();
   }
-  await expect(page.getByTestId('learn-step')).toHaveText('Choose the answer');
-  await expect(box.getByTestId('question-actions').getByRole('button', { name: 'read aloud' })).toHaveCount(await box.getByTestId('read-aloud').count());
-  const crosses = box.getByTestId('cross-out');
-  expect(await crosses.count()).toBeGreaterThan(1);
-  await page.keyboard.press('Shift+1');
-  await expect(crosses.first()).toHaveAttribute('aria-pressed', 'true');
-  await expect(box.getByTestId('question-actions')).toBeVisible();
+  await expect(page.getByTestId('learn-step')).toHaveText('Choose an answer');
+  await expect(panel.getByTestId('learn-flag')).toBeVisible();
+  await expect(panel.getByRole('button', { name: "don't know?" })).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Answers' }).getByRole('button').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.keyboard.press('2');
+  await panel.getByRole('list', { name: 'Answers' }).getByRole('button').first().click();
   await expect(page.getByTestId('learn-feedback')).toBeVisible();
+});
+
+test('number keys act only while focus is inside the question (WCAG 2.1.4), not from a link or button elsewhere', async ({ page }) => {
+  await open(page, 'light');
+  const choices = page.getByRole('radio');
+  // Focus on a link outside the question, then a button outside it: 1 changes nothing.
+  await page.getByRole('link', { name: 'skip to content' }).focus();
+  await page.keyboard.press('1');
+  await expect(choices.first()).not.toBeChecked();
+  const outside = page.locator('header button, header a').first();
+  await outside.focus();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Shift+2');
+  await expect(choices.first()).not.toBeChecked();
+  await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'false');
+  // Inside the question the same keys work.
+  await page.getByTestId('question-surface').getByText('[sample question 1]').click();
+  await choices.first().focus();
+  await page.keyboard.press('Shift+2');
+  await expect(page.getByTestId('cross-out').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('1');
+  await expect(choices.first()).toBeChecked();
+});
+
+test('with no on-device voice, read-aloud says so in plain words and is not offered', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* optional storage */ }
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { constructor(public text: string) {} };
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [{ name: 'Cloud', lang: 'en-US', localService: false, default: true, voiceURI: 'cloud' }], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {}, speaking: false },
+    });
+  });
+  await page.route(dataRoute, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
+  await page.goto(route);
+  await expect(page.getByText('question 1 of 1')).toBeVisible();
+  await expect(page.getByTestId('read-aloud')).toHaveCount(0);
+  await expect(page.getByTestId('read-aloud-unavailable')).toHaveText('read aloud needs a voice installed on this device.');
+});
+
+test('the real questions page keeps exactly one page-level flag when questions are closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* optional storage */ }
+  });
+  await page.goto('/learn/questions?concept=sample-concept');
+  await expect(page.locator('main')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'flag or comment', exact: true })).toHaveCount(1);
 });

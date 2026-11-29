@@ -9,7 +9,7 @@
 import { isCourse, isExamDate, type Onboarding } from '../scripts/progress';
 import { daysUntil } from './examdate';
 
-/** Only the two columns a signed-in student may set on an exam_plans insert. */
+/** The validated guest data. The database adapter adds the account that accepted the import. */
 export interface ExamPlanRow {
   course: NonNullable<Onboarding['course']>;
   exam_date: string;

@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
-import { NO_CROSS_OUTS, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
-import { questionSpeech } from './readaloud';
+import SpeakButton from './SpeakButton';
 import {
   advance,
   canAdvance,
   choose,
   fillParts,
+  giveUp,
   isOver,
   masteredCount,
   overrule,
@@ -29,12 +28,17 @@ const primaryButton =
   'press inline-flex min-h-(--tap-min) items-center justify-center gap-2 rounded-pill bg-button px-6 py-3 text-on-button hover:bg-button-hover';
 const secondaryButton =
   'press inline-flex min-h-(--tap-min) items-center justify-center gap-2 rounded-pill border border-control px-6 py-3 text-ink no-underline';
-// The prompt card and the summary card: a plain surface with the soft card shadow (Task 77). Study screens stay plain.
+// The summary card: a plain surface with the soft card shadow (Task 77). Study screens stay plain.
 const cardClass = 'rounded-xl border border-line bg-surface px-6 py-10 shadow-card sm:px-10';
+// One panel holds the prompt, the answers and the buttons (Christian, 2026-11-26): a focused card on the plain page.
+const panelClass = 'mt-6 rounded-2xl border border-line bg-(--study-card) px-5 py-6 shadow-card sm:px-8 sm:py-8';
+const bubble = 'inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-pill px-2 text-sm font-medium';
+/** The progress row is cut into at most this many pieces. */
+const MAX_SEGMENTS = 6;
 
 const stepLabel: Record<Step, string> = {
   see: 'New card',
-  choose: 'Choose the answer',
+  choose: 'Choose an answer',
   type: 'Type the answer',
   fill: 'Fill in the blank',
 };
@@ -57,10 +61,6 @@ function ResultIcon({ correct }: { correct: boolean }) {
   );
 }
 
-/** An empty ring in front of each answer before one is picked, the way a choice list reads. */
-function OptionRing() {
-  return <span aria-hidden="true" className="inline-block size-5 shrink-0 rounded-pill border-2 border-control" />;
-}
 
 /**
  * Learn mode (D-43): each card is seen, then chosen from the deck's answers, then typed or filled in, and anything
@@ -74,9 +74,10 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   // Every action moves keyboard focus to the card, so the next thing to do is right there.
   const [focusRequest, setFocusRequest] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
-  const fillRef = useRef<HTMLDivElement>(null);
+  const fillRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // Cards the student has missed this session: when one comes back it says "let's try again".
+  const [missed, setMissed] = useState<ReadonlySet<number>>(() => new Set());
   const inputId = useId();
-  const [crossed, setCrossed] = useState<CrossedOut>(NO_CROSS_OUTS);
   const inputRef = useRef<HTMLInputElement>(null);
   // An empty answer is explained, not silently refused: the message is text (not colour), tied to the field with
   // aria-describedby and aria-invalid, and announced through the always-present live region below.
@@ -89,6 +90,11 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   const total = cards.length;
   const mastered = masteredCount(state);
   const progress = total > 0 ? mastered / total : 0;
+  const segments = Math.min(total, MAX_SEGMENTS);
+  /** How full each piece of the progress row is, 0 to 1. */
+  const segmentFill = (i: number) => Math.max(0, Math.min(1, progress * segments - i));
+  /** The count sits after the pieces that are full. */
+  const countAfter = Math.min(segments, Math.floor(progress * segments + 1e-9));
 
   useEffect(() => {
     if (focusRequest > 0) cardRef.current?.focus();
@@ -98,7 +104,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   // the strict style-src policy allows it (the .progress-fill pattern in global.css). It runs after every render
   // because the summary screen draws a new bar element.
   useEffect(() => {
-    fillRef.current?.style.setProperty('--progress', String(progress));
+    fillRefs.current.forEach((el, i) => el?.style.setProperty('--progress', String(segmentFill(i))));
   });
 
   const act = (next: (s: LearnState) => LearnState) => {
@@ -106,12 +112,14 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
     setFocusRequest((n) => n + 1);
   };
   const moveOn = () => {
+    const onScreen = state.queue[0];
+    if (onScreen !== undefined && state.result && !state.result.correct) setMissed((before) => new Set(before).add(onScreen));
     setTyped('');
     setProblem('');
     act((s) => advance(s, cards));
   };
-  const check = (e?: FormEvent) => {
-    e?.preventDefault();
+  const check = (e: FormEvent) => {
+    e.preventDefault();
     if (typed.trim() === '') {
       setProblem('type an answer first, or look at the card again.');
       inputRef.current?.focus();
@@ -121,36 +129,41 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
     act((s) => submit(s, cards, typed));
   };
 
+  const count = (
+    <span key="count" data-testid="learn-count" aria-hidden="true" className={`${bubble} bg-button text-on-button`}>
+      {mastered}
+    </span>
+  );
   const progressBar = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="text-sm text-ink-soft">
+    <div
+      className="flex items-center gap-1.5"
+      role="progressbar"
+      aria-label="Cards recalled today"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={mastered}
+      aria-valuetext={`${mastered} of ${total}`}
+    >
+      <span className="sr-only">
         recalled today {mastered} of {total}
-      </p>
-      <div
-        className="progress-track min-w-24 flex-1"
-        role="progressbar"
-        aria-label="Cards recalled today"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={mastered}
-        aria-valuetext={`${mastered} of ${total}`}
-      >
-        <div ref={fillRef} className="progress-fill" />
-      </div>
+      </span>
+      {Array.from({ length: segments }, (_, i) => [
+        i === countAfter ? count : null,
+        <div key={i} className="progress-track h-3 min-w-0 flex-1" data-testid="learn-segment">
+          <div
+            ref={(el) => {
+              fillRefs.current[i] = el;
+            }}
+            className="progress-fill"
+          />
+        </div>,
+      ])}
+      {countAfter >= segments && count}
+      <span data-testid="learn-total" aria-hidden="true" className={`${bubble} bg-surface text-ink`}>
+        {total}
+      </span>
     </div>
   );
-
-  const liveIndex = state.queue[0];
-  const liveStep = isOver(state) || liveIndex === undefined ? undefined : stepOf(state, cards);
-  const resetKey = `${liveIndex}-${liveStep}`;
-  useEffect(() => { setCrossed(NO_CROSS_OUTS); }, [resetKey]);
-  const choosing = liveStep === 'choose' && state.result === null;
-  useChoiceShortcuts(state.choices.length, choosing, ({ kind, index: at }) => {
-    const choice = state.choices[at];
-    if (choice === undefined) return;
-    if (kind === 'pick') act((s) => choose(s, cards, choice));
-    else setCrossed((previous) => toggleCrossOut(previous, String(choice)));
-  });
 
   if (isOver(state)) {
     return (
@@ -167,7 +180,14 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
           </p>
         </div>
         <div className="mt-stack flex flex-wrap gap-3">
-          <button type="button" onClick={() => act(() => startLearn(cards))} className={primaryButton}>
+          <button
+            type="button"
+            onClick={() => {
+              setMissed(new Set());
+              act(() => startLearn(cards));
+            }}
+            className={primaryButton}
+          >
             Start again
           </button>
           <a href={lessonHref} className={secondaryButton}>
@@ -185,30 +205,36 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   const fill = step === 'fill' ? fillParts(card) : null;
   const expected = step === 'fill' ? card.blank! : card.back;
 
-  const speech =
-    step === 'choose'
-      ? questionSpeech(card.front, state.choices.map((choice) => cards[choice]!.back))
-      : fill
-        ? questionSpeech(`${fill.before} blank ${fill.after}`)
-        : questionSpeech(card.front);
+  const retry = missed.has(index) && step !== 'see';
+  const spoken = step === 'see' && state.revealed ? `${card.front}. ${card.back}` : card.front;
 
   return (
     <div>
       {progressBar}
 
-      {/*
-        One box holds the card, its choices or answer field, and the bottom row of actions (check or next, read-aloud,
-        flag). The deck's one live region stays in the box; the card inside it is drawn fresh for every card and step,
-        so it rises in after each action. Under reduced motion it simply appears.
-      */}
-      <div className={`mt-stack ${cardClass}`} data-testid="learn-box">
+      <div className={panelClass} data-testid="learn-panel">
+        {/*
+          The deck's one live region stays in the page; the card inside it is drawn fresh for every card and step, so
+          it rises in after each action. Under reduced motion it simply appears.
+        */}
         <div aria-live="polite">
-          <div key={`${index}-${step}`} ref={cardRef} tabIndex={-1} data-testid="learn-card" className={enter.trim()}>
-            <p data-testid="learn-step" className="text-sm text-ink-soft">
-              {stepLabel[step]}
-            </p>
-            <p data-testid="learn-prompt" className="mt-3 wrap-anywhere text-xl">
+          <div key={`${index}-${step}`} ref={cardRef} tabIndex={-1} data-testid="learn-card" className={`${enter}rounded-lg`}>
+            <div className="flex min-h-(--tap-min) items-center gap-1 text-sm text-ink-soft">
+              <span>{step === 'see' ? 'card' : 'term'}</span>
+              <SpeakButton text={spoken} />
+            </div>
+            <p data-testid="learn-prompt" className="mt-3 mb-14 wrap-anywhere text-xl">
               {card.front}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span data-testid="learn-step" className="text-sm font-bold text-ink-soft lowercase">
+                {stepLabel[step]}
+              </span>
+              {retry && (
+                <span data-testid="learn-retry" className="rounded-pill bg-surface px-3 py-0.5 text-sm text-ink">
+                  let's try again
+                </span>
+              )}
             </p>
 
             {step === 'see' && state.revealed && (
@@ -239,7 +265,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
                     {expected}
                   </p>
                 )}
-                {!result.correct && typeof result.given === 'string' && (
+                {!result.correct && typeof result.given === 'string' && result.given !== '' && (
                   <p className="mt-1 text-ink-soft">You wrote: {result.given}</p>
                 )}
               </div>
@@ -248,50 +274,39 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
         </div>
 
         {step === 'choose' && (
-          <ul aria-label="Answers" className="mt-stack space-y-3">
-            {state.choices.map((choice, position) => {
+          <ul aria-label="Answers" className="mt-4 grid gap-3.5 sm:auto-rows-fr sm:grid-cols-2">
+            {state.choices.map((choice) => {
               const picked = result?.given === choice;
               const isAnswer = choice === index;
               const note = result ? (isAnswer ? 'The answer' : picked ? 'Your choice' : '') : '';
-              const struck = crossed.has(String(choice));
               // After a pick, the answer gets a tick and a dark border, a wrong pick a cross; the words below each say
               // which is which, so the state never depends on the border or icon alone.
               const tone = !result
-                ? 'border-control hover:bg-page'
+                ? 'border-line hover:bg-surface'
                 : isAnswer
                   ? 'border-ink ring-1 ring-ink'
                   : picked
                     ? 'border-control'
                     : 'border-line';
               return (
-                <li key={choice} className={`flex items-start gap-2${struck ? ' choice-crossed' : ''}`}>
+                <li key={choice} className="min-w-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      setCrossed((previous) => { const next = new Set(previous); next.delete(String(choice)); return next; });
-                      act((s) => choose(s, cards, choice));
-                    }}
+                    onClick={() => act((s) => choose(s, cards, choice))}
                     disabled={result !== null}
                     aria-pressed={result ? picked : undefined}
-                    aria-keyshortcuts={pickShortcut(position)}
-                    className={`press flex min-h-(--tap-min) min-w-0 flex-1 items-start gap-3 rounded-xl border bg-surface px-5 py-4 text-left text-lg text-ink disabled:cursor-default ${tone}`}
+                    className={`press flex h-full min-h-15 w-full items-center gap-3 rounded-xl border bg-(--study-card) px-5 py-4 text-left text-ink disabled:cursor-default ${tone}`}
                   >
-                    <span className="mt-1.5 flex shrink-0">
-                      {result && (isAnswer || picked) ? <ResultIcon correct={isAnswer} /> : <OptionRing />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="choice-text min-w-0 wrap-anywhere">{cards[choice]!.back}</span>
-                      {struck && <span className="sr-only"> (crossed out)</span>}
+                    {result && (isAnswer || picked) && (
+                      <span className="flex shrink-0">
+                        <ResultIcon correct={isAnswer} />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {cards[choice]!.back}
                       {note && <span className="block text-sm text-ink-soft">{note}</span>}
                     </span>
                   </button>
-                  {!result && (
-                    <CrossOutButton
-                      index={position}
-                      crossed={struck}
-                      onToggle={() => setCrossed((previous) => toggleCrossOut(previous, String(choice)))}
-                    />
-                  )}
                 </li>
               );
             })}
@@ -299,7 +314,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
         )}
 
         {(step === 'type' || step === 'fill') && !result && (
-          <form onSubmit={check} noValidate className="mt-stack">
+          <form onSubmit={check} noValidate className="mt-4">
             <label htmlFor={inputId} className="block text-sm text-ink-soft">
               {step === 'fill' ? 'The missing words' : 'Your answer'}
             </label>
@@ -322,26 +337,61 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
             <p id={`${inputId}-problem`} role="alert" className="mt-2 text-sm text-ink" data-testid="answer-problem">
               {problem && <><span className="font-medium">problem:</span> {problem}</>}
             </p>
+            <button type="submit" className={`mt-stack ${primaryButton}`}>
+              Check
+            </button>
           </form>
         )}
 
-        <QuestionActions speech={speech}>
-          {(step === 'type' || step === 'fill') && !result && (
-            <IconButton primary icon="check" label="Check" onClick={() => check()} />
-          )}
-          {result && !result.correct && (step === 'type' || step === 'fill') && (
-            <IconButton icon="thumb-up" label="I was right" onClick={() => act((s) => overrule(s, cards))} />
-          )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           {step === 'see' && !state.revealed && (
-            <IconButton primary icon="eye" label="Show answer" onClick={() => act((s) => reveal(s, cards))} />
+            <button type="button" onClick={() => act((s) => reveal(s, cards))} className={primaryButton}>
+              Show answer
+            </button>
           )}
           {canAdvance(state, cards) && (
-            <IconButton primary icon="next" label={step === 'see' ? 'Next card' : 'Continue'} onClick={moveOn} />
+            <button type="button" onClick={moveOn} className={primaryButton}>
+              {step === 'see' ? 'Next card' : 'Continue'}
+            </button>
           )}
-        </QuestionActions>
+          {result && !result.correct && result.given !== '' && (step === 'type' || step === 'fill') && (
+            <button type="button" onClick={() => act((s) => overrule(s, cards))} className={secondaryButton}>
+              I was right
+            </button>
+          )}
+          {step !== 'see' && !result && (
+            <button
+              type="button"
+              aria-label="flag or comment on this card"
+              data-testid="learn-flag"
+              onClick={() => {
+                // One report form per page (Task 115): this opens the page's own, in the footer.
+                const flag = document.querySelector<HTMLElement>('#footer-flag button, #footer-flag a');
+                flag?.scrollIntoView({ block: 'center' });
+                flag?.click();
+              }}
+              className="press ml-auto inline-flex size-(--tap-min) items-center justify-center rounded-pill text-ink"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 21V4h11l-2 4 2 4H5" />
+              </svg>
+            </button>
+          )}
+          {step !== 'see' && !result && (
+            <button
+              type="button"
+              onClick={() => {
+                setProblem('');
+                act((s) => giveUp(s, cards));
+              }}
+              className="press inline-flex min-h-(--tap-min) items-center px-2 font-bold text-ink underline underline-offset-4"
+            >
+              don't know?
+            </button>
+          )}
+        </div>
       </div>
 
-      <p className="mt-section text-sm text-ink-soft">Nothing is saved yet.</p>
     </div>
   );
 }

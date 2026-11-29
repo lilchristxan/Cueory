@@ -24,7 +24,8 @@ const NICE_NAME = /(natural|neural|premium|enhanced|siri|google|samantha|ava|all
 
 /**
  * The best voice for `lang`: same language first (an exact region ahead of a bare language), then natural-sounding
- * names, then the device's default. Returns null when no voice speaks the language, so the browser picks.
+ * names, then the device's default. Only on-device voices (`localService === true`) are ever chosen, so the question
+ * text is never handed to a remote speech service. Returns null when none qualifies; the caller then does not speak.
  */
 export function bestVoice<T extends VoiceLike>(voices: readonly T[], lang = 'en-US'): T | null {
   const wanted = lang.toLowerCase();
@@ -32,6 +33,7 @@ export function bestVoice<T extends VoiceLike>(voices: readonly T[], lang = 'en-
   let best: T | null = null;
   let bestScore = 0;
   for (const voice of voices) {
+    if (voice.localService !== true) continue;
     const voiceLang = voice.lang.toLowerCase().replace('_', '-');
     let score = 0;
     if (voiceLang === wanted) score += 100;
@@ -40,7 +42,6 @@ export function bestVoice<T extends VoiceLike>(voices: readonly T[], lang = 'en-
     if (NICE_NAME.test(voice.name)) score += 30;
     if (/(natural|neural|premium|enhanced)/i.test(voice.name)) score += 20;
     if (voice.default) score += 5;
-    if (voice.localService) score += 2;
     if (score > bestScore) {
       best = voice;
       bestScore = score;
@@ -88,13 +89,15 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
         return false;
       }
       if (!canSpeak(synthesis, Utterance)) return false;
-      const mine = ++run;
       let voice: SpeechSynthesisVoice | null = null;
       try {
         voice = bestVoice(synthesis?.getVoices?.() ?? [], deps.lang ?? 'en-US');
       } catch {
         voice = null;
       }
+      // No on-device voice: say nothing rather than fall back to the browser's default, which may be a remote one.
+      if (!voice) return false;
+      const mine = ++run;
       const started = speak(text, { lang: deps.lang ?? 'en-US', voice, onEnd: () => { if (mine === run) set(false); } }, synthesis, Utterance);
       if (started) set(true);
       return started;
@@ -106,4 +109,22 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
       return () => { listeners.delete(listener); };
     },
   };
+}
+
+/** True when the device has an on-device voice for `lang`: only then is read-aloud offered. */
+export function hasLocalVoice(synthesis: { getVoices?: () => SpeechSynthesisVoice[] } | undefined, lang = 'en-US'): boolean {
+  try {
+    return bestVoice(synthesis?.getVoices?.() ?? [], lang) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Tells `listener` whether an on-device voice exists now and each time the browser's voice list changes. Returns the unsubscribe. */
+export function watchLocalVoice(listener: (available: boolean) => void, lang = 'en-US'): () => void {
+  const synth = typeof window === 'undefined' ? undefined : (window as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+  const look = () => listener(hasLocalVoice(synth, lang));
+  look();
+  synth?.addEventListener?.('voiceschanged', look);
+  return () => synth?.removeEventListener?.('voiceschanged', look);
 }

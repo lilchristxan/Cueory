@@ -6,15 +6,21 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 // Every existing question island keeps its check/next, read-aloud and flag in one bottom row inside its box.
 const islands = [
   'src/islands/QuestionsPlayer.tsx',
-  'src/islands/LearnSession.tsx',
   'src/islands/FillInBoard.tsx',
   'src/islands/AdaptiveStudySession.tsx',
   'src/islands/ReviewSession.tsx',
 ];
 // Islands with multiple-choice options also carry the cross-out.
-const choiceIslands = ['src/islands/QuestionsPlayer.tsx', 'src/islands/LearnSession.tsx', 'src/islands/FillInBoard.tsx'];
+const choiceIslands = ['src/islands/QuestionsPlayer.tsx', 'src/islands/FillInBoard.tsx'];
 
 describe('sitewide question pages', () => {
+  it('learn mode keeps its own focused controls (task-study/learn-focus): listen button, flag and "don\'t know?"', () => {
+    const source = read('src/islands/LearnSession.tsx');
+    expect(source).toContain('<SpeakButton');
+    expect(source).toContain('data-testid="learn-flag"');
+    expect(source).toContain("don't know?");
+    expect(source).not.toContain('<QuestionActions');
+  });
   it.each(islands)('%s uses the shared bottom row', (path) => {
     const source = read(path);
     expect(source).toContain('<QuestionActions');

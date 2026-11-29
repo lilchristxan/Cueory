@@ -3061,6 +3061,127 @@ html:has(dialog.mode-preview[open]) {
 }
 
 /*
+  Home page anatomy lab teaser (src/components/home-v3/AnatomyLabTeaser.astro, src/scripts/labtease.ts). The stage is a
+  window one picture wide over a sheet of pictures 6 across and 7 down; the script slides the sheet. An upright phone
+  shows the tall sheet (720 x 900 pictures); wide screens and a phone on its side show the wide one (1200 x 666).
+*/
+@layer components {
+  .labtease {
+    overflow-x: clip;
+    /* Three quarters of a section above (the vial platter ends with room of its own) and half below (the coming-soon
+       section brings its own space), so the gaps keep the page's rhythm of about 64 px on every engine. */
+    padding-block: calc(var(--spacing-section) * 3 / 4) calc(var(--spacing-section) / 2);
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .labtease-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--spacing) * 5);
+  }
+
+  .labtease-heading,
+  .labtease-sub,
+  .labtease-credit {
+    margin: 0;
+  }
+
+  .labtease-heading {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+  }
+
+  .labtease-sub {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  .labtease-credit {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  .labtease-stage {
+    --labtease-w: 720;
+    --labtease-h: 900;
+    width: 100%;
+    max-width: calc(var(--spacing) * 85);
+    aspect-ratio: var(--labtease-w) / var(--labtease-h);
+    overflow: hidden;
+  }
+
+  .labtease-sheet {
+    display: block;
+    width: 600%;
+    max-width: none;
+    height: 700%;
+  }
+
+  .labtease-wide {
+    display: none;
+  }
+
+  .labtease-bar {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--spacing) * 85);
+    min-height: calc(var(--tap-min) + var(--spacing) * 3);
+    padding-inline: calc(var(--spacing) * 6);
+    border-radius: calc(infinity * 1px);
+    background: var(--color-button);
+  }
+
+  .labtease-slider {
+    width: 100%;
+    height: var(--tap-min);
+    margin: 0;
+    accent-color: var(--color-copper);
+    cursor: pointer;
+  }
+
+  .labtease-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--tap-min) + var(--spacing));
+    padding-inline: calc(var(--spacing) * 7);
+    border-radius: calc(infinity * 1px);
+    background: var(--color-button);
+    color: var(--color-on-button);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .labtease-open:hover {
+    background: var(--color-button-hover);
+  }
+
+  @media (orientation: landscape), (min-width: 40rem) {
+    .labtease-stage {
+      --labtease-w: 1200;
+      --labtease-h: 666;
+      max-width: none;
+    }
+
+    .labtease-tall {
+      display: none;
+    }
+
+    .labtease-wide {
+      display: block;
+    }
+
+    .labtease-heading {
+      font-size: var(--text-hero);
+      line-height: var(--text-hero--line-height);
+    }
+  }
+}
+
+/*
   Home v3 vial platter (src/components/VialPlatter.astro, src/scripts/platter.ts, docs/design/home-v3/). The script
   writes every size as a unitless number (design pixels); here each is multiplied by one pixel (--platter-px) and the
   whole track is scaled to fit the stage. Wide layout: all vials, arrows at the sides, dots above the front vial.

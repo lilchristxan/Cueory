@@ -56,12 +56,13 @@ test.beforeAll(async () => {
       };
       import PublishedQuestions from './src/islands/PublishedQuestions.tsx';
       import { onFlagItem } from './src/islands/flagitem.ts';
+      import FlagMount from './src/islands/FlagMount.tsx';
       function FlagProbe() {
         const [item, setItem] = useState('none');
         useEffect(() => onFlagItem(next => setItem(next ? next.itemId + ' ' + next.itemVersionId : 'none')), []);
         return <p data-testid="flag-probe">{item}</p>;
       }
-      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{/* The question box holds the flag itself now (QuestionParts.tsx), also after the last question. */}</>);
+      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{/* The page's own footer flag (the question box adds none here), as in SiteFooter.astro. */}<FlagMount page="/learn/questions" /></>);
     `, resolveDir: process.cwd(), loader: 'tsx' },
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', logLevel: 'silent',
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
@@ -441,6 +442,9 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=sample-concept&flag=1' });
     await expect(page.getByText('question 1 of 2')).toBeVisible();
+    // Exactly one flag on the page while a question is showing: the page's, not a second one in the question box.
+    await expect(page.getByRole('button', { name: 'flag or comment', exact: true })).toHaveCount(1);
+    await expect(page.getByTestId('question-actions').getByRole('button', { name: /flag/ })).toHaveCount(0);
 
     const send = async (words: string) => {
       await page.getByRole('button', { name: 'flag or comment', exact: true }).click();

@@ -71,6 +71,12 @@ const initialJsBudget = {
   'message.html': 89731,
   // The hub (2026-11-17): no game loads here any more. Measured from a local Node 24 build of lane8/play-hub; it was
   // 168,467 with all four games on the page.
+  'from/email.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/flyer.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/friend.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/instagram.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/tiktok.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
+  'from/youtube.html': 153943, // campaign link (Christian approved the same limit as the home page, 2026-11-29)
   'play.html': 104558,
   'play/hello-cards.html': 91427,
   'play/stat.html': 96284, // Task 640: measured from a local Node 24.22.2 build, not yet from CI
@@ -419,8 +425,11 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const html = readFileSync(join(dist, 'learn/questions.html'), 'utf8');
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
     const props = [...html.matchAll(/<astro-island[^>]*\sprops="([^"]*)"/g)].map((m) => m[1]);
-    // One flag per page: it sits inside the question box (QuestionParts.tsx), so the footer's is hidden.
-    expect(props).toEqual(['{}']);
+    // Exactly one page-level flag, the footer's, in every state (closed, signed out, empty, failed, ready): the
+    // question box adds none here (BoxFlagContext), and the page does not hide the footer's.
+    expect(props).toEqual(['{}', '{&quot;page&quot;:[0,&quot;/learn/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}']);
+    expect(html.match(/component-export="default"[^>]*props="[^"]*page&quot;/g) ?? []).toHaveLength(1);
+    expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 

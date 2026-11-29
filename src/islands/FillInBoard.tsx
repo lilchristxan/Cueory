@@ -327,7 +327,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
     })));
 
   return (
-    <div className="text-ink">
+    <div className="text-ink" data-question-scope>
       <ResumePrompt page={page} onContinue={continueSaved} onStartOver={startOver} />
       <div inert={resumePending} data-testid="fill-in-session">
         {state.done ? (

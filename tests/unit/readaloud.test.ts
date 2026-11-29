@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestVoice, createReadAloud, questionSpeech } from '../../src/islands/readaloud';
+import { bestVoice, createReadAloud, hasLocalVoice, questionSpeech } from '../../src/islands/readaloud';
 
 describe('questionSpeech', () => {
   it('reads the question, then each choice with its letter', () => {
@@ -19,7 +19,7 @@ const voice = (name: string, lang: string, extra: Partial<SpeechSynthesisVoice> 
 describe('bestVoice', () => {
   it('prefers an exact-region natural voice over a plain one', () => {
     const plain = voice('Basic', 'en-US');
-    const natural = voice('Microsoft Aria Online (Natural)', 'en-US', { localService: false });
+    const natural = voice('Microsoft Aria Online (Natural)', 'en-US');
     expect(bestVoice([plain, natural])).toBe(natural);
   });
   it('prefers the exact region over another English region', () => {
@@ -34,6 +34,26 @@ describe('bestVoice', () => {
     expect(bestVoice([es, us])).toBe(us);
     expect(bestVoice([es])).toBeNull();
     expect(bestVoice([])).toBeNull();
+  });
+});
+
+describe('on-device voices only', () => {
+  it('skips a remote voice even when it sounds better or is the default', () => {
+    const remote = voice('Google US English (Natural)', 'en-US', { localService: false, default: true });
+    const local = voice('Basic', 'en-US');
+    expect(bestVoice([remote, local])).toBe(local);
+    expect(bestVoice([local, remote])).toBe(local);
+  });
+  it('returns null for a remote-only list, so nothing falls back to a default voice', () => {
+    const remote = voice('Cloud', 'en-US', { localService: false, default: true });
+    expect(bestVoice([remote])).toBeNull();
+    expect(hasLocalVoice({ getVoices: () => [remote] })).toBe(false);
+    expect(hasLocalVoice({ getVoices: () => [remote, voice('Basic', 'en-US')] })).toBe(true);
+    expect(hasLocalVoice(undefined)).toBe(false);
+  });
+  it('treats a missing localService flag as not local', () => {
+    const unknown = { name: 'X', lang: 'en-US', default: true } as SpeechSynthesisVoice;
+    expect(bestVoice([unknown])).toBeNull();
   });
 });
 
@@ -69,7 +89,7 @@ describe('createReadAloud', () => {
     expect(seen).toEqual([true, false]);
   });
   it('stops on the second tap and ignores the cut-off utterance', () => {
-    const { synthesis, spoken, Utterance } = fake();
+    const { synthesis, spoken, Utterance } = fake([voice('Basic', 'en-US')]);
     const player = createReadAloud({ synthesis: synthesis as never, Utterance });
     player.toggle('hello');
     const first = spoken[0]!;
@@ -87,8 +107,21 @@ describe('createReadAloud', () => {
     expect(player.isPlaying()).toBe(false);
     player.stop();
   });
+  it('speaks nothing with a remote-only voice list, and does speak with a mixed one', () => {
+    const remote = voice('Cloud', 'en-US', { localService: false, default: true });
+    const only = fake([remote]);
+    const none = createReadAloud({ synthesis: only.synthesis as never, Utterance: only.Utterance });
+    expect(none.toggle('hello')).toBe(false);
+    expect(none.isPlaying()).toBe(false);
+    expect(only.spoken).toHaveLength(0);
+    const local = voice('Basic', 'en-US');
+    const mixed = fake([remote, local]);
+    const player = createReadAloud({ synthesis: mixed.synthesis as never, Utterance: mixed.Utterance });
+    expect(player.toggle('hello')).toBe(true);
+    expect(mixed.spoken[0]!.voice).toBe(local);
+  });
   it('stays idle for blank text', () => {
-    const { synthesis, Utterance } = fake();
+    const { synthesis, Utterance } = fake([voice('Basic', 'en-US')]);
     const player = createReadAloud({ synthesis: synthesis as never, Utterance });
     expect(player.toggle('   ')).toBe(false);
     expect(player.isPlaying()).toBe(false);
