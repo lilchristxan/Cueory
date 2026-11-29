@@ -175,8 +175,22 @@ Every new page follows these rules (Christian, 29 Nov 2026). Beauty and calm are
   nonessential motion (`reduced-motion.css`). Never autoplay sound or video.
 - **Clear progress.** Show where the student is (a bar, a count) in plain words, never with guilt or countdown
   pressure.
-- **Plain, human words.** Lowercase brand voice, correct punctuation: periods end sentences only, never labels,
+- **Plain, human words.** Marketing pages keep the lowercase brand voice; study screens follow "Writing on study screens" below. Correct punctuation: periods end sentences only, never labels,
   list items or buttons. Sub-points are bullets, not 1.1 numbering. Disclaimers live on the disclaimer page only.
+
+## Writing on study screens (Christian, 2026-11-29)
+The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
+- **Plain and professional:** proper grammar and punctuation, in simple, human words.
+- **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
+  headings, list items and accessible names (aria-labels).
+- **Full sentences:** a capital first letter and a period.
+- **Still lowercase:** marketing pages (home, support, legal, 404) and the "cueory" logo keep the D-47 voice.
+- **Sub-topic numbers:** numbering like 1.1, 1.2 shows as bullet points. The order stays in the data; only the visible
+  label changes.
+- **Cut what explains the obvious:** no sentence that restates a label, a button or what the screen already shows.
+- **Icons over text buttons** where the meaning is clear (start, continue, back, expand). Every icon button keeps an
+  accessible name.
+- **Interface wording only.** Lesson, clinical and unit titles stay exactly as the content has them.
 
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.

@@ -1,24 +1,17 @@
 ---
 /**
- * One planned unit of med-surg i: its topics and lesson titles from the published curriculum map.
- * Titles only: planning notes, statuses and unreleased lesson content stay private. Open lessons
+ * One planned module of med-surg i (curriculum draft 4): its lesson titles and objectives from content/curriculum/.
+ * Titles and objectives only: planning notes, statuses and unreleased lesson content stay private. Open lessons
  * link to their pages; the rest are coming soon. The unit order is a recommendation, never a lock.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import Layout from '../../../layouts/Layout.astro';
-import { parseLessonMap } from '../../../islands/lessonmap';
 import type { MapUnit } from '../../../islands/lessonmap';
 import { lessonCatalog } from '../../../lessons/load';
+import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
 import { buildUnitPlan } from '../../../lessons/unitplan';
 
 export async function getStaticPaths() {
-  const csvText = readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8');
-  const { units, problems } = parseLessonMap(csvText);
-  if (problems.length) {
-    throw new Error('the curriculum map cannot be published: ' + problems.map((problem) =>
-      'row ' + problem.row + ': ' + problem.message).join('; '));
-  }
+  const { units } = loadCourseCurriculum();
   return units.map((unit, index) => ({
     params: { unit: unit.id.toLowerCase() },
     props: {
@@ -44,7 +37,8 @@ interface Props {
 }
 const { unit, position, unitCount, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
-const plan = buildUnitPlan(unit, catalog.lessons);
+const { objectives } = loadCourseCurriculum();
+const plan = buildUnitPlan(unit, catalog.lessons, objectives);
 const { lessonCount, openCount } = plan;
 ---
 
@@ -57,7 +51,7 @@ const { lessonCount, openCount } = plan;
     <div class="mx-auto max-w-prose">
       <header>
         <p class="text-sm font-medium text-ink-soft">
-          <a href="/learn" class="underline underline-offset-4">course library</a> · unit {position} of {unitCount}
+          <a href="/learn" class="underline underline-offset-4">course library</a> · module {position} of {unitCount}
         </p>
         <h1 class="mt-2 font-bold text-title wrap-anywhere">{unit.title}</h1>
         <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
@@ -93,6 +87,11 @@ const { lessonCount, openCount } = plan;
                     </ul>
                   )}
                   </div>
+                  {lesson.objectives.length > 0 && (
+                    <ul class="basis-full space-y-1 pl-9 text-sm text-ink-soft wrap-anywhere" aria-label={`objectives of ${lesson.title}`} data-testid="unit-plan-objectives">
+                      {lesson.objectives.map((objective) => <li data-objective-id={objective.id}>{objective.text}</li>)}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ol>
