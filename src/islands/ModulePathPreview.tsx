@@ -95,16 +95,13 @@ export default function ModulePathPreview({ module: raw }: Props) {
       <section aria-labelledby="mp-levels" className="space-y-2">
         <h3 id="mp-levels" className="text-lg">where each concept stands</h3>
         {model.concepts.map((concept) => (
-          <div key={concept.id} className="overflow-x-auto">
-            <table className="w-full text-left text-sm" data-testid={`levels-${concept.id}`}>
-              <caption className="pb-1 text-left text-ink">{concept.title}</caption>
-              <thead>
-                <tr>{concept.levels.map((l) => <th key={l.level} scope="col" className="pr-3 font-normal text-ink-soft">{l.level}</th>)}</tr>
-              </thead>
-              <tbody>
-                <tr>{concept.levels.map((l) => <td key={l.level} className="pr-3 text-ink">{l.status}</td>)}</tr>
-              </tbody>
-            </table>
+          <div key={concept.id}>
+            <h4 className="text-ink">{concept.title}</h4>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid={`levels-${concept.id}`}>
+              {concept.levels.map((l) => (
+                <li key={l.level}><span className="text-ink-soft">{l.level}:</span> <span className="text-ink">{l.status}</span></li>
+              ))}
+            </ul>
           </div>
         ))}
         <p className="text-sm text-ink-soft" data-testid="to-strengthen">
