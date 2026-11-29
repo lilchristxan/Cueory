@@ -39,7 +39,8 @@ let fixtureCode: string;
 let fixtureCss: string;
 test.beforeAll(async () => {
   const html = readFileSync('dist/learn/questions.html', 'utf8');
-  fixtureCss = html.match(/<link[^>]+href="([^"]+\.css)"/)?.[1] ?? '';
+  // Every production stylesheet of the page (the site's, and the board's, which the page imports on its own).
+  fixtureCss = [...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map((match) => match[1]!).join('"><link rel="stylesheet" href="');
   if (!fixtureCss) throw new Error('The production stylesheet was not found. Run npm run build.');
   const result = await build({
     stdin: { contents: `
