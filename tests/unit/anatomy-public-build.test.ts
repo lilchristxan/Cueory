@@ -74,6 +74,11 @@ it('renders only a simulated approved source on /anatomy and a complete no-JavaS
     const env: NodeJS.ProcessEnv = { ...process.env, CUEORY_ANATOMY_DRAFTS: '1' };
     delete env.WORKERS_CI;
     delete env.WORKERS_CI_BRANCH;
+    // This is a draft-enabled preview build, not a release: on the release pull request into main CI sets these, and
+    // the postbuild audit would then (correctly) refuse the draft build. The release audit has its own tests.
+    delete env.GITHUB_EVENT_NAME;
+    delete env.GITHUB_BASE_REF;
+    delete env.GITHUB_REF;
     execFileSync('npm', ['run', 'build'], {
       cwd: checkout, env, stdio: 'pipe', timeout: 240_000, maxBuffer: 4 * 1024 * 1024,
     });

@@ -11,6 +11,7 @@ import { videoSchema } from './videos/schema';
 import { repeatedCardIndexes } from './content/card-schema';
 import { lessonSentenceProblems } from './content/lesson-validation';
 import { modulePathSchema } from './lessons/module-path';
+import { mathCourseSchema } from './math/course-schema';
 import { loadModulePaths } from './lessons/module-sources';
 
 /**
@@ -450,4 +451,13 @@ const modulePaths = defineCollection({
   schema: modulePathSchema,
 });
 
-export const collections = { modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, visuals, videos };
+/**
+ * The nursing math course (v2): one labeled sample file, content/samples/math-course/course.json (course home, module
+ * pages, lesson map, my math card, worksheet). Checked by src/math/course-schema.ts.
+ */
+const mathCourse = defineCollection({
+  loader: glob({ base: './content/samples/math-course', pattern: '*.json' }),
+  schema: mathCourseSchema,
+});
+
+export const collections = { mathCourse, modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, visuals, videos };

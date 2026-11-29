@@ -78,6 +78,66 @@ const initialJsBudget = {
   'courses.html': 90627,
   'disclaimer.html': 148122,
   'index.html': 153943,
+  // Nursing math course pages: the account corner, the footer and (on the course and module pages) the on-device
+  // "next for you" island, which carries the adaptive engine (#1345). Course and module pages re-measured locally
+  // with this scanner on the branch build after #1317 merged (2026-11-29); the other math pages are unchanged.
+  'learn/math.html': 96764,
+  'learn/math/card.html': 84203,
+  'learn/math/credits.html': 84203,
+  'learn/math/critical-care-drips.html': 94789,
+  'learn/math/injections-syringes.html': 94789,
+  'learn/math/intake-output.html': 94789,
+  'learn/math/iv-fluids-infusions.html': 94789,
+  'learn/math/lesson-map.html': 84203,
+  'learn/math/math-refresh.html': 94789,
+  'learn/math/oral-meds.html': 94789,
+  'learn/math/orders-labels.html': 94789,
+  'learn/math/piggybacks-iv-push.html': 94789,
+  'learn/math/units-conversions.html': 94789,
+  'learn/math/weight-based-dosing.html': 94789,
+  'learn/math/worksheet.html': 84404,
+  'learn/math/math-refresh/practice/step-builder.html': 88244,
+  'learn/math/math-refresh/practice/measure-it.html': 88244,
+  'learn/math/math-refresh/practice/is-this-safe.html': 88244,
+  'learn/math/math-refresh/practice/quiz.html': 88244,
+  'learn/math/units-conversions/practice/step-builder.html': 88244,
+  'learn/math/units-conversions/practice/measure-it.html': 88244,
+  'learn/math/units-conversions/practice/is-this-safe.html': 88244,
+  'learn/math/units-conversions/practice/quiz.html': 88244,
+  'learn/math/intake-output/practice/step-builder.html': 88244,
+  'learn/math/intake-output/practice/measure-it.html': 88244,
+  'learn/math/intake-output/practice/is-this-safe.html': 88244,
+  'learn/math/intake-output/practice/quiz.html': 88244,
+  'learn/math/orders-labels/practice/step-builder.html': 88244,
+  'learn/math/orders-labels/practice/measure-it.html': 88244,
+  'learn/math/orders-labels/practice/is-this-safe.html': 88244,
+  'learn/math/orders-labels/practice/quiz.html': 88244,
+  'learn/math/oral-meds/practice/step-builder.html': 88244,
+  'learn/math/oral-meds/practice/measure-it.html': 88244,
+  'learn/math/oral-meds/practice/pump.html': 88244,
+  'learn/math/oral-meds/practice/is-this-safe.html': 88244,
+  'learn/math/oral-meds/practice/quiz.html': 88244,
+  'learn/math/injections-syringes/practice/step-builder.html': 88244,
+  'learn/math/injections-syringes/practice/measure-it.html': 88244,
+  'learn/math/injections-syringes/practice/is-this-safe.html': 88244,
+  'learn/math/injections-syringes/practice/quiz.html': 88244,
+  'learn/math/weight-based-dosing/practice/step-builder.html': 88244,
+  'learn/math/weight-based-dosing/practice/measure-it.html': 88244,
+  'learn/math/weight-based-dosing/practice/is-this-safe.html': 88244,
+  'learn/math/weight-based-dosing/practice/quiz.html': 88244,
+  'learn/math/iv-fluids-infusions/practice/step-builder.html': 88244,
+  'learn/math/iv-fluids-infusions/practice/measure-it.html': 88244,
+  'learn/math/iv-fluids-infusions/practice/pump.html': 88244,
+  'learn/math/iv-fluids-infusions/practice/is-this-safe.html': 88244,
+  'learn/math/iv-fluids-infusions/practice/quiz.html': 88244,
+  'learn/math/piggybacks-iv-push/practice/step-builder.html': 88244,
+  'learn/math/piggybacks-iv-push/practice/measure-it.html': 88244,
+  'learn/math/piggybacks-iv-push/practice/is-this-safe.html': 88244,
+  'learn/math/piggybacks-iv-push/practice/quiz.html': 88244,
+  'learn/math/critical-care-drips/practice/step-builder.html': 88244,
+  'learn/math/critical-care-drips/practice/measure-it.html': 88244,
+  'learn/math/critical-care-drips/practice/is-this-safe.html': 88244,
+  'learn/math/critical-care-drips/practice/quiz.html': 88244,
   'learn/questions.html': 97613,
   'learn/study-skills/cards.html': 156387,
   'learn/study-skills/fill-in.html': 153132,
@@ -243,8 +303,11 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(preloads(readFileSync(join(dist, 'learn/study-skills.html'), 'utf8'))).toEqual(latoPreloads);
   });
 
+  // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
+  const standalonePages = new Set(['play/vialo.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
+      if (standalonePages.has(page.replace(dist, ''))) continue;
       const html = readFileSync(page, 'utf8');
       const fonts = [...html.matchAll(/<link\b[^>]*rel="preload"[^>]*>/g)]
         .map((m) => m[0])
@@ -383,7 +446,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!)))(
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
@@ -434,10 +497,13 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const props = [...html.matchAll(/<astro-island[^>]*\sprops="([^"]*)"/g)].map((m) => m[1]);
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
+    const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
+    // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
       ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      footerFlag,
     ]);
+    expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/questions/study-skills-01.json'), 'utf8'));
     expect(served.status).toBe('sample');
     expect(served.items.every((item: { status: string }) => item.status === 'sample')).toBe(true);
@@ -447,10 +513,11 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const html = readFileSync(join(dist, 'learn/questions.html'), 'utf8');
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
     const props = [...html.matchAll(/<astro-island[^>]*\sprops="([^"]*)"/g)].map((m) => m[1]);
-    expect(props).toEqual([
-      '{}',
-      '{&quot;page&quot;:[0,&quot;/learn/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
-    ]);
+    // Exactly one page-level flag, the footer's, in every state (closed, signed out, empty, failed, ready): the
+    // question box adds none here (BoxFlagContext), and the page does not hide the footer's.
+    expect(props).toEqual(['{}', '{&quot;page&quot;:[0,&quot;/learn/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}']);
+    expect(html.match(/component-export="default"[^>]*props="[^"]*page&quot;/g) ?? []).toHaveLength(1);
+    expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 
@@ -527,5 +594,55 @@ describe.skipIf(!existsSync(dist))('built site', () => {
       expect(text, f).not.toMatch(/service_role/);
       expect(text, f).not.toMatch(/api_secret|kit_api_key/i);
     }
+  });
+});
+
+describe('no public worksheet answer key (Christian, 2026-11-29)', () => {
+  it('has no worksheet-key page, and no built page carries the worksheet solutions table or links to it', () => {
+    expect(existsSync(join(dist, 'learn/math/worksheet-key.html'))).toBe(false);
+    const offenders = htmlFiles(dist).filter((file) => {
+      const html = readFileSync(file, 'utf8');
+      // Matched by the table's own data and markup, not by a heading: the testid, its class, and any link to the old route.
+      return /data-testid="worksheet-solutions"/.test(html) || /<table[^>]*class="[^"]*\bmc-key\b/.test(html) || /worksheet-key/.test(html);
+    });
+    expect(offenders.map((file) => relative(dist, file))).toEqual([]);
+  });
+});
+
+describe('held math sample content follows the drafts gate', () => {
+  const showsDrafts = draftsAllowed(draftBuildEnv(process.env));
+  const modulePages = () => htmlFiles(dist).filter((file) => /learn\/math\/[^/]+\.html$/.test(relative(dist, file).replace(/\\/g, '/')) && readFileSync(file, 'utf8').includes('class="mc-module"'));
+  it('finds the module pages', () => {
+    expect(modulePages().length).toBe(10);
+  });
+  it.each(['data-testid="three-ways"', 'class="mc-methods"', 'class="mc-order"'])('module pages %s only where drafts may show', (marker) => {
+    for (const file of modulePages()) expect(readFileSync(file, 'utf8').includes(marker), relative(dist, file)).toBe(showsDrafts);
+  });
+  it('the worksheet shows its problems only where drafts may show, and says coming soon in the live build', () => {
+    const html = readFileSync(join(dist, 'learn/math/worksheet.html'), 'utf8');
+    expect(html.includes('data-testid="worksheet-problems"')).toBe(showsDrafts);
+    expect(html.includes('data-testid="worksheet-coming-soon"')).toBe(!showsDrafts);
+  });
+});
+
+describe('worksheet setups and answers never ship in a script of a drafts-closed build', () => {
+  const sample = JSON.parse(readFileSync(fileURLToPath(new URL('../../content/samples/math-course/course.json', import.meta.url)), 'utf8')) as {
+    worksheet: { problems: { prompt: string; setup: string; answer: string }[]; bonus: { setup: string; answer: string } };
+  };
+  // Long, distinctive setup strings (short answers such as "250 mg" could appear anywhere by chance).
+  const solutions = [...sample.worksheet.problems.map((problem) => problem.setup), sample.worksheet.bonus.setup].filter((text) => text.length >= 12);
+  const jsFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? jsFiles(join(dir, entry.name)) : entry.name.endsWith('.js') ? [join(dir, entry.name)] : []);
+  it('finds script files to scan', () => {
+    expect(jsFiles(dist).length).toBeGreaterThan(0);
+  });
+  it('no page or script carries a worksheet setup when drafts are closed', () => {
+    if (draftsAllowed(draftBuildEnv(process.env))) return;
+    const offenders = [...htmlFiles(dist), ...jsFiles(dist)].filter((file) => {
+      const text = readFileSync(file, 'utf8');
+      return solutions.some((setup) => text.includes(setup) || text.includes(JSON.stringify(setup).slice(1, -1)));
+    });
+    expect(offenders.map((file) => relative(dist, file))).toEqual([]);
   });
 });

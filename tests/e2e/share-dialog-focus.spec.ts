@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { markPanelsSeen } from './clock';
+import { silenceGameSound } from './quiet-games';
+
+// These tests are about the share card and the boards, not sound: start with game sound off (see quiet-games.ts).
+test.beforeEach(async ({ page }) => { await silenceGameSound(page); });
 
 // The shared share card must take focus in every engine (Safari's engine dropped it in CI): the focus target is
 // focusable, focus lands when the card opens, and opening never waits for the stickers to be drawn.

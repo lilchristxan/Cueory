@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { stickerLayout, STICKER_SIZE } from '../../src/islands/vialosticker';
+import { silenceGameSound } from './quiet-games';
+
+// These tests are about the share card and the boards, not sound: start with game sound off (see quiet-games.ts).
+test.beforeEach(async ({ page }) => { await silenceGameSound(page); });
 
 // The vialo share card (Christian's designs, 25 Nov 2026): two stickers drawn in the browser, the share/save/copy buttons,
 // the visible solve timer, and a card that looks the same in Light and Evening. 1 November's word is "grace".

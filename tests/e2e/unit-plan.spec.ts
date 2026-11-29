@@ -13,14 +13,18 @@ test('every module has a plan page with its real topic and lesson titles', async
   const lessonCount = first.topics.reduce((sum, topic) => sum + topic.lessons.length, 0);
   await expect(page.getByTestId('unit-plan-summary')).toContainText(
     first.topics.length + (first.topics.length === 1 ? ' topic · ' : ' topics · ') + lessonCount + ' lessons');
+  await expect(page.getByTestId('unit-plan-summary')).not.toContainText('coming soon');
   const topics = page.getByTestId('unit-plan-topics').locator('> li');
   await expect(topics).toHaveCount(first.topics.length);
   for (const [index, topic] of first.topics.entries()) {
     await expect(topics.nth(index).getByRole('heading', { level: 2 })).toContainText(topic.title);
-    await expect(topics.nth(index).locator('ol > li')).toHaveCount(topic.lessons.length);
+    await expect(topics.nth(index).getByTestId('unit-plan-lessons').locator('> li')).toHaveCount(topic.lessons.length);
   }
   const text = await page.locator('main').textContent() ?? '';
   expect(text).not.toContain('not started');
+  expect(text).not.toContain('nothing is locked');
+  expect(text).not.toContain('follows the same loop');
+  expect(text).not.toContain('coming soon');
   expect(text).not.toContain('ADPIE and NCJMM first; everything after is practiced through them');
   expect((await page.request.get('/learn/medsurg/' + units[units.length - 1]!.id.toLowerCase())).status()).toBe(200);
 });
