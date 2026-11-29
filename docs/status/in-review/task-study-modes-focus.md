@@ -1,0 +1,1 @@
+status: Study modes focus: matching, organizer, fill-in, label it and questions use the shared study bar (StudyBar) and icon controls, with notes moved below the work; waiting for Christian's approval of the renders.

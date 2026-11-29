@@ -3,6 +3,7 @@ import { attachResumeLifecycle, clearResume, readResume, saveResume, type Resume
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
+import { CheckMark, ResetArrow, roundPlain, roundPrimary } from './StudyIcons';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
 interface Props { set: OrganizerSet; page?: string }
@@ -243,7 +244,6 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     {/* Keep the board inactive until a saved session is continued or discarded. */}
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
-    <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
     <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
     <div
       role="progressbar" aria-label="organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
@@ -263,11 +263,13 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
         <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label={group.name}>{itemsAt(group.id)}</ul>
       </div>)}
     </div>
-    {!done && <button type="button" className={`${control} press mt-4 disabled:opacity-50`} disabled={!canCheck(state)} onClick={checkAndSave}>check</button>}
+    {!done && <button type="button" className={`${roundPrimary} mt-4`} disabled={!canCheck(state)} aria-label="check" onClick={checkAndSave}><CheckMark /></button>}
     <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true" data-testid="organizer-live">{said}</p>
+    {/* The how-to sits below the work (Christian, 2026-11-29); each item still points to it with aria-describedby. */}
+    <p id={help} className="mt-section text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse.</p>
     {done && <div ref={result} tabIndex={-1} className="mt-4 rounded-md border border-control p-4" data-testid="organizer-result">
       <p className="font-medium">{summary(state)}</p>
-      <button type="button" className={`${control} press mt-3`} onClick={restart}>sort again</button>
+      <button type="button" aria-label="sort again" className={`${roundPlain} mt-3`} onClick={restart}><ResetArrow /></button>
     </div>}
     </div>
   </section>;

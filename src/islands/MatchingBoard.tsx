@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NextArrow, ResetArrow, roundPrimary } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -282,12 +283,12 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
       {over && (
         <div className="mt-stack">
           {hasNextRound(state) ? (
-            <button type="button" onClick={() => newRound((s) => nextRound(s))} className={primaryButton}>
-              Next round
+            <button type="button" onClick={() => newRound((s) => nextRound(s))} aria-label="Next round" className={roundPrimary}>
+              <NextArrow />
             </button>
           ) : (
-            <button type="button" onClick={restart} className={primaryButton}>
-              Play again
+            <button type="button" onClick={restart} aria-label="Play again" className={roundPrimary}>
+              <ResetArrow />
             </button>
           )}
         </div>

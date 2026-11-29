@@ -362,8 +362,8 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    // A focused study screen (learn mode and cards; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
-    const focused = /\/(learn-mode|cards)$/.test(path);
+    // A focused study screen (learn mode, cards and the other study modes; Christian, 2026-11-26 and 2026-11-29) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards|matching|organizer|fill-in|label-it|questions)$/.test(path);
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {

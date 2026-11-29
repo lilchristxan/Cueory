@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { EyeOpen, EyeShut, ResetArrow, roundPlain, roundPrimary } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -277,9 +278,9 @@ function Board({ set }: Props) {
                         doReveal(label);
                       }}
                       aria-label={`uncover label ${number}`}
-                      className={`${secondaryButton} mt-2`}
+                      className={`${roundPlain} mt-2`}
                     >
-                      uncover
+                      <EyeOpen />
                     </button>
                   )}
                   {open && inRound(label.id) && (
@@ -319,9 +320,10 @@ function Board({ set }: Props) {
                 setSaid('every label uncovered.');
               }}
               disabled={tally.covered === 0}
-              className={`${secondaryButton} disabled:opacity-50`}
+              aria-label="reveal all"
+              className={roundPlain}
             >
-              reveal all
+              <EyeOpen />
             </button>
             <button
               type="button"
@@ -333,9 +335,10 @@ function Board({ set }: Props) {
                 setSaid('every label covered again.');
               }}
               disabled={tally.covered === tally.total}
-              className={`${secondaryButton} disabled:opacity-50`}
+              aria-label="cover all"
+              className={roundPlain}
             >
-              cover all
+              <EyeShut />
             </button>
           </>
         )}
@@ -352,9 +355,10 @@ function Board({ set }: Props) {
           <button
             type="button"
             onClick={restart}
-            className={done ? primaryButton : secondaryButton}
+            aria-label="start over"
+            className={done ? roundPrimary : roundPlain}
           >
-            start over
+            <ResetArrow />
           </button>
         )}
       </div>

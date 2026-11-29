@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { CheckMark, HintBulb, NextArrow, roundPlain, roundPrimary } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -430,11 +431,11 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
             <div className="mt-4 flex flex-wrap gap-3">
               {answered ? (
-                <button ref={nextButton} type="button" className={primaryButton} onClick={advance}>next</button>
+                <button ref={nextButton} type="button" aria-label="next" className={roundPrimary} onClick={advance}><NextArrow /></button>
               ) : (
                 <>
-                  <button type="button" className={primaryButton} disabled={!canSubmit} onClick={check}>check</button>
-                  <button type="button" className={secondaryButton} disabled={state.hinted} onClick={hint}>hint</button>
+                  <button type="button" aria-label="check" className={roundPrimary} disabled={!canSubmit} onClick={check}><CheckMark /></button>
+                  <button type="button" aria-label="hint" className={roundPlain} disabled={state.hinted} onClick={hint}><HintBulb /></button>
                 </>
               )}
             </div>

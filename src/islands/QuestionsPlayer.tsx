@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CheckMark, NextArrow, roundPrimary } from './StudyIcons';
 import {
   canCheck, choiceMarks, currentQuestion, currentResult, MARKS, next, pick, recordResult,
   retryMissed, startQuestions, summary, type Checker, type Question,
@@ -169,11 +170,11 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
               })}
             </div>
           </fieldset>
-          {!answer && <button type="button" className={`${button} mt-6`} disabled={!canCheck(state)} aria-disabled={waiting} onClick={() => void submit()}>{waiting ? 'checking…' : 'check'}</button>}
+          {!answer && <button type="button" aria-label={waiting ? 'checking…' : 'check'} className={`${roundPrimary} mt-6`} disabled={!canCheck(state)} aria-disabled={waiting} onClick={() => void submit()}><CheckMark /></button>}
           {answer && (
             <div className="mt-6">
               <p className="text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>
-              <button type="button" className={`${button} mt-4`} onClick={advance}>next question</button>
+              <button type="button" aria-label="next question" className={`${roundPrimary} mt-4`} onClick={advance}><NextArrow /></button>
             </div>
           )}
           {error && <p className="mt-4">{error}</p>}
