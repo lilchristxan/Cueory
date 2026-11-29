@@ -10,6 +10,7 @@ import Layout from '../../../layouts/Layout.astro';
 import { parseLessonMap } from '../../../islands/lessonmap';
 import type { MapUnit } from '../../../islands/lessonmap';
 import { lessonCatalog } from '../../../lessons/load';
+import { buildUnitPlan } from '../../../lessons/unitplan';
 
 export async function getStaticPaths() {
   const csvText = readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8');
@@ -42,13 +43,9 @@ interface Props {
   next: { href: string; title: string } | null;
 }
 const { unit, position, unitCount, previous, next } = Astro.props;
-const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.length, 0);
 const catalog = await lessonCatalog();
-const openByCurriculumId = new Map(catalog.lessons
-  .filter((lesson) => lesson.curriculumId)
-  .map((lesson) => [lesson.curriculumId as string, lesson]));
-const openCount = unit.topics.reduce((count, topic) =>
-  count + topic.lessons.filter((lesson) => openByCurriculumId.has(lesson.lesson_id)).length, 0);
+const plan = buildUnitPlan(unit, catalog.lessons);
+const { lessonCount, openCount } = plan;
 ---
 
 <Layout
@@ -70,24 +67,34 @@ const openCount = unit.topics.reduce((count, topic) =>
       </header>
 
       <ol class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`the planned topics of ${unit.title}`}>
-        {unit.topics.map((topic, topicIndex) => (
+        {plan.topics.map((topic, topicIndex) => (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <h2 class="text-lg font-semibold">{topicIndex + 1}. {topic.title}</h2>
             <ol class="mt-3 space-y-2" aria-label={`the planned lessons of ${topic.title}`}>
-              {topic.lessons.map((lesson, lessonIndex) => {
-                const open = openByCurriculumId.get(lesson.lesson_id);
-                return (
-                  <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class="text-sm text-ink-soft">{topicIndex + 1}.{lessonIndex + 1}</span>
-                    {open ? (
-                      <a href={open.href} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{lesson.title}</a>
-                    ) : (
-                      <span class="text-base">{lesson.title}</span>
-                    )}
-                    {!open && <span class="rounded-full border border-line px-2 py-0.5 text-sm text-ink-soft">coming soon</span>}
-                  </li>
-                );
-              })}
+              {topic.lessons.map((lesson) => (
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="text-sm text-ink-soft">{lesson.number}</span>
+                  {lesson.open ? (
+                    <a href={lesson.href} class="inline-flex min-h-11 items-center font-medium underline underline-offset-4">{lesson.title}</a>
+                  ) : (
+                    <span class="text-base">{lesson.title}</span>
+                  )}
+                  {!lesson.open && <span class="rounded-full border border-line px-2 py-0.5 text-sm text-ink-soft">coming soon</span>}
+                  {lesson.modes.length > 0 && (
+                    <ul class="flex flex-wrap items-center gap-x-1" aria-label={`ways to study ${lesson.title}`} data-testid="unit-plan-modes">
+                      {lesson.modes.map((mode) => (
+                        <li>
+                          <a
+                            href={mode.href}
+                            aria-label={`${mode.label} for ${lesson.title}`}
+                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                          >{mode.label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
             </ol>
           </li>
         ))}
