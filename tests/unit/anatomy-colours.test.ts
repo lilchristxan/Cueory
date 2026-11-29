@@ -68,9 +68,21 @@ describe('conventional colours for anatomical parts', () => {
     expect(conventionalTint('anatomy-nervous', 'sample aqueduct', 'brain')).toBe('csf');
     expect(conventionalTint('anatomy-nervous', 'central canal of sample cord', undefined)).toBe('csf');
     expect(conventionalTint('anatomy-nervous', 'white matter of sample hemisphere', undefined)).toBe('whiteMatter');
-    // The heart's ventricles are heart, not fluid: the fluid words only count inside the brain and spinal cord.
-    expect(conventionalTint('anatomy-heart', 'sample ventricle', 'heart')).toBe('heart');
+    // The heart's ventricles are heart tissue, not fluid: the fluid words only count inside the brain and spinal cord.
+    expect(conventionalTint('anatomy-heart', 'sample ventricle', 'heart')).toBe('ventricle');
     expect(conventionalTint('anatomy-digestive', 'sample hepatic duct', undefined)).toBe('biliary');
+  });
+
+  it('tints the pulmonary trunk like the other oxygen-poor vessels, and gives the heart\'s chambers and valves their own tints', () => {
+    expect(conventionalTint('anatomy-heart', 'pulmonary trunk', 'human body')).toBe('vein');
+    expect(conventionalTint('anatomy-heart', 'left atrium', 'heart')).toBe('atrium');
+    expect(conventionalTint('anatomy-heart', 'wall of right atrium', 'wall of right side of heart')).toBe('atrium');
+    expect(conventionalTint('anatomy-heart', 'right ventricle', 'right side of heart')).toBe('ventricle');
+    expect(conventionalTint('anatomy-heart', 'papillary muscle of left ventricle', 'heart')).toBe('ventricle');
+    expect(conventionalTint('anatomy-heart', 'anterior leaflet of mitral valve', 'heart')).toBe('valve');
+    expect(conventionalTint('anatomy-heart', 'septal leaflet of tricuspid valve', 'right atrium')).toBe('valve');
+    expect(conventionalTint('anatomy-heart', 'left anterior cusp of pulmonary valve', 'right ventricle')).toBe('valve');
+    expect(conventionalTint('anatomy-heart', 'heart', 'human body')).toBe('heart');
   });
 
   // ── The real data and the real tokens ─────────────────────────────────────────────────────────────────────────────
