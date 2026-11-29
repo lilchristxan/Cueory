@@ -1,0 +1,106 @@
+/**
+ * Rounding settings for the question pages: one choice per kind of answer. The defaults are the course's (nearest tenth
+ * for pounds to kilograms, oral liquids and injections of 1 mL or more; nearest hundredth for injections under 1 mL;
+ * whole numbers for drops per minute and mL per hour). A student can change them on the page; the choice is kept in this
+ * browser (localStorage), and every read and write is wrapped so blocked storage never breaks the page.
+ */
+
+export type RoundMode = 'tenth' | 'hundredth' | 'whole';
+export type RoundUnit = 'kg' | 'oral' | 'injUnder1' | 'inj1Up' | 'gtt' | 'mlhr';
+
+export interface RoundRow {
+  unit: RoundUnit;
+  label: string;
+  /** The choices for this row, the default first. */
+  options: ReadonlyArray<{ mode: RoundMode; label: string }>;
+}
+
+export const ROUNDING_ROWS: readonly RoundRow[] = [
+  { unit: 'kg', label: 'weight, lb to kg', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'whole', label: 'whole number' }] },
+  { unit: 'oral', label: 'oral liquid doses', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'whole', label: 'whole mL' }] },
+  { unit: 'injUnder1', label: 'injections under 1 mL', options: [{ mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'tenth', label: 'nearest tenth' }] },
+  { unit: 'inj1Up', label: 'injections 1 mL and up', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }] },
+  { unit: 'gtt', label: 'drops per minute', options: [{ mode: 'whole', label: 'whole number' }, { mode: 'tenth', label: 'nearest tenth' }] },
+  { unit: 'mlhr', label: 'mL per hour', options: [{ mode: 'whole', label: 'whole number' }, { mode: 'tenth', label: 'nearest tenth' }] },
+];
+
+export type RoundingSettings = Record<RoundUnit, RoundMode>;
+
+export const DEFAULT_ROUNDING: RoundingSettings = Object.fromEntries(ROUNDING_ROWS.map((r) => [r.unit, r.options[0]!.mode])) as RoundingSettings;
+
+/** The browser key. Listed in src/config/storage-keys.ts and described on /privacy. */
+export const ROUNDING_STORAGE_KEY = 'cueory-math-rounding';
+
+const DECIMALS: Record<RoundMode, number> = { whole: 0, tenth: 1, hundredth: 2 };
+
+/** Rounds half up (the way a nurse rounds) to the mode, correcting binary noise such as 1.005. */
+export function roundTo(value: number, mode: RoundMode): number {
+  const f = 10 ** DECIMALS[mode];
+  const scaled = Math.round((Math.abs(value) * f) * (1 + Number.EPSILON * 8) + 1e-9);
+  return (Math.sign(value) * scaled) / f;
+}
+
+/** The number as text with exactly the decimals the mode asks for ("10.0" for a tenth, "31" for whole). */
+export function formatRounded(value: number, mode: RoundMode): string {
+  return roundTo(value, mode).toFixed(DECIMALS[mode]);
+}
+
+export function roundFor(unit: RoundUnit, value: number, settings: RoundingSettings = DEFAULT_ROUNDING): number {
+  return roundTo(value, settings[unit]);
+}
+
+/** Which row an oral or injection dose falls in: injections under 1 mL use the hundredth row. */
+export function injectionUnit(mL: number): RoundUnit {
+  return mL < 1 ? 'injUnder1' : 'inj1Up';
+}
+
+/** True when what was typed equals the target rounded the course's way (typed zeros after the point do not matter). */
+export function sameAnswer(typed: string, target: number, mode: RoundMode): boolean {
+  const t = typed.trim().replace(/,/g, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return false;
+  return Math.abs(parseFloat(t) - roundTo(target, mode)) < 1e-9;
+}
+
+function isMode(v: unknown, row: RoundRow): v is RoundMode {
+  return typeof v === 'string' && row.options.some((o) => o.mode === v);
+}
+
+/** Cleans anything read from storage: unknown units and choices fall back to the defaults. */
+export function sanitizeRounding(raw: unknown): RoundingSettings {
+  const out: RoundingSettings = { ...DEFAULT_ROUNDING };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const row of ROUNDING_ROWS) {
+    const v = (raw as Record<string, unknown>)[row.unit];
+    if (isMode(v, row)) out[row.unit] = v;
+  }
+  return out;
+}
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+function browserStorage(): StorageLike | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null; // some browsers throw just for touching localStorage
+  }
+}
+
+export function loadRounding(storage: StorageLike | null = browserStorage()): RoundingSettings {
+  try {
+    const text = storage?.getItem(ROUNDING_STORAGE_KEY);
+    return text ? sanitizeRounding(JSON.parse(text)) : { ...DEFAULT_ROUNDING };
+  } catch {
+    return { ...DEFAULT_ROUNDING };
+  }
+}
+
+export function saveRounding(settings: RoundingSettings, storage: StorageLike | null = browserStorage()): boolean {
+  try {
+    if (!storage) return false;
+    storage.setItem(ROUNDING_STORAGE_KEY, JSON.stringify(settings));
+    return true;
+  } catch {
+    return false;
+  }
+}

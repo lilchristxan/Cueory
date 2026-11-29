@@ -56,7 +56,9 @@ export function manifestProblems(manifest: ImageManifest, hosted: ReadonlyMap<st
     seen.add(record.file);
     if (!record.title.trim()) problems.push(`${where}: needs its Servier title`);
     if (!record.sourcePage.startsWith(`${SERVIER}smart_image/`)) problems.push(`${where}: the source page must be the image's own page on Servier's site`);
-    if (!record.downloadUrl.startsWith(`${SERVIER}wp-content/uploads/`)) problems.push(`${where}: the download link must be on Servier's site`);
+    // The direct file link when it is known; otherwise the image's own page (the page carries the download button).
+    const directLink = record.downloadUrl.startsWith(`${SERVIER}wp-content/uploads/`);
+    if (!directLink && record.downloadUrl !== record.sourcePage) problems.push(`${where}: the download link must be on Servier's site`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(record.downloadDate)) problems.push(`${where}: the download date must be YYYY-MM-DD`);
     if (!record.changes.trim()) problems.push(`${where}: say what we changed, or "none"`);
     const file = hosted.get(record.file);

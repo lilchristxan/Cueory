@@ -1,0 +1,498 @@
+{
+  "id": "sample-math-practice",
+  "status": "sample",
+  "label": "sample, held for nurse review",
+  "modules": [
+    {
+      "slug": "math-refresh",
+      "number": "01",
+      "name": "math refresh"
+    },
+    {
+      "slug": "units-conversions",
+      "number": "02",
+      "name": "units & conversions"
+    },
+    {
+      "slug": "intake-output",
+      "number": "03",
+      "name": "intake & output"
+    },
+    {
+      "slug": "orders-labels",
+      "number": "04",
+      "name": "orders & labels"
+    },
+    {
+      "slug": "oral-meds",
+      "number": "05",
+      "name": "oral meds"
+    },
+    {
+      "slug": "injections-syringes",
+      "number": "06",
+      "name": "injections & syringes"
+    },
+    {
+      "slug": "weight-based-dosing",
+      "number": "07",
+      "name": "weight-based dosing"
+    },
+    {
+      "slug": "iv-fluids-infusions",
+      "number": "08",
+      "name": "IV fluids & infusions"
+    },
+    {
+      "slug": "piggybacks-iv-push",
+      "number": "09",
+      "name": "piggybacks & IV push"
+    },
+    {
+      "slug": "critical-care-drips",
+      "number": "10",
+      "name": "critical-care drips"
+    }
+  ],
+  "activities": {
+    "step-builder": {
+      "name": "step builder"
+    },
+    "measure-it": {
+      "name": "measure it"
+    },
+    "pump": {
+      "name": "program the pump"
+    },
+    "is-this-safe": {
+      "name": "is this safe?"
+    },
+    "quiz": {
+      "name": "quiz"
+    }
+  },
+  "problems": {
+    "step-builder": {
+      "id": "sample-step-1",
+      "activity": "step-builder",
+      "kicker": "practice · step builder",
+      "progress": {
+        "word": "question",
+        "n": 4,
+        "total": 10
+      },
+      "order": [
+        {
+          "k": "order",
+          "v": "amoxicillin 500 mg by mouth every 8 hours"
+        },
+        {
+          "k": "on hand",
+          "v": "250 mg per 5 mL"
+        },
+        {
+          "k": "find",
+          "v": "how many mL do you give?",
+          "bold": true
+        }
+      ],
+      "label": {
+        "tag": "sample label",
+        "name": "amoxicillin",
+        "sub": "for oral suspension",
+        "strength": "250 mg / 5 mL",
+        "note": "100 mL bottle · shake well"
+      },
+      "given": {
+        "n": {
+          "value": "500",
+          "unit": "mg"
+        },
+        "d": {
+          "value": "1",
+          "unit": ""
+        }
+      },
+      "tray": [
+        {
+          "id": "strength",
+          "factor": {
+            "n": {
+              "value": "5",
+              "unit": "mL"
+            },
+            "d": {
+              "value": "250",
+              "unit": "mg"
+            }
+          }
+        },
+        {
+          "id": "flipped",
+          "factor": {
+            "n": {
+              "value": "250",
+              "unit": "mg"
+            },
+            "d": {
+              "value": "5",
+              "unit": "mL"
+            }
+          }
+        },
+        {
+          "id": "grams",
+          "factor": {
+            "n": {
+              "value": "1",
+              "unit": "g"
+            },
+            "d": {
+              "value": "1000",
+              "unit": "mg"
+            }
+          }
+        },
+        {
+          "id": "hours",
+          "factor": {
+            "n": {
+              "value": "every 8",
+              "unit": "hours"
+            },
+            "d": {
+              "value": "1",
+              "unit": ""
+            }
+          }
+        }
+      ],
+      "rightFactor": "strength",
+      "result": 10,
+      "unit": "mL",
+      "units": [
+        "mL",
+        "mg",
+        "tablets"
+      ],
+      "roundUnit": "oral",
+      "feedRight": "<strong>10 mL is right.</strong> and it makes sense: the order is twice the strength on hand, so you give twice 5 mL. no rounding needed.",
+      "feedWrong": "<strong>not yet.</strong> the unit you want goes on top and the unit you are cancelling goes on the bottom. then check the number against the order.",
+      "methods": [
+        {
+          "name": "dimensional analysis",
+          "line": "500 mg × 5 mL ⁄ 250 mg = 10 mL"
+        },
+        {
+          "name": "desired over have",
+          "line": "(500 mg ÷ 250 mg) × 5 mL = 10 mL"
+        },
+        {
+          "name": "ratio & proportion",
+          "line": "250 mg : 5 mL = 500 mg : x, so x = 10 mL"
+        }
+      ],
+      "scratch": {
+        "lines": [
+          {
+            "t": "500 ÷ 250 = 2",
+            "c": 0
+          },
+          {
+            "t": "2 × 5 mL",
+            "c": 0
+          },
+          {
+            "t": "= 10 mL",
+            "c": 0
+          }
+        ],
+        "circle": 2
+      }
+    },
+    "measure-it": {
+      "id": "sample-syringe-1",
+      "activity": "measure-it",
+      "kicker": "practice · measure it",
+      "trail": "injections · module 6 preview",
+      "order": [
+        {
+          "k": "order",
+          "v": "heparin 5,000 units subcut every 12 hours"
+        },
+        {
+          "k": "on hand",
+          "v": "10,000 units per mL"
+        },
+        {
+          "k": "find",
+          "v": "draw up the dose",
+          "bold": true
+        }
+      ],
+      "label": {
+        "tag": "sample label",
+        "name": "heparin",
+        "sub": "injection",
+        "strength": "10,000 units / mL"
+      },
+      "alert": "high-alert drug: second check",
+      "targetV": 50,
+      "startV": 30,
+      "setup": "setup: 5,000 units × 1 mL ⁄ 10,000 units",
+      "idle": "set the plunger to the dose, then check.",
+      "feedRight": "<strong>0.5 mL, right.</strong> 5,000 units is half of 10,000 units, so half of 1 mL. read it at the stopper's top ring, the edge nearest the needle.",
+      "scratch": {
+        "lines": [
+          {
+            "t": "5,000 ÷ 10,000",
+            "c": 0
+          },
+          {
+            "t": "= 0.5",
+            "c": 0
+          },
+          {
+            "t": "0.5 mL",
+            "c": 0
+          }
+        ],
+        "circle": 2
+      }
+    },
+    "pump": {
+      "id": "sample-pump-1",
+      "activity": "pump",
+      "kicker": "practice · program the pump",
+      "trail": "IV fluids · module 8 preview",
+      "order": [
+        {
+          "k": "order",
+          "v": "infuse 0.9% sodium chloride 1,000 mL IV over 8 hours",
+          "bold": true
+        }
+      ],
+      "volume": 1000,
+      "hours": 8,
+      "dropFactor": 15,
+      "notes": {
+        "pump": "set mL/hr and volume",
+        "gravity": "tubing: 15 drops per mL",
+        "mathLine": "1,000 mL ÷ 8 hr = 125 mL/hr",
+        "gttLine": "125 mL/hr × 15 gtt/mL ÷ 60 min = 31.25 → 31 gtt/min",
+        "drop": "you can't give part of a drop, so round to a whole number.",
+        "bedside": "at the bedside: that is about 8 drops every 15 seconds.",
+        "checkLine": "check: 125 mL/hr × 8 hr = 1,000 mL"
+      },
+      "feedRight": "<strong>both are right.</strong> 125 mL/hr on the pump and 31 drops a minute by gravity.",
+      "scratch": {
+        "lines": [
+          {
+            "t": "1000 ÷ 8 = 125",
+            "c": 0
+          },
+          {
+            "t": "125 × 15 ÷ 60",
+            "c": 0
+          },
+          {
+            "t": "= 31.25",
+            "c": 0
+          },
+          {
+            "t": "31 gtt/min",
+            "c": 0
+          }
+        ],
+        "circle": 3
+      }
+    },
+    "is-this-safe": {
+      "id": "sample-safe-1",
+      "activity": "is-this-safe",
+      "kicker": "is this safe?",
+      "progress": {
+        "word": "case",
+        "n": 2,
+        "total": 6
+      },
+      "order": [],
+      "patient": {
+        "name": "mr. r · room 412",
+        "tag": "sample patient",
+        "cells": [
+          {
+            "k": "age",
+            "v": "72"
+          },
+          {
+            "k": "weight",
+            "v": "176 lb"
+          },
+          {
+            "k": "allergies",
+            "v": "none known"
+          },
+          {
+            "k": "reason for stay",
+            "v": "new DVT, left leg"
+          }
+        ]
+      },
+      "mar": {
+        "due": "on the MAR · due 0900",
+        "med": "enoxaparin",
+        "dose": "120 mg",
+        "route": "subcut",
+        "freq": "every 12 hours",
+        "slots": [
+          {
+            "t": "0900",
+            "due": true
+          },
+          {
+            "t": "2100",
+            "due": false
+          }
+        ]
+      },
+      "reference": "for this practice set: treatment dose is ",
+      "referenceStrong": "1 mg/kg every 12 hours",
+      "steps": [
+        {
+          "t": "weight in kg",
+          "m": "176 lb ÷ 2.2 = 80 kg"
+        },
+        {
+          "t": "the dose this patient should get",
+          "m": "80 kg × 1 mg/kg = 80 mg"
+        },
+        {
+          "t": "compare with the order",
+          "m": "ordered 120 mg, expected 80 mg\nthat is 1.5 mg/kg per dose"
+        }
+      ],
+      "mathNote": "the math is quick. the safe decision is the point.",
+      "options": [
+        "give 120 mg as ordered",
+        "give 80 mg, the dose you worked out",
+        "hold it and call the prescriber to clarify",
+        "give it, then tell the charge nurse"
+      ],
+      "rightIndex": 2,
+      "why": [
+        "the order doesn't match the reference dose for this weight. nurses don't change a dose on their own, and don't give one that doesn't add up.",
+        "a once-daily schedule at 1.5 mg/kg also exists, so the order may have meant every 24 hours. that is exactly why you ask instead of guessing."
+      ],
+      "scratch": {
+        "lines": [
+          {
+            "t": "176 ÷ 2.2 = 80 kg",
+            "c": 0
+          },
+          {
+            "t": "80 × 1 = 80 mg",
+            "c": 0
+          },
+          {
+            "t": "120 ≠ 80 ?",
+            "c": 1
+          },
+          {
+            "t": "call first",
+            "c": 0
+          }
+        ],
+        "circle": 3
+      }
+    },
+    "quiz": {
+      "id": "sample-quiz-1",
+      "activity": "quiz",
+      "kicker": "module quiz · oral meds",
+      "progress": {
+        "word": "question",
+        "n": 3,
+        "total": 10
+      },
+      "order": [
+        {
+          "k": "order",
+          "v": "prednisone 15 mg by mouth daily"
+        },
+        {
+          "k": "on hand",
+          "v": "5 mg tablets"
+        },
+        {
+          "k": "find",
+          "v": "how many tablets do you give?",
+          "bold": true
+        }
+      ],
+      "art": {
+        "name": "tablet",
+        "note": "5 mg each"
+      },
+      "choices": [
+        "1 tablet",
+        "2 tablets",
+        "3 tablets",
+        "5 tablets"
+      ],
+      "rightIndex": 2,
+      "crossed": [
+        3
+      ],
+      "feedRight": "<strong>3 tablets is right.</strong> 15 mg ÷ 5 mg per tablet = 3 tablets.",
+      "feedWrong": "<strong>not yet.</strong> divide the dose ordered by the strength of one tablet.",
+      "scratch": {
+        "lines": [
+          {
+            "t": "15 ÷ 5 = 3",
+            "c": 0
+          },
+          {
+            "t": "3 tabs",
+            "c": 0
+          }
+        ],
+        "circle": 1
+      }
+    }
+  },
+  "pages": [
+    {
+      "module": "oral-meds",
+      "activity": "step-builder"
+    },
+    {
+      "module": "oral-meds",
+      "activity": "measure-it"
+    },
+    {
+      "module": "oral-meds",
+      "activity": "pump"
+    },
+    {
+      "module": "oral-meds",
+      "activity": "is-this-safe"
+    },
+    {
+      "module": "oral-meds",
+      "activity": "quiz"
+    },
+    {
+      "module": "injections-syringes",
+      "activity": "measure-it"
+    },
+    {
+      "module": "iv-fluids-infusions",
+      "activity": "pump"
+    },
+    {
+      "module": "weight-based-dosing",
+      "activity": "is-this-safe"
+    }
+  ]
+}

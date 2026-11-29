@@ -1,0 +1,59 @@
+/** Multiple-choice quiz with cross-outs. Keys: 1 to 4 pick, Shift + 1 to 4 cross out, Enter submits. */
+import { useEffect, useState } from 'react';
+import { actionFromKey, applyAction, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
+import { readScript } from '../lib/math-board/speech';
+import { buildSeed } from '../lib/math-board/seed';
+import type { QuizProblem } from '../lib/math-board/problems';
+import ScratchBoard from './ScratchBoard';
+import ChoiceList from './ScratchBoardChoices';
+import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
+import { useRounding } from './mathrounding';
+import type { ActivityProps } from './mathnav';
+
+/** Digits and Enter belong to the question unless the key is for a field, a calculator key or a button. */
+export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => ChoiceState) => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (typingTarget(t)) return;
+      const a = actionFromKey(e, count);
+      if (!a) return;
+      // Enter on a button or link presses that button; Enter anywhere else (or on a choice) submits.
+      if (a.kind === 'submit' && t?.closest('a, button') && !t.closest('[data-testid^="choice-"]')) return;
+      e.preventDefault();
+      setState((s) => applyAction(s, a));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [count, setState]);
+}
+
+export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<QuizProblem>) {
+  const rounding = useRounding();
+  const [s, setS] = useState<ChoiceState>(() => startChoices(p.crossed));
+  useChoiceKeys(p.choices.length, setS);
+  const v = verdict(s, p.rightIndex);
+  const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. '), choices: p.choices });
+  const submitted = s.submitted;
+
+  return (
+    <ScratchBoard
+      activity="quiz"
+      {...nav}
+      kicker={p.kicker}
+      progress={p.progress}
+      speech={speech}
+      seed={buildSeed('quiz', p.scratch)}
+      rounding={rounding}
+      primary={submitted ? { label: 'next question', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+    >
+      <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />
+      <div className="mb-mt-16">
+        <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="answer choices" />
+      </div>
+      {v === 'right' ? <div className="mb-mt-12"><Feedback tone="good" testId="quiz-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
+      {v === 'wrong' ? <div className="mb-mt-12"><Feedback tone="bad" testId="quiz-feedback"><Rich text={p.feedWrong} /></Feedback></div> : null}
+    </ScratchBoard>
+  );
+}
