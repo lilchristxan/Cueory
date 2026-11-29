@@ -87,7 +87,7 @@ const publicFiles: Record<string, PublicFile> = {
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
   'samples/math-practice.json': { kind: 'sample', sha256: '1fefedd48d62d36dfc04b37855bed2760f9ec60eb3e605691208d97ee2e1c2ee' },
-  'samples/math-course/course.json': { kind: 'sample', sha256: '931b504ecfdf7a97c312dbee89df0e73a6b3b41f6022af8e111c2ac75767f935' },
+  'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/preview/picnic-module.json': { kind: 'sample', sha256: '3f757c5e7ab2a491a5c37d361b72eb973a588160f7cc5833ca3d16223a2d60da' }, // everyday labeled sample for /preview/module-path

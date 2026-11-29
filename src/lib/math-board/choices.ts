@@ -34,6 +34,11 @@ export function submitChoice(s: ChoiceState): ChoiceState {
   return s.pick >= 0 && !s.submitted ? { ...s, submitted: true } : s;
 }
 
+/** "don't know?": lock the question with no pick, so the answer is shown and it counts as a miss. */
+export function giveUpChoice(s: ChoiceState): ChoiceState {
+  return s.submitted ? s : { ...s, pick: -1, submitted: true };
+}
+
 export function resetChoices(s: ChoiceState): ChoiceState {
   void s;
   return { pick: -1, struck: [], submitted: false };
