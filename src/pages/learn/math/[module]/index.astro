@@ -11,6 +11,11 @@ import MathIcon from '../../../../components/math/MathIcon.astro';
 import MathTach from '../../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../../math/icons';
 import { pathSteps } from '../../../../math/course-schema';
+import { lessonItems } from '../../../../math/adaptive-items';
+import MathNextForYou from '../../../../islands/MathNextForYou';
+import { mathUnitsFromCsv } from '../../../../math/adaptive-units';
+import { PRACTICE_LESSON } from '../../../../math/adaptive';
+import { readFileSync } from 'node:fs';
 import { loadCourse, practiceHref, lessonState } from '../../../../math/course';
 import { draftsAllowed } from '../../../../islands/anatomylab';
 import { draftBuildEnv } from '../../../../lessons/draftgate';
@@ -23,6 +28,8 @@ export async function getStaticPaths() {
 const { moduleId } = Astro.props as { moduleId: string };
 const course = await loadCourse();
 const module = course.modules.find((candidate) => candidate.id === moduleId)!;
+const mapUnits = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv', 'utf8'));
+const unitId = PRACTICE_LESSON[module.id]?.split('-')[0];
 const isCurrent = module.id === course.current.module;
 const page = course.modulePages.find((candidate) => candidate.module === module.id);
 const intro = page?.intro ?? module.blurb;
@@ -44,7 +51,11 @@ const art = ways ? artFile[ways.art]! : undefined;
 <MathFrame>
   <div class="mc-module" data-module={module.id}>
     <div class="mc-module-left">
-      <p class="mc-label mc-label-accent">module {module.number}</p>
+      <div class="mc-eyebrow-row">
+        <p class="mc-label mc-label-accent">module {module.number}</p>
+        <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>
+        <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
+      </div>
       <h1 class="mc-title mc-title-lg">{module.name}</h1>
       <p class="mc-lede mc-lede-sm">{intro}</p>
 

@@ -37,6 +37,7 @@ const homeHref = hasCourse ? '/learn/math' : '/learn';
 const moduleHref = hasModule ? `/learn/math/${moduleSlug}` : homeHref;
 
 const nav = {
+  module: moduleSlug,
   crumbs: ['nursing math', mod.name, activityName],
   backHref: moduleHref,
   closeHref: moduleHref,

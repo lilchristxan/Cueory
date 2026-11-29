@@ -5,6 +5,7 @@
  *
  * Names come from the module that uses each key, so this list can never spell one differently.
  */
+import { ADAPTIVE_STORAGE_KEY } from '../scripts/adaptivestore';
 import { BREAK_STORAGE_KEY } from '../scripts/breakstore';
 import { NOTE_SOUND_STORAGE_KEY } from '../scripts/notesound';
 import { legacyStarsKey, PROGRESS_STORAGE_KEY } from '../scripts/progress';
@@ -72,6 +73,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'study', name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { group: 'study', name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
   { group: 'study', name: ROUNDING_STORAGE_KEY, storage: 'local', holds: 'how you chose to round answers on the nursing math practice boards (a setting for each kind of answer)', purpose: 'remember your rounding choices', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The nursing math practice boards can remember how you chose to round answers on this device.' } },
+  { group: 'study', name: ADAPTIVE_STORAGE_KEY, storage: 'local', holds: 'which practice questions you got right or wrong, and the day', purpose: 'suggest what to study next', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'the browser saves which practice questions you got right or wrong' } },
   { group: 'reminders', name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'nothing now; older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
   { group: 'reminders', name: SIGNUP_POPUP_STORAGE_KEY, storage: 'local', holds: 'when the launch-updates pop-up was last shown or closed', purpose: 'show the pop-up at most once every 3 hours', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'a signup pop-up about the email list may appear after 10 seconds of viewing' } },
   { group: 'reminders', name: THEME_STORAGE_KEY, storage: 'local', holds: 'Light or Dark, when you pick one', purpose: 'remember your theme pick', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'whether you chose the light or dark theme' } },

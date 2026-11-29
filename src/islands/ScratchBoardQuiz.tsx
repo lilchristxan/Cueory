@@ -1,6 +1,6 @@
 /** Multiple-choice quiz with cross-outs. Keys: 1 to 4 pick, Shift + 1 to 4 cross out, Enter submits. */
 import { useEffect, useState } from 'react';
-import { applyAction, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
+import { applyAction, giveUpChoice, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import { buildSeed } from '../lib/math-board/seed';
 import type { QuizProblem } from '../lib/math-board/problems';
@@ -10,6 +10,7 @@ import ChoiceList from './ScratchBoardChoices';
 import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordChoice } from './mathadaptive';
 
 /** Digits and Enter act only while focus is inside the question (`[data-question-scope]`), never from a board tool. */
 export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => ChoiceState) => void) {
@@ -35,6 +36,7 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
   const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => startChoices(p.crossed));
   useChoiceKeys(p.choices.length, setS);
+  useRecordChoice(nav, 'quiz', p.id, s, p.rightIndex, p.choices.length);
   const v = verdict(s, p.rightIndex);
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. '), choices: p.choices });
   const submitted = s.submitted;
@@ -54,6 +56,11 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       <div className="mb-mt-16">
         <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="answer choices" />
       </div>
+      {submitted ? null : (
+        <div className="mb-mt-8">
+          <button type="button" className="mb-dontknow" onClick={() => setS((c) => giveUpChoice(c))}>don't know?</button>
+        </div>
+      )}
       {v === 'right' ? <div className="mb-mt-12"><Feedback tone="good" testId="quiz-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
       {v === 'wrong' ? <div className="mb-mt-12"><Feedback tone="bad" testId="quiz-feedback"><Rich text={p.feedWrong} /></Feedback></div> : null}
     </ScratchBoard>

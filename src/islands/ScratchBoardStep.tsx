@@ -10,6 +10,7 @@ import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordAnswer } from './mathadaptive';
 
 function Tile({ f, struckTop, struckBottom, placed }: { f: Factor; struckTop?: boolean; struckBottom?: boolean; placed?: boolean }) {
   const q = (v: Factor['n'], struck?: boolean) => (v.unit ? (<span>{v.value} {struck ? <s className="mb-strike">{v.unit}</s> : v.unit}</span>) : <span>{v.value}</span>);
@@ -36,7 +37,13 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const cancels = unitsCancel(p.given, placedFactor);
   const left = unitLeft(p.given, placedFactor);
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
-  const check = () => setVerdict(checkStep(p, { placedId: placed, typed, unit }, rounding.settings));
+  const record = useRecordAnswer(nav, 'step-builder', p.id);
+  const check = () => {
+    const result = checkStep(p, { placedId: placed, typed, unit }, rounding.settings);
+    setVerdict(result);
+    // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
+    if (result === 'right' || result === 'wrong') record(result === 'right');
+  };
   // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
   const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
