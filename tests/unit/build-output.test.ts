@@ -434,10 +434,13 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const props = [...html.matchAll(/<astro-island[^>]*\sprops="([^"]*)"/g)].map((m) => m[1]);
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
+    const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
+    // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
       ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      footerFlag,
     ]);
+    expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/questions/study-skills-01.json'), 'utf8'));
     expect(served.status).toBe('sample');
     expect(served.items.every((item: { status: string }) => item.status === 'sample')).toBe(true);
@@ -447,10 +450,11 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const html = readFileSync(join(dist, 'learn/questions.html'), 'utf8');
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
     const props = [...html.matchAll(/<astro-island[^>]*\sprops="([^"]*)"/g)].map((m) => m[1]);
-    expect(props).toEqual([
-      '{}',
-      '{&quot;page&quot;:[0,&quot;/learn/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
-    ]);
+    // Exactly one page-level flag, the footer's, in every state (closed, signed out, empty, failed, ready): the
+    // question box adds none here (BoxFlagContext), and the page does not hide the footer's.
+    expect(props).toEqual(['{}', '{&quot;page&quot;:[0,&quot;/learn/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}']);
+    expect(html.match(/component-export="default"[^>]*props="[^"]*page&quot;/g) ?? []).toHaveLength(1);
+    expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 

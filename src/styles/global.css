@@ -3786,3 +3786,33 @@ html:has(dialog.mode-preview[open]) {
     }
   }
 }
+
+/*
+  Sitewide question pages: the read-aloud button's "playing" state and a struck-out option.
+  The playing state is also shown by the icon (a stop square instead of a speaker), so the pulse is only a bonus:
+  under reduced motion the ring stays still.
+*/
+@layer components {
+  .read-aloud[aria-pressed="true"] {
+    outline: var(--read-aloud-ring-width) solid var(--read-aloud-ring);
+    outline-offset: var(--read-aloud-ring-gap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .read-aloud[aria-pressed="true"] {
+      animation: read-aloud-pulse var(--read-aloud-pulse) ease-out infinite;
+    }
+  }
+
+  /* A crossed-out choice keeps full-strength secondary-text colour (AA in Light and Evening) and a line through it;
+     it is never dimmed with opacity, which dropped it below 4.5:1. The screen-reader text says "(crossed out)". */
+  .choice-crossed .choice-text {
+    color: var(--color-ink-soft);
+    text-decoration: line-through;
+  }
+}
+
+@keyframes read-aloud-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--read-aloud-ring) 45%, transparent); }
+  to { box-shadow: 0 0 0 var(--read-aloud-ring-reach) transparent; }
+}

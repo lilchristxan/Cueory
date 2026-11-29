@@ -3,7 +3,6 @@ import { getEntry } from 'astro:content';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import InfoTip from '../../../components/InfoTip.astro';
 import QuestionsSample from '../../../islands/QuestionsSample';
 
@@ -84,9 +83,6 @@ const hold = await lessonIsHeldBack('study-skills-01');
         </li>
       </ul>
     </nav>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
   </div>
 </Layout>
 )}
