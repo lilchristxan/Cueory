@@ -63,11 +63,12 @@ jobs:
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
           fi
           # How many parts the Chromium browser tests run in. A pull request into staging runs two projects (phone and
-          # desktop) in four parts. Everything else (a Release pull request into main, a push to main) runs all four
+          # desktop) in six parts (four until 29 Nov 2026, when one part kept running past 45 minutes; Christian approved
+          # changing only the part count and the timeout). Everything else (a Release pull request into main, a push to main) runs all four
           # projects, twice the tests, so it gets twice the parts and each part stays about the same size. This is
           # the same condition the `browser` job uses to choose its projects.
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_BASE_REF" = "staging" ]; then
-            echo "browser_parts=[1, 2, 3, 4]" >> "$GITHUB_OUTPUT"
+            echo "browser_parts=[1, 2, 3, 4, 5, 6]" >> "$GITHUB_OUTPUT"
           else
             echo "browser_parts=[1, 2, 3, 4, 5, 6, 7, 8]" >> "$GITHUB_OUTPUT"
           fi
@@ -105,7 +106,7 @@ jobs:
       fail-fast: false
       matrix:
         # The fallback only keeps the workflow valid if the output were ever missing; four parts still run every test.
-        shard: ${{ fromJSON(needs.checks.outputs.browser_parts || '[1, 2, 3, 4]') }}
+        shard: ${{ fromJSON(needs.checks.outputs.browser_parts || '[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
