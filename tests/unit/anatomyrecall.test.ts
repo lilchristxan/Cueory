@@ -3,11 +3,17 @@ import {
   RECALL_CHOICES,
   answerRecallChoice,
   answerRecallTyped,
+  answerWays,
+  letterCount,
+  letterSlots,
   nextRecall,
   recallChoices,
+  recallPosition,
   recallSettled,
   revealRecall,
   startRecall,
+  typedAsName,
+  typedFits,
   typedMatches,
   type RecallCatalog,
 } from '../../src/islands/anatomyrecall';
@@ -189,5 +195,70 @@ describe('name it: a round', () => {
     const state = startRecall(['X1'], bare, seeded());
     expect(state.choices.sort()).toEqual(['X1', 'X2']);
     expect(answerRecallTyped(state, 'x1', bare).feedback).toEqual({ kind: 'right', how: 'typed' });
+  });
+});
+
+describe('name it: the line of blanks', () => {
+  const cat = (names: Record<string, string>): RecallCatalog => ({
+    ids: Object.keys(names),
+    names: new Map(Object.entries(names)),
+    groups: new Map<string, string | undefined>(),
+  });
+
+  it('has one blank per letter, with the spaces as gaps between words', () => {
+    const slots = letterSlots('fixture cube A', '', false);
+    expect(slots.map((word) => word.length)).toEqual([7, 4, 1]);
+    expect(slots.flat().every((slot) => slot.from === 'empty')).toBe(true);
+    expect(letterCount('fixture cube A')).toBe(12);
+  });
+
+  it('fills in from what is typed, ignoring case, spaces and punctuation, and marks the next blank', () => {
+    const slots = letterSlots('fixture cube A', 'FIX-t u', false).flat();
+    expect(slots.slice(0, 5).map((slot) => slot.letter)).toEqual(['f', 'i', 'x', 't', 'u']);
+    expect(slots.filter((slot) => slot.from === 'typed')).toHaveLength(5);
+    expect(slots.filter((slot) => slot.current)).toHaveLength(1);
+    expect(slots[5]!.current).toBe(true);
+  });
+
+  it('shows every letter once the answer is shown, and marks none as current', () => {
+    const slots = letterSlots('fixture cube A', 'zz', true).flat();
+    expect(slots.map((slot) => slot.letter).join('')).toBe('fixturecubea');
+    expect(slots.every((slot) => slot.from === 'shown' && !slot.current)).toBe(true);
+  });
+
+  it('refuses a letter past the last blank', () => {
+    expect(typedFits('fixture cube a', 'fixture cube A')).toBe(true);
+    expect(typedFits('fixture cube ab', 'fixture cube A')).toBe(false);
+  });
+
+  it('lays what was typed out in the name\'s own words, so the check is the same as the line shows', () => {
+    expect(typedAsName('fixture cube A', 'fixturecubea')).toBe('fixture cube a');
+    expect(typedAsName('fixture cube A', 'fixtu')).toBe('fixtu');
+    expect(typedAsName('fixture cube A', '')).toBe('');
+    expect(typedMatches(typedAsName('fixture cube A', 'FixtureCubeA'), 'fixture cube A')).toBe(true);
+  });
+
+  it('offers both ways when there are other names to pick, and only typing when there are none', () => {
+    const many = cat({ a: 'alpha', b: 'beta', c: 'gamma', d: 'delta' });
+    const state = startRecall(many.ids, many, () => 0);
+    expect(answerWays(state, many)).toEqual(['type', 'choose']);
+    expect(state.choices).toHaveLength(4);
+    const one = cat({ a: 'alpha' });
+    expect(answerWays(startRecall(one.ids, one, () => 0), one)).toEqual(['type']);
+    expect(answerWays({ ...state, target: null }, many)).toEqual([]);
+  });
+
+  it('only offers picking for a name with nothing to write', () => {
+    const odd = cat({ a: '---', b: 'beta' });
+    const state = { ...startRecall(odd.ids, odd, () => 0), target: 'a' };
+    expect(letterCount('---')).toBe(0);
+    expect(answerWays({ ...state, choices: ['a', 'b'] }, odd)).toEqual(['choose']);
+  });
+
+  it('counts the round\'s real numbers for the caption', () => {
+    const many = cat({ a: 'alpha', b: 'beta', c: 'gamma' });
+    const state = startRecall(many.ids, many, () => 0);
+    expect(recallPosition(state)).toEqual({ number: 1, total: 3 });
+    expect(recallPosition(nextRecall(state, many, () => 0))).toEqual({ number: 2, total: 3 });
   });
 });

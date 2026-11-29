@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { browserStorage } from '../scripts/storage';
 import { GAME_RESULT_EVENT, GAME_STATS_CHANGED_EVENT, heldRounds, loadStats, localDay, STATS_STORAGE_KEY, type SavedStats } from './gameresults';
 import { sameGame } from './gamestats';
-import { gameLogos, type GameLogoKey } from '../config/gamelogos';
+import { crosswordGridCells, gameLogos, type GameLogoKey } from '../config/gamelogos';
 import { canPrintToday, openPrint, type PrintGame } from '../scripts/printgate';
 import { playedLabel, statusWords } from './playhub';
 import { GAME_PROGRESS_EVENT, readHeard, statusFor, type GameId, type HeardToday } from './playstatus';
@@ -62,7 +62,7 @@ function Tile({ row }: { row: Row }) {
     return (
       <span aria-hidden="true" className="play-hub-pip play-hub-pip-glyph">
         <span className="play-hub-pip-grid">
-          {[true, false, false, false, true, false, false, false, true].map((dark, index) => (
+          {crosswordGridCells.map((dark, index) => (
             <span key={index} className={dark ? 'play-hub-pip-cell-dark' : 'play-hub-pip-cell-light'} />
           ))}
         </span>

@@ -57,6 +57,20 @@ test.describe('anatomy lab inspector', () => {
     expect(await shown()).toBe('1');
   });
 
+  test('the card shows the structure\'s function with a link to its source', async ({ page }) => {
+    await openLab(page);
+    await select(page, 'fixture cube A');
+    const fn = card(page).getByTestId('anatomy-card-function');
+    await expect(fn.getByRole('heading', { name: 'function' })).toBeVisible();
+    await expect(fn).toContainText('Test shape used only by the browser tests');
+    const source = fn.getByRole('link', { name: /^source: example\.org/ });
+    await expect(source).toHaveAttribute('href', 'https://example.org/source');
+    await expect(source).toHaveAttribute('target', '_blank');
+    // A structure with no function text shows no function block.
+    await select(page, 'fixture cube B');
+    await expect(page.getByTestId('anatomy-card-function')).toHaveCount(0);
+  });
+
   test('isolate, hide and show work from the card', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');

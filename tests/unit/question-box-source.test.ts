@@ -15,12 +15,19 @@ const islands = [
 const choiceIslands = ['src/islands/QuestionsPlayer.tsx', 'src/islands/LearnSession.tsx', 'src/islands/FillInBoard.tsx'];
 
 describe('sitewide question pages', () => {
-  it.each(islands)('%s uses the shared bottom row', (path) => {
+  it.each(islands.filter((path) => !path.endsWith('LearnSession.tsx')))('%s uses the shared bottom row', (path) => {
     const source = read(path);
     expect(source).toContain('<QuestionActions');
     expect(source).toContain('IconButton');
   });
-  it.each(choiceIslands)('%s has cross-out buttons and the number keys', (path) => {
+  it('learn mode keeps its own controls (speak, flag, don\'t know) inside the question panel', () => {
+    const source = read('src/islands/LearnSession.tsx');
+    expect(source).toContain('data-testid="learn-panel"');
+    expect(source).toContain('<SpeakButton');
+    expect(source).toContain('data-testid="learn-flag"');
+    expect(source).toContain("don't know?");
+  });
+  it.each(choiceIslands.filter((path) => !path.endsWith('LearnSession.tsx')))('%s has cross-out buttons and the number keys', (path) => {
     const source = read(path);
     expect(source).toContain('<CrossOutButton');
     expect(source).toContain('useChoiceShortcuts');

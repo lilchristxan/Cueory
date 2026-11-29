@@ -430,6 +430,82 @@
   }
 
   /* The inspector (Task 178, redesign part 2). */
+  /* The selected structure's function (Christian, 2026-11-28): a caption, one or two sentences and a source icon. */
+  .lab-function {
+    padding-top: calc(var(--spacing) * 2);
+    border-top: var(--lab-edge) solid var(--lab-hair);
+  }
+  .lab-function-text {
+    margin: calc(var(--spacing) * 1) 0 0;
+    font-size: var(--lab-row-size);
+    line-height: 1.5;
+    color: var(--lab-ivory);
+  }
+  /* The source icon sits at the end of the sentence; its padding gives it a full-size tap area. */
+  .lab-source {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    margin-left: calc(var(--spacing) * 1);
+    padding: calc(var(--spacing) * 1);
+    vertical-align: middle;
+    border-radius: var(--lab-radius-row);
+    color: var(--lab-sand);
+  }
+  .lab-source:hover,
+  .lab-source:focus-visible {
+    color: var(--lab-ivory);
+  }
+  /* The source's APA 7 reference and where on the page the fact is stated. With a mouse or keyboard it floats above
+     the function block, as wide as the card, on hover and focus; on a touch screen it is always written under the
+     sentence, so it is never hover-only. */
+  .lab-function {
+    position: relative;
+  }
+  .lab-cite {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    z-index: 20;
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+    border-radius: var(--lab-radius-row);
+    border: var(--lab-edge) solid var(--lab-ring);
+    background: var(--lab-charcoal);
+    color: var(--lab-ivory);
+    font-size: var(--lab-caption-size);
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .lab-cite-line {
+    display: block;
+  }
+  .lab-cite-line + .lab-cite-line {
+    margin-top: calc(var(--spacing) * 1);
+  }
+  .lab-source:hover .lab-cite,
+  .lab-source:focus-visible .lab-cite {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .lab-function-text:has(.lab-cite) .lab-source {
+      display: flex;
+      align-items: flex-start;
+      margin-left: 0;
+      padding-left: 0;
+    }
+    .lab-cite {
+      position: static;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      opacity: 1;
+    }
+  }
   .lab-name {
     margin: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3);
     font-size: var(--lab-name-size);
@@ -512,6 +588,42 @@
   .lab-switch[aria-checked='true'] {
     border-color: var(--lab-copper-glow);
     background: var(--lab-row-on);
+  }
+  /* A switch: label, then a track whose knob sits at one end when off and the other when on (never colour alone). */
+  .lab-toggle {
+    gap: calc(var(--spacing) * 3);
+  }
+  .lab-track {
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 6);
+    border-radius: var(--radius-pill);
+    border: var(--lab-edge) solid var(--lab-ring);
+  }
+  .lab-track::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--spacing) * 1);
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--lab-ivory);
+  }
+  .lab-toggle[aria-checked='true'] {
+    border-color: var(--lab-copper-glow);
+    background: var(--lab-row-on);
+  }
+  .lab-toggle[aria-checked='true'] .lab-track {
+    background: var(--lab-copper-glow);
+    border-color: var(--lab-copper-glow);
+  }
+  .lab-toggle[aria-checked='true'] .lab-track::after {
+    left: auto;
+    right: calc(var(--spacing) * 1);
+    background: var(--lab-charcoal);
   }
   .lab-stat {
     display: flex;
@@ -601,6 +713,112 @@
   .lab-cells:focus-visible {
     outline: calc(var(--lab-edge) * 2) solid var(--lab-copper-shine);
     outline-offset: calc(var(--lab-edge) * 2);
+  }
+  /* "name it": the answer as large letters on a line of blanks, one blank per letter. A real input lies over the line
+     (see through, same size), so a tap anywhere on the line or a key press types into it. */
+  .lab-letters {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(var(--spacing) * 3) var(--lab-word-gap);
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    border-radius: var(--lab-radius-row);
+    cursor: text;
+  }
+  /* No box around the line (Christian, 2026-11-28): the blanks sit on the stage. Keyboard focus shows on the blank
+     being typed, which thickens and brightens; without focus it is only tinted. */
+  .lab-letters:has(.lab-letters-input:focus-visible) .lab-slot[data-current] {
+    border-bottom-width: calc(var(--lab-edge) * 5);
+    border-bottom-color: var(--lab-copper-shine);
+  }
+  .lab-letters-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    background: transparent;
+    font-size: var(--text-base);
+    cursor: text;
+  }
+  .lab-slot-word {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    gap: var(--lab-cell-gap);
+  }
+  .lab-slot {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 1.3em;
+    border-bottom: calc(var(--lab-edge) * 3) solid var(--lab-edge-dim);
+    color: var(--lab-ivory);
+    font-weight: 700;
+    line-height: 1.2;
+    /* Lowercase, as the names are written (Christian, 2026-11-28). */
+    text-transform: lowercase;
+  }
+  .lab-slot[data-current] {
+    border-bottom-color: var(--lab-copper-glow);
+  }
+  .lab-slot[data-from='shown'] {
+    color: var(--lab-sand);
+  }
+  .lab-letters[data-state='right'] .lab-slot {
+    border-bottom-color: var(--lab-copper-glow);
+  }
+  .lab-letters[data-state='wrong'] .lab-slot:not([data-from='empty']) {
+    border-bottom-style: double;
+  }
+  /* The answer area has no panel of its own: letters, names and icons sit on the stage, over a soft fade so they stay
+     readable where the model passes behind them. */
+  /* The model's lower edge melts into the stage during a question, so the answer below never meets a hard cut. */
+  .lab-nameit-fade canvas {
+    mask-image: linear-gradient(to bottom, var(--lab-ivory) 78%, transparent);
+  }
+  .lab-nameit {
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+    background: linear-gradient(to bottom, transparent, var(--lab-well) 35%);
+  }
+  .lab-choice {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    width: 100%;
+    min-height: calc(var(--spacing) * 14);
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+    border-radius: var(--lab-radius-row);
+    border: var(--lab-edge) solid var(--lab-ring);
+    background: var(--lab-well);
+    color: var(--lab-ivory);
+    font-size: var(--lab-button-size);
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+  }
+  .lab-choice:hover:not(:disabled) {
+    background: var(--lab-row-on);
+    border-color: var(--lab-copper-glow);
+  }
+  .lab-choice:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .lab-choice[data-mark] {
+    opacity: 1;
+    border-width: calc(var(--lab-edge) * 3);
+  }
+  .lab-choice[data-mark='right'] {
+    border-color: var(--lab-copper-glow);
+  }
+  .lab-choice[data-mark='wrong'] {
+    border-style: double;
   }
   .lab-keys {
     display: grid;
