@@ -37,6 +37,8 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const left = unitLeft(p.given, placedFactor);
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
   const check = () => setVerdict(checkStep(p, { placedId: placed, typed, unit }, rounding.settings));
+  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
+  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
@@ -56,7 +58,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       progress={p.progress}
       speech={speech}
       seed={buildSeed('step-builder', p.scratch)}
-      rounding={rounding}
+      rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
       primary={done ? { label: 'next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
