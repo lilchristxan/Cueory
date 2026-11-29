@@ -1980,6 +1980,13 @@
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
   --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
+  --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
+  --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
+  --lab-nameit-remote-top: calc(var(--lab-nameit-view-height) - var(--lab-edge-inset)); /* the remote's lower edge there */
+  --lab-nameit-slot: 3rem;      /* the width of one blank on the answer line */
+  --lab-nameit-slot-small: 1.25rem; /* the same on a narrow screen */
+  --lab-nameit-letter: 3.75rem;     /* a typed letter on the answer line */
+  --lab-nameit-letter-small: 1.875rem; /* the same on a narrow screen */
   --lab-study-clear: 17rem;        /* room under the model for the answer cells while a round runs */
   --lab-cell-gap: 0.25rem;         /* between cells of a word */
   --lab-word-gap: 1.25rem;         /* between words */
