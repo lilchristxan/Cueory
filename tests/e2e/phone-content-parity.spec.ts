@@ -53,9 +53,14 @@ test.describe('phone layouts follow the desktop design', () => {
 
   test('/learn: unopened unit rows are one plain line each, without a repeated "coming soon"', async ({ page }) => {
     await open(page, '/learn');
-    const second = page.locator('[data-unit-id] summary span.max-sm\\:sr-only').first();
-    const box = await second.boundingBox();
-    expect(box!.height).toBeLessThanOrEqual(1);
+    // The decluttered unit card has no "coming soon" text at all; an unopened row is just its title on one line.
+    const rows = page.locator('[data-unit-id] .unit-row');
+    expect(await rows.count()).toBeGreaterThan(1);
+    const unopened = rows.filter({ hasNotText: /\bopen\b/ }).first();
+    await expect(unopened).not.toContainText(/coming soon/i);
+    const title = unopened.getByRole('heading', { level: 3 });
+    const lineHeight = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect((await title.boundingBox())!.height).toBeLessThanOrEqual(lineHeight + 1);
     await noSidewaysScroll(page);
   });
 
