@@ -335,20 +335,14 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 }
 .mc-problem b { font-weight: 900; }
 .mc-problem-answer { margin-top: auto; text-align: right; font-size: var(--math-12); color: var(--math-sheet-soft); padding-top: var(--math-6); }
+.mc-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--math-8); }
+.mc-check label { font-size: var(--math-12); color: var(--math-sheet-soft); }
+.mc-check-input { box-sizing: border-box; height: var(--math-44); min-width: 0; flex: 1 1 var(--math-104); padding: 0 var(--math-10); border: var(--math-1) solid var(--math-sheet-card); border-radius: var(--math-10); background: var(--math-sheet-paper); color: var(--math-sheet-ink); font: inherit; font-size: var(--math-14); }
+.mc-check-result p { font-size: var(--math-13); line-height: 1.5; color: var(--math-sheet-ink); }
+.mc-print-only { display: none; }
 .mc-sheet-foot {
   margin-top: auto; display: flex; justify-content: space-between; gap: var(--math-12); padding-top: var(--math-8); border-top: var(--math-1) solid var(--math-sheet-rule); font-size: var(--math-12); color: var(--math-sheet-soft);
 }
-.mc-bonus { box-sizing: border-box; padding: var(--math-12) var(--math-16); border: var(--math-1) solid var(--math-sheet-ink); border-radius: var(--math-12); font-size: var(--math-13-5); line-height: 1.5; }
-.mc-bonus h2 { font-size: var(--math-14); font-weight: 900; margin-bottom: var(--math-6); }
-.mc-key-title { font-size: var(--math-24); font-weight: 900; line-height: 1.5; margin-top: var(--math-4); }
-.mc-key { width: 100%; border-collapse: collapse; font-size: var(--math-13); line-height: 1.5; }
-.mc-key th { text-align: left; font-weight: 400; padding: var(--math-6) var(--math-4); border-bottom: var(--math-1) solid var(--math-sheet-ink); }
-.mc-key td { padding: var(--math-8) var(--math-4); border-bottom: var(--math-1) solid var(--math-sheet-rule); vertical-align: middle; }
-.mc-key th:first-child, .mc-key td:first-child { width: 7%; }
-.mc-key-ans { text-align: right; font-weight: 900; white-space: nowrap; padding-left: var(--math-12); }
-.mc-key th.mc-key-ans { font-weight: 400; text-align: right; }
-.mc-key td:nth-child(2) { width: 62%; }
-.mc-key-note { box-sizing: border-box; padding: var(--math-14) var(--math-16); border-radius: var(--math-12); background: var(--math-sheet-note); font-size: var(--math-13); line-height: 1.5; }
 
 @page math-sheet { size: letter; margin: 0; }
 @media print {
@@ -361,7 +355,10 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
     padding: var(--math-sheet-pad-y) var(--math-sheet-pad-x); break-after: page;
   }
   .mc-sheet:last-of-type { break-after: auto; }
-  .mc-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mc-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--math-problem-height-print), auto); gap: var(--math-8); }
+  .mc-problem { padding: var(--math-6) var(--math-10); gap: var(--math-4); }
+  .mc-print-only { display: block; }
+  .mc-check, .mc-check-result { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mc-page * { transition: none !important; animation: none !important; }
