@@ -15,7 +15,7 @@ const views = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, previ
 ---
 
 <Layout
-  title="med-surg i course map preview"
+  title="Med-surg I course map preview"
   description="Internal preview of the guided course map with sample progress."
   variant="study"
   noindex
@@ -23,11 +23,10 @@ const views = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, previ
 >
   <div class="mx-auto max-w-prose space-y-6 py-section font-body leading-relaxed" data-testid="course-map-page" data-pagefind-ignore>
     <header>
-      <p class="text-sm text-ink-soft">internal preview · not linked from the site</p>
-      <h1 class="mt-2 text-2xl font-bold">the med-surg i course map — sample progress</h1>
-      <p class="mt-3 rounded-md border border-ink p-3 font-medium" data-testid="sample-banner">preview with sample progress — real progress saves once accounts store it</p>
+      <h1 class="text-2xl font-bold">Med-surg I course map</h1>
+      <p class="mt-3 rounded-md border border-ink p-3 font-medium" data-testid="sample-banner">Sample progress. Real progress saves once accounts store it.</p>
     </header>
     <CourseMapPreview views={views} client:load />
-    <noscript><p>turn on javascript to switch between the sample scenarios. nothing is saved or sent.</p></noscript>
+    <noscript><p>Turn on JavaScript to switch between the sample scenarios. Nothing is saved or sent.</p></noscript>
   </div>
 </Layout>
