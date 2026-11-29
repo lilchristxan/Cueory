@@ -33,7 +33,7 @@ test('the library shows real counts from the CSV and a link only to an open less
     const card = page.locator('main [data-unit-id="' + unit.id + '"]');
     const available = unitAvailability(catalog.lessons, unit.id);
     const summary = card.locator('summary');
-    await expect(summary).toContainText(available.hasLessons ? available.open.length + ' open now' : 'coming soon');
+    await expect(summary).toContainText(available.hasLessons ? available.open.length + ' open now' : 'Coming soon');
     await expect(summary).toContainText(unit.topics.reduce((sum, topic) => sum + topic.lessons.length, 0).toString());
     await summary.click();
     if (available.hasLessons) {
@@ -43,10 +43,10 @@ test('the library shows real counts from the CSV and a link only to an open less
         expect((await page.request.get(lesson.href)).status()).toBe(200);
       }
     } else {
-      await expect(card.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
+      await expect(card.getByTestId('unit-empty-state')).toHaveText('No lessons yet · Coming soon');
       await expect(card.locator('a')).toHaveCount(1);
     }
-    const planLink = card.getByRole('link', { name: 'see the full unit plan' });
+    const planLink = card.getByRole('link', { name: 'See the full unit plan' });
     await expect(planLink).toHaveAttribute('href', '/learn/medsurg/' + unit.id.toLowerCase());
     expect((await page.request.get('/learn/medsurg/' + unit.id.toLowerCase())).status()).toBe(200);
     await summary.click();
@@ -184,7 +184,7 @@ test.describe('library without JavaScript', () => {
     await expect(first.locator('ul').first().locator('li')).toHaveText(firstUnit.topics.map((topic) => topic.title));
 
     if (!unitAvailability(catalog.lessons, firstUnit.id).hasLessons) {
-      await expect(first.getByTestId('unit-empty-state')).toHaveText('no lessons yet · coming soon');
+      await expect(first.getByTestId('unit-empty-state')).toHaveText('No lessons yet · Coming soon');
       await expect(first.locator('a')).toHaveCount(1);
     }
     await summary.press('Space');

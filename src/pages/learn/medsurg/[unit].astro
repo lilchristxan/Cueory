@@ -43,17 +43,19 @@ const { unit, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
 const plan = buildUnitPlan(unit, catalog.lessons);
 const { lessonCount, openCount } = plan;
+/** Mode names live lowercase in the shared config; study screens show them with a capital. */
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 ---
 
 <Layout
   title={unit.title}
-  description={`the topics and lessons of the med-surg i unit "${unit.title}". lessons open here as each one is released.`}
+  description={`The topics and lessons of the Med-surg I unit "${unit.title}". Lessons open here as each one is released.`}
   variant="study"
 >
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
     <div class="mx-auto max-w-prose">
       <header>
-        <a href="/learn" aria-label="back to the course library"
+        <a href="/learn" aria-label="Back to the course library"
           class="-ml-3 inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>
         <h1 class="mt-1 font-bold text-title wrap-anywhere">{unit.title}</h1>
         <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
@@ -61,11 +63,11 @@ const { lessonCount, openCount } = plan;
         </p>
       </header>
 
-      <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`topics of ${unit.title}`}>
+      <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
         {plan.topics.map((topic) => (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <h2 class="text-lg font-semibold wrap-anywhere">{topic.title}</h2>
-            <ul class="mt-3 list-disc space-y-1 pl-5 marker:text-ink-soft" data-testid="unit-plan-lessons" aria-label={`lessons of ${topic.title}`}>
+            <ul class="mt-3 list-disc space-y-1 pl-5 marker:text-ink-soft" data-testid="unit-plan-lessons" aria-label={`Lessons of ${topic.title}`}>
               {topic.lessons.map((lesson) => (
                 <li class="wrap-anywhere">
                   {lesson.open ? (
@@ -74,14 +76,14 @@ const { lessonCount, openCount } = plan;
                     <span class="text-base wrap-anywhere">{lesson.title}</span>
                   )}
                   {lesson.modes.length > 0 && (
-                    <ul class="flex flex-wrap items-center gap-x-1" aria-label={`ways to study ${lesson.title}`} data-testid="unit-plan-modes">
+                    <ul class="flex flex-wrap items-center gap-x-1" aria-label={`Ways to study ${lesson.title}`} data-testid="unit-plan-modes">
                       {lesson.modes.map((mode) => (
                         <li class="list-none">
                           <a
                             href={mode.href}
-                            aria-label={`${mode.label} for ${lesson.title}`}
+                            aria-label={`${capitalize(mode.label)} for ${lesson.title}`}
                             class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-                          >{mode.label}</a>
+                          >{capitalize(mode.label)}</a>
                         </li>
                       ))}
                     </ul>
@@ -93,19 +95,19 @@ const { lessonCount, openCount } = plan;
         ))}
       </ul>
 
-      <nav class="mt-8 flex items-center justify-between gap-3" aria-label="neighbouring units">
+      <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
         {previous ? (
-          <a href={previous.href} aria-label={`previous unit: ${previous.title}`}
+          <a href={previous.href} aria-label={`Previous unit: ${previous.title}`}
             class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>
         ) : <span />}
         {next ? (
-          <a href={next.href} aria-label={`next unit: ${next.title}`}
+          <a href={next.href} aria-label={`Next unit: ${next.title}`}
             class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="next" /></a>
         ) : <span />}
       </nav>
 
       <p class="mt-8 text-center text-sm text-ink-soft">
-        still developing · not medical advice · every lesson will cite its sources
+        Still developing · Not medical advice · Every lesson will cite its sources
       </p>
     </div>
   </div>
