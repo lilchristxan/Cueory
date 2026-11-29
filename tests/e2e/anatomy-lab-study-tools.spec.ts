@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openLabPanels } from './anatomy-lab-panels';
 
 /**
  * The anatomy lab's study tools, part A (Task 178): tap modes, visibility history, fading, camera presets and recall
@@ -13,6 +14,7 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function openLab(page: Page) {
   await page.goto(URL);
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
 }
@@ -32,19 +34,17 @@ async function tapCenter(page: Page) {
 test.describe('anatomy lab study tools', () => {
   test('starts in navigate mode: a tap selects and never hides; hide mode hides the tapped structure', async ({ page }) => {
     await openLab(page);
-    const navigate = tools(page).getByRole('button', { name: 'navigate: tap selects' });
-    const hide = tools(page).getByRole('button', { name: 'hide: tap hides' });
-    await expect(navigate).toHaveAttribute('aria-pressed', 'true');
-    await expect(hide).toHaveAttribute('aria-pressed', 'false');
+    // Two ways a tap can go, now one switch: off = navigate (a tap selects), on = hide (a tap hides).
+    const tapHides = tools(page).getByRole('switch', { name: 'tap hides' });
+    await expect(tapHides).toHaveAttribute('aria-checked', 'false');
 
     const cubeA = list(page).getByRole('button', { name: /^fixture cube A/ });
     await tapCenter(page);
     await expect(cubeA).toHaveAttribute('aria-pressed', 'true');
     await expect(cubeA).not.toContainText('(hidden)');
 
-    await hide.click();
-    await expect(hide).toHaveAttribute('aria-pressed', 'true');
-    await expect(navigate).toHaveAttribute('aria-pressed', 'false');
+    await tapHides.click();
+    await expect(tapHides).toHaveAttribute('aria-checked', 'true');
     await expect(live(page)).toHaveText('hide: tap hides.');
     await page.getByRole('region', { name: 'fixture cube A' }).getByRole('button', { name: 'clear selection' }).click();
     await tapCenter(page);
@@ -133,16 +133,16 @@ test.describe('anatomy lab study tools', () => {
     const overlay = page.getByTestId('anatomy-labels');
     await expect(overlay.locator(':scope > span', { hasText: 'fixture cube A' })).toHaveCount(1);
 
-    // Hiding drops the fade; "show it" brings it back in full.
-    await card.getByRole('button', { name: 'hide it' }).click();
+    // Hiding drops the fade; "show" brings it back in full.
+    await card.getByRole('button', { name: 'hide', exact: true }).click();
     await expect(cubeA).toContainText('(hidden)');
     await expect(cubeA).not.toContainText('(faded)');
-    await card.getByRole('button', { name: 'show it' }).click();
+    await card.getByRole('button', { name: 'show', exact: true }).click();
     await expect(cubeA).not.toContainText('(hidden)');
     await expect(cubeA).not.toContainText('(faded)');
   });
 
-  test('camera presets: six views, focus on selected, and lying down, with reduced motion', async ({ page }) => {
+  test('camera presets: six views (anterior, posterior, lateral, lateral opposite, top, bottom), focus on selected, and lying down, with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openLab(page);
     await page.getByRole('button', { name: 'labels', exact: true }).click();
@@ -150,13 +150,14 @@ test.describe('anatomy lab study tools', () => {
     const pointD = overlay.locator(':scope > span', { hasText: 'fixture point D' });
     await expect(pointD).not.toContainText('(behind)');
 
-    for (const name of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    // The lab's words for the views: anterior, posterior and lateral (Christian's), then "lateral, opposite", top, bottom.
+    for (const name of ['anterior', 'posterior', 'lateral', 'lateral, opposite', 'top', 'bottom']) {
       await tools(page).getByRole('button', { name, exact: true }).click();
       await expect(live(page)).toHaveText(`view: ${name}.`);
     }
     // From below, the eight-sided shape D (above cube A) is hidden behind A: marked in words.
     await expect(pointD).toContainText('(behind)');
-    await tools(page).getByRole('button', { name: 'front', exact: true }).click();
+    await tools(page).getByRole('button', { name: 'anterior', exact: true }).click();
     await expect(pointD).not.toContainText('(behind)');
 
     const focus = tools(page).getByRole('button', { name: 'focus on selected' });
@@ -169,18 +170,17 @@ test.describe('anatomy lab study tools', () => {
     await page.getByRole('button', { name: 'hide fixture cube B' }).click();
     await expect(focus).toBeDisabled();
 
-    const lying = tools(page).getByRole('button', { name: 'lying down' });
-    const standing = tools(page).getByRole('button', { name: 'standing' });
-    await expect(standing).toHaveAttribute('aria-pressed', 'true');
+    // Posture is one switch: off = standing, on = lying down.
+    const lying = tools(page).getByRole('switch', { name: 'lying down' });
+    await expect(lying).toHaveAttribute('aria-checked', 'false');
     await lying.click();
-    await expect(lying).toHaveAttribute('aria-pressed', 'true');
-    await expect(standing).toHaveAttribute('aria-pressed', 'false');
-    await expect(live(page)).toHaveText('the model lies on its back, seen from above.');
+    await expect(lying).toHaveAttribute('aria-checked', 'true');
+    await expect(live(page)).toHaveText('the model lies down, seen from above.');
     // Lying on its back and seen from above, the model shows its front: every shape is labeled, nothing is behind.
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
     await expect(overlay.locator(':scope > span[data-behind]')).toHaveCount(0);
-    await standing.click();
-    await expect(standing).toHaveAttribute('aria-pressed', 'true');
+    await lying.click();
+    await expect(lying).toHaveAttribute('aria-checked', 'false');
   });
 
   test('camera presets move the view with animation too (no reduced motion)', async ({ page }) => {
@@ -195,10 +195,10 @@ test.describe('anatomy lab study tools', () => {
 
   test('recall mode: numbered labels, a legend without names, reveal, and the quiz is unaffected', async ({ page }) => {
     await openLab(page);
-    const blank = tools(page).getByRole('button', { name: 'recall mode' });
-    await expect(blank).toHaveAttribute('aria-pressed', 'false');
+    const blank = tools(page).getByRole('switch', { name: 'recall mode' });
+    await expect(blank).toHaveAttribute('aria-checked', 'false');
     await blank.click();
-    await expect(blank).toHaveAttribute('aria-pressed', 'true');
+    await expect(blank).toHaveAttribute('aria-checked', 'true');
     // Turning recall on turns the labels on too.
     await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const overlay = page.getByTestId('anatomy-labels');
@@ -221,6 +221,8 @@ test.describe('anatomy lab study tools', () => {
 
     // Numbers are stable: hiding cube A leaves the other numbers as they were.
     await page.getByRole('button', { name: 'hide fixture cube A' }).click();
+    // Wait for the overlay to drop the hidden part's label (as the first read above waits for the count), then read.
+    await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
     expect((await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort()).toEqual(['2', '3', '4', '5']);
     await expect(legend.getByRole('listitem')).toHaveCount(NAMES.length - 1);
 
@@ -234,7 +236,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
 
     await blank.click();
-    await expect(blank).toHaveAttribute('aria-pressed', 'false');
+    await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
     const names = await overlay.locator(':scope > span').allTextContents();
     expect([...names].map((t) => t.trim()).sort()).toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
@@ -244,9 +246,10 @@ test.describe('anatomy lab study tools', () => {
     await openLab(page);
     const width = page.viewportSize()?.width ?? 1440;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await tools(page).getByRole('button', { name: 'recall mode' }).click();
+    await tools(page).getByRole('switch', { name: 'recall mode' }).click();
     await list(page).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    const buttons = tools(page).getByRole('button');
+    // Switches are real buttons too: count them with the plain buttons.
+    const buttons = tools(page).locator('button, [role="switch"]');
     const count = await buttons.count();
     expect(count).toBeGreaterThan(10);
     for (let i = 0; i < count; i++) {

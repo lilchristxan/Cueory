@@ -5,6 +5,7 @@ import { site } from '../config/site';
 import { indexablePages, sampleLessonPages } from '../config/routes';
 import { buildCatalog, contentEntryId, generatedRoutes, type CompanionFile, type LessonFile } from '../lessons/catalog';
 import { parseLessonMap } from '../islands/lessonmap';
+import { loadCourseCurriculum } from '../lessons/curriculum-v4-load';
 
 function escapeXml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
@@ -164,6 +165,9 @@ export function pageSourcePath(route: string): string | undefined {
     const mode = parts.slice(2).join('/') || 'index';
     candidates.push(`learn/[lesson]/${mode}.astro`);
   }
+  if (parts[0] === 'learn' && parts[1] === 'medsurg' && parts.length === 3 && /^m\d{2}$/.test(parts[2]!)) {
+    candidates.push('learn/medsurg/[unit].astro');
+  }
   return candidates.map((candidate) => resolve('src/pages', candidate)).find((candidate) => existsSync(candidate));
 }
 
@@ -181,6 +185,12 @@ export function sitemapXml(pages: readonly string[] = indexablePages): string {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 }
 
+/** The unit plan pages, one per curriculum module M00 to M17 (titles only; the pages hold no lesson content). */
+function unitPlanRoutes(): string[] {
+  try { return loadCourseCurriculum().units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`); }
+  catch { return []; }
+}
+
 /** The fixed pages plus every page generated from /content (Task 300), each once, excluding noindex pages. */
 export async function sitemapPages(): Promise<string[]> {
   // Loaded here, not at the top, so unit tests can import sitemapXml without Astro's content layer.
@@ -190,7 +200,7 @@ export async function sitemapPages(): Promise<string[]> {
   const catalog = await lessonCatalog();
   // Sample and placeholder lessons are held back on the live build (a coming-soon page), so they stay out of the sitemap.
   const held = new Set((await Promise.all(catalog.lessons.map(async (lesson) => (await lessonIsHeldBack(lesson.id)) ? lesson.href : null))).filter((href): href is string => href !== null));
-  return [...new Set([...indexablePages, ...(sampleLessonShown() ? sampleLessonPages : []), ...generatedRoutes(catalog)])]
+  return [...new Set([...indexablePages, ...unitPlanRoutes(), ...(sampleLessonShown() ? sampleLessonPages : []), ...generatedRoutes(catalog)])]
     .filter((page) => ![...held].some((href) => page === href || page.startsWith(`${href}/`)))
     .filter((page) => !routeDeclaresNoindex(page));
 }

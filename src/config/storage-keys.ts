@@ -15,11 +15,12 @@ import { THEME_STORAGE_KEY } from '../scripts/theme';
 import { CROSSWORD_SETTINGS_KEY } from '../islands/cuewordkeys';
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
+import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
 import { GAME_SETTINGS_STORAGE_KEY } from '../islands/gamesettings';
 import { GAME_HELP_STORAGE_KEY } from '../islands/gamehelpkeys';
 import { GUEST_IMPORT_MARKER_PREFIX } from '../islands/guestimportrun';
 import { HOME_TIP_STORAGE_KEY } from '../islands/home-screen-tip';
-import { LAST_WELCOME_STORAGE_KEY, VISIT_STORAGE_KEY } from '../islands/stickynote';
+import { LAST_WELCOME_STORAGE_KEY, VISIT_STORAGE_KEY } from '../islands/stickynotekeys';
 import { SUDOKU_SETTINGS_KEY } from '../islands/sudoku';
 import { SURVEY_STORAGE_KEYS } from '../islands/surveykeys';
 import {
@@ -55,11 +56,12 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: PROGRESS_STORAGE_KEY, storage: 'local', holds: 'setup answers, card piles and stars', purpose: 'keep study progress on this device', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'If you enter your course or exam date, star a card' } },
   { name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
-  { name: PROMO_STORAGE_KEY, storage: 'local', holds: 'when the launch-list panel was shown', purpose: 'keep the panel away for a while', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Your browser saves when the launch-list panel appeared' } },
-  { name: SIGNUP_POPUP_STORAGE_KEY, storage: 'local', holds: 'when the launch-updates pop-up was last shown or closed', purpose: 'show the pop-up at most once every 3 hours', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'a separate signup pop-up may appear after 10 seconds of viewing' } },
+  { name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'none now: older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
+  { name: SIGNUP_POPUP_STORAGE_KEY, storage: 'local', holds: 'when the launch-updates pop-up was last shown or closed', purpose: 'show the pop-up at most once every 3 hours', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'a signup pop-up about the email list may appear after 10 seconds of viewing' } },
   { name: THEME_STORAGE_KEY, storage: 'local', holds: 'Light or Dark, when you pick one', purpose: 'remember your theme pick', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'whether you chose the light or dark theme' } },
   { name: STATS_STORAGE_KEY, storage: 'local', holds: 'daily game results, when stats are on', purpose: 'show game stats and streaks', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'it automatically saves finished games on this device' } },
   { name: SUDOKU_STATS_STORAGE_KEY, storage: 'local', holds: 'sudoku solve days, levels and times, when stats are on', purpose: 'show sudoku stats per level', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'the level, date and time taken for your first solve of each level each day' } },
+  { name: PICCLINE_SAVE_KEY, storage: 'local', holds: "today's word path board: answers and other words found, cues used and wrong tries", purpose: 'bring the board back after a reload and keep a finished board finished that day', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'piccline also saves the board you are playing today on this device' } },
   { name: CROSSWORD_SETTINGS_KEY, storage: 'local', holds: 'crossword settings', purpose: 'remember crossword settings', onDeletion: 'cleared', disclosure: sharedSettings },
   { name: SUDOKU_SETTINGS_KEY, storage: 'local', holds: 'sudoku settings', purpose: 'remember sudoku settings', onDeletion: 'cleared', disclosure: sharedSettings },
   { name: GAME_SETTINGS_STORAGE_KEY, storage: 'local', holds: 'high contrast, reduced motion and game sounds', purpose: 'remember the shared game settings', onDeletion: 'cleared', disclosure: sharedSettings },
@@ -75,7 +77,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: PKCE_VERIFIER_STORAGE_KEY, storage: 'local', holds: 'a one-time sign-in check', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
   { name: PKCE_FLOW_LIST_STORAGE_KEY, storage: 'local', holds: 'the list of sign-ins in progress', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
   { name: pkceFlowStorageKey('<id>'), prefix: `${AUTH_STORAGE_KEY}-flow-`, storage: 'local', holds: 'a one-time sign-in check for one sign-in', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
-  { name: VISIT_STORAGE_KEY, storage: 'session', holds: 'which glove notes appeared during this visit', purpose: 'not repeat a note', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'glove notes remember which notes appeared in this tab' } },
+  { name: VISIT_STORAGE_KEY, storage: 'session', holds: 'which glove notes appeared during this visit, when the visit started, when the last message glove appeared and which gloves were used', purpose: 'show a message glove every 30 minutes without repeating one', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'glove notes remember which notes appeared in this tab' } },
   { name: BREAK_STORAGE_KEY, storage: 'session', holds: "your break timer's state, for up to two hours", purpose: 'keep the timer through a reload', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The break timer can remember its state in this tab for up to two hours.' } },
 ] satisfies StorageKey[]);
 

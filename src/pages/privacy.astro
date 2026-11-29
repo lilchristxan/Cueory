@@ -46,6 +46,11 @@ const mail = `mailto:${email}`;
       these records to show results, times and streaks.
     </p>
     <p>
+      piccline also saves the board you are playing today on this device: which answers you have found, the other
+      words you found, the cues you used and how many words did not count. That lets a reload bring the board back, and a finished board
+      stays finished that day. It holds one day only and starts over the next day. It is never sent to Cueory.
+    </p>
+    <p>
       Opening <a href="/play">Daily Games</a> or a pillo, crossword, sudoku or word path page deletes general results
       and sudoku solve times older than 400 days. When your browser blocks storage, it cannot keep your results.
     </p>
@@ -64,17 +69,18 @@ const mail = `mailto:${email}`;
       screen, it can remember up to three dates on which you finished a puzzle and whether you dismissed that suggestion.
     </p>
     <p>
-      There are two reminders about the email list. Your browser saves when the launch-list panel appeared so it can stay
-      out of the way for 30 days. On eligible pages, a separate signup pop-up may appear after 10 seconds of viewing. The
+      Older versions of Cueory showed a launch-list panel that may have left a date in your browser under
+      <code>cueory-promo-seen</code>; it is no longer used, and clearing Cueory’s site data removes it. On eligible pages,
+      a signup pop-up about the email list may appear after 10 seconds of viewing. The
       browser saves the time under <code>cueory-signup-popup-seen</code> when it shows the pop-up and updates the time
       when you close it, follow its link or leave the page while it is open. It uses that time to keep the pop-up away for three hours.
       Lessons and game boards do not show the pop-up. Seeing a reminder does not subscribe you. Clearing Cueory’s site
-      data removes both reminder records.
+      data removes these records.
     </p>
     <p>
-      Some features are still being built. Where enabled, glove notes remember which notes appeared in this tab, the last
-      welcome note on this device and your note-sound choice. The break timer can remember its state in this tab for up
-      to two hours. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
+      Some features are still being built. Where enabled, glove notes remember which notes appeared in this tab, when the
+      visit started, when the last message glove appeared and which gloves were used, the last welcome note on this
+      device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
     </p>
 
     <h2>Joining the launch email list</h2>
@@ -119,7 +125,9 @@ const mail = `mailto:${email}`;
     <p>
       Cloudflare delivers Cueory’s pages. It processes connection details such as your IP address and browser
       information to deliver and protect the site. Cueory uses Cloudflare Web Analytics to see page-visit and performance
-      statistics. That analytics service does not use cookies or build a profile to follow you across sites. Cueory does
+      statistics. That analytics service does not use cookies or build a profile to follow you across sites. Short
+      campaign links, such as cueory.app/from/tiktok, are counted the same way: they show how many visits came through a
+      link, not who you are. Cueory does
       not sell personal information or show ads on its own pages. Cueory does not track you across other websites, so it
       does not respond differently to Do Not Track or Global Privacy Control signals. Other services you choose to use
       from Cueory, such as YouTube, Kit or Ko-fi, may collect information about your activity over time and across sites
@@ -146,6 +154,8 @@ const mail = `mailto:${email}`;
     </p>
     <p>
       If we change how Cueory handles personal information, we’ll update this notice and its date.
+    </p>
+    <p>
       <a href="/terms">Terms of Use</a> · <a href="/disclaimer">Disclaimer</a>
     </p>
   </Prose>

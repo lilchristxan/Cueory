@@ -10,6 +10,7 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import AnatomyLabOpen from '../../islands/AnatomyLabOpen.tsx';
+import { encodeAnatomySystem } from '../../islands/anatomy-island-data';
 import { modelBytesFor } from '../../islands/anatomymodelsize';
 import { labDataForBuild } from '../../islands/anatomylab';
 import fixtureJson from '../../../tests/fixtures/anatomy-fixture.json';
@@ -28,24 +29,21 @@ const hasSystems = lab.systems.length > 0 || lab.fixture !== null;
 const modelBytes = modelBytesFor(lab.systems, new URL('../../../public/', import.meta.url));
 ---
 
-<Layout title="preview: anatomy lab" description="Preview of the anatomy lab." variant="study" noindex>
-  <div class="mx-auto max-w-page space-y-8 pt-8 pb-section">
-    <div>
-      <p class="text-sm text-ink-soft">preview · not linked from the site</p>
-      <h1 class="mt-2 text-2xl">anatomy lab</h1>
-      {
-        hasSystems && (
-          <p class="mt-2 max-w-prose text-sm text-ink-soft">
-            turn a body system in 3D, find each structure by its name, quiz yourself, and save a picture.
-          </p>
-        )
-      }
-    </div>
+<Layout title="preview: anatomy lab" description="Preview of the anatomy lab." variant="study" noindex wide>
+  <!-- The cover is only the way in (Christian, 2026-11-27): a title and the one button. The open lab is the whole page. -->
+  <div class="mx-auto max-w-xl space-y-6 px-gutter pt-8 pb-section">
+    <h1 class="text-2xl">anatomy lab</h1>
 
     {
       hasSystems ? (
         <>
-          <AnatomyLabOpen client:only="react" systems={lab.systems} fixture={lab.fixture} drafts={lab.drafts} modelBytes={modelBytes} />
+          <AnatomyLabOpen
+            client:only="react"
+            systems={lab.systems.map(encodeAnatomySystem)}
+            fixture={lab.fixture && encodeAnatomySystem(lab.fixture)}
+            drafts={lab.drafts}
+            modelBytes={modelBytes}
+          />
           <noscript>
             <p class="rounded-lg border border-line p-4 text-ink">
               the 3D anatomy lab needs javascript. <a href="/preview/anatomy-text" class="underline">read structure names without JavaScript</a>, or <a href="/learn" class="underline">browse lessons</a> instead.

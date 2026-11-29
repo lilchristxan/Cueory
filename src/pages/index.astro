@@ -1,46 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import DailyGamesSection from '../components/DailyGamesSection.astro';
-import ModesCarousel from '../components/ModesCarousel.astro';
-import SignupForm from '../components/SignupForm.astro';
+import HomeContent from '../components/HomeContent.astro';
 import HomeHero from '../components/HomeHero.astro';
-import ContinueBar from '../islands/ContinueBar';
 import { site } from '../config/site';
 ---
 
 <Layout title={site.name} variant="home">
-  <!--
-    The continue strip (Task 104) renders nothing for a first-time visitor. On home the corner buttons float over the
-    top of the page (Layout.astro), so when the strip does show, this slot first leaves room for them; otherwise the
-    floating header would sit on the strip and swallow its taps.
-  -->
-  <div class="continue-slot">
-    <ContinueBar client:only="react" />
-  </div>
-
-  <HomeHero />
-
-  <!--
-    Below the hero the silk scenes alternate Ivory and Linen (D-53). The order is Christian's final home board (20 Nov):
-    hero, explore bar (in the hero), nurse's station games (Ivory), one lesson / multiple ways to study (Linen), launch
-    updates. The explore bar's "study materials" tile still jumps to #ways-to-study.
-  -->
-  <DailyGamesSection />
-
-  <ModesCarousel />
-
-  <SignupForm />
+  <HomeContent>
+    <HomeHero slot="hero" />
+  </HomeContent>
 </Layout>
-
-<script>
-  import { revealSections } from '../scripts/reveal';
-
-  revealSections();
-</script>
-
-<style>
-  /* The corner row's height: two 1rem paddings (py-4) around the 44 px buttons. */
-  .continue-slot:has(aside) {
-    padding-top: calc(var(--tap-min) + var(--spacing) * 8);
-  }
-</style>

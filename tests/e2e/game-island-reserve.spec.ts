@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 /**
  * Performance (2026-11-19, rewritten for the Games v2 frame 2026-11-23): each game renders in the browser. The frame
@@ -28,7 +31,7 @@ for (const { path, script } of games) {
     const held = new Promise<void>((resolve) => { release = resolve; });
     await page.route(script, async (route) => { await held; await route.continue(); });
     await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('game-frame-stats')).toBeAttached();
+    await expect(page.locator('astro-island[component-url*="GameFrameStats"]')).toBeAttached();
     const viewport = page.viewportSize()!.height;
     const frame = gameFrame(page);
     const footer = page.locator('footer').last();

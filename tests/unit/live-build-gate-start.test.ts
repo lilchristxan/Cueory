@@ -57,6 +57,9 @@ describe.runIf(closed)('a drafts-closed build', () => {
     expect(html).toContain('data-testid="start-soon"');
     expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     expect(html).not.toMatch(/exam-date|Onboarding/);
+    // The held-back page keeps both ways onward (Codex #1141): checked on the built page, not only the shared panel.
+    expect(html).toMatch(/<a [^>]*href="\/learn"[^>]*>back to learn<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/play"[^>]*>play the daily games<\/a>/);
   });
 
   it('is not in the sitemap and no page links to /start', () => {

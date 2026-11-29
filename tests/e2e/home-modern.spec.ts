@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import { newsletter, signupState, site } from '../../src/config/site';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // The hero's ways in (redesign P5): the explore row's tiles, each to a page that exists today. The "start studying" call
 // to action is closed (not a link) and the old quiet join link is gone.
@@ -42,7 +45,7 @@ for (const size of [
       await expect(start).toHaveAttribute('href', '/learn/study-skills');
       await expect(page.getByTestId('hero-join')).toHaveCount(0);
       await expect(page.locator('.scene-hero').getByText('adhd friendly')).toBeVisible();
-      await expect(page.locator('.scene-hero').getByText('less overwhelm, more focus')).toBeVisible();
+      await expect(page.locator('.scene-hero .stage-points li').last()).toHaveText('adhd friendly');
       await expect(page.getByRole('list', { name: 'what you get' }).getByRole('listitem')).toHaveCount(3);
       await expect(page.getByTestId('hero-support')).toHaveAttribute('href', site.tipPageUrl);
       // No line under the button restates it (Christian, 2026-11-02).
@@ -52,9 +55,10 @@ for (const size of [
       await expect(page.getByRole('heading', { level: 2, name: "nurse's station games" })).toBeVisible();
       await expect(page.getByRole('heading', { level: 2, name: 'coming soon' })).toBeVisible();
       const lowerSectionIds = await page.locator('main > section[id]').evaluateAll((sections) => sections.map((section) => section.id));
-      // Christian's final home board (20 Nov): the games come before the vials.
+      // Christian's final home board (20 Nov): the games come before the vials. The anatomy lab section sits under the
+      // vials (his rendering, 28 Nov) wherever the lab's drafts are built, as they are for these tests.
       expect(lowerSectionIds).toEqual([
-        'daily-games', 'ways-to-study', 'signup',
+        'daily-games', 'ways-to-study', 'anatomy-lab', 'signup',
       ]);
       await expect(page.getByTestId('games-stage')).toBeVisible();
       // The old feature tiles repeated the vials and the lesson link, so they left the home page.
@@ -72,78 +76,71 @@ for (const size of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
 
-    test('centers every hero item on its column (the page on phone and tablet, the text column on desktop) and fades the figure', async ({ page }) => {
+    test('centers the hero, underlines the final word, and keeps the support pill on the stage', async ({ page }) => {
       await page.goto('/');
-      const twoColumn = size.viewport.width >= 1280;
-      const measured = await page.evaluate((wide) => {
-        const box = (el: Element | null) => {
-          const r = el!.getBoundingClientRect();
-          return { left: r.left, right: r.right };
+      await page.evaluate(() => document.fonts.ready);
+      const measured = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const mid = (selector: string) => {
+          const r = box(selector);
+          return r.left + r.width / 2;
         };
-        const centerOf = (b: { left: number; right: number }) => (b.left + b.right) / 2;
-        const column = box(document.querySelector('.scene-hero .\\@container'));
-        // The real layout viewport: a scrollbar (headed Firefox) makes it narrower than the configured width.
-        const middle = wide ? centerOf(column) : document.documentElement.clientWidth / 2;
-        const group = [...document.querySelectorAll('[data-testid="hero-start"], #hero-start-soon, [data-testid="hero-play-games"]')].map(box);
-        const groupBox = { left: Math.min(...group.map((g) => g.left)), right: Math.max(...group.map((g) => g.right)) };
+        const stage = box('.stage-scene');
+        const tip = box('.stage-tip');
         return {
-          middle,
-          columnCenter: centerOf(column),
-          eyebrow: centerOf(box(document.querySelector('.hero-eyebrow'))),
-          h1: centerOf(box(document.querySelector('main h1'))),
-          buttons: centerOf(groupBox),
-          points: centerOf(box(document.querySelector('ul[aria-label="what you get"]'))),
-          kofi: centerOf(box(document.querySelector('[data-testid="hero-support"]'))),
-          curve: wide ? null : centerOf(box(document.querySelector('.hero-curve'))),
+          middle: document.documentElement.clientWidth / 2,
+          centers: ['.hero-eyebrow', '#hero-heading', '.stage-actions', '.stage-points', '.stage-photo'].map(mid),
+          underlineOffset: Math.abs(mid('.stage-underline') - mid('.stage-word')),
+          pointsBeforeStage: box('.stage-points').bottom <= stage.top,
+          tipLeft: tip.left - stage.left,
+          tipRight: stage.right - tip.right,
+          tipBottom: stage.bottom - tip.bottom,
+          tipCenter: mid('.stage-tip'),
         };
-      }, twoColumn);
-      if (!twoColumn) expect(Math.abs(measured.columnCenter - measured.middle)).toBeLessThanOrEqual(2);
-      for (const key of ['eyebrow', 'h1', 'buttons', 'points', 'kofi'] as const) {
-        expect(Math.abs(measured[key] - measured.middle), key).toBeLessThanOrEqual(2);
-      }
-      if (measured.curve !== null) expect(Math.abs(measured.curve - measured.middle)).toBeLessThanOrEqual(2);
-
-      // The figure fades out (a mask on its box) and, on the two-column layout, stays inside the page and clear of the text.
-      const figure = page.locator('.hero-figure-wrap');
-      await expect(figure).toHaveCSS('mask-image', /gradient/);
-      if (twoColumn) {
-        const box = (await figure.boundingBox())!;
-        const text = (await page.locator('.scene-hero .\\@container').boundingBox())!;
-        expect(box.x).toBeGreaterThan(text.x);
-        const column = (await page.locator('main h1').boundingBox())!;
-        expect(column.x + column.width).toBeLessThanOrEqual(box.x + (box.width * 0.2));
-      }
-    });
-
-    test('keeps the hero decorations quiet under reduced motion', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/');
-      await expect(page.locator('.hero-accent')).toHaveCSS('animation-name', 'none');
-      if (size.viewport.width >= 1280) {
-        await expect(page.locator('.hero-halo')).toBeVisible();
-        const names = await page.locator('.hero-halo').evaluate((el) => [getComputedStyle(el, '::before').animationName, getComputedStyle(el, '::after').animationName]);
-        expect(names).toEqual(['none', 'none']);
-      }
-    });
-
-    test('keeps the gap between the Ko-fi card and the Explore panel at normal section spacing below the desktop layout', async ({ page }) => {
-      test.skip(size.viewport.width >= 1280, 'the desktop hero lays the figure beside the text');
-      await page.goto('/');
-      const gap = await page.evaluate(() => {
-        const card = document.querySelector('[data-testid="hero-support"]')!.getBoundingClientRect();
-        const explore = document.querySelector('nav[aria-labelledby="explore-heading"]')!.getBoundingClientRect();
-        const probe = document.createElement('div');
-        probe.style.height = 'var(--spacing-section)';
-        document.body.appendChild(probe);
-        const section = probe.getBoundingClientRect().height;
-        probe.remove();
-        // Both sides are rounded to the same 1/100 px grid so sub-pixel layout noise cannot fail the approved spacing.
-        const grid = (value: number) => Math.round(value * 100) / 100;
-        return { gap: grid(explore.top - card.bottom), section: grid(section) };
       });
-      expect(gap.section).toBeGreaterThan(0);
-      expect(gap.gap).toBeGreaterThan(0);
-      expect(Math.round(gap.gap)).toBeLessThanOrEqual(Math.round(gap.section));
+      for (const position of measured.centers) expect(Math.abs(position - measured.middle)).toBeLessThanOrEqual(2);
+      expect(measured.underlineOffset).toBeLessThanOrEqual(2);
+      expect(measured.pointsBeforeStage).toBe(true);
+      expect(measured.tipLeft).toBeGreaterThanOrEqual(0);
+      expect(measured.tipRight).toBeGreaterThanOrEqual(0);
+      expect(measured.tipBottom).toBeGreaterThanOrEqual(0);
+      if (size.viewport.width < 640) expect(Math.abs(measured.tipCenter - measured.middle)).toBeLessThanOrEqual(2);
+      else expect(measured.tipCenter).toBeLessThan(measured.middle);
+      await expect(page.locator('.stage-photo')).toHaveCSS('mask-image', /gradient/);
+    });
+
+    test('stops the seven-second halo orbit under reduced motion', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/');
+      const halo = page.locator('.stage-halo i');
+      await expect(halo).toBeVisible();
+      await expect(halo).toHaveCSS('animation-duration', '7s');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(halo).toHaveCSS('animation-name', 'none');
+      await expect(page.locator('.hero-accent')).toHaveCSS('animation-name', 'none');
+    });
+
+    test('keeps the explore dock overlapping the bottom of the illustrated stage by the designed amount (Home v3)', async ({ page }) => {
+      await page.goto('/');
+      const { gap, overlap } = await page.evaluate(() => {
+        const stage = document.querySelector('.stage-scene')!.getBoundingClientRect();
+        const wrap = document.querySelector('.explore-dock-wrap') as HTMLElement;
+        const dock = document.querySelector('nav[aria-labelledby="explore-heading"]')!.getBoundingClientRect();
+        return { gap: dock.top - stage.bottom, overlap: parseFloat(getComputedStyle(wrap).marginBlockStart) };
+      });
+      // The board overlaps the dock onto the stage (--explore-overlap, a negative top margin); never a gap, never off by more than 2 px.
+      expect(overlap).toBeLessThan(0);
+      expect(Math.abs(gap - overlap)).toBeLessThanOrEqual(2);
+    });
+
+    test('keeps the Ko-fi pill above the dock (not covered by the overlap)', async ({ page }) => {
+      await page.goto('/');
+      const clear = await page.evaluate(() => {
+        const tip = document.querySelector('.stage-tip')!.getBoundingClientRect();
+        const dock = document.querySelector('nav[aria-labelledby="explore-heading"]')!.getBoundingClientRect();
+        return { tipBottom: tip.bottom, dockTop: dock.top, sameColumn: tip.right > dock.left && tip.left < dock.right };
+      });
+      if (clear.sameColumn) expect(clear.tipBottom).toBeLessThanOrEqual(clear.dockTop);
     });
 
     test('has accessible sections and comfortable hero-link targets', async ({ page }) => {
@@ -161,6 +158,38 @@ for (const size of [
   });
 }
 
+// Phone turned sideways (844 x 390): the button sits inside the top of the ring, then the stage with its Ko-fi pill, then
+// the points and the explore dock. Keyboard focus follows that order: start, Ko-fi, the first explore tile.
+test.describe('home hero in landscape on a phone', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test('keyboard focus follows the drawn order: start, Ko-fi, explore', async ({ page }) => {
+    await page.goto('/');
+    const top = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(await top('hero-start')).toBeLessThan(await top('hero-support'));
+    expect(await top('hero-support')).toBeLessThan(await top('explore-lessons'));
+    await page.getByTestId('hero-start').focus();
+    const focused = async () => page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+    const seen: Array<string | null | undefined> = [await focused()];
+    for (let i = 0; i < 4 && seen[seen.length - 1] !== 'explore-lessons'; i++) {
+      await page.keyboard.press('Tab');
+      seen.push(await focused());
+    }
+    const ours = seen.filter((id) => id === 'hero-start' || id === 'hero-support' || id === 'explore-lessons');
+    expect(ours).toEqual(['hero-start', 'hero-support', 'explore-lessons']);
+  });
+
+  test('keeps the explore dock a normal block under the points, with no overlap (docs/design/home-v3 landscape board)', async ({ page }) => {
+    await page.goto('/');
+    const gap = await page.evaluate(() => {
+      const points = document.querySelector('.stage-points')!.getBoundingClientRect();
+      const dock = document.querySelector('nav[aria-labelledby="explore-heading"]')!.getBoundingClientRect();
+      return dock.top - points.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
+  });
+});
+
 test.describe('home without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -175,12 +204,12 @@ test.describe('home without JavaScript', () => {
       await expect(page.getByRole('heading', { level: 2, name: "nurse's station games" })).toBeVisible();
     await expect(page.getByTestId('games-stage')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'coming soon' })).toBeVisible();
-    // The landmark names the signup, not only its "coming soon" heading.
-    await expect(page.locator('#signup')).toHaveAccessibleName('launch updates coming soon');
-    await expect(page.getByRole('region', { name: 'launch updates coming soon', exact: true })).toBeVisible();
+    // Home v3: the coming-soon panel (anchor #signup) is a region named by its heading.
+    await expect(page.locator('#signup')).toHaveAccessibleName('coming soon');
+    await expect(page.getByRole('region', { name: 'coming soon', exact: true })).toBeVisible();
     if (signupState(newsletter.formAction, newsletter.landingUrl) === 'form') {
       // This is intentionally not submitted: the browser must retain a useful, native form without a Kit script.
-      const form = page.getByTestId('signup-form');
+      const form = page.getByTestId('soon-form');
       const email = form.getByLabel('email address');
       const submit = form.getByRole('button', { name: 'join the list' });
       await expect(form).toBeVisible();
@@ -247,7 +276,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await page.goto('/');
       const start = page.getByTestId('hero-start');
       await expect(start).toBeVisible();
-      const ring = page.locator('.hero-start-ring');
+      const ring = page.locator('.stage-actions');
       await ring.scrollIntoViewIfNeeded();
 
       const readBand = async () => {
@@ -293,7 +322,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 
 // "simpler." is large text, so it needs 3:1 against the silk behind it at every moment of the copper shine (11 s loop), in
 // Light and Evening, and in the still state reduced motion shows. The glyph pixels are found by taking the word twice,
-// once as drawn and once with the letters hidden, and comparing each interior glyph pixel with the pixel behind it.
+// once as drawn and once with the letters hidden, and comparing each interior glyph pixel that is at least 90% the word's solid ink with the pixel behind it.
 const luminance = ([r, g, b]: number[]) => {
   const f = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
@@ -308,6 +337,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     test.describe(`the copper shine on "simpler." at ${viewport.width} wide in ${scheme}`, () => {
       test.use({ viewport, colorScheme: scheme });
 
+      let worstDetail = '';
       async function worstContrast(page: import('@playwright/test').Page): Promise<number> {
         const word = page.locator('.hero-accent');
         const box = (await word.boundingBox())!;
@@ -331,18 +361,53 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
           const i = (y * info.width + x) * 3;
           return Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150;
         };
+        const interior = (x: number, y: number) => isGlyph(x, y) && isGlyph(x - 2, y) && isGlyph(x + 2, y) && isGlyph(x, y - 2) && isGlyph(x, y + 2);
+        // The word's solid ink for this frame: the drawn pixel that differs most from the pixel behind it. The word is one
+        // flat colour (--stage-accent-ink), so its fully covered pixels all share that colour, and taking it from the
+        // drawn frame avoids parsing the computed colour (engines return a colour-mix() result in different formats).
+        // This reference cannot hide a pale ink: a pale ink is still the reference, and its contrast is measured below.
+        let ink: number[] | null = null;
+        let inkDistance = -1;
+        for (let y = 2; y < info.height - 2; y++) {
+          for (let x = 2; x < info.width - 2; x++) {
+            if (!interior(x, y)) continue;
+            const i = (y * info.width + x) * 3;
+            const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+            if (d > inkDistance) { inkDistance = d; ink = [a[i], a[i + 1], a[i + 2]]; }
+          }
+        }
+        // How far a drawn pixel is from the silk toward the solid ink: 0 is all silk, 1 is all ink. A half-covered
+        // anti-aliased edge pixel (WebKit leaves some inside the 5-point test) is the word's own ink blended with the
+        // silk, not a contrast defect, so only pixels at least 90% ink are measured.
+        const coverage = (i: number) => {
+          const along = [0, 1, 2].reduce((sum, k) => sum + (a[i + k] - b[i + k]) * (ink![k] - b[i + k]), 0);
+          const full = [0, 1, 2].reduce((sum, k) => sum + (ink![k] - b[i + k]) ** 2, 0);
+          return full === 0 ? 0 : along / full;
+        };
         let worst = Infinity;
         let counted = 0;
+        let solid = 0;
+        worstDetail = '';
         for (let y = 2; y < info.height - 2; y++) {
           for (let x = 2; x < info.width - 2; x++) {
             // Interior pixels only: the anti-aliased edge blends the letter with the background.
-            if (!(isGlyph(x, y) && isGlyph(x - 2, y) && isGlyph(x + 2, y) && isGlyph(x, y - 2) && isGlyph(x, y + 2))) continue;
-            const i = (y * info.width + x) * 3;
+            if (!interior(x, y)) continue;
             counted++;
-            worst = Math.min(worst, contrast([a[i], a[i + 1], a[i + 2]], [b[i], b[i + 1], b[i + 2]]));
+            const i = (y * info.width + x) * 3;
+            if (coverage(i) < 0.9) continue;
+            solid++;
+            const here = contrast([a[i], a[i + 1], a[i + 2]], [b[i], b[i + 1], b[i + 2]]);
+            if (here < worst) {
+              worst = here;
+              // Diagnostic only (shown when the check fails): which pixel was worst, and the two colours compared.
+              worstDetail = `worst pixel x=${x} y=${y} of ${info.width}x${info.height}, drawn rgb(${a[i]},${a[i + 1]},${a[i + 2]}) on behind rgb(${b[i]},${b[i + 1]},${b[i + 2]})`;
+            }
           }
         }
         expect(counted).toBeGreaterThan(100);
+        // Guard: enough solid-ink pixels were measured, so the check cannot pass by measuring nothing.
+        expect(solid, 'solid-ink pixels measured').toBeGreaterThan(50);
+        worstDetail += `, ${solid} solid-ink of ${counted} glyph pixels`;
         return worst;
       }
 
@@ -358,7 +423,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
             el.style.animationPlayState = 'paused';
             el.style.animationDelay = `-${p * 11}s`;
           }, phase);
-          expect(await worstContrast(page), `at ${phase * 100}%`).toBeGreaterThanOrEqual(3);
+          const worst = await worstContrast(page);
+          expect(worst, `at ${phase * 100}%: ${worstDetail}`).toBeGreaterThanOrEqual(3);
         }
       });
 
@@ -369,7 +435,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         });
         await page.goto('/');
         await expect(page.locator('.hero-accent')).toHaveCSS('animation-name', 'none');
-        expect(await worstContrast(page)).toBeGreaterThanOrEqual(3);
+        const worst = await worstContrast(page);
+        expect(worst, worstDetail).toBeGreaterThanOrEqual(3);
       });
     });
   }

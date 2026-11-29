@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const dist = resolve('dist');
 
@@ -68,8 +71,9 @@ test.describe('Task 270: sticky header overlap', () => {
       const heading = page.locator('main :is(h1, h2, h3, h4, h5, h6)').first();
       await expect(heading, `${route}: expected a heading in main`).toHaveCount(1);
       // The home hero deliberately uses an absolute overlay, not a sticky header.
-      // Assert that contract explicitly. Every other route must provide the sticky header.
-      if (route === '/') {
+      // Assert that contract explicitly. Campaign links (/from/<source>) show the home page itself, header included
+      // (Christian, 2026-11-29), so they keep the same contract. Every other route must provide the sticky header.
+      if (route === '/' || route.startsWith('/from/')) {
         await expect(header, 'home must not have a sticky scroll header').toHaveCount(0);
         const overlay = page.locator('header').first();
         await expect(overlay, 'home must retain its hero overlay header').toHaveCount(1);
@@ -81,6 +85,14 @@ test.describe('Task 270: sticky header overlap', () => {
       if (await page.locator('[data-game-page]').count() > 0) {
         await expect(header, `${route}: a game page must not have a sticky site header`).toHaveCount(0);
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
+        return;
+      }
+      // Focused study screens (learn, cards and the other study modes; Christian, 2026-11-26 and 2026-11-29) replace the
+      // site header with their own top bar, which is not sticky and so cannot cover a heading or a focused control.
+      // Assert that contract instead: no sticky site header, and the study bar is the page's only header.
+      if (await page.locator('header[data-study-bar]').count() > 0) {
+        await expect(header, `${route}: a focused study screen must not have a sticky site header`).toHaveCount(0);
+        await expect(page.locator('header'), `${route}: the study bar is the only header`).toHaveCount(1);
         return;
       }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);
