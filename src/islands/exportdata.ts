@@ -67,6 +67,17 @@ export interface ExportData {
   examPlans?: readonly { course: string; examDate: string; createdAt: string }[];
   /** The signed-in student's `review_state` rows; the guest `reviewState` section is separate. */
   reviewRows?: readonly { itemId: string; level: number; lastReviewed: string; nextReview: string; updatedAt: string }[];
+  /** The student's own `adaptive_block_progress` rows: the stage reached per lesson block (curriculum draft 4 ids). */
+  adaptiveBlocks?: readonly {
+    blockId: string; moduleId: string; stage: string; wantsDeeper: boolean; lastActivityAt: string; createdAt: string; updatedAt: string;
+  }[];
+  /** The student's own `adaptive_objective_progress` rows: right and wrong counts per objective. */
+  adaptiveObjectives?: readonly {
+    objectiveId: string; blockId: string; rightCount: number; wrongCount: number; lastCorrect: boolean;
+    lastActivityAt: string; createdAt: string; updatedAt: string;
+  }[];
+  /** The student's own `adaptive_study_days` rows: the days they studied. */
+  adaptiveDays?: readonly { day: string; createdAt: string }[];
   /** The student's own "Flag or comment" reports, as `my_flags()` returns them. */
   reports?: readonly {
     id: string; page: string; itemId: string | null; itemVersionId: string | null; reason: string; comment: string | null; createdAt: string;
@@ -163,6 +174,18 @@ const studyEventSchema: Schema = {
   at: date, createdAt: date,
 };
 const reviewRowSchema: Schema = { itemId: uuid, level, lastReviewed: day, nextReview: day, updatedAt: date };
+const adaptiveStages = ['input', 'practice', 'diagnostic', 'adaptive', 'ready', 'deeper', 'exam', 'complete'];
+const adaptivePattern = (expected: RegExp) => (value: unknown) => typeof value === 'string' && expected.test(value);
+const adaptiveBlockSchema: Schema = {
+  blockId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d$/), moduleId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)$/),
+  stage: value => typeof value === 'string' && adaptiveStages.includes(value), wantsDeeper: bool,
+  lastActivityAt: date, createdAt: date, updatedAt: date,
+};
+const adaptiveObjectiveSchema: Schema = {
+  objectiveId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d-O\d\d$/), blockId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d$/),
+  rightCount: whole, wrongCount: whole, lastCorrect: bool, lastActivityAt: date, createdAt: date, updatedAt: date,
+};
+const adaptiveDaySchema: Schema = { day, createdAt: date };
 const reviewSchema: Schema = { id: value => text(value) && !!(value as string).trim(), nextDueDate: day, interval: whole };
 const gameOptionalKeys: ReadonlySet<string> = new Set(['streak', 'hints', 'specialFirst', 'offDay']);
 const gameSchema: Schema = {
@@ -265,10 +288,10 @@ const adaptiveSchema: Schema = {
   options: value => typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 8,
 };
 const adaptiveOptionalKeys: ReadonlySet<string> = new Set(['activity', 'technique', 'options']);
-const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
+const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
 const rowCaps: Partial<Record<Section, number>> = {
   signInDetails: 100,
-  attempts: 50_000, examPlans: 10, reviewRows: 50_000, reports: 10_000, sessions: 10_000,
+  attempts: 50_000, examPlans: 10, reviewRows: 50_000, adaptiveBlocks: 500, adaptiveObjectives: 3_000, adaptiveDays: 3_700, reports: 10_000, sessions: 10_000,
 };
 const IDENTITY_CAP = 20;
 type Section = typeof sections[number];
@@ -290,6 +313,9 @@ interface Sections {
   attempts: Row[];
   examPlans: Row[];
   reviewRows: Row[];
+  adaptiveBlocks: Row[];
+  adaptiveObjectives: Row[];
+  adaptiveDays: Row[];
   reports: Row[];
   sessions: Row[];
   resume?: Row;
@@ -484,6 +510,12 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
   for (const row of reports) row.createdAt = utcDate(row.createdAt)!;
   const reviewRows = listSection('reviewRows', reviewRowSchema);
   for (const row of reviewRows) row.updatedAt = utcDate(row.updatedAt)!;
+  const adaptiveBlocks = listSection('adaptiveBlocks', adaptiveBlockSchema);
+  for (const row of adaptiveBlocks) for (const key of ['lastActivityAt', 'createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+  const adaptiveObjectives = listSection('adaptiveObjectives', adaptiveObjectiveSchema);
+  for (const row of adaptiveObjectives) for (const key of ['lastActivityAt', 'createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+  const adaptiveDays = listSection('adaptiveDays', adaptiveDaySchema);
+  for (const row of adaptiveDays) row.createdAt = utcDate(row.createdAt)!;
   const sessions = listSection('sessions', sessionSchema);
   for (const row of sessions) {
     for (const key of ['createdAt', 'updatedAt', 'notAfter']) if (typeof row[key] === 'string') row[key] = utcDate(row[key])!;
@@ -527,6 +559,9 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
       attempts,
       examPlans,
       reviewRows,
+      adaptiveBlocks,
+      adaptiveObjectives,
+      adaptiveDays,
       reports,
       sessions,
       ...(Object.hasOwn(source, 'resume') ? { resume: recordSection('resume', resumeSchema) } : {}),
@@ -637,6 +672,9 @@ function csvParts(data: unknown): { fileName: string; parts: (string | Blob)[] }
     file('attempts.csv', Object.keys(attemptSchema), clean.data.attempts),
     file('examPlans.csv', Object.keys(examPlanSchema), clean.data.examPlans),
     file('reviewRows.csv', Object.keys(reviewRowSchema), clean.data.reviewRows),
+    file('adaptiveBlocks.csv', Object.keys(adaptiveBlockSchema), clean.data.adaptiveBlocks),
+    file('adaptiveObjectives.csv', Object.keys(adaptiveObjectiveSchema), clean.data.adaptiveObjectives),
+    file('adaptiveDays.csv', Object.keys(adaptiveDaySchema), clean.data.adaptiveDays),
     file('reports.csv', Object.keys(reportSchema), clean.data.reports),
     file('sessions.csv', Object.keys(sessionSchema), clean.data.sessions),
     { fileName: 'studyEvents.csv', parts: [csv(studyEventHeaders, []), ...clean.data.studyEvents.csv] },
