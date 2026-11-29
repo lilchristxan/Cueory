@@ -37,6 +37,8 @@ test('answering a practice question updates next for you, on the course and the 
   await expect(page.getByTestId('board-root')).toBeVisible();
   const samples = JSON.parse(readFileSync('content/samples/math-practice.json', 'utf8')) as { problems: { quiz: { rightIndex: number } } };
   const wrong = samples.problems.quiz.rightIndex === 0 ? 1 : 0;
+  // Number keys act only while focus is inside the question (#1317), so move focus there first.
+  await page.getByTestId(`choice-${wrong + 1}`).focus();
   await page.keyboard.press(`Digit${wrong + 1}`);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('choice-' + (wrong + 1))).toContainText('not this one');
