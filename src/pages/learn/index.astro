@@ -46,25 +46,25 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
 
 /** The study loop every unit follows (Christian's module flow decision, 2026-11-01 and 2026-11-28). */
 const loopSteps = [
-  { name: 'watch', icon: 'play' },
-  { name: 'practice', icon: 'cards' },
-  { name: 'quiz', icon: 'quiz' },
-  { name: 'adapt', icon: 'adapt' },
-  { name: 'test', icon: 'exam' },
-  { name: 'review', icon: 'review' },
+  { name: 'Watch', icon: 'play' },
+  { name: 'Practice', icon: 'cards' },
+  { name: 'Quiz', icon: 'quiz' },
+  { name: 'Adapt', icon: 'adapt' },
+  { name: 'Test', icon: 'exam' },
+  { name: 'Review', icon: 'review' },
 ] as const;
 ---
 
 <Layout
-  title="course library"
-  description={sampleLessonShown() ? "start with a free study-skills sample and explore cueory's planned nursing lessons." : "explore the nursing lessons cueory is planning. the first lessons are coming soon."}
+  title="Course library"
+  description={sampleLessonShown() ? "Start with a free study-skills sample and explore cueory's planned nursing lessons." : "Explore the nursing lessons cueory is planning. The first lessons are coming soon."}
   variant="study"
 >
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
     <div class="mx-auto max-w-prose">
       <header>
-        <p class="text-sm font-medium text-ink-soft">course library</p>
-        <h1 class="mt-2 font-bold text-title sm:text-title-lg">med-surg i</h1>
+        <p class="text-sm font-medium text-ink-soft">Course library</p>
+        <h1 class="mt-2 font-bold text-title sm:text-title-lg">Med-surg I</h1>
         <p class="mt-2 text-ink-soft" data-testid="curriculum-summary">
           {units.length} units · {lessonCount} lessons
         </p>
@@ -74,7 +74,7 @@ const loopSteps = [
               <progress
                 id="course-progress-bar"
                 class="library-progress block w-full"
-                aria-label="cards studied on this device"
+                aria-label="Cards studied on this device"
                 data-testid="course-progress-bar"
                 value="0"
                 max={totalOpenCards || 1}
@@ -84,7 +84,7 @@ const loopSteps = [
               </output>
             </div>
             <a href={firstOpen.href} data-testid="course-continue" data-course-continue
-              aria-label={`continue: ${firstOpen.name}`}
+              aria-label={`Continue: ${firstOpen.name}`}
               class="copper-button icon-button" ><Glyph name="play" /></a>
           </div>
         )}
@@ -92,8 +92,8 @@ const loopSteps = [
 
       <section class="mt-8" aria-labelledby="study-loop-title">
         <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-          <h2 id="study-loop-title" class="text-lg font-semibold">study loop</h2>
-          <ol class="mt-4 grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="study loop steps">
+          <h2 id="study-loop-title" class="text-lg font-semibold">Study loop</h2>
+          <ol class="mt-4 grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="Study loop steps">
             {loopSteps.map((step) => (
               <li class="min-w-0">
                 <span class="mb-2 inline-flex size-11 items-center justify-center rounded-full border border-line bg-page text-ink-soft" aria-hidden="true">
@@ -124,10 +124,10 @@ const loopSteps = [
       </section>
 
       <section class="mt-6" aria-labelledby="available-lessons-title">
-        <h2 id="available-lessons-title" class="sr-only">open lessons</h2>
+        <h2 id="available-lessons-title" class="sr-only">Open lessons</h2>
         {openLessons.length === 0 ? (
           <EmptyState
-            title="no lessons yet"
+            title="No lessons yet"
             description="New lessons are coming soon."
             headingLevel={3}
           />
@@ -141,13 +141,13 @@ const loopSteps = [
                 <article class="featured-lesson lift rounded-xl border border-line bg-surface p-5 sm:p-6">
                   {(held || lesson.labeled) && (
                     <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
-                      {held ? 'coming soon' : 'sample'}
+                      {held ? 'Coming soon' : 'Sample'}
                     </span>
                   )}
                   <h3 class:list={['text-lg font-semibold', (held || lesson.labeled) && 'mt-3']}>{lesson.name}</h3>
                   {!held && deckId && (
                     <div class="mt-4">
-                      <label for={progressId} class="sr-only">cards studied on this device</label>
+                      <label for={progressId} class="sr-only">Cards studied on this device</label>
                       <progress
                         id={progressId}
                         class="library-progress block w-full"
@@ -164,7 +164,7 @@ const loopSteps = [
                     </div>
                   )}
                   {!held && (
-                  <a href={lesson.href} data-lesson-start aria-label={`start the lesson: ${lesson.name}`}
+                  <a href={lesson.href} data-lesson-start aria-label={`Start the lesson: ${lesson.name}`}
                     class="icon-button mt-3 rounded-full border border-control"><Glyph name="play" /></a>
                   )}
                 </article>
@@ -176,9 +176,9 @@ const loopSteps = [
       </section>
 
       <section class="mt-8" aria-labelledby="planned-units-title">
-        <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">units</h2>
+        <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">Units</h2>
         <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          data-testid="unit-grid" aria-label="units">
+          data-testid="unit-grid" aria-label="Units">
           {units.map((unit, index) => (
             <li class="min-w-0">
               <UnitCard unit={unit} position={index + 1} lessons={catalog.lessons} current={unit.id === currentUnitId} />
@@ -186,22 +186,22 @@ const loopSteps = [
           ))}
         </ol>
         <article class="mt-4 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
-          <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">coming soon</span>
-          <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">course practice exam</h3>
+          <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">Coming soon</span>
+          <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">Course practice exam</h3>
         </article>
       </section>
 
       <section class="mt-8" aria-labelledby="mission-title">
         <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-          <h2 id="mission-title" class="text-lg font-semibold">our mission</h2>
+          <h2 id="mission-title" class="text-lg font-semibold">Our mission</h2>
           <p class="mt-1 text-sm text-ink-soft">Our goal is to make nursing school simpler. It stays free while we build the whole course.</p>
-          <a href="/support" class="copper-button mt-4 font-medium">support our mission</a>
+          <a href="/support" class="copper-button mt-4 font-medium">Support our mission</a>
         </div>
       </section>
 
       <p class="mt-8 text-center text-sm text-ink-soft">
-        still developing · not medical advice · every lesson will cite its sources<br />
-        by nursing students, for nursing students
+        Still developing · Not medical advice · Every lesson will cite its sources<br />
+        By nursing students, for nursing students
       </p>
     </div>
   </div>
@@ -272,7 +272,7 @@ const loopSteps = [
     text.textContent = courseProgressText(summary);
     if (summary.continueLesson) {
       link.href = summary.continueLesson.href;
-      link.setAttribute('aria-label', 'continue: ' + summary.continueLesson.name);
+      link.setAttribute('aria-label', 'Continue: ' + summary.continueLesson.name);
     }
   }
 

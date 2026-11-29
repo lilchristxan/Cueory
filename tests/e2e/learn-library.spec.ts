@@ -18,7 +18,7 @@ test('the library shows real counts from the CSV and a link only to an open less
   expect(source.problems).toEqual([]);
   const response = await page.goto('/learn');
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main h1')).toHaveText('med-surg i');
+  await expect(page.locator('main h1')).toHaveText('Med-surg I');
   await expect(page.getByTestId('curriculum-summary')).toContainText(
     source.units.length + ' units · ' + totalLessons + ' lessons'
   );
@@ -31,7 +31,7 @@ test('the library shows real counts from the CSV and a link only to an open less
   for (const unit of source.units) {
     const card = page.locator('main [data-unit-id="' + unit.id + '"]');
     const available = unitAvailability(catalog.lessons, unit.id);
-    const toggle = card.getByRole('button', { name: 'topics of ' + unit.title });
+    const toggle = card.getByRole('button', { name: 'Topics of ' + unit.title });
     const row = card.locator('.unit-row');
     if (available.hasLessons) await expect(row).toContainText(available.open.length + ' open');
     else await expect(row).not.toContainText('open');
@@ -53,9 +53,9 @@ test('the library shows real counts from the CSV and a link only to an open less
   // Scoped to the open-lesson card: the course continue link also names the lesson.
   const start = page.locator('main [data-open-lesson]').getByRole('link', { name: /how to study for nursing school/i });
   await expect(start).toHaveAttribute('href', '/learn/study-skills');
-  await expect(page.getByText('sample', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sample', { exact: true })).toBeVisible();
   const text = await page.locator('main').textContent() ?? '';
-  for (const removed of ['ways to study', 'nothing is locked', 'planned units', 'every unit, one loop', 'no lessons yet']) {
+  for (const removed of ['ways to study', 'nothing is locked', 'planned units', 'every unit, one loop', 'No lessons yet']) {
     expect(text).not.toContain(removed);
   }
   const destination = await page.goto('/learn/study-skills');
@@ -64,7 +64,7 @@ test('the library shows real counts from the CSV and a link only to an open less
 
 test('the featured lesson link keeps a 44px keyboard target with visible focus', async ({ page }) => {
   await page.goto('/learn');
-  const start = page.locator('main').getByRole('link', { name: 'start the lesson: how to study for nursing school' });
+  const start = page.locator('main').getByRole('link', { name: 'Start the lesson: how to study for nursing school' });
 
   await start.focus();
   await expect(start).toBeFocused();
@@ -107,7 +107,7 @@ test('the course figure and continue link default without progress and follow de
   await expect(page.getByTestId('course-progress-text')).toHaveText('0% studied');
   await expect(page.getByTestId('course-progress-bar')).toHaveJSProperty('value', 0);
   const link = page.getByTestId('course-continue');
-  await expect(link).toHaveAttribute('aria-label', /^continue: /);
+  await expect(link).toHaveAttribute('aria-label', /^Continue: /);
   const box = await link.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   const defaultHref = await link.getAttribute('href');
@@ -165,12 +165,12 @@ test('the course index keeps internal planning notes and statuses out of the pag
 test('the current unit starts open and the others fold behind an arrow button', async ({ page }) => {
   await page.goto('/learn');
   const cards = page.locator('main [data-unit-id]');
-  const current = cards.first().getByRole('button', { name: /^topics of / });
+  const current = cards.first().getByRole('button', { name: /^Topics of / });
   await expect(current).toHaveAttribute('aria-expanded', 'true');
   await expect(cards.first().locator('.unit-panel li').first()).toBeVisible();
 
   const other = cards.nth(1);
-  const toggle = other.getByRole('button', { name: /^topics of / });
+  const toggle = other.getByRole('button', { name: /^Topics of / });
   const panelId = await toggle.getAttribute('aria-controls');
   expect(panelId).toBeTruthy();
   const panel = page.locator('#' + panelId);
