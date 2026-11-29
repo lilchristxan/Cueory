@@ -93,7 +93,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 21 repository migration files as of 28 November 2026; all 21 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 22 repository migration files as of 29 November 2026; all 21 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 19 | `20261114151643_delete_my_account_identity_and_mfa` | only after staging account-identity/MFA tests and specific founder auth/database approval |
 | 20 | `20261116235000_delete_account_recent_amr_proof` | only after staging recent-sign-in proof tests and specific founder auth/database approval |
 | 21 | `20261129030137_bind_exam_plan_inserts_to_owner` | only after staging exam-plan ownership and MFA tests and specific founder database approval. Apply before deploying clients that send the owner on insert. |
+| 22 | `20261129120000_adaptive_progress` | only after the adaptive progress RLS, delete and export tests pass on staging and Christian's specific database approval (PR #1340) |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
    You should see the 20 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
