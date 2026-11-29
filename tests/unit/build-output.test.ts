@@ -71,6 +71,12 @@ const initialJsBudget = {
   'message.html': 89731,
   // The hub (2026-11-17): no game loads here any more. Measured from a local Node 24 build of lane8/play-hub; it was
   // 168,467 with all four games on the page.
+  'from/email.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
+  'from/flyer.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
+  'from/friend.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
+  'from/instagram.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
+  'from/tiktok.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
+  'from/youtube.html': 88637, // campaign link (Christian approved the budget lines, 2026-11-28); measured from a local build
   'play.html': 104558,
   'play/hello-cards.html': 91427,
   'play/stat.html': 96284, // Task 640: measured from a local Node 24.22.2 build, not yet from CI
