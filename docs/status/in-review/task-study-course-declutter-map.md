@@ -1,0 +1,2 @@
+status: Study course declutter (stacked on #1320): the med-surg I next-for-you card and unit path lose explanatory text, use icon buttons, show the current unit open and fold the other units behind an arrow.
+decision: D-pending (study screens) The all-lowercase voice (D-47) does not apply on study screens: they use sentence case with proper grammar, periods on full sentences only, icons for clear actions, and no text that explains the obvious. Reason: Christian's writing rules of 2026-11-29; see "Writing on study screens" in docs/BRAND.md.

@@ -154,6 +154,17 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
+## Writing on study screens (Christian, 2026-11-29)
+The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal sentence case.
+- **Plain and professional:** proper grammar and punctuation, in simple, human words.
+- **Periods:** full sentences end with a period. List items, labels and buttons do not.
+- **Sub-topic numbers:** numbering like 1.1, 1.2 shows as bullet points. The order stays in the data; only the visible
+  label changes.
+- **Cut what explains the obvious:** no sentence that restates a label, a button or what the screen already shows.
+- **Icons over text buttons** where the meaning is clear (start, continue, back, expand). Every icon button keeps an
+  accessible name.
+- **Interface wording only.** Lesson, clinical and unit titles stay exactly as the content has them.
+
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.
   Use them only for fills, borders and highlights. `tests/unit/tokens.test.ts` enforces text contrast for both
