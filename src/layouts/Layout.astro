@@ -22,6 +22,8 @@ interface Props {
    * (D-46). Every other page gets the marketing look (D-41).
    */
   variant?: 'default' | 'study' | 'home';
+  /** The study screens' plain background on a page that keeps the full site header (for example /progress). */
+  plainBackground?: boolean;
   /** Keep this page out of search engines. */
   noindex?: boolean;
   /** Site path of the page this one duplicates (a retained legacy route); the canonical link points there. Default: this page. */
@@ -54,7 +56,7 @@ interface Props {
   wide?: boolean;
 }
 
-const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, wide = false } = Astro.props;
+const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, wide = false, plainBackground = false } = Astro.props;
 // Browser-tab titles use the lowercase brand voice: "privacy · cueory" (D-47).
 const fullTitle = title === site.name || title === site.wordmarkName ? site.wordmarkName : `${title} · ${site.wordmarkName}`;
 // Astro's static file build may expose /index.html or /privacy.html as the pathname.
@@ -122,7 +124,7 @@ const searchTitle = isHome ? 'home' : title;
       )
     }
   </head>
-  <body class:list={['flex flex-col', isStudy ? 'bg-(--study-page)' : 'silk-quiet']}>
+  <body class:list={['flex flex-col', isStudy || plainBackground ? 'bg-(--study-page)' : 'silk-quiet']}>
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-surface focus:px-4 focus:py-2"

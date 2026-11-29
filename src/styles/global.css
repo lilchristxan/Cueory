@@ -3181,6 +3181,16 @@ html:has(dialog.mode-preview[open]) {
   }
 }
 
+/* Unlayered so it outranks the buttons' own disabled opacity utility. */
+/* Disabled actions on the progress screen stay readable (full-strength ink, a dashed outline) instead of fading. */
+[data-progress-actions] button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background-color: transparent;
+  color: var(--color-ink-soft);
+  border: 1px dashed var(--color-control);
+}
+
 /*
   Home page anatomy lab teaser (src/components/home-v3/AnatomyLabTeaser.astro, src/scripts/labtease.ts). The stage is a
   window one picture wide over a sheet of pictures 6 across and 7 down; the script slides the sheet. An upright phone

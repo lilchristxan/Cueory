@@ -85,6 +85,33 @@ test.describe('phone layouts follow the desktop design', () => {
     await expect(page.locator('main h1')).toHaveText('video player sample');
   });
 
+  test('/progress: the plain page background, with readable disabled actions', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/progress');
+    const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bg).toBe('none');
+    const download = page.getByRole('button', { name: 'download my progress' });
+    await expect(download).toBeDisabled();
+    expect(await download.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  });
+
+  test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/progress');
+    await expect(page.locator('header').getByRole('navigation', { name: 'main' })).toBeVisible();
+    expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+  });
+
+  for (const width of [390, 1440]) {
+    test(`/learn/questions at ${width} px: the heading is Lato, not the marketing serif`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await open(page, '/learn/questions');
+      const family = await page.locator('main h1').evaluate((h) => getComputedStyle(h).fontFamily);
+      expect(family).toContain('Lato');
+      expect(family).not.toContain('Bodoni Moda');
+    });
+  }
+
   test('/signin: "get launch updates" is a visible 44 px button while accounts are closed', async ({ page }) => {
     // The launch configuration keeps accounts closed (src/config/accountsgate.ts), so the link must be there.
     await open(page, '/signin');
