@@ -60,12 +60,36 @@
   /* Game accents (Christian, 20 Nov 2026; docs/BRAND.md). Teal is for piccline only; dim is for vialo's unlit board cells on dark. */
   /* Conventional colours for anatomical parts (Christian, 2026-11-27): red arteries, blue veins, yellow nerves, brown
      muscles, as anatomy atlases and models print them (sources in src/islands/anatomycolours.ts). These are the one
-     place the anatomy lab steps outside the brand palette, on his instruction; bones and organs keep the lab's own
-     model colours. Chosen to read on the black and on the white stage. */
+     place the anatomy lab steps outside the brand palette, on his instruction. Chosen to read on the black and on the
+     white stage. */
   --anatomy-artery: #c9463d;
   --anatomy-vein: #3f6fb5;
   --anatomy-nerve: #d9b53a;
   --anatomy-muscle: #9a5b45;
+  /* Bones, the brain and the organs (Christian, 2026-11-28: conventional colours for every part, "white for bones,
+     pink/salmon on the brain"). Bone and brain are his words. Where Servier Medical Art (his named reference,
+     smart.servier.com, CC BY 4.0) draws the part, the colour is sampled from its illustration; the rest are copied
+     from 3D Slicer's published "2010 Generic Anatomy Colors" table, with the table's rgb beside each. Sources are
+     in src/islands/anatomycolours.ts. */
+  --anatomy-bone: #efe9dc;        /* white bones, a little warm so the shading still reads on the white stage */
+  --anatomy-brain: #e3a08f;       /* salmon pink */
+  --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
+  --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
+  --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
+  --anatomy-kidney: #903c54;      /* Servier Medical Art, kidney */
+  --anatomy-ureter: #f0cc84;      /* Servier Medical Art, kidney: the ureter */
+  --anatomy-bladder: #de9a84;     /* urinary bladder rgb(222,154,132) */
+  --anatomy-urethra: #7cbadf;     /* urethra rgb(124,186,223) */
+  --anatomy-skin: #b17a65;        /* skin rgb(177,122,101) */
+  --anatomy-liver: #9c6c78;       /* Servier Medical Art, liver and gallbladder: the liver */
+  --anatomy-stomach: #d88469;     /* stomach rgb(216,132,105) */
+  --anatomy-esophagus: #d3ab8f;   /* esophagus rgb(211,171,143) */
+  --anatomy-duodenum: #fffde5;    /* duodenum rgb(255,253,229) */
+  --anatomy-small-bowel: #e4c0c0; /* Servier Medical Art, digestive system: the intestines */
+  --anatomy-colon: #e4c0c0;       /* Servier Medical Art, digestive system: the intestines */
+  --anatomy-pancreas: #f9b46f;    /* pancreas rgb(249,180,111) */
+  --anatomy-gallbladder: #6ca818; /* Servier Medical Art, liver and gallbladder: the gallbladder */
+  --anatomy-biliary: #00911e;     /* biliary tree rgb(0,145,30) */
   --color-game-teal: #2f7a78;     /* Teal         — piccline accent in Daytime */
   --color-game-dim: #5a463a;      /* Dim          — vialo unlit cells on dark */
   --cueory-glass-bg: rgb(var(--glass-rgb) / var(--glass-alpha));

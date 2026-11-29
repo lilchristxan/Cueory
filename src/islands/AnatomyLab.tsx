@@ -1343,8 +1343,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     const style = getComputedStyle(lab);
     const tints = new Map<string, string>();
     for (const structure of tintStructures) {
-      // The whole body mixes systems: there a structure's layer stands in for its system.
-      const key = tintSystemKey === WHOLE_BODY_KEY ? (structure.layer ?? '') : tintSystemKey;
+      // The whole body mixes systems: there each structure carries the system it came from (its layer as a fallback).
+      const key = tintSystemKey === WHOLE_BODY_KEY ? (structure.fromSystem ?? structure.layer ?? '') : tintSystemKey;
       const tint = conventionalTint(key, structure.text, structure.group);
       const colour = tint ? style.getPropertyValue(TINT_TOKEN[tint]).trim() : '';
       if (colour) tints.set(structure.id, colour);
