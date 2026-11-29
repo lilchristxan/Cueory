@@ -12,6 +12,7 @@ import {
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createHoldRepeat } from './holdrepeat';
 import { createGeneration, createOnDemandLoader, publishAnatomyFile, knownMissingStructureIds, filesForLayer, idsForFiles, initialLayerPlan, firstLayer, layerNeedsReveal, visibilityAfterLayerDownload, lazyPeel, lazyRestore, revealTargetPlan, needsBulkLayerConfirmation, needsSavedViewConsent, showAllPlan, structureLoadNote, type OnDemandLoader } from './anatomylazy';
 import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscene';
 import { createAnatomyOpenGate } from './anatomyopen';
@@ -207,6 +208,7 @@ const plainButton =
   'min-h-11 min-w-11 rounded-pill border border-control px-4 py-2 text-sm text-ink aria-pressed:border-button aria-pressed:bg-button aria-pressed:text-on-button disabled:opacity-60';
 
 const STEP = Math.PI / 24; // 7.5° a press
+const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
 const ZOOM_IN = 0.85;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
@@ -1533,11 +1535,34 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setAnnounce(`${NAV_VIEW_PRESETS.find((p) => p.id === preset)?.label ?? preset} view`);
   };
   /** Turning the model by a button or a key leaves the preset views: "free rotate" is what is showing. */
+  // Holding an arrow keeps the view moving (holdrepeat.ts); a short press is still one click, one step.
+  const holdRef = useRef(createHoldRepeat({
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: (id) => window.clearTimeout(id as number),
+    setInterval: (fn, ms) => window.setInterval(fn, ms),
+    clearInterval: (id) => window.clearInterval(id as number),
+  }));
+  useEffect(() => {
+    const hold = holdRef.current;
+    return () => hold.stop();
+  }, []);
+  const holdToTurn = (yaw: number, pitch: number) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0 || !ready) return;
+      holdRef.current.start(() => turnRef.current(yaw, pitch));
+    },
+    onPointerUp: () => holdRef.current.stop(),
+    onPointerLeave: () => holdRef.current.stop(),
+    onPointerCancel: () => holdRef.current.stop(),
+    onBlur: () => holdRef.current.stop(),
+  });
+  const turnRef = useRef<(yaw: number, pitch: number) => void>(() => {});
   const turn = (yaw: number, pitch: number) => {
     stopSpin();
     sceneRef.current?.orbit(yaw, pitch);
     setOrientation('free');
   };
+  turnRef.current = turn;
   const resetToHome = () => {
     stopSpin();
     sceneRef.current?.resetView();
@@ -2736,9 +2761,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     aria-keyshortcuts="Control+Z Meta+Z"
                     onClick={() => { if (ready && canUndo(history)) undoVisibility(); }}
                   >
-                    ↶
+                    <span aria-hidden="true" className="inline-block rotate-90">↶</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="tilt up" disabled={!ready} onClick={() => turn(0, -STEP)}>↑</button>
+                  <button type="button" className={iconButton} aria-label="tilt up" disabled={!ready} {...holdToTurn(0, -HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, -STEP); }}>↑</button>
                   <button
                     type="button"
                     className={`${iconButton} aria-disabled:opacity-60`}
@@ -2747,9 +2772,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
                     onClick={() => { if (ready && canRedo(history)) redoVisibility(); }}
                   >
-                    ↷
+                    <span aria-hidden="true" className="inline-block -rotate-90">↷</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn left" disabled={!ready} onClick={() => turn(-STEP, 0)}>←</button>
+                  <button type="button" className={iconButton} aria-label="turn left" disabled={!ready} {...holdToTurn(-HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(-STEP, 0); }}>←</button>
                   <button
                     type="button"
                     className={`${iconButton} w-11 px-0`}
@@ -2761,9 +2786,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     <span aria-hidden="true">{spinning ? '❙❙' : '▶\uFE0E'}</span>
                     <span className="sr-only">turn the model by itself</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn right" disabled={!ready} onClick={() => turn(STEP, 0)}>→</button>
+                  <button type="button" className={iconButton} aria-label="turn right" disabled={!ready} {...holdToTurn(HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(STEP, 0); }}>→</button>
                   <button type="button" className={iconButton} aria-label="zoom out" disabled={!ready} onClick={() => sceneRef.current?.zoom(1 / ZOOM_IN)}>−</button>
-                  <button type="button" className={iconButton} aria-label="tilt down" disabled={!ready} onClick={() => turn(0, STEP)}>↓</button>
+                  <button type="button" className={iconButton} aria-label="tilt down" disabled={!ready} {...holdToTurn(0, HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, STEP); }}>↓</button>
                   <button type="button" className={iconButton} aria-label="zoom in" disabled={!ready} onClick={() => sceneRef.current?.zoom(ZOOM_IN)}>+</button>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
