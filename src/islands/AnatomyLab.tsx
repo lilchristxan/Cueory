@@ -55,13 +55,18 @@ import {
 import {
   answerRecallChoice,
   answerRecallTyped,
+  answerWays,
   nextRecall,
   recallSettled,
   revealRecall,
   startRecall,
+  typedAsName,
+  typedFits,
+  type AnswerWay,
   type RecallCatalog,
   type RecallState,
 } from './anatomyrecall';
+import { NameItStage } from './AnatomyNameIt';
 import {
   worksheetBlockReason,
   worksheetCreditLines,
@@ -210,6 +215,8 @@ const plainButton =
 const STEP = Math.PI / 24; // 7.5° a press
 const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
 const ZOOM_IN = 0.85;
+/** "name it" frames the asked structure from this many times a tight fit's distance. */
+const NAMEIT_PULL_BACK = 2.5;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
 /** The lab's spoken names are English (the source file's names). */
@@ -335,6 +342,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   // Names stay off the screen (labels, search, list, card) while a name is being recalled or tested.
   const namesHidden = recall !== null || (round !== null && round.mode === 'test' && !roundFinished(round));
   const [typed, setTyped] = useState('');
+  // How the student answers a "name it" question: writing the name, or picking one of four (the switch under the model).
+  const [answerWay, setAnswerWay] = useState<AnswerWay>('type');
   const [alone, setAlone] = useState(false);
   const aloneSavedRef = useRef<ReadonlySet<string>>(new Set());
   const [keysOpen, setKeysOpen] = useState(false);
@@ -951,6 +960,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
   }, [recallTarget, alone, system, hidden]);
+  // Each question brings the camera to the asked structure, far enough back that what is around it shows too
+  // (Christian's reference pictures, 2026-11-28). The model goes on turning about it.
+  useEffect(() => {
+    if (!recallTarget) return;
+    sceneRef.current?.focusOn(recallTarget, NAMEIT_PULL_BACK);
+  }, [recallTarget]);
 
   // Reduced motion follows the device setting while the lab is open: no drag inertia when it is on.
   useEffect(() => {
@@ -1353,8 +1368,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     }
     scene.setTints(tints);
   }, [spinReady, tintStructures, tintSystemKey, found.length, stage]);
-  // Studying a structure needs a still model: selecting one, a quiz, a round or name it stops the turning.
-  const studying = Boolean(selected || quiz || round || recall);
+  // Studying a structure needs a still model: selecting one, a quiz or a round stops the turning. "name it" is the
+  // exception: the asked structure is highlighted on a model that keeps turning (the remote pauses it).
+  const studying = Boolean((selected && !recall) || quiz || round);
   useEffect(() => {
     if (!studying) return;
     setSpinning(false);
@@ -1694,6 +1710,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setRecall(null);
     setTyped('');
     setSelected(null);
+    if (remoteWasMinRef.current !== null) {
+      setRemoteMin(remoteWasMinRef.current);
+      remoteWasMinRef.current = null;
+    }
   };
   const toggleRecall = () => {
     stopStudy();
@@ -1704,7 +1724,35 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setQuiz(null);
     setLabelsOn(false);
     setTyped('');
-    setRecall(startRecall(visible, recallCatalog, Math.random));
+    setMoreOpen(false);
+    setAnswerWay('type');
+    const first = startRecall(visible, recallCatalog, Math.random);
+    setRecall(first);
+    // The model turns by itself during a question (not for someone who asked their device for less motion).
+    if (!prefersReducedMotion()) {
+      setSpinning(true);
+      sceneRef.current?.setSpin(true);
+      setOrientation('free');
+    }
+    // A phone starts with the remote folded to its circle, so the answer area has the room; a tap opens it. A tablet has the height to keep it open.
+    const narrow = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+    if (narrow) {
+      remoteWasMinRef.current = remoteMin;
+      setRemoteMin(true);
+    }
+  };
+  const remoteWasMinRef = useRef<boolean | null>(null);
+  const recallWays = useMemo(() => (recall ? answerWays(recall, recallCatalog) : []), [recall, recallCatalog]);
+  const effectiveWay: AnswerWay = recallWays.includes(answerWay) ? answerWay : (recallWays[0] ?? 'type');
+  const checkTyped = () => {
+    if (!recall?.target) return;
+    const official = names.get(recall.target) ?? recall.target;
+    setRecall(answerRecallTyped(recall, typedAsName(official, typed), recallCatalog));
+  };
+  const nextNameIt = () => {
+    if (!recall) return;
+    setTyped('');
+    setRecall(nextRecall(recall, recallCatalog, Math.random));
   };
   const toggleAlone = () => {
     if (!recall?.target) return;
@@ -2352,7 +2400,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </div>
             )}
             {/* Put away while a round runs, so nothing can draw or print the name being asked. */}
-            {!round && (
+            {!round && !recall && (
               <>
                 <button
                   type="button"
@@ -2420,12 +2468,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
         <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage">
           <div ref={ringRef} className="lab-selring" aria-hidden="true" data-testid="anatomy-selection-ring" />
           <svg className="lab-leader hidden lg:block" aria-hidden="true" data-testid="anatomy-leader"><line ref={leaderRef} /></svg>
-          <div className="relative h-(--lab-stage-height-small) lg:absolute lg:inset-0 lg:h-auto">
+          <div className={`relative ${recall ? 'h-(--lab-nameit-view-height)' : 'h-(--lab-stage-height-small)'} lg:absolute lg:inset-0 lg:h-auto`}>
             <div className="lab-decor lab-pool bottom-16 left-1/2 h-12 w-1/3 -translate-x-1/2" aria-hidden="true" />
             <div className="lab-decor lab-ring bottom-15 left-1/2 hidden h-14 w-1/3 -translate-x-1/2 md:block" aria-hidden="true" />
             <div className="lab-decor lab-ring lab-ring-soft bottom-12 left-1/2 hidden h-20 w-1/2 -translate-x-1/2 md:block" aria-hidden="true" />
             <div className="lab-decor lab-ring lab-ring-faint bottom-8 left-1/2 hidden h-28 w-2/3 -translate-x-1/2 md:block" aria-hidden="true" />
-            <div className={`${compareSystem ? 'grid h-full grid-cols-2 pt-2 lg:pr-(--lab-inspector-clear) lg:pl-(--lab-rail-clear)' : 'h-full pt-2'} ${round ? 'pb-8 lg:pb-(--lab-study-clear)' : 'pb-32 lg:pb-28'}`} data-testid="anatomy-views-row">
+            <div className={`${compareSystem ? 'grid h-full grid-cols-2 pt-2 lg:pr-(--lab-inspector-clear) lg:pl-(--lab-rail-clear)' : 'h-full pt-2'} ${round ? 'pb-8 lg:pb-(--lab-study-clear)' : recall ? 'lab-nameit-fade pb-8 lg:pb-(--lab-nameit-clear)' : 'pb-32 lg:pb-28'}`} data-testid="anatomy-views-row">
               <div className="relative h-full">
                 <canvas
                   ref={canvasRef}
@@ -2538,7 +2586,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
             </div>
 
-            {!round && (
+            {!round && !recall && (
             <div className="lab-glass absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center px-5 py-2" role="group" aria-label="bottom bar">
               <div className="w-56 max-w-full sm:w-72">
                 <label htmlFor="anatomy-spread" className="sr-only">spread structures apart · {Math.round(spread * 100)}%</label>
@@ -2577,7 +2625,35 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </div>
           )}
 
-          <div className="lab-bar flex flex-wrap gap-2 p-3 lg:hidden" role="group" aria-label="panels">
+          {recall && (
+            <div className="mx-3 mt-3 lg:absolute lg:inset-x-(--lab-inspector-clear) lg:bottom-3 lg:z-10 lg:m-0" data-testid="anatomy-nameit-stage">
+              <NameItStage
+                recall={recall}
+                names={names}
+                typed={typed}
+                ways={recallWays}
+                way={effectiveWay}
+                alone={alone}
+                onWay={setAnswerWay}
+                onTyped={(value) => {
+                  if (recall.target && !typedFits(value, names.get(recall.target) ?? recall.target)) return;
+                  setTyped(value);
+                }}
+                onSubmit={checkTyped}
+                onChoose={(id) => setRecall(answerRecallChoice(recall, id, recallCatalog))}
+                onShow={() => setRecall(revealRecall(recall))}
+                onNext={nextNameIt}
+                onAgain={() => {
+                  setTyped('');
+                  setRecall(startRecall(recall.pool, recallCatalog, Math.random));
+                }}
+                onAlone={toggleAlone}
+                onStop={stopRecall}
+              />
+            </div>
+          )}
+
+          <div className={`lab-bar flex-wrap gap-2 p-3 lg:hidden ${recall ? 'hidden' : 'flex'}`} role="group" aria-label="panels">
             {([['orientation', 'controls'], ['systems', 'body systems']] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -2592,7 +2668,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             ))}
           </div>
 
-          <div className={`contents lg:pointer-events-none lg:absolute lg:top-5 lg:bottom-5 lg:left-5 lg:z-10 lg:w-(--lab-rail-width) lg:flex-col lg:gap-3 ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-rail">
+          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-5 lg:bottom-5 lg:left-5 lg:z-10 lg:w-(--lab-rail-width) lg:flex-col lg:gap-3 ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-rail">
 
             <section id="lab-panel-systems" className={`mx-3 mb-3 hidden space-y-3 data-open:block lg:pointer-events-auto lg:m-0 ${treeMin ? 'lab-min lg:block lg:w-fit' : 'lab-glass p-4 lg:flex lg:max-h-full lg:min-h-0 lg:flex-col'}`} data-open={panels.systems || undefined} aria-labelledby="lab-systems-heading">
               <div className="flex items-center justify-between gap-3">
@@ -2711,8 +2787,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
           <section
             id="lab-panel-orientation"
-            className={`mx-3 mb-3 hidden data-open:block lg:absolute lg:right-5 lg:bottom-5 lg:z-10 lg:m-0 lg:block ${remoteMin ? 'lab-min lg:w-fit' : 'lab-glass p-4 lg:w-(--lab-inspector-width)'}`}
-            data-open={panels.orientation || undefined}
+            className={`mx-3 mb-3 hidden data-open:block lg:absolute lg:right-5 lg:bottom-5 lg:z-10 lg:m-0 lg:block ${recall ? 'max-lg:absolute max-lg:top-(--lab-nameit-remote-top) max-lg:right-3 max-lg:z-20 max-lg:m-0 max-lg:-translate-y-full ' : ''}${remoteMin ? 'lab-min lg:w-fit' : 'lab-glass p-4 lg:w-(--lab-inspector-width)'}`}
+            data-open={panels.orientation || recall ? true : undefined}
             aria-labelledby="lab-orientation-heading"
             data-testid="anatomy-remote"
           >
@@ -2731,7 +2807,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </button>
             </div>
             <div role="group" aria-label="view" hidden={remoteMin}>
-              <div className="mt-3 flex justify-between gap-2" role="group" aria-label="preset views">
+              <div className={`mt-3 justify-between gap-2 ${recall ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="preset views">
                 {ORIENTATIONS.map((o) => (
                   <button
                     key={o.id}
@@ -2800,7 +2876,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     ))}
                   </div>
                   {/* Put away while a round runs, so nothing can draw the name being asked. */}
-                  {!round && (
+                  {!round && !recall && (
                     <button
                       type="button"
                       className={secondaryButton}
@@ -2811,12 +2887,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       labels
                     </button>
                   )}
-                  <button ref={showAllButtonRef} type="button" className={secondaryButton} disabled={!ready} onClick={() => showAll()}>show all</button>
+                  {!recall && <button ref={showAllButtonRef} type="button" className={secondaryButton} disabled={!ready} onClick={() => showAll()}>show all</button>}
                 </div>
               </div>
             </div>
           </section>
-          <div className={`contents lg:pointer-events-none lg:absolute lg:top-5 lg:right-5 lg:z-10 lg:w-(--lab-inspector-width) lg:flex-col lg:gap-3 ${remoteMin ? 'lg:bottom-(--lab-remote-clear-min)' : 'lg:bottom-(--lab-remote-clear)'} ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-inspector">
+          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-5 lg:right-5 lg:z-10 lg:w-(--lab-inspector-width) lg:flex-col lg:gap-3 ${remoteMin ? 'lg:bottom-(--lab-remote-clear-min)' : 'lg:bottom-(--lab-remote-clear)'} ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-inspector">
             {/* The scroller is only as tall as its cards, so the empty space beside the model still turns the model. */}
             <div className="contents lg:pointer-events-auto lg:flex lg:max-h-full lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto" role="group" aria-label="selected structure and study" tabIndex={0}>
           {selectedName && !quiz && !namesHidden && (
@@ -3304,130 +3380,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </button>
             </div>
             {!recall && (
-              <p className="text-sm text-ink-soft">the lab highlights a structure; you pick or type its name.</p>
-            )}
-            {recall && (
-              <div className="space-y-3">
-                <div aria-live="polite" className="space-y-2">
-                  {recall.target ? (
-                    <p className="text-ink">which structure is highlighted? it is drawn solid, and the rest see-through.</p>
-                  ) : (
-                    <p className="text-ink">round done: every structure in this round has been asked.</p>
-                  )}
-                  {recall.feedback?.kind === 'right' && (
-                    <p className="text-ink" data-feedback="right">
-                      <span aria-hidden="true">✓ </span>right: {names.get(recall.target ?? '') ?? recall.target}.
-                    </p>
-                  )}
-                  {recall.feedback?.kind === 'wrong' && (
-                    <p className="text-ink" data-feedback="wrong">
-                      <span aria-hidden="true">✗ </span>not this one: {recall.feedback.how === 'typed' ? 'you typed' : 'you picked'} {recall.feedback.answer}. try again, or choose show me.
-                    </p>
-                  )}
-                  {recall.feedback?.kind === 'shown' && (
-                    <p className="text-ink" data-feedback="shown">it is: {names.get(recall.target ?? '') ?? recall.target}.</p>
-                  )}
-                </div>
-                {recall.target && (
-                  <>
-                    <button type="button" className={secondaryButton} aria-pressed={alone} onClick={toggleAlone}>
-                      see it alone
-                    </button>
-                    {recall.choices.length > 0 && (
-                      <fieldset className="space-y-2">
-                        <legend className="text-sm text-ink-soft">pick its name</legend>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                          {recall.choices.map((id) => {
-                            const settled = recallSettled(recall);
-                            const isTarget = settled && id === recall.target;
-                            const isWrongPick = recall.feedback?.kind === 'wrong' && recall.feedback.how === 'picked'
-                              && recall.feedback.answer === (names.get(id) ?? id);
-                            return (
-                              <button
-                                key={id}
-                                type="button"
-                                className="min-h-11 rounded-md border border-control px-3 py-2 text-left text-sm text-ink disabled:opacity-60"
-                                disabled={settled}
-                                onClick={() => setRecall(answerRecallChoice(recall, id, recallCatalog))}
-                              >
-                                {isTarget && <span aria-hidden="true">✓ </span>}
-                                {isWrongPick && <span aria-hidden="true">✗ </span>}
-                                {names.get(id) ?? id}
-                                {isTarget && <span className="sr-only"> (the answer)</span>}
-                                {isWrongPick && <span className="sr-only"> (not this one)</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </fieldset>
-                    )}
-                    <form
-                      className="flex flex-wrap items-end gap-2"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        setRecall(answerRecallTyped(recall, typed, recallCatalog));
-                      }}
-                    >
-                      <label className="block min-w-0 flex-1 text-sm text-ink" htmlFor="anatomy-recall-typed">
-                        {recall.choices.length > 0 ? 'or type its name' : 'type its name'}
-                        <input
-                          id="anatomy-recall-typed"
-                          type="text"
-                          value={typed}
-                          autoComplete="off"
-                          spellCheck={false}
-                          maxLength={200}
-                          disabled={recallSettled(recall)}
-                          onChange={(event) => setTyped(event.target.value)}
-                          className="mt-1 min-h-11 w-full rounded-md border border-control bg-page px-3 text-ink"
-                        />
-                      </label>
-                      <button type="submit" className={secondaryButton} disabled={recallSettled(recall) || typed.trim() === ''}>
-                        check
-                      </button>
-                    </form>
-                  </>
-                )}
-                <p className="text-sm text-ink-soft">
-                  guided practice: a typed name must match the official name (capitals and punctuation don't matter). not a scored assessment.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {recall.target ? (
-                    <>
-                      <button
-                        type="button"
-                        className={secondaryButton}
-                        disabled={recallSettled(recall)}
-                        onClick={() => setRecall(revealRecall(recall))}
-                      >
-                        show me
-                      </button>
-                      <button
-                        type="button"
-                        className={primaryButton}
-                        onClick={() => {
-                          setTyped('');
-                          setRecall(nextRecall(recall, recallCatalog, Math.random));
-                        }}
-                      >
-                        next
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className={primaryButton}
-                      disabled={recall.pool.length === 0}
-                      onClick={() => {
-                        setTyped('');
-                        setRecall(startRecall(recall.pool, recallCatalog, Math.random));
-                      }}
-                    >
-                      start again
-                    </button>
-                  )}
-                </div>
-              </div>
+              <p className="text-sm text-ink-soft">
+                the lab highlights a structure; you type its name or pick it from four. guided practice: a typed name must match the official name (capitals and punctuation don't matter). not a scored assessment.
+              </p>
             )}
           </section>
           {studyReady && (
