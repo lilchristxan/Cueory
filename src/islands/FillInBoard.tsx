@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
-import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
+import { BoxFlagContext, CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
 import { questionSpeech } from './readaloud';
 import {
@@ -142,7 +142,12 @@ function restoreFillIn(items: readonly FillInItem[], snapshot: ResumeSnapshot, p
 
 /** The key starts a fresh session when a parent replaces the items. */
 export default function FillInBoard(props: Props) {
-  return <Session key={JSON.stringify(props.items)} items={props.items} page={props.page ?? FILL_IN_PAGE} />;
+  // The page keeps its footer flag in every state (loading, ready, complete), so the board's box adds none.
+  return (
+    <BoxFlagContext.Provider value={false}>
+      <Session key={JSON.stringify(props.items)} items={props.items} page={props.page ?? FILL_IN_PAGE} />
+    </BoxFlagContext.Provider>
+  );
 }
 
 function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
