@@ -5,6 +5,8 @@ the diagnostic, calibrate adaptive practice until the student is ready for a pra
 analysis and evaluation, finish with the module exam, and roll every module up into the course. Make studying something
 students want to come back to instead of burning out. Adaptive quizzing is for students with an account.
 
+Plain-language summary of what this does and does not do: [adaptive-scope.md](adaptive-scope.md).
+
 This builds on [adaptive-learning.md](adaptive-learning.md): that document's memory model decides *when a card comes
 back*; this one decides *what a student does next inside a module* and *what the module and course pages can say*.
 Everything is rule-based and explainable, and nothing predicts an exam score or a chance of passing (D-36).
