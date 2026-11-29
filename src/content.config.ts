@@ -205,7 +205,7 @@ const labelIt = defineCollection({
   loader: glob({ base: './content/label-it', pattern: '*.json' }),
   schema: z
     .object({
-      lesson: z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes only, with no spaces or capitals'),
+      lesson: lessonRef,
       status: z.literal('sample', 'must be exactly "sample"'),
       image: z.object({
         src: z.string().regex(/^\/[\w\-./]+\.(svg|png|webp|jpg)$/, 'the image is a file on this site, starting with /'),
@@ -236,7 +236,7 @@ const questions = defineCollection({
   loader: glob({ base: './content/questions', pattern: '*.json' }),
   schema: z
     .object({
-      lesson: z.string().regex(/^[a-z0-9-]+$/, 'use lowercase letters, digits and dashes only, with no spaces or capitals'),
+      lesson: lessonRef,
       status: z.literal('sample', 'must be exactly "sample"'),
       items: z
         .array(

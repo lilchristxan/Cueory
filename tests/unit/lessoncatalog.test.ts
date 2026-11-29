@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapUnit } from '../../src/islands/lessonmap';
 import {
-  buildCatalog, contentEntryId, countInWords, generatedRoutes, pathsFor, statusNotice, visibility,
+  buildCatalog, contentEntryId, normalizeLessonId, countInWords, generatedRoutes, pathsFor, statusNotice, visibility,
   type CatalogInput, type CompanionFile, type LessonFile,
 } from '../../src/lessons/catalog';
 import { buildUnitPlan } from '../../src/lessons/unitplan';
@@ -285,5 +285,37 @@ describe('buildCatalog with curriculum draft 4 ids', () => {
       expect(problems).toEqual([]);
       expect(lessons).toEqual([]);
     }
+  });
+});
+
+describe('draft 4 lesson references resolve in either case', () => {
+  const v4 = { modules: [{ id: 'M05', title: 'module five', blocks: [{ id: 'M05-L02', title: 'second', scope: '', wave: 1, pointer: false, objectives: [] }] }], retired: [] };
+
+  it('normalizes draft 4 ids to the lowercase file id and leaves legacy ids alone', () => {
+    expect(normalizeLessonId('M05-L02')).toBe('m05-l02');
+    expect(normalizeLessonId('m05-l02')).toBe('m05-l02');
+    expect(normalizeLessonId('u00-t01-l01')).toBe('u00-t01-l01');
+    expect(normalizeLessonId('study-skills-01')).toBe('study-skills-01');
+    expect(normalizeLessonId(undefined)).toBe('');
+  });
+
+  it.each(['M05-L02', 'm05-l02'])('attaches cards, fill-in and organizer written as %s', (written) => {
+    const { lessons, problems } = buildCatalog(input({
+      v4,
+      lessons: [lesson('m05-l02', 'published')],
+      cards: [companion('c', written, 'published')],
+      fillIn: [companion('f', written, 'published')],
+      organizer: [companion('o', written, 'published')],
+    }));
+    expect(problems).toEqual([]);
+    expect(lessons[0]).toMatchObject({ cards: { id: 'c' }, fillIn: { id: 'f' }, organizer: { id: 'o' } });
+  });
+
+  it('keeps legacy references working', () => {
+    const { lessons, problems } = buildCatalog(input({
+      lessons: [lesson('u00-t01-l01', 'published')], cards: [companion('c', 'u00-t01-l01', 'published')],
+    }));
+    expect(problems).toEqual([]);
+    expect(lessons[0]!.cards?.id).toBe('c');
   });
 });

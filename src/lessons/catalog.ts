@@ -59,6 +59,12 @@ const CURRICULUM_FILE = /^u(\d{2})-t(\d{2})-l(\d{2})$/;
 const V4_FILE = /^m(\d{2})-l(\d{2})$/;
 const V4_REF = /^M\d{2}-L\d{2}$/i;
 
+/** The one canonical form of a lesson reference: a draft 4 block id is the lowercase file id (M05-L02 becomes m05-l02); anything else is unchanged. Compare every `lesson` field through this. */
+export function normalizeLessonId(id: unknown): string {
+  const text = typeof id === 'string' ? id : '';
+  return V4_REF.test(text) ? text.toLowerCase() : text;
+}
+
 /** The generated study-mode pages, in the hub's order, with the address each one gets under its lesson. */
 export const GENERATED_MODES = [
   { id: 'cards', page: 'cards', source: 'cards' },
@@ -235,7 +241,7 @@ export function buildCatalog(input: CatalogInput): Catalog {
   const attach = (kind: CompanionKind, files: readonly CompanionFile[], key: 'cards' | 'fillIn' | 'organizer') => {
     const seen = new Map<string, string>();
     for (const file of files) {
-      const owner = V4_REF.test(file.data.lesson) ? file.data.lesson.toLowerCase() : file.data.lesson;
+      const owner = normalizeLessonId(file.data.lesson);
       if (!lessonIds.has(owner)) {
         problems.push(`content/${kind}/${file.id}.json: its lesson "${owner}" has no file in content/lessons.`);
         continue;

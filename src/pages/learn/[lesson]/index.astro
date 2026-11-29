@@ -15,7 +15,7 @@ import LessonVideo from '../../../islands/LessonVideo';
 import LessonVisuals from '../../../components/LessonVisuals.astro';
 import { studyModes } from '../../../config/modes';
 import { isShowable } from '../../../videos/schema';
-import { countInWords, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
+import { countInWords, normalizeLessonId, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { lessonModeTiles } from '../../../lessons/lessonmodes';
 
@@ -31,7 +31,7 @@ const { title, summary, sentences, status } = entry.data;
 const lessonNotice = statusNotice(status, 'lesson');
 const olderLessons = (await lessonCatalog()).lessons.filter((candidate) => !candidate.curriculumId && candidate.name === lesson.name).length;
 const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of ${olderLessons}` : lesson.context;
-const video = (await getCollection('videos')).find((candidate) => candidate.data.lesson === lesson.id);
+const video = (await getCollection('videos')).find((candidate) => normalizeLessonId(candidate.data.lesson) === normalizeLessonId(lesson.id));
 
 // Catalog visibility determines which lesson-specific destinations exist.
 const modeTiles = lessonModeTiles(lesson, studyModes);
