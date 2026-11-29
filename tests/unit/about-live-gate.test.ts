@@ -74,12 +74,25 @@ describe('about gate', () => {
       readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? files(join(folder, entry.name)) : [join(folder, entry.name)],
       );
-    const allowed = new Set(['pages/about.astro', 'lessons/draftgate.ts']);
+    // The page and the gate, the two link lists that name /about (rendered only through the gate, checked below) and the
+    // sticky note's list of marketing paths (a path match, not a link).
+    const allowed = new Set([
+      'pages/about.astro',
+      'lessons/draftgate.ts',
+      'config/site.ts',
+      'config/sitenav.ts',
+      'components/SiteFooter.astro',
+      'islands/stickynote.ts',
+    ]);
     const linking = files(src)
       .filter((file) => !allowed.has(relative(src, file).split('\\').join('/')))
       .filter((file) => /['"`]\/about(?:['"`?#]|\/)/.test(readFileSync(file, 'utf8')));
     expect(linking).toEqual([]);
     expect(ABOUT_HREF).toBe('/about');
+    // The footer and the side menu are what render those link lists, and both must drop /about through the gate.
+    for (const file of ['components/SiteFooter.astro', 'components/SiteMenu.astro']) {
+      expect(readFileSync(join(src, file), 'utf8'), file).toMatch(/aboutShown\(\) \|\| link\.href !== ABOUT_HREF/);
+    }
   });
 });
 

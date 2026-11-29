@@ -9,6 +9,7 @@ import { drawerPrimaryLinks } from '../config/sitenav';
 import SocialLinks from './SocialLinks.astro';
 import { currentHref } from '../scripts/menu';
 import { draftsAllowed } from '../islands/anatomylab';
+import { ABOUT_HREF, aboutShown } from '../lessons/draftgate';
 
 interface Props {
   /** Study screens: the same button, without the frosted circle. */
@@ -22,7 +23,10 @@ const drafts = draftsAllowed({
   WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
   CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
 });
-const primary = drawerPrimaryLinks.filter((link) => link.draft !== true || drafts);
+// The live build has no /about page yet (aboutShown), so the menu leaves its row out too.
+const primary = drawerPrimaryLinks
+  .filter((link) => link.draft !== true || drafts)
+  .filter((link) => aboutShown() || link.href !== ABOUT_HREF);
 const current = currentHref(
   Astro.url.pathname,
   primary.map((link) => link.href),
