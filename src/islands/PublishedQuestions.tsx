@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import FlagMount from './FlagMount';
 import QuestionsPlayer from './QuestionsPlayer';
 import { setFlagItem } from './flagitem';
 import { beginPublishedQuestionsRetry, describePublishedQuestions, openPublishedQuestions, type QuestionsView } from './publishedquestions';
@@ -14,6 +15,25 @@ const button = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover
  * checked only by check_answer on the server. Wire with client:only="react".
  */
 export default function PublishedQuestions() {
+  const [status, setStatus] = useState<string>('loading');
+  return (
+    <>
+      <PublishedQuestionsBody onStatus={setStatus} />
+      {/*
+        One page-level flag in every state. The page hides the footer's flag (the ready question box carries its own, in
+        its action row), so while there is no question box yet (loading), or none will show (closed, signed out, no
+        questions, failed), the flag sits here instead.
+      */}
+      {status !== 'ready' && (
+        <div className="mt-6" data-testid="questions-flag">
+          <FlagMount page={window.location.pathname} variant="icon" opens="up" {...(status === 'off' ? { accountsOff: true } : {})} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function PublishedQuestionsBody({ onStatus }: { onStatus: (status: string) => void }) {
   const [view, setView] = useState<QuestionsView | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -53,6 +73,8 @@ export default function PublishedQuestions() {
 
   const display = describePublishedQuestions(retrying ? beginPublishedQuestionsRetry(view) : view);
   const ready = view?.view === 'ready' ? view : undefined;
+  const shown = ready ? 'ready' : display.status;
+  useEffect(() => { onStatus(shown); }, [onStatus, shown]);
   // One remote object per load, so the player keeps its session while the student answers.
   const remote = useMemo(() => ready && { signedIn: true, transport: ready.transport, versions: ready.versions, isCurrent: account.current?.isCurrent }, [ready]);
   const versionOf = useMemo(() => new Map(ready?.versions.map(version => [version.item_id, version.id])), [ready]);

@@ -132,6 +132,28 @@ test.describe('keyboard', () => {
   });
 });
 
+test.describe('after submitting', () => {
+  test('quiz: with one sample item the button says "try again", and it starts the item over with nothing picked', async ({ page }) => {
+    await open(page, FIRST('quiz'));
+    const right = samples.problems.quiz.rightIndex;
+    await page.keyboard.press(`Digit${right + 1}`);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('right');
+    await expect(page.getByRole('button', { name: 'next question' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'try again' }).click();
+    await expect(page.getByTestId(`choice-${right + 1}`)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: /submit my answer/ })).toBeVisible();
+  });
+
+  test('step builder: a malformed number (1,0) asks to check the format and is not marked wrong', async ({ page }) => {
+    await open(page, FIRST('step-builder'));
+    await page.getByTestId('step-answer').fill('1,0');
+    await page.getByRole('button', { name: 'check my answer' }).click();
+    await expect(page.getByTestId('step-format')).toContainText('check the number format');
+    await expect(page.getByTestId('step-feedback')).toHaveCount(0);
+  });
+});
+
 test.describe('tools', () => {
   test('zoom out stops at 70 percent and the question box stays inside the window', async ({ page }) => {
     await open(page, FIRST('quiz'));

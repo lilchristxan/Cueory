@@ -12,6 +12,8 @@ import MathTach from '../../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../../math/icons';
 import { pathSteps } from '../../../../math/course-schema';
 import { loadCourse, practiceHref, lessonState } from '../../../../math/course';
+import { draftsAllowed } from '../../../../islands/anatomylab';
+import { draftBuildEnv } from '../../../../lessons/draftgate';
 
 export async function getStaticPaths() {
   const course = await loadCourse();
@@ -26,7 +28,9 @@ const page = course.modulePages.find((candidate) => candidate.module === module.
 const intro = page?.intro ?? module.blurb;
 // The step the student is on: the sample's own for the current module, the first for a module not started, the last for a finished one.
 const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.lessons.length ? 6 : 2);
-const ways = page?.threeWays;
+// The worked example is a labeled sample held for nurse review: it builds only where drafts may show (staging, previews, tests),
+// like the practice pages. The live build keeps the "coming soon" panel and no example text.
+const ways = draftsAllowed(draftBuildEnv(process.env)) ? page?.threeWays : undefined;
 const artFile: Record<string, { src: string; width: number; height: number; alt: string }> = {
   bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
   vial: { src: '/images/servier/math-objects/sma-vial.png', width: 198, height: 395, alt: 'injection vial' },

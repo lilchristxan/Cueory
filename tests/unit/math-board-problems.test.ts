@@ -70,6 +70,8 @@ describe('step builder', () => {
   it('judges idle, right and wrong', () => {
     expect(checkStep(step, { placedId: null, typed: '', unit: step.unit }, DEFAULT_ROUNDING)).toBe('idle');
     expect(checkStep(step, { placedId: step.rightFactor, typed: '10', unit: step.unit }, DEFAULT_ROUNDING)).toBe('right');
+    // A malformed number is not marked wrong: the student is asked to check its format.
+    expect(checkStep(step, { placedId: step.rightFactor, typed: '1,0', unit: step.unit }, DEFAULT_ROUNDING)).toBe('format');
     expect(checkStep(step, { placedId: 'flipped', typed: '10', unit: step.unit }, DEFAULT_ROUNDING)).toBe('wrong');
     expect(checkStep(step, { placedId: step.rightFactor, typed: '20', unit: step.unit }, DEFAULT_ROUNDING)).toBe('wrong');
     expect(checkStep(step, { placedId: step.rightFactor, typed: '10', unit: 'mg' }, DEFAULT_ROUNDING)).toBe('wrong');

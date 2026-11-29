@@ -130,6 +130,11 @@ export const mathCourseSchema = z
     const here = course.modules.find((module) => module.id === course.current.module);
     if (!here) context.addIssue({ code: 'custom', message: 'current.module is not a module id' });
     else if (course.current.lesson > here.lessons.length) context.addIssue({ code: 'custom', message: 'current.lesson is past the module' });
+    // The home page reads current.lesson and the module page reads module.done (lessonState): they must name the same lesson,
+    // the first one after the finished ones, or the two pages show different "current" lessons.
+    else if (course.current.lesson !== here.done + 1) {
+      context.addIssue({ code: 'custom', message: `current.lesson (${course.current.lesson}) and ${here.id}.done (${here.done}) disagree: the current lesson must be done + 1` });
+    }
     for (const page of course.modulePages) {
       if (!ids.includes(page.module)) context.addIssue({ code: 'custom', message: `module page for unknown module ${page.module}` });
     }

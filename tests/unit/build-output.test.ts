@@ -91,7 +91,6 @@ const initialJsBudget = {
   'learn/math/piggybacks-iv-push.html': 85781,
   'learn/math/units-conversions.html': 85781,
   'learn/math/weight-based-dosing.html': 85781,
-  'learn/math/worksheet-key.html': 84404,
   'learn/math/worksheet.html': 84404,
   'learn/math/math-refresh/practice/step-builder.html': 88244,
   'learn/math/math-refresh/practice/measure-it.html': 88244,
@@ -583,5 +582,55 @@ describe.skipIf(!existsSync(dist))('built site', () => {
       expect(text, f).not.toMatch(/service_role/);
       expect(text, f).not.toMatch(/api_secret|kit_api_key/i);
     }
+  });
+});
+
+describe('no public worksheet answer key (Christian, 2026-11-29)', () => {
+  it('has no worksheet-key page, and no built page carries the worksheet solutions table or links to it', () => {
+    expect(existsSync(join(dist, 'learn/math/worksheet-key.html'))).toBe(false);
+    const offenders = htmlFiles(dist).filter((file) => {
+      const html = readFileSync(file, 'utf8');
+      // Matched by the table's own data and markup, not by a heading: the testid, its class, and any link to the old route.
+      return /data-testid="worksheet-solutions"/.test(html) || /<table[^>]*class="[^"]*\bmc-key\b/.test(html) || /worksheet-key/.test(html);
+    });
+    expect(offenders.map((file) => relative(dist, file))).toEqual([]);
+  });
+});
+
+describe('held math sample content follows the drafts gate', () => {
+  const showsDrafts = draftsAllowed(draftBuildEnv(process.env));
+  const modulePages = () => htmlFiles(dist).filter((file) => /learn\/math\/[^/]+\.html$/.test(relative(dist, file).replace(/\\/g, '/')) && readFileSync(file, 'utf8').includes('class="mc-module"'));
+  it('finds the module pages', () => {
+    expect(modulePages().length).toBe(10);
+  });
+  it.each(['data-testid="three-ways"', 'class="mc-methods"', 'class="mc-order"'])('module pages %s only where drafts may show', (marker) => {
+    for (const file of modulePages()) expect(readFileSync(file, 'utf8').includes(marker), relative(dist, file)).toBe(showsDrafts);
+  });
+  it('the worksheet shows its problems only where drafts may show, and says coming soon in the live build', () => {
+    const html = readFileSync(join(dist, 'learn/math/worksheet.html'), 'utf8');
+    expect(html.includes('data-testid="worksheet-problems"')).toBe(showsDrafts);
+    expect(html.includes('data-testid="worksheet-coming-soon"')).toBe(!showsDrafts);
+  });
+});
+
+describe('worksheet setups and answers never ship in a script of a drafts-closed build', () => {
+  const sample = JSON.parse(readFileSync(fileURLToPath(new URL('../../content/samples/math-course/course.json', import.meta.url)), 'utf8')) as {
+    worksheet: { problems: { prompt: string; setup: string; answer: string }[]; bonus: { setup: string; answer: string } };
+  };
+  // Long, distinctive setup strings (short answers such as "250 mg" could appear anywhere by chance).
+  const solutions = [...sample.worksheet.problems.map((problem) => problem.setup), sample.worksheet.bonus.setup].filter((text) => text.length >= 12);
+  const jsFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? jsFiles(join(dir, entry.name)) : entry.name.endsWith('.js') ? [join(dir, entry.name)] : []);
+  it('finds script files to scan', () => {
+    expect(jsFiles(dist).length).toBeGreaterThan(0);
+  });
+  it('no page or script carries a worksheet setup when drafts are closed', () => {
+    if (draftsAllowed(draftBuildEnv(process.env))) return;
+    const offenders = [...htmlFiles(dist), ...jsFiles(dist)].filter((file) => {
+      const text = readFileSync(file, 'utf8');
+      return solutions.some((setup) => text.includes(setup) || text.includes(JSON.stringify(setup).slice(1, -1)));
+    });
+    expect(offenders.map((file) => relative(dist, file))).toEqual([]);
   });
 });
