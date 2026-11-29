@@ -4,7 +4,6 @@ import { getEntry } from 'astro:content';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import CardDeck from '../../../islands/CardDeck';
 import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
@@ -51,9 +50,6 @@ const page = `${lesson.href}/cards`;
       <li><a class="inline-flex min-h-12 items-center" href={`${lesson.href}/learn-mode`}>learn these cards in learn mode</a></li>
       <li><a class="inline-flex min-h-12 items-center" href={lesson.href}>back to the lesson</a></li>
     </ul>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
   </div>
 </Layout>
 )}

@@ -25,11 +25,16 @@ describe('content disclosure label (Task 520)', () => {
     }
   });
 
-  it('renders ContentLabel in every lesson and study-mode route', () => {
+  // Christian, 2026-11-28: disclaimers and credits are not printed on individual study or question pages; they live on
+  // /disclaimer (the footer keeps its link). The lesson's reading page keeps its content label.
+  it('renders ContentLabel on the lesson page only, not on any study-mode or question page', () => {
     for (const relPath of routes) {
       const content = readFileSync(new URL(relPath, import.meta.url), 'utf8');
-      expect(content).toContain('ContentLabel');
-      expect(content).toContain('<ContentLabel');
+      if (relPath.endsWith('[lesson]/index.astro')) {
+        expect(content).toContain('<ContentLabel');
+      } else {
+        expect(content).not.toContain('ContentLabel');
+      }
     }
   });
 });

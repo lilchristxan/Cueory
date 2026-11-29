@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
+import { NO_CROSS_OUTS, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
+import { questionSpeech } from './readaloud';
 import {
   advance,
   canAdvance,
@@ -73,6 +76,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   const cardRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
+  const [crossed, setCrossed] = useState<CrossedOut>(NO_CROSS_OUTS);
   const inputRef = useRef<HTMLInputElement>(null);
   // An empty answer is explained, not silently refused: the message is text (not colour), tied to the field with
   // aria-describedby and aria-invalid, and announced through the always-present live region below.
@@ -106,8 +110,8 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
     setProblem('');
     act((s) => advance(s, cards));
   };
-  const check = (e: FormEvent) => {
-    e.preventDefault();
+  const check = (e?: FormEvent) => {
+    e?.preventDefault();
     if (typed.trim() === '') {
       setProblem('type an answer first, or look at the card again.');
       inputRef.current?.focus();
@@ -135,6 +139,18 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
       </div>
     </div>
   );
+
+  const liveIndex = state.queue[0];
+  const liveStep = isOver(state) || liveIndex === undefined ? undefined : stepOf(state, cards);
+  const resetKey = `${liveIndex}-${liveStep}`;
+  useEffect(() => { setCrossed(NO_CROSS_OUTS); }, [resetKey]);
+  const choosing = liveStep === 'choose' && state.result === null;
+  useChoiceShortcuts(state.choices.length, choosing, ({ kind, index: at }) => {
+    const choice = state.choices[at];
+    if (choice === undefined) return;
+    if (kind === 'pick') act((s) => choose(s, cards, choice));
+    else setCrossed((previous) => toggleCrossOut(previous, String(choice)));
+  });
 
   if (isOver(state)) {
     return (
@@ -169,154 +185,163 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   const fill = step === 'fill' ? fillParts(card) : null;
   const expected = step === 'fill' ? card.blank! : card.back;
 
+  const speech =
+    step === 'choose'
+      ? questionSpeech(card.front, state.choices.map((choice) => cards[choice]!.back))
+      : fill
+        ? questionSpeech(`${fill.before} blank ${fill.after}`)
+        : questionSpeech(card.front);
+
   return (
     <div>
       {progressBar}
 
       {/*
-        The deck's one live region stays in the page; the card inside it is drawn fresh for every card and step, so it
-        rises in after each action. Under reduced motion it simply appears.
+        One box holds the card, its choices or answer field, and the bottom row of actions (check or next, read-aloud,
+        flag). The deck's one live region stays in the box; the card inside it is drawn fresh for every card and step,
+        so it rises in after each action. Under reduced motion it simply appears.
       */}
-      <div aria-live="polite" className="mt-stack">
-        <div
-          key={`${index}-${step}`}
-          ref={cardRef}
-          tabIndex={-1}
-          data-testid="learn-card"
-          className={`${enter}${cardClass}`}
-        >
-          <p data-testid="learn-step" className="text-sm text-ink-soft">
-            {stepLabel[step]}
-          </p>
-          <p data-testid="learn-prompt" className="mt-3 wrap-anywhere text-xl">
-            {card.front}
-          </p>
-
-          {step === 'see' && state.revealed && (
-            <p className="enter mt-stack border-t border-line pt-stack text-lg">
-              <span className="sr-only">Answer: </span>
-              {card.back}
+      <div className={`mt-stack ${cardClass}`} data-testid="learn-box">
+        <div aria-live="polite">
+          <div key={`${index}-${step}`} ref={cardRef} tabIndex={-1} data-testid="learn-card" className={enter.trim()}>
+            <p data-testid="learn-step" className="text-sm text-ink-soft">
+              {stepLabel[step]}
             </p>
-          )}
-
-          {fill && (
-            <p className="mt-stack border-t border-line pt-stack text-lg">
-              {fill.before}
-              <span aria-hidden="true">______</span>
-              <span className="sr-only">blank</span>
-              {fill.after}
+            <p data-testid="learn-prompt" className="mt-3 wrap-anywhere text-xl">
+              {card.front}
             </p>
-          )}
 
-          {result && (
-            <div className="enter mt-stack border-t border-line pt-stack" data-testid="learn-feedback">
-              <p className="flex items-center gap-2 text-lg">
-                <ResultIcon correct={result.correct} />
-                {result.overruled ? 'Counted as right.' : result.correct ? 'Correct.' : 'Not quite.'}
+            {step === 'see' && state.revealed && (
+              <p className="enter mt-stack border-t border-line pt-stack text-lg">
+                <span className="sr-only">Answer: </span>
+                {card.back}
               </p>
-              {!result.correct && (
-                <p className="mt-2">
-                  <span className="text-ink-soft">The answer: </span>
-                  {expected}
+            )}
+
+            {fill && (
+              <p className="mt-stack border-t border-line pt-stack text-lg">
+                {fill.before}
+                <span aria-hidden="true">______</span>
+                <span className="sr-only">blank</span>
+                {fill.after}
+              </p>
+            )}
+
+            {result && (
+              <div className="enter mt-stack border-t border-line pt-stack" data-testid="learn-feedback">
+                <p className="flex items-center gap-2 text-lg">
+                  <ResultIcon correct={result.correct} />
+                  {result.overruled ? 'Counted as right.' : result.correct ? 'Correct.' : 'Not quite.'}
                 </p>
-              )}
-              {!result.correct && typeof result.given === 'string' && (
-                <p className="mt-1 text-ink-soft">You wrote: {result.given}</p>
-              )}
-            </div>
-          )}
+                {!result.correct && (
+                  <p className="mt-2">
+                    <span className="text-ink-soft">The answer: </span>
+                    {expected}
+                  </p>
+                )}
+                {!result.correct && typeof result.given === 'string' && (
+                  <p className="mt-1 text-ink-soft">You wrote: {result.given}</p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
+
+        {step === 'choose' && (
+          <ul aria-label="Answers" className="mt-stack space-y-3">
+            {state.choices.map((choice, position) => {
+              const picked = result?.given === choice;
+              const isAnswer = choice === index;
+              const note = result ? (isAnswer ? 'The answer' : picked ? 'Your choice' : '') : '';
+              const struck = crossed.has(String(choice));
+              // After a pick, the answer gets a tick and a dark border, a wrong pick a cross; the words below each say
+              // which is which, so the state never depends on the border or icon alone.
+              const tone = !result
+                ? 'border-control hover:bg-page'
+                : isAnswer
+                  ? 'border-ink ring-1 ring-ink'
+                  : picked
+                    ? 'border-control'
+                    : 'border-line';
+              return (
+                <li key={choice} className={`flex items-start gap-2${struck ? ' choice-crossed' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCrossed((previous) => { const next = new Set(previous); next.delete(String(choice)); return next; });
+                      act((s) => choose(s, cards, choice));
+                    }}
+                    disabled={result !== null}
+                    aria-pressed={result ? picked : undefined}
+                    aria-keyshortcuts={pickShortcut(position)}
+                    className={`press flex min-h-(--tap-min) min-w-0 flex-1 items-start gap-3 rounded-xl border bg-surface px-5 py-4 text-left text-lg text-ink disabled:cursor-default ${tone}`}
+                  >
+                    <span className="mt-1.5 flex shrink-0">
+                      {result && (isAnswer || picked) ? <ResultIcon correct={isAnswer} /> : <OptionRing />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="choice-text">{cards[choice]!.back}</span>
+                      {struck && <span className="sr-only"> (crossed out)</span>}
+                      {note && <span className="block text-sm text-ink-soft">{note}</span>}
+                    </span>
+                  </button>
+                  {!result && (
+                    <CrossOutButton
+                      index={position}
+                      crossed={struck}
+                      onToggle={() => setCrossed((previous) => toggleCrossOut(previous, String(choice)))}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {(step === 'type' || step === 'fill') && !result && (
+          <form onSubmit={check} noValidate className="mt-stack">
+            <label htmlFor={inputId} className="block text-sm text-ink-soft">
+              {step === 'fill' ? 'The missing words' : 'Your answer'}
+            </label>
+            <input
+              id={inputId}
+              ref={inputRef}
+              type="text"
+              value={typed}
+              onChange={(e) => {
+                setTyped(e.currentTarget.value);
+                setProblem('');
+              }}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? `${inputId}-problem` : undefined}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className="mt-2 min-h-(--tap-min) w-full rounded-xl border border-control bg-page px-5 py-4 text-lg text-ink"
+            />
+            <p id={`${inputId}-problem`} role="alert" className="mt-2 text-sm text-ink" data-testid="answer-problem">
+              {problem && <><span className="font-medium">problem:</span> {problem}</>}
+            </p>
+          </form>
+        )}
+
+        <QuestionActions speech={speech}>
+          {(step === 'type' || step === 'fill') && !result && (
+            <IconButton primary icon="check" label="Check" onClick={() => check()} />
+          )}
+          {result && !result.correct && (step === 'type' || step === 'fill') && (
+            <IconButton icon="thumb-up" label="I was right" onClick={() => act((s) => overrule(s, cards))} />
+          )}
+          {step === 'see' && !state.revealed && (
+            <IconButton primary icon="eye" label="Show answer" onClick={() => act((s) => reveal(s, cards))} />
+          )}
+          {canAdvance(state, cards) && (
+            <IconButton primary icon="next" label={step === 'see' ? 'Next card' : 'Continue'} onClick={moveOn} />
+          )}
+        </QuestionActions>
       </div>
 
-      {step === 'choose' && (
-        <ul aria-label="Answers" className="mt-stack space-y-3">
-          {state.choices.map((choice) => {
-            const picked = result?.given === choice;
-            const isAnswer = choice === index;
-            const note = result ? (isAnswer ? 'The answer' : picked ? 'Your choice' : '') : '';
-            // After a pick, the answer gets a tick and a dark border, a wrong pick a cross; the words below each say
-            // which is which, so the state never depends on the border or icon alone.
-            const tone = !result
-              ? 'border-control hover:bg-page'
-              : isAnswer
-                ? 'border-ink ring-1 ring-ink'
-                : picked
-                  ? 'border-control'
-                  : 'border-line';
-            return (
-              <li key={choice}>
-                <button
-                  type="button"
-                  onClick={() => act((s) => choose(s, cards, choice))}
-                  disabled={result !== null}
-                  aria-pressed={result ? picked : undefined}
-                  className={`press flex min-h-(--tap-min) w-full items-start gap-3 rounded-xl border bg-surface px-5 py-4 text-left text-lg text-ink disabled:cursor-default ${tone}`}
-                >
-                  <span className="mt-1.5 flex shrink-0">
-                    {result && (isAnswer || picked) ? <ResultIcon correct={isAnswer} /> : <OptionRing />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    {cards[choice]!.back}
-                    {note && <span className="block text-sm text-ink-soft">{note}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {(step === 'type' || step === 'fill') && !result && (
-        <form onSubmit={check} noValidate className="mt-stack">
-          <label htmlFor={inputId} className="block text-sm text-ink-soft">
-            {step === 'fill' ? 'The missing words' : 'Your answer'}
-          </label>
-          <input
-            id={inputId}
-            ref={inputRef}
-            type="text"
-            value={typed}
-            onChange={(e) => {
-              setTyped(e.currentTarget.value);
-              setProblem('');
-            }}
-            aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? `${inputId}-problem` : undefined}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            className="mt-2 min-h-(--tap-min) w-full rounded-xl border border-control bg-page px-5 py-4 text-lg text-ink"
-          />
-          <p id={`${inputId}-problem`} role="alert" className="mt-2 text-sm text-ink" data-testid="answer-problem">
-            {problem && <><span className="font-medium">problem:</span> {problem}</>}
-          </p>
-          <button type="submit" className={`mt-stack ${primaryButton}`}>
-            Check
-          </button>
-        </form>
-      )}
-
-      <div className="mt-stack flex flex-wrap gap-3">
-        {step === 'see' && !state.revealed && (
-          <button type="button" onClick={() => act((s) => reveal(s, cards))} className={primaryButton}>
-            Show answer
-          </button>
-        )}
-        {canAdvance(state, cards) && (
-          <button type="button" onClick={moveOn} className={primaryButton}>
-            {step === 'see' ? 'Next card' : 'Continue'}
-          </button>
-        )}
-        {result && !result.correct && (step === 'type' || step === 'fill') && (
-          <button type="button" onClick={() => act((s) => overrule(s, cards))} className={secondaryButton}>
-            I was right
-          </button>
-        )}
-      </div>
-
-      <p className="mt-section text-sm text-ink-soft">
-        Anything you miss comes back a little later, until you know every card. Nothing is saved yet.
-      </p>
+      <p className="mt-section text-sm text-ink-soft">Nothing is saved yet.</p>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { getEntry } from 'astro:content';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
 import InfoTip from '../../../components/InfoTip.astro';
 import LearnSession from '../../../islands/LearnSession';
 import AdaptiveStudySession from '../../../islands/AdaptiveStudySession';
@@ -30,7 +29,7 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title={`learn mode: ${title}`} description={`learn mode for ${lesson.about}.`} variant="study">
+<Layout title={`learn mode: ${title}`} description={`learn mode for ${lesson.about}.`} variant="study" hideFlag>
   <div class="mx-auto max-w-prose pt-8">
     <p class="text-sm text-ink-soft">{context}</p>
     <div class="mt-2 flex flex-wrap items-center gap-x-1">
@@ -58,9 +57,6 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
     <p class="mt-section text-sm">
       <a href={lesson.href}>back to the lesson</a>
     </p>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
   </div>
 </Layout>
 )}

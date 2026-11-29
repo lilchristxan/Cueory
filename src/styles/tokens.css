@@ -1919,8 +1919,7 @@
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }
 
-/* ==========================================================================================================
-   math course (nursing math course v2, Claude Design canvas approved 2026-11-28)
+/* ===================================================================================================   math course (nursing math course v2, Claude Design canvas approved 2026-11-28)
    Used only by src/styles/math-course.css and the pages under src/pages/learn/math/. Colours follow the approved
    boards: Light is the Daytime palette on white grid paper, Evening is the brand's Evening palette on Charcoal. The
    sizes below are generated from the boards' pixel values (12px is 0.75rem) so type and spacing follow the visitor's
@@ -2292,6 +2291,16 @@
   --mb-screen: #120f0e;
   --mb-grain-display: block;
   --mb-hit: rgba(217, 151, 106, 0.4);
+=======
+/* sitewide question pages: the read-aloud button's "playing" ring and a struck-out option. Colors come from the
+   existing ink and line tokens, so Light and Evening both follow the site's theme switch. */
+:root {
+  --read-aloud-ring: var(--color-ink);
+  --read-aloud-ring-width: 0.125rem;
+  --read-aloud-ring-gap: 0.125rem;
+  --read-aloud-ring-reach: 0.5rem;
+  --read-aloud-pulse: 1.4s;
+  --crossed-out-opacity: 0.55;
 }
 
 /*
