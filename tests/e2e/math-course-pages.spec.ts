@@ -96,3 +96,13 @@ test('the worksheet has ten problems and a bonus, no answers in the page until a
   await expect(page.locator('.mc-top')).toBeHidden();
   await expect(first.getByRole('button', { name: 'check my work' })).toBeHidden();
 });
+
+test('the worksheet, bonus included, prints on one US Letter page', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can print a page to PDF here.');
+  await page.goto('/learn/math/worksheet');
+  await expect(page.getByTestId('worksheet-problems').locator('li')).toHaveCount(11);
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ format: 'Letter', preferCSSPageSize: true, printBackground: true });
+  const pages = pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? [];
+  expect(pages.length).toBe(1);
+});

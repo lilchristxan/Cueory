@@ -355,7 +355,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
     padding: var(--math-sheet-pad-y) var(--math-sheet-pad-x); break-after: page;
   }
   .mc-sheet:last-of-type { break-after: auto; }
-  .mc-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mc-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--math-problem-height-print), auto); gap: var(--math-8); }
   .mc-print-only { display: block; }
   .mc-check, .mc-check-result { display: none; }
 }

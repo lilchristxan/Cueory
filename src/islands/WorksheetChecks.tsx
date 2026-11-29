@@ -34,7 +34,7 @@ function Item({ item, index, label }: { item: WorksheetItem; index: number; labe
         <input id={id} type="text" className="mc-check-input" autoComplete="off" value={typed} onChange={(e) => { setTyped(e.target.value); if (e.target.value.trim()) setEmpty(false); }} />
         <button type="button" className="mc-solid mc-solid-sm" onClick={check} aria-describedby={`${id}-result`}>check my work</button>
       </div>
-      <div id={`${id}-result`} className="mc-check-result" aria-live="polite">
+      <div id={`${id}-result`} className="mc-check-result" aria-live="polite" data-print-hidden>
         {empty && <p role="status">type your answer first.</p>}
         {loading && <p role="status">loading the setup…</p>}
         {failed && <p role="alert">couldn't load the setup. try again.</p>}

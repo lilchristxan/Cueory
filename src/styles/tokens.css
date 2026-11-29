@@ -2004,6 +2004,8 @@
   --math-final-margin: 0;
   --math-problem-cols: minmax(0, 1fr);
   --math-problem-height: 5rem;
+  /* Printed worksheet rows: ten problems and the bonus (six rows) fit one US Letter page. */
+  --math-problem-height-print: 6.25rem;
   --math-sheet-width: 51rem;
   --math-sheet-height: 0px;
   --math-sheet-pad-x: 1rem;
