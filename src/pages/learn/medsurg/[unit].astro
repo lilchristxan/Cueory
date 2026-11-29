@@ -1,25 +1,18 @@
 ---
 /**
- * One planned unit of med-surg i: its topics and lesson titles from the published curriculum map.
- * Titles only: planning notes, statuses and unreleased lesson content stay private. Open lessons
- * link to their pages; the rest are coming soon.
+ * One planned module of med-surg I (curriculum draft 4): its lesson titles and objectives from content/curriculum/.
+ * Titles and objectives only: planning notes, statuses and unreleased lesson content stay private. Open lessons
+ * link to their pages; the rest are coming soon. The unit order is a recommendation, never a lock.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import Layout from '../../../layouts/Layout.astro';
 import Glyph from '../../../components/Glyph.astro';
-import { parseLessonMap } from '../../../islands/lessonmap';
 import type { MapUnit } from '../../../islands/lessonmap';
 import { lessonCatalog } from '../../../lessons/load';
+import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
 import { buildUnitPlan } from '../../../lessons/unitplan';
 
 export async function getStaticPaths() {
-  const csvText = readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8');
-  const { units, problems } = parseLessonMap(csvText);
-  if (problems.length) {
-    throw new Error('the curriculum map cannot be published: ' + problems.map((problem) =>
-      'row ' + problem.row + ': ' + problem.message).join('; '));
-  }
+  const { units } = loadCourseCurriculum();
   return units.map((unit, index) => ({
     params: { unit: unit.id.toLowerCase() },
     props: {
@@ -41,7 +34,8 @@ interface Props {
 }
 const { unit, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
-const plan = buildUnitPlan(unit, catalog.lessons);
+const { objectives } = loadCourseCurriculum();
+const plan = buildUnitPlan(unit, catalog.lessons, objectives);
 const { lessonCount, openCount } = plan;
 /** Mode names live lowercase in the shared config; study screens show them with a capital. */
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -86,6 +80,11 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
                           >{capitalize(mode.label)}</a>
                         </li>
                       ))}
+                    </ul>
+                  )}
+                  {lesson.objectives.length > 0 && (
+                    <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-soft wrap-anywhere" aria-label={`Objectives of ${lesson.title}`} data-testid="unit-plan-objectives">
+                      {lesson.objectives.map((objective) => <li data-objective-id={objective.id}>{objective.text}</li>)}
                     </ul>
                   )}
                 </li>

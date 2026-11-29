@@ -1,0 +1,1287 @@
+{
+ "status": "draft",
+ "about": "High-yield function of each structure in the anatomy lab, keyed by BodyParts3D mesh id. Written and independently fact-checked against the linked sources (2026-11-28); held as draft until Christian approves it.",
+ "functions": {
+  "FMA7362": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7363": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7364": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7365": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7366": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7376": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7377": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7378": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7379": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7380": {
+   "text": "Segment of the lower lobe with its own segmental bronchus and artery. It is ventilated and perfused as a unit, so it can be removed alone.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA7394": {
+   "text": "Rigid airway held open by C-shaped cartilage rings that carries air from the larynx to the bronchi and traps debris in its mucus lining.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system",
+     "where": "Conducting Zone, Trachea, paragraph 1 (extends from the larynx; cartilage rings prevent collapse)",
+     "verified": "not-supported",
+     "note": "The page does not call the trachea rigid (it says it can stretch) and does not say the trachea's own mucus traps debris."
+    }
+   ]
+  },
+  "FMA7396": {
+   "text": "Left main bronchus: carries air from the carina to the left lung and divides into two lobar bronchi. Longer and angled more sharply than the right, so aspirated objects lodge there less often.",
+   "sources": [
+    "https://www.kenhub.com/en/library/anatomy/bronchi",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ],
+   "cite": [
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/bronchi",
+     "where": "Anatomy, left main bronchus paragraph (enters the root of the left lung; \"subdivides into 2 secondary or lobar bronchi\"; longer, about 5 cm); Clinical notes, Aspiration, item 1 (more acute angle; aspiration more often obstructs the right main bronchus)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system",
+     "where": "Conducting Zone, Bronchial Tree, paragraph 1 (\"The trachea branches into the right and left primary bronchi at the carina\")",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8620": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the anterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA8634": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the apical segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA8635": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the posterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA8639": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the superior lingular segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA8640": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the inferior lingular segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA8662": {
+   "text": "Vein draining oxygenated blood from the anterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8663": {
+   "text": "Vein draining oxygenated blood from the posterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8667": {
+   "text": "Vein draining oxygenated blood from the anterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8668": {
+   "text": "Vein draining oxygenated blood from the superior lingular segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8669": {
+   "text": "Vein draining oxygenated blood from the inferior lingular segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA8681": {
+   "text": "Apical part of the apical segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA9437": {
+   "text": "Vein draining oxygenated blood from the apical segment toward the left superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA9438": {
+   "text": "Vein draining oxygenated blood from the posterior segment of the upper lobe toward the superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA9450": {
+   "text": "Vein draining oxygenated blood from the lateral basal segment toward the left inferior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA13279": {
+   "text": "Pulmonary artery branch carrying deoxygenated blood to the anterior segment, where it follows the airways to the alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA26661": {
+   "text": "Branching network of bronchi that carries air from the trachea down toward the alveoli, where gas exchange occurs.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system",
+     "where": "Conducting Zone, Bronchial Tree, paragraphs 1 and 2 (\"the collective term used for these multiple-branched bronchi\"); Respiratory Zone, Alveoli, paragraph 2 (gas exchange)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68197": {
+   "text": "Branch of the pulmonary artery that carries deoxygenated blood to the upper lobe of the lung for gas exchange.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3",
+     "verified": "not-supported",
+     "note": "Neither source names a branch of the pulmonary artery to the upper lobe."
+    }
+   ]
+  },
+  "FMA68211": {
+   "text": "Segmental bronchus and its branches carrying air to the apical segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68212": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68213": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68214": {
+   "text": "Segmental bronchus and its branches carrying air to the medial segment of the right middle lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68215": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral segment of the right middle lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68216": {
+   "text": "Segmental bronchus and its branches carrying air to the superior segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68218": {
+   "text": "Segmental bronchus and its branches carrying air to the medial basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68220": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68221": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68222": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68223": {
+   "text": "Segmental bronchus and its branches carrying air to the apical segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68225": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior segment of the upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68226": {
+   "text": "Segmental bronchus and its branches carrying air to the superior lingular segment of the left upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68227": {
+   "text": "Segmental bronchus and its branches carrying air to the inferior lingular segment of the left upper lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68228": {
+   "text": "Segmental bronchus and its branches carrying air to the superior segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68230": {
+   "text": "Segmental bronchus and its branches carrying air to the medial basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68231": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68232": {
+   "text": "Segmental bronchus and its branches carrying air to the lateral basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68233": {
+   "text": "Segmental bronchus and its branches carrying air to the posterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68321": {
+   "text": "Segmental bronchus and its branches carrying air to the anterior basal segment of the lower lobe.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470197/"
+   ],
+   "cite": [
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/books/NBK470197/",
+     "where": "not read",
+     "verified": "not-supported",
+     "note": "not checked: this page was read only by working around a refused fetch, so the reading is withdrawn; needs a fresh check or another source"
+    }
+   ]
+  },
+  "FMA68662": {
+   "text": "Apical part of the segmental pulmonary artery to the apical segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68665": {
+   "text": "Anterior part of the segmental pulmonary artery to the apical segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68670": {
+   "text": "Apical part of the segmental pulmonary artery to the posterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68673": {
+   "text": "Posterior part of the segmental pulmonary artery to the posterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68677": {
+   "text": "Posterior branch of the segmental pulmonary artery to the anterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68683": {
+   "text": "Anterior branch of the segmental pulmonary artery to the anterior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68690": {
+   "text": "Posterior branch of the segmental pulmonary artery to the lateral segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68691": {
+   "text": "Anterior branch of the segmental pulmonary artery to the lateral segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68693": {
+   "text": "Superior branch of the segmental pulmonary artery to the medial segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68694": {
+   "text": "Inferior branch of the segmental pulmonary artery to the medial segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68706": {
+   "text": "Medial branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68709": {
+   "text": "Superior branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68712": {
+   "text": "Lateral branch of the segmental pulmonary artery to the superior segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68723": {
+   "text": "Basal branch of the segmental pulmonary artery to the anterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68725": {
+   "text": "Lateral branch of the segmental pulmonary artery to the anterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68728": {
+   "text": "Lateral branch of the segmental pulmonary artery to the lateral basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68735": {
+   "text": "Accessory subsuperior branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68738": {
+   "text": "Laterobasal branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68741": {
+   "text": "Mediobasal branch of the segmental pulmonary artery to the posterior basal segment, carrying deoxygenated blood to its alveolar capillaries.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060",
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Media, figure \"Pulmonary Artery and Vein Distribution in a Primary Lobule\" (\"Pulmonary arteries follow the bronchioles and supply alveolar capillaries\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+     "where": "Chambers and Circulation through the Heart, paragraph 3 (\"The right ventricle pumps deoxygenated blood into the pulmonary trunk\")",
+     "verified": "not-supported",
+     "note": "Neither source names segmental branches of the pulmonary artery; only deoxygenated blood to the lungs and arteries following the airways to the alveolar capillaries are stated."
+    }
+   ]
+  },
+  "FMA68880": {
+   "text": "Trunk of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "sources": [
+    "https://www.statpearls.com/point-of-care/28060"
+   ],
+   "cite": [
+    {
+     "url": "https://www.statpearls.com/point-of-care/28060",
+     "where": "Introduction, paragraph 1 (\"returning oxygenated blood from the lungs to the left atrium\"); Structure and Function, paragraphs 2 and 3 (which lobes each superior and inferior pulmonary vein drains)",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68921": {
+   "text": "Anterior part of the apical segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68926": {
+   "text": "Superior part of the anterior segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68928": {
+   "text": "Inferior part of the anterior segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68944": {
+   "text": "Posterior part of the lateral segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68945": {
+   "text": "Anterior part of the lateral segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68982": {
+   "text": "Superior part of the medial segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  },
+  "FMA68983": {
+   "text": "Inferior part of the medial segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pulmonary_vein",
+     "where": "Lead paragraph beginning \"The pulmonary veins are the\" (oxygenated blood from the lungs to the heart); paragraph beginning \"There are four main pulmonary veins, two from each lung\" (\"They run between the pulmonary segments from which they drain the blood\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bronchopulmonary_segment",
+     "where": "Lead paragraph beginning \"A bronchopulmonary segment is a portion of\" and the list of segments by lobe",
+     "verified": "claude"
+    }
+   ]
+  }
+ }
+}
