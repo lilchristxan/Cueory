@@ -720,6 +720,26 @@
   --wordpath-columns: 11;            /* each puzzle overrides this with its validated grid width */
 }
 
+/* Anatomy colours on the white stage (Christian, 2026-11-28: enough contrast to see every part on either
+   background). The pale ones are the same hues taken darker until they reach 2:1 against Ivory; bone takes Servier
+   Medical Art's own shaded bone tone. tests/unit/anatomy-colours.test.ts checks both stages.
+   This rule sits here, beside the base colours, and not in the lab's dark-look block further down, which is brand
+   colours only. */
+.lab-page[data-stage='white'] {
+  --anatomy-nerve: #ceab37;
+  --anatomy-bone: #c0a890;
+  --anatomy-brain: #e09e8d;
+  --anatomy-white-matter: #aeae92;
+  --anatomy-lung: #c0a7ac;
+  --anatomy-airway: #9cb1c6;
+  --anatomy-ureter: #c7a96d;
+  --anatomy-urethra: #79b6da;
+  --anatomy-duodenum: #afae9e;
+  --anatomy-small-bowel: #c2a7a7;
+  --anatomy-colon: #d7a191;
+  --anatomy-pancreas: #e0a163;
+}
+
 /* From the xl width the hero figure uses the long fade-out mask (kept here because media conditions in components may not hold values). */
 @media (min-width: 80rem) {
   :root {
@@ -2020,21 +2040,6 @@
   --lab-model: var(--lab-bronze);
   --lab-model-alt: var(--lab-walnut);
   --lab-model-selected: var(--lab-copper-deep);
-  /* Anatomy colours on the white stage (Christian, 2026-11-28: enough contrast to see every part on either
-     background). The pale ones are the same hues taken darker until they reach 2:1 against Ivory; bone takes Servier
-     Medical Art's own shaded bone tone. tests/unit/anatomy-colours.test.ts checks both stages. */
-  --anatomy-nerve: #ceab37;
-  --anatomy-bone: #c0a890;
-  --anatomy-brain: #e09e8d;
-  --anatomy-white-matter: #aeae92;
-  --anatomy-lung: #c0a7ac;
-  --anatomy-airway: #9cb1c6;
-  --anatomy-ureter: #c7a96d;
-  --anatomy-urethra: #79b6da;
-  --anatomy-duodenum: #afae9e;
-  --anatomy-small-bowel: #c2a7a7;
-  --anatomy-colon: #d7a191;
-  --anatomy-pancreas: #e0a163;
 }
 
 /* The lab alone keeps the dark instrument look in Light and in Evening: the colour tokens its components use are
