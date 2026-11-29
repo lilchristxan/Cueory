@@ -176,7 +176,13 @@ describe('delete_my_account migration replay order', () => {
     const versions = names.map(name => name.slice(0, 14));
     expect(new Set(versions).size).toBe(versions.length);
     expect(names).toContain('20261112020000_restate_delete_my_account_mfa.sql');
-    expect(names.at(-1)).toBe('20261116235000_delete_account_recent_amr_proof.sql');
+    // Unrelated migrations may follow, but the recent-auth proof must remain the last
+    // migration to redefine or change the deletion function or its privileges.
+    const deletionMigrations = names.filter((name) => {
+      const sql = readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), 'utf8');
+      return /^(?!\s*--).*\b(?:function|on function)\s+public\.delete_my_account\s*\(/im.test(sql);
+    });
+    expect(deletionMigrations.at(-1)).toBe('20261116235000_delete_account_recent_amr_proof.sql');
     expect(names.indexOf('20261112020000_restate_delete_my_account_mfa.sql'))
       .toBeLessThan(names.indexOf('20261116235000_delete_account_recent_amr_proof.sql'));
   });
