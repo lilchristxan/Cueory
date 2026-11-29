@@ -1,39 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  STAGE_LABELS, STAGE_ORDER, initialState, step, view, type PreviewAction, type SampleModule,
-} from './adaptive-learning/module-path-preview';
+import type { Walkthrough } from './adaptive-learning/module-path-walkthrough';
 
 interface Props {
-  module: SampleModule;
+  walkthrough: Walkthrough;
 }
 
-const control = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-left text-ink';
-const primary = 'min-h-11 min-w-11 rounded-md border border-ink bg-ink px-4 py-2 text-page';
+const STAGES = [
+  ['input', 'input'], ['practice', 'practice'], ['diagnostic', 'diagnostic'], ['adaptive', 'adaptive practice'],
+  ['ready', 'ready'], ['deeper', 'going deeper'], ['exam', 'exam'], ['complete', 'complete'],
+] as const;
 
-/** A thin screen over module-path-preview.ts: it shows what `view` says and sends actions to `step`. */
-export default function ModulePathPreview({ module: raw }: Props) {
-  const module = raw;
-  const [state, setState] = useState(initialState);
-  const model = view(module, state);
+const control = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-left text-ink disabled:opacity-60';
+const primary = 'min-h-11 min-w-11 rounded-md border border-ink bg-ink px-4 py-2 text-page disabled:opacity-60';
+
+/** A thin screen over the frames the build made: it only steps back and forth, so it holds no learning rules. */
+export default function ModulePathPreview({ walkthrough }: Props) {
+  const { frames, conceptTitles } = walkthrough;
+  const [index, setIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const stageIndex = STAGE_ORDER.indexOf(model.stage);
-  const act = (action: PreviewAction) => setState((current) => step(module, current, action));
+  const frame = frames[index]!;
+  const model = frame.view;
+  const stageIndex = STAGES.findIndex(([stage]) => stage === model.stage);
+  const last = index === frames.length - 1;
 
-  // After every action keep the keyboard user at the top of what changed, so a removed button never drops focus.
+  // Pressing next keeps focus on next, so a keyboard user can keep pressing it. Focus only moves to the heading when the
+  // control that was pressed is about to be disabled (next on the last step, back or start over on the first).
+  const moveFocus = useRef(false);
   useEffect(() => {
-    if (state.turns > 0) heading.current?.focus();
-  }, [state.turns]);
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    heading.current?.focus();
+  }, [index]);
+  const goTo = (target: number, refocus: boolean) => {
+    moveFocus.current = refocus;
+    setIndex(target);
+  };
 
   return (
     <div className="space-y-6" data-testid="module-path-preview">
       <p className="inline-block rounded-md border border-ink px-2 py-1 text-sm text-ink">sample</p>
-      <h2 className="text-xl">{module.title}</h2>
-      <p className="text-ink-soft">{module.note}</p>
+      <h2 className="text-xl">{walkthrough.title}</h2>
+      <p className="text-ink-soft">{walkthrough.note}</p>
 
       <nav aria-label="module stages">
         <ol className="flex flex-wrap gap-2">
-          {STAGE_ORDER.map((stage, index) => {
-            const status = model.skipped.includes(stage) ? 'skipped' : index < stageIndex ? 'done' : index === stageIndex ? 'now' : 'later';
+          {STAGES.map(([stage, label], i) => {
+            const status = model.skipped.includes(stage) ? 'skipped' : i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'later';
             return (
               <li
                 key={stage}
@@ -41,7 +53,7 @@ export default function ModulePathPreview({ module: raw }: Props) {
                 className={`rounded-md border px-2 py-1 text-sm ${status === 'now' ? 'border-ink text-ink' : 'border-line text-ink-soft'}`}
                 data-testid={`stage-${stage}`}
               >
-                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : status === 'skipped' ? '– ' : ''}{STAGE_LABELS[stage]}
+                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : status === 'skipped' ? '– ' : ''}{label}
                 <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : status === 'skipped' ? ' (skipped)' : ' (later)'}</span>
               </li>
             );
@@ -49,47 +61,38 @@ export default function ModulePathPreview({ module: raw }: Props) {
         </ol>
       </nav>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(index - 1, index - 1 === 0)}>back</button>
+        <button type="button" className={primary} disabled={last} onClick={() => goTo(index + 1, index + 1 === frames.length - 1)}>next</button>
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(0, true)}>start over</button>
+        <p className="text-sm text-ink-soft" data-testid="position">step {index + 1} of {frames.length}</p>
+        <p role="status" className="sr-only" data-testid="step-announcement">
+          step {index + 1} of {frames.length}, stage {model.stageLabel}. {frame.did}
+        </p>
+      </div>
+
       <section aria-labelledby="mp-now" className="space-y-3 rounded-md border border-line bg-surface p-4">
         <h3 id="mp-now" ref={heading} tabIndex={-1} className="text-lg" data-testid="current-stage">
           stage: {model.stageLabel}
         </h3>
         <div aria-live="polite" className="space-y-1">
+          <p data-testid="did">{frame.did}</p>
           <p data-testid="next-words">next: {model.next}</p>
           {model.lastWords && <p className="text-ink-soft" data-testid="last-words">{model.lastWords}</p>}
         </div>
 
-        {model.actions.watched && <button type="button" className={control} onClick={() => act({ type: 'watched' })}>mark the sample video as watched</button>}
-        {model.actions.read && <button type="button" className={control} onClick={() => act({ type: 'read' })}>mark the sample reading as read</button>}
-        {model.inputDone.watched && model.stage === 'input' && <p className="text-ink-soft">✓ sample video watched</p>}
-        {model.inputDone.read && model.stage === 'input' && <p className="text-ink-soft">✓ sample reading read</p>}
-
         {model.item && (
-          <fieldset className="space-y-3" data-testid="sample-item">
-            <legend className="text-ink">{model.item.prompt}</legend>
+          <div className="space-y-2" data-testid="sample-item">
+            <p className="text-ink">{model.item.prompt}</p>
             <p className="text-sm text-ink-soft" data-testid="item-tags">
-              concept: {module.concepts.find((c) => c.id === model.item!.concept)?.title} · thinking level: {model.item.level} · technique: {model.item.technique}
+              concept: {conceptTitles[model.item.concept]} · thinking level: {model.item.level} · technique: {model.item.technique}
             </p>
-            <div className="grid gap-2">
-              {model.item.choices.map((choice, index) => (
-                <button key={choice} type="button" className={control} data-testid="choice" onClick={() => act({ type: 'answer', right: index === model.item!.answer })}>
-                  {choice}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={control} onClick={() => act({ type: 'answer', right: true })}>sample shortcut: count as right</button>
-              <button type="button" className={control} onClick={() => act({ type: 'answer', right: false })}>sample shortcut: count as wrong</button>
-            </div>
-          </fieldset>
-        )}
-
-        {(model.actions.deeper || model.actions.exam) && (
-          <div className="flex flex-wrap gap-2">
-            {model.actions.deeper && <button type="button" className={control} onClick={() => act({ type: 'deeper' })}>go deeper first (optional)</button>}
-            {model.actions.exam && <button type="button" className={primary} onClick={() => act({ type: 'exam' })}>take the sample exam</button>}
+            <ul className="list-disc space-y-1 pl-5">
+              {model.item.choices.map((choice) => <li key={choice}>{choice}</li>)}
+            </ul>
           </div>
         )}
-        {model.stuck && <button type="button" className={primary} onClick={() => act({ type: 'restart' })}>start the sample over</button>}
+        {model.stuck && <p className="text-ink-soft">The sample ran out of items here.</p>}
       </section>
 
       <section aria-labelledby="mp-levels" className="space-y-2">
@@ -114,12 +117,10 @@ export default function ModulePathPreview({ module: raw }: Props) {
         <p className="text-sm text-ink-soft">this set: {model.openSet.asked} answered so far</p>
         {model.moments.length === 0 ? <p className="text-ink-soft">none yet. a set is five answers in adaptive practice.</p> : (
           <ul className="list-disc space-y-1 pl-5" data-testid="moments">
-            {model.moments.map((moment, index) => <li key={`${index}-${moment}`}>{moment}</li>)}
+            {model.moments.map((moment, i) => <li key={`${i}-${moment}`}>{moment}</li>)}
           </ul>
         )}
       </section>
-
-      <button type="button" className={control} onClick={() => act({ type: 'restart' })}>start the sample over</button>
     </div>
   );
 }

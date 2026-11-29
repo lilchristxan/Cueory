@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sampleModuleSchema } from '../../src/islands/adaptive-learning/module-path-preview-schema';
+import { buildWalkthrough } from '../../src/islands/adaptive-learning/module-path-walkthrough';
 import { initialState, step, view, type PreviewAction, type PreviewState } from '../../src/islands/adaptive-learning/module-path-preview';
 
-const module = sampleModuleSchema.parse(JSON.parse(readFileSync('content/samples/preview/picnic-module.json', 'utf8')));
+const module = sampleModuleSchema.parse(JSON.parse(readFileSync('src/samples/preview/picnic-module.json', 'utf8')));
 
 /** Plays the sample, answering every item with `correct`, until the stage changes away from `until` or steps run out. */
 function play(state: PreviewState, correct: boolean, until: (s: PreviewState) => boolean): PreviewState {
@@ -27,7 +28,7 @@ describe('sample module file', () => {
   });
 
   it('rejects an item with no technique, an unknown concept, a duplicate id, or an answer outside the choices', () => {
-    const raw = JSON.parse(readFileSync('content/samples/preview/picnic-module.json', 'utf8'));
+    const raw = JSON.parse(readFileSync('src/samples/preview/picnic-module.json', 'utf8'));
     const bad = (change: (m: typeof raw) => void) => { const m = structuredClone(raw); change(m); return sampleModuleSchema.safeParse(m).success; };
     expect(bad((m) => { delete m.items[0].technique; })).toBe(false);
     expect(bad((m) => { m.items[0].concept = 'nope'; })).toBe(false);
@@ -167,5 +168,27 @@ describe('walkthrough', () => {
     const state = initialState();
     step(module, state, { type: 'watched' });
     expect(state.progress.watched).toBe(false);
+  });
+});
+
+describe('build-time walkthrough', () => {
+  const walk = buildWalkthrough(module);
+  it('walks every stage in order and ends complete, with a miss along the way', () => {
+    const seen: string[] = [];
+    for (const frame of walk.frames) if (seen.at(-1) !== frame.view.stage) seen.push(frame.view.stage);
+    expect(seen).toEqual(['input', 'practice', 'diagnostic', 'adaptive', 'ready', 'deeper', 'exam', 'complete']); // once the exam is started it shows as one stage, also when a miss sends a concept back to practice
+    expect(walk.frames.some((f) => f.did.includes('a miss'))).toBe(true);
+    expect(walk.frames.at(-1)!.view.stage).toBe('complete');
+  });
+  it('shows the exam as one stage, and a ready-to-exam walk marks going deeper skipped only when it was not taken', () => {
+    expect(walk.frames.at(-1)!.view.skipped).toEqual([]);
+    const skipped = new Set<string>();
+    let state = play(initialState(), true, stageIs('ready'));
+    state = step(module, state, { type: 'exam' });
+    for (const s of view(module, state).skipped) skipped.add(s);
+    expect([...skipped]).toEqual(['deeper']);
+  });
+  it('ships no answer index and no correctness or key fields', () => {
+    expect(JSON.stringify(walk)).not.toMatch(/"(?:answer|correct|key|rationales?|answer_key)"/);
   });
 });
