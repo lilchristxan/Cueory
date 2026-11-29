@@ -250,6 +250,7 @@
 .mb-fb p + p { margin-top: calc(6 * var(--u)); }
 .mb-keycap { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); line-height: calc(18 * var(--u)); color: var(--mb-mute); border: calc(1 * var(--u)) solid var(--mb-line2); border-bottom-width: calc(2 * var(--u)); border-radius: calc(6 * var(--u)); padding: 0 calc(6 * var(--u)); background: var(--mb-panel); flex: none; }
 .mb-mt-8 { margin-top: calc(8 * var(--u)); }
+.mb-dontknow { min-height: var(--tap-min); padding: 0 calc(4 * var(--u)); border: 0; background: transparent; color: var(--mb-mute); font: inherit; font-size: calc(14 * var(--u)); text-decoration: underline; cursor: pointer; }
 .mb-mt-10 { margin-top: calc(10 * var(--u)); }
 .mb-mt-12 { margin-top: calc(12 * var(--u)); }
 .mb-mt-16 { margin-top: calc(16 * var(--u)); }

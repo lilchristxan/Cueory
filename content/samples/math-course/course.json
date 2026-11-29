@@ -579,7 +579,7 @@
   "worksheet": {
     "title": "nursing math · worksheet A",
     "subtitle": "mixed review · modules 1–5 + IV preview",
-    "instructions": "show your setup for every problem. round only the final answer: liquids to the nearest tenth of a mL, drops to a whole number, and use half tablets only when the tablet is scored. answers on page 2.",
+    "instructions": "show your setup for every problem. round only the final answer: liquids to the nearest tenth of a mL, drops to a whole number, and use half tablets only when the tablet is scored. check each one on screen when you finish.",
     "problems": [
       {
         "prompt": "0.25 g = _____ mg",

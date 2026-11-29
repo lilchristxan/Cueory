@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CHOICES_START, actionFromKey, applyAction, pickChoice, resetChoices, startChoices, strikeChoice, submitChoice, typingTarget, verdict,
+  CHOICES_START, actionFromKey, applyAction, giveUpChoice, pickChoice, resetChoices, startChoices, strikeChoice, submitChoice, typingTarget, verdict,
 } from '../../src/lib/math-board/choices';
 
 describe('choices', () => {
@@ -27,6 +27,13 @@ describe('choices', () => {
   });
   it('submitting nothing stays idle', () => {
     expect(verdict(submitChoice(CHOICES_START), 2)).not.toBe('right');
+  });
+  it("don't know locks the question with no pick, and it is a miss", () => {
+    const s = giveUpChoice(pickChoice(CHOICES_START, 1));
+    expect(s.submitted).toBe(true);
+    expect(s.pick).toBe(-1);
+    expect(verdict(s, 2)).toBe('wrong');
+    expect(pickChoice(s, 2)).toBe(s);
   });
   it('keys 1 to 4 pick, Shift 1 to 4 cross out (by code, so Shift+1 is not "!"), Enter submits', () => {
     expect(actionFromKey({ key: '2', code: 'Digit2' }, 4)).toEqual({ kind: 'pick', index: 1 });
