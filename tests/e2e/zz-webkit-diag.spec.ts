@@ -201,3 +201,38 @@ test('DIAG held stats chunk', async ({ context }) => {
   }
   throw new Error('DIAGHELD ' + JSON.stringify(rows));
 });
+
+for (const route of ['/play/wordpill', '/play/sudoku']) {
+  test(`DIAG tab order ${route}`, async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* */ } });
+    await page.goto(route);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 }).catch(() => undefined);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await page.goto(route);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 }).catch(() => undefined);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    const describe = () => page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return el ? 'BODY' : 'NULL';
+      return `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 12)}`;
+    });
+    const pre = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex], details > summary:first-of-type')];
+      const ok = controls.filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible');
+      return { total: controls.length, eligible: ok.length, dialogOpen: document.querySelectorAll('dialog[open]').length, inert: [...document.querySelectorAll('[inert]')].map((n) => n.tagName.toLowerCase() + '#' + n.id).slice(0, 6), eligibleHead: ok.slice(0, 4).map((n) => (n.getAttribute('aria-label') ?? n.textContent ?? '').trim().slice(0, 18)), eligibleTail: ok.slice(-4).map((n) => (n.getAttribute('aria-label') ?? n.textContent ?? '').trim().slice(0, 18)) };
+    });
+    const seq: string[] = [];
+    for (let i = 0; i < 90; i += 1) {
+      await page.keyboard.press('Tab');
+      const d = await describe();
+      seq.push(d);
+      if (d === 'NULL' || d === 'BODY') break;
+    }
+    const footer = await page.evaluate(() => {
+      const nodes = [...document.querySelectorAll('[aria-label="flag or comment"]')];
+      return nodes.map((n) => { const chain: string[] = []; for (let a: Element | null = n; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (a.hasAttribute('inert') || a.hasAttribute('hidden') || cs.display === 'none' || cs.visibility !== 'visible' || a.getAttribute('tabindex') !== null) chain.push(`${a.tagName.toLowerCase()}#${a.id}[${a.getAttribute('tabindex')}${a.hasAttribute('inert') ? ' inert' : ''}${a.hasAttribute('hidden') ? ' hidden' : ''} ${cs.display} ${cs.visibility}]`); } return { tag: n.tagName, tabIndex: (n as HTMLElement).tabIndex, rects: n.getClientRects().length, chain }; });
+    });
+    const compact: string[] = []; for (const s of seq) { if (compact.at(-1)?.replace(/ x\d+$/, '') === s) compact[compact.length - 1] = s + ' x2'; else compact.push(s); }
+    throw new Error('DIAGTAB ' + route + ' ' + JSON.stringify({ pre, n: seq.length, seq: seq.join('|'), footer }));
+  });
+}
