@@ -155,9 +155,12 @@ Christian's decision (2026-10-31), to match how younger students write.
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
 ## Writing on study screens (Christian, 2026-11-29)
-The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal sentence case.
+The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
 - **Plain and professional:** proper grammar and punctuation, in simple, human words.
-- **Periods:** full sentences end with a period. List items, labels and buttons do not.
+- **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
+  headings, list items and accessible names (aria-labels).
+- **Full sentences:** a capital first letter and a period.
+- **Still lowercase:** marketing pages (home, support, legal, 404) and the "cueory" logo keep the D-47 voice.
 - **Sub-topic numbers:** numbering like 1.1, 1.2 shows as bullet points. The order stays in the data; only the visible
   label changes.
 - **Cut what explains the obvious:** no sentence that restates a label, a button or what the screen already shows.
