@@ -386,7 +386,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                   className="mt-2 grid gap-2"
                 >
                   {options.map((option, optIdx) => (
-                    <div key={`${option}-${optIdx}`} className={`flex items-center gap-2${crossed.has(option) ? ' choice-crossed' : ''}`}>
+                    <div key={`${option}-${optIdx}`} className={`flex min-w-0 items-center gap-2${crossed.has(option) ? ' choice-crossed' : ''}`}>
                     <label
                       className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border border-control bg-surface px-4 py-2.5 text-ink has-checked:border-ink has-checked:inset-ring-1 has-checked:inset-ring-ink has-disabled:cursor-default"
                     >
@@ -408,7 +408,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                         // choices are disabled after "check" (a disabled native radio turns grey, worst in Evening).
                         className="size-6 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control bg-surface checked:border-ink checked:bg-ink checked:inset-ring-4 checked:inset-ring-surface disabled:cursor-default forced-colors:appearance-auto"
                       />
-                      <span className="choice-text">{option}</span>
+                      <span className="choice-text min-w-0 wrap-anywhere">{option}</span>
                       {crossed.has(option) && <span className="sr-only"> (crossed out)</span>}
                     </label>
                     {!answered && (

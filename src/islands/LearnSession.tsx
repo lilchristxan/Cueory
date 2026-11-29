@@ -281,7 +281,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
                       {result && (isAnswer || picked) ? <ResultIcon correct={isAnswer} /> : <OptionRing />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="choice-text">{cards[choice]!.back}</span>
+                      <span className="choice-text min-w-0 wrap-anywhere">{cards[choice]!.back}</span>
                       {struck && <span className="sr-only"> (crossed out)</span>}
                       {note && <span className="block text-sm text-ink-soft">{note}</span>}
                     </span>
