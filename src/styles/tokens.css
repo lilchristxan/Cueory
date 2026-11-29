@@ -58,6 +58,41 @@
   /* Ivory and Espresso text fail 4.5:1 on the copper stops; Charcoal passes on all four (4.65 or more). */
   --cueory-copper-ink: #1c1917;   /* Charcoal — text on the gradient, in both themes */
   /* Game accents (Christian, 20 Nov 2026; docs/BRAND.md). Teal is for piccline only; dim is for vialo's unlit board cells on dark. */
+  /* Conventional colours for anatomical parts (Christian, 2026-11-27): red arteries, blue veins, yellow nerves, brown
+     muscles, as anatomy atlases and models print them (sources in src/islands/anatomycolours.ts). These are the one
+     place the anatomy lab steps outside the brand palette, on his instruction. Chosen to read on the black and on the
+     white stage. */
+  --anatomy-artery: #c9463d;
+  --anatomy-vein: #3f6fb5;
+  --anatomy-nerve: #d9b53a;
+  --anatomy-muscle: #9a5b45;
+  /* Bones, the brain and the organs (Christian, 2026-11-28: conventional colours for every part, "white for bones,
+     pink/salmon on the brain"). Bone and brain are his words. Where Servier Medical Art (his named reference,
+     smart.servier.com, CC BY 4.0) draws the part, the colour is sampled from its illustration; the rest are copied
+     from 3D Slicer's published "2010 Generic Anatomy Colors" table, with the table's rgb beside each. Sources are
+     in src/islands/anatomycolours.ts. */
+  --anatomy-bone: #efe9dc;        /* white bones, a little warm so the shading still reads on the white stage */
+  --anatomy-cartilage: #6fb8d2;   /* cartilage rgb(111,184,210) */
+  --anatomy-brain: #e3a08f;       /* salmon pink */
+  --anatomy-white-matter: #fafad2; /* white matter rgb(250,250,210) */
+  --anatomy-csf: #586ad7;         /* ventricles of brain rgb(88,106,215) */
+  --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
+  --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
+  --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
+  --anatomy-kidney: #903c54;      /* Servier Medical Art, kidney */
+  --anatomy-ureter: #f0cc84;      /* Servier Medical Art, kidney: the ureter */
+  --anatomy-bladder: #de9a84;     /* urinary bladder rgb(222,154,132) */
+  --anatomy-urethra: #7cbadf;     /* urethra rgb(124,186,223) */
+  --anatomy-skin: #b17a65;        /* skin rgb(177,122,101) */
+  --anatomy-liver: #9c6c78;       /* Servier Medical Art, liver and gallbladder: the liver */
+  --anatomy-stomach: #d88469;     /* stomach rgb(216,132,105) */
+  --anatomy-esophagus: #d08898;   /* Servier Medical Art, digestive system: the esophagus */
+  --anatomy-duodenum: #fffde5;    /* duodenum rgb(255,253,229) */
+  --anatomy-small-bowel: #e0c0c0; /* Servier Medical Art, digestive system: the small intestine */
+  --anatomy-colon: #e0a898;       /* Servier Medical Art, digestive system: the large intestine, its shaded tone, to tell it from the small */
+  --anatomy-pancreas: #f9b46f;    /* pancreas rgb(249,180,111) */
+  --anatomy-gallbladder: #6ca818; /* Servier Medical Art, liver and gallbladder: the gallbladder */
+  --anatomy-biliary: #00911e;     /* biliary tree rgb(0,145,30) */
   --color-game-teal: #2f7a78;     /* Teal         — piccline accent in Daytime */
   --color-game-dim: #5a463a;      /* Dim          — vialo unlit cells on dark */
   --cueory-glass-bg: rgb(var(--glass-rgb) / var(--glass-alpha));
@@ -162,7 +197,7 @@
   --game-deck-card-height: 19.25rem;     /* 308px */
   --game-deck-card-radius: 1.25rem;      /* 20px */
   --game-deck-card-line: 0.09375rem;     /* 1.5px */
-  --game-deck-front-top: 23.25rem;       /* 372px from the frame's top edge */
+  --game-deck-front-top: calc(50vh - 4.875rem); /* the fan (back card's top to front card's bottom) sits in the middle of the window's height (Christian, 2026-11-27); 372px down in a 900px window, as before */
   --game-deck-front-hang: 4.875rem;      /* 78px of the front card hangs past the right edge (142px of it shows) */
   --game-deck-front-tilt: 15deg;
   --game-deck-step-up: 2.625rem;         /* 42px: each card behind sits this much higher... */
@@ -685,6 +720,26 @@
   --wordpath-columns: 11;            /* each puzzle overrides this with its validated grid width */
 }
 
+/* Anatomy colours on the white stage (Christian, 2026-11-28: enough contrast to see every part on either
+   background). The pale ones are the same hues taken darker until they reach 2:1 against Ivory; bone takes Servier
+   Medical Art's own shaded bone tone. tests/unit/anatomy-colours.test.ts checks both stages.
+   This rule sits here, beside the base colours, and not in the lab's dark-look block further down, which is brand
+   colours only. */
+.lab-page[data-stage='white'] {
+  --anatomy-nerve: #ceab37;
+  --anatomy-bone: #c0a890;
+  --anatomy-brain: #e09e8d;
+  --anatomy-white-matter: #aeae92;
+  --anatomy-lung: #c0a7ac;
+  --anatomy-airway: #9cb1c6;
+  --anatomy-ureter: #c7a96d;
+  --anatomy-urethra: #79b6da;
+  --anatomy-duodenum: #afae9e;
+  --anatomy-small-bowel: #c2a7a7;
+  --anatomy-colon: #d7a191;
+  --anatomy-pancreas: #e0a163;
+}
+
 /* From the xl width the hero figure uses the long fade-out mask (kept here because media conditions in components may not hold values). */
 @media (min-width: 80rem) {
   :root {
@@ -781,17 +836,18 @@
      dark green in place, oxblood elsewhere. A cap is the colour itself, its deep step as the lip and a little of its
      light step at the lit top. The caps keep the Daytime values in Evening too, as the pills on the LOCKED v1 board
      do, so the white letter is at least 5:1 on every part of either cap in both palettes. */
-  --vialo-key-here-top: color-mix(in srgb, #3f8a68 30%, #0e5a3d);       /* in place: a dark green cap, lit at the top */
-  --vialo-key-here-bottom: #0e5a3d;
-  --vialo-key-here-lip: #053321;
-  --vialo-key-elsewhere-top: color-mix(in srgb, #a0413a 35%, #6e2019);  /* elsewhere in the word: an oxblood cap */
-  --vialo-key-elsewhere-bottom: #6e2019;
-  --vialo-key-elsewhere-lip: #4a100d;
-  --vialo-key-on-mark: #ffffff;         /* the letter on a green or oxblood key */
+  --vialo-key-here-top: var(--wordpill-here-light);       /* in place: a light green cap, lit at the top */
+  --vialo-key-here-bottom: var(--wordpill-here);
+  --vialo-key-here-lip: var(--wordpill-here-deep);
+  --vialo-key-elsewhere-top: var(--wordpill-elsewhere-light);  /* elsewhere in the word: a pink cap */
+  --vialo-key-elsewhere-bottom: var(--wordpill-elsewhere);
+  --vialo-key-elsewhere-lip: var(--wordpill-elsewhere-lip);
+  --vialo-key-on-mark: var(--wordpill-on-here);         /* the letter on a light green key */
+  --vialo-key-on-elsewhere: var(--wordpill-on-elsewhere); /* the letter on a pink key */
   --vialo-pill-ring: 2px;               /* the light ring inside an "elsewhere" pill on the board, as on its key */
   --vialo-pill-ring-gap: 3px;           /* how far that ring sits inside the pill's edge */
   --vialo-pill-ring-color: var(--vialo-key-ring-color);
-  --vialo-key-ring-color: rgb(255 255 255 / 0.6);
+  --vialo-key-ring-color: var(--wordpill-elsewhere-ring);
   --vialo-key-shine: rgb(255 255 255 / 0.35);  /* the lit top edge of a green key */
   --shadow-vialo-key: 0 8px 12px rgb(var(--shadow-tint) / 0.13);
 }
@@ -929,7 +985,7 @@
     --game-demo-vialo-font-size: 0.8125rem;
     --game-demo-vialo-ring: 1px;              /* the light ring inside a red pill, scaled down from the board's 2 px */
     --game-demo-vialo-ring-gap: 2px;
-    --game-demo-vialo-ring-color: rgb(255 255 255 / 0.6);
+    --game-demo-vialo-ring-color: transparent; /* no ring on a pink pill, as on the live board */
     /* The card stays light in Evening, so the board's Daytime foil and pill colours (the --game-oxblood, --game-dark-green,
        --vialo-absent-* and --color-pillo-foil values by day) stay fixed here. */
     --game-demo-vialo-foil: color-mix(in srgb, #6b5243 16%, #f9f5ef);
@@ -937,12 +993,14 @@
     --game-demo-vialo-hatch-clear: rgb(from #3e2c23 r g b / 0);
     --game-demo-vialo-gloss: color-mix(in srgb, #f9f5ef 70%, transparent);
     --game-demo-vialo-gloss-clear: rgb(from #f9f5ef r g b / 0);
-    --game-demo-vialo-green: #0e5a3d;
-    --game-demo-vialo-green-light: #3f8a68;
-    --game-demo-vialo-green-deep: #053321;
-    --game-demo-vialo-red: #6e2019;
-    --game-demo-vialo-red-light: #a0413a;
-    --game-demo-vialo-red-deep: #4a100d;
+    --game-demo-vialo-green: #a8d5ba;        /* wordpill's light green, as on the live board (Christian, 2026-11-27) */
+    --game-demo-vialo-green-light: #dff1e6;
+    --game-demo-vialo-green-deep: #8fae8b;
+    --game-demo-vialo-on-green: #053321;     /* the letter on a light green pill */
+    --game-demo-vialo-red: #f4a6c0;          /* wordpill's pink (the token keeps its old name) */
+    --game-demo-vialo-red-light: #f7c6d4;
+    --game-demo-vialo-red-deep: #ec8fb0;
+    --game-demo-vialo-on-red: #3e2c23;       /* the letter on a pink pill */
     --game-demo-vialo-absent-face: #ffffff;
     --game-demo-vialo-absent-ink: #6b5243;
     --game-demo-tachyyy-width: 10.625rem;
@@ -1131,13 +1189,14 @@
   --picc-sticker-ring-bead: 3px;        /* the same inside a 54 px bead */
   --picc-sticker-ring-bead-gap: 5px;
   --vialo-sticker-ring-scale: 2;        /* the board's "elsewhere" ring, scaled up to the sticker's bigger pills */
+  --vialo-sticker-ring-color: rgb(255 255 255 / 0.6); /* the light ring inside the sticker's "elsewhere" pill: the sticker keeps its own light ring as the non-colour cue, whatever the live board uses */
   --vialo-sticker-pill-gloss: rgba(249, 245, 239, 0.9);
-  --vialo-sticker-here-light: rgb(63, 138, 104);
-  --vialo-sticker-here-mid: rgb(14, 90, 61);
-  --vialo-sticker-here-deep: rgb(5, 51, 33);
-  --vialo-sticker-elsewhere-light: rgb(160, 65, 58);
-  --vialo-sticker-elsewhere-mid: rgb(110, 32, 25);
-  --vialo-sticker-elsewhere-deep: rgb(74, 16, 13);
+  --vialo-sticker-here-light: var(--wordpill-here-light);       /* the sticker's pills use the board's current colours (Christian, 2026-11-27): light green in place */
+  --vialo-sticker-here-mid: var(--wordpill-here);
+  --vialo-sticker-here-deep: var(--wordpill-here-deep);
+  --vialo-sticker-elsewhere-light: var(--wordpill-elsewhere-light);  /* pink elsewhere in the word */
+  --vialo-sticker-elsewhere-mid: var(--wordpill-elsewhere);
+  --vialo-sticker-elsewhere-deep: var(--wordpill-elsewhere-deep);
   --vialo-sticker-absent-light: rgb(255, 255, 255);
   --vialo-sticker-absent-mid: rgb(249, 245, 239);
   --vialo-sticker-absent-deep: rgb(234, 220, 207);
@@ -1497,6 +1556,98 @@
   --game-demo-active-bg: var(--color-surface);
 }
 
+/* piccline's page sky (Christian's picture, 2026-11-27): soft clouds of blue, cream and peach. Only piccline's game
+   page uses it. The left side stays cream and peach so the teal name keeps its contrast; the blue sits to the right.
+   Evening is the same sky at dusk. Two copies of the Evening values, as for every Evening value. */
+:root {
+  --piccline-sky-blue: #9fc3df;
+  --piccline-sky-mist: #cfe0ec;
+  --piccline-sky-cream: #fdf3d6;
+  --piccline-sky-sun: #fbe6a8;
+  --piccline-sky-blush: #f8d9c2;
+  --piccline-sky-peach: #f5b98f;
+  --piccline-sky:
+    radial-gradient(50% 42% at 62% 14%, var(--piccline-sky-blue) 0%, transparent 70%),
+    radial-gradient(42% 40% at 96% 30%, var(--piccline-sky-sun) 0%, transparent 72%),
+    radial-gradient(46% 40% at 46% 50%, var(--piccline-sky-cream) 0%, transparent 70%),
+    radial-gradient(44% 40% at 78% 90%, var(--piccline-sky-blue) 0%, transparent 70%),
+    radial-gradient(40% 36% at 14% 92%, var(--piccline-sky-peach) 0%, transparent 72%),
+    linear-gradient(180deg, var(--piccline-sky-cream) 0%, var(--piccline-sky-mist) 34%, var(--piccline-sky-cream) 62%, var(--piccline-sky-blush) 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --piccline-sky-blue: #2f4f6b;
+    --piccline-sky-mist: #263a4c;
+    --piccline-sky-cream: #2e2f33;
+    --piccline-sky-sun: #5a4d2e;
+    --piccline-sky-blush: #4a3028;
+    --piccline-sky-peach: #6b4638;
+  }
+}
+
+:root[data-theme="dark"] {
+  --piccline-sky-blue: #2f4f6b;
+  --piccline-sky-mist: #263a4c;
+  --piccline-sky-cream: #2e2f33;
+  --piccline-sky-sun: #5a4d2e;
+  --piccline-sky-blush: #4a3028;
+  --piccline-sky-peach: #6b4638;
+}
+
+/* wordpill's Evening sky (Christian, 2026-11-27): each sky colour swaps with the colour of the letter that sits on its
+   pill in Daytime: light green becomes that letter's dark green, white becomes bronze and pink becomes dark brown.
+   The pills and keys themselves keep their Daytime colours in Evening. Two copies, as for every Evening value: one for
+   the device setting, one for the footer's Dark pick. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wordpill-sky-mint: #053321;
+    --wordpill-sky-pale-mint: #2c4a37;
+    --wordpill-sky-white: #6b5243;
+    --wordpill-sky-rose: #543c30;
+    --wordpill-sky-pink: #3e2c23;
+    --wordpill-sky-glow: #6b5243;
+  }
+}
+
+:root[data-theme="dark"] {
+  --wordpill-sky-mint: #053321;
+  --wordpill-sky-pale-mint: #2c4a37;
+  --wordpill-sky-white: #6b5243;
+  --wordpill-sky-rose: #543c30;
+  --wordpill-sky-pink: #3e2c23;
+  --wordpill-sky-glow: #6b5243;
+}
+
+@theme static {
+  /* ---------- wordpill's Daytime page sky (Christian's "S6", 2026-11-27) ----------
+     Mint at the top, a white glow in the middle, pink at the bottom. Only wordpill's game page uses it, and only in
+     Daytime: Evening keeps the usual page. The same five colours fill the capsule in wordpill's artwork. */
+  /* wordpill's marks (Christian, 2026-11-27): light green in place, pink elsewhere in the word, white not in the
+     word. Dark letters on all three (tests check AA); the pink mark also keeps its ring, so colour is never the only
+     signal. The same values in Daytime and Evening, as the caps had before. */
+  --wordpill-here: #a8d5ba;
+  --wordpill-here-light: #dff1e6;
+  --wordpill-here-deep: #8fae8b;
+  --wordpill-on-here: #053321;
+  --wordpill-elsewhere: #f4a6c0;
+  --wordpill-elsewhere-light: #f7c6d4;
+  --wordpill-elsewhere-deep: #ec8fb0;
+  --wordpill-elsewhere-lip: #ec8fb0;
+  --wordpill-elsewhere-ring: transparent; /* no ring on a pink pill or key (Christian, 2026-11-27) */
+  --vialo-pill-dot: 0.25rem;            /* 4px: the dot under the letter on a pink pill or key, the sign besides colour */
+  --wordpill-on-elsewhere: #3e2c23;
+  --wordpill-sky-mint: #a8d5ba;
+  --wordpill-sky-pale-mint: #dff1e6;
+  --wordpill-sky-white: #fff5f7;
+  --wordpill-sky-rose: #f7c6d4;
+  --wordpill-sky-pink: #f4a6c0;
+  --wordpill-sky-glow: #ffffff;
+  --wordpill-sky:
+    radial-gradient(90% 55% at 50% 50%, var(--wordpill-sky-glow), transparent 70%),
+    linear-gradient(180deg, var(--wordpill-sky-mint) 0%, var(--wordpill-sky-pale-mint) 30%, var(--wordpill-sky-white) 55%, var(--wordpill-sky-rose) 80%, var(--wordpill-sky-pink) 100%);
+}
+
 @theme static {
   /* ---------- Sudoku (Task 625) ---------- */
   --sudoku-cell-min: 2.75rem;
@@ -1829,6 +1980,13 @@
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
   --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
+  --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
+  --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
+  --lab-nameit-remote-top: calc(var(--lab-nameit-view-height) - var(--lab-edge-inset)); /* the remote's lower edge there */
+  --lab-nameit-slot: 3rem;      /* the width of one blank on the answer line */
+  --lab-nameit-slot-small: 1.25rem; /* the same on a narrow screen */
+  --lab-nameit-letter: 3.75rem;     /* a typed letter on the answer line */
+  --lab-nameit-letter-small: 1.875rem; /* the same on a narrow screen */
   --lab-study-clear: 17rem;        /* room under the model for the answer cells while a round runs */
   --lab-cell-gap: 0.25rem;         /* between cells of a word */
   --lab-word-gap: 1.25rem;         /* between words */
@@ -1836,14 +1994,19 @@
   --lab-cell-size-large: 1.5em;    /* the letter in a cell */
   --lab-location-dot: 0.75rem;     /* the dot on the location picture */
   --lab-page-max: 90rem;           /* the lab's page is wider than the reading width: it is an instrument, not text */
-  --lab-rail-width: 16.5rem;       /* orientation, systems and layers */
+  --lab-rail-width: 20rem;         /* orientation, systems and layers */
   --lab-inspector-width: 22.5rem;  /* selected structure and the structure list */
   --lab-rail-clear: calc(var(--lab-rail-width) + 2.25rem);       /* left rail plus its inset and a gap: where the models may start */
   --lab-inspector-clear: calc(var(--lab-inspector-width) + 2.25rem); /* right panel plus its inset and a gap: where the models must stop */
   --lab-rail-gap: 0.75rem;
   --lab-edge-inset: 1.25rem;       /* a panel's distance from the stage edge */
   --lab-stage-height: min(56rem, 100dvh);
-  --lab-stage-height-small: min(60rem, 82dvh);
+  --lab-remote-clear-min: 5.5rem;  /* the same, with the controls hidden down to their title row */
+  --lab-remote-clear: 24.5rem;     /* the view remote in the bottom right corner, plus its inset and a gap: where the right panel must stop */
+  --lab-logo-width: 6rem;          /* the cueory logo in the middle of the lab's top bar */
+  --lab-keys-width: 30rem;         /* the ? pop-up: keys, shortcuts and credits */
+  --lab-stage-min: 30rem;          /* the full-page lab's stage never gets shorter than this; the page scrolls instead */
+  --lab-stage-height-small: max(24rem, 100dvh - 19rem);
   --lab-topbar-height: 4.5rem;
   --lab-thumb-width: 4.25rem;
   --lab-thumb-height: 6.75rem;
@@ -1866,6 +2029,24 @@
   --lab-model: #eadccf;
   --lab-model-alt: #d3b7a1;
   --lab-model-selected: var(--lab-copper);
+}
+
+/* The stage behind the model is flat black or flat white, the student's choice (Christian, 2026-11-27); the panels and
+   bars around it stay brown. Brand colours only: black is Charcoal, white is Ivory, and on white the model is drawn
+   in the brand's dark browns so it stays easy to see. */
+.lab-page {
+  --lab-stage-flat: var(--lab-charcoal);
+}
+.lab-page[data-stage='white'] {
+  --lab-stage-flat: var(--lab-ivory);
+  /* A saved picture or worksheet takes the stage's colours too, so the dark model sits on Ivory there as on screen. */
+  --lab-picture-page: var(--lab-ivory);
+  --lab-picture-ink: var(--lab-charcoal);
+  --lab-picture-ink-soft: var(--lab-walnut);
+  --lab-picture-line: var(--lab-bronze);
+  --lab-model: var(--lab-bronze);
+  --lab-model-alt: var(--lab-walnut);
+  --lab-model-selected: var(--lab-copper-deep);
 }
 
 /* The lab alone keeps the dark instrument look in Light and in Evening: the colour tokens its components use are

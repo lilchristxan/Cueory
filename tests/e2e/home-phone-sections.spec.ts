@@ -73,11 +73,16 @@ test.describe('home below the hero on a phone', () => {
       const playLink = bottom('#daily-games', '[data-testid="games-link"]');
       const shelfHeading = top('#platter-heading');
       const pause = bottom('#ways-to-study', '[data-platter-stage]');
+      // The anatomy lab section sits between the vials and the signup (Christian's rendering, 28 Nov).
+      const labHeading = top('#labtease-heading');
+      const labEnd = bottom('#anatomy-lab', '.labtease-credit');
       const signupCard = top('.soon-card');
-      return { shelf: shelfHeading - playLink, signup: signupCard - pause };
+      return { shelf: shelfHeading - playLink, lab: labHeading - pause, signup: signupCard - labEnd };
     });
     expect(gaps.shelf).toBeLessThanOrEqual(96);
     expect(gaps.shelf).toBeGreaterThanOrEqual(32);
+    expect(gaps.lab).toBeLessThanOrEqual(96);
+    expect(gaps.lab).toBeGreaterThanOrEqual(32);
     expect(gaps.signup).toBeLessThanOrEqual(96);
     expect(gaps.signup).toBeGreaterThanOrEqual(32);
   });

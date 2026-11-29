@@ -1,0 +1,1 @@
+status: in review: anatomy lab "name it" looks like Christian's reference pictures: the asked structure turns in view, answers as big lowercase letters on blanks or four choices straight on the stage, icon buttons, the view remote at the lower right.

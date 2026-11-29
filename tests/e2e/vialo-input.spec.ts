@@ -5,10 +5,29 @@ import { fixClock } from './clock';
 // mouse, touch and keyboard activation of the on-screen keys.
 test.beforeEach(async ({ page }) => {
   await fixClock(page, new Date('2026-11-01T15:00:00'));
+  await silenceGameSound(page);
   await page.goto('/play/wordpill');
   await expect(page.getByTestId('vialo')).toBeVisible();
   await startStallSampler(page); // temporary, see below
 });
+
+// These tests are about keys, not sound. Turn the shared "game sounds" switch off before the page loads, so the page
+// makes no audio context at all (src/islands/gamesound.ts). CI's WebKit has no audio device: with sound on, every
+// on-screen key press there took about two seconds (the log's active-key timeline), and a 30-key test ran out of its
+// 90 s. A counter in place of AudioContext lets one test below prove nothing is made. Sound itself is covered in
+// game-sounds.spec.ts.
+async function silenceGameSound(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('cueory-game-settings', JSON.stringify({ highContrast: false, motion: 'device', sound: false }));
+    } catch { /* optional storage */ }
+    const counted = { contexts: 0 };
+    (window as unknown as { audioContexts: typeof counted }).audioContexts = counted;
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      constructor() { counted.contexts += 1; }
+    };
+  });
+}
 
 // TEMPORARY DIAGNOSTICS for the WebKit-only stall inside the sixth word (a letter key stops being "stable"). From the
 // page's own animation frames it logs only CHANGES (capped at 20000 frames / 90 s): each letter key's rect and
@@ -245,6 +264,13 @@ test('Enter and Backspace do nothing after the game is finished', async ({ page 
   await expect(guesses(page)).toHaveCount(before);
 });
 
+test('on-screen keys make no audio context while game sounds are off', async ({ page }) => {
+  await typeOnScreen(page, 'crane');
+  await page.keyboard.press('Enter');
+  await expect(guesses(page)).toHaveCount(1);
+  expect(await page.evaluate(() => (window as unknown as { audioContexts: { contexts: number } }).audioContexts.contexts)).toBe(0);
+});
+
 test.describe('on-screen delete and enter keys', () => {
   for (const how of ['click', 'Space key']) {
     test(`delete key removes the last letter by ${how}`, async ({ page }) => {
@@ -337,9 +363,9 @@ test('after a lost game the answer appears nowhere in the visible text or access
   expect(everything).not.toMatch(/\bgrace\b/i);
 });
 
-// Christian (25 Nov 2026): the board uses only white, oxblood and dark green, the same as the keys, in Light and Evening.
+// Christian (27 Nov 2026): the board uses only white, pink and light green, the same in Light and Evening.
 for (const scheme of ['light', 'dark'] as const) {
-  test(`board pills and help example pills use only white, oxblood and dark green (${scheme})`, async ({ page }) => {
+  test(`board pills and help example pills use only white, pink and light green (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await typeOnScreen(page, 'crane');
     await key(page, 'enter').click();
@@ -358,8 +384,8 @@ for (const scheme of ['light', 'dark'] as const) {
       };
       const read = (selector: string) => Array.from(document.querySelectorAll(selector), (pill) => getComputedStyle(pill).backgroundColor);
       const result = {
-        green: resolve('--game-dark-green'),
-        oxblood: resolve('--game-oxblood'),
+        green: resolve('--wordpill-here'),
+        oxblood: resolve('--wordpill-elsewhere'),
         espresso: resolve('--color-pillo-here'),
         tan: resolve('--color-pillo-elsewhere'),
         here: read('.vialo-pill.vialo-here'),
@@ -372,6 +398,8 @@ for (const scheme of ['light', 'dark'] as const) {
     });
     expect(colours.here.length).toBeGreaterThan(1);
     expect(colours.elsewhere.length).toBeGreaterThan(1);
+    expect(colours.green).toBe('rgb(168, 213, 186)');
+    expect(colours.oxblood).toBe('rgb(244, 166, 192)');
     for (const colour of colours.here) expect(colour).toBe(colours.green);
     for (const colour of colours.elsewhere) expect(colour).toBe(colours.oxblood);
     for (const colour of colours.absent) expect(colour).toBe('rgb(255, 255, 255)');
