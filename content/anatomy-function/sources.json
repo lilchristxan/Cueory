@@ -1,4 +1,16 @@
 {
+ "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/": {
+  "apa7": "OpenStax College. (n.d.). The skull. In *Anatomy and physiology I*. Lumen Learning. Retrieved November 29, 2026, from https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-skull/",
+  "checked": "2026-11-29"
+ },
+ "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/": {
+  "apa7": "OpenStax College. (n.d.). The thoracic cage. In *Anatomy and physiology I*. Lumen Learning. Retrieved November 29, 2026, from https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-thoracic-cage/",
+  "checked": "2026-11-29"
+ },
+ "https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/": {
+  "apa7": "OpenStax College. (n.d.). The vertebral column. In *Anatomy and physiology I*. Lumen Learning. Retrieved November 29, 2026, from https://courses.lumenlearning.com/suny-ulster-ap1/chapter/the-vertebral-column/",
+  "checked": "2026-11-29"
+ },
  "https://en.wikipedia.org/wiki/Angular_gyrus": {
   "apa7": "Angular gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Angular_gyrus",
   "checked": "2026-11-28"
@@ -135,9 +147,25 @@
   "apa7": "*Couinaud classification of hepatic segments*. (n.d.). Radiopaedia. Retrieved November 28, 2026, from https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments",
   "checked": "2026-11-28"
  },
+ "https://radiopaedia.org/articles/hyoid-bone": {
+  "apa7": "*Hyoid bone*. (n.d.). Radiopaedia. Retrieved November 29, 2026, from https://radiopaedia.org/articles/hyoid-bone",
+  "checked": "2026-11-29"
+ },
+ "https://teachmeanatomy.info/back/bones/vertebral-column/": {
+  "apa7": "Jones, O. (2026, October 27). *The vertebral column*. TeachMeAnatomy. https://teachmeanatomy.info/back/bones/vertebral-column/",
+  "checked": "2026-11-29"
+ },
+ "https://teachmeanatomy.info/head/osteology/skull/": {
+  "apa7": "Sparke, A. (2026, November 18). *Overview of the bones of the skull*. TeachMeAnatomy. https://teachmeanatomy.info/head/osteology/skull/",
+  "checked": "2026-11-29"
+ },
  "https://teachmeanatomy.info/neuro/structures/cerebrum/": {
   "apa7": "Irshad, M. (2025, November 6). *The cerebrum*. TeachMeAnatomy. https://teachmeanatomy.info/neuroanatomy/structures/cerebrum/",
   "checked": "2026-11-28"
+ },
+ "https://teachmeanatomy.info/thorax/bones/sternum/": {
+  "apa7": "Jones, O. (2026, November 18). *The sternum*. TeachMeAnatomy. https://teachmeanatomy.info/thorax/bones/sternum/",
+  "checked": "2026-11-29"
  },
  "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/": {
   "apa7": "Jones, O. (2025, November 6). *The valves of the heart*. TeachMeAnatomy. https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
@@ -163,6 +191,10 @@
   "apa7": "Vasković, J. (n.d.). *Kidneys*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/kidneys",
   "checked": "2026-11-28"
  },
+ "https://www.kenhub.com/en/library/anatomy/sternocostal-joints": {
+  "apa7": "Rad, A. (n.d.). *Sternocostal joints*. Kenhub. Retrieved November 29, 2026, from https://www.kenhub.com/en/library/anatomy/sternocostal-joints",
+  "checked": "2026-11-29"
+ },
  "https://www.kenhub.com/en/library/anatomy/superior-colliculus": {
   "apa7": "Ocran, E. (n.d.). *Superior colliculus*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/superior-colliculus",
   "checked": "2026-11-28"
@@ -170,6 +202,10 @@
  "https://www.ncbi.nlm.nih.gov/books/NBK470197/": {
   "apa7": "Chaudhry, R., Omole, A. E., & Bordoni, B. (2024). Anatomy, thorax, lungs. In *StatPearls*. StatPearls Publishing. https://www.ncbi.nlm.nih.gov/books/NBK470197/",
   "checked": "2026-11-28"
+ },
+ "https://www.ncbi.nlm.nih.gov/books/NBK541141/": {
+  "apa7": "Altalib, A. A., Miao, K. H., & Menezes, R. G. (2023). Anatomy, thorax, sternum. In *StatPearls*. StatPearls Publishing. https://www.ncbi.nlm.nih.gov/books/NBK541141/",
+  "checked": "2026-11-29"
  },
  "https://www.statpearls.com/point-of-care/24148": {
   "apa7": "*Anatomy, thorax, heart left anterior descending (LAD) artery*. (2026, April 12). StatPearls. https://www.statpearls.com/point-of-care/24148",
