@@ -1241,3 +1241,9 @@ One line each, newest at the bottom. Reasons are kept short on purpose.
 - **D-206** (#1144) the key marks are finishes, not symbols (Games v2 README, D-pending 3). The ● ○ · symbols still show on the keys in high contrast.
 
 - **D-207** (#1145) game pages have no site header or building strip (Christian, 23 Nov; CLAUDE.md line about every page needs his edit)
+
+- **D-208** (#1304) the med-surg library page follows Christian's approved course-plan rendering (Christian, 28 Nov; Claude Design canvas "cueory med-surg course plan").
+
+- **D-209** (#1305) unit order is a recommendation, never a lock: every unit and lesson stays open to start in any order (Christian, 28 Nov).
+
+- **D-210** (#1305) each curriculum unit has a public plan page at `/learn/medsurg/<unit id in lowercase>` showing titles only (Christian, 28 Nov).

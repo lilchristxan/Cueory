@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-24 (status-note batch for notes merged to staging by 23 Nov; older dated review lists remain historical snapshots)
+Last updated: 2026-11-28 (med-surg course-plan pull requests added to In review; previous: status-note batch for notes merged to staging by 23 Nov; older dated review lists remain historical snapshots)
 
 ## Recent documentation
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.
@@ -1001,6 +1001,10 @@ These are historical source-note summaries from their original merged PRs, folde
 - Phone games carousel cards stay on whole pixels during the Home section reveal. (#1153)
 
 ## In review
+- Med-surg course plan, 28 Nov (Christian's direction; decisions D-208 to D-210):
+  - #1304, course-plan redesign of the med-surg library page (into `staging`): rebuilds `/learn` to match Christian's approved course-plan rendering: course chips, a copper "start the free sample lesson" button, the six-step study loop (watch, practice, quiz, adapt, test, review), a coming-soon course practice exam card, the mission panel and a study disclaimer line. Counts still come from the curriculum CSV and the catalog.
+  - #1305, unit plan pages for med-surg I (into `staging`): one page per curriculum unit at `/learn/medsurg/u00` to `u18`, listing the unit's topic and lesson titles from `docs/curriculum/medsurg-lesson-map.csv` (titles only, no planning notes or statuses), open lessons linked and the rest coming soon, with neighbouring-unit navigation. Every unit card on `/learn` links its plan page, the sitemap lists the unit pages, and JavaScript budgets were added for them.
+  - Two follow-ups were opened by agents on the night of 28 Nov: course progress and a continue link on `/learn` (stacked on #1304), and study-mode links on the unit plan pages (stacked on #1305).
 - Open pull requests on 2026-11-05, midday:
   - #625, Task 178, built-asset production audit before deployment: `needs-christian` (it touches deployment); waits for Christian.
   - #633, this documentation batch: waits for a completed Codex review (Codex hit its usage limit).
