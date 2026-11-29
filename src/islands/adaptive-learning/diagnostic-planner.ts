@@ -136,14 +136,25 @@ export function planRemediation(
     selections: sessionIds.length, previousId: sessionIds.at(-1), evidence: new Map(), preferredLevels: new Map(),
   };
   const due: PracticeItem[] = [];
+  const attemptedDue = new Set<string>();
   for (const item of bank) {
     if (item.activity === 'practice-exam' || !PRACTICE_LEVELS.includes(item.bloom) || !active.some(lo => lo.id === item.lo)) continue;
     const evidence = progress.concepts.get(item.lo)?.[item.bloom];
     const memory = evidence?.cards[item.id];
-    if (!memory || !isShown(levelAssessment(evidence).earned) || memory.lastDay > clock.day) continue;
-    due.push({ ...asQuestion(item), dueDay: reviewDue(memory, clock) });
+    if (!memory || memory.lastDay > clock.day) continue;
+    const dueDay = reviewDue(memory, clock);
+    // A cued answer can leave its review date unchanged. Give each due item one turn per session.
+    if (sessionIds.includes(item.id)) {
+      if (dueDay <= clock.day) attemptedDue.add(item.id);
+      continue;
+    }
+    due.push({ ...asQuestion(item), dueDay });
   }
-  const review = selectPractice(due, session, clock, random);
+  const established = due.filter(card => {
+    const item = items.get(card.id)!;
+    return isShown(levelAssessment(progress.concepts.get(item.lo)?.[item.bloom]).earned);
+  });
+  const review = selectPractice(established, session, clock, random);
   const issue = (action: Omit<PracticeAction, 'sequence'>): PracticeAction => ({
     ...action, sequence: (progress.practiceReceipts?.get(action.item.id) ?? 0) + 1,
   });
@@ -157,7 +168,10 @@ export function planRemediation(
   for (const lo of active) {
     if (!targets.get(lo.id)) continue;
     const localEvents = events.filter(event => 'questionId' in event ? items.get(event.questionId)?.lo === lo.id : event.lo === lo.id);
-    const selection = objectivePractice(lo, bank.filter(item => item.lo === lo.id), progress.concepts.get(lo.id), localEvents, session, clock, random);
+    const selection = objectivePractice(lo, bank.filter(item => item.lo === lo.id), progress.concepts.get(lo.id), localEvents, session, attemptedDue, clock, random);
+    if (selection?.kind === 'anchor' && localEvents.some(event => 'questionId' in event && !event.right)) return selection;
+    const scheduled = selectPractice(due.filter(card => card.concept === lo.id), session, clock, random);
+    if (scheduled) return issue({ kind: 'practice', item: items.get(scheduled.id)!, reason: 'Due for spaced review.', purpose: 'spaced review' });
     if (selection) return selection.kind === 'practice' ? issue(selection) : selection;
     unavailable.push(lo.id);
   }
@@ -168,7 +182,7 @@ export function planRemediation(
 /** Follow this objective's own missed anchor and graded sequence, independently of concepts it may share. */
 function objectivePractice(
   lo: Objective, pool: readonly PlannerItem[], levels: ConceptLevels | undefined,
-  events: readonly PracticeEvent[], session: PracticeSession, clock: StudyClock, random: () => number,
+  events: readonly PracticeEvent[], session: PracticeSession, attemptedDue: ReadonlySet<string>, clock: StudyClock, random: () => number,
 ): AnchorAction | Omit<PracticeAction, 'sequence'> | undefined {
   const items = new Map(pool.map(item => [item.id, item]));
   const gap = GATE_LEVELS.some(tier => levelAssessment(levels?.[tier], clock).status === 'gap');
@@ -177,7 +191,7 @@ function objectivePractice(
   const missedItem = missed && 'questionId' in missed ? items.get(missed.questionId) : undefined;
   const sinceMiss = events.slice(miss + 1);
   const anchor = missedItem?.anchor ?? lo.anchors[0];
-  if (gap && !sinceMiss.some(event => 'visitedAnchor' in event && event.visitedAnchor === anchor)) {
+  if ((gap || missedItem) && !sinceMiss.some(event => 'visitedAnchor' in event && event.visitedAnchor === anchor)) {
     if (!anchor) return;
     const reason = missedItem?.activity === 'diagnostic' ? 'You missed this on the diagnostic.' : 'Revisit the segment that teaches this objective.';
     return { kind: 'anchor', lo: lo.id, anchor, reason };
@@ -200,7 +214,7 @@ function objectivePractice(
   });
   const preferredLevels = new Map([[lo.id, earnedLevel(answers)]]);
   for (const stage of stages) {
-    const matching = pool.filter(item => family(item) === stage);
+    const matching = pool.filter(item => family(item) === stage && !attemptedDue.has(item.id));
     const fresh = matching.filter(item => !isShown(levelAssessment(levels?.[item.bloom]).earned) && !levels?.[item.bloom]?.seen.includes(item.id));
     const pick = selectPractice(fresh.map(asQuestion), { ...session, preferredLevels }, clock, random);
     if (pick) return { kind: 'practice', item: items.get(pick.id)!, reason: reasons[stage], purpose: 'practice' };

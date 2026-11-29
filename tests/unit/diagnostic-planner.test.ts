@@ -95,7 +95,7 @@ describe('objective remediation', () => {
     const extras = [item(a, 'a2', 'fill-in', 'understand', 2), item(a, 'a3', 'fill-in', 'understand', 3)];
     const successes = [answer(`${a}-recognize`, true), answer(`${a}-apply`, true)];
     expect(planRemediation([objectives[0]!], [...bank, ...extras], before, successes, [], clock, () => 0)).toMatchObject({ item: { level: 2 } });
-    expect(planRemediation([objectives[0]!], [...bank, ...extras], before, [...successes, answer(`${a}-a2`, false)], [], clock, () => 0)).toMatchObject({ item: { level: 1 } });
+    expect(planRemediation([objectives[0]!], [...bank, ...extras], before, [...successes, answer(`${a}-a2`, false), { lo: a, visitedAnchor: extras[0]!.anchor }], [], clock, () => 0)).toMatchObject({ item: { level: 1 } });
     const difficultyHistory = (levels: (1 | 2 | 3)[], right: boolean) => levels.map((level, i) => ({
       question: { id: `sample-${i}`, level, concept: a }, attempt: answer(`sample-${i}`, right),
     }));
@@ -200,4 +200,80 @@ it('deduplicates per-item submissions without confusing same-day and backwards-c
   const other = recordPracticeAnswer(later, { ...action, item: { ...card, id: 'sample-other' } }, true, tomorrow);
   expect(other.concepts.get(a)?.understand?.seen).toContain('sample-other');
   expect(other.practiceReceipts?.size).toBe(2);
+});
+
+it('tries each due card once per session so cued reviews leave a turn for new material', () => {
+  const labels = ['sample-one', 'sample-two', 'sample-three'].map(lo => item(lo, 'label', 'label-it', 'understand'));
+  const fresh = item('sample-four', 'new', 'learning-question', 'understand');
+  const pool = [...labels, fresh];
+  const targets = pool.map(question => ({ id: question.lo, anchors: [question.anchor] }));
+  let progress = emptyProgress();
+  // Each label belongs to a previously demonstrated objective. Only these three old labels are in today's bank.
+  for (const label of labels) {
+    for (let n = 0; n < 8; n++) progress = recordModuleAnswer(progress, label.lo, label.bloom, true, {
+      itemId: n ? label.id + '-' + n : label.id, clock,
+    });
+  }
+  const today = { day: '2028-01-15', now: clock.now + 14 * 86_400_000 };
+  const session: string[] = [];
+  const events: PracticeEvent[] = [];
+  const next = (ids: string[]) => planRemediation(targets, pool, progress, events, ids, today, () => 0);
+  for (let n = 0; n < labels.length; n++) {
+    const action = next(session);
+    if (action.kind !== 'practice') throw new Error('Expected an overdue label.');
+    expect(action.purpose).toBe('spaced review');
+    expect(session).not.toContain(action.item.id);
+    progress = recordPracticeAnswer(progress, action, true, today, { cued: true });
+    session.push(action.item.id);
+    events.push({ questionId: action.item.id, right: true });
+  }
+  expect(new Set(session)).toEqual(new Set(labels.map(label => label.id)));
+  expect(next(session)).toMatchObject({ kind: 'practice', purpose: 'practice', item: { id: fresh.id } });
+  expect(next([])).toMatchObject({ kind: 'practice', purpose: 'spaced review', item: { activity: 'label-it' } });
+});
+
+it('does not recycle a due label as a scaffold after a later miss in the same session', () => {
+  const label = item(a, 'label', 'label-it', 'understand');
+  const matching = item(a, 'recognize', 'matching', 'remember');
+  const application = item(a, 'apply', 'learning-question', 'apply');
+  const other = item(b, 'other', 'learning-question', 'apply');
+  const pool = [label, matching, application, other];
+  let progress = before;
+  for (let n = 0; n < 8; n++) progress = recordModuleAnswer(progress, a, 'understand', true, {
+    itemId: n ? `sample-learned-${n}` : label.id, clock,
+  });
+  const today = { day: '2028-01-15', now: clock.now + 14 * 86_400_000 };
+  const first = planRemediation([objectives[0]!], pool, progress, [], [], today, () => 0);
+  if (first.kind !== 'practice') throw new Error('Expected the overdue label.');
+  expect(first).toMatchObject({ item: label, purpose: 'spaced review' });
+  progress = recordPracticeAnswer(progress, first, true, today, { cued: true });
+  progress = recordModuleAnswer(progress, a, 'apply', false, { itemId: application.id, clock: today });
+  // Complete B in this session, leaving A as the only objective needing a scaffold.
+  for (const tier of ['understand', 'apply'] as const) for (let n = 0; n < 8; n++) {
+    progress = recordModuleAnswer(progress, b, tier, true, {
+      itemId: tier === 'apply' && !n ? other.id : `sample-b-${tier}-${n}`, clock: today,
+    });
+  }
+  const events = [answer(label.id, true), answer(application.id, false), { lo: a, visitedAnchor: application.anchor }, answer(other.id, true), answer(matching.id, true)];
+  const session = [label.id, application.id, other.id, matching.id];
+  expect(planRemediation(objectives, pool, progress, events, session, today, () => 0))
+    .toMatchObject({ kind: 'unavailable', objectives: [a] });
+});
+
+it('returns to the missed follow-up anchor even when the objective remains developing', () => {
+  const follow = { ...diag(a, 3, 'understand'), anchor: a + '-reading' };
+  const pool = [diag(a, 2), follow, item(a, 'fill', 'fill-in', 'understand')];
+  const answers = [answer(pool[0]!.id, true), answer(follow.id, false)];
+  const state = planDiagnostic([objectives[0]!], pool, before, answers, 0).progress;
+  const next = (events: PracticeEvent[]) => planRemediation([objectives[0]!], pool, state, events, [], clock, () => 0);
+  expect(next(answers)).toMatchObject({ kind: 'anchor', anchor: follow.anchor });
+  expect(next([...answers, { lo: a, visitedAnchor: follow.anchor }])).toMatchObject({ kind: 'practice' });
+});
+
+it('schedules a previously answered developing item once due even without fresh material', () => {
+  const card = item(a, 'fill', 'fill-in', 'understand');
+  const state = recordModuleAnswer(before, a, 'understand', true, { itemId: card.id, clock });
+  const later = { day: '2028-02-01', now: Date.UTC(2028, 1, 1) };
+  expect(planRemediation([objectives[0]!], [card], state, [], [], later, () => 0))
+    .toMatchObject({ kind: 'practice', purpose: 'spaced review', item: card });
 });
