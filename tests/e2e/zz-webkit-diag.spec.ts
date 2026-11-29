@@ -31,7 +31,7 @@ test('DIAG reflow', async ({ page }) => {
 test('DIAG glove', async ({ page }) => {
   const START = Date.parse('2026-11-24T12:00:00Z');
   const logs: string[] = [];
-  page.on('console', (m) => logs.push(m.text()));
+  page.on('console', (m) => logs.push(m.text().slice(0, 140)));
   page.on('pageerror', (e) => logs.push('ERR ' + e.message));
   await page.clock.install({ time: new Date(START) });
   await page.addInitScript(() => {
@@ -54,7 +54,7 @@ test('DIAG glove', async ({ page }) => {
 
 test('DIAG share', async ({ page }) => {
   const logs: string[] = [];
-  page.on('console', (m) => logs.push(m.text()));
+  page.on('console', (m) => logs.push(m.text().slice(0, 140)));
   page.on('pageerror', (e) => logs.push('ERR ' + e.message));
   await page.clock.install({ time: new Date('2026-11-01T15:00:00') });
   await markPanelsSeen(page);
@@ -91,28 +91,31 @@ test('DIAG share', async ({ page }) => {
   await expect(page.getByTestId('share-dialog')).toBeVisible();
   await page.waitForTimeout(12_000);
   const dis = await page.getByTestId('share-dialog-save').isDisabled();
-  throw new Error('DIAGSHARE ' + JSON.stringify({ saveDisabled: dis, logs }));
+  throw new Error('DIAGSHARE ' + JSON.stringify({ saveDisabled: dis, logs: logs.filter((l) => !l.startsWith('The resource')) }));
 });
 
 const TREAT: Record<string, string> = {
   baseline: '',
   filterOff: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
   animOff: '*, *::before, *::after { animation: none !important; }',
-  shadowOff: '*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }',
-  transOff: '*, *::before, *::after { transition: none !important; }',
   headerOff: 'body > header, header { display: none !important; }',
+  clock: '',
+  clockAnimOff: '*, *::before, *::after { animation: none !important; }',
   all: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; box-shadow: none !important; transition: none !important; }',
 };
 for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters"] button'], ['sudoku', '[role="gridcell"]']] as const) {
-  test(`DIAG pacing ${game}`, async ({ page }) => {
+  test(`DIAG pacing ${game}`, async ({ context }) => {
+    test.setTimeout(280_000);
     const results: Record<string, unknown> = {};
     for (const [name, css] of Object.entries(TREAT)) {
+      const page = await context.newPage();
+      if (name.startsWith('clock')) await page.clock.install({ time: new Date('2026-11-01T15:00:00') });
       await markPanelsSeen(page);
       await page.goto(`/play/${game}`);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(1000);
       if (css) await page.evaluate((c) => { const s = new CSSStyleSheet(); s.replaceSync(c); document.adoptedStyleSheets = [s]; }, css);
       await page.waitForTimeout(300);
-      const frames = await page.evaluate(() => new Promise<number>((done) => { let n = 0; const end = performance.now() + 2500; const f = () => { n += 1; if (performance.now() < end) requestAnimationFrame(f); else done(n); }; requestAnimationFrame(f); setTimeout(() => done(-n), 6000); }));
+      const frames = await page.evaluate(() => new Promise<number>((done) => { let n = 0; const end = performance.now() + 1500; const f = () => { n += 1; if (performance.now() < end) requestAnimationFrame(f); else done(n); }; requestAnimationFrame(f); setTimeout(() => done(-n), 6000); }));
       const taps: number[] = [];
       for (let i = 0; i < 3; i += 1) {
         const t = Date.now();
@@ -120,6 +123,7 @@ for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters
         taps.push(Date.now() - t);
       }
       results[name] = { frames, taps };
+      await page.close();
     }
     throw new Error('DIAGPACE ' + game + ' ' + JSON.stringify(results));
   });
