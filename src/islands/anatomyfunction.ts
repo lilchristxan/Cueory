@@ -22,31 +22,52 @@ export interface AnatomyFunctionFile {
   functions: AnatomyFunctionMap;
 }
 
-const files = import.meta.glob<AnatomyFunctionFile>('../../content/anatomy-function/*.json', { import: 'default' });
-
 /** "../../content/anatomy-function/heart.json" → "heart". */
 export function functionFileKey(path: string): string | null {
   return /\/anatomy-function\/([a-z0-9-]+)\.json$/.exec(path)?.[1] ?? null;
 }
 
-const loaders = new Map<string, () => Promise<AnatomyFunctionMap>>();
-for (const [path, load] of Object.entries(files)) {
-  const key = functionFileKey(path);
-  if (key) loaders.set(key, () => load().then((file) => file.functions ?? {}));
+/**
+ * The files a build writes, by system key: every file where drafts may show; otherwise only approved files for
+ * approved systems. The browser tests' fixture file only where drafts may show.
+ */
+export function functionFilesForBuild(
+  files: Record<string, AnatomyFunctionFile>,
+  approvedSystems: ReadonlySet<string>,
+  drafts: boolean,
+): Map<string, AnatomyFunctionFile> {
+  const out = new Map<string, AnatomyFunctionFile>();
+  for (const [path, file] of Object.entries(files)) {
+    const key = functionFileKey(path);
+    if (!key) continue;
+    if (drafts || (key !== 'fixture' && file.status === 'approved' && approvedSystems.has(key))) out.set(key, file);
+  }
+  return out;
+}
+
+/** Where the build writes a system's file. */
+export function functionUrl(systemKey: string): string | null {
+  return /^[a-z0-9-]+$/.test(systemKey) ? `/preview/anatomy-function/${systemKey}.json` : null;
 }
 
 const cache = new Map<string, Promise<AnatomyFunctionMap>>();
 
-/** One system's function texts, loaded once; an empty map when the system has no file or the file fails to load. */
-export function loadAnatomyFunctions(systemKey: string): Promise<AnatomyFunctionMap> {
+/**
+ * One system's function texts, fetched once; an empty map when this build wrote no file for it. A failed fetch is
+ * forgotten, so the next selection tries again.
+ */
+export function loadAnatomyFunctions(systemKey: string, fetcher: typeof fetch = fetch): Promise<AnatomyFunctionMap> {
   let pending = cache.get(systemKey);
   if (!pending) {
-    const load = loaders.get(systemKey);
-    pending = load
-      ? load().catch(() => {
-          cache.delete(systemKey);
-          return {};
-        })
+    const url = functionUrl(systemKey);
+    pending = url
+      ? fetcher(url)
+          .then((response) => (response.ok ? (response.json() as Promise<AnatomyFunctionFile>) : null))
+          .then((file) => file?.functions ?? {})
+          .catch(() => {
+            cache.delete(systemKey);
+            return {};
+          })
       : Promise.resolve({});
     cache.set(systemKey, pending);
   }

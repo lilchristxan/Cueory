@@ -141,9 +141,10 @@
    ]
   },
   "FMA8681": {
-   "text": "Apical part of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Apical part of the apical segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA9437": {
@@ -444,45 +445,52 @@
    ]
   },
   "FMA68921": {
-   "text": "Anterior part of the vein draining the apical segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Anterior part of the apical segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68926": {
-   "text": "Superior part of the vein draining the anterior segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Superior part of the anterior segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68928": {
-   "text": "Inferior part of the vein draining the anterior segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Inferior part of the anterior segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68944": {
-   "text": "Posterior part of the vein draining the lateral segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Posterior part of the lateral segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68945": {
-   "text": "Anterior part of the vein draining the lateral segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Anterior part of the lateral segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68982": {
-   "text": "Superior part of the vein draining the medial segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Superior part of the medial segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   },
   "FMA68983": {
-   "text": "Inferior part of the vein draining the medial segment, carrying oxygenated blood toward the right superior pulmonary vein and on to the left atrium.",
+   "text": "Inferior part of the medial segmental pulmonary vein; it carries oxygenated blood from lung tissue toward the pulmonary veins and left atrium.",
    "sources": [
-    "https://www.statpearls.com/point-of-care/28060"
+    "https://en.wikipedia.org/wiki/Pulmonary_vein",
+    "https://en.wikipedia.org/wiki/Bronchopulmonary_segment"
    ]
   }
  }

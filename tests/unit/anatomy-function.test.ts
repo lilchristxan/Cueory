@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { functionFileKey, functionFor, sourceHost, type AnatomyFunctionFile, type AnatomyFunctionMap } from '../../src/islands/anatomyfunction';
+import {
+  functionFileKey, functionFilesForBuild, functionFor, functionUrl, loadAnatomyFunctions, sourceHost,
+  type AnatomyFunctionFile, type AnatomyFunctionMap,
+} from '../../src/islands/anatomyfunction';
 
 const root = join(__dirname, '../..');
 const functionDir = join(root, 'content/anatomy-function');
@@ -33,6 +36,48 @@ describe('anatomy function helpers', () => {
   it('names a source by its host', () => {
     expect(sourceHost('https://www.ncbi.nlm.nih.gov/books/NBK1/')).toBe('ncbi.nlm.nih.gov');
     expect(sourceHost('not a url')).toBe('source');
+  });
+});
+
+describe('which function files a build writes', () => {
+  const file = (status: string): AnatomyFunctionFile => ({ status, functions: { T1: { text: 'test text', sources: ['https://example.org/a'] } } });
+  const files = {
+    '../../content/anatomy-function/set-a.json': file('draft'),
+    '../../content/anatomy-function/set-b.json': file('approved'),
+    '../../content/anatomy-function/set-c.json': file('approved'),
+    '../../content/anatomy-function/fixture.json': file('approved'),
+  };
+  it('writes every file where drafts may show', () => {
+    expect([...functionFilesForBuild(files, new Set(), true).keys()].sort()).toEqual(['fixture', 'set-a', 'set-b', 'set-c']);
+  });
+  it('writes only approved files for approved systems on the live site, and never the fixture', () => {
+    expect([...functionFilesForBuild(files, new Set(['set-a', 'set-b', 'fixture']), false).keys()]).toEqual(['set-b']);
+  });
+});
+
+describe('loading a system\'s function file', () => {
+  it('fetches the built file once and reads its texts', async () => {
+    let calls = 0;
+    const fetcher = (async (url: string) => {
+      calls += 1;
+      expect(url).toBe('/preview/anatomy-function/test-load-a.json');
+      return new Response(JSON.stringify({ status: 'draft', functions: { T1: { text: 'test text', sources: [] } } }));
+    }) as typeof fetch;
+    expect((await loadAnatomyFunctions('test-load-a', fetcher)).T1.text).toBe('test text');
+    await loadAnatomyFunctions('test-load-a', fetcher);
+    expect(calls).toBe(1);
+  });
+  it('gives nothing when the build wrote no file, and refuses odd keys', async () => {
+    const fetcher = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
+    expect(await loadAnatomyFunctions('test-load-b', fetcher)).toEqual({});
+    expect(functionUrl('../x')).toBeNull();
+  });
+  it('tries again after a failed fetch', async () => {
+    let calls = 0;
+    const failing = (async () => { calls += 1; throw new Error('offline'); }) as unknown as typeof fetch;
+    expect(await loadAnatomyFunctions('test-load-c', failing)).toEqual({});
+    await loadAnatomyFunctions('test-load-c', failing);
+    expect(calls).toBe(2);
   });
 });
 

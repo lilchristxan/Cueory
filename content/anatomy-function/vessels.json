@@ -117,9 +117,9 @@
    ]
   },
   "FMA4112": {
-   "text": "Supplies the second intercostal space (muscles, ribs, skin); arises from the supreme intercostal artery rather than directly from the aorta.",
+   "text": "Posterior intercostal artery for the second space; the first two posterior intercostals come from the supreme intercostal artery, not directly from the aorta.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+    "https://en.wikipedia.org/wiki/Posterior_intercostal_arteries"
    ]
   },
   "FMA4134": {
@@ -300,9 +300,9 @@
    ]
   },
   "FMA5041": {
-   "text": "Supplies the second intercostal space (muscles, ribs, skin); arises from the supreme intercostal artery rather than directly from the aorta.",
+   "text": "Posterior intercostal artery for the second space; the first two posterior intercostals come from the supreme intercostal artery, not directly from the aorta.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Costocervical_trunk"
+    "https://en.wikipedia.org/wiki/Posterior_intercostal_arteries"
    ]
   },
   "FMA5042": {
@@ -615,9 +615,9 @@
    ]
   },
   "FMA14793": {
-   "text": "Small artery to the tail of the pancreas, arising from the splenic artery or one of its branches; its exact origin varies.",
+   "text": "Small pancreatic branch that supplies the tail of the pancreas, usually from the splenic artery system.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Splenic_artery"
+    "https://en.wikipedia.org/wiki/Pancreatic_arteries"
    ]
   },
   "FMA14796": {
@@ -690,9 +690,9 @@
    ]
   },
   "FMA14824": {
-   "text": "Small branch of the ileocolic artery that feeds the marginal arcade along the cecum and proximal ascending colon, linking neighboring colic arteries.",
+   "text": "Part of the marginal arcade running beside the colon that links neighboring colic arteries, so blood can reach the bowel by more than one route.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Ileocolic_artery"
+    "https://en.wikipedia.org/wiki/Marginal_artery_of_the_colon"
    ]
   },
   "FMA14826": {
@@ -1048,10 +1048,9 @@
    ]
   },
   "FMA21354": {
-   "text": "Drains the glans and erectile bodies of the penis; passes under the pubic symphysis to the prostatic venous plexus, which drains to the internal iliac veins.",
+   "text": "Drains blood from the glans and corpora cavernosa; passes under the pubic symphysis to join the prostatic and vesical venous plexuses.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis",
-    "https://en.wikipedia.org/wiki/Internal_iliac_vein"
+    "https://en.wikipedia.org/wiki/Deep_dorsal_vein_of_the_penis"
    ]
   },
   "FMA21379": {
@@ -1755,9 +1754,9 @@
    ]
   },
   "FMA44499": {
-   "text": "Small vein of the sole of the foot that drains into the deep plantar venous arch, which continues as the medial and lateral plantar veins.",
+   "text": "Small vein of the sole of the foot that drains toward the plantar venous arch, which gives rise to the medial and lateral plantar veins.",
    "sources": [
-    "https://radiopaedia.org/articles/venous-drainage-of-the-foot"
+    "https://en.wikipedia.org/wiki/Plantar_venous_arch"
    ]
   },
   "FMA44504": {
@@ -2287,13 +2286,13 @@
    ]
   },
   "FMA50660": {
-   "text": "Small penetrating branch of the posterior cerebral artery that supplies deep brain structures such as the thalamus and midbrain.",
+   "text": "Small penetrating branch of the posterior cerebral artery that supplies the medial thalamus and the wall of the third ventricle.",
    "sources": [
     "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
    ]
   },
   "FMA50661": {
-   "text": "Small penetrating branch of the posterior cerebral artery that supplies deep brain structures such as the thalamus and midbrain.",
+   "text": "Small penetrating branch of the posterior cerebral artery that supplies the medial thalamus and the wall of the third ventricle.",
    "sources": [
     "https://en.wikipedia.org/wiki/Posterior_cerebral_artery"
    ]
@@ -2371,15 +2370,15 @@
    ]
   },
   "FMA50696": {
-   "text": "Branch of the medial branch of the superior cerebellar artery that supplies the upper vermis of the cerebellum.",
+   "text": "Small branch of the superior cerebellar artery's medial branch that supplies the upper cerebellum near the midline vermis.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Basilar_artery"
+    "https://en.wikipedia.org/wiki/Superior_cerebellar_artery"
    ]
   },
   "FMA50697": {
-   "text": "Branch of the medial branch of the superior cerebellar artery that supplies the upper vermis of the cerebellum.",
+   "text": "Small branch of the superior cerebellar artery's medial branch that supplies the upper cerebellum near the midline vermis.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Basilar_artery"
+    "https://en.wikipedia.org/wiki/Superior_cerebellar_artery"
    ]
   },
   "FMA50735": {
@@ -2619,9 +2618,9 @@
    ]
   },
   "FMA77168": {
-   "text": "Drains the sacrum and coccyx region and usually opens into the left common iliac vein.",
+   "text": "Small midline vein running with the median sacral artery on the front of the sacrum; it usually drains into the left common iliac vein.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Median_sacral_artery"
+    "https://en.wikipedia.org/wiki/Median_sacral_vein"
    ]
   },
   "FMA77380": {
@@ -2667,9 +2666,9 @@
    ]
   },
   "FMA78121": {
-   "text": "Small vein draining the thoracic diaphragm; it usually empties into the azygos vein (and hemiazygos).",
+   "text": "Small vein from the upper surface of the diaphragm that usually opens into the azygos vein.",
    "sources": [
-    "https://en.wikipedia.org/wiki/Superior_phrenic_vein"
+    "https://en.wikipedia.org/wiki/Superior_phrenic_veins"
    ]
   },
   "FMA85112": {
