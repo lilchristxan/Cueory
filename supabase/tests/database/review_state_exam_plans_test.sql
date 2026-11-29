@@ -3,7 +3,7 @@
 -- database; the students and rows below exist only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'one@example.com'),
@@ -46,7 +46,7 @@ select column_privs_are(
   'public', 'review_state', 'level', 'authenticated', array['INSERT', 'SELECT', 'UPDATE'], 'a student can set and change the level'
 );
 select column_privs_are(
-  'public', 'exam_plans', 'user_id', 'authenticated', array['SELECT'], 'a student cannot name the owner of an exam plan'
+  'public', 'exam_plans', 'user_id', 'authenticated', array['INSERT', 'SELECT'], 'a student can name the owner only when creating an exam plan'
 );
 select column_privs_are(
   'public', 'exam_plans', 'exam_date', 'authenticated', array['INSERT', 'SELECT', 'UPDATE'], 'a student can set and change the exam date'
@@ -146,8 +146,9 @@ select throws_ok(
 
 -- Exam plans.
 select lives_ok(
-  $$ insert into public.exam_plans (course, exam_date) values ('med-surg-1', current_date + 40) $$,
-  'a student can add an exam plan'
+  $$ insert into public.exam_plans (course, exam_date, user_id)
+     values ('med-surg-1', current_date + 40, '00000000-0000-4000-8000-000000000001') $$,
+  'a student can explicitly bind a new exam plan to their account'
 );
 select throws_ok(
   $$ insert into public.exam_plans (course, exam_date) values ('med-surg-1', current_date + 50) $$,
@@ -203,6 +204,11 @@ select results_eq(
 set local "request.jwt.claims" to '{"sub": "00000000-0000-4000-8000-000000000002", "role": "authenticated"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-000000000002';
 select results_eq($$ select count(*)::int from public.review_state $$, $$ values (0) $$, 'another student sees no review state');
+select throws_ok(
+  $$ insert into public.exam_plans (course, exam_date, user_id)
+     values ('fundamentals', current_date + 40, '00000000-0000-4000-8000-000000000001') $$,
+  '42501', null, 'a plan bound to another account is refused'
+);
 select results_eq($$ select count(*)::int from public.exam_plans $$, $$ values (0) $$, 'another student sees no exam plans');
 select results_eq(
   $$ with changed as (update public.review_state set level = 3, next_review = current_date + 14 returning 1)

@@ -436,7 +436,7 @@ describe('supabaseExamPlans', () => {
     expect(log).toEqual([
       ['from', 'exam_plans'], ['select', 'course,exam_date', 'user_id', 'account-a', 10],
       ['from', 'exam_plans'], ['update', { exam_date: '2026-12-10' }, { course: 'both', user_id: 'account-a' }, 'course'],
-      ['from', 'exam_plans'], ['insert', { course: 'both', exam_date: '2026-12-10' }],
+      ['from', 'exam_plans'], ['insert', { course: 'both', exam_date: '2026-12-10', user_id: 'account-a' }],
       ['from', 'exam_plans'], ['delete', { course: 'both', user_id: 'account-a' }],
     ]);
   });
