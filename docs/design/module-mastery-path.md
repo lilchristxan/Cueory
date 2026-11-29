@@ -181,6 +181,17 @@ adaptive-learning.md still apply around this.
   course; and the next module to open. This is the course-level picture of understanding, analysis, evaluation and
   application. It is a count of what has been shown, never a predicted grade.
 
+## The course guide
+
+`course-guide.ts` connects the module engine to the med-surg I course map. For every lesson it says where the student
+is (the module stage, "not started", or "coming soon" when the lesson is not open yet), and for every unit it counts
+lessons by stage and gives one plain word: coming soon, not started, in progress or complete. The recommendation
+follows one rule: first a started lesson with cards due for review; then a started lesson still in the learning
+stages; otherwise the next open lesson not yet started, in map order; and only if nothing new is left, a lesson ready
+for its practice test. Each recommendation comes with a short reason in plain words. The order is a suggestion, never
+a lock: the guide always lists every open lesson the student may start instead, and closed lessons are never
+recommended. It reuses the module rules (`stageOf`, `summarizeCourse`) and adds no score or chance of passing.
+
 ## Wanting to come back
 
 Christian asked for studying that pulls students back instead of burning them out. The design rewards real progress
