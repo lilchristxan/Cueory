@@ -1,0 +1,1 @@
+status: the study-page board's edge-to-edge width is now plain CSS for a centered column, so it stays exact the moment the root font size changes (fixes the sideways scroll WebKit saw at 320 px with a 32 px font).
