@@ -1,0 +1,71 @@
+---
+/**
+ * Nursing math question pages: /learn/math/<module>/practice/<activity>, activities step-builder, measure-it, pump,
+ * is-this-safe and quiz. The whole page is a scratch board with one question box on top (src/islands/ScratchBoard.tsx).
+ * The problems are labeled samples in content/samples/math-practice.json ("sample, held for nurse review"), so, like the
+ * other sample content, they only build where drafts may show (staging, previews, local and test builds). The live build
+ * gets a plain coming-soon page (a short title of its own, the shared lesson one is too long for these addresses) with none of the sample text. Out of search engines while it runs on samples.
+ */
+import Layout from '../../../../../layouts/Layout.astro';
+import ComingSoonPanel from '../../../../../components/ComingSoonPanel.astro';
+import ScratchBoardPractice from '../../../../../islands/ScratchBoardPractice';
+import { draftsAllowed } from '../../../../../islands/anatomylab';
+import { draftBuildEnv } from '../../../../../lessons/draftgate';
+import { site } from '../../../../../config/site';
+import { flagMailto } from '../../../../../scripts/footer';
+import type { PracticeSamples } from '../../../../../lib/math-board/problems';
+import samples from '../../../../../../content/samples/math-practice.json';
+
+export function getStaticPaths() {
+  const data = samples as unknown as PracticeSamples;
+  return data.pages.map((page) => ({ params: { module: page.module, activity: page.activity } }));
+}
+
+const data = samples as unknown as PracticeSamples;
+const { module: moduleSlug, activity } = Astro.params as { module: string; activity: keyof PracticeSamples['problems'] };
+const shown = draftsAllowed(draftBuildEnv(process.env));
+const mod = data.modules.find((m) => m.slug === moduleSlug);
+if (!mod || data.status !== 'sample' || !data.problems[activity]) throw new Error(`math practice: no sample for ${moduleSlug}/${activity}`);
+const problem = data.problems[activity];
+const activityName = data.activities[activity].name;
+
+// The course home and the module page are built by their own pages; link to them where they exist, and to the library where
+// they do not yet, so no build ever holds a link to a missing page.
+const hasCourse = Object.keys(import.meta.glob('../../index.astro')).length > 0;
+const hasModule = Object.keys(import.meta.glob('../index.astro')).length > 0;
+const homeHref = hasCourse ? '/learn/math' : '/learn';
+const moduleHref = hasModule ? `/learn/math/${moduleSlug}` : homeHref;
+
+const nav = {
+  crumbs: ['nursing math', mod.name, activityName],
+  backHref: moduleHref,
+  closeHref: moduleHref,
+  homeHref,
+  flagHref: flagMailto(site.contactEmail, Astro.url.pathname),
+};
+---
+
+{shown ? (
+<Layout
+  title={`practice: ${activityName}`}
+  description="a nursing math practice question on a scratch board. you can write on the board while you work."
+  variant="study"
+  noindex
+  promo={false}
+  bareHeader
+>
+  <h1 class="sr-only">practice: {activityName}, {mod.name}</h1>
+  <ScratchBoardPractice client:load activity={activity} problem={problem} nav={nav} />
+  <noscript><p class="p-6">this question board needs JavaScript. you can still <a href={homeHref}>go back to the course</a>.</p></noscript>
+</Layout>
+) : (
+<Layout
+  title={`coming soon: practice ${mod.number} ${activityName}`}
+  description={`practice ${mod.number}, ${activityName}, is not open yet and is coming soon to cueory. the daily games are open in the meantime.`}
+  variant="study"
+  noindex
+  promo={false}
+>
+  <ComingSoonPanel message="this lesson is coming soon." messageTestId="lesson-soon" />
+</Layout>
+)}

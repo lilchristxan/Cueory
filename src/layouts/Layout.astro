@@ -131,7 +131,7 @@ const searchTitle = isHome ? 'home' : title;
     </a>
     {!bareHeader && <BuildingNotice />}
     {
-      bareHeader ? null : isHome ? (
+      bareHeader ? <slot name="header" /> : isHome ? (
         <div class="home-header-wrap relative z-20 h-0">
           <SiteHeader overlay accountsOff={accountsOff} />
         </div>

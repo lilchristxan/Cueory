@@ -14,6 +14,7 @@ import { SIGNUP_POPUP_STORAGE_KEY } from '../scripts/signuppopup';
 import { THEME_STORAGE_KEY } from '../scripts/theme';
 import { STORAGE_KEY as TACHYYY_STORAGE_KEY } from '../islands/tachyyymode';
 import { CROSSWORD_SETTINGS_KEY } from '../islands/cuewordkeys';
+import { ROUNDING_STORAGE_KEY } from '../lib/math-board/rounding';
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
 import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
@@ -70,6 +71,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'study', name: PROGRESS_STORAGE_KEY, storage: 'local', holds: 'setup answers, card piles and stars', purpose: 'keep study progress on this device', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'If you enter your course or exam date, star a card' } },
   { group: 'study', name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { group: 'study', name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
+  { group: 'study', name: ROUNDING_STORAGE_KEY, storage: 'local', holds: 'how you chose to round answers on the nursing math practice boards (a setting for each kind of answer)', purpose: 'remember your rounding choices', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The nursing math practice boards can remember how you chose to round answers on this device.' } },
   { group: 'reminders', name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'nothing now; older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
   { group: 'reminders', name: SIGNUP_POPUP_STORAGE_KEY, storage: 'local', holds: 'when the launch-updates pop-up was last shown or closed', purpose: 'show the pop-up at most once every 3 hours', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'a signup pop-up about the email list may appear after 10 seconds of viewing' } },
   { group: 'reminders', name: THEME_STORAGE_KEY, storage: 'local', holds: 'Light or Dark, when you pick one', purpose: 'remember your theme pick', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'whether you chose the light or dark theme' } },
