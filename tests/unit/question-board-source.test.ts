@@ -92,4 +92,14 @@ describe('the scratch board around question boxes', () => {
     expect(section).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(read('src/styles/tokens.css')).toContain('--mb-bleed-left');
   });
+
+  it.each([
+    'src/pages/learn/[lesson]/learn-mode.astro',
+    'src/pages/learn/[lesson]/fill-in.astro',
+    'src/pages/learn/questions.astro',
+    'src/pages/learn/study-skills/questions.astro',
+    'src/pages/preview/adaptive-learning.astro',
+  ])('%s loads the board styles itself, since the board code arrives later', (path) => {
+    expect(read(path)).toMatch(/import '(\.\.\/)+styles\/math-board\.css';/);
+  });
 });
