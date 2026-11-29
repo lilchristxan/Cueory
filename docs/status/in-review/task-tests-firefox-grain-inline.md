@@ -1,0 +1,1 @@
+status: the paper grain behind marketing pages is now an inline image in tokens.css instead of a fetched file, so Firefox can no longer cancel its request mid-load (the console sweep flake on /from/instagram). done.
