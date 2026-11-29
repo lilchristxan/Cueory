@@ -49,7 +49,8 @@ test('the library shows real counts from the CSV and a link only to an open less
     await summary.click();
   }
 
-  const start = page.locator('main').getByRole('link', { name: /how to study for nursing school/i });
+  // Scoped to the open-lesson card: the course continue link also names the lesson.
+  const start = page.locator('main [data-open-lesson]').getByRole('link', { name: /how to study for nursing school/i });
   await expect(start).toHaveAttribute('href', '/learn/study-skills');
   await expect(page.getByText('open now · sample')).toBeVisible();
   await expect(page.getByText(studyModes.filter((mode) => mode.link).length + ' ways to study', { exact: false })).toBeVisible();
