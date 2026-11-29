@@ -12,7 +12,17 @@ export function richParts(input: string): RichPiece[] {
     last = m.index + m[0].length;
   }
   if (last < input.length) out.push({ text: input.slice(last), strong: false });
-  return out.map((p) => ({ ...p, text: p.text.replace(/<[^>]*>/g, '') }));
+  // Pieces render as React text nodes (escaped). Tags are stripped until none remain, then any stray angle bracket is dropped.
+  return out.map((p) => ({ ...p, text: stripTags(p.text) }));
+}
+
+function stripTags(s: string): string {
+  let prev: string;
+  do {
+    prev = s;
+    s = s.replace(/<[^<>]*>/g, '');
+  } while (s !== prev);
+  return s.replace(/[<>]/g, '');
 }
 
 /** The same text with the markers removed, for reading aloud. */
