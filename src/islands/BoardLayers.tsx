@@ -1,0 +1,295 @@
+/**
+ * The board's layers, drawn around a question box that BoardFrame holds: the paper, the writing surface, the tool palette on
+ * the side, the controls along the bottom, the zoom, the hide-tools (eye) focus mode and the tachyyy stopwatch. The model
+ * (strokes, tools, zoom, palm rejection, pen pressure) is BoardModel in src/lib/math-board/board.ts.
+ *
+ * Whiteboard in Light, chalkboard in Evening (the --mb-* tokens). The board is aria-hidden and never needed to answer: the
+ * writing surface listens for pointer events through addEventListener, so a screen reader is never offered a pointer-only
+ * control, and every tool is also a real button.
+ *
+ * The marks that go over the question box (highlighter, eraser) are drawn into the box through a portal, so the question
+ * box's own markup is never rebuilt when this code arrives (on the study pages it is loaded after the page opens).
+ */
+import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
+import type { SeedLine, SeedLoop } from '../lib/math-board/seed';
+import { setVars } from './BoardFrame';
+import { IconButton, Icon, TachyyyTile, type IconName } from './ScratchBoardParts';
+
+export interface SeedArt { lines: SeedLine[]; loops: SeedLoop[] }
+
+/** What the parts a page puts on the board (top bar, panels) may read and do. */
+export interface ShellApi {
+  focus: boolean;
+  toggleFocus: () => void;
+  /** Seconds on the tachyyy stopwatch, or null while it is off. */
+  race: number | null;
+  /** "m:ss" while the stopwatch runs, else an empty string. */
+  clock: string;
+  toggleRace: () => void;
+}
+
+export interface BoardLayersProps {
+  layout: 'math' | 'page';
+  /** The sample handwriting (math pages only). */
+  seed?: SeedArt;
+  /** The bar along the top: the math page's back button, breadcrumb, logo and tools, or the page layout's small cluster. */
+  top: (api: ShellApi) => ReactNode;
+  /** Floating panels (calculator, rounding settings), drawn above the board. */
+  panels?: (api: ShellApi) => ReactNode;
+  /** Called when the tools are hidden or shown again. */
+  onFocusChange?: (focus: boolean) => void;
+  /** The question box's stage, drawn between the palette and the panels (the math pages' reading order). Left out where the page draws it itself. */
+  stage?: ReactNode;
+  rootRef: RefObject<HTMLDivElement | null>;
+  boxRef: RefObject<HTMLDivElement | null>;
+  /** Where the marks that go over the box are drawn (inside the box, see BoardFrame). */
+  marksRef: RefObject<HTMLDivElement | null>;
+}
+
+const LOOP_PATH = 'M-70 4C-72-30 60-34 72-4C80 26-50 34-74 10C-78 2-72-8-60-14';
+
+function Seed({ art }: { art: SeedArt }) {
+  return (
+    <div className="mb-seed" aria-hidden="true" data-testid="board-seed">
+      {art.lines.map((l) => (
+        <span key={l.t} className="mb-seed-line" data-c={l.c} ref={(el) => setVars(el, { '--x': l.x, '--y': l.y, '--size': l.size, '--px': l.px, '--py': l.py, '--psize': l.psize })}>{l.t}</span>
+      ))}
+      {art.loops.map((l, i) => (
+        <svg key={i} className="mb-seed-loop" viewBox="-90 -45 180 90" preserveAspectRatio="none" ref={(el) => setVars(el, { '--x': l.x, '--y': l.y, '--w': l.w, '--h': l.h, '--px': l.px, '--py': l.py })}>
+          <path d={LOOP_PATH} />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+function Tog({ label, pressed, onClick, children, testId }: { label: string; pressed: boolean; onClick: () => void; children: ReactNode; testId?: string }) {
+  return (
+    <button type="button" className="mb-tog" aria-label={label} aria-pressed={pressed} onClick={onClick} data-testid={testId}>
+      <span>{children}</span>
+    </button>
+  );
+}
+
+const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
+  { id: 'pen', label: 'marker', icon: 'pen' },
+  { id: 'pencil', label: 'pencil', icon: 'pencil' },
+  { id: 'hi', label: 'highlighter', icon: 'hi' },
+  { id: 'eraser', label: 'eraser', icon: 'eraser' },
+  { id: 'hand', label: 'pointer: stop writing', icon: 'hand' },
+];
+const INK_NAMES = ['dark ink', 'blue ink', 'red ink'];
+const SIZE_NAMES = ['thin line', 'medium line', 'thick line'];
+
+export default function BoardLayers({ layout, seed, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
+  const model = useRef<BoardModel>(null as unknown as BoardModel);
+  if (!model.current) model.current = new BoardModel({ seed: seed !== undefined });
+  const m = model.current;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const padRef = useRef<HTMLDivElement>(null);
+  const [marksEl, setMarksEl] = useState<HTMLDivElement | null>(null);
+  const [focus, setFocus] = useState(false);
+  const [race, setRace] = useState<number | null>(null);
+
+  // The question box shrinks with the zoom; the action row inside counter-scales (CSS zoom) so its buttons stay 44 px.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    setVars(root, { '--mb-zoom': m.zoom });
+    root?.setAttribute('data-zoom', String(m.zoom));
+    root?.setAttribute('data-floor', String(ZOOM_FLOOR));
+    root?.setAttribute('data-focus', focus ? 'true' : 'false');
+    setMarksEl(marksRef.current);
+  });
+
+  // On narrow screens the sample handwriting sits just under the box: tell the CSS where the box ends.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const pad = padRef.current;
+    if (!seed || !box || !pad) return;
+    const place = () => setVars(rootRef.current, { '--mb-seed-top': Math.round(box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top) });
+    place();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    ro.observe(pad);
+    return () => ro.disconnect();
+  }, [seed]);
+
+  // tachyyy mode: a plain stopwatch to race (one tick a second).
+  useEffect(() => {
+    if (race === null) return;
+    const t = window.setInterval(() => setRace((s) => (s === null ? s : s + 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [race === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const inputFrom = useCallback((e: PointerEvent): PointerInput => {
+    const pad = padRef.current!.getBoundingClientRect();
+    const box = boxRef.current!.getBoundingClientRect();
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    return { board: [r1(e.clientX - pad.left), r1(e.clientY - pad.top)], box: toLocal(e.clientX, e.clientY, box, m.zoom), pressure: e.pressure, pointerType: e.pointerType };
+  }, [m]);
+
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (m.down(inputFrom(e), performance.now())) {
+      try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      e.preventDefault();
+    }
+    redraw();
+  };
+  const onMove = (e: PointerEvent) => {
+    const native = e as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] };
+    const list = (m.active && native.getCoalescedEvents?.()) || [];
+    if (list.length > 1) {
+      const pad = padRef.current!.getBoundingClientRect();
+      const box = boxRef.current!.getBoundingClientRect();
+      for (const c of list) m.move({ board: [Math.round((c.clientX - pad.left) * 10) / 10, Math.round((c.clientY - pad.top) * 10) / 10], box: toLocal(c.clientX, c.clientY, box, m.zoom), pressure: c.pressure, pointerType: c.pointerType }, performance.now());
+    } else m.move(inputFrom(e), performance.now());
+    if (m.active) redraw();
+  };
+  const onUp = (e: PointerEvent) => { m.up({ pointerType: e.pointerType }, performance.now()); redraw(); };
+
+  // The writing surface is a drawing area only (aria-hidden); every question and tool works from the keyboard without it.
+  // Its pointer listeners are added here rather than as props, so the page never offers a pointer-only control to a screen reader.
+  const padHandlers = useRef({ onDown, onMove, onUp });
+  padHandlers.current = { onDown, onMove, onUp };
+  useEffect(() => {
+    const pad = padRef.current;
+    if (!pad) return;
+    const down = (e: PointerEvent) => padHandlers.current.onDown(e);
+    const move = (e: PointerEvent) => padHandlers.current.onMove(e);
+    const up = (e: PointerEvent) => padHandlers.current.onUp(e);
+    pad.addEventListener('pointerdown', down);
+    pad.addEventListener('pointermove', move);
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    return () => {
+      pad.removeEventListener('pointerdown', down);
+      pad.removeEventListener('pointermove', move);
+      pad.removeEventListener('pointerup', up);
+      pad.removeEventListener('pointercancel', up);
+    };
+  }, []);
+
+  const act = (fn: () => void) => () => { fn(); redraw(); };
+  /** Tapping the highlighter or eraser again hands the page back to the question (the pointer). */
+  const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && (t === 'hi' || t === 'eraser') ? 'hand' : t));
+  const toggleFocus = () => { setFocus(!focus); onFocusChange?.(!focus); };
+  const toggleRace = () => setRace((r) => (r === null ? 0 : null));
+
+  const api: ShellApi = {
+    focus, toggleFocus, race, toggleRace,
+    clock: race === null ? '' : `${Math.floor(race / 60)}:${String(race % 60).padStart(2, '0')}`,
+  };
+  const paperLabel = `paper: ${PAPER_NAMES[m.paper]}. tap to change`;
+  const covering = m.overBox;
+
+  const boardCtl = (
+    <>
+      <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} testId="paper" />
+      <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} testId="undo" />
+      <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} testId="redo" />
+      <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} testId="wipe" />
+    </>
+  );
+  const zoomCtl = (
+    <>
+      <IconButton icon="zoomout" label="zoom out: more room to write" variant="bare" onClick={act(() => m.zoomOut())} testId="zoom-out" />
+      <IconButton icon="zoomin" label="zoom in" variant="bare" onClick={act(() => m.zoomIn())} testId="zoom-in" />
+      {m.zoomed ? <span className="mb-pct" data-testid="zoom-pct">{zoomLabel(m.zoom)}</span> : null}
+    </>
+  );
+
+  return (
+    <>
+        <div className="mb-paper" data-paper={m.paper} aria-hidden="true" data-testid="board-paper" />
+        <svg className="mb-grain" aria-hidden="true" focusable="false">
+          <filter id="mb-chalk" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" /><feColorMatrix type="saturate" values="0" /></filter>
+          <rect width="100%" height="100%" fill="none" filter="url(#mb-chalk)" />
+        </svg>
+
+        <div
+          className="mb-pad"
+          ref={padRef}
+          aria-hidden="true"
+          data-testid="board-pad"
+          data-tool={m.tool}
+          data-over={covering ? 'true' : 'false'}
+          data-strokes={m.strokes.length}
+        >
+          {seed && m.seed ? <Seed art={seed} /> : null}
+          <svg className="mb-ink-layer" focusable="false" data-testid="board-strokes">
+            {m.under.map((s) => (<path key={s.id} className={`mb-stroke mb-ink-${s.ink}`} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
+          </svg>
+        </div>
+
+        {top(api)}
+
+        {!focus ? (
+          <section className="mb-palette" aria-label="writing tools">
+            <div className="mb-pal-col">
+              {TOOLS.map((t) => (
+                <Tog key={t.id} label={t.label} pressed={m.tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`}><Icon name={t.icon} /></Tog>
+              ))}
+            </div>
+            <div className="mb-pal-col">
+              {INK_NAMES.map((n, i) => (
+                <Tog key={n} label={n} pressed={m.ink === i} onClick={act(() => m.setInk(i as 0 | 1 | 2))} testId={`ink-${i}`}><span className="mb-sw" data-i={i} /></Tog>
+              ))}
+              <span className="mb-pal-sep" aria-hidden="true" />
+              {SIZE_NAMES.map((n, i) => (
+                <Tog key={n} label={n} pressed={m.size === i} onClick={act(() => m.setSize(i as 0 | 1 | 2))} testId={`size-${i}`}><span className="mb-sz" data-s={i} /></Tog>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {stage}
+
+        {panels?.(api)}
+
+        {covering && !focus ? (
+          <p className="mb-hint" role="status" data-testid="board-hint">
+            <span className="mb-hint-wide">tap the pointer to answer</span>
+            <span className="mb-hint-phone">tap the tool again to answer</span>
+          </p>
+        ) : null}
+
+        {!focus ? (
+          <>
+            <div className="mb-dock">
+              <div className="mb-dock-l">{boardCtl}<span className="mb-dock-gap" aria-hidden="true" />{zoomCtl}</div>
+            </div>
+            <section className="mb-strip" aria-label="writing tools">
+              <Tog label="marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
+              <Tog label="highlighter" pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
+              <Tog label="eraser" pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
+              <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
+              <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
+              <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />
+              <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+            </section>
+            <div className="mb-more" aria-label="more board controls" role="group">
+              <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} />
+              {zoomCtl}
+            </div>
+          </>
+        ) : null}
+        {layout === 'math' ? (
+          <div className="mb-dock mb-dock-tach">
+            <span className="mb-dock-tach-btn">
+              <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace}><TachyyyTile /></IconButton>
+            </span>
+          </div>
+        ) : null}
+      {marksEl ? createPortal(
+        <svg className="mb-marks" aria-hidden="true" focusable="false" data-testid="box-marks">
+          {m.over.map((s) => (<path key={s.id} className={`mb-stroke mb-ink-${s.ink}`} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
+        </svg>,
+        marksEl,
+      ) : null}
+    </>
+  );
+}

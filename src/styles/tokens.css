@@ -2148,6 +2148,9 @@
    ====================================================================================================================== */
 :root {
   --mb-px: 1px;
+  /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
+  --mb-bleed-left: 0px;
+  --mb-bleed-w: 100%;
   --mb-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));

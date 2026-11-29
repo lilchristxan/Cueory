@@ -4,6 +4,7 @@
  * concept from the address and loads its published questions from the database after the page opens, so the built HTML
  * holds no question text and no list of concepts. Kept out of search engines until launch.
  */
+import '../../styles/math-board.css';
 import Layout from '../../layouts/Layout.astro';
 import PublishedQuestions from '../../islands/PublishedQuestions.tsx';
 ---
@@ -22,9 +23,8 @@ import PublishedQuestions from '../../islands/PublishedQuestions.tsx';
     </header>
 
     <section
-      class="mt-8 rounded-lg border border-line bg-page p-5 shadow-card sm:p-8"
+      class="mt-8"
       aria-label="question practice"
-      data-testid="question-surface"
     >
       <div data-testid="questions">
         <PublishedQuestions client:only="react">

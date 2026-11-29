@@ -7,6 +7,7 @@ import { reviewDue } from './adaptive-learning/scheduler';
 import { selectPractice, SESSION_LIMIT, type PracticeSelection } from './adaptive-learning/selector';
 import { localDay } from '../scripts/progress';
 import { IconButton, QuestionActions } from './QuestionParts';
+import QuestionBoard from './QuestionBoard';
 import { questionSpeech } from './readaloud';
 
 export interface SampleStudyCard {
@@ -147,7 +148,7 @@ export default function AdaptiveStudySession({
       setSession({ ...next, current: nextCard(cards, next, next.clock, examDay || undefined) });
     };
     return (
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+      <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
         <h2 ref={heading} tabIndex={-1} className="text-xl">
           {session.answered >= SESSION_LIMIT ? 'session limit reached' : 'nothing else due now'}
         </h2>
@@ -162,12 +163,12 @@ export default function AdaptiveStudySession({
           )}
           <button type="button" className={action} onClick={() => setSession(undefined)}>restart the sample</button>
         </div>
-      </section>
+      </section></QuestionBoard>
     );
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+    <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
       {session.simulated && <p className="text-sm text-ink-soft">sample day {session.clock.day}</p>}
       <p className="text-sm text-ink-soft">{session.current?.reason} · card {session.answered + 1}</p>
       <h2 ref={heading} tabIndex={-1} className="text-xl">{card.front}</h2>
@@ -182,6 +183,6 @@ export default function AdaptiveStudySession({
           <IconButton primary icon="eye" label="show answer" onClick={() => setRevealed(true)} />
         )}
       </QuestionActions>
-    </section>
+    </section></QuestionBoard>
   );
 }

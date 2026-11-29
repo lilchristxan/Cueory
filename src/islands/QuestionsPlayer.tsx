@@ -3,6 +3,7 @@ import {
   canCheck, choiceMarks, currentQuestion, currentResult, MARKS, next, pick, recordResult,
   retryMissed, startQuestions, summary, type Checker, type ChoiceId, type Question,
 } from './questions';
+import QuestionBoard, { boardCard } from './QuestionBoard';
 import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, toggleCrossOut, pickShortcut, type CrossedOut } from './crossout';
 import { questionSpeech } from './readaloud';
@@ -160,7 +161,8 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
   const message = error || (answer ? answer.correct ? 'right.' : 'not quite.' : '');
 
   return (
-    <div className="text-ink" data-note-busy={question && !answer ? '' : undefined}>
+    <QuestionBoard>
+    <div className={`text-ink ${boardCard}`} data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
           <p className="text-sm text-ink-soft">question {state.index + 1} of {state.questions.length}</p>
@@ -219,5 +221,6 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
       )}
       <p className="sr-only" aria-live="polite" aria-atomic="true">{message}</p>
     </div>
+    </QuestionBoard>
   );
 }

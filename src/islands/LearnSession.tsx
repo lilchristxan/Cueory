@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import QuestionBoard from './QuestionBoard';
 import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
 import { questionSpeech } from './readaloud';
@@ -154,7 +155,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
 
   if (isOver(state)) {
     return (
-      <div>
+      <QuestionBoard>
         {progressBar}
         {/* A calm summary: no confetti, no streaks. */}
         <div ref={cardRef} tabIndex={-1} className={`${enter}mt-stack ${cardClass}`}>
@@ -174,7 +175,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
             Back to the lesson
           </a>
         </div>
-      </div>
+      </QuestionBoard>
     );
   }
 
@@ -193,7 +194,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
         : questionSpeech(card.front);
 
   return (
-    <div>
+    <QuestionBoard>
       {progressBar}
 
       {/*
@@ -342,6 +343,6 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
       </div>
 
       <p className="mt-section text-sm text-ink-soft">Nothing is saved yet.</p>
-    </div>
+    </QuestionBoard>
   );
 }
