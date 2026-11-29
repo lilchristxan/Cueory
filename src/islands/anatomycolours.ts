@@ -34,7 +34,7 @@
 
 export type AnatomyTint =
   | 'artery' | 'vein' | 'nerve' | 'muscle'
-  | 'bone' | 'cartilage' | 'brain' | 'whiteMatter' | 'csf' | 'heart' | 'lung' | 'airway' | 'kidney' | 'ureter' | 'bladder' | 'urethra' | 'skin'
+  | 'bone' | 'cartilage' | 'brain' | 'whiteMatter' | 'csf' | 'heart' | 'atrium' | 'ventricle' | 'valve' | 'lung' | 'airway' | 'kidney' | 'ureter' | 'bladder' | 'urethra' | 'skin'
   | 'liver' | 'stomach' | 'esophagus' | 'duodenum' | 'smallBowel' | 'colon' | 'pancreas' | 'gallbladder' | 'biliary';
 
 /** The colour token for each tint. A structure with no tint keeps the lab's model colour. */
@@ -49,6 +49,9 @@ export const TINT_TOKEN: Record<AnatomyTint, string> = {
   whiteMatter: '--anatomy-white-matter',
   csf: '--anatomy-csf',
   heart: '--anatomy-heart',
+  atrium: '--anatomy-atrium',
+  ventricle: '--anatomy-ventricle',
+  valve: '--anatomy-valve',
   lung: '--anatomy-lung',
   airway: '--anatomy-airway',
   kidney: '--anatomy-kidney',
@@ -89,6 +92,13 @@ const CARTILAGE_WORDS = /\b(cartilage|cartilages|cartilaginous)\b/;
 const BRAIN_WORDS: [RegExp, AnatomyTint][] = [
   [/\b(ventricle|ventricles|aqueduct|central canal)\b/, 'csf'],
   [/\bwhite matter\b/, 'whiteMatter'],
+];
+/** Inside the heart: valves, chambers and the pulmonary trunk (which carries oxygen-poor blood, so it takes the vein blue). */
+const HEART_PARTS: [RegExp, AnatomyTint][] = [
+  [/\bpulmonary trunk\b/, 'vein'],
+  [/\b(valve|valves|leaflet|cusp)\b/, 'valve'],
+  [/\b(atrium|atria)\b/, 'atrium'],
+  [/\b(ventricle|ventricles|ventricular)\b/, 'ventricle'],
 ];
 const AIRWAY_WORDS = /\b(trachea|tracheal|bronchus|bronchi|bronchial)\b/;
 const URINARY_WORDS: [RegExp, AnatomyTint][] = [
@@ -134,7 +144,7 @@ export function conventionalTint(systemKey: string, name: string, group: string 
   // Bones, the brain and the organs: by system, with an organ's own word deciding inside a system that holds several.
   if (BONE_SYSTEM.test(systemKey)) return CARTILAGE_WORDS.test(words) ? 'cartilage' : 'bone';
   if (BRAIN_SYSTEM.test(systemKey)) return firstMatch(BRAIN_WORDS, own, words) ?? 'brain';
-  if (HEART_SYSTEM.test(systemKey)) return 'heart';
+  if (HEART_SYSTEM.test(systemKey)) return firstMatch(HEART_PARTS, own, own) ?? 'heart';
   if (LUNG_SYSTEM.test(systemKey)) return AIRWAY_WORDS.test(words) ? 'airway' : 'lung';
   if (KIDNEY_SYSTEM.test(systemKey)) return firstMatch(URINARY_WORDS, own, words) ?? 'kidney';
   if (DIGESTIVE_SYSTEM.test(systemKey)) return firstMatch(DIGESTIVE_WORDS, own, words) ?? 'liver';
