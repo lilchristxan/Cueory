@@ -15,12 +15,20 @@ const fields = {
   exam_plans: 'id,course,exam_date,created_at',
   review_state: 'item_id,level,last_reviewed,next_review,updated_at',
   study_events: 'id,item_id,item_version_id,kind,ms_on_item,mark,at,created_at',
+  adaptive_block_progress: 'id,block_id,module_id,stage,wants_deeper,last_activity_at,created_at,updated_at',
+  adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
+  adaptive_study_days: 'id,day,created_at',
 } as const;
 const rows = {
   profiles: [{ display_name: 'Sample', created_at: when, name_change_window_start: when, name_changes_in_window: 2, user_id: 'private' }],
   attempts: [{ id: id(1), item_version_id: versionId, picked: ['a', 'c'], correct: true, created_at: when, user_id: 'private' }],
   exam_plans: [{ id: id(2), course: 'med-surg-1', exam_date: '2026-12-15', created_at: when }],
   review_state: [{ item_id: itemId, level: 2, last_reviewed: '2026-10-30', next_review: '2026-11-03', updated_at: when, user_id: 'private' }],
+  adaptive_block_progress: [{ id: id(6), block_id: 'M05-L02', module_id: 'M05', stage: 'adaptive', wants_deeper: false,
+    last_activity_at: when, created_at: when, updated_at: when, user_id: 'private' }],
+  adaptive_objective_progress: [{ id: id(7), objective_id: 'M05-L02-O01', block_id: 'M05-L02', right_count: 3, wrong_count: 1,
+    last_correct: true, last_activity_at: when, created_at: when, updated_at: when, user_id: 'private' }],
+  adaptive_study_days: [{ id: id(8), day: '2026-11-01', created_at: when, user_id: 'private' }],
   study_events: [
     { id: id(3), item_id: itemId, item_version_id: versionId, kind: 'marked', ms_on_item: 4200, mark: 'learning',
       at: '2026-11-01T07:59:58.5+00:00', created_at: when, user_id: 'private' },
@@ -84,6 +92,11 @@ describe('loadExport — personal data boundaries', () => {
       attempts: [{ itemVersionId: versionId, picked: ['a', 'c'], correct: true, createdAt: when }],
       examPlans: [{ course: 'med-surg-1', examDate: '2026-12-15', createdAt: when }],
       reviewRows: [{ itemId, level: 2, lastReviewed: '2026-10-30', nextReview: '2026-11-03', updatedAt: when }],
+      adaptiveBlocks: [{ blockId: 'M05-L02', moduleId: 'M05', stage: 'adaptive', wantsDeeper: false,
+        lastActivityAt: when, createdAt: when, updatedAt: when }],
+      adaptiveObjectives: [{ objectiveId: 'M05-L02-O01', blockId: 'M05-L02', rightCount: 3, wrongCount: 1, lastCorrect: true,
+        lastActivityAt: when, createdAt: when, updatedAt: when }],
+      adaptiveDays: [{ day: '2026-11-01', createdAt: when }],
       reports: [{ id: reportId, page: '/learn/study-skills', itemId: null, itemVersionId: null,
         reason: 'confusing', comment: 'Sample report', createdAt: when }],
       signInDetails: Object.entries(googleData).filter(([, value]) => value === null || ['string', 'number', 'boolean'].includes(typeof value))
@@ -112,8 +125,23 @@ describe('loadExport — personal data boundaries', () => {
     expect(calls).toEqual([
       'profiles:' + fields.profiles, 'attempts:' + fields.attempts,
       'exam_plans:' + fields.exam_plans, 'review_state:' + fields.review_state,
+      'adaptive_block_progress:' + fields.adaptive_block_progress,
+      'adaptive_objective_progress:' + fields.adaptive_objective_progress,
+      'adaptive_study_days:' + fields.adaptive_study_days,
       'study_events:' + fields.study_events, 'rpc:my_flags', 'rpc:my_sessions', 'user',
     ]);
+  });
+
+  it('refuses the whole export when an adaptive row breaks a database rule', async () => {
+    const bad = (table: Table, patch: Record<string, unknown>) =>
+      loadExport(reader({ [table]: { data: [{ ...rows[table][0], ...patch }], error: null } }).db);
+    expect(await bad('adaptive_block_progress', { block_id: 'U03-T02-L01' })).toEqual(failed);
+    expect(await bad('adaptive_block_progress', { stage: 'finished' })).toEqual(failed);
+    expect(await bad('adaptive_block_progress', { module_id: 'M06' })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { objective_id: 'M05-L02' })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { right_count: -1 })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { last_correct: false, wrong_count: 0 })).toEqual(failed);
+    expect(await bad('adaptive_study_days', { day: '2026-02-30' })).toEqual(failed);
   });
 
   it('preserves staging name-change history and rejects invalid counters before exporting private data', async () => {
@@ -178,7 +206,7 @@ describe('loadExport — personal data boundaries', () => {
       ok: true,
       data: {
         profile: {}, account, signInDetails: expectedSignInDetails,
-        attempts: [], examPlans: [], reviewRows: [], reports: [], sessions: [],
+        attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [],
         studyEvents: expect.any(StudyEventPages),
       },
     });
