@@ -10,6 +10,7 @@ import ChoiceList from './ScratchBoardChoices';
 import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
+import { useRecordChoice } from './mathadaptive';
 
 /** Digits and Enter act only while focus is inside the question (`[data-question-scope]`), never from a board tool. */
 export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => ChoiceState) => void) {
@@ -35,6 +36,7 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
   const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => startChoices(p.crossed));
   useChoiceKeys(p.choices.length, setS);
+  useRecordChoice(nav, 'quiz', p.id, s, p.rightIndex, p.choices.length);
   const v = verdict(s, p.rightIndex);
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. '), choices: p.choices });
   const submitted = s.submitted;

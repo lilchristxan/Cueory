@@ -5,6 +5,7 @@
  *
  * Names come from the module that uses each key, so this list can never spell one differently.
  */
+import { ADAPTIVE_STORAGE_KEY } from '../scripts/adaptivestore';
 import { BREAK_STORAGE_KEY } from '../scripts/breakstore';
 import { NOTE_SOUND_STORAGE_KEY } from '../scripts/notesound';
 import { legacyStarsKey, PROGRESS_STORAGE_KEY } from '../scripts/progress';
@@ -55,6 +56,7 @@ const sharedSettings = { section: SETTINGS, phrase: 'your game settings such as 
 
 export const storageKeys: readonly StorageKey[] = Object.freeze([
   { name: PROGRESS_STORAGE_KEY, storage: 'local', holds: 'setup answers, card piles and stars', purpose: 'keep study progress on this device', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'If you enter your course or exam date, star a card' } },
+  { name: ADAPTIVE_STORAGE_KEY, storage: 'local', holds: 'which practice questions you got right or wrong, and the day', purpose: 'suggest what to study next', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'the browser saves which practice questions you got right or wrong' } },
   { name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
   { name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'none now: older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
