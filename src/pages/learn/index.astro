@@ -9,24 +9,17 @@
  * the page. Unit order stays a recommendation, never a lock.
  */
 import { getEntry } from 'astro:content';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import Layout from '../../layouts/Layout.astro';
 import UnitCard from '../../components/UnitCard.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Glyph from '../../components/Glyph.astro';
-import { parseLessonMap } from '../../islands/lessonmap';
+import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
 import { sampleLessonShown } from '../../lessons/draftgate';
 import { unitAvailability } from '../../lessons/availability';
 
-const csvText = readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8');
-const { units, problems } = parseLessonMap(csvText);
-if (problems.length) {
-  throw new Error('the curriculum map cannot be published: ' + problems.map((problem) =>
-    'row ' + problem.row + ': ' + problem.message).join('; '));
-}
+const { units } = loadCourseCurriculum();
 const lessonCount = units.reduce((sum, unit) =>
   sum + unit.topics.reduce((count, topic) => count + topic.lessons.length, 0), 0);
 const catalog = await lessonCatalog();

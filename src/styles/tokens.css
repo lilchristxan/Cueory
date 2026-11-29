@@ -28,6 +28,7 @@
   --color-page: #f9f5ef;        /* Ivory    — page background */
   --study-page: #ffffff;        /* study screens sit on plain white in Daytime (Christian, 2026-11-26); not a brand colour, so not a --color-* token */
   --color-surface: #eadccf;     /* Linen    — cards and panels */
+  --study-card: #fffdf9;        /* the focused study card (learn, cards): a step lighter than the Ivory page, from Christian's approved renders (2026-11-26); in Evening it is Walnut */
   --color-soft: #d3b7a1;        /* Taupe    — decorative / soft fill (notice bar) */
   --color-highlight: #8b6f5b;   /* Mocha    — accents and highlights (not for small text) */
   --color-ink: #3e2c23;         /* Espresso — primary text, logo, buttons */
@@ -227,6 +228,8 @@
   --game-deck-tile-size: 2.5rem;         /* 40px icon tile */
   --game-deck-tile-radius: 0.625rem;     /* 10px */
   --game-deck-tile-glyph-size: 1.375rem; /* 22px */
+  --game-deck-grid-cell: 0.5rem;         /* 8px: the crossword's drawn grid in the deck tile */
+  --game-deck-grid-gap: 0.125rem;        /* 2px */
   --game-deck-name-left: 4.375rem;       /* 70px, the name beside the top tile */
   --game-deck-name-top: 1.625rem;        /* 26px */
   --game-deck-name-height: 1.75rem;      /* 28px */
@@ -686,6 +689,8 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
+  --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
   --coming-soon-min-height: 55svh;    /* a coming-soon page fills the first screen instead of sitting half empty */
 
   /* ---------- Crossword levels (Task 627) ---------- */
@@ -1262,6 +1267,7 @@
 .always-daytime {
   --color-page: #f9f5ef;
   --color-surface: #eadccf;
+  --study-card: #fffdf9;
   --color-soft: #d3b7a1;
   --color-highlight: #8b6f5b;
   --color-ink: #3e2c23;
@@ -1290,6 +1296,7 @@
     --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
     --share-story-dark-logo: 1;
     --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+    --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
     --color-soft: #3a2d24;      /* Walnut        — notice bar */
     --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
     --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */
@@ -1423,6 +1430,7 @@
   --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
   --share-story-dark-logo: 1;
   --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+  --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
   --color-soft: #3a2d24;      /* Walnut        — notice bar */
   --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
   --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */

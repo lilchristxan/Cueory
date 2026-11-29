@@ -57,6 +57,9 @@ export const gameLogos = {
   helloCards: { kind: 'text', text: 'hi', italic: true },
 } as const satisfies Readonly<Record<GameLogoKey, GameImageLogo | GameGlyphLogo>>;
 
+/** The crossword's drawn grid: 3 x 3 cells, true where the cell is filled (the diagonal). Every surface draws these nine. */
+export const crosswordGridCells: readonly boolean[] = [true, false, false, false, true, false, false, false, true];
+
 /** The image art of a game that has some (vialo, tachyyy, piccline). */
 export function imageLogo(key: 'vialo' | 'tachyyy' | 'piccline'): GameImageLogo {
   return gameLogos[key];
