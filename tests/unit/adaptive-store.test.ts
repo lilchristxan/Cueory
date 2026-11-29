@@ -54,6 +54,13 @@ describe('adaptive store', () => {
     expect(dropped).not.toHaveProperty('options');
   });
 
+  it('keeps a valid activity name and drops an invalid one', () => {
+    const [kept] = parseAdaptive(JSON.stringify({ version: 1, events: [event({ activity: 'is-this-safe' })] })).events;
+    expect(kept).toMatchObject({ activity: 'is-this-safe' });
+    const [dropped] = parseAdaptive(JSON.stringify({ version: 1, events: [{ ...event(), activity: 'Not An Id!' }] })).events;
+    expect(dropped).not.toHaveProperty('activity');
+  });
+
   it('caps events per item and overall, keeping the newest', () => {
     const many = Array.from({ length: MAX_PER_ITEM + 7 }, (_, i) => event({ at: Date.UTC(2026, 9, 1 + i), day: `2026-10-${String(1 + i).padStart(2, '0')}` }));
     const capped = capEvents(many);

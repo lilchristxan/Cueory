@@ -46,11 +46,27 @@ const SLUG_OF_LESSON: ReadonlyMap<string, string> = new Map(Object.entries(PRACT
 /** Lessons that have a practice page. Everything else on the map is coming soon. */
 export const openMathLessons = (): ReadonlySet<string> => new Set(SLUG_OF_LESSON.keys());
 
-/** Where a lesson's practice starts. */
-export const lessonHref = (lesson: string): string | undefined => {
+/**
+ * Where "next for you" opens a lesson. A lesson not started opens at the step builder. A started lesson opens the
+ * activity that most needs another go, so finishing it answers the review the guide asked for: the activity of the
+ * item most recently missed (its last answer wrong), else the activity practiced longest ago.
+ */
+export function lessonHref(lesson: string, record?: AdaptiveRecord): string | undefined {
   const slug = SLUG_OF_LESSON.get(lesson);
-  return slug ? `${MATH_HOME}/${slug}/practice/step-builder` : undefined;
-};
+  if (!slug) return undefined;
+  const latest = new Map<string, AdaptiveEvent>();
+  for (const event of record?.events ?? []) {
+    if (event.course !== MATH_COURSE_ID || event.lesson !== lesson || !event.activity || !ACTIVITY_TAGS[event.activity]) continue;
+    const key = `${event.activity}|${event.item}`;
+    const seen = latest.get(key);
+    if (!seen || event.at >= seen.at) latest.set(key, event);
+  }
+  const last = [...latest.values()];
+  const missed = last.filter((event) => !event.correct).sort((a, b) => b.at - a.at)[0];
+  const stalest = [...last].sort((a, b) => a.at - b.at)[0];
+  const activity = (missed ?? stalest)?.activity ?? 'step-builder';
+  return `${MATH_HOME}/${slug}/practice/${activity}`;
+}
 
 export const clockFor = (now: Date): StudyClock => {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -65,7 +81,7 @@ export function practiceEvent(
   const tags = ACTIVITY_TAGS[activity];
   if (!lesson || !tags) return undefined;
   return {
-    course: MATH_COURSE_ID, module: lesson.split('-')[0]!, lesson, concept: lesson, level: tags.level, item,
+    course: MATH_COURSE_ID, module: lesson.split('-')[0]!, lesson, concept: lesson, level: tags.level, item, activity,
     correct, day: clock.day, at: clock.now, technique: tags.technique, ...(options ? { options } : {}),
   };
 }

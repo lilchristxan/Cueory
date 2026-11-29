@@ -29,6 +29,8 @@ export interface AdaptiveEvent {
   level: AdaptiveLevel;
   /** The practice item's id, so a repeat of the same item is never counted as new evidence. */
   item: string;
+  /** Which practice activity asked it (such as "quiz"), so a review can open the same activity. */
+  activity?: string;
   correct: boolean;
   /** The local calendar day, YYYY-MM-DD. */
   day: string;
@@ -69,7 +71,7 @@ export function isStudyDay(value: unknown): value is string {
 /** One event from untrusted data, or null when any part is missing or wrong. Unknown fields are dropped. */
 export function cleanEvent(value: unknown): AdaptiveEvent | null {
   if (!isRecord(value)) return null;
-  const { course, module, lesson, concept, level, item, correct, day, at, technique, options } = value;
+  const { course, module, lesson, concept, level, item, activity, correct, day, at, technique, options } = value;
   const ids = [course, module, lesson, concept, item];
   if (!ids.every((id): id is string => typeof id === 'string' && ID.test(id))) return null;
   if (!ADAPTIVE_LEVELS.includes(level as AdaptiveLevel) || typeof correct !== 'boolean' || !isStudyDay(day)) return null;
@@ -78,6 +80,7 @@ export function cleanEvent(value: unknown): AdaptiveEvent | null {
     course: course as string, module: module as string, lesson: lesson as string, concept: concept as string,
     level: level as AdaptiveLevel, item: item as string, correct, day, at: Math.floor(at),
   };
+  if (typeof activity === 'string' && ID.test(activity)) event.activity = activity;
   if (ADAPTIVE_TECHNIQUES.includes(technique as AdaptiveTechnique)) event.technique = technique as AdaptiveTechnique;
   if (typeof options === 'number' && Number.isInteger(options) && options >= 2 && options <= 8) event.options = options;
   return event;

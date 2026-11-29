@@ -36,13 +36,29 @@ describe('med math adaptive map', () => {
   it('builds events the store accepts', () => {
     const e = practiceEvent('oral-meds', 'quiz', 'sample-quiz-1', true, clockFor(at(29)), 4)!;
     expect(cleanEvent(e)).toEqual(e);
-    expect(e).toMatchObject({ course: 'med-math', module: 'mm2', lesson: 'mm2-l01', concept: 'mm2-l01', level: 'understand' });
+    expect(e).toMatchObject({ course: 'med-math', module: 'mm2', lesson: 'mm2-l01', concept: 'mm2-l01', level: 'understand', activity: 'quiz' });
     expect(practiceEvent('not-a-page', 'quiz', 'x', true, clockFor(at(29)))).toBeUndefined();
     expect(practiceEvent('oral-meds', 'nope', 'x', true, clockFor(at(29)))).toBeUndefined();
   });
 });
 
 describe('next for you', () => {
+  it('opens a started lesson at the activity that needs another go', () => {
+    const ev = (activity: string, item: string, correct: boolean, day: number) => practiceEvent('oral-meds', activity, item, correct, clockFor(at(day)))!;
+    const record = (...events: AdaptiveEvent[]) => ({ version: 1 as const, events });
+    // A missed quiz is reviewed in the quiz, even after a later right step builder answer.
+    expect(lessonHref('mm2-l01', record(ev('quiz', 'sample-quiz-1', false, 3), ev('step-builder', 'sample-step-1', true, 4))))
+      .toBe('/learn/math/oral-meds/practice/quiz');
+    // A miss that was later answered right no longer counts; then the activity practiced longest ago comes first.
+    expect(lessonHref('mm2-l01', record(
+      ev('is-this-safe', 'sample-safe-1', true, 2), ev('quiz', 'sample-quiz-1', false, 3), ev('quiz', 'sample-quiz-1', true, 5),
+    ))).toBe('/learn/math/oral-meds/practice/is-this-safe');
+    // Nothing stored for the lesson (or older events without an activity): the step builder.
+    const { activity: _dropped, ...noActivity } = ev('quiz', 'sample-quiz-1', false, 3);
+    expect(lessonHref('mm2-l01', record(noActivity))).toBe('/learn/math/oral-meds/practice/step-builder');
+    expect(lessonHref('mm2-l01', record())).toBe('/learn/math/oral-meds/practice/step-builder');
+  });
+
   const today = clockFor(at(29));
   it('starts at the first open lesson', () => {
     const guide = mathGuide(units, readAdaptive(memory()), today);

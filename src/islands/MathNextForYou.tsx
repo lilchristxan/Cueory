@@ -24,8 +24,9 @@ export default function MathNextForYou({ units, unit }: Props) {
   useEffect(() => {
     const storage = browserStorage();
     const refresh = () => {
-      const pick = mathGuide(units, readAdaptive(storage), clockFor(new Date()), unit).recommended;
-      const href = pick ? lessonHref(pick.lesson) : undefined;
+      const record = readAdaptive(storage);
+      const pick = mathGuide(units, record, clockFor(new Date()), unit).recommended;
+      const href = pick ? lessonHref(pick.lesson, record) : undefined;
       setNext(pick && href ? { href, title: pick.title } : null);
     };
     refresh();

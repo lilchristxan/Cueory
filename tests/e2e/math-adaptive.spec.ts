@@ -47,11 +47,12 @@ test('answering a practice question updates next for you, on the course and the 
   expect(record.version).toBe(1);
   expect(record.events[0]).toMatchObject({ course: 'med-math', module: 'mm2', lesson: 'mm2-l01', concept: 'mm2-l01', level: 'understand', correct: false });
   // Only the fixed fields are kept: no question text, choices or typed answers.
-  expect(Object.keys(record.events[0]).sort()).toEqual(['at', 'concept', 'correct', 'course', 'day', 'item', 'lesson', 'level', 'module', 'options', 'technique'].sort());
+  expect(Object.keys(record.events[0]).sort()).toEqual(['activity', 'at', 'concept', 'correct', 'course', 'day', 'item', 'lesson', 'level', 'module', 'options', 'technique'].sort());
 
   await ready(page, '/learn/math');
   await expect(next(page)).toHaveAccessibleName('Next for you: Tablets and liquids');
-  await expect(next(page)).toHaveAttribute('href', '/learn/math/oral-meds/practice/step-builder');
+  // The review opens the activity that was missed, so finishing it answers that review.
+  await expect(next(page)).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
 
   // The unit page guides within its own unit.
   await ready(page, '/learn/math/oral-meds');
