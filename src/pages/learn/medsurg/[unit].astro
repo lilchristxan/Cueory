@@ -45,7 +45,7 @@ interface Props {
 const { unit, position, unitCount, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
 const plan = buildUnitPlan(unit, catalog.lessons);
-const { lessonCount, openCount } = plan;
+const { lessonCount } = plan;
 ---
 
 <Layout
@@ -57,13 +57,12 @@ const { lessonCount, openCount } = plan;
     <div class="mx-auto max-w-prose">
       <header>
         <p class="text-sm font-medium text-ink-soft">
-          <a href="/learn" class="underline underline-offset-4">course library</a> · unit {position} of {unitCount}
+          <a href="/learn" aria-label="Back to course library" class="inline-flex size-(--tap-min) items-center justify-center">←</a> · unit {position} of {unitCount}
         </p>
         <h1 class="mt-2 font-bold text-title wrap-anywhere">{unit.title}</h1>
         <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
-          {unit.topics.length} {unit.topics.length === 1 ? 'topic' : 'topics'} · {lessonCount} lessons · {openCount === 0 ? 'all coming soon' : `${openCount} open now`}.
+          {unit.topics.length} {unit.topics.length === 1 ? 'topic' : 'topics'} · {lessonCount} lessons
         </p>
-        <p class="mt-2 text-sm text-ink-soft">every lesson here follows the same loop: watch, practice, quiz, adapt, test, review.</p>
       </header>
 
       <ol class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`the planned topics of ${unit.title}`}>
@@ -73,7 +72,7 @@ const { lessonCount, openCount } = plan;
             <ol class="mt-3 space-y-2" aria-label={`the planned lessons of ${topic.title}`}>
               {topic.lessons.map((lesson) => (
                 <li class="flex flex-wrap items-center gap-x-3 gap-y-1 wrap-anywhere">
-                  <span class="text-sm text-ink-soft">{lesson.number}</span>
+                  <span aria-hidden="true" class="text-sm text-ink-soft">•</span>
                   {lesson.open ? (
                     <a href={lesson.href} class="inline-flex min-h-11 min-w-0 items-center font-medium wrap-anywhere underline underline-offset-4">{lesson.title}</a>
                   ) : (
@@ -108,7 +107,6 @@ const { lessonCount, openCount } = plan;
           <a href={next.href} class="inline-flex min-h-(--tap-min) max-w-full items-center wrap-anywhere underline underline-offset-4">{next.title} &rarr;</a>
         ) : <span />}
       </nav>
-      <p class="mt-2 text-sm text-ink-soft">the order is a recommendation — nothing is locked.</p>
 
       <p class="mt-8 text-center text-sm text-ink-soft">
         still developing · not medical advice · every lesson will cite its sources

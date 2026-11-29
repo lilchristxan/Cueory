@@ -117,13 +117,13 @@ export function courseGuide(
   const fresh = pick((lesson) => lesson.state === 'not started');
   const finishing = pick((lesson) => lesson.state === 'ready' || lesson.state === 'exam');
   if (review) {
-    recommended = { lesson: review.id, title: review.title, kind: 'review', reason: 'Some cards in this lesson are due for review, and a short review now keeps what you have shown.' };
+    recommended = { lesson: review.id, title: review.title, kind: 'review', reason: 'Some cards are due for review.' };
   } else if (learning && isStage(learning)) {
-    recommended = { lesson: learning.id, title: learning.title, kind: 'keep going', reason: `You started this lesson; next, ${STAGE_WORDS[learning.state]}.` };
+    recommended = { lesson: learning.id, title: learning.title, kind: 'keep going', reason: `Next, ${STAGE_WORDS[learning.state]}.` };
   } else if (fresh) {
-    recommended = { lesson: fresh.id, title: fresh.title, kind: 'start', reason: 'This is the next open lesson in the course order. You can start any open lesson instead.' };
+    recommended = { lesson: fresh.id, title: fresh.title, kind: 'start', reason: '' };
   } else if (finishing && isStage(finishing)) {
-    recommended = { lesson: finishing.id, title: finishing.title, kind: 'practice test', reason: `You have shown enough here to move on; next, ${STAGE_WORDS[finishing.state]}.` };
+    recommended = { lesson: finishing.id, title: finishing.title, kind: 'practice test', reason: `Next, ${STAGE_WORDS[finishing.state]}.` };
   }
 
   return { units: unitGuides, ...(recommended ? { recommended } : {}), alsoOpen, summary: summarizeCourse(startedModules, today) };

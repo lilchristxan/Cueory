@@ -11,8 +11,8 @@ test('course map preview: units, scenarios, keyboard and accessibility', async (
   await expect(page.getByTestId('sample-banner')).toHaveText('preview with sample progress — real progress saves once accounts store it');
   const root = page.getByTestId('course-map-preview');
   await expect(page.locator('astro-island').filter({ has: root })).not.toHaveAttribute('ssr', '');
-  await expect(page.getByTestId('open-note')).toHaveText('sample: these lessons are treated as open for this preview');
-  await expect(root.getByText('the order is a recommendation — nothing is locked')).toBeVisible();
+  await expect(page.getByTestId('open-note')).toHaveText('This preview uses sample progress.');
+  await expect(root.getByRole('heading', { name: 'units', exact: true })).toBeVisible();
   await expect(root.getByTestId('unit')).toHaveCount(19);
 
   const title = root.getByTestId('next-title');

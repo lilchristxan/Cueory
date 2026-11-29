@@ -107,7 +107,7 @@ test('the course figure and continue link default without progress and follow de
   await expect(page.getByTestId('course-progress-text')).toHaveText('0% of open lesson cards studied on this device');
   await expect(page.getByTestId('course-progress-bar')).toHaveJSProperty('value', 0);
   const link = page.getByTestId('course-continue');
-  await expect(link).toContainText('continue: ');
+  await expect(link).toHaveAccessibleName(/^Continue: .+/);
   const box = await link.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   const defaultHref = await link.getAttribute('href');

@@ -154,6 +154,10 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
+## Writing on study screens
+
+Use simple, professional language. Capitalize full sentences and end them with periods. Leave periods off list items, labels and buttons. Use bullets for subtopics while preserving curriculum order. Omit instructions that repeat what the screen shows. Give familiar icon controls a descriptive accessible name.
+
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.
   Use them only for fills, borders and highlights. `tests/unit/tokens.test.ts` enforces text contrast for both
