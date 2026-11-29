@@ -27,6 +27,12 @@ export interface PreviewState {
   examStarted: boolean;
   sets: readonly SetResult[];
   openSet: SetResult;
+  /** Concepts with an adaptive miss not yet answered right (ids). */
+  missed: readonly string[];
+  /** Concepts recovered while the open set is running (ids), for the comeback message. */
+  openComebacks: readonly string[];
+  /** Levels first shown while the open set is running, so none is lost to the closing answer. */
+  openLevels: readonly { concept: string; level: string }[];
   /** Newest first. */
   moments: readonly Moment[];
   /** What the last answer was, so the screen can say it in words. */
@@ -44,7 +50,7 @@ export type PreviewAction =
   | { type: 'restart' };
 
 export function initialState(): PreviewState {
-  return { progress: emptyProgress(), used: [], diagnosticDone: [], examDone: [], examStarted: false, sets: [], openSet: { right: 0, asked: 0 }, moments: [], turns: 0 };
+  return { progress: emptyProgress(), used: [], diagnosticDone: [], examDone: [], examStarted: false, sets: [], openSet: { right: 0, asked: 0 }, missed: [], openComebacks: [], openLevels: [], moments: [], turns: 0 };
 }
 
 export function shapeOf(module: SampleModule): ModuleShape {
@@ -142,18 +148,17 @@ const shownKeys = (module: SampleModule, progress: ModuleProgress): Set<string> 
   return keys;
 };
 
+const titleOf = (module: SampleModule, id: string): string => module.concepts.find((c) => c.id === id)?.title ?? id;
+
 /** Closes the open set (if it has answers), adds its moments and returns the new state. */
-function closeSet(module: SampleModule, state: PreviewState, before: Set<string>, wasReady: boolean): PreviewState {
+function closeSet(module: SampleModule, state: PreviewState, wasReady: boolean): PreviewState {
   if (state.openSet.asked === 0) return state;
   const sets = [...state.sets, state.openSet];
-  const after = shownKeys(module, state.progress);
-  const levelsShown = [...after].filter((key) => !before.has(key)).map((key) => {
-    const [concept, level] = key.split('|') as [string, string];
-    return { concept: module.concepts.find((c) => c.id === concept)?.title ?? concept, level };
-  });
+  const levelsShown = state.openLevels.map((shown) => ({ concept: titleOf(module, shown.concept), level: shown.level }));
+  const comebacks = state.openComebacks.map((id) => titleOf(module, id));
   const nowReady = !wasReady && ['ready', 'exam'].includes(stageOf(shapeOf(module), state.progress));
-  const fresh = momentsAfterSet(sets, { levelsShown, nowReady });
-  return { ...state, sets, openSet: { right: 0, asked: 0 }, moments: [...fresh.reverse(), ...state.moments].slice(0, MOMENT_LIMIT) };
+  const fresh = momentsAfterSet(sets, { levelsShown, comebacks, nowReady });
+  return { ...state, sets, openSet: { right: 0, asked: 0 }, openComebacks: [], openLevels: [], moments: [...fresh.reverse(), ...state.moments].slice(0, MOMENT_LIMIT) };
 }
 
 /** Applies one action and returns the new state. The old state is not changed. */
@@ -189,14 +194,22 @@ export function step(module: SampleModule, state: PreviewState, action: PreviewA
   }
   const before = shownKeys(module, state.progress);
   const wasReady = ['ready', 'exam'].includes(current.stage);
+  const newlyShown = [...shownKeys(module, progress)].filter((key) => !before.has(key)).map((key) => {
+    const [concept, level] = key.split('|') as [string, string];
+    return { concept, level };
+  });
+  const recovered = action.right && state.missed.includes(item.concept);
   const next: PreviewState = {
     ...state, turns, last, progress, used: [...state.used, item.id],
+    missed: action.right ? state.missed.filter((id) => id !== item.concept) : state.missed.includes(item.concept) ? state.missed : [...state.missed, item.concept],
+    openComebacks: recovered && !state.openComebacks.includes(item.concept) ? [...state.openComebacks, item.concept] : state.openComebacks,
+    openLevels: [...state.openLevels, ...newlyShown],
     openSet: { right: state.openSet.right + (action.right ? 1 : 0), asked: state.openSet.asked + 1 },
   };
   // A set ends after SET_SIZE answers, or earlier when the stage moves on, so the last few answers still get a finish line.
   const stageAfter = stageOf(shapeOf(module), progress);
   const full = next.openSet.asked >= SET_SIZE;
-  return full || stageAfter !== current.stage ? closeSet(module, next, before, wasReady) : next;
+  return full || stageAfter !== current.stage ? closeSet(module, next, wasReady) : next;
 }
 
 export interface LevelWord { level: ThinkingLevel; status: LevelStatus }
@@ -221,6 +234,8 @@ export interface ViewModel {
   /** How the last answer went, in words. */
   lastWords?: string;
   stagesSeen: readonly Stage[];
+  /** Optional stages the student chose not to take (going deeper, when they went straight to the exam). */
+  skipped: readonly Stage[];
 }
 
 export const STAGE_ORDER: readonly Stage[] = ['input', 'practice', 'diagnostic', 'adaptive', 'ready', 'deeper', 'exam', 'complete'];
@@ -248,9 +263,12 @@ export function view(module: SampleModule, state: PreviewState): ViewModel {
     levels: THINKING_LEVELS.map((level) => ({ level, status: levelStatus(state.progress.concepts.get(concept.id)?.[level]) })),
   }));
   const choosing = !state.examStarted && stage === 'ready';
+  // One active stage for the heading and the stage list: a student who chose the exam from Ready is in the exam.
+  const shownStage: Stage = state.examStarted && stage !== 'complete' ? 'exam' : stage;
+  const skipped: Stage[] = (shownStage === 'exam' || shownStage === 'complete') && !state.progress.wantsDeeper ? ['deeper'] : [];
   return {
-    stage,
-    stageLabel: state.examStarted && stage !== 'complete' ? 'exam' : STAGE_LABELS[stage],
+    stage: shownStage,
+    stageLabel: STAGE_LABELS[shownStage],
     next: words,
     stuck,
     ...(pick ? { item: { ...pick.item, role: pick.role } } : {}),
@@ -261,6 +279,7 @@ export function view(module: SampleModule, state: PreviewState): ViewModel {
     moments: state.moments.map(momentWords),
     openSet: state.openSet,
     ...(state.last ? { lastWords: state.last.right ? 'That one was right.' : 'That one was a miss. It can come back later.' } : {}),
-    stagesSeen: STAGE_ORDER.filter((candidate) => STAGE_ORDER.indexOf(candidate) <= STAGE_ORDER.indexOf(stage)),
+    stagesSeen: STAGE_ORDER.filter((candidate) => STAGE_ORDER.indexOf(candidate) <= STAGE_ORDER.indexOf(shownStage) && !skipped.includes(candidate)),
+    skipped,
   };
 }

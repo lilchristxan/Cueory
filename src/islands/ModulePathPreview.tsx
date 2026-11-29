@@ -33,7 +33,7 @@ export default function ModulePathPreview({ module: raw }: Props) {
       <nav aria-label="module stages">
         <ol className="flex flex-wrap gap-2">
           {STAGE_ORDER.map((stage, index) => {
-            const status = index < stageIndex ? 'done' : index === stageIndex ? 'now' : 'later';
+            const status = model.skipped.includes(stage) ? 'skipped' : index < stageIndex ? 'done' : index === stageIndex ? 'now' : 'later';
             return (
               <li
                 key={stage}
@@ -41,8 +41,8 @@ export default function ModulePathPreview({ module: raw }: Props) {
                 className={`rounded-md border px-2 py-1 text-sm ${status === 'now' ? 'border-ink text-ink' : 'border-line text-ink-soft'}`}
                 data-testid={`stage-${stage}`}
               >
-                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : ''}{STAGE_LABELS[stage]}
-                <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : ' (later)'}</span>
+                {status === 'done' ? '✓ ' : status === 'now' ? '→ ' : status === 'skipped' ? '– ' : ''}{STAGE_LABELS[stage]}
+                <span className="sr-only">{status === 'done' ? ' (done)' : status === 'now' ? ' (current)' : status === 'skipped' ? ' (skipped)' : ' (later)'}</span>
               </li>
             );
           })}
