@@ -93,3 +93,59 @@ describe('importer and content tags', () => {
     expect(item).not.toHaveProperty('technique');
   });
 });
+
+describe('lesson_id in the batch format', () => {
+  const lessonIds = ['U03-T02-L01', 'U03-T02-L02'];
+  const withMap = (items: CsvRow[]): BatchInput => ({ ...batchOf(items), lessonIds });
+
+  it('passes a lesson_id that is in the curriculum map', () => {
+    const result = checkBatch(withMap([base(1, { lesson_id: 'U03-T02-L01' })]));
+    expect(result.passed).toHaveLength(1);
+    expect(result.warnings.filter((w) => w.includes('lesson_id'))).toEqual([]);
+  });
+
+  it('rejects an unknown id with the row number, the bad id and the closest valid id', () => {
+    const result = checkBatch(withMap([base(1, { lesson_id: 'U03-T02-L01' }), base(2, { lesson_id: 'U03-T02-L03' })]));
+    expect(result.passed.map((r) => r.item_id)).toEqual(['q1']);
+    const reasons = result.failed.find((r) => r.item_id === 'q2')!.reasons.join(' ');
+    expect(reasons).toContain('row 3');
+    expect(reasons).toContain('"U03-T02-L03" is not in the curriculum map');
+    expect(reasons).toContain('did you mean U03-T02-L0');
+  });
+
+  it('warns, without failing, when lesson_id is blank', () => {
+    const result = checkBatch(withMap([base(1, { lesson_id: 'U03-T02-L01' }), base(2, { lesson_id: '' })]));
+    expect(result.passed).toHaveLength(2);
+    const warning = result.warnings.find((w) => w.includes('q2'))!;
+    expect(warning).toContain('row 3');
+    expect(warning).toContain('cannot join the adaptive path until it is tied to a lesson');
+    expect(result.warnings.some((w) => w.includes('q1'))).toBe(false);
+  });
+
+  it('changes nothing for a batch without the column', () => {
+    const result = checkBatch(withMap([base(1), base(2)]));
+    expect(result.passed).toHaveLength(2);
+    expect(result.warnings.filter((w) => w.includes('lesson_id'))).toEqual([]);
+  });
+
+  it('is carried by the importer unchanged', () => {
+    const items = [base(1, { lesson_id: 'U03-T02-L01' }), base(2)];
+    const input = withMap(items);
+    const files: BatchFiles = {
+      itemsCsv: toCsv([...ITEM_COLUMNS, 'rationale_a', 'rationale_b', 'rationale_c', 'rationale_d', 'lesson_id'], items),
+      keyCsv: toCsv(KEY_COLUMNS, input.key),
+      recheck: { reviewers: input.reviewers, facts: input.facts, sources: input.sources, lessonIds },
+    };
+    const parsed = parsePassed(passedCsv(checkBatch(input), input), files);
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.items[0]).toMatchObject({ lessonId: 'U03-T02-L01' });
+    expect(parsed.items[1]).not.toHaveProperty('lessonId');
+  });
+
+  it('knows every id in the real med-surg map', async () => {
+    const { loadLessonIds } = await import('../../scripts/check_batch');
+    const ids = loadLessonIds();
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).toContain('U00-T01-L01');
+  });
+});

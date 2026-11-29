@@ -26,6 +26,8 @@ export interface ImportItem {
   concept?: string;
   thinkingLevel?: string;
   technique?: string;
+  /** The lesson (docs/curriculum/medsurg-lesson-map.csv) the item belongs to, as written. */
+  lessonId?: string;
   version: 1;
 }
 export interface ImportProblem {
@@ -39,7 +41,7 @@ export interface ParsedBatch { items: ImportItem[]; problems: ImportProblem[] }
  * The rest of the batch the checker saw: the reviewer files (by reviewer name), facts.csv and sources.csv, as parsed
  * rows. The importer needs them to run the checker again itself rather than trust that it was run (Task C8).
  */
-export type Recheck = Pick<BatchInput, 'reviewers' | 'facts' | 'sources'>;
+export type Recheck = Pick<BatchInput, 'reviewers' | 'facts' | 'sources' | 'lessonIds'>;
 export interface BatchFiles { itemsCsv: string; keyCsv: string; recheck: Recheck }
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
@@ -109,6 +111,7 @@ function itemFromRows(item: CsvRow, key: CsvRow, itemRow: number, keyRow: number
     ...(item.concept ? { concept: item.concept } : {}),
     ...(item.thinking_level ? { thinkingLevel: item.thinking_level } : {}),
     ...(item.technique ? { technique: item.technique } : {}),
+    ...(item.lesson_id ? { lessonId: item.lesson_id } : {}),
   };
 }
 
@@ -188,7 +191,7 @@ export function parsePassed(passedCsv: string, batch?: BatchFiles): ParsedBatch 
   // Never trust that the checker was run, or that nothing changed since: run it again on exactly these files. An item
   // goes in only if the checker passes it now, and a batch the checker refuses as a whole imports nothing.
   if (result.items.length > 0) {
-    const checked = checkBatch({ items, key: keys, reviewers: batch.recheck.reviewers, facts: batch.recheck.facts, sources: batch.recheck.sources });
+    const checked = checkBatch({ items, key: keys, reviewers: batch.recheck.reviewers, facts: batch.recheck.facts, sources: batch.recheck.sources, lessonIds: batch.recheck.lessonIds });
     if (checked.batchErrors.length > 0) {
       result.problems.push({ file: 'passed.csv', row: 1, message: `the batch does not pass its check, so nothing was imported: ${checked.batchErrors.join('; ')}.` });
       result.items = [];

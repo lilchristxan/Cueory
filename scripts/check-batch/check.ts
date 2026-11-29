@@ -22,6 +22,8 @@ export const ITEM_COLUMNS = [
  * batch without them checks exactly as before. The allowed values are the engine's own lists, never a second copy.
  */
 export const TAG_COLUMNS = ['concept', 'thinking_level', 'technique'] as const;
+/** Optional items.csv column tying an item to its lesson in docs/curriculum/medsurg-lesson-map.csv (like U03-T02-L01). */
+export const LESSON_ID_COLUMN = 'lesson_id';
 export const KEY_COLUMNS = ['item_id', 'answer'] as const;
 export const REVIEWER_COLUMNS = ['item_id', 'answer', 'verdict'] as const;
 export const FACT_COLUMNS = ['fact_id', 'source_id'] as const;
@@ -62,6 +64,31 @@ export interface BatchInput {
   reviewers: Record<string, CsvRow[]>;
   facts: CsvRow[];
   sources: CsvRow[];
+  /**
+   * Every lesson_id in the curriculum map. When given, a lesson_id outside it is an error. When left out, ids are not
+   * checked against the map (the blank-id warning still applies).
+   */
+  lessonIds?: readonly string[];
+}
+
+/** The valid id closest to `id` (plain edit distance), or undefined when nothing is reasonably near. */
+export function closestLessonId(id: string, valid: readonly string[]): string | undefined {
+  const distance = (a: string, b: string): number => {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length]!;
+  };
+  let best: string | undefined;
+  let bestDistance = Infinity;
+  for (const candidate of valid) {
+    const d = distance(id.toUpperCase(), candidate.toUpperCase());
+    if (d < bestDistance) { best = candidate; bestDistance = d; }
+  }
+  return bestDistance <= 3 ? best : undefined;
 }
 
 export interface ItemResult {
@@ -257,6 +284,17 @@ export function checkBatch(input: BatchInput): BatchResult {
         warnings.push(
           `items.csv row ${rowNumber} (${id}): no ${missing.join(', ')}; the item cannot join the adaptive path until it is tagged`,
         );
+      }
+    }
+
+    // Lesson link: present ids must exist in the curriculum map (when the map is supplied); a blank one only warns.
+    if (input.items.some((it) => LESSON_ID_COLUMN in it)) {
+      const lessonId = (item[LESSON_ID_COLUMN] ?? '').trim();
+      if (lessonId === '') {
+        warnings.push(`items.csv row ${rowNumber} (${id}): no lesson_id; the item cannot join the adaptive path until it is tied to a lesson`);
+      } else if (input.lessonIds && !input.lessonIds.includes(lessonId)) {
+        const near = closestLessonId(lessonId, input.lessonIds);
+        reasons.push(`items.csv row ${rowNumber}: lesson_id "${lessonId}" is not in the curriculum map${near ? `; did you mean ${near}?` : ''}`);
       }
     }
 

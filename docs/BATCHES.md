@@ -52,6 +52,7 @@ with `;`.
 | `rationale` | Why the right answer is right. |
 | `rationale_a` … `rationale_e` | Why each choice is right or wrong, shown after the student answers. Required for every choice on all questions — the database requires a per-choice rationale before a version can be published (D-85). |
 | `concept`, `thinking_level`, `technique` | Optional for now: the tags the adaptive module path needs. See "Content tags" below. |
+| `lesson_id` | Optional for now: the lesson this item belongs to in the med-surg I curriculum (`docs/curriculum/medsurg-lesson-map.csv`, like `U03-T02-L01`). See "Content tags" below. |
 | `fact_ids` | The facts the question relies on (`f-001;f-014`). At least one. |
 | `source_ids` | The sources the question cites (`s-01`). At least one. |
 
@@ -74,6 +75,11 @@ studied. The allowed values are the engine's own lists (`THINKING_LEVELS` and `T
 - The importer carries the three tags through unchanged (`concept`, `thinkingLevel`, `technique` on each parsed
   question). The database has no place for them yet, and they are not part of the integrity hash; the importer's
   second check still validates them.
+
+- `lesson_id` ties the item to its lesson. An id that is not in the curriculum map fails the item, and the reason names
+  the `items.csv` row, the bad id and the closest valid id. A blank one is only a **warning** ("cannot join the adaptive
+  path until it is tied to a lesson"), and only in a batch that has the column. The importer carries it through as
+  `lessonId`. Like the three tags it is not part of the integrity hash, so existing `passed.csv` files stay valid.
 
 Everyday sample row, only to show the shape (not a real question; write real ones from reviewed sources):
 
@@ -142,6 +148,8 @@ Warnings appear in the report but don't fail any question:
   them are judged. The report says how many select-all-that-apply questions the batch has.
 - **Missing content tags.** An item with a blank `concept`, `thinking_level` or `technique` (in a batch that has at least
   one of those columns) is named with its row, and the report says it cannot join the adaptive path until tagged.
+- **Missing lesson_id.** An item with a blank `lesson_id` (in a batch that has the column) is named with its row, and the
+  report says it cannot join the adaptive path until it is tied to a lesson.
 - **Unreachable links** (only with `--check-links`).
 
 ## Result files

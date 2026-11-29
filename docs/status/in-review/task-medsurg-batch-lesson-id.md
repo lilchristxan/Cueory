@@ -1,0 +1,1 @@
+status: batch items.csv gets an optional lesson_id column tying each question to its med-surg I lesson; the checker rejects ids not in the curriculum map (suggesting the closest) and warns on blanks, the importer carries it as lessonId, not in the integrity hash.

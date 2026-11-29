@@ -10,8 +10,8 @@
  * --check-links also asks each source's website whether the page exists. It needs the internet, so CI never uses it.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   checkBatch,
@@ -23,6 +23,7 @@ import {
   type BatchInput,
 } from './check-batch/check.ts';
 import { CsvError, parseCsv, type CsvRow } from './check-batch/csv.ts';
+import { parseLessonMap } from '../src/islands/lessonmap.ts';
 import { failedCsv, passedCsv, pendingCsv, reportMd } from './check-batch/report.ts';
 
 const LINK_TIMEOUT_MS = 10_000;
@@ -60,6 +61,13 @@ function isFileSystemError(e: unknown): e is NodeJS.ErrnoException & { code: str
   return e instanceof Error && typeof (e as NodeJS.ErrnoException).code === 'string';
 }
 
+/** Every lesson_id in the med-surg I curriculum map. */
+export function loadLessonIds(): string[] {
+  const mapPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'curriculum', 'medsurg-lesson-map.csv');
+  const parsed = parseLessonMap(readFileSync(mapPath, 'utf8'));
+  return parsed.units.flatMap((u) => u.topics.flatMap((t) => t.lessons.map((l) => l.lesson_id)));
+}
+
 export function loadBatch(dir: string): BatchInput {
   const reviewerDir = join(dir, 'reviewers');
   const reviewerFiles = existsSync(reviewerDir) ? readdirSync(reviewerDir).filter((f) => f.endsWith('.csv')) : [];
@@ -68,6 +76,7 @@ export function loadBatch(dir: string): BatchInput {
     key: read(dir, 'key.csv', KEY_COLUMNS),
     facts: read(dir, 'facts.csv', FACT_COLUMNS),
     sources: read(dir, 'sources.csv', SOURCE_COLUMNS),
+    lessonIds: loadLessonIds(),
     reviewers: Object.fromEntries(
       reviewerFiles.map((f) => [f.replace(/\.csv$/, ''), read(dir, join('reviewers', f), REVIEWER_COLUMNS)]),
     ),

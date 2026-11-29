@@ -107,7 +107,7 @@ async function importBatch(argv: string[], deps: Deps, out: (line?: string) => v
     }
     passed = parsePassed(readText(dir, 'passed.csv'), {
       itemsCsv: readText(dir, 'items.csv'), keyCsv: readText(dir, 'key.csv'),
-      recheck: { reviewers: recheck.reviewers, facts: recheck.facts, sources: recheck.sources },
+      recheck: { reviewers: recheck.reviewers, facts: recheck.facts, sources: recheck.sources, lessonIds: recheck.lessonIds },
     });
   } catch (e) {
     if (!(e instanceof CsvError)) throw e;
