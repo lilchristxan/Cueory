@@ -8,14 +8,17 @@ interface Revealed { setup: string; answer: string }
 function Item({ item, index, label }: { item: WorksheetItem; index: number; label: string }) {
   const [revealed, setRevealed] = useState<Revealed | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
   const id = `ws-${index}`;
   async function check() {
+    setFailed(false);
+    setLoading(true);
     try {
       // The answers load now, not with the page, and never from a bundled script: a drafts-closed build serves an empty list.
       const response = await fetch(WORKSHEET_ANSWERS_URL, { credentials: 'same-origin' });
       const found = response.ok ? pickWorksheetAnswer(await response.json(), index) : undefined;
       if (found) setRevealed(found); else setFailed(true);
-    } catch { setFailed(true); }
+    } catch { setFailed(true); } finally { setLoading(false); }
   }
   return (
     <li className="mc-problem">
@@ -27,7 +30,8 @@ function Item({ item, index, label }: { item: WorksheetItem; index: number; labe
         <button type="button" className="mc-solid mc-solid-sm" onClick={check} aria-describedby={`${id}-result`}>check my work</button>
       </div>
       <div id={`${id}-result`} className="mc-check-result" aria-live="polite">
-        {failed && <p>couldn't load the setup. try again.</p>}
+        {loading && <p role="status">loading the setup…</p>}
+        {failed && <p role="alert">couldn't load the setup. try again.</p>}
         {revealed && <p data-testid="worksheet-revealed"><span>setup: {revealed.setup}</span> <strong>answer: {revealed.answer}</strong></p>}
       </div>
       <span className="mc-problem-answer mc-print-only">answer: ________{item.unit ? ` ${item.unit}` : ''}</span>
