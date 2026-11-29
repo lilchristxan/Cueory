@@ -42,6 +42,13 @@ export interface AnatomySource {
 
 export type AnatomySources = Record<string, AnatomySource>;
 
+/** content/anatomy-function/sources.json: its review label, a note on what it is, and the references by page. */
+export interface AnatomySourcesFile {
+  status: string;
+  about?: string;
+  sources: AnatomySources;
+}
+
 /** The reference list's file name in content/anatomy-function/: not a body system. */
 export const SOURCES_KEY = 'sources';
 
@@ -85,13 +92,13 @@ export function withReferences(file: AnatomyFunctionFile, sources: AnatomySource
  * never written on its own: each file carries the references it cites.
  */
 export function functionFilesForBuild(
-  files: Record<string, AnatomyFunctionFile | AnatomySources>,
+  files: Record<string, AnatomyFunctionFile | AnatomySourcesFile>,
   approvedSystems: ReadonlySet<string>,
   drafts: boolean,
 ): Map<string, AnatomyFunctionFile> {
   const out = new Map<string, AnatomyFunctionFile>();
   let sources: AnatomySources = {};
-  for (const [path, file] of Object.entries(files)) if (functionFileKey(path) === SOURCES_KEY) sources = file as AnatomySources;
+  for (const [path, file] of Object.entries(files)) if (functionFileKey(path) === SOURCES_KEY) sources = (file as AnatomySourcesFile).sources ?? {};
   for (const [path, value] of Object.entries(files)) {
     const key = functionFileKey(path);
     if (!key || key === SOURCES_KEY) continue;
@@ -173,6 +180,14 @@ export function citationFor(entry: AnatomyFunction, url: string): AnatomyCitatio
   if (cites.some((cite) => cite.verified === NOT_SUPPORTED)) return null;
   const cite = cites.find((candidate) => candidate.apa7?.trim() && candidate.where.trim());
   return cite?.apa7 ? { apa7: cite.apa7.trim(), where: cite.where.trim() } : null;
+}
+
+/**
+ * The source page the card's icon links to: the first of the entry's sources with a checked citation to show, so the
+ * reference in the tip and the link always belong to the same page; otherwise the entry's first source.
+ */
+export function shownSource(entry: AnatomyFunction): string | null {
+  return entry.sources.find((url) => citationFor(entry, url)) ?? entry.sources[0] ?? null;
 }
 
 /** An APA 7 reference split into plain and italic runs: the titles APA sets in italics sit between asterisks. */

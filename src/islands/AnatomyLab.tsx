@@ -22,7 +22,7 @@ import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
 import { groupIndex, indexHeading, indexStep, inspectorRows, leaderSegment } from './anatomyinspector';
-import { citationFor, functionFor, loadAnatomyFunctions, referenceRuns, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
+import { citationFor, functionFor, loadAnatomyFunctions, referenceRuns, shownSource, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
 import { flagMailto } from '../scripts/footer';
 import {
   backspace as roundBackspace, currentTarget, hintLetter, nextQuestion,
@@ -2857,7 +2857,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       {/* The source icon: with a checked citation it shows the page's APA 7 reference and where on the
                           page the fact is stated (on hover and keyboard focus; always written out on a touch screen),
                           and screen readers hear it as the link's description. Otherwise it shows the site's name. */}
-                      {fn.sources.slice(0, 1).map((url) => {
+                      {[shownSource(fn)].filter((url): url is string => url !== null).map((url) => {
                         const citation = citationFor(fn, url);
                         return (
                           <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={citation ? 'lab-source' : 'lab-source lab-tip'}

@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   citationFor, functionFileKey, functionFilesForBuild, functionFor, functionsWithReferences, functionUrl, loadAnatomyFunctions,
-  NOT_SUPPORTED, referenceRuns, sourceHost, withReferences,
-  type AnatomyFunctionFile, type AnatomyFunctionMap, type AnatomySources,
+  NOT_SUPPORTED, referenceRuns, shownSource, sourceHost, withReferences,
+  type AnatomyFunctionFile, type AnatomyFunctionMap, type AnatomySources, type AnatomySourcesFile,
 } from '../../src/islands/anatomyfunction';
 
 const root = join(__dirname, '../..');
@@ -19,7 +19,8 @@ const systemFiles = readdirSync(visualsDir).filter((name) => /^anatomy-[a-z0-9-]
 // fixture.json belongs to the browser tests' made-up shapes (tests/fixtures/anatomy-fixture.json), not to anatomy.
 // sources.json is the reference list: one APA 7 reference per source page, not a body system.
 const functionFiles = readdirSync(functionDir).filter((name) => name.endsWith('.json') && name !== 'fixture.json' && name !== 'sources.json');
-const sources = readJson<AnatomySources>(join(functionDir, 'sources.json'));
+const sourcesFile = readJson<AnatomySourcesFile>(join(functionDir, 'sources.json'));
+const sources = sourcesFile.sources;
 // Systems whose entries have not been checked against their source pages yet (AWAITING). Take a system's name out
 // when its citations are added; the test below then holds every one of its entries to the rule.
 const awaitingCitation: readonly string[] = ['skeleton-limbs', 'muscle', 'vessels'];
@@ -82,6 +83,14 @@ describe('citations', () => {
     const disputed = { ...loaded.T1, cite: [...(loaded.T1.cite ?? []), { url: 'https://example.org/a', where: 'Test heading', verified: NOT_SUPPORTED, note: 'test note' }] };
     expect(citationFor(disputed, 'https://example.org/a')).toBeNull();
   });
+  it('links the icon to the first source with a checked citation, else to the first source', () => {
+    const loaded = functionsWithReferences(withReferences(file, refs));
+    const second = { ...loaded.T1, sources: ['https://example.org/c', 'https://example.org/a'] };
+    expect(shownSource(second)).toBe('https://example.org/a');
+    expect(shownSource(loaded.T2)).toBe('https://example.org/b');
+    expect(shownSource(loaded.T3)).toBe('https://example.org/c');
+    expect(shownSource({ text: 'test text', sources: [] })).toBeNull();
+  });
   it('splits a reference into plain and italic runs', () => {
     expect(referenceRuns('Test Author. (n.d.). *Test title*. Test Site.')).toEqual([
       { text: 'Test Author. (n.d.). ', italic: false }, { text: 'Test title', italic: true }, { text: '. Test Site.', italic: false },
@@ -91,7 +100,7 @@ describe('citations', () => {
   it('the build gives each file its references and never writes the reference list as a system', () => {
     const built = functionFilesForBuild({
       '../../content/anatomy-function/set-a.json': file,
-      '../../content/anatomy-function/sources.json': refs,
+      '../../content/anatomy-function/sources.json': { status: 'draft', sources: refs },
     }, new Set(), true);
     expect([...built.keys()]).toEqual(['set-a']);
     expect(built.get('set-a')?.references).toEqual({ 'https://example.org/a': refs['https://example.org/a'].apa7 });
@@ -164,6 +173,7 @@ describe('anatomy function content', () => {
   }
 
   it('has an APA 7 reference for every source page, and no reference for a page nothing uses', () => {
+    expect(sourcesFile.status).toBe('draft');
     const used = new Set<string>();
     for (const name of functionFiles) {
       for (const entry of Object.values(readJson<AnatomyFunctionFile>(join(functionDir, name)).functions)) {

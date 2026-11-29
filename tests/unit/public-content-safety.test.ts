@@ -21,17 +21,21 @@ const publicFiles: Record<string, PublicFile> = {
   'README.md': { kind: 'documentation', sha256: 'faf6c82dc0a62df7a442aec9480383dade356f483b702594d1e1dbb862e0d0e8' },
   // Anatomy lab function text (Christian, 2026-11-28): one draft file per body system, each entry written and then
   // independently fact-checked against the sources it links. fixture.json is made-up text for the browser tests.
-  'anatomy-function/digestive.json': { kind: 'visual-source-metadata', sha256: '987c20ee8f9a14ce9475cd345bace2c74a27e9192cf271e0eba7fe6320925e0e' },
+  // Citation pass (2026-11-29): the checked systems gained "cite" records (where on the source page each fact is
+  // stated, and who confirmed it) and sources.json (one APA 7 reference per source page). Every entry's "text" and
+  // "sources" were compared with the previous fingerprinted files and are unchanged; no clinical text was added.
+  'anatomy-function/digestive.json': { kind: 'visual-source-metadata', sha256: 'a401e038defddcbab00748e02f5e94bdb8ba5b699afc93dfee3844a03ef792a2' },
   'anatomy-function/fixture.json': { kind: 'sample', sha256: 'e715954934354694ddf13a501d8b9dce8af599443cb9fc3d47e7db1896b58d82' },
-  'anatomy-function/heart.json': { kind: 'visual-source-metadata', sha256: 'bcf663c1c1076be0df3de7f0778e7831b835ea5888bdc45fc40e4bd22e31a13a' },
-  'anatomy-function/kidneys.json': { kind: 'visual-source-metadata', sha256: '9ddbc99b0a36895857b24f6804fc31203d2dd2492be95426b242f48ee2b01915' },
-  'anatomy-function/lungs.json': { kind: 'visual-source-metadata', sha256: '4cc178231f64919b280b038b9d3c287cdd472a82f8c2ebebe1cdba9aeb0dec12' },
+  'anatomy-function/heart.json': { kind: 'visual-source-metadata', sha256: '7a2635666252c5fab0fb989207269ea7c421fd4686b5dc1c5cec4ca9ece127d5' },
+  'anatomy-function/kidneys.json': { kind: 'visual-source-metadata', sha256: '94821df70c031aa388757ae631c92caa1aab6017a84d84b4935ade8a09d6f247' },
+  'anatomy-function/lungs.json': { kind: 'visual-source-metadata', sha256: '5b85a6d312d851563e491b924cdf487f8035f48121430cba7687314f9e0ee44d' },
   'anatomy-function/muscle.json': { kind: 'visual-source-metadata', sha256: '6c88923af5d7469aa58ea35a1c8b948442c190482f7157266c34d1745ef54f29' },
-  'anatomy-function/nerves.json': { kind: 'visual-source-metadata', sha256: 'd9747414f3864c594b0cb91aec5916a563ff23664896210c14725f6c666e40d4' },
-  'anatomy-function/nervous.json': { kind: 'visual-source-metadata', sha256: 'c20e90646e3a14391c7b8f72c6f179729502bad210ae75689748916bbfbe61f9' },
-  'anatomy-function/skeleton-axial.json': { kind: 'visual-source-metadata', sha256: 'ce5ca0468bd28006c853cdda0801ebea46e5abe6762408a71b0c0ebc06d23ddb' },
+  'anatomy-function/nerves.json': { kind: 'visual-source-metadata', sha256: '65314524abe2384cc99646ce16a25597bbcd0e0d24999c367231f1f95ffc5c4e' },
+  'anatomy-function/nervous.json': { kind: 'visual-source-metadata', sha256: '5eae8a7189c451dd6eb30f924889c7bc1a3b7031b753bea6a8f6c2105de98687' },
+  'anatomy-function/skeleton-axial.json': { kind: 'visual-source-metadata', sha256: '8e9cfd26c86a5910c5c4504d42b44570f5b1adc3e553519454dc311ab54a3594' },
   'anatomy-function/skeleton-limbs.json': { kind: 'visual-source-metadata', sha256: '4cfd6b6da4b3540c852575810d53690a5499b54fac7029699e130a9e4761042b' },
-  'anatomy-function/skin.json': { kind: 'visual-source-metadata', sha256: 'beb6d1cc219b4865d460ae5812433531020fc3e8177216c44d542e8b9612b60b' },
+  'anatomy-function/skin.json': { kind: 'visual-source-metadata', sha256: '0eb73147422e4f8a6fb0c0a3e8a6beef2ee008de3fa81de713e5ae8c77dc0078' },
+  'anatomy-function/sources.json': { kind: 'visual-source-metadata', sha256: '9725a363b2c3ef4b45fdf4028acb0621845519d31b5cb1024e5f5838fc4dec5c' },
   'anatomy-function/vessels.json': { kind: 'visual-source-metadata', sha256: 'fabbb8e948100bdcb862077df422370d8c360c7e149316732c0431cd5471e04a' },
   'batches/.gitkeep': { kind: 'empty-sentinel', sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' },
   // Christian's own handwritten glove messages (24 Nov 2026), approved as public text; the labels, wording and photo
