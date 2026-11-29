@@ -14,6 +14,12 @@ describe('edge redirects (public/_redirects)', () => {
     expect(rules).toContainEqual(['/play/vialo', '/play/wordpill', '301']);
   });
 
+  it('sends each retired med-surg unit page u00 to u18 to the course library', () => {
+    for (let i = 0; i < 19; i++) {
+      expect(rules).toContainEqual([`/learn/medsurg/u${String(i).padStart(2, '0')}`, '/learn', '301']);
+    }
+  });
+
   it('every rule has a site-relative source and destination and a redirect status', () => {
     for (const [source, destination, status, ...rest] of rules) {
       expect(source).toMatch(/^\/[a-z0-9/-]+$/);
