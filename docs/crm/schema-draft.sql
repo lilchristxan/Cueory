@@ -18,7 +18,9 @@ create table crm.messages (
   body         text not null check (char_length(body) between 1 and 5000),
   status       text not null default 'new' check (status in ('new','read','replied','archived')),
   note         text check (char_length(note) <= 2000),          -- Christian's private note (Phase 3)
-  unique (source, external_id)
+  unique (source, external_id),
+  -- deduplication relies on the external id: required (non-blank) for every source except manual entries
+  check (source = 'manual' or (external_id is not null and btrim(external_id) <> ''))
 );
 create index on crm.messages (status, received_at desc);
 
@@ -36,9 +38,10 @@ create table crm.money_entries (
   note         text check (char_length(note) <= 500),
   recurring    boolean not null default false,        -- manual entries repeated monthly (Phase 2)
   created_at   timestamptz not null default now(),
-  unique (source, external_id)
+  unique (source, external_id),
+  check (source = 'manual' or (external_id is not null and btrim(external_id) <> ''))
 );
-create index on crm.money_entries (occurred_on desc);
+create index on crm.money_entries (occurred_on, id);
 
 -- 3. Daily metric snapshots (one row per metric per day). Counts only, never personal data.
 create table crm.metric_daily (
@@ -119,8 +122,15 @@ begin
   return jsonb_build_object(
     'visits',      (select coalesce(sum(value),0) from crm.metric_daily where metric='visits' and dim='' and day > current_date - p_days),
     'launch_total',(select value from crm.metric_daily where metric='launch_signups_total' order by day desc limit 1),
-    'money_in',    (select coalesce(sum(amount_cents),0) from crm.money_entries where direction='in'  and occurred_on > current_date - p_days),
-    'money_out',   (select coalesce(sum(amount_cents),0) from crm.money_entries where direction='out' and occurred_on > current_date - p_days),
+    -- money uses calendar-month bounds (this month so far), never the rolling traffic window, and is grouped by currency
+    'money_this_month', (select coalesce(jsonb_agg(jsonb_build_object('currency', currency, 'in', money_in, 'out', money_out, 'net', money_in - money_out) order by currency), '[]'::jsonb)
+                         from (select currency,
+                                      coalesce(sum(amount_cents) filter (where direction='in'),0)::bigint  as money_in,
+                                      coalesce(sum(amount_cents) filter (where direction='out'),0)::bigint as money_out
+                               from crm.money_entries
+                               where occurred_on >= date_trunc('month', current_date)::date
+                                 and occurred_on <  (date_trunc('month', current_date) + interval '1 month')::date
+                               group by currency) m),
     'new_messages',(select count(*) from crm.messages where status='new'),
     'last_pull',   (select jsonb_object_agg(source, ran_at) from (select distinct on (source) source, ran_at from crm.ingest_runs where ok order by source, ran_at desc) s)
   );
@@ -135,31 +145,44 @@ begin
 end $$;
 
 create function public.crm_list_messages(p_status text default null, p_limit int default 100)
-returns setof crm.messages language plpgsql security definer set search_path = '' stable as $$
+returns setof crm.messages language plpgsql security definer set search_path = '' volatile as $$
+-- Reading the inbox shows message bodies, so every successful read writes one content-free audit row in the same
+-- transaction (VOLATILE, not STABLE). Test: one successful call records exactly one 'messages_view' event.
+declare v_count int;
 begin
   if not public.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   return query select * from crm.messages where (p_status is null or status = p_status)
-    order by received_at desc limit least(p_limit, 200);
+    order by received_at desc, id limit least(greatest(p_limit, 1), 200);
+  get diagnostics v_count = row_count;
+  insert into crm.audit_log(actor, action, target, detail)
+  values (auth.uid(), 'messages_view', 'messages', jsonb_build_object('status_filter', p_status, 'rows', v_count));
 end $$;
 
-create function public.crm_list_money(p_from date, p_to date)
+-- Paged with a stable order (occurred_on, id) so an export can walk every row exactly once, even 1,001 on one day:
+-- pass the last row's occurred_on and id as the cursor for the next page. Test: a full export returns each row once.
+create function public.crm_list_money(p_from date, p_to date, p_after_on date default null, p_after_id uuid default null,
+  p_limit int default 500)
 returns setof crm.money_entries language plpgsql security definer set search_path = '' stable as $$
 begin
   if not public.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
-  return query select * from crm.money_entries where occurred_on between p_from and p_to order by occurred_on desc limit 1000;
+  return query select * from crm.money_entries
+    where occurred_on between p_from and p_to
+      and (p_after_on is null or (occurred_on, id) > (p_after_on, p_after_id))
+    order by occurred_on, id limit least(greatest(p_limit, 1), 1000);
 end $$;
 
 create function public.crm_money_by_month(p_months int default 12)
-returns table(month date, money_in bigint, money_out bigint, net bigint)
+returns table(month date, currency text, money_in bigint, money_out bigint, net bigint)
 language plpgsql security definer set search_path = '' stable as $$
 begin
   if not public.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
-  return query select date_trunc('month', occurred_on)::date,
+  -- grouped by currency: amounts in different currencies are never added together
+  return query select date_trunc('month', e.occurred_on)::date, e.currency,
     coalesce(sum(amount_cents) filter (where direction='in'),0)::bigint,
     coalesce(sum(amount_cents) filter (where direction='out'),0)::bigint,
     coalesce(sum(amount_cents) filter (where direction='in'),0)::bigint - coalesce(sum(amount_cents) filter (where direction='out'),0)::bigint
-  from crm.money_entries where occurred_on >= date_trunc('month', current_date) - make_interval(months => least(p_months, 36) - 1)
-  group by 1 order by 1;
+  from crm.money_entries e where e.occurred_on >= date_trunc('month', current_date) - make_interval(months => least(p_months, 36) - 1)
+  group by 1, 2 order by 1, 2;
 end $$;
 
 -- ===== Admin write API (Phase 2/3): each writes an audit row =====
@@ -179,6 +202,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
   update crm.messages set status = p_status where id = p_id;
+  if not found then raise exception 'message not found' using errcode = 'P0002'; end if;  -- no audit row, no success
   insert into crm.audit_log(actor, action, target, detail) values (auth.uid(), 'message_status', 'messages:' || p_id, jsonb_build_object('status', p_status));
 end $$;
 
@@ -190,10 +214,10 @@ grant execute on function public.crm_ingest_money(text,bigint,text,text,date,tex
   public.crm_ingest_message(text,text,text,text,text), public.crm_ingest_metric(date,text,bigint,text,text),
   public.crm_ingest_log(text,boolean,int,text) to service_role;
 revoke all on function public.crm_overview(int), public.crm_metric_series(text,int,text), public.crm_list_messages(text,int),
-  public.crm_list_money(date,date), public.crm_money_by_month(int), public.crm_add_money(text,bigint,text,date,text),
+  public.crm_list_money(date,date,date,uuid,int), public.crm_money_by_month(int), public.crm_add_money(text,bigint,text,date,text),
   public.crm_set_message_status(uuid,text) from public, anon;
 grant execute on function public.crm_overview(int), public.crm_metric_series(text,int,text), public.crm_list_messages(text,int),
-  public.crm_list_money(date,date), public.crm_money_by_month(int), public.crm_add_money(text,bigint,text,date,text),
+  public.crm_list_money(date,date,date,uuid,int), public.crm_money_by_month(int), public.crm_add_money(text,bigint,text,date,text),
   public.crm_set_message_status(uuid,text) to authenticated;
 
 -- ===== Retention (needs pg_cron; confirm it is available on the free plan first) =====
