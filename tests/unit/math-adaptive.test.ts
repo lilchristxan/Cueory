@@ -79,6 +79,14 @@ describe('next for you', () => {
     expect(lessonHref('mm2-l01', record(
       ev('is-this-safe', 'sample-safe-1', true, 2), ev('quiz', 'sample-quiz-1', false, 3), ev('quiz', 'sample-quiz-1', true, 5),
     ))).toBe('/learn/math/oral-meds/practice/is-this-safe');
+    // With what the lesson offers: a right step builder answer moves on to an activity not tried yet.
+    const items = lessonItems();
+    const offered = items['mm2-l01']!.map((key) => key.split('|')[0]);
+    const firstUntried = offered.find((activity) => activity !== 'step-builder')!;
+    expect(lessonHref('mm2-l01', record(ev('step-builder', 'sample-step-1', true, 4)), items))
+      .toBe(`/learn/math/oral-meds/practice/${firstUntried}`);
+    // A miss still comes before anything untried.
+    expect(lessonHref('mm2-l01', record(ev('quiz', 'sample-quiz-1', false, 4)), items)).toBe('/learn/math/oral-meds/practice/quiz');
     // Nothing stored for the lesson (or older events without an activity): the step builder.
     const { activity: _dropped, ...noActivity } = ev('quiz', 'sample-quiz-1', false, 3);
     expect(lessonHref('mm2-l01', record(noActivity))).toBe('/learn/math/oral-meds/practice/step-builder');

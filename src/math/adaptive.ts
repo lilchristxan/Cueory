@@ -49,9 +49,10 @@ export const openMathLessons = (): ReadonlySet<string> => new Set(SLUG_OF_LESSON
 /**
  * Where "next for you" opens a lesson. A lesson not started opens at the step builder. A started lesson opens the
  * activity that most needs another go, so finishing it answers the review the guide asked for: the activity of the
- * item most recently missed (its last answer wrong), else the activity practiced longest ago.
+ * item most recently missed (its last answer wrong), else (with `items`, what the lesson offers) the first activity
+ * not tried yet, else the activity practiced longest ago.
  */
-export function lessonHref(lesson: string, record?: AdaptiveRecord): string | undefined {
+export function lessonHref(lesson: string, record?: AdaptiveRecord, items?: Readonly<Record<string, readonly string[]>>): string | undefined {
   const slug = SLUG_OF_LESSON.get(lesson);
   if (!slug) return undefined;
   const latest = new Map<string, AdaptiveEvent>();
@@ -64,7 +65,8 @@ export function lessonHref(lesson: string, record?: AdaptiveRecord): string | un
   const last = [...latest.values()];
   const missed = last.filter((event) => !event.correct).sort((a, b) => b.at - a.at)[0];
   const stalest = [...last].sort((a, b) => a.at - b.at)[0];
-  const activity = (missed ?? stalest)?.activity ?? 'step-builder';
+  const untried = items?.[lesson]?.find((key) => !latest.has(key))?.split('|')[0];
+  const activity = missed?.activity ?? untried ?? stalest?.activity ?? 'step-builder';
   return `${MATH_HOME}/${slug}/practice/${activity}`;
 }
 

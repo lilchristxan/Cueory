@@ -28,7 +28,7 @@ export default function MathNextForYou({ units, unit, items }: Props) {
     const refresh = () => {
       const record = readAdaptive(storage);
       const pick = mathGuide(units, record, clockFor(new Date()), unit, items).recommended;
-      const href = pick ? lessonHref(pick.lesson, record) : undefined;
+      const href = pick ? lessonHref(pick.lesson, record, items) : undefined;
       setNext(pick && href ? { href, title: pick.title } : null);
     };
     refresh();
