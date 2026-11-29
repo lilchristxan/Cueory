@@ -31,6 +31,10 @@
   "apa7": "Lacrimal nerve. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Lacrimal_nerve",
   "checked": "2026-11-28"
  },
+ "https://en.wikipedia.org/wiki/Liver": {
+  "apa7": "Liver. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Liver",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Middle_frontal_gyrus": {
   "apa7": "Middle frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Middle_frontal_gyrus",
   "checked": "2026-11-28"
@@ -67,8 +71,16 @@
   "apa7": "Superior frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Superior_frontal_gyrus",
   "checked": "2026-11-28"
  },
+ "https://en.wikipedia.org/wiki/Taenia_coli": {
+  "apa7": "Taenia coli. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Taenia_coli",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Tuber_cinereum": {
   "apa7": "Tuber cinereum. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Tuber_cinereum",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Vermiform_appendix": {
+  "apa7": "Appendix (anatomy). (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Vermiform_appendix",
   "checked": "2026-11-28"
  },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system": {
@@ -91,12 +103,24 @@
   "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 20.5 Circulatory pathways. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
   "checked": "2026-11-28"
  },
+ "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system": {
+  "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 23.1 Overview of the digestive system. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system",
+  "checked": "2026-11-28"
+ },
+ "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-2-digestive-system-processes-and-regulation": {
+  "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 23.2 Digestive system processes and regulation. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/23-2-digestive-system-processes-and-regulation",
+  "checked": "2026-11-28"
+ },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport": {
   "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 25.2 Gross anatomy of urine transport. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/25-2-gross-anatomy-of-urine-transport",
   "checked": "2026-11-28"
  },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin": {
   "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 5.1 Layers of the skin. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin",
+  "checked": "2026-11-28"
+ },
+ "https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments": {
+  "apa7": "*Couinaud classification of hepatic segments*. (n.d.). Radiopaedia. Retrieved November 28, 2026, from https://radiopaedia.org/articles/couinaud-classification-of-hepatic-segments",
   "checked": "2026-11-28"
  },
  "https://teachmeanatomy.info/neuro/structures/cerebrum/": {
