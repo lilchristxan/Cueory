@@ -277,3 +277,17 @@ it('schedules a previously answered developing item once due even without fresh 
   expect(planRemediation([objectives[0]!], [card], state, [], [], later, () => 0))
     .toMatchObject({ kind: 'practice', purpose: 'spaced review', item: card });
 });
+
+it('shares turns between fresh practice and an overdue developing card when both are available', () => {
+  const due = item(a, 'old', 'fill-in', 'understand');
+  const options = [item(a, 'match', 'matching', 'remember'), item(a, 'recall', 'fill-in', 'understand'), item(a, 'apply', 'learning-question', 'apply')];
+  const state = recordModuleAnswer(before, a, 'understand', true, { itemId: due.id, clock });
+  const today = { day: '2028-01-03', now: Date.UTC(2028, 0, 3) };
+  const next = (session: string[]) => planRemediation([objectives[0]!], [due, ...options], state,
+    [answer(due.id, true), { lo: a, visitedAnchor: objectives[0]!.anchors[0]! }], session, today, () => 0);
+  const first = next([]);
+  expect(first).toMatchObject({ kind: 'practice', purpose: 'practice' });
+  if (first.kind !== 'practice') throw new Error('Expected fresh practice');
+  expect(options).toContainEqual(first.item);
+  expect(next([first.item.id])).toMatchObject({ kind: 'practice', item: due, purpose: 'spaced review' });
+});

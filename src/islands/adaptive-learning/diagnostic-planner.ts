@@ -171,7 +171,8 @@ export function planRemediation(
     const selection = objectivePractice(lo, bank.filter(item => item.lo === lo.id), progress.concepts.get(lo.id), localEvents, session, attemptedDue, clock, random);
     if (selection?.kind === 'anchor' && localEvents.some(event => 'questionId' in event && !event.right)) return selection;
     const scheduled = selectPractice(due.filter(card => card.concept === lo.id), session, clock, random);
-    if (scheduled) return issue({ kind: 'practice', item: items.get(scheduled.id)!, reason: 'Due for spaced review.', purpose: 'spaced review' });
+    // Alternate new practice and overdue work on a developing objective when both are available.
+    if (scheduled && (selection?.kind !== 'practice' || sessionIds.length % 2 === 1)) return issue({ kind: 'practice', item: items.get(scheduled.id)!, reason: 'Due for spaced review.', purpose: 'spaced review' });
     if (selection) return selection.kind === 'practice' ? issue(selection) : selection;
     unavailable.push(lo.id);
   }
