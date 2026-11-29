@@ -32,7 +32,7 @@ export interface V4Block {
 }
 export interface V4Module { id: string; title: string; blocks: V4Block[] }
 export interface V4Problem { file: 'blocks' | 'objectives'; row: number; message: string }
-export interface ParsedCurriculumV4 { course: string; modules: V4Module[]; problems: V4Problem[] }
+export interface ParsedCurriculumV4 { course: string; modules: V4Module[]; /** Retired block ids: reserved, never lessons. */ retired: string[]; problems: V4Problem[] }
 
 const BOOL = /^(true|false)$/i;
 const BLOCK_ID = /^(M\d{2})-L\d{2}$/;
@@ -119,7 +119,7 @@ export function parseCurriculumV4(blocksCsv: string, objectivesCsv: string, cour
   });
 
   problems.sort((a, b) => (a.file === b.file ? a.row - b.row : a.file < b.file ? -1 : 1));
-  return { course, modules, problems };
+  return { course, modules, retired: [...retiredIds], problems };
 }
 
 export interface ToMapUnitsOptions { /** Include pointer rows (not lessons). Default false. */ includePointers?: boolean }
@@ -138,4 +138,16 @@ export function toMapUnits(modules: readonly V4Module[], options: ToMapUnitsOpti
       .map(block => ({ lesson_id: block.id, title: block.title, row: ++row }));
     return lessons.length ? [{ id: module.id, title: module.title, topics: [{ id: `${module.id}-T01`, title: module.title, lessons }] }] : [];
   });
+}
+
+/** What the lesson catalog needs to check a draft 4 id: the active blocks and the retired ids. */
+export type V4Directory = Pick<ParsedCurriculumV4, 'modules' | 'retired'>;
+
+/** Reads only blocks-v4.csv. Data problems throw, so a broken curriculum fails the build or the check loudly. */
+export function parseV4Directory(blocksCsv: string): V4Directory {
+  const { modules, retired, problems } = parseCurriculumV4(blocksCsv, OBJECTIVE_COLUMNS.join(',') + '\n');
+  if (problems.length) {
+    throw new Error('the curriculum cannot be published: ' + problems.map((problem) => `${problem.file} row ${problem.row}: ${problem.message}`).join('; '));
+  }
+  return { modules, retired };
 }

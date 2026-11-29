@@ -9,6 +9,7 @@
  * answer; wrong choices are other answers from the same lesson, never new words. Pure functions, unit tested.
  */
 import type { Label, LabelSet } from '../islands/labelit';
+import { normalizeLessonId } from './catalog';
 import { studyTargetSchema, type ModuleLesson, type StudyTarget } from './module-path';
 
 export interface BoardPicture {
@@ -83,7 +84,7 @@ export function boardProblems(raw: unknown, lesson?: ModuleLesson): string[] {
       if (!objective || !objective.anchors.includes(anchor)) problems.push(`${where}: ${what} needs an objective and teaching anchor in lesson ${lesson.id}`);
     }
   }
-  if (lesson && raw.lesson !== lesson.id) problems.push(`${where}: expected board for lesson ${lesson.id}`);
+  if (lesson && normalizeLessonId(raw.lesson) !== normalizeLessonId(lesson.id)) problems.push(`${where}: expected board for lesson ${lesson.id}`);
   const labelIds = new Set<string>();
   const pictureIds = new Set<string>();
   for (const picture of pictures) {
