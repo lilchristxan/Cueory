@@ -55,14 +55,29 @@ describe('adaptive store', () => {
   });
 
   it('caps events per item and overall, keeping the newest', () => {
-    const many = Array.from({ length: 12 }, (_, i) => event({ at: Date.UTC(2026, 10, 1 + i) }));
+    const many = Array.from({ length: MAX_PER_ITEM + 7 }, (_, i) => event({ at: Date.UTC(2026, 9, 1 + i), day: `2026-10-${String(1 + i).padStart(2, '0')}` }));
     const capped = capEvents(many);
     expect(capped).toHaveLength(MAX_PER_ITEM);
-    expect(capped.at(-1)!.at).toBe(Date.UTC(2026, 10, 12));
+    expect(capped.at(-1)!.at).toBe(Date.UTC(2026, 9, MAX_PER_ITEM + 7));
     const wide = Array.from({ length: MAX_EVENTS + 50 }, (_, i) => event({ item: `item-${i}`, at: Date.UTC(2026, 0, 1) + i * 1000 }));
     const cappedWide = capEvents(wide);
     expect(cappedWide).toHaveLength(MAX_EVENTS);
     expect(cappedWide.at(-1)!.item).toBe(`item-${MAX_EVENTS + 49}`);
+  });
+
+  it('keeps an item\'s first attempt and each later day\'s first try when trimming', () => {
+    // A first wrong answer, then many right retries on the same day and one review a week later.
+    const at = (d: number, n: number) => Date.UTC(2026, 10, d) + n * 1000;
+    const history = [
+      event({ correct: false, day: '2026-11-01', at: at(1, 0) }),
+      ...Array.from({ length: MAX_PER_ITEM + 5 }, (_, n) => event({ correct: true, day: '2026-11-01', at: at(1, n + 1) })),
+      event({ correct: true, day: '2026-11-08', at: at(8, 0) }),
+    ];
+    const capped = capEvents(history);
+    expect(capped).toHaveLength(MAX_PER_ITEM);
+    expect(capped[0]).toMatchObject({ correct: false, day: '2026-11-01' });
+    expect(capped.some((e) => e.day === '2026-11-08')).toBe(true);
+    expect(capped.map((e) => e.at)).toEqual([...capped.map((e) => e.at)].sort((a, b) => a - b));
   });
 
   it('reads at most a bounded slice of an oversized value', () => {

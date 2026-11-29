@@ -41,7 +41,8 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const check = () => {
     const result = checkStep(p, { placedId: placed, typed, unit }, rounding.settings);
     setVerdict(result);
-    if (result !== 'idle') record(result === 'right');
+    // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
+    if (result === 'right' || result === 'wrong') record(result === 'right');
   };
   const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';

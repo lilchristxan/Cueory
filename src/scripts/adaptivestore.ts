@@ -48,7 +48,7 @@ export interface AdaptiveRecord {
 const ID = /^[a-z0-9-]{1,64}$/;
 /** The most events kept in all, and the most kept for one item: the newest win. */
 export const MAX_EVENTS = 2000;
-export const MAX_PER_ITEM = 5;
+export const MAX_PER_ITEM = 12;
 const EARLIEST_AT = Date.UTC(2020, 0, 1);
 const LATEST_AT = Date.UTC(2100, 0, 1);
 
@@ -85,19 +85,41 @@ export function cleanEvent(value: unknown): AdaptiveEvent | null {
 
 const itemKey = (event: AdaptiveEvent) => [event.course, event.lesson, event.concept, event.level, event.item].join('|');
 
-/** Oldest first; keeps the newest MAX_PER_ITEM of each item and the newest MAX_EVENTS overall. */
+/**
+ * Oldest first. Per item it keeps at most MAX_PER_ITEM events without rewriting the item's history: the first attempt
+ * ever (the independent evidence the mastery model reads) always stays, and of the later attempts it keeps the first
+ * one on each study day, newest days first (a same-day retry adds no spacing, a later day's first try is a review).
+ * So trimming never turns a first wrong answer into a first-try success. Overall it keeps the newest MAX_EVENTS.
+ */
 export function capEvents(events: readonly AdaptiveEvent[]): AdaptiveEvent[] {
   const sorted = [...events].sort((a, b) => a.at - b.at);
-  const counts = new Map<string, number>();
-  const keep: AdaptiveEvent[] = [];
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const event = sorted[i]!;
+  const byItem = new Map<string, AdaptiveEvent[]>();
+  for (const event of sorted) {
     const key = itemKey(event);
-    const n = (counts.get(key) ?? 0) + 1;
-    counts.set(key, n);
-    if (n <= MAX_PER_ITEM) keep.push(event);
+    const list = byItem.get(key);
+    if (list) list.push(event);
+    else byItem.set(key, [event]);
   }
-  return keep.slice(0, MAX_EVENTS).reverse();
+  const keep = new Set<AdaptiveEvent>();
+  for (const list of byItem.values()) {
+    if (list.length <= MAX_PER_ITEM) {
+      list.forEach((event) => keep.add(event));
+      continue;
+    }
+    const [first, ...rest] = list as [AdaptiveEvent, ...AdaptiveEvent[]];
+    const seenDays = new Set<string>([first.day]);
+    const dayFirsts: AdaptiveEvent[] = [];
+    const retries: AdaptiveEvent[] = [];
+    for (const event of rest) {
+      if (seenDays.has(event.day)) retries.push(event);
+      else { seenDays.add(event.day); dayFirsts.push(event); }
+    }
+    keep.add(first);
+    // Newest review days first, then (only if room is left) the newest same-day retries.
+    for (const event of [...dayFirsts.reverse(), ...retries.reverse()].slice(0, MAX_PER_ITEM - 1)) keep.add(event);
+  }
+  const kept = sorted.filter((event) => keep.has(event));
+  return kept.slice(-MAX_EVENTS);
 }
 
 /** The record from its stored text. Anything missing, unknown or invalid is dropped, never guessed. */
