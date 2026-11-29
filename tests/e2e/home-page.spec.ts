@@ -27,13 +27,15 @@ test.describe('home page-specific behavior', () => {
     expect(response?.status()).toBe(200);
 
     const identifiedSections = page.locator('main > section[id]');
-    await expect(page.locator('main > section')).toHaveCount(5);
-    await expect(identifiedSections).toHaveCount(3);
+    await expect(page.locator('main > section')).toHaveCount(6);
+    await expect(identifiedSections).toHaveCount(4);
     const sectionIds = await identifiedSections.evaluateAll((sections) => sections.map((section) => section.id));
-    // Christian's final home board: games before the vials.
+    // Christian's final home board: games before the vials. The anatomy lab section sits under the vials (his
+    // rendering, 28 Nov) wherever the lab's drafts are built, as they are for these tests.
     expect(sectionIds).toEqual([
       'daily-games',
       'ways-to-study',
+      'anatomy-lab',
       'signup',
     ]);
 
@@ -42,6 +44,7 @@ test.describe('home page-specific behavior', () => {
       'start with what you need.',
       "nurse's station games",
       'one lesson, multiple ways to study',
+      'the anatomy lab',
       'coming soon',
     ]);
 
