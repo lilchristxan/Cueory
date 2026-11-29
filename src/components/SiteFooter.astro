@@ -17,6 +17,7 @@ import ThemePicker from './ThemePicker.astro';
 import Wordmark from './Wordmark.astro';
 import { footerLinks, site } from '../config/site';
 import { visibleFooterLinks } from '../config/legalfooter';
+import { ABOUT_HREF, aboutShown } from '../lessons/draftgate';
 import FlagMount from '../islands/FlagMount';
 import { PATIENT_INFO_WARNING } from '../islands/flag';
 import { flagItemContext } from '../islands/flagconnect';
@@ -35,7 +36,8 @@ const { hideFlag = false, flagItem, accountsOff = false } = Astro.props;
 // Fails the build for a sample slug or half a pair: submit_flag only takes real ids.
 const item = flagItemContext(flagItem);
 // #747: a legal page that isn't approved yet gets no footer link (Privacy always shows).
-const visible = visibleFooterLinks(footerLinks);
+// The live build has no /about page yet (aboutShown), so it gets no link either.
+const visible = visibleFooterLinks(footerLinks).filter((link) => aboutShown() || link.href !== ABOUT_HREF);
 // The boards' row: about us, privacy, terms, disclaimer, contact. The other pages stay one tap away behind the chevron
 // (the extras panel); they are all in the site menu too, except "coming soon".
 const rowHrefs = ['/about', '/privacy', '/terms', '/disclaimer', '/message'];

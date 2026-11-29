@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FlagMount from './FlagMount';
 import QuestionsPlayer from './QuestionsPlayer';
+import { BoxFlagContext } from './QuestionParts';
 import { setFlagItem } from './flagitem';
 import { beginPublishedQuestionsRetry, describePublishedQuestions, openPublishedQuestions, type QuestionsView } from './publishedquestions';
 import { watchQuestionAccount, type QuestionAccount, type QuestionAccountClient } from './questionaccount';
@@ -132,7 +133,10 @@ function PublishedQuestionsBody({ onStatus }: { onStatus: (status: string) => vo
   return (
     <div>
       <p ref={settledRef} tabIndex={-1} className="mb-6 text-sm font-medium text-ink-soft" data-testid="questions-concept">{ready.concept.title}</p>
-      <QuestionsPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} />
+      {/* The page has its own footer flag in every state, so the box does not add a second. */}
+      <BoxFlagContext.Provider value={false}>
+        <QuestionsPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} />
+      </BoxFlagContext.Provider>
     </div>
   );
 }

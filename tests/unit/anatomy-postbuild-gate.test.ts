@@ -189,8 +189,11 @@ describe('postbuild anatomy release audit', () => {
         model: { file: '/models/anatomy/draft.glb' },
         labels: [{ id: 'FMA999991', text: 'synthetic fixture only' }],
       }));
+      // Start each case outside any release context: on the release pull request into main, CI itself sets these three
+      // variables, which would otherwise leak into every case below. Cases that test a release name them explicitly.
+      const { GITHUB_EVENT_NAME: _event, GITHUB_BASE_REF: _base, GITHUB_REF: _ref, ...outside } = process.env;
       const run = (env: Record<string, string>) => spawnSync(process.execPath, [script], {
-        cwd: root, env: { ...process.env, ...env }, encoding: 'utf8',
+        cwd: root, env: { ...outside, ...env }, encoding: 'utf8',
       });
       const main = run({
         WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main', CUEORY_ANATOMY_DRAFTS: '',

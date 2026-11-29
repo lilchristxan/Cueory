@@ -85,12 +85,8 @@ export interface UnitView { id: string; number: number; title: string; status: U
 export interface PreviewView {
   scenario: ScenarioId;
   next?: { lesson: string; title: string; reason: string; kind: string };
-  /** A few open lessons to start instead of the recommended one. */
-  alternatives: { lesson: string; title: string }[];
   units: UnitView[];
 }
-
-export const ALTERNATIVES_SHOWN = 4;
 
 export function previewView(units: readonly MapUnit[], scenario: ScenarioId): PreviewView {
   const guide: CourseGuide = courseGuide(units, sampleOpenLessons(units), sampleProgress(units, scenario), SAMPLE_TODAY);
@@ -113,7 +109,6 @@ export function previewView(units: readonly MapUnit[], scenario: ScenarioId): Pr
   return {
     scenario,
     ...(recommended ? { next: { lesson: recommended.lesson, title: recommended.title, reason: recommended.reason, kind: recommended.kind } } : {}),
-    alternatives: guide.alsoOpen.filter((entry) => entry.lesson !== recommended?.lesson).slice(0, ALTERNATIVES_SHOWN),
     units: unitViews,
   };
 }
