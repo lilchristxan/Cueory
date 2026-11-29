@@ -1,14 +1,42 @@
 {
+ "https://en.wikipedia.org/wiki/Angular_gyrus": {
+  "apa7": "Angular gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Angular_gyrus",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Ciliary_ganglion": {
   "apa7": "Ciliary ganglion. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Ciliary_ganglion",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Cingulate_cortex": {
+  "apa7": "Cingulate cortex. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Cingulate_cortex",
   "checked": "2026-11-28"
  },
  "https://en.wikipedia.org/wiki/Frontal_nerve": {
   "apa7": "Frontal nerve. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Frontal_nerve",
   "checked": "2026-11-28"
  },
+ "https://en.wikipedia.org/wiki/Fusiform_gyrus": {
+  "apa7": "Fusiform gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Fusiform_gyrus",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Habenula": {
+  "apa7": "Habenula. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Habenula",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Insular_cortex": {
+  "apa7": "Insular cortex. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Insular_cortex",
+  "checked": "2026-11-28"
+ },
  "https://en.wikipedia.org/wiki/Lacrimal_nerve": {
   "apa7": "Lacrimal nerve. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Lacrimal_nerve",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Middle_frontal_gyrus": {
+  "apa7": "Middle frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Middle_frontal_gyrus",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Middle_temporal_gyrus": {
+  "apa7": "Middle temporal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Middle_temporal_gyrus",
   "checked": "2026-11-28"
  },
  "https://en.wikipedia.org/wiki/Nasociliary_nerve": {
@@ -25,6 +53,30 @@
  },
  "https://en.wikipedia.org/wiki/Optic_chiasm": {
   "apa7": "Optic chiasm. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Optic_chiasm",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Parahippocampal_gyrus": {
+  "apa7": "Parahippocampal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Parahippocampal_gyrus",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Pineal_gland": {
+  "apa7": "Pineal gland. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Pineal_gland",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Superior_frontal_gyrus": {
+  "apa7": "Superior frontal gyrus. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Superior_frontal_gyrus",
+  "checked": "2026-11-28"
+ },
+ "https://en.wikipedia.org/wiki/Tuber_cinereum": {
+  "apa7": "Tuber cinereum. (n.d.). In *Wikipedia*. Retrieved November 28, 2026, from https://en.wikipedia.org/wiki/Tuber_cinereum",
+  "checked": "2026-11-28"
+ },
+ "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system": {
+  "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 13.2 The central nervous system. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+  "checked": "2026-11-28"
+ },
+ "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system": {
+  "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 13.3 Circulation and the central nervous system. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
   "checked": "2026-11-28"
  },
  "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system": {
@@ -47,6 +99,10 @@
   "apa7": "Betts, J. G., Young, K. A., Wise, J. A., Johnson, E., Poe, B., Kruse, D. H., Korol, O., Johnson, J. E., Womble, M., & DeSaix, P. (2022). 5.1 Layers of the skin. In *Anatomy and physiology 2e*. OpenStax. https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin",
   "checked": "2026-11-28"
  },
+ "https://teachmeanatomy.info/neuro/structures/cerebrum/": {
+  "apa7": "Irshad, M. (2025, November 6). *The cerebrum*. TeachMeAnatomy. https://teachmeanatomy.info/neuroanatomy/structures/cerebrum/",
+  "checked": "2026-11-28"
+ },
  "https://teachmeanatomy.info/thorax/organs/heart/heart-valves/": {
   "apa7": "Jones, O. (2025, November 6). *The valves of the heart*. TeachMeAnatomy. https://teachmeanatomy.info/thorax/organs/heart/heart-valves/",
   "checked": "2026-11-28"
@@ -59,8 +115,16 @@
   "apa7": "National Cancer Institute. (n.d.). *Structure of the heart*. SEER Training Modules. Retrieved November 28, 2026, from https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html",
   "checked": "2026-11-28"
  },
+ "https://www.kenhub.com/en/library/anatomy/internal-capsule": {
+  "apa7": "Grujičić, R. (n.d.). *Internal capsule*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/internal-capsule",
+  "checked": "2026-11-28"
+ },
  "https://www.kenhub.com/en/library/anatomy/kidneys": {
   "apa7": "Vasković, J. (n.d.). *Kidneys*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/kidneys",
+  "checked": "2026-11-28"
+ },
+ "https://www.kenhub.com/en/library/anatomy/superior-colliculus": {
+  "apa7": "Ocran, E. (n.d.). *Superior colliculus*. Kenhub. Retrieved November 28, 2026, from https://www.kenhub.com/en/library/anatomy/superior-colliculus",
   "checked": "2026-11-28"
  },
  "https://www.statpearls.com/point-of-care/24148": {

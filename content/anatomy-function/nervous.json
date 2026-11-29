@@ -7,54 +7,126 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, paragraph 1 (\"The midbrain coordinates sensory representations of the visual, auditory, and somatosensory perceptual spaces\"); Midbrain, paragraphs 1 (cerebral aqueduct) and 2 (colliculi; orienting the eyes)",
+     "verified": "claude"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 1 (\"the cerebral aqueduct that passes through the midbrain\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA62003": {
    "text": "Embryonic hindbrain division that becomes the pons and cerebellum; relays signals between the cerebrum and cerebellum and helps regulate breathing.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, Pons, paragraph 1; The Cerebellum, paragraph 2",
+     "verified": "not-supported",
+     "note": "The page does not mention the metencephalon or that it becomes the pons and cerebellum."
+    }
    ]
   },
   "FMA62008": {
    "text": "Regulates homeostasis by directing the autonomic nervous system and, through the pituitary, the endocrine system (temperature, hunger, thirst).",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Diencephalon, Hypothalamus, paragraph 1 (autonomic nervous system; endocrine system through the anterior pituitary; homeostasis)",
+     "verified": "not-supported",
+     "note": "The page does not mention temperature, hunger or thirst."
+    }
    ]
   },
   "FMA62032": {
    "text": "Small epithalamic structure that relays limbic input to the midbrain and modulates dopamine and serotonin; involved in reward, mood and stress.",
    "sources": [
     "https://en.wikipedia.org/wiki/Habenula"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Habenula",
+     "where": "Lead paragraph beginning \"The habenula (diminutive of Latin habena\" (epithalamus); paragraphs beginning \"Each habenular nucleus has two divisions\" (limbic system to midbrain), \"The habenula is a central structure that connects\" (dopamine and serotonin) and \"The habenular nuclei are involved in fear memory\" (reward, stress, depression)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA62033": {
    "text": "Endocrine gland in the epithalamus that secretes melatonin, regulating the sleep-wake cycle in response to light and dark.",
    "sources": [
     "https://en.wikipedia.org/wiki/Pineal_gland"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pineal_gland",
+     "where": "Lead paragraph beginning \"The pineal gland (also called the pineal body) is a small\" (endocrine gland; melatonin; sleep patterns); paragraph beginning \"A principal function of the pineal gland is to produce\" (\"stimulated by darkness and inhibited by light\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA62327": {
    "text": "Part of the hypothalamic floor whose median eminence connects with the pituitary stalk and portal system to control pituitary hormone release.",
    "sources": [
     "https://en.wikipedia.org/wiki/Tuber_cinereum"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Tuber_cinereum",
+     "where": "Lead paragraph (\"the portion of hypothalamus forming the floor of the third ventricle\"); paragraph beginning \"The tuber cinereum is a convex mass of grey matter\" (median eminence, pituitary stalk); paragraph on arterial supply (hypophyseal portal system)",
+     "verified": "not-supported",
+     "note": "The page does not say the tuber cinereum controls pituitary hormone release."
+    }
    ]
   },
   "FMA67687": {
    "text": "Contains the pons, medulla and cerebellum; it relays signals between brain and spinal cord and helps control breathing, heart rate and coordination.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, paragraph 1 (\"The midbrain and hindbrain (composed of the pons and the medulla)\")",
+     "verified": "not-supported",
+     "note": "The page describes the hindbrain as the pons and medulla and treats the cerebellum as a separate region."
+    }
    ]
   },
   "FMA67943": {
    "text": "Brainstem region linking the cerebellum with the rest of the brain; works with the medulla to regulate breathing and cardiovascular function.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, paragraph 1 (cardiovascular and respiratory systems); Pons, paragraph 1 (\"The pons is the main connection between the cerebellum and the brain stem\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72654": {
    "text": "Upper gyrus of the frontal lobe; linked to executive functions such as working memory and planning, and to self-awareness and speech initiation.",
    "sources": [
     "https://en.wikipedia.org/wiki/Superior_frontal_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Superior_frontal_gyrus",
+     "where": "Lead paragraph (\"makes up about one third of the frontal lobe\"); paragraph beginning \"The superior frontal gyrus (SFG) may play a role in\" (executive functions, working memory, planning); paragraph beginning \"In fMRI experiments, Goldberg et al.\" (self-awareness); sentence \"associated with language functions such as spontaneity and speech initiation\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72656": {
@@ -62,36 +134,88 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Middle_frontal_gyrus",
     "https://teachmeanatomy.info/neuro/structures/cerebrum/"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Middle_frontal_gyrus",
+     "where": "Lead paragraph beginning \"The middle frontal gyrus makes up about one-third of the\" (inferior frontal sulcus below, superior frontal sulcus above)",
+     "verified": "not-supported",
+     "note": "Neither source says the middle frontal gyrus is part of the frontal association cortex; its size and bordering sulci are stated."
+    },
+    {
+     "url": "https://teachmeanatomy.info/neuro/structures/cerebrum/",
+     "where": "Lobes of the Cerebrum, Frontal Lobe, paragraph 2 (association areas of the frontal lobe)",
+     "verified": "not-supported",
+     "note": "The page (opened at its current address, /neuroanatomy/structures/cerebrum/) does not mention the middle frontal gyrus."
+    }
    ]
   },
   "FMA72658": {
    "text": "Frontal gyrus that includes Broca area, which controls the production of speech, usually on the left side.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 7 (\"Broca's area is responsible for the production of language\"; \"located only on the left side\")",
+     "verified": "not-supported",
+     "note": "The page does not say Broca's area is in the inferior frontal gyrus."
+    }
    ]
   },
   "FMA72661": {
    "text": "Primary motor cortex; its upper motor neurons send signals to the spinal cord to produce voluntary movement of skeletal muscles.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 7 (\"The precentral gyrus is the primary motor cortex\"; upper motor neurons \"instruct cells in the spinal cord to move skeletal muscles\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72662": {
    "text": "Primary motor cortex; its upper motor neurons send signals to the spinal cord to produce voluntary movement of skeletal muscles.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 7 (\"The precentral gyrus is the primary motor cortex\"; upper motor neurons \"instruct cells in the spinal cord to move skeletal muscles\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72665": {
    "text": "Primary somatosensory cortex; processes touch, pressure, pain, vibration and proprioception from the opposite side of the body.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 6 (postcentral gyrus, primary somatosensory cortex: \"All of the tactile senses are processed in this area\")",
+     "verified": "not-supported",
+     "note": "The page does not say the input comes from the opposite side of the body."
+    }
    ]
   },
   "FMA72666": {
    "text": "Primary somatosensory cortex; processes touch, pressure, pain, vibration and proprioception from the opposite side of the body.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 6 (postcentral gyrus, primary somatosensory cortex: \"All of the tactile senses are processed in this area\")",
+     "verified": "not-supported",
+     "note": "The page does not say the input comes from the opposite side of the body."
+    }
    ]
   },
   "FMA72667": {
@@ -99,6 +223,20 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Angular_gyrus",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Angular_gyrus",
+     "where": "Sentence \"Anteriorly by the supramarginal gyrus\" (borders of the angular gyrus)",
+     "verified": "not-supported",
+     "note": "Neither source gives the supramarginal gyrus a role in language processing or sensory integration; only its position is stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex",
+     "verified": "not-supported",
+     "note": "The page does not mention the supramarginal gyrus."
+    }
    ]
   },
   "FMA72668": {
@@ -106,42 +244,102 @@
    "sources": [
     "https://en.wikipedia.org/wiki/Angular_gyrus",
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Angular_gyrus",
+     "where": "Sentence \"Anteriorly by the supramarginal gyrus\" (borders of the angular gyrus)",
+     "verified": "not-supported",
+     "note": "Neither source gives the supramarginal gyrus a role in language processing or sensory integration; only its position is stated."
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex",
+     "verified": "not-supported",
+     "note": "The page does not mention the supramarginal gyrus."
+    }
    ]
   },
   "FMA72669": {
    "text": "Parietal gyrus that passes visual word information to Wernicke area for reading and language and supports calculation and spatial orientation.",
    "sources": [
     "https://en.wikipedia.org/wiki/Angular_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Angular_gyrus",
+     "where": "Lead paragraph (parietal lobe); paragraphs beginning \"Its significance is in transferring\" (visual information to Wernicke's area), \"Since 1919,\" (calculation) and \"The right angular gyrus has been associated with spatiovisual attention\" (orienting in space)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72670": {
    "text": "Parietal gyrus that passes visual word information to Wernicke area for reading and language and supports calculation and spatial orientation.",
    "sources": [
     "https://en.wikipedia.org/wiki/Angular_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Angular_gyrus",
+     "where": "Lead paragraph (parietal lobe); paragraphs beginning \"Its significance is in transferring\" (visual information to Wernicke's area), \"Since 1919,\" (calculation) and \"The right angular gyrus has been associated with spatiovisual attention\" (orienting in space)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72671": {
    "text": "Parietal region that integrates sensory and spatial information, including body position, to guide movement and spatial attention.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 6 (parietal lobe: somatosensation, \"the senses of body position and movement\")",
+     "verified": "not-supported",
+     "note": "The page does not mention the superior parietal lobule, spatial attention or guiding movement."
+    }
    ]
   },
   "FMA72672": {
    "text": "Parietal region that integrates sensory and spatial information, including body position, to guide movement and spatial attention.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 6 (parietal lobe: somatosensation, \"the senses of body position and movement\")",
+     "verified": "not-supported",
+     "note": "The page does not mention the superior parietal lobule, spatial attention or guiding movement."
+    }
    ]
   },
   "FMA72685": {
    "text": "Temporal gyrus between the superior and inferior temporal gyri; linked in studies to language and word meaning, though its roles are less certain.",
    "sources": [
     "https://en.wikipedia.org/wiki/Middle_temporal_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Middle_temporal_gyrus",
+     "where": "Lead paragraph (\"located between the superior temporal gyrus and inferior temporal gyrus\"); paragraph beginning \"It has been associated with processes\" (\"accessing word meaning while reading\")",
+     "verified": "not-supported",
+     "note": "The page does not say its roles are uncertain; its position and the link to word meaning are stated."
+    }
    ]
   },
   "FMA72686": {
    "text": "Temporal gyrus between the superior and inferior temporal gyri; linked in studies to language and word meaning, though its roles are less certain.",
    "sources": [
     "https://en.wikipedia.org/wiki/Middle_temporal_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Middle_temporal_gyrus",
+     "where": "Lead paragraph (\"located between the superior temporal gyrus and inferior temporal gyrus\"); paragraph beginning \"It has been associated with processes\" (\"accessing word meaning while reading\")",
+     "verified": "not-supported",
+     "note": "The page does not say its roles are uncertain; its position and the link to word meaning are stated."
+    }
    ]
   },
   "FMA72687": {
@@ -149,6 +347,20 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
     "https://en.wikipedia.org/wiki/Fusiform_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 4 (visual information \"is processed in the temporal and parietal lobes as well\")",
+     "verified": "not-supported",
+     "note": "Neither source says the inferior temporal gyrus is involved in recognizing objects and forms."
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Fusiform_gyrus",
+     "where": "Lead paragraph (\"the inferior temporal gyrus below\")",
+     "verified": "not-supported",
+     "note": "The page names the inferior temporal gyrus only as a neighbour of the fusiform gyrus."
+    }
    ]
   },
   "FMA72688": {
@@ -156,90 +368,204 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
     "https://en.wikipedia.org/wiki/Fusiform_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 4 (visual information \"is processed in the temporal and parietal lobes as well\")",
+     "verified": "not-supported",
+     "note": "Neither source says the inferior temporal gyrus is involved in recognizing objects and forms."
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Fusiform_gyrus",
+     "where": "Lead paragraph (\"the inferior temporal gyrus below\")",
+     "verified": "not-supported",
+     "note": "The page names the inferior temporal gyrus only as a neighbour of the fusiform gyrus."
+    }
    ]
   },
   "FMA72689": {
    "text": "Temporo-occipital gyrus involved in visual recognition, especially of faces and words.",
    "sources": [
     "https://en.wikipedia.org/wiki/Fusiform_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Fusiform_gyrus",
+     "where": "Lead paragraph (\"part of the temporal lobe and occipital lobe\"); sentences \"Portions of the fusiform gyrus are critical for face and body recognition\" and \"portions of the left hemisphere fusiform gyrus are used in word recognition\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72690": {
    "text": "Temporo-occipital gyrus involved in visual recognition, especially of faces and words.",
    "sources": [
     "https://en.wikipedia.org/wiki/Fusiform_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Fusiform_gyrus",
+     "where": "Lead paragraph (\"part of the temporal lobe and occipital lobe\"); sentences \"Portions of the fusiform gyrus are critical for face and body recognition\" and \"portions of the left hemisphere fusiform gyrus are used in word recognition\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72705": {
    "text": "Limbic gyrus surrounding the hippocampus; supports memory encoding and retrieval and recognition of scenes.",
    "sources": [
     "https://en.wikipedia.org/wiki/Parahippocampal_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Parahippocampal_gyrus",
+     "where": "Lead paragraph beginning \"The parahippocampal gyrus (or hippocampal gyrus\" (surrounds the hippocampus; limbic system; memory encoding and retrieval); paragraph beginning \"The parahippocampal place area (PPA) is a sub-region\" (scenes)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72706": {
    "text": "Limbic gyrus surrounding the hippocampus; supports memory encoding and retrieval and recognition of scenes.",
    "sources": [
     "https://en.wikipedia.org/wiki/Parahippocampal_gyrus"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Parahippocampal_gyrus",
+     "where": "Lead paragraph beginning \"The parahippocampal gyrus (or hippocampal gyrus\" (surrounds the hippocampus; limbic system; memory encoding and retrieval); paragraph beginning \"The parahippocampal place area (PPA) is a sub-region\" (scenes)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72713": {
    "text": "Medial temporal structure essential for forming new long-term memories; part of the limbic system.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Subcortical structures, paragraph 1 (\"The hippocampus and amygdala are medial-lobe structures ... involved in long-term memory formation\")",
+     "verified": "not-supported",
+     "note": "The page does not say the hippocampus is part of the limbic system."
+    }
    ]
   },
   "FMA72714": {
    "text": "Medial temporal structure essential for forming new long-term memories; part of the limbic system.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Subcortical structures, paragraph 1 (\"The hippocampus and amygdala are medial-lobe structures ... involved in long-term memory formation\")",
+     "verified": "not-supported",
+     "note": "The page does not say the hippocampus is part of the limbic system."
+    }
    ]
   },
   "FMA72717": {
    "text": "Limbic gyrus involved in emotion, learning and memory, and detecting errors or conflicting signals.",
    "sources": [
     "https://en.wikipedia.org/wiki/Cingulate_cortex"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cingulate_cortex",
+     "where": "Lead paragraph beginning \"The cingulate cortex is a part of the\" (limbic lobe; emotion, learning, memory); sentence \"The ACC is involved in error and conflict detection processes\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72718": {
    "text": "Limbic gyrus involved in emotion, learning and memory, and detecting errors or conflicting signals.",
    "sources": [
     "https://en.wikipedia.org/wiki/Cingulate_cortex"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Cingulate_cortex",
+     "where": "Lead paragraph beginning \"The cingulate cortex is a part of the\" (limbic lobe; emotion, learning, memory); sentence \"The ACC is involved in error and conflict detection processes\"",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72906": {
    "text": "White-matter band between the caudate and thalamus (medial) and the lentiform nucleus (lateral); carries motor and sensory fibers between the cortex and brainstem/spinal cord.",
    "sources": [
     "https://www.kenhub.com/en/library/anatomy/internal-capsule"
+   ],
+   "cite": [
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/internal-capsule",
+     "where": "Introduction, paragraph 1 (\"situated lateral to the thalamus and caudate nucleus, and medial to the lentiform nucleus\") and paragraph 3 (ascending and descending tracts; cortex with brainstem and spinal cord)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72907": {
    "text": "White-matter band between the caudate and thalamus (medial) and the lentiform nucleus (lateral); carries motor and sensory fibers between the cortex and brainstem/spinal cord.",
    "sources": [
     "https://www.kenhub.com/en/library/anatomy/internal-capsule"
+   ],
+   "cite": [
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/internal-capsule",
+     "where": "Introduction, paragraph 1 (\"situated lateral to the thalamus and caudate nucleus, and medial to the lentiform nucleus\") and paragraph 3 (ascending and descending tracts; cortex with brainstem and spinal cord)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72975": {
    "text": "Posterior part of the cerebrum that houses the primary visual cortex and processes visual information.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraphs 3 and 4 (\"Areas 17 and 18 in the occipital lobe are responsible for primary visual perception\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72976": {
    "text": "Posterior part of the cerebrum that houses the primary visual cortex and processes visual information.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraphs 3 and 4 (\"Areas 17 and 18 in the occipital lobe are responsible for primary visual perception\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72977": {
    "text": "Cortex buried in the lateral sulcus that processes taste, internal body sensations (interoception), and pain, and contributes to emotion.",
    "sources": [
     "https://en.wikipedia.org/wiki/Insular_cortex"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Insular_cortex",
+     "where": "Lead paragraph (\"folded deep within the lateral sulcus\"); paragraphs beginning \"The insulae are believed to be involved in\" (emotion, interoception), \"The anterior insula is part of the primary\" (gustatory cortex) and \"The insular cortex also is where the sensation of\" (pain)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA72978": {
    "text": "Cortex buried in the lateral sulcus that processes taste, internal body sensations (interoception), and pain, and contributes to emotion.",
    "sources": [
     "https://en.wikipedia.org/wiki/Insular_cortex"
+   ],
+   "cite": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Insular_cortex",
+     "where": "Lead paragraph (\"folded deep within the lateral sulcus\"); paragraphs beginning \"The insulae are believed to be involved in\" (emotion, interoception), \"The anterior insula is part of the primary\" (gustatory cortex) and \"The insular cortex also is where the sensation of\" (pain)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA73422": {
@@ -247,6 +573,18 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
     "https://www.kenhub.com/en/library/anatomy/superior-colliculus"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, Midbrain, paragraph 2 (\"combines sensory information about visual space, auditory space, and somatosensory space\"; \"orienting the eyes to a sound or touch stimulus\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/superior-colliculus",
+     "where": "Introduction, paragraph 1 (\"initiation of reflexive eye and head movements\") and paragraph 2 (multisensory integration)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA73423": {
@@ -254,72 +592,165 @@
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
     "https://www.kenhub.com/en/library/anatomy/superior-colliculus"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, Midbrain, paragraph 2 (\"combines sensory information about visual space, auditory space, and somatosensory space\"; \"orienting the eyes to a sound or touch stimulus\")",
+     "verified": "claude"
+    },
+    {
+     "url": "https://www.kenhub.com/en/library/anatomy/superior-colliculus",
+     "where": "Introduction, paragraph 1 (\"initiation of reflexive eye and head movements\") and paragraph 2 (multisensory integration)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA73434": {
    "text": "Midbrain relay in the auditory pathway that sends sound information on to the thalamus for conscious hearing.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, Midbrain, paragraph 2 (inferior colliculus: \"sends auditory information to the cerebrum for the conscious perception of sound\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA73435": {
    "text": "Midbrain relay in the auditory pathway that sends sound information on to the thalamus for conscious hearing.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "Brain Stem, Midbrain, paragraph 2 (inferior colliculus: \"sends auditory information to the cerebrum for the conscious perception of sound\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78449": {
    "text": "CSF-filled cavity deep in each cerebral hemisphere that contains choroid plexus (CSF production) and drains to the third ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 1 (lateral ventricles \"deep within the cerebrum\"; interventricular foramina to the third ventricle); Cerebrospinal Fluid Circulation, paragraph 1 (choroid plexuses)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78450": {
    "text": "CSF-filled cavity deep in each cerebral hemisphere that contains choroid plexus (CSF production) and drains to the third ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 1 (lateral ventricles \"deep within the cerebrum\"; interventricular foramina to the third ventricle); Cerebrospinal Fluid Circulation, paragraph 1 (choroid plexuses)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78454": {
    "text": "Midline CSF-filled space between the two halves of the diencephalon; receives fluid from the lateral ventricles and drains through the cerebral aqueduct.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 1 (\"The third ventricle is the space between the left and right sides of the diencephalon\", opening into the cerebral aqueduct)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78467": {
    "text": "Narrow channel through the midbrain that carries cerebrospinal fluid from the third to the fourth ventricle.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 1; Cerebrospinal Fluid Circulation, paragraph 2 (\"through the cerebral aqueduct into the fourth ventricle\")",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78469": {
    "text": "CSF-filled space between the pons and cerebellum that receives fluid from the aqueduct and passes it to the central canal and subarachnoid space.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraphs 1 (\"the space between the cerebellum and the pons and upper medulla\") and 4 (apertures to the subarachnoid space); Cerebrospinal Fluid Circulation, paragraph 2 (central canal)",
+     "verified": "claude"
+    }
    ]
   },
   "FMA78497": {
    "text": "Narrow fluid-filled channel running the length of the spinal cord; continuous with the fourth ventricle and carries cerebrospinal fluid.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+     "where": "The Ventricular System, The Ventricles, paragraph 3 (\"The fourth ventricle then narrows into the central canal of the spinal cord\"); Cerebrospinal Fluid Circulation, paragraph 2",
+     "verified": "not-supported",
+     "note": "The page does not say the central canal runs the length of the spinal cord; its continuity with the fourth ventricle and CSF flow are stated."
+    }
    ]
   },
   "FMA242625": {
    "text": "Anterior frontal cortex that serves higher cognitive functions such as planning, personality, short-term memory and judgment.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, Cerebral Cortex, paragraph 7 (\"serves cognitive functions that can be the basis of personality, short-term memory, and consciousness\")",
+     "verified": "not-supported",
+     "note": "The page does not mention planning or judgment."
+    }
    ]
   },
   "FMA260791": {
    "text": "Myelinated axon tracts that connect cortical areas to each other, to the opposite hemisphere and to deeper brain and spinal cord regions.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, paragraph 1 (corpus callosum joins the two hemispheres); Brain Stem, Medulla, paragraph 1 (continuous with the white matter of the spinal cord)",
+     "verified": "not-supported",
+     "note": "The page does not say white matter is myelinated axons or that it connects cortical areas to each other and to deeper regions."
+    }
    ]
   },
   "FMA260794": {
    "text": "Myelinated axon tracts that connect cortical areas to each other, to the opposite hemisphere and to deeper brain and spinal cord regions.",
    "sources": [
     "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system"
+   ],
+   "cite": [
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-2-the-central-nervous-system",
+     "where": "The Cerebrum, paragraph 1 (corpus callosum joins the two hemispheres); Brain Stem, Medulla, paragraph 1 (continuous with the white matter of the spinal cord)",
+     "verified": "not-supported",
+     "note": "The page does not say white matter is myelinated axons or that it connects cortical areas to each other and to deeper regions."
+    }
    ]
   }
  }
