@@ -3,7 +3,7 @@
  * unit tested. It turns a schema problem into one line a person can act on ("content/cards/u03-t02-l01.json: card 4
  * has no back text") and says which lessons become pages, which stay labeled samples and which are drafts.
  */
-import { visibility, type Catalog, type CatalogLesson } from '../../src/lessons/catalog.ts';
+import { normalizeLessonId, visibility, type Catalog, type CatalogLesson } from '../../src/lessons/catalog.ts';
 
 /** The parts of a zod issue the wording uses (zod 4, as Astro ships it). */
 export interface Issue {
@@ -156,7 +156,8 @@ export function lessonReport(catalog: Catalog, lessons: readonly ReadFile[], com
   }
   for (const file of companions) {
     const status = statusOf(file.data);
-    const owner = lessonOf(file.data);
+    const rawOwner = lessonOf(file.data);
+    const owner = typeof rawOwner === 'string' ? normalizeLessonId(rawOwner) : rawOwner;
     if (visibility(status) === 'hidden') drafts.push(`  ${file.file} (${String(status ?? 'no status')})`);
     else if (typeof owner === 'string' && byId.has(owner) && !shownIds.has(owner)) {
       drafts.push(`  ${file.file} (hidden with its lesson, ${byId.get(owner)!.file})`);

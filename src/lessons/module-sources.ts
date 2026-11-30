@@ -2,7 +2,7 @@ import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'astro/zod';
 import { boardProblems } from './board';
-import { contentEntryId, visibility } from './catalog';
+import { contentEntryId, normalizeLessonId, visibility } from './catalog';
 import { coverageWarnings, itemActivity, moduleContentId, modulePathSchema, type ModuleLesson, type ModulePath } from './module-path';
 
 interface Source {
@@ -45,10 +45,10 @@ function collectionsAt(root: string) {
 }
 
 function sampleItemProblems(collections: ReturnType<typeof collectionsAt>, lesson: ModuleLesson): string[] {
-  const cards = collections('cards').find(entry => entry.lesson === lesson.id);
-  const labels = collections('label-it').find(entry => entry.id === lesson.id);
-  const blanks = collections('fill-in').find(entry => entry.lesson === lesson.id);
-  const questions = collections('questions').find(entry => entry.id === lesson.id);
+  const cards = collections('cards').find(entry => normalizeLessonId(entry.lesson) === normalizeLessonId(lesson.id));
+  const labels = collections('label-it').find(entry => normalizeLessonId(entry.id) === normalizeLessonId(lesson.id));
+  const blanks = collections('fill-in').find(entry => normalizeLessonId(entry.lesson) === normalizeLessonId(lesson.id));
+  const questions = collections('questions').find(entry => normalizeLessonId(entry.id) === normalizeLessonId(lesson.id));
   // The public sample kit contains only content already present in this lesson. Index IDs
   // only: no stems, backs, checks or rationales enter the module collection.
   const sources = [
@@ -62,7 +62,7 @@ function sampleItemProblems(collections: ReturnType<typeof collectionsAt>, lesso
   for (const { kinds, file, records } of sources) {
     const ids = new Set(records?.map(record => record.id));
     const tagged = new Set(lesson.items.filter(item => kinds.includes(item.activity)).map(item => item.id));
-    if (tagged.size && file?.lesson !== lesson.id) {
+    if (tagged.size && normalizeLessonId(file?.lesson) !== normalizeLessonId(lesson.id)) {
       problems.push(`Lesson ${lesson.id} needs its own ${kinds.join('/')} source`);
     }
     if (tagged.size && file && visibility(file.status) !== 'labeled') {
@@ -83,7 +83,7 @@ const reviewedCatalog = z.strictObject({
 
 function reviewedItemProblems(root: string, lesson: ModuleLesson): string[] {
   const catalog = reviewedCatalog.safeParse(source(root, 'module-path/sources', lesson.id));
-  if (!catalog.success || catalog.data.lesson !== lesson.id) return [`Lesson ${lesson.id} needs its approved item metadata catalog`];
+  if (!catalog.success || normalizeLessonId(catalog.data.lesson) !== normalizeLessonId(lesson.id)) return [`Lesson ${lesson.id} needs its approved item metadata catalog`];
   const byId = new Map(catalog.data.items.map(item => [item.id, item.activity]));
   if (byId.size !== catalog.data.items.length) return [`Lesson ${lesson.id} has duplicate reviewed item IDs`];
   const problems = lesson.items.filter(item => byId.get(item.id) !== item.activity)
@@ -102,7 +102,7 @@ function sourceProblems(module: ModulePath, root: string, collections: ReturnTyp
     if (!reading || reading.id !== lesson.id || reading.course !== module.course) {
       problems.push(`Lesson ${lesson.id} needs its reading in course ${module.course}`);
     }
-    if (!video || video.lesson !== lesson.id) problems.push(`Lesson ${lesson.id} needs its own video source`);
+    if (!video || normalizeLessonId(video.lesson) !== normalizeLessonId(lesson.id)) problems.push(`Lesson ${lesson.id} needs its own video source`);
     if (module.status === 'sample') {
       if (reading && visibility(reading.status) !== 'labeled') problems.push(`Sample lesson ${lesson.id} needs a labeled reading`);
       const modeledDraft = video?.status === 'draft' && video.videoId === 'xxxxxxxxxxx' &&
