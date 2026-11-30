@@ -68,10 +68,9 @@
     clip-path: var(--vialo-art-clip);
   }
 
-  /* The pack is clipped to the foil, which would also clip a box-shadow, so the shadow is a filter on a still copy of the
-     foil's shape behind it. The filter used to sit on a wrapper round the live pack, and then every key press, pill
-     change and pill shine made the browser blur the whole pack again (about two seconds a tap on a slow WebKit); on its
-     own element the filtered picture is made once. */
+  /* The pack is clipped to the foil, which would also clip a box-shadow, so the shadow belongs to a still element behind
+     it that has the foil's own rounded shape. A filter (drop-shadow) here, on the pack or on a copy of it, made the browser
+     blur the pack's shape again on every frame (about two seconds a tap on a slow WebKit); a box-shadow is painted once. */
   .vialo-pack-stage {
     --vialo-pack-max: min(var(--game-frame-max-board), max(var(--vialo-board-min), calc((100dvh - var(--vialo-board-reserve)) * var(--vialo-art-width-per-height))));
     display: flow-root;
@@ -85,24 +84,22 @@
     margin-inline: auto;
     inline-size: min(100%, var(--vialo-pack-max));
     aspect-ratio: var(--vialo-art-ratio);
-    filter: var(--filter-pillo-pack);
     pointer-events: none;
   }
 
-  /* A filter is applied before a clip-path on the same element, which would cut the shadow off: the clipped foil is
-     this inner shape, and the filter on its parent casts the shadow from it. */
   .vialo-pack-wrap::before {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: var(--radius-lg);
+    inset: var(--vialo-art-inset);
+    border-radius: var(--vialo-art-radius);
     background-color: var(--pillo-foil-color);
-    clip-path: var(--vialo-art-clip);
+    box-shadow: var(--shadow-pillo-pack);
   }
 
   .vialo-contrast .vialo-pack-wrap::before {
     background-color: var(--color-page);
-    clip-path: none;
+    border-radius: var(--radius-lg);
+    inset: 0;
   }
 
   .vialo-pack::before {
