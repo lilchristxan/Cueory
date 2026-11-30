@@ -94,18 +94,20 @@ test('DIAG share', async ({ page }) => {
   throw new Error('DIAGSHARE ' + JSON.stringify({ saveDisabled: dis, logs: logs.filter((l) => !l.startsWith('The resource')) }));
 });
 
+const PK = 'min(var(--game-frame-max-board), max(var(--vialo-board-min), calc((100dvh - var(--vialo-board-reserve)) * var(--vialo-art-width-per-height))))';
+const SHADOW_SIBLING = `.vialo-pack-wrap { filter: none !important; position: relative; } .vialo-pack-wrap::before { content: ""; position: absolute; top: 0; left: 0; right: 0; margin-inline: auto; inline-size: ${PK}; aspect-ratio: var(--vialo-art-ratio); background: var(--pillo-foil-color); border-radius: var(--radius-lg); clip-path: var(--vialo-art-clip); filter: var(--filter-pillo-pack); } .vialo-pack { position: relative; }`;
 const TREAT: Record<string, string> = {
   baseline: '',
-  filterOff: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
-  backdropOff: '*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
   wrapFilterOff: '.vialo-pack-wrap { filter: none !important; }',
-  keyShadowOff: '.vialo-letter, .vialo-key { box-shadow: none !important; }',
-  pillShadowOff: '.vialo-pill { box-shadow: none !important; }',
-  vialoShadowsOff: '.vialo-pack-wrap { filter: none !important; } .vialo-letter, .vialo-key, .vialo-pill { box-shadow: none !important; }',
-  shadowsAllOff: '*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }',
+  willChangeFilter: '.vialo-pack-wrap { will-change: filter; }',
+  willChangeTransform: '.vialo-pack-wrap { will-change: transform; }',
+  translateZ: '.vialo-pack-wrap { transform: translateZ(0); }',
+  siblingShadow: SHADOW_SIBLING,
+  shineOff: '.vialo-pill.vialo-here::before { animation: none !important; }',
+  siblingPlusShineOff: SHADOW_SIBLING + ' .vialo-pill.vialo-here::before { animation: none !important; }',
   all: '*, *::before, *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; box-shadow: none !important; transition: none !important; }',
 };
-for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters"] button'], ['piccline', '[data-testid="suture"] button[data-cell]']] as const) {
+for (const [game, selector] of [['wordpill', '[role="group"][aria-label="letters"] button']] as const) {
   test(`DIAG pacing ${game}`, async ({ context }) => {
     test.setTimeout(280_000);
     const results: Record<string, unknown> = {};
