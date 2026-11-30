@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { markPanelsSeen } from './clock';
 
 // Diagnostics only (probe branch, never merged): each test fails on purpose so the reading shows in the log.
@@ -238,3 +239,42 @@ for (const route of ['/play/wordpill', '/play/sudoku']) {
     throw new Error('DIAGTAB ' + route + ' ' + JSON.stringify({ pre, n: seq.length, seq: seq.join('|'), footer }));
   });
 }
+
+test('DIAG anatomy hold release', async ({ page }) => {
+  test.setTimeout(240_000);
+  await markPanelsSeen(page);
+  await page.goto('/preview/anatomy-lab?fixture');
+  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+  if (await drawer.isVisible()) await drawer.click();
+  const box = page.getByRole('region', { name: 'controls' });
+  const right = box.getByRole('button', { name: 'turn right', exact: true });
+  await right.scrollIntoViewIfNeeded();
+  const at = (await right.boundingBox())!;
+  const vp = page.viewportSize()!;
+  const cells: { x: number; y: number; width: number; height: number }[] = [];
+  for (let gy = 0; gy < 3; gy += 1) for (let gx = 0; gx < 4; gx += 1) cells.push({ x: (vp.width / 4) * gx, y: (vp.height / 3) * gy, width: vp.width / 4, height: vp.height / 3 });
+  const look = async () => { const out: string[] = []; for (const clip of cells) out.push(createHash('sha1').update(await page.screenshot({ clip })).digest('hex').slice(0, 4)); return out; };
+  const runs: unknown[] = [];
+  for (let i = 0; i < 5; i += 1) {
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(900);
+    await page.mouse.up();
+    const t0 = Date.now();
+    const samples: string[] = [];
+    let prev = (await look()).join('');
+    for (let k = 0; k < 10; k += 1) {
+      await page.waitForTimeout(200);
+      const now = (await look()).join('');
+      const changed: number[] = [];
+      for (let c = 0; c < 12; c += 1) if (now.slice(c * 4, c * 4 + 4) !== prev.slice(c * 4, c * 4 + 4)) changed.push(c);
+      samples.push(`${Date.now() - t0}:${changed.join(',') || '-'}`);
+      prev = now;
+    }
+    runs.push(samples.join(' '));
+  }
+  throw new Error('DIAGHOLD ' + JSON.stringify(runs));
+});
