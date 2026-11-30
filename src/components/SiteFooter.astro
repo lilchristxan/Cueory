@@ -199,12 +199,12 @@ const barButton =
      reports no inset, so on iOS only (-webkit-touch-callout exists nowhere else) the footer keeps extra room under the
      row; scrolled to the bottom the links then sit above the toolbar. */
   .footer-shell {
-    padding-block-end: env(safe-area-inset-bottom, 0px);
+    padding-block-end: env(safe-area-inset-bottom);
   }
 
   @supports (-webkit-touch-callout: none) {
     .footer-shell {
-      padding-block-end: max(env(safe-area-inset-bottom, 0px), var(--footer-ios-toolbar-clearance));
+      padding-block-end: max(env(safe-area-inset-bottom), var(--footer-ios-toolbar-clearance));
     }
   }
 
