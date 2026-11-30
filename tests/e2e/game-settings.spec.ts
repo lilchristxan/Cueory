@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { markGameRulesSeen } from './clock';
+import { fixClock, markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
@@ -14,6 +14,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('opens as a focus-trapped dialog that Escape closes, returning focus to its button', async ({ page }) => {
+  // Pinned to a board-puzzle day: the daily rotation shows the older word search (no "show the timer") one day in six.
+  await fixClock(page, new Date('2026-11-01T15:00:00'));
   await page.goto('/play/word-path');
   const button = page.getByTestId('game-frame-gear');
   await expect(button).toBeVisible();

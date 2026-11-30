@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapUnit } from '../../src/islands/lessonmap';
 import type { CatalogLesson } from '../../src/lessons/catalog';
 import { studyModes } from '../../src/config/modes';
-import { buildUnitPlan } from '../../src/lessons/unitplan';
+import { buildUnitPlan, curriculumSummary, lessonsOpenOnBuild } from '../../src/lessons/unitplan';
 
 const unit: MapUnit = {
   id: 'U01',
@@ -85,5 +85,47 @@ describe('buildUnitPlan', () => {
   it('uses the first catalog entry when a curriculum id repeats', () => {
     const dup = fake({ id: 'dup', curriculumId: 'U01-T01-L01', href: '/learn/dup' });
     expect(buildUnitPlan(unit, [openLesson, dup]).topics[0]!.lessons[0]!.href).toBe('/learn/u01-t01-l01');
+  });
+});
+
+describe('build-specific hold of sample lessons', () => {
+  const live = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' };
+  const staging = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'staging' };
+  const sample = fake({
+    id: 'u01-t01-l01', curriculumId: 'U01-T01-L01', labeled: true, href: '/learn/u01-t01-l01',
+    modes: [{ id: 'cards', href: '/learn/u01-t01-l01/cards' }],
+  });
+
+  it('keeps a sample lesson closed with no links on the live build and open with links on staging', () => {
+    const onLive = buildUnitPlan(unit, lessonsOpenOnBuild([sample], live));
+    expect(onLive.openCount).toBe(0);
+    expect(onLive.topics[0]!.lessons[0]).toMatchObject({ open: false, modes: [] });
+    expect(onLive.topics[0]!.lessons[0]!.href).toBeUndefined();
+
+    const onStaging = buildUnitPlan(unit, lessonsOpenOnBuild([sample], staging));
+    expect(onStaging.openCount).toBe(1);
+    expect(onStaging.topics[0]!.lessons[0]).toMatchObject({ open: true, href: '/learn/u01-t01-l01' });
+    expect(onStaging.topics[0]!.lessons[0]!.modes.map((mode) => mode.href)).toEqual(['/learn/u01-t01-l01/cards']);
+  });
+
+  it('always opens a published lesson, on any build', () => {
+    expect(lessonsOpenOnBuild([openLesson], live)).toEqual([openLesson]);
+  });
+});
+
+describe('curriculumSummary', () => {
+  it('counts coming soon only from blocks that are not open', () => {
+    expect(curriculumSummary([unit], [])).toBe('1 planned units · 3 lessons coming soon.');
+    expect(curriculumSummary([unit], [openLesson])).toBe('1 planned units · 2 lessons coming soon.');
+    expect(curriculumSummary([unit], [openLesson, outside, legacy])).toBe('1 planned units · 2 lessons coming soon.');
+  });
+
+  it('says "1 lesson" for one and counts a held sample as still coming soon', () => {
+    const second = fake({ id: 'u01-t01-l02', curriculumId: 'U01-T01-L02' });
+    const third = fake({ id: 'u01-t02-l01', curriculumId: 'U01-T02-L01' });
+    expect(curriculumSummary([unit], [openLesson, second])).toBe('1 planned units · 1 lesson coming soon.');
+    const sample = fake({ id: 'u01-t01-l01', curriculumId: 'U01-T01-L01', labeled: true });
+    const live = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' };
+    expect(curriculumSummary([unit], lessonsOpenOnBuild([sample, second, third], live))).toBe('1 planned units · 1 lesson coming soon.');
   });
 });

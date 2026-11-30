@@ -66,6 +66,9 @@ const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { collections } = await load('src/content.config.ts');
 const { buildCatalog, contentEntryId } = await load('src/lessons/catalog.ts');
 const { parseLessonMap } = await load('src/islands/lessonmap.ts');
+const { parseV4Directory } = await load('src/lessons/curriculum-v4.ts');
+const v4Candidate = join(contentDir, 'curriculum/blocks-v4.csv');
+const v4File = existsSync(v4Candidate) ? v4Candidate : null;
 const { fileProblems, lessonReport } = await load('scripts/check-content/report.ts');
 
 /** "content/cards/x.json", the way Christian sees the folder, wherever it is. */
@@ -110,6 +113,7 @@ const catalog = buildCatalog({
   fillIn: objects(read['fill-in'] ?? []),
   organizer: objects(read.organizer ?? []),
   units,
+  v4: v4File ? parseV4Directory(readFileSync(v4File, 'utf8')) : undefined,
 });
 problems.push(...catalog.problems);
 
