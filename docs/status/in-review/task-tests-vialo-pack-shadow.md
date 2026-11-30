@@ -1,0 +1,1 @@
+status: the wordpill pack's drop shadow now sits on its own still element, so a key press or pill change no longer makes WebKit blur the whole pack again (taps took about two seconds on the slow WebKit runner); the picture is the same to within edge anti-aliasing.
