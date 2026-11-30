@@ -16,7 +16,7 @@ const arc = ringArc(card.overall, 176, 12);
 const tone = { strong: 'good', 'getting there': 'accent', 'needs work': 'bad', 'not started': 'none' } as const;
 const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'alert', 'not started': 'minus' } as const;
 ---
-<Layout title="my math card · nursing math" description={shown ? "your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." : "your nursing math card is coming soon."} variant="study" bareHeader wide noindex promo={false}>
+<Layout title="my math card · nursing math" description={shown ? "your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." : "your nursing math card is coming soon, with your score, your skills and what to practice next."} variant="study" bareHeader wide noindex promo={false}>
 <MathTop slot="header" crumbs={['nursing math', 'my math card']}>
   {shown && <Fragment slot="actions">
     <MathIconButton icon="download" label="download as a pdf" />

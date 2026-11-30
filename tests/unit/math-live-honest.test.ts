@@ -41,6 +41,16 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     }
   });
 
+  it('renders no Next for you island and no sample item ids on the math pages', () => {
+    for (const route of [...mathRoutes, 'learn/math/worksheet', 'learn/math/oral-meds/practice/step-builder']) {
+      const html = read(route);
+      expect(html, `${route} island`).not.toMatch(/MathNextForYou/);
+      expect(html, `${route} Next for you`).not.toMatch(/next for you/i);
+      expect(html, `${route} sample ids`).not.toMatch(/sample-[a-z]+-\d/);
+      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/);
+    }
+  });
+
   it('holds the card, lesson map and credits behind a coming-soon line', () => {
     expect(read('learn/math/card')).toContain('data-testid="card-coming-soon"');
     expect(read('learn/math/lesson-map')).toContain('data-testid="lesson-map-coming-soon"');
