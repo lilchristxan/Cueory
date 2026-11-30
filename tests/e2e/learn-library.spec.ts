@@ -22,7 +22,7 @@ test('the library shows real counts from the CSV and a link only to an open less
   expect(source.units).toHaveLength(18);
   const response = await page.goto('/learn');
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main h1')).toHaveText('Med-surg I');
+  await expect(page.locator('main h1')).toHaveText('Medical-Surgical I');
   await expect(page.getByTestId('curriculum-summary')).toContainText(
     source.units.length + ' units · ' + totalLessons + ' lessons'
   );

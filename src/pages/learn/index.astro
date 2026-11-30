@@ -5,7 +5,9 @@
  * All counts on the page come from actual content, never the approved design's sample numbers.
  * Task 300: "open now" lists every lesson the site builds (src/lessons/catalog.ts), each with its own deck's progress.
  * Course-plan redesign (Christian's approved rendering, 2026-11-28): hero with counts and one copper start button,
- * the study loop strip, then the open lessons and planned units; the course practice exam and the mission panel close
+ * the study loop strip, then the open lessons and planned units;
+ * Phone rendering approved 2026-11-30: the top is centred (title and counts, the borderless study loop ring, the
+ * coming-soon card); the course progress and the unit list follow below it exactly as before; the course practice exam and the mission panel close
  * the page. Unit order stays a recommendation, never a lock.
  */
 import { getEntry } from 'astro:content';
@@ -13,6 +15,8 @@ import Layout from '../../layouts/Layout.astro';
 import UnitCard from '../../components/UnitCard.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Glyph from '../../components/Glyph.astro';
+import StudyLoop from '../../components/StudyLoop.astro';
+import { courseCardTitleLines } from '../../scripts/studyloop';
 import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
@@ -36,16 +40,6 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
 const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
 const currentUnitId = (units.find((unit) => unitAvailability(catalog.lessons, unit.id).hasLessons) ?? units[0])?.id;
 const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
-
-/** The study loop every unit follows (Christian's module flow decision, 2026-11-01 and 2026-11-28). */
-const loopSteps = [
-  { name: 'Watch', icon: 'play' },
-  { name: 'Practice', icon: 'cards' },
-  { name: 'Quiz', icon: 'quiz' },
-  { name: 'Adapt', icon: 'adapt' },
-  { name: 'Test', icon: 'exam' },
-  { name: 'Review', icon: 'review' },
-] as const;
 ---
 
 <Layout
@@ -53,70 +47,22 @@ const loopSteps = [
   description={sampleLessonShown() ? "Start with a free study-skills sample and explore cueory's planned nursing lessons." : "Explore the nursing lessons cueory is planning. The first lessons are coming soon."}
   variant="study"
 >
-  <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
-    <div class="mx-auto max-w-prose">
-      <header>
-        <p class="text-sm font-medium text-ink-soft">Course library</p>
-        <h1 class="mt-2 font-bold text-title sm:text-title-lg">Med-surg I</h1>
-        <p class="mt-2 text-ink-soft" data-testid="curriculum-summary">
+  <div class="mx-auto max-w-page pb-section pt-5 sm:pt-8">
+    <div class="mx-auto max-w-prose text-center">
+      <div class="course-top">
+      <header class="flex flex-col items-center gap-1">
+        <h1 class="course-title">Medical-Surgical I</h1>
+        <p class="text-sm text-ink-soft" data-testid="curriculum-summary">
           {units.length} units · {lessonCount} lessons
         </p>
-        {firstOpen && (
-          <div class="mt-6 flex items-center gap-3" data-course-progress>
-            <div class="min-w-0 flex-1">
-              <progress
-                id="course-progress-bar"
-                class="library-progress block w-full"
-                aria-label="Cards studied on this device"
-                data-testid="course-progress-bar"
-                value="0"
-                max={totalOpenCards || 1}
-              ></progress>
-              <output class="mt-2 block text-sm text-ink-soft" for="course-progress-bar" data-testid="course-progress-text">
-                0% studied
-              </output>
-            </div>
-            <a href={firstOpen.href} data-testid="course-continue" data-course-continue
-              aria-label={`Continue: ${firstOpen.name}`}
-              class="copper-button icon-button" ><Glyph name="play" /></a>
-          </div>
-        )}
       </header>
 
-      <section class="mt-8" aria-labelledby="study-loop-title">
-        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-          <h2 id="study-loop-title" class="text-lg font-semibold">Study loop</h2>
-          <ol class="mt-4 grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="Study loop steps">
-            {loopSteps.map((step) => (
-              <li class="min-w-0">
-                <span class="mb-2 inline-flex size-11 items-center justify-center rounded-full border border-line bg-page text-ink-soft" aria-hidden="true">
-                  {step.icon === 'play' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z" /></svg>
-                  )}
-                  {step.icon === 'cards' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="7" width="13" height="12" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h9v12h-2" /></svg>
-                  )}
-                  {step.icon === 'quiz' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.9.4-1 1-1 2.2" /><path d="M12 17v.5" /><circle cx="12" cy="12" r="9.2" /></svg>
-                  )}
-                  {step.icon === 'adapt' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c2-6 5-9 8-9s6 3 8 9" /><path d="M12 10V4m0 0 2.5 2.5M12 4 9.5 6.5" /></svg>
-                  )}
-                  {step.icon === 'exam' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h12l-2.5 4L18 12H6" /></svg>
-                  )}
-                  {step.icon === 'review' && (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
-                  )}
-                </span>
-                <span class="block text-sm font-semibold">{step.name}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <section class="flex flex-col gap-2" aria-labelledby="study-loop-title">
+        <h2 id="study-loop-title" class="text-sm font-bold">Study loop</h2>
+        <StudyLoop />
       </section>
 
-      <section class="mt-6" aria-labelledby="available-lessons-title">
+      <section aria-labelledby="available-lessons-title">
         <h2 id="available-lessons-title" class="sr-only">Open lessons</h2>
         {openLessons.length === 0 ? (
           <EmptyState
@@ -125,21 +71,21 @@ const loopSteps = [
             headingLevel={3}
           />
         ) : (
-          <ul class="space-y-4" data-testid="open-lessons">
+          <ul class="flex flex-col gap-(--course-top-gap)" data-testid="open-lessons">
           {openLessons.map(({ lesson, deckId, cardIds, sampleCards, held }, index) => {
             const cardCount = cardIds.length;
             const progressId = `library-progress-${index + 1}`;
+            // The first lesson predates the curriculum map and is Unit 1 in the approved rendering.
+            const titleLines = lesson.unitId ? [lesson.name] : courseCardTitleLines(lesson.name, 1);
             return (
               <li data-open-lesson={lesson.id} data-lesson-name={lesson.name}>
-                <article class="featured-lesson lift rounded-xl border border-line bg-surface p-5 sm:p-6">
+                <article class="course-card featured-lesson lift">
                   {(held || lesson.labeled) && (
-                    <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
-                      {held ? 'Coming soon' : 'Sample'}
-                    </span>
+                    <span class="course-pill">{held ? 'Coming soon' : 'Sample'}</span>
                   )}
-                  <h3 class:list={['text-lg font-semibold', (held || lesson.labeled) && 'mt-3']}>{lesson.name}</h3>
+                  <h3 class="course-card-title">{titleLines.length > 1 ? <>{titleLines[0]} <br />{titleLines[1]}</> : titleLines[0]}</h3>
                   {!held && deckId && (
-                    <div class="mt-4">
+                    <div class="w-full">
                       <label for={progressId} class="sr-only">Cards studied on this device</label>
                       <progress
                         id={progressId}
@@ -158,7 +104,7 @@ const loopSteps = [
                   )}
                   {!held && (
                   <a href={lesson.href} data-lesson-start aria-label={`Start the lesson: ${lesson.name}`}
-                    class="icon-button mt-3 rounded-full border border-control"><Glyph name="play" /></a>
+                    class="icon-button rounded-full border border-control"><Glyph name="play" /></a>
                   )}
                 </article>
               </li>
@@ -167,8 +113,30 @@ const loopSteps = [
           </ul>
         )}
       </section>
+      </div>
 
-      <section class="mt-8" aria-labelledby="planned-units-title">
+      {firstOpen && (
+        <div class="mt-8 flex items-center gap-3 text-left" data-course-progress>
+          <div class="min-w-0 flex-1">
+            <progress
+              id="course-progress-bar"
+              class="library-progress block w-full"
+              aria-label="Cards studied on this device"
+              data-testid="course-progress-bar"
+              value="0"
+              max={totalOpenCards || 1}
+            ></progress>
+            <output class="mt-2 block text-sm text-ink-soft" for="course-progress-bar" data-testid="course-progress-text">
+              0% studied
+            </output>
+          </div>
+          <a href={firstOpen.href} data-testid="course-continue" data-course-continue
+            aria-label={`Continue: ${firstOpen.name}`}
+            class="copper-button icon-button" ><Glyph name="play" /></a>
+        </div>
+      )}
+
+      <section class="mt-8 text-left" aria-labelledby="planned-units-title">
         <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">Units</h2>
         <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
           data-testid="unit-grid" aria-label="Units">
@@ -201,6 +169,39 @@ const loopSteps = [
 </Layout>
 
 <style>
+  .course-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--course-top-gap);
+  }
+  .course-title {
+    font-size: var(--course-title-size);
+    line-height: var(--course-title-leading);
+    font-weight: 900;
+  }
+  .course-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--spacing) * 2.5);
+    padding: var(--course-card-pad);
+    border: var(--course-card-border) solid var(--color-copper-deep);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-surface);
+  }
+  .course-pill {
+    border: var(--course-hairline) solid var(--color-ink);
+    border-radius: var(--radius-pill);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    font-size: var(--course-pill-size);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .course-card-title {
+    font-size: var(--course-card-title-size);
+    font-weight: 900;
+    line-height: 1.5;
+  }
   .featured-lesson {
     box-shadow: var(--shadow-card, var(--shadow-soft));
   }

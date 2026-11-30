@@ -2494,3 +2494,56 @@
     --game-frame-account-pad: calc(var(--spacing) * 6);
   }
 }
+
+/* ==========================================================================================================
+   course page top (Christian's approved phone rendering of /learn, 2026-11-30)
+   Used by src/styles/study-loop.css, src/components/StudyLoop.astro and src/pages/learn/index.astro. The rendering is
+   358 x 370 px for the ring; every position is written as the rendering's pixel value over that size, so the ring
+   matches it exactly at 358 px and scales down on narrower screens. Sizes are rem so they follow the text size.
+   ========================================================================================================== */
+:root {
+  --course-hairline: 1px;
+  --loop-width: 22.375rem;            /* 358 px: the widest the ring grows */
+  --loop-ratio: 358 / 370;
+  --loop-ring-x: calc(34 / 358 * 100%);
+  --loop-ring-y: calc(30 / 370 * 100%);
+  --loop-ring-size: calc(290 / 358 * 100%);
+  --loop-ring-dash: 1.5px;
+  --loop-orbit-width: 3px;
+  --loop-dot-size: 0.625rem;          /* 10 px */
+  --loop-dot-lift: -0.4375rem;        /* -7 px */
+  --loop-hub-x: calc(99 / 358 * 100%);
+  --loop-hub-y: calc(95 / 370 * 100%);
+  --loop-hub-size: calc(160 / 358 * 100%);
+  --loop-hub-text-max: 7.75rem;       /* 124 px */
+  --loop-node-width: 5rem;            /* 80 px */
+  --loop-node-icon: 3rem;             /* 48 px circle */
+  --loop-icon-size: 1.375rem;         /* 22 px drawing */
+  --loop-n1-x: calc(139 / 358 * 100%); --loop-n1-y: calc(6 / 370 * 100%);
+  --loop-n2-x: calc(265 / 358 * 100%); --loop-n2-y: calc(78 / 370 * 100%);
+  --loop-n3-x: calc(265 / 358 * 100%); --loop-n3-y: calc(223 / 370 * 100%);
+  --loop-n4-x: calc(139 / 358 * 100%); --loop-n4-y: calc(296 / 370 * 100%);
+  --loop-n5-x: calc(13 / 358 * 100%);  --loop-n5-y: calc(223 / 370 * 100%);
+  --loop-n6-x: calc(13 / 358 * 100%);  --loop-n6-y: calc(78 / 370 * 100%);
+  --loop-cycle: 6s;                   /* one full turn: each of the six steps gets one second */
+  --loop-step-scale: 1.1;
+  --loop-glow-ink: var(--color-ink);  /* the icon while its step is lit: dark on copper in both palettes */
+  --course-title-size: 1.625rem;      /* 26 px */
+  --course-title-leading: 1.3;
+  --course-eyebrow-size: 0.6875rem;   /* 11 px */
+  --course-eyebrow-tracking: 0.08em;
+  --course-hub-hint-size: 0.75rem;    /* 12 px */
+  --course-hub-hint-leading: 1.4;
+  --course-pill-size: 0.875rem;       /* 14 px */
+  --course-card-title-size: 1.375rem; /* 22 px */
+  --course-card-pad: 0.875rem;        /* 14 px */
+  --course-card-border: 2px;
+  --course-top-gap: 1.125rem;         /* 18 px between the title, the loop and the card */
+  --menu-button-icon: 1.25rem;        /* 20 px: the three-line drawing inside the 44 px round button */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --loop-glow-ink: var(--color-page); }
+}
+
+:root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }
