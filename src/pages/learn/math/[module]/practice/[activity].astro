@@ -28,6 +28,7 @@ const mod = data.modules.find((m) => m.slug === moduleSlug);
 if (!mod || data.status !== 'sample' || !data.problems[activity]) throw new Error(`math practice: no sample for ${moduleSlug}/${activity}`);
 const problem = data.problems[activity];
 const activityName = data.activities[activity].name;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The course home and the module page are built by their own pages; link to them where they exist, and to the library where
 // they do not yet, so no build ever holds a link to a missing page.
@@ -61,12 +62,13 @@ const nav = {
 </Layout>
 ) : (
 <Layout
-  title={`coming soon: practice ${mod.number} ${activityName}`}
-  description={`practice ${mod.number}, ${activityName}, is not open yet and is coming soon to cueory. the daily games are open in the meantime.`}
+  title={`coming soon: ${activityName}, ${mod.name}`}
+  description={`${activityName} for ${mod.name} is not open yet and is coming soon to cueory. the daily games are open in the meantime.`}
   variant="study"
   noindex
   promo={false}
 >
-  <ComingSoonPanel message="this lesson is coming soon." messageTestId="lesson-soon" />
+  <ComingSoonPanel message={`${capital(activityName)} for ${mod.name} is coming soon.`} messageTestId="lesson-soon" />
+  <p class="py-4 text-center" data-testid="practice-soon-back"><a class="inline-flex min-h-(--tap-min) items-center text-ink underline" href={moduleHref}>Back to {mod.name}</a></p>
 </Layout>
 )}

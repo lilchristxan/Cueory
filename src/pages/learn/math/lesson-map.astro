@@ -4,13 +4,23 @@ import Layout from '../../../layouts/Layout.astro';
 import MathFrame from '../../../components/math/MathFrame.astro';
 import MathTop from '../../../components/math/MathTop.astro';
 import { loadCourse } from '../../../math/course';
+import { mathSamplesShown } from '../../../math/gate';
 
 const course = await loadCourse();
+// Held on the live build like the worksheet: an internal planning board, nothing for a student.
+const shown = mathSamplesShown();
 const total = course.modules.reduce((sum, module) => sum + module.lessons.length, 0);
 ---
-<Layout title="lesson map · nursing math" description="planning board for the nursing math course: all 10 modules and 50 lessons, and where each sits against the reference course." variant="study" bareHeader wide noindex promo={false}>
+<Layout title="lesson map · nursing math" description={shown ? "planning board for the nursing math course: all 10 modules and 50 lessons, and where each sits against the reference course." : "the nursing math course is coming soon."} variant="study" bareHeader wide noindex promo={false}>
 <MathTop slot="header" crumbs={['nursing math', 'lesson map']} />
 <MathFrame>
+  {!shown && (
+    <section class="mc-credits-head">
+      <h1 class="mc-title mc-title-md">lesson map</h1>
+      <p class="mc-lede mc-lede-sm" data-testid="lesson-map-coming-soon">The lesson map is coming soon.</p>
+    </section>
+  )}
+  {shown && (<>
   <section class="mc-map-head">
     <div>
       <p class="mc-label mc-label-accent">planning board · not a student page</p>
@@ -46,5 +56,6 @@ const total = course.modules.reduce((sum, module) => sum + module.lessons.length
     <p class="mc-strip-final">course final: <strong>{course.finalExam}</strong></p>
   </section>
   <p class="mc-credit-pointer">all sources and art credits live on one page: <a href="/learn/math/credits">credits &amp; sources</a>.</p>
+</>)}
 </MathFrame>
 </Layout>

@@ -5,24 +5,28 @@ import MathFrame from '../../../components/math/MathFrame.astro';
 import MathTop from '../../../components/math/MathTop.astro';
 import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
+import { mathSamplesShown } from '../../../math/gate';
 import { loadCourse, practiceHref, ringArc, skillState } from '../../../math/course';
 
 const course = await loadCourse();
+// Every number on the card is a sample, so the live build holds the whole page (like the worksheet) and shows none of it.
+const shown = mathSamplesShown();
 const card = course.scorecard;
 const arc = ringArc(card.overall, 176, 12);
 const tone = { strong: 'good', 'getting there': 'accent', 'needs work': 'bad', 'not started': 'none' } as const;
 const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'alert', 'not started': 'minus' } as const;
 ---
-<Layout title="my math card · nursing math" description="your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." variant="study" bareHeader wide noindex promo={false}>
+<Layout title="my math card · nursing math" description={shown ? "your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." : "your nursing math card is coming soon."} variant="study" bareHeader wide noindex promo={false}>
 <MathTop slot="header" crumbs={['nursing math', 'my math card']}>
-  <Fragment slot="actions">
+  {shown && <Fragment slot="actions">
     <MathIconButton icon="download" label="download as a pdf" />
     <MathIconButton icon="send" label="send to my instructor" />
-  </Fragment>
+  </Fragment>}
 </MathTop>
 <MathFrame>
   <h1 class="mc-title mc-title-sm mc-card-title">my math card</h1>
-  <div class="mc-score">
+  {!shown && <p class="mc-lede mc-lede-sm" data-testid="card-coming-soon">Your math card is coming soon.</p>}
+  {shown && <div class="mc-score">
     <section class="mc-panel mc-gauge" aria-label="overall" data-testid="math-overall">
       <p class="mc-label">overall · sample numbers</p>
       <div class="mc-gauge-ring">
@@ -93,6 +97,6 @@ const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'ale
         </ul>
       </section>
     </div>
-  </div>
+  </div>}
 </MathFrame>
 </Layout>
