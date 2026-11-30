@@ -108,7 +108,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const result = await page.evaluate(
         async ({ b64, clip, box }) => {
           const style = getComputedStyle(document.querySelector('.vialo-pack')!);
-          const wrap = getComputedStyle(document.querySelector('.vialo-pack-wrap')!);
+          const wrap = getComputedStyle(document.querySelector('.vialo-pack-wrap')!, '::before');
           // inset(top right bottom left round rx / ry), every value a percentage of the pack box.
           const nums = [...style.clipPath.matchAll(/(-?\d+(?:\.\d+)?)%/g)].map((m) => Number(m[1]) / 100);
           const [t, r, b, l, rx, ry] = nums;
@@ -158,7 +158,7 @@ for (const scheme of ['light', 'dark'] as const) {
           const keys = document.querySelector('.vialo-keys .vialo-key-row')!.getBoundingClientRect();
           return {
             clipPath: style.clipPath,
-            filter: wrap.filter,
+            shadow: wrap.boxShadow,
             boxShadow: style.boxShadow,
             brightest,
             bandPixels,
@@ -173,7 +173,7 @@ for (const scheme of ['light', 'dark'] as const) {
       );
 
       expect(result.clipPath).toMatch(/^inset\(/);
-      expect(result.filter).toContain('drop-shadow');
+      expect(result.shadow).not.toBe('none');
       expect(result.boxShadow).toBe('none');
       expect(result.bandPixels).toBeGreaterThan(1000);
       expect(result.insideDark).toBeGreaterThan(1000); // the card itself is still there

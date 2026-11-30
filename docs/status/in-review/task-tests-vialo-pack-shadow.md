@@ -1,1 +1,1 @@
-status: the wordpill pack's drop shadow now sits on its own still element, so a key press or pill change no longer makes WebKit blur the whole pack again (taps took about two seconds on the slow WebKit runner); the picture is the same to within edge anti-aliasing.
+status: Vialo pack shadow now a plain box-shadow on the still pseudo-element (#1360); fixes slow taps in WebKit; vialo-mat checks updated (approved by Christian 2026-11-30).
