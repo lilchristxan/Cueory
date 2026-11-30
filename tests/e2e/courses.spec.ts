@@ -24,7 +24,7 @@ test.describe('courses page', () => {
     await expect(openLink).toHaveAttribute('href', '/learn');
     await openLink.click();
     await expect(page).toHaveURL(/\/learn\/?$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'med-surg i' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Medical-Surgical I', exact: true })).toBeVisible();
     await page.goto('/courses');
 
     // Other courses are coming soon
@@ -65,7 +65,7 @@ test.describe('courses page', () => {
       page.waitForURL(/\/learn\/?$/),
       page.keyboard.press('Enter'),
     ]);
-    await expect(page.getByRole('heading', { level: 1, name: 'med-surg i' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Medical-Surgical I', exact: true })).toBeVisible();
   });
 
   test('is linked from the navigation menu', async ({ page }) => {
