@@ -1,3 +1,4 @@
+@reference "./global.css";
 /*
   word path (Task 97) on /play: its print button and its printed copy (Task 641).
 
@@ -185,6 +186,19 @@
         calc((100svh - var(--spacing) * 8 - var(--wordpath-board-edge)) * 6 / 8 + var(--wordpath-board-edge))
       )
     );
+  }
+  /*
+    The older word search (11 columns, on the legacy /play/word-path route) fills the whole showcase column. From 70rem
+    (1120 px, where the game deck moves beside the board) up to 80rem its last column sat under the deck's front card,
+    so there the board is narrowed and centred. Its squares stay above 44 px. The 6 × 8 path board has its own cap above.
+  */
+  @variant deck {
+    @variant max-xl {
+      .wordpath:not([data-format="path"]) .wordpath-board {
+        max-inline-size: calc(100% - var(--wordpath-search-deck-clear));
+        margin-inline: auto;
+      }
+    }
   }
   /* The board's panel carries no padding of its own (the circles' rim is the edge). */
   .wordpath[data-format="path"] .wordpath-panel { padding-block: 0; }
