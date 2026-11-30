@@ -8,6 +8,8 @@ import {
   codexRetries,
   codexRetry,
   codexRetryComment,
+  CLAUDE_REVIEW_CUTOFF,
+  claudeState,
   codexState,
   decide,
   dependencyHolds,
@@ -91,6 +93,7 @@ const input = (over: Partial<Parameters<typeof decide>[0]> = {}) => ({
   dependencies: [],
   checks: greenChecks(),
   comments: [codexComment(clean())],
+  now: new Date('2026-11-30T12:00:00Z'),
   ...over,
 });
 
@@ -1210,5 +1213,126 @@ describe('the workflow file', () => {
   it('sweeps every open pull request once an hour in case an event was missed (D-78)', () => {
     expect(yml).toMatch(/^ {2}schedule:\n {4}- cron: '\d{1,2} \* \* \* \*'$/m);
     expect(yml).toContain("github.event_name == 'schedule' ||");
+  });
+});
+
+describe('Claude stand-in review (Christian, 2026-11-30, until Friday 2026-12-04)', () => {
+  const SHA = 'a'.repeat(40);
+  const claudeBody = (state: object | string) =>
+    `Independent review.\n<!-- claude-review-state:v1 ${typeof state === 'string' ? state : JSON.stringify(state)} -->`;
+  const ok = (sha = SHA) => ({ commit_sha: sha, status: 'completed', has_findings: false });
+  function claudeComment(state: object | string, over: Partial<IssueComment> = {}): IssueComment {
+    return {
+      id: nextId++,
+      updated_at: '2026-11-30T17:00:00Z',
+      user: { login: 'lilchristxan', type: 'User' },
+      body: claudeBody(state),
+      ...over,
+    };
+  }
+  const withClaude = (comments: IssueComment[], over: Partial<Parameters<typeof decide>[0]> = {}) =>
+    input({ pr: pull({ head: { sha: SHA, ref: 'task-ci/x', repo: { full_name: REPO } } }), comments, ...over });
+  const before = new Date('2026-12-05T06:59:59Z');
+  const after = new Date('2026-12-05T07:00:00Z');
+
+  it('has the cutoff at the end of Friday in Arizona', () => {
+    expect(CLAUDE_REVIEW_CUTOFF).toBe('2026-12-05T07:00:00Z');
+  });
+
+  it('accepts a clean marker for the exact head before the cutoff, with no Codex summary', () => {
+    const d = decide(withClaude([claudeComment(ok())], { now: before }));
+    expect(d.action).toBe('merge');
+    expect(d.reasons[0]).toContain('Claude review stands in for Codex');
+  });
+
+  it('ignores the marker at and after the cutoff', () => {
+    for (const now of [after, new Date('2026-12-08T00:00:00Z')]) {
+      expect(decide(withClaude([claudeComment(ok())], { now }))).toEqual({
+        action: 'wait',
+        reasons: ["Codex hasn't posted a review summary yet"],
+      });
+    }
+  });
+
+  it('ignores a marker from any other account, bot or lookalike', () => {
+    for (const user of [
+      { login: 'someone-else', type: 'User' },
+      { login: 'chatgpt-codex-connector[bot]', type: 'Bot' },
+      { login: 'lilchristxan[bot]', type: 'Bot' },
+      { login: 'lilchristxan', type: 'Bot' },
+    ]) {
+      expect(decide(withClaude([claudeComment(ok(), { user })], { now: before })).action).toBe('wait');
+    }
+    expect(decide(withClaude([claudeComment(ok(), { user: null })], { now: before })).action).toBe('wait');
+  });
+
+  it('ignores a marker for a stale or short sha', () => {
+    expect(decide(withClaude([claudeComment(ok('b'.repeat(40)))], { now: before })).action).toBe('wait');
+    expect(decide(withClaude([claudeComment(ok(SHA.slice(0, 7)))], { now: before })).action).toBe('wait');
+    // The shared test head is short, so even a matching marker cannot satisfy the full-sha rule.
+    expect(decide(input({ comments: [claudeComment(ok(HEAD))], now: before })).action).toBe('wait');
+  });
+
+  it('ignores a marker with findings, an unfinished status or malformed content', () => {
+    const bad: Array<object | string> = [
+      { ...ok(), has_findings: true },
+      { ...ok(), has_findings: null },
+      { commit_sha: SHA, status: 'completed' },
+      { ...ok(), status: 'running' },
+      { ...ok(), status: 'failed' },
+      '{not json}',
+      '[1,2]',
+      'null',
+    ];
+    for (const state of bad) {
+      expect(decide(withClaude([claudeComment(state)], { now: before })).action).toBe('wait');
+    }
+  });
+
+  it('counts only the newest marker, so a later one with findings wins', () => {
+    const older = claudeComment(ok(), { updated_at: '2026-11-30T10:00:00Z' });
+    const newer = claudeComment({ ...ok(), has_findings: true }, { updated_at: '2026-11-30T11:00:00Z' });
+    expect(decide(withClaude([older, newer], { now: before })).action).toBe('wait');
+    expect(decide(withClaude([newer, older], { now: before })).action).toBe('wait');
+    const laterClean = claudeComment(ok(), { updated_at: '2026-11-30T12:00:00Z' });
+    expect(decide(withClaude([older, newer, laterClean], { now: before })).action).toBe('merge');
+    expect(claudeState([older, newer])).toMatchObject({ has_findings: true });
+  });
+
+  it('leaves the Codex path unchanged, before and after the cutoff', () => {
+    for (const now of [before, after]) {
+      expect(decide(input({ now })).action).toBe('merge');
+      expect(decide(input({ now, comments: [codexComment(findings())] })).action).toBe('wait');
+      expect(decide(input({ now, comments: [] })).action).toBe('wait');
+    }
+    // A Claude marker does not hide a failed Codex review's retry nudge-free wait, and Codex clean still merges.
+    expect(decide(withClaude([codexComment(clean(SHA)), claudeComment(ok())], { now: after })).action).toBe('merge');
+  });
+
+  it('does not nudge Codex while a valid Claude marker is in place', () => {
+    const d = decide(withClaude([codexComment(failed(SHA)), claudeComment(ok())], { now: before, checks: [] }));
+    expect(d.codexRetry).toBeUndefined();
+  });
+
+  it('still requires green checks with a Claude marker', () => {
+    expect(decide(withClaude([claudeComment(ok())], { now: before, checks: [] })).action).toBe('wait');
+  });
+
+  it('still holds sensitive paths and the label for Christian, marker or not', () => {
+    const d = decide(withClaude([claudeComment(ok())], { now: before, files: [{ filename: '.github/workflows/ci.yml' }] }));
+    expect(d.action).toBe('label');
+    const labelled = decide(withClaude([claudeComment(ok())], { now: before, pr: pull({ head: { sha: SHA, ref: 'x', repo: { full_name: REPO } }, labels: [{ name: 'needs-christian' }] }) }));
+    expect(labelled.action).toBe('label');
+  });
+
+  it('never merges into main', () => {
+    const pr = pull({ base: { ref: 'main' }, head: { sha: SHA, ref: 'x', repo: { full_name: REPO } } });
+    expect(decide(withClaude([claudeComment(ok())], { now: before, pr })).action).toBe('skip');
+  });
+
+  it('wakes the bot for the owner account\'s marker comment only', () => {
+    const yml = readFileSync(new URL('../../.github/workflows/staging-automerge.yml', import.meta.url), 'utf8');
+    expect(yml).toContain("github.event.comment.user.login == 'lilchristxan'");
+    expect(yml).toContain("contains(github.event.comment.body, 'claude-review-state')");
   });
 });
