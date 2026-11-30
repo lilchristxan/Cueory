@@ -10,9 +10,9 @@ describe('coming-soon panel links (/start and held-back lessons)', () => {
     it(`"${label}" is at least the tap-target height`, () => {
       const anchor = source.match(new RegExp(`<a [^>]*href="${href}"[^>]*>${label}</a>`));
       expect(anchor, label).not.toBeNull();
-      // The shared panel gives both links one button class: a real 44 px pill.
-      expect(anchor![0]).toContain('class={button}');
-      expect(source).toMatch(/const button =\s*'[^']*min-h-\(--tap-min\)[^']*inline-flex|const button =\s*'[^']*inline-flex[^']*min-h-\(--tap-min\)/);
+      // The shared panel gives both links one base class: a real pill at least 44 px tall (48 px in the approved rendering).
+      expect(anchor![0]).toMatch(/class=\{(filled|outlined)\}/);
+      expect(source).toMatch(/const base =\s*'[^']*inline-flex[^']*min-h-12|const base =\s*'[^']*min-h-12[^']*inline-flex/);
     });
   }
 });
