@@ -1,6 +1,49 @@
 # Status
 
-Last updated: 2026-11-24 (status-note batch for notes merged to staging by 23 Nov; older dated review lists remain historical snapshots)
+Last updated: 2026-11-30 (snapshot for Christian's final review; the dated lists below remain historical snapshots)
+
+## Where things stand (2026-11-30, final review before launch)
+
+**Live site (`main`):** still the 5 November version. Nothing has been released since.
+
+**Staging:** 4,487 commits ahead of `main`. Release pull request
+[#634](https://github.com/lilchristxan/Cueory/pull/634) carries all of it. Only Christian merges it.
+
+**Launch switches on staging (`src/config/site.ts`):** `showBuildingNotice: true`, `accountsOpen = false`,
+`crosswordOpen = false`. The launch puts the games and public pages live; accounts stay closed.
+
+**Done**
+- `main` is fully inside `staging` (the #637 sync).
+- Legal release check passes (`CUEORY_LEGAL_RELEASE_AUDIT=1 node scripts/check-legal-release.mjs`): no placeholder or
+  draft text in terms, disclaimer or privacy.
+- `npm audit` on staging: 0 known vulnerabilities.
+- Production database untouched (paused since 28 November; not needed while accounts are closed). CRM and exam-plan
+  migrations are applied to the staging database only.
+- Firefox release jobs green.
+- Merged 29 and 30 November: #1353, #1354, #1357 (Safari focus on the math page), #1359 (no sideways scroll at large
+  text), #1361 (date-proof test), #1141, #1342.
+
+**In review**
+- [#1362](https://github.com/lilchristxan/Cueory/pull/1362): the older word search stays clear of the game deck from
+  1120 to 1279 px. `game-deck.spec.ts` failed on word-search days (30 November) on every branch without it.
+- [#1360](https://github.com/lilchristxan/Cueory/pull/1360): Wordpill's pack shadow no longer slows taps in Safari.
+  Fixes most of the two failing Safari release jobs.
+
+**Blocked**
+- Release check on #634: 27 of 31 passed on staging `47417db`. Waiting on #1362 and #1360, then a fresh Safari run
+  (about an hour).
+- Not yet explained in Safari: `sudoku-share.spec.ts:179` on phones, and an occasional miss tabbing to "Flag or
+  comment" on `/play/wordpill` and `/play/vialo` on desktop.
+
+**Needs Christian's hands**
+- Decide when the repository goes private. On GitHub Free a private personal repository loses the `protect-main` and
+  `protect-staging` rulesets, CodeQL, and secret scanning with push protection, and gets 2,000 Actions minutes a month
+  (about 13,000 were used on 29 November). Auto-merge also waits on CodeQL. Recommended: launch from the public
+  repository, then go private with a prepared change and a CI budget. No decision is recorded yet.
+- Approve [#1356](https://github.com/lilchristxan/Cueory/pull/1356) (study screens in Lato only; touches the shared
+  game frame). All checks green.
+- Review drafts #1350 (site tidy) and #1331 (study modes).
+- iPhone check on staging and a read of `/terms`, `/disclaimer` and `/privacy` before merging #634.
 
 ## Recent documentation
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.
