@@ -404,7 +404,8 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
         {shared.showTimer && <span>time: {clock(timerElapsed(timer.current, Date.now()))}</span>}
       </p>
 
-      <div className="vialo-pack-wrap">
+      <div className="vialo-pack-stage">
+      <div className="vialo-pack-wrap" aria-hidden="true" />
       <div className="vialo-pack">
         <ol className="vialo-board" aria-label="your guesses">
           {state.guesses.map((guess, row) => (
