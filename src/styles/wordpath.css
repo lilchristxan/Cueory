@@ -1,3 +1,4 @@
+@reference "./global.css";
 /*
   word path (Task 97) on /play: its print button and its printed copy (Task 641).
 
@@ -191,11 +192,12 @@
     (1120 px, where the game deck moves beside the board) up to 80rem its last column sat under the deck's front card,
     so there the board is narrowed and centred. Its squares stay above 44 px. The 6 × 8 path board has its own cap above.
   */
-  /* 70rem is --breakpoint-deck (tokens.css); 80rem is the xl breakpoint. This file has no theme reference, so the query is written out. */
-  @media (width >= 70rem) and (width < 80rem) {
-    .wordpath:not([data-format="path"]) .wordpath-board {
-      max-inline-size: calc(100% - var(--wordpath-search-deck-clear));
-      margin-inline: auto;
+  @variant deck {
+    @variant max-xl {
+      .wordpath:not([data-format="path"]) .wordpath-board {
+        max-inline-size: calc(100% - var(--wordpath-search-deck-clear));
+        margin-inline: auto;
+      }
     }
   }
   /* The board's panel carries no padding of its own (the circles' rim is the edge). */
