@@ -80,7 +80,7 @@ export const sourceSlug = (url: string): string => `bank-${createHash('sha1').up
 
 /** The one source a version can keep (item_versions.source_id): an OpenStax page if cited, else the first source. */
 export function primarySource(sources: BankSource[]): BankSource {
-  return sources.find(s => hostOf(s.url).endsWith('openstax.org')) ?? sources[0]!;
+  return sources.find(s => { const host = hostOf(s.url); return host === 'openstax.org' || host.endsWith('.openstax.org'); }) ?? sources[0]!;
 }
 
 export function toImportItem(q: BankQuestion, lessonSlug: string): ImportItem {

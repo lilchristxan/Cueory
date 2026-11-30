@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../../scripts/load_questions';
-import { isReleasable, selectApproved, validateQuestion, type BankQuestion } from '../../scripts/load-questions/bank';
+import { isReleasable, primarySource, selectApproved, validateQuestion, type BankQuestion } from '../../scripts/load-questions/bank';
 import { itemUuid } from '../../scripts/import-batch/plan';
 import { FakeSupabase } from './fakesupabase';
 
@@ -135,5 +135,16 @@ describe('load-questions command', () => {
     const r = await cli(['tests/unit'], {});
     expect(r.code).toBe(1);
     expect(r.out).toContain('inside the Cueory repository');
+  });
+});
+
+describe('primarySource', () => {
+  it('picks only openstax.org itself or its subdomains, never a look-alike host', () => {
+    const lookalike = { url: 'https://notopenstax.org/sample' };
+    const other = { url: 'https://example.gov/sample' };
+    const real = { url: 'https://openstax.org/books/sample/pages/1' };
+    expect(primarySource([lookalike, other] as never).url).toBe(lookalike.url);
+    expect(primarySource([lookalike, real] as never).url).toBe(real.url);
+    expect(primarySource([other, { url: 'https://cnx.openstax.org/x' }] as never).url).toBe('https://cnx.openstax.org/x');
   });
 });
