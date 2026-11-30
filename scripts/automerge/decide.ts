@@ -205,6 +205,8 @@ export interface IssueComment {
   id: number;
   body?: string;
   updated_at: string;
+  /** When the comment was first posted; editing a comment must not make it look newer (GitHub always sends it). */
+  created_at?: string;
   user: { login: string; type: string } | null;
 }
 
@@ -584,15 +586,30 @@ const CLAUDE_MARKER = /<!--\s*claude-review-state:v1\s*(\{[\s\S]*?\})\s*-->/;
 export function claudeState(comments: readonly IssueComment[]): ClaudeState | null {
   const mine = comments
     .filter((c) => c.user?.login === CLAUDE_REVIEW_LOGIN && c.user.type === 'User' && c.body && CLAUDE_MARKER.test(c.body))
-    .sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.id - b.id);
+    .sort((a, b) => (a.created_at ?? a.updated_at).localeCompare(b.created_at ?? b.updated_at) || a.id - b.id);
   const newest = mine.at(-1);
   if (!newest) return null;
   try {
-    const parsed: unknown = JSON.parse(CLAUDE_MARKER.exec(newest.body!)![1]!);
+    // If one comment holds several markers, the last one counts.
+    const all = [...newest.body!.matchAll(new RegExp(CLAUDE_MARKER.source, 'g'))];
+    const parsed: unknown = JSON.parse(all.at(-1)![1]!);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as ClaudeState) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The stand-in covers only a missing, failed or unavailable Codex review. A finished Codex review of this exact head
+ * with findings, or an open security review of it, still stops the merge.
+ */
+export function codexBlocksStandIn(state: CodexState | null, headSha: string): boolean {
+  const review = state?.code_review;
+  if (review?.commit_sha === headSha && review.status === 'completed' &&
+      (review.has_any_findings !== false || review.has_unresolved_findings !== false)) return true;
+  const security = state?.security_review;
+  return security?.commit_sha === headSha &&
+    (security.has_unresolved_findings === true || security.has_any_findings === true || security.status === 'running');
 }
 
 /** True only for a valid, clean, finished Claude marker for this exact head commit, before the cutoff. */
@@ -639,7 +656,7 @@ export function decide({ repo, mode, pr, files, dependencies, checks, comments, 
   const deps = dependencyHolds(dependencies);
   if (deps.length > 0) return { action: 'label', reasons: [`needs Christian: dependency changes (${deps.join('; ')})`] };
 
-  const claudeOk = claudeStandsIn(comments, pr.head.sha, now);
+  const claudeOk = claudeStandsIn(comments, pr.head.sha, now) && !codexBlocksStandIn(codexState(comments), pr.head.sha);
   const codexIssues = claudeOk ? [] : codexProblems(codexState(comments), pr.head.sha);
   const problems = [...checkProblems(checks), ...codexIssues];
   // A missing base SHA makes it impossible to verify that CI reviewed the current integration state.

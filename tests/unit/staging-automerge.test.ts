@@ -1309,6 +1309,37 @@ describe('Claude stand-in review (Christian, 2026-11-30, until Friday 2026-12-04
     expect(decide(withClaude([codexComment(clean(SHA)), claudeComment(ok())], { now: after })).action).toBe('merge');
   });
 
+  it('does not cover a finished Codex review of this head that has findings or an open security review', () => {
+    const sec = (over: object) => ({ ...clean(SHA), security_review: { commit_sha: SHA, has_any_findings: false, has_unresolved_findings: false, status: 'completed', ...over } });
+    for (const state of [
+      findings(SHA),
+      { ...clean(SHA), code_review: { ...clean(SHA).code_review, has_any_findings: true } },
+      { ...clean(SHA), code_review: { ...clean(SHA).code_review, has_unresolved_findings: true } },
+      sec({ has_unresolved_findings: true }),
+      sec({ status: 'running' }),
+    ]) {
+      const d = decide(withClaude([codexComment(state), claudeComment(ok())], { now: before }));
+      expect(d.action).toBe('wait');
+    }
+  });
+
+  it('covers a Codex review that failed, ran out of usage or belongs to an older commit', () => {
+    for (const state of [failed(SHA), findings('b'.repeat(40)), running(SHA)]) {
+      expect(decide(withClaude([codexComment(state), claudeComment(ok())], { now: before })).action).toBe('merge');
+    }
+  });
+
+  it('picks the newest marker by creation time, not edit time, and the last marker inside a comment', () => {
+    const bad = { ...ok(), has_findings: true };
+    const first = claudeComment(ok(), { created_at: '2026-11-30T10:00:00Z', updated_at: '2026-11-30T20:00:00Z' });
+    const second = claudeComment(bad, { created_at: '2026-11-30T11:00:00Z', updated_at: '2026-11-30T11:00:00Z' });
+    expect(decide(withClaude([first, second], { now: before })).action).toBe('wait');
+    const twoInOne = claudeComment(ok(), { body: `${claudeBody(ok())}\n${claudeBody(bad)}` });
+    expect(decide(withClaude([twoInOne], { now: before })).action).toBe('wait');
+    const twoInOneOk = claudeComment(ok(), { body: `${claudeBody(bad)}\n${claudeBody(ok())}` });
+    expect(decide(withClaude([twoInOneOk], { now: before })).action).toBe('merge');
+  });
+
   it('does not nudge Codex while a valid Claude marker is in place', () => {
     const d = decide(withClaude([codexComment(failed(SHA)), claudeComment(ok())], { now: before, checks: [] }));
     expect(d.codexRetry).toBeUndefined();
