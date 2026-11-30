@@ -24,8 +24,7 @@ test('scrolled to the bottom, the footer links sit inside the viewport and are n
   }
   // The padding the iOS rule adds (not applied in Chromium) lifts the row clear of the toolbar.
   const rowBottom = await page.evaluate(() => {
-    const row = document.querySelector('.footer-row') as HTMLElement;
-    const r = row.getBoundingClientRect();
+    const r = (document.querySelector('.footer-links') as HTMLElement).getBoundingClientRect();
     return { gapBelowRow: document.documentElement.scrollHeight - window.scrollY - r.bottom, clearance: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--footer-ios-toolbar-clearance')) };
   });
   expect(rowBottom.clearance).toBeGreaterThan(0);
