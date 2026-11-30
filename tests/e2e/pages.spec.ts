@@ -362,7 +362,11 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
+    // A focused study screen (learn mode and cards; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards)$/.test(path);
     const notice = page.getByTestId('building-notice');
+    if (focused) await expect(notice).toHaveCount(0);
+    else {
     await expect(notice).toHaveText("we're still building. please support (opens in a new tab) our development. more coming soon!");
     const support = notice.getByRole('link', { name: /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
@@ -372,6 +376,7 @@ for (const path of [...new Set(pages)]) {
       .toMatchObject({ weight: '700', line: 'underline' });
     expect((await support.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(notice.locator('.building-strip-icon')).toHaveCount(2);
+    }
     await expect(page.locator('h1')).toHaveCount(1);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -513,7 +518,7 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
       await expect(page.getByText(card.back)).toBeVisible();
       await page.getByRole('button', { name: 'Next card' }).focus();
       await page.keyboard.press('Enter');
-    } else if (step === 'Choose the answer') {
+    } else if (step === 'Choose an answer') {
       const answers = await page.getByRole('list', { name: 'Answers' }).getByRole('button').allTextContents();
       expect(answers).toContain(card.back);
       const pick = missedOnce ? card.back : answers.find((a) => a !== card.back)!;
@@ -546,7 +551,7 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
 
   await expect(page.getByText('You know all 3 cards.')).toBeVisible();
   expect(steps.filter((s) => s === 'New card')).toHaveLength(3);
-  expect(steps.filter((s) => s === 'Choose the answer')).toHaveLength(4);
+  expect(steps.filter((s) => s === 'Choose an answer')).toHaveLength(4);
   expect(steps).toContain('Fill in the blank');
   expect(steps.filter((s) => s === 'Type the answer')).toHaveLength(2);
 
@@ -945,13 +950,14 @@ test.describe('marketing look (D-41)', () => {
   }) => {
     await page.goto('/');
     const sections = page.locator('[data-reveal-section]');
-    // Home v3: the games row and the coming-soon panel fade in; the vial platter and the social row do not wait.
-    await expect(sections).toHaveCount(2);
+    // Home v3: the games row, the anatomy lab (Christian's rendering, 28 Nov; built wherever the lab's drafts are, as
+    // they are for these tests) and the coming-soon panel fade in; the vial platter and the social row do not wait.
+    await expect(sections).toHaveCount(3);
     expect(await sections.evaluateAll((items) => items.map((item) => item.closest('section')?.id))).toEqual([
-      'daily-games', 'signup',
+      'daily-games', 'anatomy-lab', 'signup',
     ]);
-    const all = [0, 1];
-    const lower = 1;
+    const all = [0, 1, 2];
+    const lower = 2;
     const look = (index: number) =>
       sections.nth(index).evaluate((el) => [el.getAttribute('data-reveal'), getComputedStyle(el).opacity, getComputedStyle(el).translate]);
     // The ones that start below the first screen wait, lowered and clear. The Home v3 hero is compact, so on a tall
@@ -999,8 +1005,9 @@ test.describe('silk scenes down the home page (D-53)', () => {
       }),
     );
     // Home v3: the hero, daily games and the vial platter are silk scenes; the coming-soon panel and the social row sit on the page itself.
+    // The anatomy lab under the platter is a tinted scene too (Christian's rendering, 28 Nov).
     expect(scenes.map((scene) => scene.kind)).toEqual([
-      'scene-hero', 'scene-play', 'scene-tint',
+      'scene-hero', 'scene-play', 'scene-tint', 'scene-tint',
     ]);
     for (const scene of scenes) expect(scene).toMatchObject({ drawn: true, behind: '-20', fades: true });
 
@@ -1054,8 +1061,8 @@ test.describe('silk scenes down the home page (D-53)', () => {
       return { bands, hits };
     });
     expect(covered.bands.map(({ scene, edge }) => [scene, edge])).toEqual([
-      ['scene-play', 'top'], ['scene-tint', 'top'],
-    ]); // Two top fades between the three scenes (Home v3: the coming-soon panel is not a scene).
+      ['scene-play', 'top'], ['scene-tint', 'top'], ['scene-tint', 'top'],
+    ]); // Three top fades between the four scenes (Home v3: the coming-soon panel is not a scene).
     expect(covered.hits).toEqual([]);
 
     // The one drawn exception: Tab reveals the "play today's" button over the dots' row, which lies in the fade above the

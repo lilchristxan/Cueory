@@ -1,12 +1,11 @@
-# Go-live runbook (Monday, November 23, 2026 — games and public pages only, accounts closed)
+# Go-live runbook (accounts open at launch, Christian's decision of 30 November 2026)
 
-Monday's launch is **games and public pages only; accounts remain closed**.
-Use the [Monday launch checklist](LAUNCH-2026-11-23.md) for its release gates.
-The production database remains untouched. The full-account setup, database
-migration and account-opening procedures below are **future reference, not
-steps for this games-only launch**; they need separate Christian approval and
-verified staging evidence before use.
-
+Accounts open at launch, so students can sign in and check answers on real med-surg questions. Opening is one pull
+request (`accountsOpen` in `src/config/site.ts`, see [ACCOUNTS-OPENING.md](ACCOUNTS-OPENING.md)); it must not merge to
+`main` until section 1 (production database, sign-in settings, Google client, email) and the steps in that pull
+request's "Christian's steps" are done. Without the two production build variables, the live site keeps showing "accounts
+open soon" even with the switch on. The earlier games-only checklist ([Monday launch checklist](LAUNCH-2026-11-23.md))
+is history.
 
 Every dashboard step below is for the future account launch and database go-live, not Monday's games-and-public-pages launch. One action per step. "You should see" says
 what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 17 November 2026; the dashboard instructions have not been reverified as of that inventory check.
@@ -93,7 +92,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 20 repository migration files as of 17 November 2026; all 20 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 23 repository migration files as of 29 November 2026; all 23 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -117,9 +116,12 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 18 | `20261112020000_restate_delete_my_account_mfa` | only after staging drift-repair/MFA tests and specific founder auth/database approval |
 | 19 | `20261114151643_delete_my_account_identity_and_mfa` | only after staging account-identity/MFA tests and specific founder auth/database approval |
 | 20 | `20261116235000_delete_account_recent_amr_proof` | only after staging recent-sign-in proof tests and specific founder auth/database approval |
+| 21 | `20261129030137_bind_exam_plan_inserts_to_owner` | only after staging exam-plan ownership and MFA tests and specific founder database approval. Apply before deploying clients that send the owner on insert. |
+| 22 | `20261129093700_crm_schema` | only after staging CRM schema/RLS/admin/audit tests and specific founder database approval |
+| 23 | `20261129120000_adaptive_progress` | only after the adaptive progress RLS, delete and export tests pass on staging and Christian's specific database approval (PR #1340) |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
-   You should see the 20 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
+   You should see the 23 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
 2. Open https://supabase.com/dashboard, click **cueory-prod**, and check the name at the top says `cueory-prod`.
 3. Go to the **SQL Editor** section. [SB functions]
 4. For each **approved, not-yet-applied** file, in verified timestamp order: open it on GitHub (SETUP Part L's links, or click the file above and then **Raw**), copy all of it, click **New Query**, paste, and click **Run**. [SB functions]
@@ -127,7 +129,7 @@ Use exactly the steps of SETUP Part L, with three changes:
 5. If a file shows an error or a box asks you to confirm something: stop, don't run it again, don't run the next
    one, and send Claude the error text and the file's number (SETUP Part L explains why).
 6. Run the check query from SETUP Part L, step 10.
-   Only after all 20 migrations have passed on staging and received production approval, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
+   Only after all 22 migrations have passed on staging and received production approval, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
 7. Tell Claude "prod database done through file N".
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
@@ -235,11 +237,9 @@ cueory.app rather than cueory.app itself. [Resend domains] Those are email DNS r
 
 ---
 
-## 2. Future account launch day
+## 2. Account launch day
 
-For Monday, use the [games-only launch checklist](LAUNCH-2026-11-23.md): accounts stay closed and production SQL stays untouched. The full-account steps below remain future reference and require separate approval.
-
-For that future account launch, do these in order. After each step, check the live site as it says.
+Do these in order. After each step, check the live site as it says.
 
 1. **Check staging one last time.** Open the staging preview in a private window, sign in through Cloudflare, then
    sign in to Cueory with Google (and email, if you chose A).

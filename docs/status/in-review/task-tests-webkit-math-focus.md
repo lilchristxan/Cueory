@@ -1,0 +1,1 @@
+status: Two WebKit-only release-check fixes: keyboard focus on the math board's fields is cleared of the fixed bars and brought on screen if the browser leaves it off screen, and the study-page board is never wider than the window while WebKit reports a resize late.

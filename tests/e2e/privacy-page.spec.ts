@@ -23,6 +23,7 @@ test.describe('Task 422: privacy page', () => {
       'Studying on this device',
       'Playing daily games',
       'Settings and reminders',
+      'Everything saved on your device',
       'Joining the launch email list',
       'Contacting Cueory',
       'Tips, videos and social links',
@@ -33,10 +34,13 @@ test.describe('Task 422: privacy page', () => {
       await expect(main.getByRole('heading', { level: 2, name: heading, exact: true })).toBeVisible();
     }
 
-    // The notice describes keys in plain words (tests/unit/privacy-keys.test.ts checks each one) and names only two:
+    // The notice describes keys in plain words (tests/unit/privacy-keys.test.ts checks each one). Two are also named in the text:
     // the retired launch-list panel's leftover record (so a visitor can recognise it; wording approved by Christian,
     // 2026-11-25) and the signup pop-up's key.
-    await expect(main.locator('code')).toHaveText(['cueory-promo-seen', 'cueory-signup-popup-seen']);
+    // Under "Everything saved on your device" it lists every key by name too (tests/unit/privacy-keys.test.ts checks each).
+    await expect(main.locator('code').filter({ hasText: /^cueory-(promo-seen|signup-popup-seen)$/ })).toHaveCount(4);
+    await expect(main.getByRole('heading', { level: 2, name: 'Everything saved on your device', exact: true })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 3, name: 'Study progress', exact: true })).toBeVisible();
     await expect(main.getByText('Effective 19 November 2026', { exact: true })).toBeVisible();
   });
 

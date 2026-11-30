@@ -8,7 +8,7 @@ assumed.
 
 | Thing | State |
 | --- | --- |
-| `cueory-staging` database | Healthy. All 20 changes in `supabase/migrations` are applied. 14 tables, row-level security on every one, 0 rows in each. |
+| `cueory-staging` database | Healthy. All changes then in `supabase/migrations` (20 on 28 November; the repository has 23 now, so re-check which are applied) are applied. 14 tables, row-level security on every one, 0 rows in each. |
 | Supabase security check on staging | One kind of warning only: ten functions that signed-in students may call (check an answer, send a flag, delete my account and so on). That is by design: each checks who is calling before it does anything. |
 | `cueory-prod` database | **Paused** (Supabase pauses free projects after 7 days without activity). Nothing can be checked or applied there until it is restored. |
 | Pages | Built and on staging: `/signup`, `/signin`, `/auth/callback`, `/reset-password`, `/account` (name, download my data, delete my account, sign out), `/account/two-factor`, `/progress`, `/admin/flags`. |
@@ -38,7 +38,7 @@ assumed.
    "registration has not opened" line on `/terms`. Before it is approved, both need approved wording that says what accounts store: the
    Supabase account, what Google shares at sign-in, sign-in sessions, and account emails sent through Resend. The
    wording is Christian's to approve.
-7. **Production database.** Restore `cueory-prod`, apply the same 20 changes in order and run the security check.
+7. **Production database.** Restore `cueory-prod`, apply the same changes in order (docs/GO-LIVE.md section 1.5 lists them) and run the security check.
    Keep it awake: a free project pauses again after 7 quiet days.
 8. **Backups proven, not just running.** Before any student record is stored (SECURITY.md, backups rule;
    docs/BACKUPS.md): one completed encrypted off-site upload of `cueory-prod`, and one successful practice restore
@@ -50,8 +50,8 @@ assumed.
 10. **Admin.** Cloudflare Access in front of `/admin` on the live site (SECURITY.md rule 10: it must be in place before
    any admin page is public), checked from a signed-out browser. Then Christian's own account added to `admins` (by
    hand in the SQL editor, by design) with two-factor on.
-11. **Open the live site.** Only now does `accountsOpen` change to `true`, in its own pull request that Christian
-    approves. It is one shared setting, not a staging-only one: once it reaches `main` with the production variables
+11. **Open the live site.** Christian decided on 30 November 2026 that accounts open at launch. `accountsOpen` is `true` in the
+    opening pull request (#1300), which Christian approves and merges only after steps 7 to 10. It is one shared setting, not a staging-only one: once it reaches `main` with the production variables
     present, sign-in is open to everyone.
 
 ## Seeing the data

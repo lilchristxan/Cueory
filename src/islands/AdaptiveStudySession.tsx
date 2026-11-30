@@ -6,6 +6,9 @@ import {
 import { reviewDue } from './adaptive-learning/scheduler';
 import { selectPractice, SESSION_LIMIT, type PracticeSelection } from './adaptive-learning/selector';
 import { localDay } from '../scripts/progress';
+import QuestionBoard from './QuestionBoard';
+import { BoxFlagContext, IconButton, QuestionActions } from './QuestionParts';
+import { questionSpeech } from './readaloud';
 
 export interface SampleStudyCard {
   id: string;
@@ -57,7 +60,16 @@ function nextCard(
   );
 }
 
-export default function AdaptiveStudySession({
+/** The study page keeps its footer flag in every state, so the question box adds none. */
+export default function AdaptiveStudySession(props: { cards: SampleStudyCard[]; allowPreviewAdvance?: boolean }) {
+  return (
+    <BoxFlagContext.Provider value={false}>
+      <AdaptiveStudySessionBody {...props} />
+    </BoxFlagContext.Provider>
+  );
+}
+
+function AdaptiveStudySessionBody({
   cards,
   allowPreviewAdvance = false,
 }: {
@@ -145,7 +157,7 @@ export default function AdaptiveStudySession({
       setSession({ ...next, current: nextCard(cards, next, next.clock, examDay || undefined) });
     };
     return (
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+      <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
         <h2 ref={heading} tabIndex={-1} className="text-xl">
           {session.answered >= SESSION_LIMIT ? 'session limit reached' : 'nothing else due now'}
         </h2>
@@ -160,26 +172,26 @@ export default function AdaptiveStudySession({
           )}
           <button type="button" className={action} onClick={() => setSession(undefined)}>restart the sample</button>
         </div>
-      </section>
+      </section></QuestionBoard>
     );
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+    <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
       {session.simulated && <p className="text-sm text-ink-soft">sample day {session.clock.day}</p>}
       <p className="text-sm text-ink-soft">{session.current?.reason} · card {session.answered + 1}</p>
       <h2 ref={heading} tabIndex={-1} className="text-xl">{card.front}</h2>
-      {revealed ? (
-        <>
-          <p ref={result} tabIndex={-1}>{card.back}</p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className={primary} onClick={() => answer(true)}>i knew it</button>
-            <button type="button" className={action} onClick={() => answer(false)}>i missed it</button>
-          </div>
-        </>
-      ) : (
-        <button type="button" className={primary} onClick={() => setRevealed(true)}>show answer</button>
-      )}
-    </section>
+      {revealed && <p ref={result} tabIndex={-1}>{card.back}</p>}
+      <QuestionActions speech={questionSpeech(revealed ? `${card.front} ${card.back}` : card.front)}>
+        {revealed ? (
+          <>
+            <IconButton icon="thumb-down" label="i missed it" onClick={() => answer(false)} />
+            <IconButton primary icon="thumb-up" label="i knew it" onClick={() => answer(true)} />
+          </>
+        ) : (
+          <IconButton primary icon="eye" label="show answer" onClick={() => setRevealed(true)} />
+        )}
+      </QuestionActions>
+    </section></QuestionBoard>
   );
 }

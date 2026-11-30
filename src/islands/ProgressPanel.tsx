@@ -12,6 +12,7 @@ import {
   saveProgress,
   withOnboarding,
 } from '../scripts/progress';
+import { isEmptyAdaptive, readAdaptive } from '../scripts/adaptivestore';
 import { browserStorage } from '../scripts/storage';
 import { readResume } from '../scripts/resume';
 import { connectExamPlans, isConnectFailure, loadExamPlan, loadTickets } from './examplansync';
@@ -99,7 +100,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
     // Read what's saved right now, not what this page showed when it opened.
     const current = migrateLegacyStars(storage);
     setProgress(current);
-    const blob = new Blob([exportProgress(current, localDay(new Date()))], { type: 'application/json' });
+    const blob = new Blob([exportProgress(current, localDay(new Date()), readAdaptive(storage))], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -130,7 +131,8 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
   }
 
   // Download has nothing to export without saved progress, but forget also clears a saved study place (Codex on #221).
-  const noProgress = isEmptyProgress(progress);
+  // The answers kept for suggestions (cueory-adaptive) are progress too: they can be downloaded and forgotten.
+  const noProgress = isEmptyProgress(progress) && isEmptyAdaptive(readAdaptive(storage));
   const empty = noProgress && readResume(storage) === null;
 
   return (
@@ -235,7 +237,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
         {confirming && (
           <div role="group" aria-labelledby="forget-question" className="mt-stack rounded-md border border-line bg-surface p-4">
             <p id="forget-question">
-              forget your setup answers, piles, stars and where you stopped studying on this device? this can’t be undone. your light or dark pick stays.
+              forget your setup answers, piles, stars, which practice questions you got right or wrong and where you stopped studying on this device? this can’t be undone. your light or dark pick stays.
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
               <button ref={confirmRef} type="button" onClick={forget} className={primaryButton}>

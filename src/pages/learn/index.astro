@@ -4,24 +4,22 @@
  * Planning notes, internal statuses and unreleased nursing lessons remain private.
  * All counts on the page come from actual content, never the approved design's sample numbers.
  * Task 300: "open now" lists every lesson the site builds (src/lessons/catalog.ts), each with its own deck's progress.
+ * Course-plan redesign (Christian's approved rendering, 2026-11-28): hero with counts and one copper start button,
+ * the study loop strip, then the open lessons and planned units; the course practice exam and the mission panel close
+ * the page. Unit order stays a recommendation, never a lock.
  */
 import { getEntry } from 'astro:content';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import Layout from '../../layouts/Layout.astro';
 import UnitCard from '../../components/UnitCard.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { parseLessonMap } from '../../islands/lessonmap';
+import Glyph from '../../components/Glyph.astro';
+import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
 import { sampleLessonShown } from '../../lessons/draftgate';
+import { unitAvailability } from '../../lessons/availability';
 
-const csvText = readFileSync(resolve('docs/curriculum/medsurg-lesson-map.csv'), 'utf8');
-const { units, problems } = parseLessonMap(csvText);
-if (problems.length) {
-  throw new Error('the curriculum map cannot be published: ' + problems.map((problem) =>
-    'row ' + problem.row + ': ' + problem.message).join('; '));
-}
+const { units } = loadCourseCurriculum();
 const lessonCount = units.reduce((sum, unit) =>
   sum + unit.topics.reduce((count, topic) => count + topic.lessons.length, 0), 0);
 const catalog = await lessonCatalog();
@@ -35,29 +33,95 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
     held: await lessonIsHeldBack(lesson.id),
   };
 }));
+const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
+const currentUnitId = (units.find((unit) => unitAvailability(catalog.lessons, unit.id).hasLessons) ?? units[0])?.id;
+const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
+
+/** The study loop every unit follows (Christian's module flow decision, 2026-11-01 and 2026-11-28). */
+const loopSteps = [
+  { name: 'Watch', icon: 'play' },
+  { name: 'Practice', icon: 'cards' },
+  { name: 'Quiz', icon: 'quiz' },
+  { name: 'Adapt', icon: 'adapt' },
+  { name: 'Test', icon: 'exam' },
+  { name: 'Review', icon: 'review' },
+] as const;
 ---
 
 <Layout
-  title="course library"
-  description={sampleLessonShown() ? "start with a free study-skills sample and explore cueory's planned nursing lessons." : "explore the nursing lessons cueory is planning. the first lessons are coming soon."}
+  title="Course library"
+  description={sampleLessonShown() ? "Start with a free study-skills sample and explore cueory's planned nursing lessons." : "Explore the nursing lessons cueory is planning. The first lessons are coming soon."}
   variant="study"
 >
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
     <div class="mx-auto max-w-prose">
       <header>
-        <p class="text-sm font-medium text-ink-soft">course library</p>
-        <h1 class="mt-2 font-bold text-title sm:text-title-lg">med-surg i</h1>
+        <p class="text-sm font-medium text-ink-soft">Course library</p>
+        <h1 class="mt-2 font-bold text-title sm:text-title-lg">Med-surg I</h1>
         <p class="mt-2 text-ink-soft" data-testid="curriculum-summary">
-          {units.length} planned units · {lessonCount} lessons coming soon.
+          {units.length} units · {lessonCount} lessons
         </p>
+        {firstOpen && (
+          <div class="mt-6 flex items-center gap-3" data-course-progress>
+            <div class="min-w-0 flex-1">
+              <progress
+                id="course-progress-bar"
+                class="library-progress block w-full"
+                aria-label="Cards studied on this device"
+                data-testid="course-progress-bar"
+                value="0"
+                max={totalOpenCards || 1}
+              ></progress>
+              <output class="mt-2 block text-sm text-ink-soft" for="course-progress-bar" data-testid="course-progress-text">
+                0% studied
+              </output>
+            </div>
+            <a href={firstOpen.href} data-testid="course-continue" data-course-continue
+              aria-label={`Continue: ${firstOpen.name}`}
+              class="copper-button icon-button" ><Glyph name="play" /></a>
+          </div>
+        )}
       </header>
 
+      <section class="mt-8" aria-labelledby="study-loop-title">
+        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 id="study-loop-title" class="text-lg font-semibold">Study loop</h2>
+          <ol class="mt-4 grid grid-cols-3 gap-4 md:grid-cols-6" aria-label="Study loop steps">
+            {loopSteps.map((step) => (
+              <li class="min-w-0">
+                <span class="mb-2 inline-flex size-11 items-center justify-center rounded-full border border-line bg-page text-ink-soft" aria-hidden="true">
+                  {step.icon === 'play' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  )}
+                  {step.icon === 'cards' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="7" width="13" height="12" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h9v12h-2" /></svg>
+                  )}
+                  {step.icon === 'quiz' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.9.4-1 1-1 2.2" /><path d="M12 17v.5" /><circle cx="12" cy="12" r="9.2" /></svg>
+                  )}
+                  {step.icon === 'adapt' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c2-6 5-9 8-9s6 3 8 9" /><path d="M12 10V4m0 0 2.5 2.5M12 4 9.5 6.5" /></svg>
+                  )}
+                  {step.icon === 'exam' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h12l-2.5 4L18 12H6" /></svg>
+                  )}
+                  {step.icon === 'review' && (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+                  )}
+                </span>
+                <span class="block text-sm font-semibold">{step.name}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section class="mt-6" aria-labelledby="available-lessons-title">
-        <h2 id="available-lessons-title" class="sr-only">open lessons</h2>
+        <h2 id="available-lessons-title" class="sr-only">Open lessons</h2>
         {openLessons.length === 0 ? (
           <EmptyState
-            title="no lessons yet"
-            description="new lessons are coming soon. explore the planned units below."
+            title="No lessons yet"
+            description="New lessons are coming soon."
             headingLevel={3}
           />
         ) : (
@@ -66,21 +130,17 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
             const cardCount = cardIds.length;
             const progressId = `library-progress-${index + 1}`;
             return (
-              <li data-open-lesson={lesson.id}>
+              <li data-open-lesson={lesson.id} data-lesson-name={lesson.name}>
                 <article class="featured-lesson lift rounded-xl border border-line bg-surface p-5 sm:p-6">
-                  <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
-                    {held ? 'coming soon' : lesson.labeled ? 'open now · sample' : 'open now'}
-                  </span>
-                  <h3 class="mt-3 text-lg font-semibold">{lesson.name}</h3>
-                  {!held && (
-                  <p class="mt-2 text-sm text-ink-soft">
-                    {lesson.modes.length} {lesson.modes.length === 1 ? 'way' : 'ways'} to study
-                    {deckId && ` · ${cardCount} ${sampleCards ? 'sample ' : ''}${cardCount === 1 ? 'card' : 'cards'}`}
-                  </p>
+                  {(held || lesson.labeled) && (
+                    <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">
+                      {held ? 'Coming soon' : 'Sample'}
+                    </span>
                   )}
+                  <h3 class:list={['text-lg font-semibold', (held || lesson.labeled) && 'mt-3']}>{lesson.name}</h3>
                   {!held && deckId && (
                     <div class="mt-4">
-                      <label for={progressId} class="sr-only">cards studied on this device</label>
+                      <label for={progressId} class="sr-only">Cards studied on this device</label>
                       <progress
                         id={progressId}
                         class="library-progress block w-full"
@@ -92,13 +152,13 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
                         max={cardCount || 1}
                       ></progress>
                       <output class="mt-2 block text-sm text-ink-soft" for={progressId} data-testid="library-progress-text" data-library-progress-text>
-                        0 of {cardCount} cards studied on this device
+                        0 of {cardCount} cards
                       </output>
                     </div>
                   )}
                   {!held && (
-                  <a href={lesson.href} aria-label={`start the lesson: ${lesson.name}`}
-                    class="mt-4 inline-flex min-h-(--tap-min) items-center font-medium underline underline-offset-4">start the lesson</a>
+                  <a href={lesson.href} data-lesson-start aria-label={`Start the lesson: ${lesson.name}`}
+                    class="icon-button mt-3 rounded-full border border-control"><Glyph name="play" /></a>
                   )}
                 </article>
               </li>
@@ -109,19 +169,33 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
       </section>
 
       <section class="mt-8" aria-labelledby="planned-units-title">
-        <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">planned units</h2>
-        <p class="mb-4 text-sm text-ink-soft">
-          these are topics we're planning, not published nursing lessons. open a unit to see its topics.
-        </p>
+        <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">Units</h2>
         <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          data-testid="unit-grid" aria-label="planned nursing units">
+          data-testid="unit-grid" aria-label="Units">
           {units.map((unit, index) => (
             <li class="min-w-0">
-              <UnitCard unit={unit} position={index + 1} lessons={catalog.lessons} />
+              <UnitCard unit={unit} position={index + 1} lessons={catalog.lessons} current={unit.id === currentUnitId} />
             </li>
           ))}
         </ol>
+        <article class="mt-4 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
+          <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">Coming soon</span>
+          <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">Course practice exam</h3>
+        </article>
       </section>
+
+      <section class="mt-8" aria-labelledby="mission-title">
+        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 id="mission-title" class="text-lg font-semibold">Our mission</h2>
+          <p class="mt-1 text-sm text-ink-soft">Our goal is to make nursing school simpler. It stays free while we build the whole course.</p>
+          <a href="/support" class="copper-button mt-4 font-medium">Support our mission</a>
+        </div>
+      </section>
+
+      <p class="mt-8 text-center text-sm text-ink-soft">
+        Still developing · Not medical advice · Every lesson will cite its sources<br />
+        By nursing students, for nursing students
+      </p>
     </div>
   </div>
 </Layout>
@@ -133,6 +207,14 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   .featured-lesson:hover,
   .featured-lesson:focus-within {
     box-shadow: var(--shadow-card-hover, var(--shadow-soft));
+  }
+  .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+    padding: 0;
   }
   .library-progress {
     appearance: none;
@@ -157,7 +239,35 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
 </style>
 
 <script>
+  import { courseProgressText, summarizeCourse, type CourseLesson } from '../../scripts/courseprogress';
   import { deckProgress, PROGRESS_STORAGE_KEY, readProgress } from '../../scripts/progress';
+
+  function refreshCourseProgress(saved: ReturnType<typeof readProgress> | undefined): void {
+    const bar = document.querySelector<HTMLProgressElement>('[data-testid="course-progress-bar"]');
+    const text = document.querySelector<HTMLOutputElement>('[data-testid="course-progress-text"]');
+    const link = document.querySelector<HTMLAnchorElement>('[data-course-continue]');
+    if (!bar || !text || !link) return;
+    const lessons: CourseLesson[] = [];
+    for (const item of document.querySelectorAll<HTMLElement>('[data-open-lesson]')) {
+      const start = item.querySelector<HTMLAnchorElement>('[data-lesson-start]');
+      const deckBar = item.querySelector<HTMLElement>('[data-library-progress-bar]');
+      lessons.push({
+        name: item.dataset.lessonName ?? '',
+        href: start?.getAttribute('href') ?? '',
+        held: !start,
+        deckId: deckBar?.dataset.deckId,
+        cardIds: (deckBar?.dataset.cardIds ?? '').split(',').filter(Boolean),
+      });
+    }
+    const summary = summarizeCourse(lessons, saved);
+    bar.max = 100;
+    bar.value = summary.percent;
+    text.textContent = courseProgressText(summary);
+    if (summary.continueLesson) {
+      link.href = summary.continueLesson.href;
+      link.setAttribute('aria-label', 'Continue: ' + summary.continueLesson.name);
+    }
+  }
 
   function refreshLibraryProgress(): void {
     let saved: ReturnType<typeof readProgress> | undefined;
@@ -178,8 +288,9 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
       }
       progressBar.max = cardIds.length || 1;
       progressBar.value = studied;
-      progressLabel.textContent = studied + ' of ' + cardIds.length + ' cards studied on this device';
+      progressLabel.textContent = studied + ' of ' + cardIds.length + ' cards';
     }
+    refreshCourseProgress(saved);
   }
 
   refreshLibraryProgress();

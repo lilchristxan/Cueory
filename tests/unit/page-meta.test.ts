@@ -94,6 +94,9 @@ const COPY_EXCEPTIONS: Readonly<Record<string, { title?: string; description?: s
 // are noindex. Pin the only allowed description duplication to this exact set and text.
 const SHARED_DEFAULT_ROUTES = new Set(['/', '/auth/callback', '/subscribed']);
 
+// Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone.
+const STANDALONE_PAGES = new Set(['play/vialo.astro']);
+
 /** These three use Layout's documented site.description fallback. */
 const DEFAULT_DESCRIPTION_PAGES = new Set([
   'index.astro', // Site's home page uses its canonical site description.
@@ -152,6 +155,7 @@ describe('W18: page metadata', () => {
     expect(sources.length).toBeGreaterThan(0);
     for (const file of sources) {
       const name = relative(PAGES_ROOT, file).replaceAll('\\', '/');
+      if (STANDALONE_PAGES.has(name)) continue;
       const props = layoutOpeningProps(readFileSync(file, 'utf8'));
       if (!props) { problems.push(`${name}: missing Layout`); continue; }
       if (!/(?:^|\s)title\s*=/.test(props)) problems.push(`${name}: missing Layout title`);
@@ -209,6 +213,7 @@ describe('W18: page metadata', () => {
     const pages = filesEndingIn(DIST_ROOT, '.html');
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
+      if (relative(DIST_ROOT, page).replaceAll('\\', '/') === 'play/vialo.html') continue; // standalone, see STANDALONE_PAGES
       const problems = skipNavigationProblems(readFileSync(page, 'utf8'));
       failures.push(...problems.map((problem) => relative(DIST_ROOT, page) + ': ' + problem));
     }

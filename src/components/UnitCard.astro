@@ -1,51 +1,56 @@
 ---
 /**
  * A unit row in the approved course-library design.
- * Native details/summary keeps every topic list usable by keyboard without JavaScript.
+ * The title row holds an arrow button (aria-expanded, aria-controls) that folds the topics. The current unit starts
+ * open and the others fold. Folding is done by the script, so without JavaScript every unit stays open and nothing is hidden.
  */
 import type { MapUnit } from '../islands/lessonmap';
 import type { CatalogLesson } from '../lessons/catalog';
 import { unitAvailability } from '../lessons/availability';
+import Glyph from './Glyph.astro';
 
 interface Props {
   unit: MapUnit;
   position: number;
   /** Only lessons the public catalog builds can become links. */
   lessons: readonly CatalogLesson[];
+  /** The current unit starts open; the others start folded. */
+  current?: boolean;
 }
 
-const { unit, lessons } = Astro.props;
+const { unit, lessons, current = false } = Astro.props;
 const availability = unitAvailability(lessons, unit.id);
 const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.length, 0);
+const panelId = `unit-panel-${unit.id.toLowerCase()}`;
 ---
 
 <article data-unit-id={unit.id} class="unit-card lift h-full min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
-  <details class="unit-details">
-    <summary class="flex min-h-14 cursor-pointer items-center gap-3 p-4 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2">
-      <span class="min-w-0 flex-1">
-        <span role="heading" aria-level="3" class="block text-sm font-medium text-ink">{unit.title}</span>
-        <span class:list={['block text-sm text-ink-soft', availability.hasLessons ? 'mt-1' : 'max-sm:sr-only sm:mt-1']}>{availability.hasLessons ? `${availability.open.length} open now` : 'coming soon'}</span>
-      </span>
-      <span class="shrink-0 text-sm font-medium text-ink-soft" aria-hidden="true">{lessonCount}</span>
-      <span class="chevron shrink-0 text-ink-soft" aria-hidden="true">›</span>
-    </summary>
-    <div class="border-t border-line px-4 pb-4 pt-3">
-      <p class="text-sm text-ink-soft">{lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'} planned · topics</p>
-      <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-ink">
-        {unit.topics.map((topic) => <li>{topic.title}</li>)}
+  <div class="unit-row flex min-h-14 items-center gap-3 py-1 pl-4 pr-2">
+    <span class="min-w-0 flex-1">
+      <span role="heading" aria-level="3" class="block text-sm font-medium text-ink">{unit.title}</span>
+      {availability.hasLessons && <span class="mt-1 block text-sm text-ink-soft">{availability.open.length} open</span>}
+    </span>
+    <span class="shrink-0 text-sm font-medium text-ink-soft" aria-hidden="true">{lessonCount}</span>
+    <button
+      type="button"
+      class="unit-toggle inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-ink-soft focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+      aria-expanded={current ? 'true' : 'false'}
+      aria-controls={panelId}
+      aria-label={`Topics of ${unit.title}`}
+      data-unit-toggle
+    ><Glyph name="next" /></button>
+  </div>
+  <div id={panelId} class="unit-panel border-t border-line px-4 pb-4 pt-3">
+    <ul class="list-disc space-y-2 pl-5 text-sm text-ink">
+      {unit.topics.map((topic) => <li>{topic.title}</li>)}
+    </ul>
+    {availability.hasLessons && (
+      <ul class="mt-3 space-y-1 text-sm">
+        {availability.open.map((lesson) => <li><a href={lesson.href} class="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{lesson.name}</a></li>)}
       </ul>
-      {availability.hasLessons ? (
-        <>
-          <p class="mt-4 text-sm text-ink-soft">open now</p>
-          <ul class="mt-2 space-y-2 text-sm">
-            {availability.open.map((lesson) => <li><a href={lesson.href} class="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{lesson.name}</a></li>)}
-          </ul>
-        </>
-      ) : (
-        <p data-testid="unit-empty-state" class="mt-4 text-sm text-ink-soft">no lessons yet · coming soon</p>
-      )}
-    </div>
-  </details>
+    )}
+  </div>
+  <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">See the full unit plan</a>
 </article>
 
 <style>
@@ -55,18 +60,25 @@ const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.l
   .unit-card:focus-within {
     box-shadow: var(--shadow-card-hover, var(--shadow-soft));
   }
-  .unit-details > summary {
-    list-style: none;
-  }
-  .unit-details > summary::-webkit-details-marker {
-    display: none;
-  }
-  .unit-details[open] .chevron {
+  .unit-toggle[aria-expanded='true'] :global(.glyph) {
     transform: rotate(90deg);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .unit-details[open] .chevron {
-      transform: none;
-    }
-  }
 </style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-unit-toggle]')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    if (!panel) continue;
+    panel.hidden = button.getAttribute('aria-expanded') !== 'true';
+    const toggle = (): void => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+    };
+    button.addEventListener('click', toggle);
+    // The whole title row is a bigger target for a mouse or finger; the button stays the keyboard and screen-reader control.
+    button.closest('.unit-row')?.addEventListener('click', (event) => {
+      if (event.target instanceof Node && !button.contains(event.target)) toggle();
+    });
+  }
+</script>

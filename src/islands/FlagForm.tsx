@@ -15,6 +15,8 @@ interface Props {
   onOpen?: () => void;
   /** 'icon': the footer's flag icon opens the form in a panel above the bar (Task 115). */
   variant?: 'text' | 'icon';
+  /** Where the icon variant's panel opens: above the button (the footer) or below it (a question box near the top of the page). */
+  opens?: 'up' | 'down';
 }
 const control = 'min-h-11 min-w-11 rounded-md border border-control px-4 py-2 text-ink disabled:opacity-50';
 
@@ -46,7 +48,7 @@ export function SignedOutReportHelp({ page = '/' }: { page?: string }) {
   </div>;
 }
 
-function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, variant = 'text' }: Props) {
+function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, variant = 'text', opens = 'up' }: Props) {
   const icon = variant === 'icon';
   const id = useId();
   const panelId = `${id}-panel`, commentId = `${id}-comment`, countId = `${id}-count`, warningId = `${id}-patient-warning`;
@@ -128,7 +130,9 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     </button>
     {open && <div ref={panel} id={panelId} tabIndex={-1}
       className={icon
-        ? 'absolute bottom-full left-0 z-10 mb-2 max-h-(--height-flag-panel) w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
+        ? opens === 'down'
+          ? 'absolute left-0 top-full z-10 mt-2 max-h-(--height-flag-panel) w-full max-w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
+          : 'absolute bottom-full left-0 z-10 mb-2 max-h-(--height-flag-panel) w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
         : 'mt-3 rounded-md border border-line bg-page p-4'}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
       {signedIn === null ? <p className="text-ink">checking your account…</p> : !signedIn ? <SignedOutReportHelp page={page} /> : <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -162,6 +166,6 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
       <button type="button" className={`${control} mt-3`} onClick={close}>close</button>
     </div>}
     <p aria-live="polite" aria-atomic="true" data-testid="flag-result"
-      className={!icon ? 'mt-2 text-sm' : announcement && !open ? 'absolute bottom-full left-0 mb-2 w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm' : 'sr-only'}>{announcement}</p>
+      className={!icon ? 'mt-2 text-sm' : announcement && !open ? (opens === 'down' ? 'absolute left-0 top-full mt-2 w-full max-w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm' : 'absolute bottom-full left-0 mb-2 w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm') : 'sr-only'}>{announcement}</p>
   </div>;
 }

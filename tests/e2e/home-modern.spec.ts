@@ -55,9 +55,10 @@ for (const size of [
       await expect(page.getByRole('heading', { level: 2, name: "nurse's station games" })).toBeVisible();
       await expect(page.getByRole('heading', { level: 2, name: 'coming soon' })).toBeVisible();
       const lowerSectionIds = await page.locator('main > section[id]').evaluateAll((sections) => sections.map((section) => section.id));
-      // Christian's final home board (20 Nov): the games come before the vials.
+      // Christian's final home board (20 Nov): the games come before the vials. The anatomy lab section sits under the
+      // vials (his rendering, 28 Nov) wherever the lab's drafts are built, as they are for these tests.
       expect(lowerSectionIds).toEqual([
-        'daily-games', 'ways-to-study', 'signup',
+        'daily-games', 'ways-to-study', 'anatomy-lab', 'signup',
       ]);
       await expect(page.getByTestId('games-stage')).toBeVisible();
       // The old feature tiles repeated the vials and the lesson link, so they left the home page.

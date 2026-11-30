@@ -168,32 +168,72 @@ test('shortcuts are ignored while typing in a field inside the deck', async ({ p
 test('the progress bar and text follow the card number', async ({ page }) => {
   await page.goto(DECK_URL);
   const bar = page.getByRole('progressbar', { name: 'Cards in this round' });
-  await expect(bar).toHaveAttribute('aria-valuenow', '1');
+  await expect(bar).toHaveAttribute('aria-valuenow', '0');
   await expect(bar).toHaveAttribute('aria-valuemax', '3');
-  await expect(bar).toHaveAttribute('aria-valuetext', 'Card 1 of 3');
+  await expect(bar).toHaveAttribute('aria-valuetext', '0 of 3 cards done');
+  // The drawn bar, the counter and the spoken value all count the cards already passed, so they start at 0 / 3.
   const fill = bar.locator('.progress-fill');
-  await expect.poll(() => fill.evaluate((el) => getComputedStyle(el).getPropertyValue('--progress').trim())).toBe(
-    String(1 / 3),
-  );
+  await expect.poll(() => fill.evaluate((el) => getComputedStyle(el).getPropertyValue('--progress').trim())).toBe('0');
+  await expect(page.getByTestId('card-count')).toHaveText('0 / 3');
 
   await page.getByRole('button', { name: 'Show answer' }).click();
   await page.getByRole('button', { name: 'Know it' }).click();
-  await expect(bar).toHaveAttribute('aria-valuenow', '2');
-  await expect(bar).toHaveAttribute('aria-valuetext', 'Card 2 of 3');
+  await expect(bar).toHaveAttribute('aria-valuenow', '1');
+  await expect(bar).toHaveAttribute('aria-valuetext', '1 of 3 cards done');
   await expect(status(page)).toContainText('Card 2 of 3 · Know it: 1 · Still learning: 0');
   await expect.poll(() => fill.evaluate((el) => getComputedStyle(el).getPropertyValue('--progress').trim())).toBe(
-    String(2 / 3),
+    String(1 / 3),
   );
+  await expect(page.getByTestId('card-count')).toHaveText('1 / 3');
 
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: 'Show answer' }).click();
     await page.getByRole('button', { name: 'Know it' }).click();
   }
   await expect(page.getByText("That's every card for now.")).toBeVisible();
+  await expect(bar).toHaveAttribute('aria-valuenow', '3');
+  await expect(page.getByRole('progressbar', { name: 'Cards in this round' })).toHaveAttribute('aria-valuetext', 'Round 1 done');
   const doneFill = page.getByRole('progressbar').locator('.progress-fill');
   await expect.poll(() => doneFill.evaluate((el) => getComputedStyle(el).getPropertyValue('--progress').trim())).toBe(
     '1',
   );
+});
+
+test('flipping with Space counts the card as seen, so the "new" chip does not come back', async ({ page }) => {
+  await page.goto(DECK_URL);
+  await expect(page.getByTestId('card-new')).toBeVisible();
+  await card(page).focus();
+  await page.keyboard.press('Space');
+  await expectAnswerSide(page);
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('region', { name: 'Question' })).toBeVisible();
+  await expect(page.getByTestId('card-new')).toHaveCount(0);
+  // The right arrow flips an unanswered card too, and returning to the question side keeps the chip away.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('card-new')).toHaveCount(0);
+});
+
+test('each icon in the button row shows its meaning on keyboard focus, before and after the flip', async ({ page }) => {
+  await page.goto(DECK_URL);
+  const tipFor = (name: string) => page.getByRole('button', { name, exact: true }).getByTestId('icon-tip');
+  const focusByKeyboard = async (name: string) => {
+    await page.keyboard.press('Shift+Tab'); // keyboard modality, so :focus-visible applies to the focus that follows
+    await page.getByRole('button', { name, exact: true }).focus();
+  };
+  await focusByKeyboard('Show answer');
+  await expect(tipFor('Show answer')).toHaveCSS('opacity', '1');
+  await expect(tipFor('Show answer')).toHaveText('Show answer');
+  await expect(tipFor('Next card')).toHaveCSS('opacity', '0');
+  await focusByKeyboard('Next card');
+  await expect(tipFor('Next card')).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  for (const name of ['Still learning', 'Know it', 'Show question']) {
+    await focusByKeyboard(name);
+    await expect(tipFor(name)).toHaveText(name);
+    await expect(tipFor(name)).toHaveCSS('opacity', '1');
+  }
+  await expect(page.getByTestId('icon-tip').first()).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('flipping and sorting raise no CSP or console errors, and the card has no style="" attributes', async ({ page }) => {
@@ -257,7 +297,7 @@ test('the keys hint shows and can be hidden', async ({ page }) => {
 
 // ── Study options ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('Shuffle and "Only starred cards" are real checkboxes in one tidy control', async ({ page }) => {
+test('Shuffle and "Only starred cards" are real checkboxes, drawn as icons in the control row', async ({ page }) => {
   await page.goto(DECK_URL);
   const group = page.getByRole('group', { name: 'Study options' });
   const shuffle = group.getByRole('checkbox', { name: 'Shuffle' });
@@ -267,9 +307,51 @@ test('Shuffle and "Only starred cards" are real checkboxes in one tidy control',
   // The invisible box covers its whole segment, so tapping anywhere on the segment toggles it.
   await group.locator('label').filter({ hasText: 'Shuffle' }).click();
   await expect(shuffle).toBeChecked();
-  // An "on" option shows a check mark, not only a fill color.
+  // An "on" option shows a dot under its icon, not only a fill color.
   await expect(group.locator('label').filter({ hasText: 'Shuffle' }).locator('svg')).toHaveCount(1);
+  await expect(group.locator('label').filter({ hasText: 'Shuffle' }).locator('span[aria-hidden="true"]:not(.icon-tip)')).toBeVisible();
   await shuffle.focus();
   await page.keyboard.press('Space');
   await expect(shuffle).not.toBeChecked();
+});
+
+// ── The focused look (Christian's approved render, 2026-11-26) ─────────────────
+
+test('the focused cards screen: count in the bar, a "new" chip, and icon buttons with spoken names', async ({ page }) => {
+  await page.goto(DECK_URL);
+  await expect(page.getByTestId('building-notice')).toHaveCount(0);
+  await expect(page.getByTestId('card-count')).toHaveText('0 / 3');
+  await expect(page.getByTestId('card-new')).toHaveText('new');
+  const row = page.getByRole('group', { name: 'Study options' });
+  // Icons only at rest: the words sit in a tip that stays invisible until hover or keyboard focus, and each button is at least 44 px.
+  for (const name of ['Back', 'Show answer', 'Next card']) {
+    const button = row.getByRole('button', { name, exact: true });
+    await expect(button.getByTestId('icon-tip')).toHaveCSS('opacity', '0');
+    const box = (await button.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await expect(row.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+
+  // Flipping takes the chip away and turns back and next into the two piles.
+  await row.getByRole('button', { name: 'Show answer', exact: true }).click();
+  await expect(page.getByTestId('card-new')).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Still learning', exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Know it', exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Show question', exact: true }).click();
+
+  // "Next" before flipping passes the card as still learning.
+  await row.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expect(page.getByTestId('card-count')).toHaveText('1 / 3');
+  await expect(page.getByTestId('card-status')).toContainText('Still learning: 1');
+  await expect(row.getByRole('button', { name: 'Back', exact: true })).toBeEnabled();
+});
+
+test('the close button goes back to the lesson, and the menu lists the other ways to study', async ({ page }) => {
+  await page.goto(DECK_URL);
+  const menu = page.getByTestId('cards-switch');
+  await menu.locator('summary').click();
+  await expect(menu.getByRole('link', { name: 'learn', exact: true })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'cards', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'close cards' }).click();
+  await expect(page).toHaveURL(/\/learn\/study-skills$/);
 });
