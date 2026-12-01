@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { pruneHeldPages, prunePreview } from '../../scripts/prune-preview.mjs';
 import { isStaticCheckProject, runStaticCheckOnce } from './projects';
 
-// Until Christian writes his story, /about is left out of the live build: the address gets the site's normal 404 page,
-// it is not in the sitemap, and nothing links to it. Staging, previews and local builds (this suite's own server) keep it.
+// /about went live on 30 November 2026 (D-201). A build with the live site's variables must keep the page, list it in the
+// sitemap and link to it, the same as staging, previews and local builds (this suite's own server).
 
 test.describe('staging and local builds', () => {
   test('/about is served', async ({ page }) => {
@@ -30,22 +30,15 @@ function liveBuild(): string {
     delete env.CUEORY_ANATOMY_DRAFTS;
     execFileSync('npx', ['astro', 'build', '--outDir', site], { env, stdio: 'ignore' });
     prunePreview(env, site);
-    // The build does make the page; it is the prune step that takes it out.
+    // No page is held back from the live site today, so the prune step must leave every page in place.
     const removed = pruneHeldPages(env, site);
-    if (!removed.includes('about.html')) throw new Error(`the live build should have pruned about.html, pruned: ${removed.join(', ')}`);
+    if (removed.length) throw new Error(`the live build should keep every page, pruned: ${removed.join(', ')}`);
     return dir;
   } catch (error) {
     // The caller never gets the path if setup fails, so the half-made build is removed here.
     rmSync(dir, { recursive: true, force: true });
     throw error;
   }
-}
-
-function builtPages(folder: string): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(folder, entry.name);
-    return entry.isDirectory() ? builtPages(path) : entry.name.endsWith('.html') ? [path] : [];
-  });
 }
 
 const TYPES: Record<string, string> = {
@@ -88,24 +81,22 @@ test.describe('the live build', () => {
     if (build) rmSync(build, { recursive: true, force: true });
   });
 
-  test('/about gets the normal 404 page', async ({ page, baseURL }) => {
-    expect(existsSync(join(site, 'about.html'))).toBe(false);
+  test('/about is served and may be indexed', async ({ page, baseURL }) => {
+    expect(existsSync(join(site, 'about.html'))).toBe(true);
     await serve(page, site, new URL(baseURL!).origin);
     const response = await page.goto('/about');
-    expect(response?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1, name: "that page isn't here." })).toBeVisible();
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   });
 
-  test('/about is not in the sitemap and no built page links to it', async () => {
-    expect(readFileSync(join(site, 'sitemap.xml'), 'utf8')).not.toMatch(/\/about</);
-    for (const file of builtPages(site)) {
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/href="(?:https:\/\/cueory\.app)?\/about["?#/]/);
-    }
+  test('/about is in the sitemap', async () => {
+    expect(readFileSync(join(site, 'sitemap.xml'), 'utf8')).toMatch(/\/about</);
   });
 
-  test('the menu and footer show no about-page link', async ({ page, baseURL }) => {
+  test('the footer links to the about page', async ({ page, baseURL }) => {
     await serve(page, site, new URL(baseURL!).origin);
     await page.goto('/');
-    await expect(page.locator('a[href="/about"], a[href^="/about?"], a[href^="/about#"]')).toHaveCount(0);
+    await expect(page.locator('footer a[href="/about"]')).toHaveCount(1);
   });
 });

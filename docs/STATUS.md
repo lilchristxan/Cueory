@@ -25,7 +25,7 @@ Last updated: 2026-11-30 (snapshot for Christian's final review; the dated lists
 
 **In review**
 - About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
-  `/about` is still hidden on the live site until he says to show it.
+  `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
 - [#1362](https://github.com/lilchristxan/Cueory/pull/1362): the older word search stays clear of the game deck from
   1120 to 1279 px. `game-deck.spec.ts` failed on word-search days (30 November) on every branch without it.
 - [#1360](https://github.com/lilchristxan/Cueory/pull/1360): Wordpill's pack shadow no longer slows taps in Safari.
