@@ -3962,7 +3962,10 @@ html:has(dialog.mode-preview[open]) {
   }
 
   .about-lagoon-caption {
+    flex: 0 1 var(--about-lagoon-caption);
+    min-inline-size: 0;
     max-inline-size: var(--about-lagoon-caption);
+    overflow-wrap: anywhere;
     color: var(--about-lagoon-ink);
   }
 
