@@ -62,6 +62,11 @@ const mailHref = `mailto:${site.contactEmail}?subject=advertising%20with%20cueor
                 target="_blank"
                 class="support-action bg-button text-on-button hover:bg-button-hover hover:text-on-button"
               >
+                {/* The same cup-and-heart mark as the home page's "support on Ko-fi" link (HomeHero.astro). */}
+                <svg class="size-6 shrink-0" viewBox="0 0 32 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" data-testid="support-kofi-mark">
+                  <path d="M3 5h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7Zm18 2h3a4 4 0 0 1 0 8h-3" />
+                  <path d="m12 16-4-4c-2-3 2-5 4-2 2-3 6-1 4 2Z" fill="currentColor" />
+                </svg>
                 <span class="min-w-0 wrap-anywhere">
                   support our mission<span class="sr-only"> (opens in a new tab)</span>
                 </span>
