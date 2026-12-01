@@ -27,15 +27,15 @@ const bar = !quiet;
     'z-20 w-full',
     !overlay && 'flex items-center gap-(--header-corner-gap) px-(--header-inline-gutter) py-4',
     // With enlarged text the pill can be wider than the screen: let the bar wrap onto a second row, never scroll sideways.
-    // From lg the bar is a three-column grid (menu + logo | pill | account) with equal outer columns, so the pill's own
+    // From xl the bar is a three-column grid (menu + logo | pill | account) with equal outer columns, so the pill's own
     // centre sits on the page's centre; the search button hangs off the pill's right edge (SiteNav.astro).
-    !overlay && bar && 'lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]',
+    !overlay && bar && 'xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]',
     overlay ? 'home-board-header absolute inset-x-0 top-0' : 'sticky top-0 site-header-sticky',
   ]}
 >
   <!-- ☰ in the top-left corner, the account in the top-right (D-46). Home (boards of 2026-11-24) is one row: ☰, logo, search + sign in; its links are in the side bar. -->
   {/* Below lg this wrapper is display: contents, so the phone header is exactly as before. */}
-  <div class:list={[!overlay && bar && 'contents lg:flex lg:min-w-0 lg:items-center lg:gap-(--header-corner-gap)']}>
+  <div class:list={['contents', !overlay && bar && 'xl:flex xl:min-w-0 xl:items-center xl:gap-(--header-corner-gap)']}>
   <div class:list={['flex flex-1 justify-start', overlay && 'home-menu', !overlay && bar && 'lg:flex-none']}>
     <SiteMenu quiet={quiet} />
   </div>
@@ -76,11 +76,11 @@ const bar = !quiet;
     ) : (
       <>
         {bar && (
-          <div class="hidden min-w-0 lg:flex lg:justify-center">
+          <div class="hidden min-w-0 lg:flex lg:flex-1 lg:justify-center xl:flex-none">
             <SiteNav />
           </div>
         )}
-        <div class:list={['flex flex-1 justify-end', bar && 'lg:justify-self-end']}>
+        <div class:list={['flex flex-1 justify-end', bar && 'lg:flex-none xl:justify-self-end']}>
           <AccountCorner quiet={quiet} accountsOff={accountsOff} />
         </div>
       </>
