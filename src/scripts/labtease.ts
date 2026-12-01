@@ -158,6 +158,15 @@ async function fetchFrame(url: string): Promise<boolean> {
   }
 }
 
+/**
+ * The picture the first <img> keeps when the script takes it over from its <picture>: the one the browser already
+ * chose, or, if it has not chosen yet, the script's own pick for this screen. Never the <img>'s fallback src, which is
+ * the other orientation on a wide screen.
+ */
+export function pictureToKeep(currentSrc: string, chosen: string): string {
+  return currentSrc || chosen;
+}
+
 /** Wires every teaser on the page. Safe to call when there is none. */
 export function startLabTease(root: ParentNode = document): void {
   for (const section of root.querySelectorAll<HTMLElement>('[data-labtease]')) {
@@ -187,8 +196,9 @@ export function startLabTease(root: ParentNode = document): void {
       if (tookOver) return;
       tookOver = true;
       if (picture) {
-        // Keep what the <picture> chose, then let the <img> stand alone.
-        if (front.currentSrc) front.src = front.currentSrc;
+        // Keep what the <picture> chose, then let the <img> stand alone. A lazy <img> may not have chosen yet (Safari:
+        // currentSrc is still empty), and then dropping the <source> would fetch the other orientation's fallback.
+        front.src = pictureToKeep(front.currentSrc, frameUrl(set, shown));
         for (const source of picture.querySelectorAll('source')) source.remove();
       }
     };

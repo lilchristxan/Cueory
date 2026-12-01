@@ -11,6 +11,7 @@ import {
   frameName,
   frameUrl,
   loadOrder,
+  pictureToKeep,
   nextSweep,
   stepText,
   stepToShow,
@@ -170,5 +171,20 @@ describe('home anatomy lab teaser: readiness', () => {
     readiness.markReady(LAST_STEP);
     expect(stepToShow(999, readiness)).toBe(LAST_STEP);
     expect(stepToShow(-3, readiness)).toBeNull();
+  });
+});
+
+describe('home anatomy lab teaser: taking over the first picture', () => {
+  it('keeps the picture the browser chose', () => {
+    const chosen = frameUrl(WIDE_SETS[0], 0);
+    expect(pictureToKeep(chosen, frameUrl(WIDE_SETS[1], 0))).toBe(chosen);
+  });
+
+  it('uses the script\'s own pick when the lazy picture has not chosen yet, never the other orientation', () => {
+    // Safari, 1 December 2026: the <source> was dropped before the lazy <img> had chosen, so the tall fallback loaded
+    // on a wide screen.
+    const pick = frameUrl(WIDE_SETS[0], 0);
+    expect(pictureToKeep('', pick)).toBe(pick);
+    expect(pictureToKeep('', pick)).not.toContain('/tall-');
   });
 });
