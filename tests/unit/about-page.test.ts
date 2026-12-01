@@ -17,6 +17,7 @@ describe('about page shell', () => {
         level: 1,
         text: 'we know nursing school is<br class="hidden sm:inline" /> hard.',
       },
+      { level: 2, text: 'about the founder' },
       { level: 2, text: 'our mission' },
       { level: 2, text: 'how we make our lessons' },
       { level: 2, text: "what's coming" },
@@ -25,17 +26,34 @@ describe('about page shell', () => {
     ]);
 
     const sectionIds = [...markup.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)].map((match) => match[1]);
-    expect(sectionIds).toEqual(['mission-heading', 'lessons-heading', 'coming-heading', 'support-heading', 'pages-heading']);
+    expect(sectionIds).toEqual(['founder-heading', 'mission-heading', 'lessons-heading', 'coming-heading', 'support-heading', 'pages-heading']);
     for (const id of sectionIds) {
       expect(markup).toContain(`id="${id}"`);
     }
   });
 
-  it('keeps the founder-owned story placeholder while shipping approved About copy', () => {
+  it('shows the approved founder statement with no placeholder marker', () => {
+    expect(markup).not.toContain('data-placeholder');
+    expect(markup).not.toContain('CHRISTIAN-TEXT');
     const paragraphs = [...markup.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)];
-    expect(paragraphs).toHaveLength(6);
-    const founderStory = paragraphs.find((paragraph) => paragraph[1]!.includes('data-placeholder="CHRISTIAN-TEXT"'));
-    expect(founderStory?.[2]!.trim()).toBe("[Christian's story: why Cueory exists, in his own words.]");
+    expect(paragraphs).toHaveLength(13);
+
+    const founder = markup.match(/<section\b[^>]*aria-labelledby="founder-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+    const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);
+    expect(statement).toHaveLength(8);
+    expect(statement[0]).toContain("Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things!");
+    expect(statement[6]).toContain("If you'd like to help, you can support our mission on Ko-fi, or write to us about how we can work together and do better.");
+    expect(statement[7]).toContain('<span class="block">Respectfully,</span><span class="block">Christian</span>');
+    expect(founder).toContain('class="max-w-prose"');
+
+    const links = [...statement[6]!.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+    expect(links).toHaveLength(2);
+    expect(links[0]![1]).toContain('href={site.tipPageUrl}');
+    expect(links[0]![1]).toContain('target="_blank"');
+    expect(links[0]![1]).toContain('rel="noopener noreferrer"');
+    expect(links[0]![2]).toBe('support our mission on Ko-fi<span class="sr-only"> (opens in a new tab)</span>');
+    expect(links[1]![1]).toContain('href="/message"');
+    expect(links[1]![2]).toBe('write to us');
 
     expect(markup).toContain('To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.');
     expect(markup).toContain('Spot a mistake? The flag button is on every page, and we fix it.');
@@ -50,10 +68,10 @@ describe('about page shell', () => {
     expect(tokens).toMatch(/--text-display-about-phone: clamp\([^;]*cqi[^;]*\);/);
   });
 
-  it('uses the existing brand UI and does not index unfinished founder copy', () => {
+  it('uses the existing brand UI and keeps the page out of the index until the founder decides', () => {
     expect(markup).toMatch(/<Layout\b[\s\S]*?\bnoindex\b[\s\S]*?>/);
     expect(indexablePages).not.toContain('/about');
-    expect(markup.match(/class="[^"]*\bveil\b/g)).toHaveLength(5);
+    expect(markup.match(/class="[^"]*\bveil\b/g)).toHaveLength(6);
     expect(markup).toContain('class="display');
     expect(markup).toContain('href="/#signup"');
     expect(markup).toContain('href={site.tipPageUrl}');
