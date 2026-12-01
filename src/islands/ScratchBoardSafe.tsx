@@ -8,12 +8,10 @@ import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
 import { useChoiceKeys } from './ScratchBoardQuiz';
 import { Chip, Feedback, Icon, Lab } from './ScratchBoardParts';
-import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
 
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
-  const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
   const [round, setRound] = useState(0); // a new case: the writing area starts empty
   useChoiceKeys(p.options.length, setS);
@@ -32,7 +30,6 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       speech={speech}
       seed={buildSeed('is-this-safe', p.scratch)}
       questionKey={`${p.id}:${round}`}
-      rounding={rounding}
       primary={done ? { label: 'next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <div className="mb-safe">

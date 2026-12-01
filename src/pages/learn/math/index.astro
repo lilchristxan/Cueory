@@ -13,6 +13,7 @@ import MathTach from '../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../math/icons';
 import { lessonItems } from '../../../math/adaptive-items';
 import MathNextForYou from '../../../islands/MathNextForYou';
+import MathRoundingSettings from '../../../islands/MathRoundingSettings';
 import { mathUnitsFromCsv } from '../../../math/adaptive-units';
 import { readFileSync } from 'node:fs';
 import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
@@ -123,5 +124,7 @@ const shown = mathSamplesShown();
     </ul>
     <p class="mc-strip-final">then the course final: <strong>{course.finalExam}</strong></p>
   </section>
+
+  {shown && <MathRoundingSettings client:only="react" />}
 </MathFrame>
 </Layout>

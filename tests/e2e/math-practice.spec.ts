@@ -103,7 +103,7 @@ test.describe('drawing', () => {
 test.describe('keyboard', () => {
   test('quiz: a digit pressed with focus on a board tool picks nothing', async ({ page }) => {
     await open(page, FIRST('quiz'));
-    await page.getByTestId('rounding-button').focus();
+    await page.getByTestId('calc-button').focus();
     await page.keyboard.press('1');
     await page.keyboard.press('Shift+Digit1');
     for (let i = 1; i <= samples.problems.quiz.choices.length; i += 1) {
@@ -180,16 +180,28 @@ test.describe('tools', () => {
     expect(width).toBe(true);
   });
 
-  test('pump: changing a rounding setting after a right answer clears the verdict', async ({ page }) => {
+  test('rounding is set on the course page, kept, and read by a question; the question screen has no rounding control', async ({ page }) => {
+    await page.goto('/learn/math');
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+    const settings = page.getByTestId('math-rounding');
+    await settings.getByText('rounding settings').click();
+    await expect(settings).toContainText("set to this course's defaults. your instructor's rule wins.");
+    for (const unit of ['kg', 'oral', 'injUnder1', 'inj1Up', 'gtt', 'mlhr']) {
+      const box = await page.getByTestId(`round-${unit}`).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.getByTestId('round-gtt').selectOption('tenth');
     await open(page, FIRST('pump'));
+    await expect(page.getByTestId('rounding-button')).toHaveCount(0);
+    await expect(page.getByTestId('rounding-panel')).toHaveCount(0);
     await page.getByTestId('pump-gtt').fill('31');
     for (const k of ['1', '2', '5']) await page.getByRole('button', { name: k, exact: true }).first().click();
     await page.getByRole('button', { name: 'check both answers' }).click();
-    await expect(page.getByTestId('pump-gtt')).toHaveAttribute('data-ok', 'true');
-    await page.getByTestId('rounding-button').click();
-    await page.getByTestId('round-gtt').selectOption('tenth');
-    // 31 is no longer the right answer at nearest tenth, so the old "right" mark must go.
+    // 31 is not the right answer at nearest tenth, so the saved course setting is what the question used.
     await expect(page.getByTestId('pump-gtt')).not.toHaveAttribute('data-ok', 'true');
+    await page.goto('/learn/math');
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+    await expect(page.getByTestId('round-gtt')).toHaveValue('tenth');
   });
 
   test('the rounding setting is kept on the device and a blocked store does not break the page', async ({ page }) => {
