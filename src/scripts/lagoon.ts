@@ -18,6 +18,12 @@ export function lagoonMayPlay({ reducedMotion, saveData }: LagoonSettings): bool
   return !reducedMotion && !saveData;
 }
 
+/**
+ * How long after the page has finished loading the film starts. The page's own words, fonts and scripts come first; the
+ * still picture is the film's first frame, so the water simply begins to move.
+ */
+export const LAGOON_START_DELAY_MS = 2500;
+
 export const LAGOON_PAUSE_LABEL = 'pause the background animation';
 export const LAGOON_PLAY_LABEL = 'play the background animation';
 
@@ -55,8 +61,13 @@ export function startLagoon(doc: Document = document): void {
     else video.pause();
   });
 
-  video.muted = true;
-  video.src = src;
-  // A refused or failed start leaves the still picture in place.
-  void video.play().catch(() => undefined);
+  const begin = () => {
+    video.muted = true;
+    video.src = src;
+    // A refused or failed start leaves the still picture in place.
+    void video.play().catch(() => undefined);
+  };
+  const wait = () => view?.setTimeout(begin, LAGOON_START_DELAY_MS);
+  if (doc.readyState === 'complete') wait();
+  else view?.addEventListener('load', wait, { once: true });
 }

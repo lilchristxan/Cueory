@@ -133,7 +133,8 @@ test.describe('about page', () => {
     const toggle = page.locator('[data-lagoon-toggle]');
     await expect(video).toHaveAttribute('poster', '/images/about/lagoon-poster.webp');
     await expect(video).toHaveJSProperty('muted', true);
-    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentSrc)).toContain('/images/about/lagoon.mp4');
+    // The film starts a few seconds after the page has loaded (LAGOON_START_DELAY_MS), so the page's own files come first.
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentSrc), { timeout: 15_000 }).toContain('/images/about/lagoon.mp4');
     // Browsers without the film's codec keep the still picture and never show the button; nothing more to check there.
     const plays = await video.evaluate((element: HTMLVideoElement) => element.canPlayType('video/mp4; codecs="avc1.640032"') !== '');
     test.skip(!plays, 'this browser build cannot play H.264');
