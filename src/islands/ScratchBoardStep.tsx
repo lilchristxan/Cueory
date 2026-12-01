@@ -32,6 +32,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const [unit, setUnit] = useState(worked ? p.unit : '');
   const [verdict, setVerdict] = useState<StepVerdict>(worked ? 'right' : 'idle');
   const [methods, setMethods] = useState(false);
+  const [round, setRound] = useState(0); // a new question: the writing area starts empty
 
   const placedFactor = p.tray.find((t) => t.id === placed)?.factor;
   const cancels = unitsCancel(p.given, placedFactor);
@@ -46,7 +47,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   };
   // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
   const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
-  const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
+  const next = () => { setRound((n) => n + 1); setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
 
@@ -65,13 +66,14 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       progress={p.progress}
       speech={speech}
       seed={buildSeed('step-builder', p.scratch)}
+      questionKey={`${p.id}:${round}`}
       rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
       primary={done ? { label: 'next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
       <OrderCard rows={p.order} side={side} />
-      <div className="mb-bench" data-testid="step-bench">
+      <div className="mb-bench" data-oneline="true" data-testid="step-bench">
         <Tile f={p.given} struckTop={cancels} />
         <span className="mb-op" aria-hidden="true">×</span>
         {placedFactor ? (

@@ -331,6 +331,14 @@ export class BoardModel {
     this.seed = h.seed;
     this.bump();
   }
+  /** A new question: an empty board with no history (the student's ink belongs to one question). */
+  reset(): void {
+    this.strokes = [];
+    this.seed = false;
+    this.hist = [];
+    this.fut = [];
+    this.bump();
+  }
   /** Clear every mark, the sample handwriting included. Undo brings it all back. */
   wipe(): void {
     if (!this.strokes.length && !this.seed) return;

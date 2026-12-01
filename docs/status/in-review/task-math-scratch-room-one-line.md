@@ -1,0 +1,2 @@
+STATUS: in review (draft, staging frozen): task-math/scratch-room-one-line. Math practice board opens blank (sample handwriting retired), no pop-up hint, extra scroll room to write, one-step formula on one line, edge-swipe back/forward blocked on the board, Evening board black (Daytime white).
+D-pending: Sample handwriting on the board is retired for good (it was the source of the "500 ÷ 2 × 5 mL" ink); the second-tap hint now lives in the tool button's name, not a pop-up.

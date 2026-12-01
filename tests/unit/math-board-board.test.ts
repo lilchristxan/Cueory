@@ -181,4 +181,16 @@ describe('paper', () => {
     expect(seen.size).toBe(4);
     expect(nextPaper(nextPaper(nextPaper(nextPaper('grid'))))).toBe('grid');
   });
+
+  it('reset opens a new question on an empty board with no history', () => {
+    const b = new BoardModel({ seed: false });
+    b.down(at(1, 1)); b.up();
+    b.reset();
+    expect(b.strokes).toHaveLength(0);
+    expect(b.seed).toBe(false);
+    expect(b.canUndo).toBe(false);
+  });
+  it('a new board has no sample handwriting when asked for none', () => {
+    expect(new BoardModel({ seed: false }).seed).toBe(false);
+  });
 });

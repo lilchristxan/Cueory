@@ -34,6 +34,8 @@ export interface BoardLayersProps {
   layout: 'math' | 'page';
   /** The sample handwriting (math pages only). */
   seed?: SeedArt;
+  /** Changes when a new question opens: the writing area is emptied (ink stays within one question). */
+  questionKey?: string | number;
   /** The bar along the top: the math page's back button, breadcrumb, logo and tools, or the page layout's small cluster. */
   top: (api: ShellApi) => ReactNode;
   /** Floating panels (calculator, rounding settings), drawn above the board. */
@@ -83,15 +85,24 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
 const INK_NAMES = ['dark ink', 'blue ink', 'red ink'];
 const SIZE_NAMES = ['thin line', 'medium line', 'thick line'];
 
-export default function BoardLayers({ layout, seed, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
+export default function BoardLayers({ layout, seed, questionKey, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
   const model = useRef<BoardModel>(null as unknown as BoardModel);
-  if (!model.current) model.current = new BoardModel({ seed: seed !== undefined });
+  if (!model.current) model.current = new BoardModel({ seed: false });
   const m = model.current;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const padRef = useRef<HTMLDivElement>(null);
   const [marksEl, setMarksEl] = useState<HTMLDivElement | null>(null);
   const [focus, setFocus] = useState(false);
   const [race, setRace] = useState<number | null>(null);
+
+  // Every question opens on an empty writing area (the sample handwriting is retired); a new question clears the last one's ink.
+  const lastKey = useRef(questionKey);
+  useEffect(() => {
+    if (lastKey.current === questionKey) return;
+    lastKey.current = questionKey;
+    m.reset();
+    redraw();
+  }, [questionKey, m]);
 
   // The question box shrinks with the zoom; the action row inside counter-scales (CSS zoom) so its buttons stay 44 px.
   useLayoutEffect(() => {
@@ -191,6 +202,8 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
     focus, toggleFocus, race, toggleRace,
     clock: race === null ? '' : `${Math.floor(race / 60)}:${String(race % 60).padStart(2, '0')}`,
   };
+  /** A covering tool says, in its name and not in a pop-up, that a second tap hands the page back to the question. */
+  const toolName = (id: ToolId, label: string) => (m.tool === id && (id === 'hi' || id === 'eraser') ? `${label}, selected; tap again to answer` : label);
   const paperLabel = `paper: ${PAPER_NAMES[m.paper]}. tap to change`;
   const covering = m.overBox;
 
@@ -239,7 +252,7 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
           <section className="mb-palette" aria-label="writing tools">
             <div className="mb-pal-col">
               {TOOLS.map((t) => (
-                <Tog key={t.id} label={t.label} pressed={m.tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`}><Icon name={t.icon} /></Tog>
+                <Tog key={t.id} label={toolName(t.id, t.label)} pressed={m.tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`}><Icon name={t.icon} /></Tog>
               ))}
             </div>
             <div className="mb-pal-col">
@@ -258,13 +271,6 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
 
         {panels?.(api)}
 
-        {covering && !focus ? (
-          <p className="mb-hint" role="status" data-testid="board-hint">
-            <span className="mb-hint-wide">tap the pointer to answer</span>
-            <span className="mb-hint-phone">tap the tool again to answer</span>
-          </p>
-        ) : null}
-
         {!focus ? (
           <>
             <div className="mb-dock">
@@ -272,8 +278,8 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
             </div>
             <section className="mb-strip" aria-label="writing tools">
               <Tog label="marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
-              <Tog label="highlighter" pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
-              <Tog label="eraser" pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
+              <Tog label={toolName('hi', 'highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
+              <Tog label={toolName('eraser', 'eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
               <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />

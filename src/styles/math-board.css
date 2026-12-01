@@ -23,6 +23,8 @@
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
+  /* Blank board scrolled into view under the question, so there is always room to write (also clears the bottom toolbar). */
+  --mb-write-room: calc(560 * var(--u));
 }
 .mb-root *, .mb-root *::before, .mb-root *::after { box-sizing: border-box; }
 .mb-root :where(button, a, input, select) { font: inherit; }
@@ -31,6 +33,9 @@
 .mb-root :focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(3 * var(--u)); }
 .mb-root svg { display: block; }
 
+.mb-root, .mb-surface { overscroll-behavior: none; }
+/* On a math page the browser's own overscroll (pull to refresh, and on some browsers the back/forward swipe) never starts from the board. */
+html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { overscroll-behavior: none; }
 .mb-surface {
   position: relative;
   flex: 1;
@@ -68,6 +73,7 @@
 /* ---------- writing surface ---------- */
 .mb-pad {
   position: absolute; inset: 0; z-index: 1;
+  overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   touch-action: none; cursor: crosshair;
 }
@@ -165,15 +171,13 @@
 .mb-dock-l { display: flex; align-items: center; gap: calc(2 * var(--u)); pointer-events: auto; }
 .mb-dock-gap { display: block; width: calc(12 * var(--u)); }
 .mb-pct { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); color: var(--mb-mute); min-width: calc(34 * var(--u)); }
-.mb-hint { position: absolute; left: 50%; bottom: calc(26 * var(--u)); transform: translateX(-50%); z-index: 7; padding: calc(6 * var(--u)) calc(14 * var(--u)); border-radius: calc(16 * var(--u)); background: var(--mb-ink); color: var(--mb-panel); font-size: calc(13.5 * var(--u)); pointer-events: none; }
 .mb-more { display: none; }
-.mb-hint-phone { display: none; }
 .mb-dock-tach-btn { pointer-events: auto; }
 .mb-strip { display: none; }
 .mb-dock-tach { display: none; }
 
 /* ---------- the question box ---------- */
-.mb-stage { position: relative; z-index: 4; padding: calc(86 * var(--u)) 0 calc(96 * var(--u)) calc(142 * var(--u)); pointer-events: none; }
+.mb-stage { position: relative; z-index: 4; padding: calc(86 * var(--u)) 0 calc(96 * var(--u) + var(--mb-write-room)) calc(142 * var(--u)); pointer-events: none; }
 .mb-box { width: min(var(--mb-box-w, calc(800 * var(--u))), 100%); transform: scale(var(--mb-zoom)); transform-origin: top center; pointer-events: auto; position: relative; }
 .mb-card { background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(20 * var(--u)); box-shadow: var(--mb-shadow); padding: calc(22 * var(--u)) calc(28 * var(--u)); }
 .mb-root[data-activity="step-builder"] { --mb-box-w: calc(800 * var(--u)); }
@@ -259,6 +263,8 @@
 .mb-tag-ok { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 700; color: var(--mb-goodink); }
 
 /* ---------- step builder ---------- */
+.mb-bench[data-oneline="true"] { flex-wrap: nowrap; }
+.mb-bench[data-oneline="true"] > .mb-tile, .mb-bench[data-oneline="true"] > .mb-unitsel { min-width: 0; flex: 0 1 auto; }
 .mb-bench { display: flex; align-items: center; gap: calc(14 * var(--u)); flex-wrap: wrap; margin-top: calc(16 * var(--u)); }
 .mb-tile { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: calc(108 * var(--u)); height: calc(84 * var(--u)); padding: 0 calc(12 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(14 * var(--u)); background: var(--mb-panel); font-family: var(--mb-font-mono); font-size: calc(19 * var(--u)); font-weight: 500; color: var(--mb-ink); flex: none; }
 .mb-tile[data-placed="true"] { border: calc(1.5 * var(--u)) solid var(--mb-accent); background: var(--mb-sel); }
@@ -394,7 +400,7 @@
 
 /* ---------- below 60rem: tools along the bottom, box across the width ---------- */
 @variant max-mathpal {
-  .mb-stage { padding: calc(86 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
+  .mb-stage { padding: calc(86 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u) + var(--mb-write-room)); }
   .mb-box { margin-inline: auto; width: min(calc(720 * var(--u)), 100%); }
   .mb-palette { display: none; }
   .mb-strip {
@@ -411,9 +417,6 @@
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
   .mb-panel { position: fixed; bottom: calc(142 * var(--u)); right: calc(12 * var(--u)); max-width: calc(100vw - 24 * var(--u)); z-index: 9; }
-  .mb-hint { bottom: calc(76 * var(--u)); }
-  .mb-hint-wide { display: none; }
-  .mb-hint-phone { display: inline; }
   .mb-two, .mb-safe { grid-template-columns: minmax(0, 1fr); }
   .mb-card { padding: calc(14 * var(--u)); }
   .mb-methods div { grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
