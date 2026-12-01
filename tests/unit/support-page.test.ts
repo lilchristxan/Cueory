@@ -3,49 +3,104 @@ import { describe, expect, it } from 'vitest';
 import { site } from '../../src/config/site';
 
 const source = readFileSync(new URL('../../src/pages/support.astro', import.meta.url), 'utf8');
-const anchorTags = [...source.matchAll(/<a\b[\s\S]*?<\/a>/g)].map(([tag]) => tag);
+const markup = source.split('<style>')[0]!;
+const anchorTags = [...markup.matchAll(/<a\b[\s\S]*?<\/a>/g)].map(([tag]) => tag);
+const articles = [...markup.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(([tag]) => tag);
 
-describe('support page link and copy safeguards', () => {
-  it('uses one outside link, sourced only from site.ts', () => {
-    expect(source).toContain("import { site } from '../config/site'");
-    expect(anchorTags).toHaveLength(1);
-    expect(anchorTags[0]).toContain('href={site.tipPageUrl}');
-    expect(source).not.toMatch(/\bhref\s*=\s*["']https?:\/\//i);
+describe('support page: four ways to help (approved rendering, 2026-11-30)', () => {
+  it('has four cards in the rendering order, each with its own glove picture', () => {
+    expect(articles).toHaveLength(4);
+    const files = ['glove-green', 'glove-blue', 'glove-periwinkle', 'glove-pink'];
+    const labels = ['give', 'partner', 'share', 'improve'];
+    articles.forEach((card, index) => {
+      expect(card).toContain(`gloves.${files[index]!.replace('glove-', '')}.file`);
+      expect(card).toContain(`<p class="support-label">${labels[index]}</p>`);
+    });
+    expect(source).toContain("alt: 'green glove friend in a surgical cap, hugging a syringe'");
+    expect(source).toContain("alt: 'blue glove friend in a bright bandana, hugging a blood tube and a pen'");
+    expect(source).toContain("alt: 'periwinkle glove friend with heart cheeks, hugging a roll of gauze'");
+    expect(source).toContain("alt: 'pink glove friend in a white cap, holding a pen'");
   });
 
-  it('accepts an HTTPS tip URL or the documented empty setting, never an unsafe destination', () => {
-    expect(typeof site.tipPageUrl).toBe('string');
-    // Convert the configured literal to a general string so both supported settings are type-checked.
-    const tipUrl: string = String(site.tipPageUrl);
-    if (tipUrl === '') {
-      expect(source).toContain('the support link is not available yet.');
-    } else {
-      const url = new URL(tipUrl);
-      expect(url.protocol).toBe('https:');
-      expect(url.hostname).not.toBe('');
-      expect(url.username).toBe('');
-      expect(url.password).toBe('');
+  it('gives every glove picture its size, lazy loading and async decoding', () => {
+    const images = [...markup.matchAll(/<img\b[\s\S]*?\/>/g)].map(([tag]) => tag);
+    expect(images).toHaveLength(4);
+    for (const image of images) {
+      expect(image).toContain('width="667"');
+      expect(image).toContain('height="1000"');
+      expect(image).toContain('loading="lazy"');
+      expect(image).toContain('decoding="async"');
+      expect(image).toMatch(/alt=\{gloves\.\w+\.alt\}/);
     }
   });
 
-  it('protects the outside link against reverse tabnabbing', () => {
-    expect(anchorTags[0]).toContain('target="_blank"');
-    expect(anchorTags[0]).toMatch(/\brel="(?=[^"]*\bnoopener\b)(?=[^"]*\bnoreferrer\b)[^"]+"/);
-    expect(anchorTags[0]).toContain('min-h-11');
-    expect(anchorTags[0]).toContain('opens in a new tab');
+  it('keeps the rendering\'s words', () => {
+    for (const words of [
+      'four ways to help',
+      'supporting our mission',
+      'making nursing school simpler for more nursing students.',
+      'support on Ko-fi',
+      'one-time or monthly, for new lessons and keeping the site up.',
+      'advertise with us',
+      'reach nursing students where they study: a lesson, a daily game or the newsletter.',
+      'tell a classmate',
+      'send cueory to your study group. it helps more than you think.',
+      'send us an idea',
+      'spot a mistake or want a feature? we read every message.',
+      'write to us',
+      'share cueory',
+      'our mission',
+      'to make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.',
+      'thank you for helping nursing students.',
+    ]) {
+      expect(markup).toContain(words);
+    }
+    expect(markup).not.toMatch(/\b(?:dollars|donate now|subscribe now|guaranteed)\b/i);
   });
 
-  it('shows a clear unavailable state when the configured link is empty', () => {
-    expect(source).toMatch(/site\.tipPageUrl\s*\?\s*\(/);
-    expect(source).toContain('the support link is not available yet.');
+  it('uses site.ts for the outside link, the address and the share address', () => {
+    expect(source).toContain("import { site } from '../config/site'");
+    expect(markup).toContain('href={site.tipPageUrl}');
+    expect(markup).toContain('mailto:${site.contactEmail}?subject=advertising%20with%20cueory');
+    expect(markup).toContain('{site.contactEmail}');
+    expect(markup).toContain('data-share-url={site.url}');
+    expect(markup).not.toMatch(/\bhref\s*=\s*["']https?:\/\//i);
+    expect(anchorTags).toHaveLength(3);
+    expect(anchorTags[2]).toContain('href="/message"');
   });
 
-  it('preserves Christian-approved mission lines and makes no new claims', () => {
-    expect(source).toContain("'to make studying for nursing school simpler.'");
-    expect(source).toContain(
-      "'to give nursing students the materials they need to succeed and become great nurses at an affordable price.'",
-    );
-    expect(source).toContain('how your support helps');
-    expect(source).not.toMatch(/\b(?:dollars|donate now|subscribe now|guaranteed)\b/i);
+  it('accepts an HTTPS tip URL or the documented empty setting, never an unsafe destination', () => {
+    const tipUrl: string = String(site.tipPageUrl);
+    if (tipUrl === '') {
+      expect(markup).toContain('the support link is not available yet.');
+    } else {
+      const url = new URL(tipUrl);
+      expect(url.protocol).toBe('https:');
+      expect(url.username).toBe('');
+      expect(url.password).toBe('');
+    }
+    expect(markup).toMatch(/site\.tipPageUrl\s*\?\s*\(/);
+    expect(markup).toContain('the support link is not available yet.');
+  });
+
+  it('protects the outside link against reverse tabnabbing and says it opens a new tab', () => {
+    const kofi = anchorTags[0]!;
+    expect(kofi).toContain('target="_blank"');
+    expect(kofi).toMatch(/\brel="noopener noreferrer"/);
+    expect(kofi).toContain('data-new-tab-cue');
+    expect(kofi).toContain('<span class="sr-only"> (opens in a new tab)</span>');
+  });
+
+  it('draws no other company\'s logo in the Ko-fi button', () => {
+    expect(anchorTags[0]).not.toMatch(/<svg|<img/);
+    expect(markup).not.toMatch(/Ko-fi logo/);
+  });
+
+  it('makes the share control a real button with a polite status, and uses no inline script or style', () => {
+    expect(markup).toMatch(/<button\s+type="button"\s+data-share-button/);
+    expect(markup).toMatch(/role="status"\s+aria-live="polite"/);
+    expect(markup).not.toMatch(/\sstyle=/);
+    expect(source).toContain("import { initSupportShare } from '../scripts/supportshare'");
+    expect(source.match(/<script>/g)).toHaveLength(1);
   });
 });

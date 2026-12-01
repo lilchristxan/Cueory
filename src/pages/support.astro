@@ -2,57 +2,397 @@
 import Layout from '../layouts/Layout.astro';
 import { site } from '../config/site';
 
-// Christian's wording (D-94). Keep the exact lower-case lines and punctuation already approved for this page.
-const missionLines = [
-  'to make studying for nursing school simpler.',
-  'to give nursing students the materials they need to succeed and become great nurses at an affordable price.',
-] as const;
+// The approved "four ways to help" design (Christian, 2026-11-30). Every line below is the rendering's wording.
+const gloves = {
+  green: { file: 'glove-green.webp', alt: 'green glove friend in a surgical cap, hugging a syringe' },
+  blue: { file: 'glove-blue.webp', alt: 'blue glove friend in a bright bandana, hugging a blood tube and a pen' },
+  periwinkle: { file: 'glove-periwinkle.webp', alt: 'periwinkle glove friend with heart cheeks, hugging a roll of gauze' },
+  pink: { file: 'glove-pink.webp', alt: 'pink glove friend in a white cap, holding a pen' },
+} as const;
+
+const mailHref = `mailto:${site.contactEmail}?subject=advertising%20with%20cueory`;
 ---
 
 <Layout
   title="supporting our mission"
-  description="cueory is free for every nursing student. supporting our mission helps keep it that way."
+  description="four ways to help cueory stay free for every nursing student: give, partner, share or send us an idea."
 >
-  <section class="mx-auto max-w-prose break-words py-section" aria-labelledby="support-heading">
-    <header class="mb-10 text-center">
-      <p class="text-sm text-ink-soft">free study help for nursing students</p>
-      <h1 id="support-heading" class="display mt-4 text-title sm:text-title-lg">supporting our mission</h1>
+  <section
+    class="mx-auto flex w-full min-w-0 max-w-(--support-width) flex-col items-center gap-8 py-section md:gap-(--support-page-gap)"
+    aria-labelledby="support-heading"
+  >
+    <header class="flex min-w-0 flex-col items-center gap-3 text-center">
+      <p class="text-support-eyebrow font-bold tracking-support-eyebrow text-ink-soft">four ways to help</p>
+      <h1
+        id="support-heading"
+        class="font-display text-display font-normal wrap-anywhere text-ink lg:text-display-lg"
+      >
+        supporting our mission
+      </h1>
+      <p class="font-display text-support-accent-phone wrap-anywhere text-(--support-accent) italic sm:text-accent-lg">
+        making nursing school simpler for more nursing students.
+      </p>
     </header>
 
-    <div class="veil p-6 sm:p-10">
-      <ul data-mission aria-label="our mission" class="m-0 flex list-none flex-col gap-8 p-0">
-        {
-          missionLines.map((line) => (
-            <li>
-              <h2 class="display text-xl tracking-display sm:text-2xl">{line}</h2>
-            </li>
-          ))
-        }
-      </ul>
+    <section aria-label="ways to help" class="support-grid w-full min-w-0" data-support-cards>
+      <article class="support-card" data-glove="green" aria-labelledby="way-give">
+        <div class="support-figure">
+          <div class="support-disc" aria-hidden="true"></div>
+          <img
+            class="support-glove"
+            src={`/images/support/${gloves.green.file}`}
+            alt={gloves.green.alt}
+            width="667"
+            height="1000"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="support-body">
+          <p class="support-label">give</p>
+          <h2 id="way-give" class="support-title">support on Ko-fi</h2>
+          <p class="support-text">one-time or monthly, for new lessons and keeping the site up.</p>
+          {
+            site.tipPageUrl ? (
+              <a
+                href={site.tipPageUrl}
+                rel="noopener noreferrer"
+                target="_blank"
+                data-new-tab-cue
+                class="support-action bg-button text-on-button hover:bg-button-hover hover:text-on-button"
+              >
+                <span class="min-w-0 wrap-anywhere">
+                  support our mission<span class="sr-only"> (opens in a new tab)</span>
+                </span>
+              </a>
+            ) : (
+              <p class="support-text">the support link is not available yet.</p>
+            )
+          }
+        </div>
+      </article>
 
-      <div class="mt-10 border-t border-line pt-8">
-        <h2 class="text-lg font-semibold">how your support helps</h2>
-        <p class="mt-3">
-          cueory is free for every nursing student. your support helps us maintain the domain,
-          keep the website available, and build more lessons.
-        </p>
-        {
-          site.tipPageUrl ? (
-            <a
-              href={site.tipPageUrl}
-              rel="noopener noreferrer"
-              target="_blank"
-              data-new-tab-cue
-              class="glass-button mt-8 inline-flex min-h-11 items-center justify-center text-center"
-            >
-              support our mission (opens in a new tab)
-            </a>
-          ) : (
-            <p class="mt-6 text-ink-soft">the support link is not available yet.</p>
-          )
-        }
-        <p class="mt-6 text-sm text-ink-soft">thank you for helping us make nursing study simpler.</p>
-      </div>
-    </div>
+      <article class="support-card" data-glove="blue" aria-labelledby="way-partner">
+        <div class="support-figure">
+          <div class="support-disc" aria-hidden="true"></div>
+          <img
+            class="support-glove"
+            src={`/images/support/${gloves.blue.file}`}
+            alt={gloves.blue.alt}
+            width="667"
+            height="1000"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="support-body">
+          <p class="support-label">partner</p>
+          <h2 id="way-partner" class="support-title">advertise with us</h2>
+          <p class="support-text">reach nursing students where they study: a lesson, a daily game or the newsletter.</p>
+          <a href={mailHref} class="support-action support-outline text-ink hover:bg-surface hover:text-ink">
+            <svg aria-hidden="true" focusable="false" class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+            <span class="min-w-0 wrap-anywhere">{site.contactEmail}</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="support-card" data-glove="periwinkle" aria-labelledby="way-share">
+        <div class="support-figure">
+          <div class="support-disc" aria-hidden="true"></div>
+          <img
+            class="support-glove"
+            src={`/images/support/${gloves.periwinkle.file}`}
+            alt={gloves.periwinkle.alt}
+            width="667"
+            height="1000"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="support-body">
+          <p class="support-label">share</p>
+          <h2 id="way-share" class="support-title">tell a classmate</h2>
+          <p class="support-text">send cueory to your study group. it helps more than you think.</p>
+          <button
+            type="button"
+            data-share-button
+            data-share-title={site.wordmarkName}
+            data-share-url={site.url}
+            class="support-action support-outline cursor-pointer bg-transparent text-ink hover:bg-surface"
+          >
+            <svg aria-hidden="true" focusable="false" class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 13.5 6.8 4"></path><path d="m15.4 6.5-6.8 4"></path></svg>
+            <span class="min-w-0 wrap-anywhere">share cueory</span>
+          </button>
+          <p class="support-status text-sm text-ink-soft" data-share-status role="status" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <article class="support-card" data-glove="pink" aria-labelledby="way-improve">
+        <div class="support-figure">
+          <div class="support-disc" aria-hidden="true"></div>
+          <img
+            class="support-glove"
+            src={`/images/support/${gloves.pink.file}`}
+            alt={gloves.pink.alt}
+            width="667"
+            height="1000"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="support-body">
+          <p class="support-label">improve</p>
+          <h2 id="way-improve" class="support-title">send us an idea</h2>
+          <p class="support-text">spot a mistake or want a feature? we read every message.</p>
+          <a href="/message" class="support-action support-outline text-ink hover:bg-surface hover:text-ink">
+            <svg aria-hidden="true" focusable="false" class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2Z"></path></svg>
+            <span class="min-w-0 wrap-anywhere">write to us</span>
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <section
+      class="support-mission w-full min-w-0 max-w-(--support-mission-width) text-center"
+      aria-labelledby="mission-heading"
+    >
+      <h2 id="mission-heading" class="text-support-eyebrow font-bold tracking-support-eyebrow text-ink-soft">our mission</h2>
+      <p class="mt-3.5 font-display text-support-mission-phone wrap-anywhere text-ink sm:text-support-mission">
+        to make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.
+      </p>
+    </section>
+
+    <p class="font-display text-support-thanks-phone wrap-anywhere text-center text-ink-soft italic sm:text-support-thanks">
+      thank you for helping nursing students.
+    </p>
   </section>
 </Layout>
+
+<script>
+  import { initSupportShare } from '../scripts/supportshare';
+  initSupportShare(document, navigator);
+</script>
+
+<style>
+  /* Phone and large text first: each card is one rounded box with the glove beside the words. When the words would get
+     less than --support-phone-body-min, they wrap below the glove instead (large text, 320 px). */
+  .support-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--support-phone-card-gap);
+  }
+
+  .support-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 3.5);
+    min-width: 0;
+    padding: var(--support-phone-card-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--support-phone-radius);
+    background: var(--support-card-bg);
+    box-shadow: var(--support-card-shadow);
+  }
+
+  .support-card[data-glove='green'] {
+    --disc: var(--glove-green-tint);
+    --label: var(--support-label-green);
+  }
+  .support-card[data-glove='blue'] {
+    --disc: var(--glove-blue-tint);
+    --label: var(--support-label-blue);
+  }
+  .support-card[data-glove='periwinkle'] {
+    --disc: var(--glove-periwinkle-tint);
+    --label: var(--support-label-periwinkle);
+  }
+  .support-card[data-glove='pink'] {
+    --disc: var(--glove-pink-tint);
+    --label: var(--support-label-pink);
+  }
+
+  .support-figure {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: var(--support-phone-figure-width);
+    height: var(--support-phone-figure-height);
+  }
+
+  .support-disc {
+    position: absolute;
+    bottom: var(--support-phone-disc-lift);
+    width: var(--support-phone-disc-size);
+    height: var(--support-phone-disc-size);
+    border-radius: var(--radius-pill);
+    background: var(--disc);
+  }
+
+  .support-glove {
+    position: relative;
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: var(--support-phone-glove-height);
+  }
+
+  .support-body {
+    display: flex;
+    flex: 1 1 var(--support-phone-body-min);
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .support-label {
+    margin: 0;
+    font-size: var(--text-support-label);
+    font-weight: 700;
+    line-height: var(--text-support-label--line-height);
+    letter-spacing: var(--tracking-support-label);
+    color: var(--label);
+  }
+
+  .support-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-support-card-title-phone);
+    font-weight: 400;
+    line-height: var(--text-support-card-title-phone--line-height);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .support-text {
+    margin: 0;
+    flex-grow: 1;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .support-action {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: calc(var(--spacing) * 2);
+    max-width: 100%;
+    min-height: var(--tap-min);
+    box-sizing: border-box;
+    padding: 0 calc(var(--spacing) * 4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: var(--text-support-button);
+    font-weight: 700;
+    line-height: var(--text-support-button--line-height);
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .support-outline {
+    border: var(--support-outline) solid var(--color-ink);
+  }
+
+  .support-status {
+    margin: 0;
+  }
+
+  .support-status:empty {
+    display: none;
+  }
+
+  .support-mission {
+    box-sizing: border-box;
+    padding: var(--support-phone-mission-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--radius-panel);
+    background: var(--support-panel-bg);
+  }
+
+  /* From a 48 rem window up (rem, so enlarged text keeps the phone layout) the glove stands above its card, on a
+     soft disc of its own colour; from 64 rem the four cards share one row. */
+  @media (width >= 48rem) {
+    .support-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--support-grid-gap);
+      align-items: stretch;
+    }
+
+    .support-card {
+      position: relative;
+      flex-wrap: nowrap;
+      flex-direction: column;
+      gap: 0;
+      padding: var(--support-figure-room) 0 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .support-figure {
+      display: contents;
+    }
+
+    .support-disc {
+      top: var(--support-disc-top);
+      bottom: auto;
+      width: var(--support-disc-size);
+      height: var(--support-disc-size);
+      box-shadow: inset 0 0 0 var(--support-disc-ring-width) var(--support-disc-ring);
+    }
+
+    .support-glove {
+      position: absolute;
+      top: 0;
+      max-width: none;
+      height: var(--support-glove-height);
+      filter: var(--support-glove-shadow);
+    }
+
+    .support-body {
+      position: relative;
+      flex: 1 1 auto;
+      box-sizing: border-box;
+      width: 100%;
+      gap: calc(var(--spacing) * 3);
+      margin-top: var(--support-card-drop);
+      padding: var(--support-card-pad);
+      border: 1px solid var(--support-card-border);
+      border-radius: var(--support-radius);
+      background: var(--support-card-bg);
+      box-shadow: var(--support-card-shadow);
+    }
+
+    .support-label {
+      letter-spacing: var(--tracking-support-label);
+    }
+
+    .support-title {
+      font-size: var(--text-support-card-title);
+      line-height: var(--text-support-card-title--line-height);
+    }
+
+    .support-action {
+      min-height: var(--support-button-height);
+      padding: 0 calc(var(--spacing) * 5);
+    }
+
+    .support-mission {
+      padding: var(--support-mission-pad);
+      border-radius: var(--support-radius);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .support-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
