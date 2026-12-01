@@ -8,6 +8,11 @@ export interface SpeechLike {
   speak(u: unknown): void;
   cancel(): void;
   getVoices(): Array<{ name: string; lang: string; default?: boolean; localService?: boolean }>;
+  /** Real browsers have these; the voice list can fill in after load (the "voiceschanged" event). */
+  readonly speaking?: boolean;
+  readonly pending?: boolean;
+  addEventListener?(type: 'voiceschanged', listener: () => void): void;
+  removeEventListener?(type: 'voiceschanged', listener: () => void): void;
 }
 
 type VoiceLike = ReturnType<SpeechLike['getVoices']>[number];
@@ -36,6 +41,8 @@ export function readScript(parts: { text: string; choices?: readonly string[] })
 
 export class ReadAloud {
   playing = false;
+  /** Keeps the utterance referenced until it ends: WebKit can drop one that is garbage-collected mid-speech. */
+  private current: unknown = null;
   private listeners = new Set<() => void>();
   constructor(
     private readonly synth: SpeechLike | null,
@@ -54,24 +61,51 @@ export class ReadAloud {
     this.playing = p;
     this.listeners.forEach((f) => f());
   }
-  /** Starts reading, or stops when it is already reading (a second tap). */
+  /**
+   * True when a tap can be heard: the browser can speak and either the voice list has not loaded yet (iOS Safari reports
+   * it empty until later; the utterance then uses the system voice for its language) or it holds an on-device English voice.
+   * False only when the list is loaded and has no on-device English voice, so the button is hidden rather than dead.
+   */
+  get canRead(): boolean {
+    if (!this.synth || !this.makeUtterance) return false;
+    try {
+      const voices = this.synth.getVoices();
+      return voices.length === 0 || bestVoice(voices) !== undefined;
+    } catch { return true; }
+  }
+  /** Calls `fn` when the browser's voice list changes. Returns the unsubscribe. */
+  watchVoices(fn: () => void): () => void {
+    const synth = this.synth;
+    synth?.addEventListener?.('voiceschanged', fn);
+    return () => synth?.removeEventListener?.('voiceschanged', fn);
+  }
+  /**
+   * Starts reading, or stops when it is already reading (a second tap). Must run synchronously inside the tap handler:
+   * on iOS, speech started after an await or timer is not allowed.
+   */
   toggle(text: string): void {
     if (!this.synth || !this.makeUtterance) return;
     if (this.playing) { this.stop(); return; }
-    this.synth.cancel();
+    const voices = this.synth.getVoices();
+    const voice = bestVoice(voices);
+    // A loaded list with no on-device English voice: say nothing rather than let the browser pick (possibly a remote) one.
+    // An empty list is just "not loaded yet" (iOS): speak with the language alone and the device chooses its own voice.
+    if (voices.length > 0 && !voice) return;
+    // Only clear the queue when something is in it: cancel() straight before speak() can swallow the new utterance in WebKit.
+    if (this.synth.speaking || this.synth.pending) this.synth.cancel();
     const u = this.makeUtterance(text);
-    const voice = bestVoice(this.synth.getVoices());
-    // No on-device voice: say nothing rather than let the browser pick (possibly a remote) one.
-    if (!voice) return;
-    u.voice = voice;
-    u.lang = voice.lang;
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang ?? 'en-US';
     u.rate = 0.95;
-    u.onend = () => this.set(false);
-    u.onerror = () => this.set(false);
+    const done = () => { if (this.current === u) { this.current = null; this.set(false); } };
+    u.onend = done;
+    u.onerror = done;
+    this.current = u;
     this.set(true);
-    this.synth.speak(u);
+    try { this.synth.speak(u); } catch { done(); }
   }
   stop(): void {
+    this.current = null;
     try { this.synth?.cancel(); } catch { /* nothing to stop */ }
     this.set(false);
   }

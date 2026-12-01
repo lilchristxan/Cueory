@@ -58,3 +58,62 @@ describe('rich text', () => {
     expect(plainText('a <strong>b</strong> c')).toBe('a b c');
   });
 });
+
+describe('read aloud on iOS Safari', () => {
+  function rig(list: typeof voices) {
+    const calls: string[] = [];
+    const spoken: Array<Record<string, unknown>> = [];
+    let handler: (() => void) | undefined;
+    let voiceList = list;
+    const synth: SpeechLike = {
+      speak: (u) => { calls.push('speak'); spoken.push(u as never); },
+      cancel: () => { calls.push('cancel'); },
+      getVoices: () => voiceList,
+      addEventListener: (_t, l) => { handler = l; },
+      removeEventListener: () => { handler = undefined; },
+    };
+    const r = new ReadAloud(synth, (text) => ({ text, onend: null, onerror: null }) as never);
+    return { r, calls, spoken, setVoices: (v: typeof voices) => { voiceList = v; handler?.(); } };
+  }
+
+  it('speaks synchronously inside the tap handler', () => {
+    const { r, calls } = rig(voices);
+    const button = { click: () => r.toggle('hello') };
+    button.click();
+    expect(calls).toEqual(['speak']);
+    expect(r.playing).toBe(true);
+  });
+  it('still speaks (language only) while the voice list is empty, then uses a voice once it loads', () => {
+    const { r, spoken, setVoices } = rig([]);
+    expect(r.canRead).toBe(true);
+    r.toggle('hello');
+    expect(spoken[0]).toMatchObject({ lang: 'en-US' });
+    expect(spoken[0]!.voice).toBeUndefined();
+    r.stop();
+    setVoices(voices);
+    r.toggle('hello');
+    expect(spoken[1]).toMatchObject({ lang: 'en-US', voice: { name: 'Samantha' } });
+  });
+  it('does not cancel straight before speaking, and a second tap cancels', () => {
+    const { r, calls } = rig(voices);
+    r.toggle('hello');
+    r.toggle('hello');
+    expect(calls).toEqual(['speak', 'cancel']);
+    expect(r.playing).toBe(false);
+  });
+  it('hides the button (canRead false) with no support, or a loaded list without an on-device English voice', () => {
+    expect(new ReadAloud(null, null).canRead).toBe(false);
+    const { r, setVoices } = rig([]);
+    expect(r.canRead).toBe(true);
+    setVoices([{ name: 'Thomas', lang: 'fr-FR', localService: true }]);
+    expect(r.canRead).toBe(false);
+  });
+  it('keeps the utterance referenced until it ends', () => {
+    const { r, spoken } = rig(voices);
+    r.toggle('x');
+    expect((r as unknown as { current: unknown }).current).toBe(spoken[0]);
+    (spoken[0]!.onend as () => void)();
+    expect((r as unknown as { current: unknown }).current).toBeNull();
+    expect(r.playing).toBe(false);
+  });
+});

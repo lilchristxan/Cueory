@@ -46,12 +46,16 @@ export default function ScratchBoard(props: BoardProps) {
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
   const [playing, setPlaying] = useState(false);
   const [reader, setReader] = useState<ReadAloud | null>(null);
+  const [canRead, setCanRead] = useState(false);
 
   useEffect(() => {
     const r = browserReadAloud();
     setReader(r);
+    setCanRead(r.canRead);
     const off = r.subscribe(() => setPlaying(r.playing));
-    return () => { off(); r.stop(); };
+    // The voice list can fill in after load; a loaded list with no usable voice hides the button instead of leaving it dead.
+    const unwatch = r.watchVoices(() => setCanRead(r.canRead));
+    return () => { unwatch(); off(); r.stop(); };
   }, []);
   useEffect(() => { reader?.stop(); }, [speech, reader]);
 
@@ -104,7 +108,7 @@ export default function ScratchBoard(props: BoardProps) {
         <div data-question-scope>{children}</div>
         <div className="mb-actions" data-testid="box-actions">
           <span className="mb-sample" data-testid="sample-label">sample, held for nurse review</span>
-          <IconButton icon="speaker" label={playing ? 'stop reading aloud' : 'read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} disabled={reader !== null && !reader.supported} testId="read-aloud" />
+          {canRead ? <IconButton icon="speaker" label={playing ? 'stop reading aloud' : 'read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
           {extraActions}
           <IconButton icon="flag" label="flag this question" variant="bare" href={flagHref} testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
