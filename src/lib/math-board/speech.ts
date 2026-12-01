@@ -62,28 +62,32 @@ export class ReadAloud {
   private clip: SilentClip | null = null;
 
   /**
-   * Puts the page in media playback so iOS does not mute the speech with the ring/silent switch. Preferred: the Audio Session
-   * API, type 'playback'. Fallback: a silent clip playing (empirical workaround, not documented). Must run inside the tap.
+   * Puts the page in media playback so iOS does not mute the speech with the ring/silent switch. Both: the Audio Session
+   * API type 'playback' and a silent clip playing (the clip is an empirical workaround, not documented). Must run inside the tap.
    */
   private claimAudio(): void {
+    // Both, each guarded on its own, because nothing documents which one makes speechSynthesis ignore the silent switch.
     try {
       const session = this.audio.session;
       if (session) {
         if (this.previousType === null) this.previousType = session.type;
         session.type = 'playback';
-      } else if (this.audio.makeClip) {
+      }
+    } catch { /* audio routing is best effort; speech still goes ahead */ }
+    try {
+      if (this.audio.makeClip) {
         this.clip ??= this.audio.makeClip();
         const started = this.clip.play();
         if (started && typeof (started as Promise<unknown>).catch === 'function') (started as Promise<unknown>).catch(() => {});
       }
-    } catch { /* audio routing is best effort; speech still goes ahead */ }
+    } catch { /* the clip is best effort too */ }
   }
   private releaseAudio(): void {
     try {
       if (this.previousType !== null && this.audio.session) this.audio.session.type = this.previousType;
-      this.previousType = null;
-      this.clip?.pause();
     } catch { /* nothing to restore */ }
+    this.previousType = null;
+    try { this.clip?.pause(); } catch { /* nothing to pause */ }
   }
 
   get supported(): boolean {

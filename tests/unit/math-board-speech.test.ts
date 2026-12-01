@@ -140,7 +140,7 @@ describe('read aloud keeps sound on with the silent switch', () => {
     expect(type).toBe('auto');
     expect(o[0]).toBe('speak');
   });
-  it('plays a silent clip before speak when there is no audioSession, and pauses it afterwards', () => {
+  it('plays the silent clip alone before speak when there is no audioSession, and pauses it afterwards', () => {
     const log: string[] = [];
     const clip = { play: () => { log.push('play'); return Promise.resolve(); }, pause: () => { log.push('pause'); } };
     const synth: SpeechLike = { speak: () => { log.push('speak'); }, cancel: () => {}, getVoices: () => voices };
@@ -149,6 +149,29 @@ describe('read aloud keeps sound on with the silent switch', () => {
     expect(log).toEqual(['play', 'speak']);
     r.toggle('x');
     expect(log).toEqual(['play', 'speak', 'pause']);
+  });
+  it('uses both the audio session and the silent clip when the session exists, restoring and pausing both', () => {
+    const log: string[] = [];
+    let type = 'auto';
+    const session = { get type() { return type; }, set type(v: string) { log.push(`type=${v}`); type = v; } };
+    const clip = { play: () => { log.push('play'); return Promise.resolve(); }, pause: () => { log.push('pause'); } };
+    const synth: SpeechLike = { speak: () => { log.push('speak'); }, cancel: () => {}, getVoices: () => voices };
+    const r = new ReadAloud(synth, (text) => ({ text, onend: null, onerror: null }) as never, { session, makeClip: () => clip });
+    r.toggle('x');
+    expect(log).toEqual(['type=playback', 'play', 'speak']);
+    r.toggle('x');
+    expect(log.slice(3)).toEqual(['type=auto', 'pause']);
+  });
+  it('a failing clip never blocks speech or the session change', () => {
+    let type = 'auto';
+    const session = { get type() { return type; }, set type(v: string) { type = v; } };
+    const clip = { play: () => { throw new Error('no'); }, pause: () => { throw new Error('no'); } };
+    const { r, spoken } = rigAudio({ session, makeClip: () => clip });
+    r.toggle('x');
+    expect(spoken).toHaveLength(1);
+    expect(type).toBe('playback');
+    r.toggle('x');
+    expect(type).toBe('auto');
   });
   it('never lets an audio failure stop the speech', () => {
     const { r, spoken } = rigAudio({ session: { get type(): string { throw new Error('no'); }, set type(_v: string) { throw new Error('no'); } } });
