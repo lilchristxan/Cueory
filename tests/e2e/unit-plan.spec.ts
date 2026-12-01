@@ -39,9 +39,9 @@ test('each lesson shows its objectives from the curriculum', async ({ page }) =>
   await expect(page.locator('[data-objective-id="' + expected[0]!.id + '"]')).toHaveCount(1);
 });
 
-test('the course library links every module card to its plan page', async ({ page }) => {
+test('the course library links every unit name to its plan page', async ({ page }) => {
   await page.goto('/learn');
-  const links = page.getByRole('link', { name: 'See the full unit plan' });
+  const links = page.getByTestId('unit-list').getByRole('link');
   await expect(links).toHaveCount(units.length);
   await expect(links.first()).toHaveAttribute('href', '/learn/medsurg/m00');
   await expect(links.last()).toHaveAttribute('href', '/learn/medsurg/m17');

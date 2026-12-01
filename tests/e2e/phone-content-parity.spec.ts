@@ -52,16 +52,13 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/learn: unopened unit rows are one plain line each, without a repeated "coming soon"', async ({ page }) => {
+  test('/learn: unit rows are a plain name link and a thin bar, without "coming soon" or boxes', async ({ page }) => {
     await open(page, '/learn');
-    // The decluttered unit card has no "coming soon" text at all; an unopened row is just its title on one line.
-    const rows = page.locator('[data-unit-id] .unit-row');
+    const rows = page.locator('[data-unit-id]');
     expect(await rows.count()).toBeGreaterThan(1);
-    const unopened = rows.filter({ hasNotText: /\bopen\b/ }).first();
-    await expect(unopened).not.toContainText(/coming soon/i);
-    const title = unopened.getByRole('heading', { level: 3 });
-    const lineHeight = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-    expect((await title.boundingBox())!.height).toBeLessThanOrEqual(lineHeight + 1);
+    await expect(rows.first()).not.toContainText(/coming soon/i);
+    await expect(rows.first().getByRole('link')).toHaveCount(1);
+    await expect(rows.first().getByRole('progressbar')).toHaveCount(1);
     await noSidewaysScroll(page);
   });
 

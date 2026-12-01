@@ -11,6 +11,7 @@ import { lessonCatalog } from '../../../lessons/load';
 import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
 import { buildUnitPlan, lessonsOpenOnBuild } from '../../../lessons/unitplan';
 import { draftBuildEnv } from '../../../lessons/draftgate';
+import { practiceLinksForUnit } from '../../../lessons/bank-crosswalk';
 
 export async function getStaticPaths() {
   const { units } = loadCourseCurriculum();
@@ -38,6 +39,7 @@ const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
 const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
+const practice = practiceLinksForUnit(unit);
 /** Mode names live lowercase in the shared config; study screens show them with a capital. */
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 ---
@@ -94,6 +96,17 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
           </li>
         ))}
       </ul>
+
+      <section class="mt-8 rounded-xl border border-line bg-surface p-5 sm:p-6" aria-label={`practice questions for ${unit.title}`} data-testid="unit-practice">
+        <h2 class="text-lg font-semibold">practice questions</h2>
+        {practice.length > 0 ? (
+          <ul class="mt-2 space-y-1 text-sm">
+            {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
+          </ul>
+        ) : (
+          <p class="mt-2 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
+        )}
+      </section>
 
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
         {previous ? (
