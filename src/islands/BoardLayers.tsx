@@ -81,6 +81,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     if (lastKey.current === questionKey) return;
     lastKey.current = questionKey;
     m.reset();
+    fingers.current.reset();
     redraw();
   }, [questionKey, m]);
 
@@ -157,15 +158,19 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     const down = (e: PointerEvent) => padHandlers.current.onDown(e);
     const move = (e: PointerEvent) => padHandlers.current.onMove(e);
     const up = (e: PointerEvent) => padHandlers.current.onUp(e);
+    // The browser took a finger away (a system gesture, a lost capture): stop following it, so a scroll never gets stuck on.
+    const lost = (e: PointerEvent) => { if (e.pointerType === 'touch') fingers.current.up(e.pointerId); };
     pad.addEventListener('pointerdown', down);
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
+    pad.addEventListener('lostpointercapture', lost);
     return () => {
       pad.removeEventListener('pointerdown', down);
       pad.removeEventListener('pointermove', move);
       pad.removeEventListener('pointerup', up);
       pad.removeEventListener('pointercancel', up);
+      pad.removeEventListener('lostpointercapture', lost);
     };
   }, []);
 

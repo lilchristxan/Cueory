@@ -31,4 +31,19 @@ describe('two-finger scroll', () => {
   it('a finger that is not tracked moves nothing', () => {
     expect(new TwoFingerScroll().move(9, 0, 50)).toBe(0);
   });
+  it('reset forgets every finger, so a scroll never carries over to the next question', () => {
+    const t = new TwoFingerScroll();
+    t.down(1, 0, 0); t.down(2, 10, 0);
+    expect(t.active).toBe(true);
+    t.reset();
+    expect(t.active).toBe(false);
+    expect(t.count).toBe(0);
+    expect(t.down(3, 0, 0)).toEqual({ kind: 'draw' });
+  });
+  it('a finger the browser took away (lost capture) ends the scroll once the last one is gone', () => {
+    const t = new TwoFingerScroll();
+    t.down(1, 0, 0); t.down(2, 10, 0);
+    t.up(1); t.up(2);
+    expect(t.active).toBe(false);
+  });
 });
