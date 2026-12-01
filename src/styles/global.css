@@ -4080,8 +4080,10 @@ html:has(dialog.mode-preview[open]) {
     .support-disc {
       top: var(--support-disc-top);
       bottom: auto;
-      width: var(--support-disc-size);
-      height: var(--support-disc-size);
+      /* Never wider than its card: with enlarged text the disc grows (rem) while four cards still share one row. */
+      width: min(var(--support-disc-size), 100%);
+      height: auto;
+      aspect-ratio: 1;
       box-shadow: inset 0 0 0 var(--support-disc-ring-width) var(--support-disc-ring);
     }
 
