@@ -36,7 +36,7 @@ describe('about page shell', () => {
     expect(markup).not.toContain('data-placeholder');
     expect(markup).not.toContain('CHRISTIAN-TEXT');
     const paragraphs = [...markup.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)];
-    expect(paragraphs).toHaveLength(13);
+    expect(paragraphs).toHaveLength(11);
 
     const founder = markup.match(/<section\b[^>]*aria-labelledby="founder-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
     const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);
@@ -61,12 +61,11 @@ describe('about page shell', () => {
     expect(markup).toContain('Mental Health I and Med Math are next, then Med-Surg II.');
   });
 
-  it('draws the phone headline on two or three lines with its own size token, like the home hero', () => {
-    expect(markup).toMatch(/<header class="@container\b/);
+  it('sets the headline in Ivory over the lagoon on wider screens and keeps it for screen readers on phones', () => {
     const h1 = markup.match(/<h1 class="([^"]+)"/)?.[1] ?? '';
-    expect(h1.split(' ')).toEqual(expect.arrayContaining(['text-display-about-phone', 'sm:text-display-lg']));
+    expect(h1.split(' ')).toEqual(expect.arrayContaining(['about-lagoon-heading', 'sr-only', 'sm:not-sr-only', 'text-display-lg']));
     const tokens = readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8');
-    expect(tokens).toMatch(/--text-display-about-phone: clamp\([^;]*cqi[^;]*\);/);
+    expect(tokens).toMatch(/--about-lagoon-on: #f9f5ef;/);
   });
 
   it('uses the existing brand UI and keeps the page out of the index until the founder decides', () => {
@@ -77,6 +76,9 @@ describe('about page shell', () => {
     expect(markup).toContain('href="/#signup"');
     expect(markup).toContain('href={site.tipPageUrl}');
     expect(markup).toContain('class="copper-button');
-    expect(markup).not.toMatch(/<script\b|<style\b|\sstyle=/i);
+    // One bundled script (the lagoon film); nothing inline that the content security policy would block.
+    expect(markup.match(/<script\b[^>]*>/g)).toEqual(['<script>']);
+    expect(markup).toContain("import { startLagoon } from '../scripts/lagoon';");
+    expect(markup).not.toMatch(/<style\b|\sstyle=|is:inline/i);
   });
 });
