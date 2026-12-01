@@ -78,7 +78,7 @@ const mailHref = `mailto:${site.contactEmail}?subject=advertising%20with%20cueor
         </div>
       </article>
 
-      <article class="support-card" data-glove="blue" aria-labelledby="way-partner">
+      <article id="advertise" class="support-card" data-glove="blue" aria-labelledby="way-partner">
         <div class="support-figure">
           <div class="support-disc" aria-hidden="true"></div>
           <img
@@ -93,11 +93,11 @@ const mailHref = `mailto:${site.contactEmail}?subject=advertising%20with%20cueor
         </div>
         <div class="support-body">
           <p class="support-label">partner</p>
-          <h2 id="way-partner" class="support-title"><a href="/advertise" class="support-title-link">advertise with us</a></h2>
+          <h2 id="way-partner" class="support-title">advertise with us</h2>
           <p class="support-text">reach nursing students where they study: a lesson, a daily game or the newsletter.</p>
-          <a href={mailHref} class="support-action support-outline text-ink hover:bg-surface hover:text-ink">
+          <a href={mailHref} aria-label="email us about advertising" class="support-action support-outline text-ink hover:bg-surface hover:text-ink">
             <svg aria-hidden="true" focusable="false" class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
-            <span class="min-w-0 wrap-anywhere">{site.contactEmail}</span>
+            <span class="min-w-0 wrap-anywhere">email us</span>
           </a>
         </div>
       </article>

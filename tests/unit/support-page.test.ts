@@ -62,12 +62,14 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     expect(source).toContain("import { site } from '../config/site'");
     expect(markup).toContain('href={site.tipPageUrl}');
     expect(markup).toContain('mailto:${site.contactEmail}?subject=advertising%20with%20cueory');
-    expect(markup).toContain('{site.contactEmail}');
+    expect(markup).toContain('aria-label="email us about advertising"');
+    expect(markup).toContain('id="advertise"');
     expect(markup).toContain('data-share-url={site.url}');
     expect(markup).not.toMatch(/\bhref\s*=\s*["']https?:\/\//i);
-    expect(anchorTags).toHaveLength(4);
-    expect(anchorTags[1]).toContain('href="/advertise"');
-    expect(anchorTags[3]).toContain('href="/message"');
+    expect(anchorTags).toHaveLength(3);
+    expect(anchorTags[1]).toContain('>email us<');
+    expect(markup).not.toContain('href="/advertise"');
+    expect(anchorTags[2]).toContain('href="/message"');
   });
 
   it('accepts an HTTPS tip URL or the documented empty setting, never an unsafe destination', () => {

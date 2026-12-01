@@ -114,7 +114,7 @@ export const footerLinks = [
   { href: '/disclaimer', label: 'disclaimer' },
   { href: '/support', label: 'support cueory' },
   { href: '/message', label: 'contact' },
-  { href: '/advertise', label: 'advertise with us' },
+  { href: '/support#advertise', label: 'advertise with us' },
 ] as const;
 
 /**

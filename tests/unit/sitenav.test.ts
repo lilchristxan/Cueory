@@ -18,11 +18,11 @@ describe('top bar links (redesign P2)', () => {
   });
 
   it('the about dropdown holds the legal pages and only approved ones (same rule as the footer)', () => {
-    expect(aboutLinks.map((link) => link.href)).toEqual(['/privacy', '/terms', '/disclaimer', '/advertise']);
+    expect(aboutLinks.map((link) => link.href)).toEqual(['/privacy', '/terms', '/disclaimer', '/support#advertise']);
     const shown = visibleAboutLinks().map((link) => link.href);
     expect(shown).toContain('/privacy');
-    expect(shown).toContain('/advertise');
-    for (const href of shown) expect(['/privacy', '/advertise', ...Object.keys(legalFooterRoutes)]).toContain(href);
+    expect(shown).toContain('/support#advertise');
+    for (const href of shown) expect(['/privacy', '/support#advertise', ...Object.keys(legalFooterRoutes)]).toContain(href);
   });
 
   it('keeps the drafts-only pages out of the live side bar (resources, anatomy lab)', () => {
@@ -35,7 +35,7 @@ describe('top bar links (redesign P2)', () => {
 
   it('the side bar holds exactly study, anatomy lab, games, support and about, and the about page holds the rest', () => {
     expect(drawerPrimaryLinks.map((link) => link.label)).toEqual(['study', 'anatomy lab', 'games', 'support', 'about']);
-    expect(aboutPageLinks.map((link) => link.href)).toEqual(['/resources', '/coming-soon', '/message', '/advertise', '/progress', '/privacy', '/terms', '/disclaimer']);
+    expect(aboutPageLinks.map((link) => link.href)).toEqual(['/resources', '/coming-soon', '/message', '/support#advertise', '/progress', '/privacy', '/terms', '/disclaimer']);
   });
 
   it('points games at the hub, which still gates the closed games', () => {
