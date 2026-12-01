@@ -14,11 +14,13 @@ const { message, messageTestId } = Astro.props;
 const base = 'inline-flex min-h-12 w-full items-center justify-center rounded-pill px-6 py-3 text-center text-base font-bold no-underline sm:w-auto';
 const outlined = `${base} border border-ink text-ink hover:bg-surface focus-visible:bg-surface`;
 const filled = `${base} border border-ink bg-ink text-on-button hover:opacity-90 focus-visible:opacity-90`;
+import SupportLine from './SupportLine.astro';
 ---
 
 <div class="mx-auto flex min-h-(--coming-soon-min-height) max-w-prose flex-col items-center justify-center py-section text-center" data-pagefind-ignore data-coming-soon-panel>
   <h1 class="break-words font-black text-study-title text-ink sm:text-study-title-lg">coming soon</h1>
   <p class="mt-4 text-ink-soft" data-testid={messageTestId}>{message}</p>
+  <SupportLine class="mt-2" />
   <ul class="mt-8 flex w-full max-w-sm flex-col items-center gap-3 sm:max-w-none sm:flex-row sm:justify-center">
     <li class="w-full sm:w-auto"><a class={filled} href="/learn">back to learn</a></li>
     <li class="w-full sm:w-auto"><a class={outlined} href="/play">play the daily games</a></li>
