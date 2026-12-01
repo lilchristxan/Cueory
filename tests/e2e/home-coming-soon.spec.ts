@@ -149,10 +149,10 @@ test.describe('anchor, heading size and spacing (the boards)', () => {
     });
   }
 
-  test('keeps the Kit and privacy small print', async ({ page }) => {
+  test('shows no small print under the panel (Christian, 1 Dec 2026; the privacy page explains Kit)', async ({ page }) => {
     await open(page, sizes.desktop);
-    await expect(page.locator('#soon-help')).toContainText('unsubscribe any time');
-    await expect(page.locator('#soon-help a[href="/privacy"]')).toBeVisible();
+    await expect(page.getByTestId('soon-help')).toHaveCount(0);
+    await expect(page.getByText('unsubscribe any time')).toHaveCount(0);
   });
 });
 
