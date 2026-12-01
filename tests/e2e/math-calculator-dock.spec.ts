@@ -1,0 +1,115 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { sizeOf } from './projects';
+
+/** The floating calculator on a phone (390 x 844): fixed, draggable by its handle, movable with the arrow keys, keys can be hidden. Runs in Light and Evening. */
+const samples = JSON.parse(readFileSync('content/samples/math-practice.json', 'utf8')) as { pages: Array<{ module: string; activity: string }> };
+const route = `/learn/math/${samples.pages.find((p) => p.activity === 'step-builder')!.module}/practice/step-builder`;
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+test.beforeEach(({}, info) => { test.skip(sizeOf(info) !== 'phone', 'phone-size check'); });
+
+async function openCalc(page: Page) {
+  await page.goto(route);
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+  await page.getByTestId('calc-button').click();
+  const panel = page.getByTestId('calc-panel');
+  await expect(panel).toBeVisible();
+  return panel;
+}
+const box = async (page: Page) => (await page.getByTestId('calc-panel').boundingBox())!;
+const inside = (b: { x: number; y: number; width: number; height: number }, w = 390, h = 844) => b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 0.5 && b.y + b.height <= h + 0.5;
+
+test('the calculator is fixed, stays in view when the page scrolls, and the note is gone', async ({ page }) => {
+  const panel = await openCalc(page);
+  await expect(panel).toHaveCSS('position', 'fixed');
+  await expect(panel).not.toContainText('your setup still counts');
+  const before = await box(page);
+  expect(inside(before)).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.mouse.wheel(0, 400);
+  const after = await box(page);
+  expect(after.x).toBe(before.x);
+  expect(after.y).toBe(before.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('dragging the handle moves it, keeps it on screen, and does not draw on the board', async ({ page }) => {
+  await openCalc(page);
+  const before = await box(page);
+  const strokes = await page.getByTestId('board-pad').getAttribute('data-strokes');
+  const h = (await page.getByTestId('calc-grab').boundingBox())!;
+  const sx = h.x + h.width / 2, sy = h.y + h.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx - 80, sy - 120, { steps: 6 });
+  await page.mouse.up();
+  const moved = await box(page);
+  expect(Math.round(before.x - moved.x)).toBe(80);
+  expect(Math.round(before.y - moved.y)).toBe(120);
+  expect(await page.getByTestId('board-pad').getAttribute('data-strokes')).toBe(strokes);
+  // dragged far past every edge, it stops at the window's edge
+  const h2 = (await page.getByTestId('calc-grab').boundingBox())!;
+  await page.mouse.move(h2.x + 20, h2.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(-500, -500, { steps: 4 });
+  await page.mouse.up();
+  const tl = await box(page);
+  expect(tl.x).toBeGreaterThanOrEqual(0);
+  expect(tl.y).toBeGreaterThanOrEqual(0);
+  const h3 = (await page.getByTestId('calc-grab').boundingBox())!;
+  await page.mouse.move(h3.x + 20, h3.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(2000, 2000, { steps: 4 });
+  await page.mouse.up();
+  expect(inside(await box(page))).toBe(true);
+});
+
+test('arrow keys on the handle move it, Shift moves further, and it cannot leave the window', async ({ page }) => {
+  await openCalc(page);
+  const grab = page.getByTestId('calc-grab');
+  await expect(grab).toHaveAccessibleName('calculator, move with arrow keys');
+  await grab.focus();
+  const a = await box(page);
+  await page.keyboard.press('ArrowLeft');
+  const b = await box(page);
+  expect(Math.round(a.x - b.x)).toBe(16);
+  await page.keyboard.press('Shift+ArrowUp');
+  const c = await box(page);
+  expect(Math.round(b.y - c.y)).toBe(64);
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Shift+ArrowLeft');
+  for (let i = 0; i < 20; i++) await page.keyboard.press('Shift+ArrowUp');
+  const d = await box(page);
+  expect(d.x).toBeGreaterThanOrEqual(0);
+  expect(d.y).toBeGreaterThanOrEqual(0);
+  expect(inside(d)).toBe(true);
+});
+
+test('hide keys leaves the header and display, show keys brings them back, and typing still works', async ({ page }) => {
+  await openCalc(page);
+  const toggle = page.getByTestId('calc-keys-toggle');
+  const full = await box(page);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveText('show keys');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('calc-body')).toBeHidden();
+  await expect(page.getByTestId('calc-main')).toBeVisible();
+  expect((await box(page)).height).toBeLessThan(full.height - 150);
+  await page.keyboard.type('2+3');
+  await page.keyboard.press('=');
+  await expect(page.getByTestId('calc-main')).toHaveText('5');
+  await toggle.click();
+  await expect(page.getByTestId('calc-body')).toBeVisible();
+  expect(inside(await box(page))).toBe(true);
+});
+
+test('the calculator panel is axe clean with the keys shown and hidden', async ({ page }) => {
+  await openCalc(page);
+  for (const hide of [false, true]) {
+    if (hide) await page.getByTestId('calc-keys-toggle').click();
+    const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});
