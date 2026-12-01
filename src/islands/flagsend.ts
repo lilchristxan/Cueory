@@ -11,7 +11,8 @@ import type { FlagContext } from './flagcontext';
 import { studentMessage } from './rpcerrors';
 
 /** `{ message }` is a refusal the student can act on, already in plain words from studentMessage. */
-export type SendResult = 'sent' | 'too-many' | 'failed' | { message: string };
+/** 'sent-basic': the report arrived through plain submit_flag, so its page address and device details were NOT saved. */
+export type SendResult = 'sent' | 'sent-basic' | 'too-many' | 'failed' | { message: string };
 /** submit_flag's arguments plus the page address and device details (submit_flag_with_context, 20261201030000). */
 export interface FlagContextArgs extends FlagArgs {
   page_url: string | null;
@@ -52,11 +53,13 @@ export function makeSend(rpc: FlagRpc): (report: FlagReport) => Promise<SendResu
 
       // Sent with the page address and device details. If the database has not been given the new function yet, the
       // report still goes through as a plain submit_flag, so a deploy that lands before the migration loses nothing.
+      let basic = false;
       let reply = await rpc('submit_flag_with_context', {
         ...parsed.args, page_url: checked.report.pageUrl ?? null, context: checked.report.context ?? null,
       });
       if (reply && typeof reply === 'object' && MISSING_FUNCTION.includes(errorCode(reply.error))) {
         reply = await rpc('submit_flag', parsed.args);
+        basic = true;
       }
       if (!reply || typeof reply !== 'object') return 'failed';
       if (reply.error != null) {
@@ -66,7 +69,7 @@ export function makeSend(rpc: FlagRpc): (report: FlagReport) => Promise<SendResu
         return message === FALLBACK_MESSAGE ? 'failed' : { message };
       }
       // submit_flag returns a report UUID, not a boolean or an empty result.
-      return typeof reply.data === 'string' && UUID.test(reply.data) ? 'sent' : 'failed';
+      return typeof reply.data === 'string' && UUID.test(reply.data) ? (basic ? 'sent-basic' : 'sent') : 'failed';
     } catch {
       // No raw error, report text or account detail reaches UI/logs.
       return 'failed';

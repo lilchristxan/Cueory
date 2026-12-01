@@ -50,7 +50,7 @@ export function SignedOutReportHelp({ page = '/' }: { page?: string }) {
   return <div className="wrap-anywhere">
     <p className="text-ink">
     Email us at{' '}
-    <a href={flagMailto(site.contactEmail, page, address ?? undefined)} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+    <a href={flagMailto(site.contactEmail, page, address ?? undefined)} className="underline underline-offset-4">
       {site.contactEmail}
     </a> and we'll read it. Your message will name the page you were on.
     </p>
@@ -102,13 +102,11 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     const node = dialog.current, viewport = window.visualViewport;
     if (!open || !node || !viewport) return;
     const fit = () => {
-      node.style.setProperty('--flag-visible-height', `${Math.max(240, viewport.height - 24)}px`);
-      if (viewport.offsetTop > 0) node.style.setProperty('--flag-visible-top', `${viewport.offsetTop + 12}px`);
-      else node.style.removeProperty('--flag-visible-top');
+      node.style.setProperty('--flag-visible-height', `${viewport.height - 24}px`);
     };
     fit();
-    viewport.addEventListener('resize', fit); viewport.addEventListener('scroll', fit);
-    return () => { viewport.removeEventListener('resize', fit); viewport.removeEventListener('scroll', fit); };
+    viewport.addEventListener('resize', fit);
+    return () => viewport.removeEventListener('resize', fit);
   }, [open]);
 
   const show = useCallback((source: HTMLElement) => {
@@ -156,10 +154,11 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     try { result = await send(checked.report); } catch { result = 'failed'; }
     if (!mounted.current) return;
     busy.current = false; setPending(false);
-    if (result === 'sent') {
+    if (result === 'sent' || result === 'sent-basic') {
       setReason(undefined); setComment(''); setProblems([]);
       setThanks(true);
-      setAnnouncement('Thanks, we got it.');
+      // The details are only claimed as saved when they were: a report that went through plain submit_flag has none.
+      setAnnouncement(result === 'sent' ? 'Thanks, we got it.' : "Thanks, we got it. Details weren't saved.");
       closeTimer.current = setTimeout(() => { closeTimer.current = null; if (isOpen.current) close(); }, THANKS_MS);
     } else if (typeof result === 'object') setAnnouncement(sentence(result.message));
     else setAnnouncement(result === 'too-many' ? "You've sent a few reports this hour. Please try again later." : "It didn't send. Please try again.");
@@ -181,7 +180,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   const failed = announcement !== '' && !thanks;
 
   return <div className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form">
-    <button ref={trigger} type="button" aria-expanded={open} aria-controls={dialogId} aria-haspopup="dialog"
+    <button ref={trigger} type="button" aria-expanded={open} aria-controls={dialogId}
       className={icon ? 'inline-flex size-12 items-center justify-center rounded-pill text-ink hover:bg-surface' : control}
       aria-label={icon ? 'flag or comment' : undefined}
       onClick={event => open ? close() : show(event.currentTarget)}>
@@ -197,7 +196,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
       onKeyDown={trapTab}>
       <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>
       <button type="button" aria-label="Close" onClick={close}
-        className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2">
+        className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface">
         <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
@@ -209,7 +208,6 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           <p id={warningId} className="mt-1 text-sm text-ink" data-testid="flag-patient-warning">{sentence(PATIENT_INFO_WARNING)}</p>
           <textarea ref={commentBox} id={commentId} value={comment} onChange={event => setComment(event.target.value)} required={reason === 'other'}
             readOnly={pending} maxLength={1_000} rows={4}
-            onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (ready) void submit(); } }}
             aria-invalid={error('comment') ? true : undefined} aria-describedby={[warningId, countId, error('comment') ? errorId('comment') : ''].filter(Boolean).join(' ')}
             className="mt-2 block min-h-11 w-full max-w-full rounded-md border border-control bg-page p-3 text-ink" />
           <p id={countId} className="mt-2 text-sm text-ink-soft">{charactersLeft(comment).toLocaleString('en-US')} characters left</p>
@@ -228,14 +226,14 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           <details className="mt-4 text-sm" onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) void read().then(setPreview); }}>
             <summary className="list-item min-h-11 cursor-pointer list-inside py-2.5 font-medium">What we send</summary>
             <div data-testid="flag-what-we-send" className="wrap-anywhere pb-2">
-              <p className="text-ink-soft">We save the page you're on and these details with your report, to fix problems.</p>
+              <p className="text-ink-soft">Saved with your report, to fix problems.</p>
               <dl className="mt-2 grid grid-cols-(--flag-dl-columns) gap-x-3 gap-y-1">
                 <dt className="font-medium">Page address</dt><dd data-testid="flag-page-url" className="break-all">{preview?.url ?? 'Not available'}</dd>
                 {itemId !== undefined && <><dt className="font-medium">Item</dt><dd className="break-all">{itemId}</dd></>}
                 {itemVersionId !== undefined && <><dt className="font-medium">Item version</dt><dd className="break-all">{itemVersionId}</dd></>}
                 {summary.map(row => <Fragment key={row.label}><dt className="font-medium">{row.label}</dt><dd>{row.value}</dd></Fragment>)}
               </dl>
-              <p className="mt-2 text-ink-soft">Nothing else: no location, page contents or email address.</p>
+              <p className="mt-2 text-ink-soft">Nothing else: no location, page text or email.</p>
             </div>
           </details>
           {problemText('pageUrl')}{problemText('context')}{problemText('page')}{problemText('itemId')}{problemText('itemVersionId')}
@@ -245,7 +243,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
             ? <p role="alert" data-testid="flag-visible-result" className="min-w-0 flex-1 text-sm text-ink">{announcement}</p>
             : <p role="status" data-testid="flag-visible-result" className="min-w-0 flex-1 text-sm text-ink">{announcement}</p>}
           <button type="submit" aria-label="Send" disabled={!ready}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2">
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover disabled:opacity-50">
             <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
               <path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -253,6 +251,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
         </div>
       </form>}
     </dialog>}
-    <p aria-live="polite" aria-atomic="true" data-testid="flag-result" className="sr-only">{announcement}</p>
+    {/* The status line inside the dialog is the one live region; this copy is for sighted tests and is hidden from screen readers. */}
+    <p aria-hidden="true" data-testid="flag-result" className="sr-only">{announcement}</p>
   </div>;
 }

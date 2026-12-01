@@ -15,11 +15,12 @@
 -- back to plain submit_flag and the extra details are simply not stored).
 
 alter table public.flags
-  -- origin + path + optional plain anchor. No "?" and no "=" can match, so no query string or token fragment is stored.
+  -- origin + path + optional plain anchor. The path allows letters, digits and . _ ~ / % : - only (narrower than flags.page),
+  -- so no "?", "=", "&" or ";" can match: no query string or token fragment is stored.
   add column page_url text
     constraint flags_page_url_shape
       check (char_length(page_url) <= 400
-             and page_url ~ '^https?://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%:@!$&''()*+,;=-]*(#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$'),
+             and page_url ~ '^https?://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%:-]*(#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$'),
   -- A flat object of short values under these keys only (the page's list in flagcontext.ts). Values are checked in
   -- submit_flag_with_context; the table itself holds the shape and the size.
   add column context jsonb
@@ -66,7 +67,7 @@ begin
 
   if submit_flag_with_context.page_url is not null and (
        char_length(submit_flag_with_context.page_url) > 400
-       or submit_flag_with_context.page_url !~ '^https?://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%:@!$&''()*+,;=-]*(#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$'
+       or submit_flag_with_context.page_url !~ '^https?://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%:-]*(#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$'
      ) then
     raise exception 'the page address could not be read' using errcode = '22023';
   end if;

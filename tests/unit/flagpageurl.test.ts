@@ -36,6 +36,9 @@ describe('flagPageUrl: the exact page, without anything private', () => {
     expect(safeAnchor('#')).toBe('');
     expect(safeAnchor('')).toBe('');
     expect(safeAnchor('#section-2')).toBe('#section-2');
+    expect(safeAnchor('#' + ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkw', 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV'].join('.'))).toBe('');
+    expect(safeAnchor('#abcd.efgh.ijkl')).toBe('');
+    expect(safeAnchor('#version-1.2')).toBe('#version-1.2');
     expect(safeAnchor('#' + 'a'.repeat(81))).toBe('');
   });
 
@@ -51,7 +54,7 @@ describe('flagPageUrl: the exact page, without anything private', () => {
   });
 
   it('keeps every result inside the shape the database accepts', () => {
-    for (const href of ['https://cueory.app/a%20b/c', 'https://cueory.app/a/b.html#x', 'http://127.0.0.1:8788/x']) {
+    for (const href of ['https://cueory.app/a%20b/c', 'https://cueory.app/a/b.html#x', 'https://cueory.app/a:b/c-d_e~f', 'http://127.0.0.1:8788/x']) {
       const result = flagPageUrl(href);
       expect(result).not.toBeNull();
       expect(result).toMatch(FLAG_PAGE_URL_PATTERN);

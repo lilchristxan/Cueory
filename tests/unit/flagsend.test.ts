@@ -79,7 +79,8 @@ describe('makeSend for submit_flag', () => {
     const rpc = vi.fn(async (name: string, _args?: unknown) => name === 'submit_flag_with_context'
       ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }
       : { data: id, error: null });
-    expect(await makeSend(rpc as unknown as FlagRpc)({ ...good, pageUrl: 'https://cueory.app/x' })).toBe('sent');
+    // Not 'sent': the page address and device details were not saved, and the form must not say they were.
+    expect(await makeSend(rpc as unknown as FlagRpc)({ ...good, pageUrl: 'https://cueory.app/x' })).toBe('sent-basic');
     expect(rpc.mock.calls.map(call => call[0])).toEqual(['submit_flag_with_context', 'submit_flag']);
     expect(rpc.mock.calls[1]![1]).toEqual({ page: '/learn/study-skills', item_id: null, item_version_id: null, reason: 'typo', comment: 'a spelling issue' });
   });

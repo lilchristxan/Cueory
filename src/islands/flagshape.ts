@@ -3,9 +3,12 @@
 /** Longest address we keep (the database allows the same). */
 export const FLAG_PAGE_URL_MAX = 400;
 
-/** http(s) origin, a path made of the same characters flags.page allows, and an optional plain anchor. No "?" at all. */
+/**
+ * http(s) origin, a path of letters, digits and . _ ~ / % : - only (narrower than flags.page: no "=", ";", "&", "@" or
+ * quotes, so nothing that looks like a parameter can sit in the path), and an optional plain anchor. No "?" at all.
+ */
 export const FLAG_PAGE_URL_PATTERN =
-  /^https?:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/[A-Za-z0-9._~/%:@!$&'()*+,;=-]*(?:#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$/;
+  /^https?:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/[A-Za-z0-9._~/%:-]*(?:#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$/;
 
 /** The device-detail keys, in the order they are sent and listed. */
 export const FLAG_CONTEXT_KEYS = [

@@ -168,7 +168,7 @@ test.describe('the flag dialog', () => {
     await expect(list.locator('dd', { hasText: `${view.width}x${view.height} px` }).first()).toBeVisible();
     // The listed address is the page without its query.
     await expect(page.getByTestId('flag-page-url')).toHaveText(new URL('/__flag-fixture', page.url()).href);
-    await expect(list).toContainText('or email address');
+    await expect(list).toContainText('no location, page text or email');
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 

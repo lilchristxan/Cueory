@@ -639,7 +639,8 @@ describe('account study progress sections', () => {
 
 const report = {
   id: id1, page: '/learn/study-skills/questions', itemId: id2, itemVersionId: id1, reason: 'wrong-fact',
-  comment: 'sample comment, with "quotes"', createdAt: '2026-11-01T01:00:00-07:00',
+  comment: 'sample comment, with "quotes"', pageUrl: 'https://cueory.app/learn/study-skills/questions#q2',
+  context: { app: 'abc123', device: 'phone', viewport: '390x844', online: true }, createdAt: '2026-11-01T01:00:00-07:00',
 };
 
 describe('the student\'s own reports (D-88)', () => {
@@ -649,14 +650,27 @@ describe('the student\'s own reports (D-88)', () => {
       { ...report, id: id2, itemId: null, itemVersionId: null, comment: null, reason: 'other', createdAt: '2026-11-01T08:00:00.000Z' },
     ]);
     expect(parseRows(file({ reports: [report] }, 'reports'))).toEqual([
-      ['id', 'page', 'itemId', 'itemVersionId', 'reason', 'comment', 'createdAt'],
-      [id1, '/learn/study-skills/questions', id2, id1, 'wrong-fact', 'sample comment, with "quotes"', '2026-11-01T08:00:00.000Z'],
+      ['id', 'page', 'itemId', 'itemVersionId', 'reason', 'comment', 'pageUrl', 'context', 'createdAt'],
+      [id1, '/learn/study-skills/questions', id2, id1, 'wrong-fact', 'sample comment, with "quotes"',
+        'https://cueory.app/learn/study-skills/questions#q2', '{"app":"abc123","device":"phone","viewport":"390x844","online":true}', '2026-11-01T08:00:00.000Z'],
     ]);
+  });
+
+  it('keeps the page address and device details, and writes null for a report that has none', () => {
+    const { pageUrl, context, ...old } = report;
+    expect(pageUrl).toBeDefined(); expect(context).toBeDefined();
+    expect(json({ reports: [old] }).reports).toEqual([{ ...old, pageUrl: null, context: null, createdAt: '2026-11-01T08:00:00.000Z' }]);
+    for (const bad of [{ pageUrl: 'https://cueory.app/x?code=1' }, { pageUrl: 'ftp://cueory.app/x' }, { context: { email: 'a@b.co' } },
+      { context: { app: { nested: true } } }]) {
+      const result = json({ reports: [{ ...report, ...bad }] });
+      expect(result.reports).toEqual([]);
+      expect(result.dropped[0]).toBe('reports[0]');
+    }
   });
 
   it('has no reports section content unless the caller supplies one', () => {
     expect(json({}).reports).toEqual([]);
-    expect(file({}, 'reports')).toBe('id,page,itemId,itemVersionId,reason,comment,createdAt\r\n');
+    expect(file({}, 'reports')).toBe('id,page,itemId,itemVersionId,reason,comment,pageUrl,context,createdAt\r\n');
   });
 
   it('drops the admin fields by name, never by value', () => {

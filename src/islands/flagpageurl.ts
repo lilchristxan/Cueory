@@ -15,9 +15,12 @@ const PLAIN_ANCHOR = /^#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
 /** Words that mean the fragment may be an auth return even when it has no "=" (a bare "#access_token", "#code"). */
 const AUTH_WORDS = /token|secret|password|passcode|session|jwt|bearer|otp|error|^#(?:code|state|type|key|auth)$/i;
 
+/** Three dotted base64url segments (a JWT) are never a section name, even though dots and dashes are plain characters. */
+const JWT_LIKE = /^#[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}$/;
+
 /** The anchor to keep, or '' when the fragment is empty, not a plain anchor, or could hold sign-in data. */
 export function safeAnchor(hash: string): string {
-  if (!PLAIN_ANCHOR.test(hash) || AUTH_WORDS.test(hash)) return '';
+  if (!PLAIN_ANCHOR.test(hash) || AUTH_WORDS.test(hash) || JWT_LIKE.test(hash)) return '';
   return hash;
 }
 
