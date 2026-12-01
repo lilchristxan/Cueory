@@ -25,6 +25,15 @@ Read [CLAUDE.md](CLAUDE.md) (project rules) and [SECURITY.md](SECURITY.md) first
    review of the head commit has no findings, the staging auto-merge merges it into `staging` (D-39). Anything that
    should stop a merge must be posted as a finding, not only mentioned in prose.
 
+## Temporary stand-in: Claude review (until Friday 2026-12-04)
+
+Codex is unavailable until Friday 2026-12-04 (Christian's decision, 2026-11-30). Until 2026-12-05T07:00:00Z (end of
+Friday in Arizona), the staging auto-merge also accepts a clean review by an independent Claude agent: a pull request
+comment from `lilchristxan` containing
+`<!-- claude-review-state:v1 {"commit_sha":"<full 40-character head sha>","status":"completed","has_findings":false} -->`.
+Only the newest such comment counts, and after the cutoff markers are ignored and Codex is required again. Sensitive
+paths, CI and the preview build are unchanged.
+
 ## Review guidelines
 
 ### Security (any failure is a Blocker)

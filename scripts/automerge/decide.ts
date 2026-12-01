@@ -205,12 +205,20 @@ export interface IssueComment {
   id: number;
   body?: string;
   updated_at: string;
+  /** When the comment was first posted; editing a comment must not make it look newer (GitHub always sends it). */
+  created_at?: string;
   user: { login: string; type: string } | null;
 }
 
 export interface CodexState {
   code_review?: { commit_sha: string | null; status: string | null; has_any_findings: boolean | null; has_unresolved_findings: boolean | null };
   security_review?: { commit_sha: string | null; status: string | null; has_any_findings: boolean | null; has_unresolved_findings: boolean | null };
+}
+
+export interface ClaudeState {
+  commit_sha?: unknown;
+  status?: unknown;
+  has_findings?: unknown;
 }
 
 export type Action = 'merge' | 'label' | 'wait' | 'skip';
@@ -561,6 +569,62 @@ export function codexProblems(state: CodexState | null, headSha: string): string
   return problems;
 }
 
+/**
+ * Claude stand-in review (Christian's decision, 2026-11-30): Codex is unavailable until Friday 2026-12-04, so until
+ * the end of that day in Arizona (2026-12-05T07:00:00Z) a clean review by an independent Claude agent may stand in
+ * for Codex. From this moment on, Claude markers are ignored entirely and only Codex counts.
+ */
+export const CLAUDE_REVIEW_CUTOFF = '2026-12-05T07:00:00Z';
+/** The only account whose comments can carry a Claude review marker (all Claude sessions post as it). */
+export const CLAUDE_REVIEW_LOGIN = 'lilchristxan';
+const CLAUDE_MARKER = /<!--\s*claude-review-state:v1\s*(\{[\s\S]*?\})\s*-->/;
+
+/**
+ * The newest Claude review marker comment from the repo owner account. Comments from anyone else are ignored.
+ * Only the newest one counts, so a later marker (for example with findings) supersedes an earlier clean one.
+ */
+export function claudeState(comments: readonly IssueComment[]): ClaudeState | null {
+  const mine = comments
+    .filter((c) => c.user?.login === CLAUDE_REVIEW_LOGIN && c.user.type === 'User' && c.body && CLAUDE_MARKER.test(c.body))
+    .sort((a, b) => (a.created_at ?? a.updated_at).localeCompare(b.created_at ?? b.updated_at) || a.id - b.id);
+  const newest = mine.at(-1);
+  if (!newest) return null;
+  try {
+    // If one comment holds several markers, the last one counts.
+    const all = [...newest.body!.matchAll(new RegExp(CLAUDE_MARKER.source, 'g'))];
+    const parsed: unknown = JSON.parse(all.at(-1)![1]!);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as ClaudeState) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The stand-in covers only a missing, failed or unavailable Codex review. A finished Codex review of this exact head
+ * with findings, or an open security review of it, still stops the merge.
+ */
+export function codexBlocksStandIn(state: CodexState | null, headSha: string): boolean {
+  const review = state?.code_review;
+  if (review?.commit_sha === headSha && review.status === 'completed' &&
+      (review.has_any_findings !== false || review.has_unresolved_findings !== false)) return true;
+  const security = state?.security_review;
+  return security?.commit_sha === headSha &&
+    (security.has_unresolved_findings === true || security.has_any_findings === true || security.status === 'running');
+}
+
+/** True only for a valid, clean, finished Claude marker for this exact head commit, before the cutoff. */
+export function claudeStandsIn(comments: readonly IssueComment[], headSha: string, now: Date): boolean {
+  if (!(now.getTime() < Date.parse(CLAUDE_REVIEW_CUTOFF))) return false;
+  const state = claudeState(comments);
+  return (
+    !!state &&
+    /^[0-9a-f]{40}$/.test(headSha) &&
+    state.commit_sha === headSha &&
+    state.status === 'completed' &&
+    state.has_findings === false
+  );
+}
+
 export interface DecideInput {
   repo: string;
   mode: Mode;
@@ -570,9 +634,11 @@ export interface DecideInput {
   dependencies: readonly DependencyFile[];
   checks: readonly CheckRun[];
   comments: readonly IssueComment[];
+  /** The decision time, passed in so the rules stay pure and testable (used for the Claude stand-in cutoff). */
+  now: Date;
 }
 
-export function decide({ repo, mode, pr, files, dependencies, checks, comments }: DecideInput): Decision {
+export function decide({ repo, mode, pr, files, dependencies, checks, comments, now }: DecideInput): Decision {
   if (pr.state !== 'open') return { action: 'skip', reasons: ['not open'] };
   if (pr.base.ref !== BASE_BRANCH) return { action: 'skip', reasons: [`targets ${pr.base.ref}, not ${BASE_BRANCH}`] };
   if (pr.head.repo?.full_name !== repo) return { action: 'skip', reasons: ['comes from another repository'] };
@@ -590,17 +656,20 @@ export function decide({ repo, mode, pr, files, dependencies, checks, comments }
   const deps = dependencyHolds(dependencies);
   if (deps.length > 0) return { action: 'label', reasons: [`needs Christian: dependency changes (${deps.join('; ')})`] };
 
-  const problems = [...checkProblems(checks), ...codexProblems(codexState(comments), pr.head.sha)];
+  const claudeOk = claudeStandsIn(comments, pr.head.sha, now) && !codexBlocksStandIn(codexState(comments), pr.head.sha);
+  const codexIssues = claudeOk ? [] : codexProblems(codexState(comments), pr.head.sha);
+  const problems = [...checkProblems(checks), ...codexIssues];
   // A missing base SHA makes it impossible to verify that CI reviewed the current integration state.
   if (!pr.base.sha) problems.push('cannot verify the staging base commit');
   if (pr.mergeable === null) problems.push('GitHub is still checking whether it merges cleanly');
   else if (!pr.mergeable) problems.push("it doesn't merge cleanly into staging");
   if (problems.length > 0) {
     // Codex failing for its own reasons is the one problem the bot may nudge; everything else just waits.
-    const retry = codexRetry(comments, pr.head.sha);
+    const retry = claudeOk ? null : codexRetry(comments, pr.head.sha);
     if (retry) return { action: 'wait', reasons: [...problems, `codex retry ${retry.attempt}/${retry.limit}`], codexRetry: retry };
     return { action: 'wait', reasons: problems };
   }
 
-  return { action: 'merge', reasons: [`checks passed, Codex is clean, nothing held (${mode} rules)`] };
+  const reviewer = claudeOk && codexProblems(codexState(comments), pr.head.sha).length > 0 ? 'Claude review stands in for Codex' : 'Codex is clean';
+  return { action: 'merge', reasons: [`checks passed, ${reviewer}, nothing held (${mode} rules)`] };
 }
