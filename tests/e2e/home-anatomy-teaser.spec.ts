@@ -88,6 +88,14 @@ test.describe('home: the anatomy lab teaser', () => {
     expect(fetched.filter((path) => path.includes(`/${otherKind}-`))).toEqual([]);
     // These test screens are small or ordinary: the big 4K and 2160 sets are for sharper, wider ones.
     expect(fetched.filter((path) => path.includes('wide-3840') || path.includes('tall-2160'))).toEqual([]);
+
+    // The script never edits the page's <picture>: its <source> and the <img> fallback stay as written (changing them
+    // made Safari fetch the other orientation and stopped Firefox on step 1). Its own pictures take over instead.
+    await expect(wideSource).toHaveCount(1);
+    await expect(first).toHaveAttribute('src', /\/images\/home\/anatomy-spread\/tall-\d+\/00\.webp$/);
+    await expect(first).toHaveAttribute('loading', 'lazy');
+    await expect.poll(() => section.locator('.labtease-frame:visible').count()).toBe(1);
+    await expect(section.locator('picture img')).toBeHidden();
   });
 
   test('the sweep never shows a picture that has not arrived', async ({ page }) => {
