@@ -2373,7 +2373,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     ref={searchButtonRef}
                     type="button"
                     className="lab-btn lab-round shrink-0"
-                    title="search"
+                   
                     aria-label="search"
                     aria-pressed={query.trim() !== ''}
                     onClick={() => setSearchOpen(true)}
@@ -2387,7 +2387,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     ref={settingsButtonRef}
                     type="button"
                     className="lab-btn lab-round shrink-0"
-                    title="settings"
+                   
                     aria-label="settings"
                     aria-expanded={moreOpen}
                     aria-controls="lab-more"
@@ -2590,11 +2590,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
 
           {/* One row of round icon buttons: body systems (a bone) on the left, learn in the middle, the controls (a remote) on the right. */}
-          <div className={`lab-bar lab-dock ${recall ? 'hidden' : 'flex'}`} role="group" aria-label="panels">
+          {/* On a wide screen the panels sit beside the model, so the row holds only learn, at the top middle of the stage. */}
+          <div className={`lab-bar lab-dock lg:absolute lg:top-5 lg:left-1/2 lg:z-10 lg:-translate-x-1/2 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'flex'}`} role="group" aria-label="panels">
             <button
               type="button"
               className="lab-btn lab-round lg:hidden"
-              title="body systems"
+             
               aria-label="body systems"
               aria-expanded={panels.systems}
               aria-controls="lab-panel-systems"
@@ -2605,7 +2606,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className="lab-btn lab-round"
-              title="learn"
+             
               aria-label="learn"
               aria-pressed={recall !== null}
               disabled={!ready || visible.length === 0}
@@ -2617,7 +2618,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className="lab-btn lab-round lg:hidden"
-              title="controls"
+             
               aria-label="controls"
               aria-expanded={panels.orientation}
               aria-controls="lab-panel-orientation"
@@ -2939,10 +2940,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               {/* Icon buttons only: each is named for screen readers (aria-label) and carries its name as a tooltip (title). */}
               <div className="lab-actions mt-3" role="group" aria-label="actions for the selected structure">
                 {!round && (<>
-                <button type="button" className="lab-btn lab-round" title="isolate" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
+                <button type="button" className="lab-btn lab-round" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
                   <CardIcon name="isolate" />
                 </button>
-                <button type="button" className="lab-btn lab-round" title={hidden.has(selected!) ? 'show' : 'hide'} aria-label={hidden.has(selected!) ? 'show' : 'hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
+                <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'show' : 'hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
                   <CardIcon name={hidden.has(selected!) ? 'show' : 'hide'} />
                 </button>
                 </>)}
@@ -2950,7 +2951,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   href={flagMailto(site.contactEmail, window.location.pathname)}
                   data-game-flag
                   className="lab-btn lab-round"
-                  title="flag or comment"
+                 
                   aria-label="flag or comment"
                 >
                   <CardIcon name="flag" />
@@ -2959,7 +2960,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <button
                   type="button"
                   className="lab-btn lab-round"
-                  title={structureState({ hidden, faded }, selected!) === 'faded' ? 'unfade' : 'fade this'}
                   aria-label={structureState({ hidden, faded }, selected!) === 'faded' ? 'unfade' : 'fade this'}
                   aria-pressed={structureState({ hidden, faded }, selected!) === 'faded'}
                   onClick={() => {
@@ -2969,16 +2969,16 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   <CardIcon name="fade" />
                 </button>
-                <button type="button" className="lab-btn lab-round" title="show nearby" aria-label="show nearby" disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
+                <button type="button" className="lab-btn lab-round" aria-label="show nearby" disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
                   <CardIcon name="nearby" />
                 </button>
                 </>)}
-                <button type="button" className="lab-btn lab-round" title="say it" aria-label="say it" onClick={sayIt}><CardIcon name="say" /></button>
+                <button type="button" className="lab-btn lab-round" aria-label="say it" onClick={sayIt}><CardIcon name="say" /></button>
                 {/* Filled when bookmarked, outline when not: the state is the shape, not the colour. */}
                 <button
                   type="button"
                   className="lab-btn lab-round"
-                  title="bookmark"
+                 
                   aria-label="bookmark"
                   aria-pressed={isBookmarked(bookmarks, system.key, selected!)}
                   onClick={toggleMark}
@@ -2986,7 +2986,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   <BookmarkIcon filled={isBookmarked(bookmarks, system.key, selected!)} />
                 </button>
-                {!round && <button type="button" className="lab-btn lab-round" title="clear selection" aria-label="clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
+                {!round && <button type="button" className="lab-btn lab-round" aria-label="clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
               </div>
             </section>
           )}
@@ -3062,7 +3062,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="lab-cap">settings</h2>
-            <button type="button" className="lab-btn lab-round" title="close settings" aria-label="close settings" onClick={() => { setMoreOpen(false); settingsButtonRef.current?.focus(); }} data-testid="anatomy-more-close">
+            <button type="button" className="lab-btn lab-round" aria-label="close settings" onClick={() => { setMoreOpen(false); settingsButtonRef.current?.focus(); }} data-testid="anatomy-more-close">
               <CardIcon name="clear" />
             </button>
           </div>
@@ -3348,7 +3348,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               <p className="text-ink-soft">select the 3D view first (tap it, or press Tab until it is outlined), then:</p>
               <dl className="lab-keys">
                 {[...KEY_MAP, ...SHORTCUT_KEY_MAP].map((row) => (
-                  <div key={row.keys} className="lab-keys-row">
+                  <div key={row.keys} className="lab-keys-row max-sm:grid-cols-1 max-sm:gap-1">
                     <dt><kbd className="rounded-sm border border-line bg-page px-1.5 font-body text-ink">{row.keys}</kbd></dt>
                     <dd className="m-0">{row.does}</dd>
                   </div>

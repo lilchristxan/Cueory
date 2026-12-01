@@ -134,19 +134,6 @@
     justify-content: space-between;
     padding: calc(var(--spacing) * 3);
   }
-  /* On a wide screen the panels sit beside the model, so the row holds only learn, at the top middle of the stage. */
-  @media (min-width: 64rem) {
-    .lab-dock {
-      position: absolute;
-      top: calc(var(--spacing) * 5);
-      left: 50%;
-      z-index: 10;
-      transform: translateX(-50%);
-      padding: 0;
-      border: 0;
-      background: transparent;
-    }
-  }
   /* The keys list: one row per shortcut with clear space between rows. */
   .lab-keys {
     display: grid;
@@ -155,15 +142,9 @@
   }
   .lab-keys-row {
     display: grid;
-    grid-template-columns: minmax(7rem, 11rem) 1fr;
+    grid-template-columns: minmax(var(--lab-keys-label-min), var(--lab-keys-label-max)) 1fr;
     align-items: baseline;
     gap: calc(var(--spacing) * 3);
-  }
-  @media (max-width: 30rem) {
-    .lab-keys-row {
-      grid-template-columns: 1fr;
-      gap: calc(var(--spacing) * 1);
-    }
   }
 
   /* Christian's logo artwork in the middle of the top bar: sized only, never recoloured or filtered. */

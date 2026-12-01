@@ -39,11 +39,10 @@ test.describe('anatomy lab inspector', () => {
     const rows = await page.getByTestId('anatomy-card-rows').locator('.lab-kv').evaluateAll((els) =>
       els.map((el) => [el.querySelector('dt')?.textContent, el.querySelector('dd')?.textContent]));
     expect(rows).toEqual([['system', 'organs']]);
-    // Every action is an icon-only button: no visible text, a name for screen readers and a tooltip (title).
+    // Every action is an icon-only button: no visible text, and a name for screen readers (no hover-only tooltip: touch-affordances).
     for (const name of ['isolate', 'hide', 'fade this', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
       const button = card(page).getByRole('button', { name, exact: true });
       await expect(button.locator('svg')).toBeVisible();
-      await expect(button).toHaveAttribute('title', name);
       expect((await button.innerText()).trim()).toBe('');
     }
   });

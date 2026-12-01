@@ -135,7 +135,7 @@ test.describe('anatomy lab: two-finger pan', () => {
 });
 
 test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
-  test('the selected structure has one row of icon-only buttons with titles, and a bookmark that keeps its state', async ({ page }) => {
+  test('the selected structure has one row of icon-only buttons with names, and a bookmark that keeps its state', async ({ page }) => {
     await open(page);
     const dock = page.getByRole('group', { name: 'panels' });
     const bone = dock.getByRole('button', { name: 'body systems', exact: true });
@@ -150,7 +150,7 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     for (let i = 0; i < count; i++) {
       const el = buttons.nth(i);
       expect((await el.innerText()).trim(), `button ${i} has no visible text`).toBe('');
-      expect(await el.getAttribute('title')).toBeTruthy();
+      expect(await el.getAttribute('title'), 'no hover-only tooltips').toBeNull();
       expect(await el.getAttribute('aria-label')).toBeTruthy();
       const box = (await el.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
