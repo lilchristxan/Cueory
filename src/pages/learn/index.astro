@@ -21,7 +21,6 @@ import { loadCourseCurriculum } from '../../lessons/curriculum-v4-load';
 import { lessonCatalog } from '../../lessons/load';
 import { lessonIsHeldBack } from '../../lessons/holdback';
 import { sampleLessonShown } from '../../lessons/draftgate';
-import { unitAvailability } from '../../lessons/availability';
 
 const { units } = loadCourseCurriculum();
 const lessonCount = units.reduce((sum, unit) =>
@@ -38,7 +37,6 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   };
 }));
 const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
-const currentUnitId = (units.find((unit) => unitAvailability(catalog.lessons, unit.id).hasLessons) ?? units[0])?.id;
 const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
 ---
 
@@ -137,16 +135,23 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
       )}
 
       <section class="mt-8 text-left" aria-labelledby="planned-units-title">
-        <h2 id="planned-units-title" class="mb-4 text-lg font-semibold">Units</h2>
-        <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          data-testid="unit-grid" aria-label="Units">
-          {units.map((unit, index) => (
+        <h2 id="planned-units-title" class="mb-4 text-center text-lg font-semibold">
+          <button
+            type="button"
+            class="units-toggle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            aria-expanded="true"
+            aria-controls="units-list"
+            data-units-toggle
+          >Units<span class="units-caret" aria-hidden="true"><Glyph name="next" /></span></button>
+        </h2>
+        <ol id="units-list" class="units-list" data-testid="unit-list" aria-labelledby="planned-units-title">
+          {units.map((unit) => (
             <li class="min-w-0">
-              <UnitCard unit={unit} position={index + 1} lessons={catalog.lessons} current={unit.id === currentUnitId} />
+              <UnitCard unit={unit} />
             </li>
           ))}
         </ol>
-        <article class="mt-4 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
+        <article class="mt-8 rounded-xl border border-control bg-surface p-5 sm:p-6" aria-labelledby="course-exam-title">
           <span class="inline-block rounded-full border border-control px-3 py-1 text-sm font-medium">Coming soon</span>
           <h3 id="course-exam-title" class="mt-3 text-lg font-semibold">Course practice exam</h3>
         </article>
@@ -217,6 +222,34 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
     min-height: var(--tap-min);
     padding: 0;
   }
+  .units-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 2);
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+    padding: 0 calc(var(--spacing) * 3);
+    border-radius: var(--radius-md);
+    font: inherit;
+    color: inherit;
+  }
+  .units-caret {
+    display: inline-flex;
+    transform: rotate(90deg);
+  }
+  .units-toggle[aria-expanded='false'] .units-caret {
+    transform: rotate(-90deg);
+  }
+  .units-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--unit-list-gap);
+    margin-top: calc(var(--spacing) * 6);
+  }
+  .units-list[hidden] {
+    display: none;
+  }
   .library-progress {
     appearance: none;
     height: calc(var(--spacing) * 2);
@@ -242,6 +275,9 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
 <script>
   import { courseProgressText, summarizeCourse, type CourseLesson } from '../../scripts/courseprogress';
   import { deckProgress, PROGRESS_STORAGE_KEY, readProgress } from '../../scripts/progress';
+  import { ADAPTIVE_STORAGE_KEY, readAdaptive } from '../../scripts/adaptivestore';
+  import { browserStorage } from '../../scripts/storage';
+  import { localClock, masteryLabel, unitMasteryPercent } from '../../scripts/unitmastery';
 
   function refreshCourseProgress(saved: ReturnType<typeof readProgress> | undefined): void {
     const bar = document.querySelector<HTMLProgressElement>('[data-testid="course-progress-bar"]');
@@ -294,9 +330,39 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
     refreshCourseProgress(saved);
   }
 
+  function refreshUnitMastery(): void {
+    const today = localClock(new Date());
+    let record: ReturnType<typeof readAdaptive> | undefined;
+    try {
+      record = readAdaptive(browserStorage());
+    } catch {
+      // Blocked storage: every bar stays at 0%.
+    }
+    for (const item of document.querySelectorAll<HTMLElement>('[data-unit-id]')) {
+      const bar = item.querySelector<HTMLProgressElement>('[data-unit-bar]');
+      if (!bar) continue;
+      const lessonIds = (item.dataset.lessonIds ?? '').split(',').filter(Boolean);
+      const percent = record ? unitMasteryPercent(lessonIds, record, today) : 0;
+      bar.max = 100;
+      bar.value = percent;
+      bar.setAttribute('aria-label', masteryLabel(item.dataset.unitTitle ?? '', percent));
+    }
+  }
+
+  const unitsToggle = document.querySelector<HTMLButtonElement>('[data-units-toggle]');
+  const unitsList = document.getElementById('units-list');
+  unitsToggle?.addEventListener('click', () => {
+    const open = unitsToggle.getAttribute('aria-expanded') !== 'true';
+    unitsToggle.setAttribute('aria-expanded', String(open));
+    if (unitsList) unitsList.hidden = !open;
+  });
+
   refreshLibraryProgress();
+  refreshUnitMastery();
+  window.addEventListener('pageshow', refreshUnitMastery);
   window.addEventListener('pageshow', refreshLibraryProgress);
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === PROGRESS_STORAGE_KEY) refreshLibraryProgress();
+    if (event.key === null || event.key === ADAPTIVE_STORAGE_KEY) refreshUnitMastery();
   });
 </script>

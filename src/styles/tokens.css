@@ -2666,6 +2666,12 @@
   --course-card-title-size: 1.375rem; /* 22 px */
   --course-card-pad: 0.875rem;        /* 14 px */
   --course-card-border: 2px;
+  --unit-list-gap: 3rem;              /* Med-Surg units list: space between one unit's bar and the next unit's name (48 px) */
+  --unit-bar-height: 0.375rem;        /* Med-Surg units list: the thin mastery bar (6 px) */
+  --unit-bar-width: min(100%, 18rem); /* Med-Surg units list: the mastery bar's width, centred under the name */
+  --unit-bar-sheen: color-mix(in srgb, var(--color-ink-soft) 55%, transparent); /* the light that runs along the bar */
+  --unit-bar-sheen-time: 1.4s;        /* one run of that light */
+  --unit-bar-sheen-runs: 3;           /* runs when the page opens: 4.2 s in all, under WCAG 2.2.2's 5 s */
   --course-top-gap: 1.125rem;         /* 18 px between the title, the loop and the card */
   --menu-button-icon: 1.25rem;        /* 20 px: the three-line drawing inside the 44 px round button */
 }
