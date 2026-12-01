@@ -39,6 +39,15 @@ export function readScript(parts: { text: string; choices?: readonly string[] })
   return lines.map((l) => (/[.?!]$/.test(l) ? l : `${l}.`)).join(' ').replace(/\s+/g, ' ');
 }
 
+/** The Audio Session API (navigator.audioSession): only the part used here. */
+export interface AudioSessionLike { type: string }
+/** A silent looping clip, the fallback where the Audio Session API is missing. */
+export interface SilentClip { play(): Promise<unknown> | void; pause(): void }
+export interface AudioDeps {
+  session?: AudioSessionLike | null;
+  makeClip?: (() => SilentClip) | null;
+}
+
 export class ReadAloud {
   playing = false;
   /** Keeps the utterance referenced until it ends: WebKit can drop one that is garbage-collected mid-speech. */
@@ -47,7 +56,35 @@ export class ReadAloud {
   constructor(
     private readonly synth: SpeechLike | null,
     private readonly makeUtterance: ((text: string) => { voice?: unknown; lang?: string; rate?: number; onend: (() => void) | null; onerror: (() => void) | null }) | null,
+    private readonly audio: AudioDeps = {},
   ) {}
+  private previousType: string | null = null;
+  private clip: SilentClip | null = null;
+
+  /**
+   * Puts the page in media playback so iOS does not mute the speech with the ring/silent switch. Preferred: the Audio Session
+   * API, type 'playback'. Fallback: a silent clip playing (empirical workaround, not documented). Must run inside the tap.
+   */
+  private claimAudio(): void {
+    try {
+      const session = this.audio.session;
+      if (session) {
+        if (this.previousType === null) this.previousType = session.type;
+        session.type = 'playback';
+      } else if (this.audio.makeClip) {
+        this.clip ??= this.audio.makeClip();
+        const started = this.clip.play();
+        if (started && typeof (started as Promise<unknown>).catch === 'function') (started as Promise<unknown>).catch(() => {});
+      }
+    } catch { /* audio routing is best effort; speech still goes ahead */ }
+  }
+  private releaseAudio(): void {
+    try {
+      if (this.previousType !== null && this.audio.session) this.audio.session.type = this.previousType;
+      this.previousType = null;
+      this.clip?.pause();
+    } catch { /* nothing to restore */ }
+  }
 
   get supported(): boolean {
     return !!this.synth && !!this.makeUtterance;
@@ -97,15 +134,17 @@ export class ReadAloud {
     if (voice) u.voice = voice;
     u.lang = voice?.lang ?? 'en-US';
     u.rate = 0.95;
-    const done = () => { if (this.current === u) { this.current = null; this.set(false); } };
+    const done = () => { if (this.current === u) { this.current = null; this.releaseAudio(); this.set(false); } };
     u.onend = done;
     u.onerror = done;
     this.current = u;
+    this.claimAudio();
     this.set(true);
     try { this.synth.speak(u); } catch { done(); }
   }
   stop(): void {
     this.current = null;
+    this.releaseAudio();
     try { this.synth?.cancel(); } catch { /* nothing to stop */ }
     this.set(false);
   }
@@ -114,5 +153,8 @@ export class ReadAloud {
 /** The browser's own synthesis, or a controller that reports "unsupported". */
 export function browserReadAloud(): ReadAloud {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return new ReadAloud(null, null);
-  return new ReadAloud(window.speechSynthesis as unknown as SpeechLike, (t) => new SpeechSynthesisUtterance(t) as never);
+  return new ReadAloud(window.speechSynthesis as unknown as SpeechLike, (t) => new SpeechSynthesisUtterance(t) as never, {
+    session: (navigator as { audioSession?: AudioSessionLike }).audioSession ?? null,
+    makeClip: () => { const a = new Audio('/audio/silence.mp3'); a.loop = true; a.setAttribute('playsinline', ''); return a; },
+  });
 }

@@ -117,3 +117,42 @@ describe('read aloud on iOS Safari', () => {
     expect(r.playing).toBe(false);
   });
 });
+
+describe('read aloud keeps sound on with the silent switch', () => {
+  function rigAudio(deps: ConstructorParameters<typeof ReadAloud>[2]) {
+    const order: string[] = [];
+    const spoken: Array<Record<string, unknown>> = [];
+    const synth: SpeechLike = { speak: (u) => { order.push('speak'); spoken.push(u as never); }, cancel: () => {}, getVoices: () => voices };
+    return { r: new ReadAloud(synth, (text) => ({ text, onend: null, onerror: null }) as never, deps), order, spoken };
+  }
+  it('sets audioSession to playback before speak, and restores it on end and on a second tap', () => {
+    const order: string[] = [];
+    let type = 'auto';
+    const session = { get type() { return type; }, set type(v: string) { order.push(`type=${v}`); type = v; } };
+    const { r, order: o, spoken } = rigAudio({ session });
+    r.toggle('x');
+    expect(order).toEqual(['type=playback']);
+    expect(type).toBe('playback');
+    (spoken[0]!.onend as () => void)();
+    expect(type).toBe('auto');
+    r.toggle('x');
+    r.toggle('x');
+    expect(type).toBe('auto');
+    expect(o[0]).toBe('speak');
+  });
+  it('plays a silent clip before speak when there is no audioSession, and pauses it afterwards', () => {
+    const log: string[] = [];
+    const clip = { play: () => { log.push('play'); return Promise.resolve(); }, pause: () => { log.push('pause'); } };
+    const synth: SpeechLike = { speak: () => { log.push('speak'); }, cancel: () => {}, getVoices: () => voices };
+    const r = new ReadAloud(synth, (text) => ({ text, onend: null, onerror: null }) as never, { session: null, makeClip: () => clip });
+    r.toggle('x');
+    expect(log).toEqual(['play', 'speak']);
+    r.toggle('x');
+    expect(log).toEqual(['play', 'speak', 'pause']);
+  });
+  it('never lets an audio failure stop the speech', () => {
+    const { r, spoken } = rigAudio({ session: { get type(): string { throw new Error('no'); }, set type(_v: string) { throw new Error('no'); } } });
+    r.toggle('x');
+    expect(spoken).toHaveLength(1);
+  });
+});
