@@ -106,7 +106,7 @@ test.describe('footer bar', () => {
     await expect(panel).toBeVisible();
     // Above the bar.
     expect((await panel.boundingBox())!.y).toBeLessThan((await chevron(page).boundingBox())!.y);
-    for (const name of ['about us', 'courses', 'coming soon', 'privacy', 'support cueory', 'contact', 'hello@cueory.app']) {
+    for (const name of ['about us', 'courses', 'coming soon', 'privacy', 'support cueory', 'contact', 'advertise with us', 'hello@cueory.app']) {
       await expect(footer.getByRole('link', { name, exact: true })).toBeVisible();
     }
     // #747: Terms and Disclaimer show only once their pages are approved (same rule as the footer).

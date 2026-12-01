@@ -71,6 +71,7 @@ const initialJsBudget = {
   'account.html': 123795,
   'account/two-factor.html': 110576,
   'admin/flags.html': 92161,
+  'advertise.html': 91123,
   'anatomy.html': 89662,
   'auth/callback.html': 148073,
   'breaks.html': 151899,
