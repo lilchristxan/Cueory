@@ -89,9 +89,9 @@ describe('home lower sections', () => {
     expect(plain(hero)).toContain('multiple ways to study');
     // Explore dock tiles (Home v3): five places that exist today, resources included.
     const explore = hero.match(/<nav\b[^>]*aria-labelledby="explore-heading"[\s\S]*?<\/nav>/)?.[0] ?? '';
-    expect(links(explore)).toEqual(['/learn', '#ways-to-study', '/play', '/resources', '/message']);
+    expect(links(explore)).toEqual(['/courses', '#ways-to-study', '/play', '/resources', '/message']);
     expect(plain(explore)).toMatch(/resources/i);
-    for (const href of ['/learn', '/play', '/message']) expect(existsSync(new URL('../../dist' + href + '.html', import.meta.url)) || existsSync(new URL('../../dist' + href + '/index.html', import.meta.url))).toBe(true);
+    for (const href of ['/courses', '/play', '/message']) expect(existsSync(new URL('../../dist' + href + '.html', import.meta.url)) || existsSync(new URL('../../dist' + href + '/index.html', import.meta.url))).toBe(true);
     // Ko-fi card: the supporting-our-mission page, opened in a new tab and said so to screen readers.
     const support = hero.match(/<a\b(?=[^>]*data-testid="hero-support")[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
     expect(support).toContain('target="_blank"');
