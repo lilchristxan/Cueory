@@ -4008,12 +4008,6 @@ html:has(dialog.mode-preview[open]) {
     overflow-wrap: anywhere;
   }
 
-  .support-title-link {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
   .support-text {
     margin: 0;
     flex-grow: 1;
