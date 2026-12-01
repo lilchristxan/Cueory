@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -191,7 +191,9 @@ async function main() {
   const server = createServer((request, response) => {
     const path = decodeURIComponent((request.url ?? '/').split('?')[0]);
     for (const dir of roots) {
-      const file = join(dir, path === '/' ? 'index.html' : path);
+      // Only files inside the two folders are served: a request path with ".." cannot climb out of them.
+      const file = resolve(dir, `.${sep}${path === '/' ? 'index.html' : path}`);
+      if (!file.startsWith(resolve(dir) + sep)) continue;
       if (existsSync(file) && statSync(file).isFile()) {
         response.writeHead(200, { 'content-type': contentType(file) });
         createReadStream(file).pipe(response);
