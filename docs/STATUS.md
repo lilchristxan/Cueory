@@ -32,20 +32,22 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
   redesign (#1386).
 - Med-Surg units list: centred names with a mastery bar each, no numbers or percentages, a short sheen on the bars
   (#1391). Bars read 0% until Med-Surg practice saves answers.
-- Plain "<" back buttons (#1395). Anatomy teaser fixes (#1381, #1385, #1390).
+- Plain "<" back buttons (#1395). Anatomy teaser fixes (#1381, #1385, #1390, #1399).
+- Anatomy lab (#1393, #1396): no "find it", settings without what the remote already has, full-width search, body
+  systems open folded with three levels, two-finger pan, bottom row (bone, learn, remote) as icons, icon actions
+  for the selected part, bookmarks (stored in the browser only), "say it" fix, keys and credits inside settings,
+  top bar with plain back chevron, centred logo and a gear.
+- Glove note tests give Safari more time (#1401).
 
 **In review**
-- [#1393](https://github.com/lilchristxan/Cueory/pull/1393) and [#1396](https://github.com/lilchristxan/Cueory/pull/1396)
-  (stacked): anatomy lab declutter, new top bar, icon toolbar, bookmarks, say it, settings with keys.
-- [#1399](https://github.com/lilchristxan/Cueory/pull/1399): Safari fetched the other orientation's teaser picture.
 - [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (labelled `needs-christian`, touches `content/`): game print
   headers, Piccline cue-only buttons, no crossing paths (five sample boards re-laid; real boards with crossings will
   now be refused at import).
 
 **Blocked**
-- Release check on #634 restarts after every merge into staging. Last full Safari run failed on the anatomy teaser
-  (#1399), Piccline share card clicks at 844x390 and 820x1180, preset views with reduced motion, and one page that
-  did not settle within 10 s.
+- Release check on #634: a full run started after the last merge (#1396, 12:38 UTC). Open in Safari on phones: the
+  Piccline share-card test taps letters that Safari never reports as still (two runs in a row, different screen
+  sizes; cause not found yet).
 
 **Needs Christian's hands**
 - Decide when the repository goes private. On GitHub Free a private personal repository loses the `protect-main` and
