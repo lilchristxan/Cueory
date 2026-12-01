@@ -3193,8 +3193,9 @@ html:has(dialog.mode-preview[open]) {
 
 /*
   Home page anatomy lab teaser (src/components/home-v3/AnatomyLabTeaser.astro, src/scripts/labtease.ts). The stage is a
-  window one picture wide over a sheet of pictures 6 across and 7 down; the script slides the sheet. An upright phone
-  shows the tall sheet (720 x 900 pictures); wide screens and a phone on its side show the wide one (1200 x 666).
+  window one picture wide; the script swaps the picture shown (one file per step, two stacked pictures so a swap never
+  flickers). An upright phone shows the tall pictures (4:5); wide screens and a phone on its side show the wide ones
+  (1200:666).
 */
 @layer components {
   .labtease {
@@ -3240,16 +3241,24 @@ html:has(dialog.mode-preview[open]) {
     max-width: calc(var(--spacing) * 85);
     aspect-ratio: var(--labtease-w) / var(--labtease-h);
     overflow: hidden;
+    position: relative;
   }
 
-  .labtease-sheet {
+  .labtease-frame {
     display: block;
-    width: 600%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
     max-width: none;
-    height: 700%;
+    height: 100%;
   }
 
-  .labtease-wide {
+  .labtease-frame[hidden] {
+    display: none;
+  }
+
+  .labtease-wide,
+  .labtease-wide[hidden] {
     display: none;
   }
 
@@ -3297,12 +3306,17 @@ html:has(dialog.mode-preview[open]) {
       max-width: none;
     }
 
-    .labtease-tall {
+    .labtease-tall,
+    .labtease-tall[hidden] {
       display: none;
     }
 
     .labtease-wide {
       display: block;
+    }
+
+    .labtease-wide[hidden] {
+      display: none;
     }
 
     .labtease-heading {

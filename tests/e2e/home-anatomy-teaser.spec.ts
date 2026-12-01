@@ -9,12 +9,12 @@ test.describe('home: the anatomy lab teaser', () => {
     await expect(section).toHaveCount(1);
     await section.scrollIntoViewIfNeeded();
     const slider = section.getByRole('slider', { name: 'spread structures apart' });
-    const sheet = section.locator('[data-labtease-sheet]:visible');
+    const frame = section.locator('.labtease-frame:visible');
     await expect(section.getByRole('heading', { name: 'the anatomy lab' })).toBeVisible();
 
     // By itself: the slider leaves 0 and the picture changes with it.
     await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(2);
-    await expect.poll(() => sheet.evaluate((el) => (el as HTMLElement).style.transform)).not.toBe('translate(0%, 0%)');
+    await expect.poll(async () => (await frame.getAttribute('src')) ?? '').not.toMatch(/\/00\.webp$/);
 
     // Used: it goes where it is put and stays there.
     await slider.focus();
@@ -27,11 +27,18 @@ test.describe('home: the anatomy lab teaser', () => {
     await expect(slider).toHaveValue('1');
     await expect(slider).toHaveAttribute('aria-valuetext', '3%');
 
-    // The stage is exactly one picture: the sheet is 6 pictures wide and 7 tall.
+    // One picture at a time, filling the stage exactly, and the slider's step is the picture's file.
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute('src', /\/images\/home\/anatomy-spread\/(wide|tall)-\d+\/01\.webp$/);
     const stage = await section.locator('.labtease-stage').boundingBox();
-    const whole = await sheet.boundingBox();
-    expect(whole!.width / stage!.width).toBeCloseTo(6, 1);
-    expect(whole!.height / stage!.height).toBeCloseTo(7, 1);
+    const whole = await frame.boundingBox();
+    expect(whole!.width).toBeCloseTo(stage!.width, 0);
+    expect(whole!.height).toBeCloseTo(stage!.height, 0);
+
+    await page.keyboard.press('End');
+    await expect(slider).toHaveValue('36');
+    await expect(frame).toHaveAttribute('src', /\/36\.webp$/);
+    await expect.poll(() => frame.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
 
     // Nothing here makes the page scroll sideways, and the way in is a full-size target.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -52,5 +59,54 @@ test.describe('home: the anatomy lab teaser', () => {
     await slider.focus();
     await page.keyboard.press('End');
     await expect(slider).toHaveValue('36');
+  });
+
+  test('the first picture is plain markup with its size, and no picture of the other orientation is fetched', async ({ page }) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/images/home/anatomy-spread/')) fetched.push(new URL(request.url()).pathname);
+    });
+    await page.goto('/');
+    const section = page.locator('[data-labtease]');
+    await expect(section).toHaveCount(1);
+    for (const kind of ['tall', 'wide']) {
+      const first = section.locator(`[data-labtease-frame="${kind}"]`);
+      await expect(first).toHaveAttribute('width', /^\d+$/);
+      await expect(first).toHaveAttribute('height', /^\d+$/);
+      await expect(first).toHaveAttribute('loading', 'lazy');
+      await expect(first).toHaveAttribute('decoding', 'async');
+      await expect(first).toHaveAttribute('src', new RegExp(`/images/home/anatomy-spread/${kind}-\\d+/00\\.webp$`));
+    }
+    await section.scrollIntoViewIfNeeded();
+    const shownKind = await section.locator('.labtease-frame:visible').evaluate((img) => (img.classList.contains('labtease-wide') ? 'wide' : 'tall'));
+    const otherKind = shownKind === 'wide' ? 'tall' : 'wide';
+    await expect.poll(() => fetched.filter((path) => path.includes(`/${shownKind}-`)).length).toBeGreaterThan(5);
+    expect(fetched.filter((path) => path.includes(`/${otherKind}-`))).toEqual([]);
+    // These test screens are small or ordinary: the big 4K and 2160 sets are for sharper, wider ones.
+    expect(fetched.filter((path) => path.includes('wide-3840') || path.includes('tall-2160'))).toEqual([]);
+  });
+
+  test('the sweep never shows a picture that has not arrived', async ({ page }) => {
+    // Hold every picture after the first few back, so the sweep has to wait for them.
+    await page.route('**/images/home/anatomy-spread/**', async (route) => {
+      const step = Number(new URL(route.request().url()).pathname.match(/(\d+)\.webp$/)?.[1] ?? 0);
+      if (step > 3) await new Promise((resolve) => setTimeout(resolve, 4000));
+      await route.continue();
+    });
+    await page.goto('/');
+    const section = page.locator('[data-labtease]');
+    await section.scrollIntoViewIfNeeded();
+    const slider = section.getByRole('slider', { name: 'spread structures apart' });
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThanOrEqual(3);
+    const high = await slider.evaluate(async (input) => {
+      let max = 0;
+      const end = Date.now() + 700;
+      while (Date.now() < end) {
+        max = Math.max(max, Number((input as HTMLInputElement).value));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return max;
+    });
+    expect(high).toBeLessThanOrEqual(4);
   });
 });

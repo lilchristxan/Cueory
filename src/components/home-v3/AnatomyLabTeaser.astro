@@ -4,16 +4,17 @@
  * skeleton turning while its bones spread apart onto a flat board and come back, with the lab's "spread structures
  * apart" slider under it. The slider moves by itself until someone touches it (src/scripts/labtease.ts).
  *
- * Wide screens and a phone on its side show the wide sheet, edge to edge; an upright phone shows the tall one (the
- * styles pick; the other is not displayed, and being lazy it is not fetched). The pictures are drawn ahead of time
- * from the lab's model, so no 3D code loads here.
+ * Wide screens and a phone on its side show the wide pictures, edge to edge; an upright phone shows the tall ones (the
+ * styles pick; the other is not displayed, and being lazy it is not fetched). The first picture of each is plain markup;
+ * the script fetches the other 36 of the orientation on show, in a size chosen for the screen (labtease.ts). The
+ * pictures are drawn ahead of time from the lab's model (scripts/render-home-anatomy.mjs), so no 3D code loads here.
  *
  * The lab is still a draft on its preview page (D-56), so this section follows the same build rule: staging, branch
  * previews and drafts builds show it; the live site's build leaves it out until the lab opens there.
  */
 import { draftsAllowed } from '../../islands/anatomylab';
 import { allowedBooks } from '../../visuals/sources';
-import { LAST_STEP } from '../../scripts/labtease';
+import { LAST_STEP, TALL_SETS, WIDE_SETS, frameUrl } from '../../scripts/labtease';
 
 const shown = draftsAllowed({
   WORKERS_CI: process.env.WORKERS_CI,
@@ -35,26 +36,26 @@ const credit = allowedBooks.find((book) => book.book === 'BodyParts3D')?.credit;
           aria-label="The skeletal system, turning while its bones spread apart onto a flat board and come back together"
         >
           <img
-            src="/images/home/anatomy-spread-tall.webp"
+            src={frameUrl(TALL_SETS[0], 0)}
             alt=""
             aria-hidden="true"
-            width="4320"
-            height="6300"
+            width={TALL_SETS[0].width}
+            height={TALL_SETS[0].height}
             loading="lazy"
             decoding="async"
-            class="labtease-sheet labtease-tall"
-            data-labtease-sheet
+            class="labtease-frame labtease-tall"
+            data-labtease-frame="tall"
           />
           <img
-            src="/images/home/anatomy-spread-wide.webp"
+            src={frameUrl(WIDE_SETS[0], 0)}
             alt=""
             aria-hidden="true"
-            width="7200"
-            height="4662"
+            width={WIDE_SETS[0].width}
+            height={WIDE_SETS[0].height}
             loading="lazy"
             decoding="async"
-            class="labtease-sheet labtease-wide"
-            data-labtease-sheet
+            class="labtease-frame labtease-wide"
+            data-labtease-frame="wide"
           />
         </div>
         <div class="labtease-bar">
