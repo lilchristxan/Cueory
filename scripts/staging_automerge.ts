@@ -74,7 +74,7 @@ export async function runAutomerge({
         : [[], [], []];
       files = currentFiles;
       dependencies = relevant ? await readDependencies(gh, pull, files) : [];
-      decision = decide({ repo, mode, pr: pull, files, dependencies, checks, comments });
+      decision = decide({ repo, mode, pr: pull, files, dependencies, checks, comments, now: new Date() });
     } catch (e) {
       // Fail closed: a list too long to read in full is never judged from part of it.
       if (!(e instanceof TruncatedError)) throw e;
@@ -113,7 +113,7 @@ export async function runAutomerge({
           // newly queued diagnostic). Re-read both at the last possible point before the merge.
           const [latestChecks, latestComments] = await Promise.all([gh.checks(now.head.sha), gh.comments(n)]);
           const latestDecision = decide({
-            repo, mode, pr: now, files, dependencies, checks: latestChecks, comments: latestComments,
+            repo, mode, pr: now, files, dependencies, checks: latestChecks, comments: latestComments, now: new Date(),
           });
           if (latestDecision.action !== 'merge') {
             done = 'merge refused';

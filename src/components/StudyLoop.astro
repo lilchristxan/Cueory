@@ -1,0 +1,54 @@
+---
+/**
+ * The six-step study loop ring (approved phone rendering of /learn, 2026-11-30). One role="img" with the full
+ * description; everything drawn inside it is decorative. The motion is plain CSS (src/styles/study-loop.css) and stops
+ * under prefers-reduced-motion, where the centre shows "6 steps / one loop".
+ */
+import '../styles/study-loop.css';
+import { LOOP_STEPS, loopAriaLabel, stepReadout } from '../scripts/studyloop';
+---
+
+<div class="study-loop" role="img" aria-label={loopAriaLabel()} data-testid="study-loop">
+  <div class="loop-ring" aria-hidden="true"></div>
+  <div class="loop-orbit" aria-hidden="true"><span class="loop-orbit-dot"></span></div>
+  <div class="loop-hub" aria-hidden="true" data-testid="study-loop-hub">
+    {LOOP_STEPS.map((step, index) => (
+      <span class="loop-hub-item">
+        <span class="loop-hub-eyebrow">{stepReadout(index)}</span>
+        <span class="loop-hub-name">{step.name}</span>
+        <span class="loop-hub-hint">{step.hint}</span>
+      </span>
+    ))}
+    <span class="loop-hub-static" data-testid="study-loop-static">
+      <span class="loop-hub-name">6 steps</span>
+      <span class="loop-hub-hint">one loop</span>
+    </span>
+  </div>
+  <div class="loop-nodes">
+  {LOOP_STEPS.map((step) => (
+    <div class="loop-node" aria-hidden="true">
+      <span class="loop-step">
+        {step.icon === 'play' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5z" /></svg>
+        )}
+        {step.icon === 'cards' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="12" height="13" rx="2" /><path d="M8 4h10a2 2 0 0 1 2 2v12" /></svg>
+        )}
+        {step.icon === 'quiz' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" /><path d="M12 17h.01" /></svg>
+        )}
+        {step.icon === 'adapt' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11" /><path d="M4 17h7" /><circle cx="18" cy="7" r="2.5" /><circle cx="14" cy="17" r="2.5" /></svg>
+        )}
+        {step.icon === 'exam' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5h6" /><path d="M8.5 13l2.5 2.5 4.5-5" /></svg>
+        )}
+        {step.icon === 'review' && (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7" /><path d="M20 4v4h-4" /></svg>
+        )}
+      </span>
+      <span class="loop-node-name">{step.name}</span>
+    </div>
+  ))}
+  </div>
+</div>

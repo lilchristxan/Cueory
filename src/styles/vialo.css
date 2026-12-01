@@ -53,7 +53,8 @@
     display: flow-root;
     /* The pack is as wide as the frame allows, but never so tall that the keys below it drop under the fold: a
        keyboard user tabbing to the last key would otherwise scroll the page (and wake the promo panel). */
-    max-inline-size: min(var(--game-frame-max-board), max(var(--vialo-board-min), calc((100dvh - var(--vialo-board-reserve)) * var(--vialo-art-width-per-height))));
+    max-inline-size: var(--vialo-pack-max);
+    position: relative;
     /* Centred in the game column on the same line as the keyboard; without this the pack sat against the left edge
        whenever the column was wider than the pack (about 600 to 1000 px windows). */
     margin-inline: auto;
@@ -67,10 +68,38 @@
     clip-path: var(--vialo-art-clip);
   }
 
-  /* The pack is clipped to the foil, which would also clip a box-shadow, so the shadow is a filter on this wrapper. */
-  .vialo-pack-wrap {
+  /* The pack is clipped to the foil, which would also clip a box-shadow, so the shadow belongs to a still element behind
+     it that has the foil's own rounded shape. A filter (drop-shadow) here, on the pack or on a copy of it, made the browser
+     blur the pack's shape again on every frame (about two seconds a tap on a slow WebKit); a box-shadow is painted once. */
+  .vialo-pack-stage {
+    --vialo-pack-max: min(var(--game-frame-max-board), max(var(--vialo-board-min), calc((100dvh - var(--vialo-board-reserve)) * var(--vialo-art-width-per-height))));
     display: flow-root;
-    filter: var(--filter-pillo-pack);
+    position: relative;
+  }
+
+  .vialo-pack-wrap {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: min(100%, var(--vialo-pack-max));
+    aspect-ratio: var(--vialo-art-ratio);
+    pointer-events: none;
+  }
+
+  .vialo-pack-wrap::before {
+    content: "";
+    position: absolute;
+    inset: var(--vialo-art-inset);
+    border-radius: var(--vialo-art-radius);
+    background-color: var(--pillo-foil-color);
+    box-shadow: var(--shadow-pillo-pack);
+  }
+
+  .vialo-contrast .vialo-pack-wrap::before {
+    background-color: var(--color-page);
+    border-radius: var(--radius-lg);
+    inset: 0;
   }
 
   .vialo-pack::before {
@@ -593,7 +622,7 @@
 
   @media (forced-colors: active) {
     .vialo-pack { background-image: none; clip-path: none; }
-    .vialo-pack-wrap { filter: none; }
+    .vialo-pack-wrap { display: none; }
     .vialo-pill::after { display: none; }
     .vialo-pocket > .vialo-pill { border: var(--border-pillo-key) solid CanvasText; }
     .vialo-pill.vialo-here { border: var(--pillo-contrast-rim) solid CanvasText; }
@@ -626,6 +655,10 @@
 
 /* On paper the foil keeps its plain grey and fine cross-hatch; the shine is a screen effect and is left out. */
 @media print {
+  .vialo-pack-wrap {
+    display: none;
+  }
+
   .vialo-pack,
   .vialo-strip {
     clip-path: none;
