@@ -39,11 +39,15 @@ test.describe('courses page', () => {
     expect(await badges.evaluateAll((elements) => elements.every((el) => el.classList.contains('text-ink')))).toBe(true);
 
     // Planned courses never present a dead link.
-    for (const id of ['med-surg-2', 'mental-health', 'med-math']) {
+    for (const id of ['med-surg-2', 'mental-health']) {
       const card = page.locator('[data-course-id="' + id + '"]');
       await expect(card.getByText('no lessons yet · coming soon')).toBeVisible();
       await expect(card.getByRole('link')).toHaveCount(0);
     }
+    // Med Math is an honest preview of its built structure (Christian, 2026-11-30): one real link, and lessons say coming soon.
+    const medMath = page.locator('[data-course-id="med-math"]');
+    await expect(medMath.getByText('preview · lessons coming soon')).toBeVisible();
+    await expect(medMath.getByRole('link', { name: 'open the preview' })).toHaveAttribute('href', '/learn/math');
   });
 
   test('open course receives natural keyboard focus and Enter opens the course library', async ({ page }) => {
@@ -103,10 +107,13 @@ test.describe('courses without JavaScript', () => {
   test('keeps planned course status in words without empty links', async ({ page }) => {
     const response = await page.goto('/courses');
     expect(response?.status()).toBe(200);
-    for (const id of ['med-surg-2', 'mental-health', 'med-math']) {
+    for (const id of ['med-surg-2', 'mental-health']) {
       const course = page.locator('[data-course-id="' + id + '"]');
       await expect(course.getByText('no lessons yet · coming soon')).toBeVisible();
       await expect(course.getByRole('link')).toHaveCount(0);
     }
+    const preview = page.locator('[data-course-id="med-math"]');
+    await expect(preview.getByText('preview · lessons coming soon')).toBeVisible();
+    await expect(preview.getByRole('link', { name: 'open the preview' })).toHaveAttribute('href', '/learn/math');
   });
 });
