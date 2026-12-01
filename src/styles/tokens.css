@@ -625,6 +625,8 @@
   --sheet-icon-small: 0.45in;   /* the logo on page 2 */
   --sheet-wordmark-small: 0.4in;
   --sheet-logo-gap: 0.18in;
+  --sheet-wordmark-piccline-large: 0.84in; /* piccline's thin script is drawn 1.5 times larger on screen; on paper it gets the size, not a scale */
+  --sheet-wordmark-piccline-small: 0.6in;
   --sheet-gap: 0.14in;
   --sheet-pack-width: 6.7in;    /* the pack: 89% of Letter's 7.5 in printable width, 92% of A4's 7.27 in; the height budget of Letter (10 in) is what binds */
   --sheet-pack-pad: 0.16in;

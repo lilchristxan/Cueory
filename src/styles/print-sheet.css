@@ -53,11 +53,23 @@
   .sheet-page:last-of-type { break-after: auto; }
   .sheet-page :is(h1, h2, p, li) { margin: 0; color: var(--sheet-ink); }
 
-  .sheet-brand { display: flex; align-items: center; justify-content: center; gap: var(--sheet-logo-gap); font-size: inherit; }
-  .sheet-icon { block-size: var(--sheet-icon-large); inline-size: auto; }
-  .sheet-wordmark { block-size: var(--sheet-wordmark-large); inline-size: auto; }
+  /* The wordmark sits in the middle of the page and the icon to its left, with clear space between them. Three columns:
+     the icon (right-aligned), the wordmark, and an empty one that balances the icon so the wordmark is truly centred.
+     The wordmark is never scaled (global.css enlarges piccline's on screen, which on paper pushed it over the icon). */
+  .sheet-brand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--sheet-logo-gap);
+    inline-size: 100%;
+    font-size: inherit;
+  }
+  .sheet-icon { grid-column: 1; justify-self: end; block-size: var(--sheet-icon-large); inline-size: auto; }
+  .sheet-wordmark { grid-column: 2; scale: none !important; translate: none !important; block-size: var(--sheet-wordmark-large); inline-size: auto; max-inline-size: none; }
+  .sheet-print[data-print-sheet="piccline"] .sheet-wordmark { block-size: var(--sheet-wordmark-piccline-large); }
   .sheet-page-two .sheet-icon { block-size: var(--sheet-icon-small); }
   .sheet-page-two .sheet-wordmark { block-size: var(--sheet-wordmark-small); }
+  .sheet-print[data-print-sheet="piccline"] .sheet-page-two .sheet-wordmark { block-size: var(--sheet-wordmark-piccline-small); }
 
   .sheet-label {
     margin-block-start: var(--sheet-gap) !important;

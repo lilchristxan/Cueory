@@ -519,8 +519,6 @@ export function PathBoard({ puzzle, name, framed = false, printPuzzles }: Props)
       </p>
       </div>
       <div className="mt-2 flex flex-wrap justify-center gap-2" data-print-hidden>
-        <button type="button" className={button} disabled={locked || state.picked.length === 0} onClick={send} data-testid="suture-submit">submit</button>
-        <button type="button" className={button} disabled={locked || state.picked.length === 0} onClick={clear} data-testid="suture-clear">clear</button>
         <span className="inline-flex items-center">
           <button type="button" className={button} disabled={locked} onClick={hint} data-testid="suture-hint" aria-describedby={`${title}-hint`}>
             cue{left > 0 ? ` (${left})` : ''}
@@ -544,9 +542,9 @@ export function PathBoard({ puzzle, name, framed = false, printPuzzles }: Props)
         other. every letter is used once.
       </p>
       <p id={help} className="sr-only" data-print-hidden>
-        drag across touching letters in any direction, or tap them one by one and press submit (tapping the last letter
-        again also submits). on a keyboard, arrows move, enter or space adds a letter, enter on the last letter submits,
-        backspace takes one back and escape clears.
+        drag across touching letters in any direction and let go to check the word, or tap them one by one and tap the last
+        letter again to check it. on a keyboard, arrows move, space adds a letter, enter adds a letter or, on the last
+        letter, checks the word, backspace takes one back and escape clears.
       </p>
       <p className="wordpath-print-foot text-sm" data-print-only data-testid="suture-print-foot">{printFoot}</p>
       {puzzle.sample && <p className="sr-only" data-print-hidden>sample puzzle</p>}

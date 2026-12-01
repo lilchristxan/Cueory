@@ -29,7 +29,9 @@ async function open(page: Page, init?: () => void) {
 const game = (page: Page) => page.getByTestId('suture');
 async function playWord(page: Page, index: number) {
   for (const [row, col] of sample.words[index]!.path) await game(page).locator(`button[data-cell="${row},${col}"]`).click();
-  await game(page).getByRole('button', { name: 'submit' }).click();
+  // Tapping the last letter again checks the word.
+  const last = sample.words[index]!.path.at(-1)!;
+  await game(page).locator(`button[data-cell="${last[0]},${last[1]}"]`).click();
 }
 async function finish(page: Page) {
   for (const index of order) await playWord(page, index);

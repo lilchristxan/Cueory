@@ -65,13 +65,13 @@ test('picked letters are joined edge to edge, with no order numbers', async ({ p
   await expect(game(page).locator('.wordpath-step')).toHaveCount(0);
   // The order is still spoken.
   await expect(cell(page, picked[1]!)).toHaveAttribute('aria-label', /letter 2 of the word/);
-  await game(page).getByRole('button', { name: 'clear' }).click();
+  await page.keyboard.press('Escape');
   await expect(lines(page, 'picked')).toHaveCount(0);
 });
 
 test('a found answer keeps its joining line', async ({ page }) => {
   for (const at of theme.path) await cell(page, at).click();
-  await game(page).getByRole('button', { name: 'submit' }).click();
+  await cell(page, theme.path.at(-1)!).click();
   await expect(cell(page, theme.path[0]!)).toHaveAttribute('data-look', 'theme');
   await edgeToEdge(page, 'theme', theme.path);
   const foundLine = lines(page, 'theme').first();
