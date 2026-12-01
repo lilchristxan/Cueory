@@ -19,13 +19,40 @@ const pageLinks = visibleFooterLinks(aboutPageLinks).filter((link) => link.draft
   title="about us"
   description="about cueory: founder information and page sections are being prepared."
   noindex
+  wide
 >
-  <div class="mx-auto flex w-full max-w-page flex-col gap-8 py-section">
-    <p class="mx-auto w-full max-w-page text-sm font-medium tracking-label text-ink-soft">/ about us</p>
-    <!-- A size container: on phones the headline's size follows this column's width, so it draws two or three lines. -->
-    <header class="@container mx-auto w-full max-w-page space-y-5">
-      <p class="text-sm font-bold tracking-label text-ink-soft">by nursing students, for nursing students</p>
-      <h1 class="display max-w-4xl wrap-anywhere text-display-about-phone text-ink sm:text-display-lg">we know nursing school is<br class="hidden sm:inline" /> hard.</h1>
+  <!-- The lagoon behind the whole page: a still picture, which src/scripts/lagoon.ts turns into a silent looping film. -->
+  <div class="about-lagoon print:hidden" aria-hidden="true">
+    <video
+      class="about-lagoon-video"
+      muted
+      loop
+      playsinline
+      disablepictureinpicture
+      preload="none"
+      tabindex="-1"
+      width="1080"
+      height="3924"
+      poster="/images/about/lagoon-poster.webp"
+      data-src="/images/about/lagoon.mp4"
+      data-lagoon-video
+    ></video>
+  </div>
+  <div class="about-lagoon-page mx-auto flex w-full flex-col gap-8 px-gutter pb-section">
+    <div class="about-lagoon-top">
+      <figure class="about-lagoon-caption" data-testid="lagoon-credit">
+        <figcaption class="text-xs">
+          <span class="block font-bold">Mañagaha, a small islet off the coast of Saipan.</span>
+          <span class="mt-1 block">Photo: Marcus Hsu, via <a href="https://commons.wikimedia.org/wiki/File:Managaha_SW_2014.JPG" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">Wikimedia Commons<span class="sr-only"> (opens in a new tab)</span></a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license" class="underline underline-offset-2">CC BY-SA 4.0<span class="sr-only"> (opens in a new tab)</span></a>. Animated and cropped by Cueory, shared under the same licence.</span>
+        </figcaption>
+      </figure>
+      <button type="button" class="about-lagoon-toggle" aria-label="pause the background animation" data-lagoon-toggle data-lagoon-state="playing" hidden>
+        <svg class="about-lagoon-toggle-pause size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        <svg class="about-lagoon-toggle-play size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+      </button>
+    </div>
+    <header class="mx-auto w-full">
+      <h1 class="display about-lagoon-heading sr-only wrap-anywhere text-center text-display-lg sm:not-sr-only">we know nursing school is<br class="hidden sm:inline" /> hard.</h1>
     </header>
 
     <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="founder-heading" data-testid="founder-statement">
@@ -43,8 +70,8 @@ const pageLinks = visibleFooterLinks(aboutPageLinks).filter((link) => link.draft
     </section>
 
     <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="mission-heading">
-      <h2 id="mission-heading" class="display text-2xl text-ink">our mission</h2>
-      <p class="mt-4 text-ink">To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.</p>
+      <h2 id="mission-heading" class="display wrap-anywhere text-center text-2xl text-ink">our mission</h2>
+      <p class="display mt-4 wrap-anywhere text-center text-xl text-ink">To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.</p>
     </section>
 
     <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="lessons-heading">
@@ -67,24 +94,12 @@ const pageLinks = visibleFooterLinks(aboutPageLinks).filter((link) => link.draft
     </section>
 
     <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="support-heading">
-      <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-        <svg
-          class="size-16 shrink-0 text-copper-deep"
-          viewBox="0 0 48 48"
-          fill="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path fill="currentColor" d="M5 13h29v19a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8V13Zm29 5h4a7 7 0 0 1 0 14h-4v-4h4a3 3 0 0 0 0-6h-4v-4Z" />
-          <path fill="var(--color-page)" d="M19.5 31.5c-5.1-3.1-8.1-6.2-8.1-9.3 0-3.2 4.3-4.4 8.1-.9 3.8-3.5 8.1-2.3 8.1.9 0 3.1-3 6.2-8.1 9.3Z" />
-        </svg>
-        <div class="min-w-0 flex-1">
-          <h2 id="support-heading" class="display wrap-anywhere text-2xl text-ink">
-            help keep cueory accessible.
-          </h2>
-          <p class="mt-3 text-ink">Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses.</p>
-        </div>
-        <a href={site.tipPageUrl} target="_blank" rel="noopener noreferrer" class="copper-button inline-flex min-h-11 self-start sm:self-center shrink-0 items-center justify-center text-center">
+      <div class="flex flex-col items-center gap-5 text-center">
+        <h2 id="support-heading" class="display wrap-anywhere text-2xl text-ink">
+          help keep cueory accessible.
+        </h2>
+        <p class="text-ink">Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses.</p>
+        <a href={site.tipPageUrl} target="_blank" rel="noopener noreferrer" class="copper-button inline-flex min-h-11 items-center justify-center text-center">
           support on Ko-fi<span class="sr-only"> (opens in a new tab)</span>
         </a>
       </div>
@@ -106,3 +121,9 @@ const pageLinks = visibleFooterLinks(aboutPageLinks).filter((link) => link.draft
     </section>
   </div>
 </Layout>
+
+<script>
+  import { startLagoon } from '../scripts/lagoon';
+
+  startLagoon();
+</script>
