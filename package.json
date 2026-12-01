@@ -18,6 +18,7 @@
     "check-sample-content": "node --experimental-strip-types scripts/check-sample-content.ts",
     "check-batch": "node scripts/check_batch.ts",
     "import-batch": "node scripts/import_batch.ts",
+    "load-questions": "node scripts/load_questions.ts",
     "content:check": "node scripts/content/check.mjs",
     "content:calendar": "node scripts/content/calendar.mjs",
     "content:csv": "node scripts/content/from-csv.mjs",

@@ -4143,3 +4143,109 @@ html:has(dialog.mode-preview[open]) {
     }
   }
 }
+
+/*
+  About page over the lagoon (src/pages/about.astro, src/scripts/lagoon.ts). One tall picture (a still, or the film once
+  the script starts it) lies behind the page's content, from under the header to the footer. It scrolls with the page. On a phone it is drawn
+  wider than the screen so the island reaches both edges. It fades into the page's silk where the picture ends and again
+  before the footer, so the footer's links always sit on the plain page.
+*/
+@layer components {
+  main:has(> .about-lagoon) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .about-lagoon {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--about-lagoon-footer-fade)), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--about-lagoon-footer-fade)), transparent);
+  }
+
+  .about-lagoon-video {
+    display: block;
+    inline-size: 160%;
+    max-inline-size: none;
+    block-size: auto;
+    margin-inline-start: -33.333%;
+    aspect-ratio: 1080 / 3924;
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(to bottom, black 86%, transparent);
+    mask-image: linear-gradient(to bottom, black 86%, transparent);
+  }
+
+  .about-lagoon-page {
+    --veil-alpha: var(--about-lagoon-veil-alpha);
+    max-inline-size: calc(var(--about-lagoon-column) + 2 * var(--spacing-gutter));
+  }
+
+  .about-lagoon-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 4);
+    min-block-size: var(--about-lagoon-clear);
+    padding-block-start: calc(var(--spacing) * 4);
+  }
+
+  .about-lagoon-caption {
+    flex: 0 1 var(--about-lagoon-caption);
+    min-inline-size: 0;
+    max-inline-size: var(--about-lagoon-caption);
+    overflow-wrap: anywhere;
+    color: var(--about-lagoon-ink);
+  }
+
+  .about-lagoon-caption a {
+    color: inherit;
+  }
+
+  .about-lagoon-heading {
+    color: var(--about-lagoon-on);
+    text-shadow: var(--about-lagoon-heading-shadow);
+  }
+
+  .about-lagoon-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--spacing) * 11);
+    block-size: calc(var(--spacing) * 11);
+    border: 1px solid color-mix(in srgb, var(--color-line) 40%, transparent);
+    border-radius: var(--radius-pill);
+    background-color: rgb(var(--veil-rgb) / var(--about-lagoon-veil-alpha));
+    color: var(--color-ink);
+    -webkit-backdrop-filter: blur(var(--blur-veil));
+    backdrop-filter: blur(var(--blur-veil));
+  }
+
+  .about-lagoon-toggle[hidden] {
+    display: none;
+  }
+
+  .about-lagoon-toggle[data-lagoon-state="playing"] .about-lagoon-toggle-play,
+  .about-lagoon-toggle[data-lagoon-state="paused"] .about-lagoon-toggle-pause {
+    display: none;
+  }
+
+  @variant sm {
+    .about-lagoon-video {
+      inline-size: 100%;
+      margin-inline-start: 0;
+    }
+
+    .about-lagoon-top {
+      min-block-size: var(--about-lagoon-clear-wide);
+      padding-block-start: calc(var(--spacing) * 10);
+    }
+
+    .about-lagoon-caption {
+      max-inline-size: var(--about-lagoon-caption-wide);
+    }
+  }
+}
