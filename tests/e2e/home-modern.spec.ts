@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 // The hero's ways in (redesign P5): the explore row's tiles, each to a page that exists today. The "start studying" call
 // to action is closed (not a link) and the old quiet join link is gone.
 const heroLinks: ReadonlyArray<readonly [string, string]> = [
-  ['explore-lessons', '/learn'],
+  ['explore-lessons', '/courses'],
   ['explore-materials', '#ways-to-study'],
   ['explore-games', '/play'],
   ['explore-suggestions', '/message'],

@@ -16,6 +16,18 @@ async function toGuessingStep(page: Page) {
   await expect(guess).toBeVisible();
 }
 
+/**
+ * Opens the learn page with the page clock stopped, so the countdown moves only when a test runs the clock by hand.
+ * An installed clock that is not paused keeps running in real time: on a slow run the countdown lost seconds while the
+ * test was still clicking its way to a guessing step (Safari release check, 30 November).
+ */
+async function openWithStoppedClock(page: Page) {
+  await page.clock.install({ time: new Date('2026-11-11T09:00:00') });
+  await page.goto(LEARN);
+  await expect(page.getByTestId('learn-prompt')).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-11-11T09:05:00'));
+}
+
 test('tachyyy mode is off until turned on, and the time can be set by tapping', async ({ page }) => {
   await page.goto(LEARN);
   const chip = page.getByTestId('tachyyy-chip');
@@ -62,9 +74,8 @@ test('tachyyy mode is off until turned on, and the time can be set by tapping', 
 });
 
 test('when the time runs out the card is marked not right and the next one comes up at once', async ({ page }) => {
-  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
-  await page.goto(LEARN);
+  await openWithStoppedClock(page);
   // The first step only shows a card: no guessing, so no countdown runs there.
   const prompt = page.getByTestId('learn-prompt');
   await expect(prompt).toBeVisible();
@@ -82,9 +93,8 @@ test('when the time runs out the card is marked not right and the next one comes
 });
 
 test('the countdown waits while the settings are open', async ({ page }) => {
-  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
-  await page.goto(LEARN);
+  await openWithStoppedClock(page);
   await toGuessingStep(page);
   await page.getByTestId('tachyyy-chip').click();
   await page.clock.runFor(20_000);
@@ -92,22 +102,21 @@ test('the countdown waits while the settings are open', async ({ page }) => {
 });
 
 test('screen readers can check the time left without it being announced second by second', async ({ page }) => {
-  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":10}'));
-  await page.goto(LEARN);
+  await openWithStoppedClock(page);
   await toGuessingStep(page);
   const timer = page.getByRole('timer');
   await expect(timer).toHaveText('10 seconds left');
   await page.clock.runFor(3200);
-  await expect(timer).toHaveText('6 seconds left');
+  // 6.8 seconds remain; the timer counts whole seconds still to go. (The old '6' only held when real time also slipped by.)
+  await expect(timer).toHaveText('7 seconds left');
   // A timer role is silent as it changes, and it sits outside the deck's live region.
   expect(await timer.evaluate((el) => !el.closest('[aria-live]'))).toBe(true);
 });
 
 test('changing the time while the settings are open starts the new length when they close', async ({ page }) => {
-  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":10}'));
-  await page.goto(LEARN);
+  await openWithStoppedClock(page);
   await toGuessingStep(page);
   await page.getByTestId('tachyyy-chip').click();
   await page.clock.runFor(20_000);
@@ -122,9 +131,8 @@ test('changing the time while the settings are open starts the new length when t
 });
 
 test('after a timeout the next card starts a fresh countdown and a half-typed answer is gone', async ({ page }) => {
-  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
-  await page.goto(LEARN);
+  await openWithStoppedClock(page);
   await toGuessingStep(page);
   const field = page.getByRole('textbox');
   if (await field.count()) await field.first().fill('half an answer');

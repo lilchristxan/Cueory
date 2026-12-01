@@ -198,14 +198,14 @@ contact page; default 5 keeps it email-only.
 
 ## /about (About)
 
-Default 6: only true claims. The page today holds `[Christian writes this]` placeholders and is noindex.
+Default 6: only true claims. The page is noindex.
 
 | Section | Rendering text | Ship | Reason / source |
 |---|---|---|---|
 | breadcrumb | / about us | / about us | same |
 | eyebrow | by nursing students, for nursing students | by nursing students, for nursing students | KEEP: Christian's motto. default (lead, 18 Nov), Christian may change |
 | h1 | we know nursing school is hard. | we know nursing school is hard. | use this About heading. default (lead, 18 Nov), Christian may change |
-| story | [Christian's story: why Cueory exists, in his own words.] | [Christian's story: why Cueory exists, in his own words.] | rule [S]: placeholder; only Christian writes it |
+| story | [Christian's story: why Cueory exists, in his own words.] | Christian's approved founder statement under the h2 "about the founder" (shipped verbatim; see `src/pages/about.astro`) | approved by Christian; no placeholder marker remains |
 | our mission h2 | our mission | our mission | same |
 | mission text | To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price. | To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price. | as drawn; same words as the approved mission lines in `support.astro` (D-94) |
 | lessons h2 | how we make our lessons | how we make our lessons | same (about.astro) |
