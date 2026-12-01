@@ -216,7 +216,7 @@ Default 6: only true claims. The page is noindex.
 | coming text | Mental Health I and Med Math are next, then Med-Surg II. | Mental Health I and Med Math are next, then Med-Surg II. | as drawn (Christian, 11:30). Order is Christian's plan (default (lead, 18 Nov), Christian may change) |
 | coming link | join the mailing list | join the mailing list | as drawn (Christian, 11:30); links to /#signup |
 | support aria | Support our mission | Support our mission | as drawn (Christian, 11:30) |
-| support h2 | help keep cueory free. | help keep cueory free. | same (about.astro) |
+| support h2 | help keep cueory accessible. | help keep cueory accessible. | same (about.astro) |
 | support text | Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | as drawn (Christian, 11:30) |
 | support button | support on Ko-fi ↗ | support on Ko-fi ↗ | as drawn (Christian, 11:30) |
 

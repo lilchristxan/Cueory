@@ -21,7 +21,7 @@ describe('about page shell', () => {
       { level: 2, text: 'our mission' },
       { level: 2, text: 'how we make our lessons' },
       { level: 2, text: "what's coming" },
-      { level: 2, text: 'help keep cueory free.' },
+      { level: 2, text: 'help keep cueory accessible.' },
       { level: 2, text: 'more pages' },
     ]);
 

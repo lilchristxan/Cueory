@@ -8,7 +8,7 @@ const headings = [
   'our mission',
   'how we make our lessons',
   "what's coming",
-  'help keep cueory free.',
+  'help keep cueory accessible.',
   'more pages',
 ] as const;
 
