@@ -376,6 +376,18 @@
   /* Phones draw the About headline on two or three lines, sized by the header's width (container query). Its longest
      line, "we know nursing", is about 6.6 times its font size in Bodoni Moda; 7 leaves room for the fallback serifs and
      enlarged text. */
+  /* About page over the lagoon film (src/pages/about.astro). The words over the picture keep their Daytime colors in
+     Evening too, because the picture stays bright. */
+  --about-lagoon-ink: #3e2c23;                     /* Espresso — caption and credit over the sky */
+  --about-lagoon-on: #f9f5ef;                      /* Ivory    — the headline over the water */
+  --about-lagoon-heading-shadow: 0 2px 24px rgb(28 25 23 / 0.5); /* Charcoal glow that keeps the headline readable */
+  --about-lagoon-veil-alpha: 0.84;                 /* panels are a little more solid over a moving picture */
+  --about-lagoon-column: 47.5rem;                  /* 760px text column, as drawn */
+  --about-lagoon-clear: 54vw;                      /* phone: room for the island above the first panel */
+  --about-lagoon-clear-wide: 38vw;                 /* wider screens: the same, for the full-width picture */
+  --about-lagoon-caption: 11rem;                   /* phone: the caption stays beside the island, not over it */
+  --about-lagoon-caption-wide: 19rem;
+  --about-lagoon-footer-fade: 14rem;               /* the picture fades out over this last stretch, before the footer */
   --text-display-about-phone: clamp(1rem, 100cqi / 7, 5.5rem);
   --text-display-about-phone--line-height: 1.05;
   --text-title-explore: 2.125rem;   /* the explore row's heading */
