@@ -39,6 +39,10 @@ async function jump(page: Page, minutes: number) {
 
 const glovePhoto = (page: Page) => note(page).locator('img');
 
+// The offline service worker answers requests before page.route sees them in Safari and Firefox, so the tests that
+// hold back the list or the photo would not hold anything. None of these tests is about working offline.
+test.use({ serviceWorkers: 'block' });
+
 test('appears on the home page after 30 minutes, not before', async ({ page }) => {
   await openAt(page, '/');
   await jump(page, 29);
@@ -296,7 +300,10 @@ test('a visitor who starts scrolling or moving while the photo loads gets the no
   release();
   await page.waitForTimeout(800);
   await expect(note(page)).toHaveCount(0);
+  // The new pause, in page time; the photo may still be finishing in real time, so keep the page clock moving a
+  // second at a time until the note shows (as jump() does).
   await page.clock.runFor(4_000);
+  await jump(page, 0);
   await expect(note(page)).toBeVisible();
 });
 
