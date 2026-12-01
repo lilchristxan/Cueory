@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from 'react';
 import { checkSyringe, clampV, nudgeFromKey, plungerX, readingText, syringeHint, syringeLabels, syringeTicks, SYRINGE_X0, type SyringeResult } from '../lib/math-board/syringe';
 import { typingTarget } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { SyringeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import { Art, Chip, Feedback, IconButton, Lab, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
@@ -92,7 +91,6 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
       kicker={p.kicker}
       trail={p.trail}
       speech={speech}
-      seed={buildSeed('measure-it', p.scratch)}
       questionKey={`${p.id}:${round}`}
       primary={{ label: 'check my dose', icon: 'check', onClick: () => setChecked(true) }}
       afterPrimary={<IconButton icon="arrow" label="next question" variant="ghost" onClick={() => { setRound((n) => n + 1); setV(p.startV); setChecked(false); }} testId="next" />}

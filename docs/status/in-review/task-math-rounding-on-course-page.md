@@ -1,1 +1,1 @@
-STATUS: in review (draft, staging frozen): task-math/rounding-on-course-page, stacked on #1392. Rounding settings moved from the practice question screen to the course page (/learn/math), shown only where practice exists.
+status: in review (draft, staging frozen): task-math/rounding-on-course-page, stacked on #1392. Rounding settings moved from the practice question screen to the course page (/learn/math), shown only where practice exists.

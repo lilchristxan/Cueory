@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { SafeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
@@ -28,7 +27,6 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('is-this-safe', p.scratch)}
       questionKey={`${p.id}:${round}`}
       primary={done ? { label: 'next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >

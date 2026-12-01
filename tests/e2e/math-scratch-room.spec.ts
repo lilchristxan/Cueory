@@ -91,3 +91,52 @@ for (const { module, activity } of pages) {
     await expect(page.getByTestId('box-marks').locator('path')).toHaveCount(0);
   });
 }
+
+/** Synthetic touch pointers on the pad (the browser cannot send two real touches here). */
+async function touch(page: Page, type: string, id: number, x: number, y: number) {
+  await page.getByTestId('board-pad').evaluate((el, a) => {
+    el.dispatchEvent(new PointerEvent(a.type, { bubbles: true, cancelable: true, pointerId: a.id, pointerType: 'touch', pressure: 0.5, isPrimary: a.id === 1, button: 0, buttons: a.type === 'pointerup' ? 0 : 1, clientX: a.x, clientY: a.y }));
+  }, { type, id, x, y });
+}
+
+test('one finger draws, and a two-finger drag scrolls the page instead (the stroke is dropped)', async ({ page }) => {
+  await open(page);
+  const strokes = page.getByTestId('board-strokes').locator('path.mb-stroke');
+  const w = page.viewportSize()!.width;
+  const x = Math.round(w / 2);
+  await touch(page, 'pointerdown', 1, x, 300);
+  await touch(page, 'pointermove', 1, x + 40, 330);
+  await touch(page, 'pointerup', 1, x + 40, 330);
+  await expect(strokes).toHaveCount(1);
+  const top = await page.evaluate(() => window.scrollY);
+  await touch(page, 'pointerdown', 1, x, 500);
+  await touch(page, 'pointerdown', 2, x + 60, 500);
+  for (let step = 1; step <= 5; step += 1) {
+    await touch(page, 'pointermove', 1, x, 500 - step * 40);
+    await touch(page, 'pointermove', 2, x + 60, 500 - step * 40);
+  }
+  await touch(page, 'pointerup', 1, x, 300);
+  await touch(page, 'pointerup', 2, x + 60, 300);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(top + 100);
+  await expect(strokes).toHaveCount(1); // the first stroke stays; the one a second finger interrupted is gone
+});
+
+test('a stroke that starts in the edge zone still draws, and its touchstart (the back swipe) is cancelled', async ({ page }) => {
+  await open(page);
+  const strokes = page.getByTestId('board-strokes').locator('path.mb-stroke');
+  const prevented = await page.getByTestId('board-pad').evaluate((el) => {
+    const t = new Touch({ identifier: 1, target: el, clientX: 4, clientY: 300 });
+    const e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] });
+    el.dispatchEvent(e);
+    const two = new Touch({ identifier: 2, target: el, clientX: 60, clientY: 300 });
+    const e2 = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t, two], targetTouches: [t, two], changedTouches: [two] });
+    el.dispatchEvent(e2);
+    return { one: e.defaultPrevented, two: e2.defaultPrevented };
+  });
+  expect(prevented).toEqual({ one: true, two: false });
+  await touch(page, 'pointerdown', 1, 4, 300);
+  await touch(page, 'pointermove', 1, 40, 330);
+  await touch(page, 'pointermove', 1, 90, 340);
+  await touch(page, 'pointerup', 1, 90, 340);
+  await expect(strokes).toHaveCount(1);
+});

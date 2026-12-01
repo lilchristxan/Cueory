@@ -33,13 +33,23 @@ describe('the scratch board around question boxes', () => {
     expect(source).not.toMatch(/<QuestionBoard[^>]*rounding/);
   });
 
-  it('shows the calculator and rounding settings only when the page asks for them', () => {
+  it('shows the calculator only when the page asks for it, and has no rounding control at all', () => {
     const layers = read('src/islands/QuestionBoardLayers.tsx');
     expect(layers).toContain('calculator = false');
     expect(layers).toMatch(/\{calculator \? <IconButton icon="calc"/);
-    expect(layers).toMatch(/\{rounding \? <IconButton icon="sliders"/);
     expect(layers).toMatch(/calculator && panel === 'calc'/);
-    expect(layers).toMatch(/rounding && panel === 'set'/);
+    expect(layers).not.toMatch(/rounding|RoundingPanel|icon="sliders"|rounding-button/i);
+    for (const path of ['src/islands/QuestionBoard.tsx', 'src/islands/BoardLayers.tsx', 'src/islands/ScratchBoard.tsx', 'src/islands/ScratchBoardPanels.tsx']) {
+      expect(read(path), path).not.toMatch(/RoundingPanel|icon="sliders"|rounding-button|rounding-panel/);
+    }
+  });
+
+  it('keeps the rounding settings on the course page, behind the practice gate', () => {
+    const page = read('src/pages/learn/math/index.astro');
+    expect(page).toMatch(/\{shown && <MathRoundingSettings client:only="react" \/>\}/);
+    const island = read('src/islands/MathRoundingSettings.tsx');
+    expect(island).toContain('data-testid="math-rounding"');
+    expect(island).toContain('ROUNDING_ROWS');
   });
 
   it('adds no second read-aloud or flag: those stay in the question box row', () => {

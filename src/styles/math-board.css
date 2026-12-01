@@ -86,21 +86,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-ink-2 { stroke: var(--mb-ink-2); }
 .mb-marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
 
-.mb-seed { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.mb-seed-line {
-  position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
-  font-family: var(--mb-font-hand); font-size: calc(var(--size) * 0.76 * var(--u)); line-height: 1; white-space: nowrap;
-  color: var(--mb-hand); opacity: var(--mb-hand-op); transform: rotate(-2deg); transform-origin: left center;
-}
-.mb-seed-line[data-c="1"] { color: var(--mb-hand2); }
-.mb-seed-loop { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transform: rotate(-3deg); overflow: visible; }
-.mb-seed-loop path { fill: none; stroke: var(--mb-hand2); stroke-width: 2.6; stroke-linecap: round; opacity: var(--mb-hand-op); }
-@variant max-mathpal {
-  /* Narrow screens: the sample handwriting sits in the board space under the question box, not beside it. */
-  .mb-seed-line { left: calc(var(--px) * var(--u)); top: calc((var(--mb-seed-top, 650) + var(--py)) * var(--u)); font-size: calc(var(--psize) * 0.76 * var(--u)); }
-  .mb-seed-loop { left: calc(var(--px) * var(--u)); top: calc((var(--mb-seed-top, 650) + var(--py)) * var(--u)); }
-}
-
 /* ---------- buttons ---------- */
 .mb-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0;
@@ -201,13 +186,12 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 }
 .mb-phone-prog { display: none; }
 
-/* ---------- floating panels: calculator, rounding ---------- */
+/* ---------- floating panel: calculator (the rounding settings are on the course page) ---------- */
 .mb-panel {
   position: absolute; right: calc(18 * var(--u)); bottom: calc(92 * var(--u)); z-index: 7; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
-.mb-panel[data-p="set"] { width: calc(272 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); }
 .mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
 .mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
 .mb-calc-top { display: block; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); line-height: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--mb-mute); }
@@ -217,9 +201,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-key[data-op="true"] { background: var(--mb-sunk); color: var(--mb-atext); }
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
 .mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
-.mb-set-row { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); min-height: var(--mb-target); }
-.mb-set-row > span { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--mb-ink); line-height: 1.5; }
-.mb-select { height: calc(36 * var(--u)); padding: 0 calc(6 * var(--u)); font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(9 * var(--u)); background: var(--mb-panel); color: var(--mb-ink); max-width: 100%; }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
 .mb-order { display: flex; gap: calc(16 * var(--u)); align-items: stretch; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }
@@ -476,8 +457,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-choice-tail[data-tone="bad"] { color: var(--mb-badink); }
 
 /* Where the sample handwriting goes: the island sets these on each line or loop as it measures the box. */
-.mb-seed-line, .mb-seed-loop { --x: 0; --y: 0; --size: 36; --w: 0; --h: 0; --px: 0; --py: 0; --psize: 30; }
-.mb-root { --mb-seed-top: 650; }
 
 /* ===================================================================================================================
    The board on the ordinary study pages (src/islands/QuestionBoard.tsx, data-shell="page"). The page keeps its own header,
