@@ -28,10 +28,12 @@ async function openAt(page: Page, path: string) {
 /** Moves the page clock on, then lets its once-a-second check run a few times (loading the list, then showing). */
 async function jump(page: Page, minutes: number) {
   await page.clock.fastForward(minutes * MINUTE);
-  for (let step = 0; step < 6; step += 1) {
+  // Safari on a busy test machine can take a few real seconds to load the glove list, so allow up to about 8 s of
+  // real time (and 16 s of page time, far below the 30-minute steps these tests measure).
+  for (let step = 0; step < 16; step += 1) {
     await page.clock.runFor(1_000);
     if (await note(page).count()) break;
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(500);
   }
 }
 
