@@ -7,8 +7,8 @@ export interface Size { w: number; h: number }
 export const DOCK_MARGIN = 8;
 export const STEP = 16;
 export const STEP_BIG = 64;
-const POS_KEY = 'cueory.calc.pos';
-const KEYS_KEY = 'cueory.calc.keys';
+export const POS_KEY = 'cueory.calc.pos';
+export const KEYS_KEY = 'cueory.calc.keys';
 
 /** Keeps the whole panel inside the window. A panel bigger than the window sticks to the top-left margin. */
 export function clampPos(pos: Pos, size: Size, vp: Size, margin = DOCK_MARGIN): Pos {

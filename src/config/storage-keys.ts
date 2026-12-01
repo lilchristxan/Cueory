@@ -16,6 +16,7 @@ import { THEME_STORAGE_KEY } from '../scripts/theme';
 import { STORAGE_KEY as TACHYYY_STORAGE_KEY } from '../islands/tachyyymode';
 import { CROSSWORD_SETTINGS_KEY } from '../islands/cuewordkeys';
 import { ROUNDING_STORAGE_KEY } from '../lib/math-board/rounding';
+import { KEYS_KEY as CALC_KEYS_KEY, POS_KEY as CALC_POS_KEY } from '../lib/math-board/calcdock';
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
 import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
@@ -98,6 +99,8 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'signin', name: pkceFlowStorageKey('<id>'), prefix: `${AUTH_STORAGE_KEY}-flow-`, storage: 'local', holds: 'a one-time sign-in check for one sign-in', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
   { group: 'reminders', name: VISIT_STORAGE_KEY, storage: 'session', holds: 'which glove notes appeared during this visit, when the visit started, when the last message glove appeared and which gloves were used', purpose: 'show a message glove every 30 minutes without repeating one', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'glove notes remember which notes appeared in this tab' } },
   { group: 'reminders', name: BREAK_STORAGE_KEY, storage: 'session', holds: "your break timer's state, for up to two hours", purpose: 'keep the timer through a reload', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The break timer can remember its state in this tab for up to two hours.' } },
+  { group: 'study', name: CALC_POS_KEY, storage: 'session', holds: 'where you moved the practice calculator on the screen', purpose: 'keep the calculator where you put it during this visit', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The practice calculator can remember where you moved it and whether its keys are hidden in this tab.' } },
+  { group: 'study', name: CALC_KEYS_KEY, storage: 'session', holds: 'whether you hid the practice calculator keys', purpose: 'keep the keys hidden or shown during this visit', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The practice calculator can remember where you moved it and whether its keys are hidden in this tab.' } },
 ] satisfies StorageKey[]);
 
 /** localStorage keys with a fixed name that deletion clears. */

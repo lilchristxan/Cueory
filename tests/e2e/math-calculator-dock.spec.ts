@@ -1,14 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { sizeOf } from './projects';
 
-/** The floating calculator on a phone (390 x 844): fixed, draggable by its handle, movable with the arrow keys, keys can be hidden. Runs in Light and Evening. */
+/** The floating calculator at every size (phone 390 x 844, tablet, desktop): fixed, draggable by its handle, movable with the arrow keys, keys can be hidden. Runs in Light and Evening. */
 const samples = JSON.parse(readFileSync('content/samples/math-practice.json', 'utf8')) as { pages: Array<{ module: string; activity: string }> };
 const route = `/learn/math/${samples.pages.find((p) => p.activity === 'step-builder')!.module}/practice/step-builder`;
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
-
-test.beforeEach(({}, info) => { test.skip(sizeOf(info) !== 'phone', 'phone-size check'); });
 
 async function openCalc(page: Page) {
   await page.goto(route);
@@ -19,7 +16,10 @@ async function openCalc(page: Page) {
   return panel;
 }
 const box = async (page: Page) => (await page.getByTestId('calc-panel').boundingBox())!;
-const inside = (b: { x: number; y: number; width: number; height: number }, w = 390, h = 844) => b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 0.5 && b.y + b.height <= h + 0.5;
+type Box = { x: number; y: number; width: number; height: number };
+let vw = 390, vh = 844;
+test.beforeEach(({ page }) => { const v = page.viewportSize()!; vw = v.width; vh = v.height; });
+const inside = (b: Box, w = vw, h = vh) => b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 0.5 && b.y + b.height <= h + 0.5;
 
 test('the calculator is fixed, stays in view when the page scrolls, and the note is gone', async ({ page }) => {
   const panel = await openCalc(page);
@@ -112,4 +112,38 @@ test('the calculator panel is axe clean with the keys shown and hidden', async (
     const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
     expect(axe.violations).toEqual([]);
   }
+});
+
+test('the position and the hidden keys are kept for the session, and the handle shows focus', async ({ page }) => {
+  await openCalc(page);
+  const grab = page.getByTestId('calc-grab');
+  await grab.focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await expect(grab).toBeFocused();
+  expect(await grab.evaluate((el) => getComputedStyle(el).outlineStyle !== 'none' && parseFloat(getComputedStyle(el).outlineWidth) > 0)).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('calc-keys-toggle')).toBeFocused();
+  expect(await page.getByTestId('calc-keys-toggle').evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth) > 0 && getComputedStyle(el).outlineStyle !== 'none')).toBe(true);
+  await page.getByTestId('calc-keys-toggle').click();
+  const kept = await box(page);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+  await page.getByTestId('calc-button').click();
+  await expect(page.getByTestId('calc-panel')).toBeVisible();
+  const again = await box(page);
+  expect(Math.abs(again.x - kept.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(again.y - kept.y)).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId('calc-keys-toggle')).toHaveText('show keys');
+  await expect(page.getByTestId('calc-body')).toBeHidden();
+});
+
+test('turning or resizing the window pulls the calculator back inside', async ({ page }) => {
+  await openCalc(page);
+  const grab = page.getByTestId('calc-grab');
+  await grab.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowDown');
+  await page.setViewportSize({ width: 320, height: 560 });
+  await expect.poll(async () => inside(await box(page), 320, 560)).toBe(true);
 });
