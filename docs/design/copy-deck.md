@@ -183,7 +183,7 @@ and decorative letters in demo animations (board letters, "term" chips) are plac
 
 ## /support (Message board + support.astro)
 
-The renderings have no board for the tip page. /support ships as is (approved D-94 wording). The Message board is the
+/support ships Christian's approved "four ways to help" rendering (2026-11-30): eyebrow, h1 "supporting our mission", the italic line, four glove cards (give / partner / share / improve), the "our mission" panel and "thank you for helping nursing students." Words are the rendering's own; the Ko-fi logo is left out until Christian supplies it. The Message board is the
 contact page; default 5 keeps it email-only.
 
 | Route | Section | Rendering text | Ship | Reason / source |

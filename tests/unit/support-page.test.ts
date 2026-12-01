@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { site } from '../../src/config/site';
 
 const source = readFileSync(new URL('../../src/pages/support.astro', import.meta.url), 'utf8');
-const markup = source.split('<style>')[0]!;
+const markup = source;
 const anchorTags = [...markup.matchAll(/<a\b[\s\S]*?<\/a>/g)].map(([tag]) => tag);
 const articles = [...markup.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(([tag]) => tag);
 
@@ -26,7 +26,7 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     const images = [...markup.matchAll(/<img\b[\s\S]*?\/>/g)].map(([tag]) => tag);
     expect(images).toHaveLength(4);
     for (const image of images) {
-      expect(image).toContain('width="667"');
+      expect(image).toMatch(/width=\{gloves\.\w+\.width\}/);
       expect(image).toContain('height="1000"');
       expect(image).toContain('loading="lazy"');
       expect(image).toContain('decoding="async"');
@@ -88,7 +88,7 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     const kofi = anchorTags[0]!;
     expect(kofi).toContain('target="_blank"');
     expect(kofi).toMatch(/\brel="noopener noreferrer"/);
-    expect(kofi).toContain('data-new-tab-cue');
+    expect(kofi).not.toContain('data-new-tab-cue');
     expect(kofi).toContain('<span class="sr-only"> (opens in a new tab)</span>');
   });
 
