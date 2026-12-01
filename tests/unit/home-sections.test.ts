@@ -107,7 +107,7 @@ describe('home lower sections', () => {
       expect(source).toContain(filename);
       expect(existsSync(new URL('../../public' + filename, import.meta.url))).toBe(true);
     }
-    const positions = ['class="stage-copy"', 'id="hero-heading"', 'class="stage-actions"', 'class="stage-points max-sm:hidden"', 'class="stage-scene"', 'class="stage-halo"', 'data-testid="hero-support"'].map(selector => source.indexOf(selector));
+    const positions = ['class="stage-copy"', 'id="hero-heading"', 'class="stage-actions"', 'class="stage-points"', 'class="stage-scene"', 'class="stage-halo"', 'data-testid="hero-support"'].map(selector => source.indexOf(selector));
     expect(positions.every(index => index >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(source).toContain('prefers-reduced-motion: no-preference');
