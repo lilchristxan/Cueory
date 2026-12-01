@@ -31,6 +31,12 @@ test('the card is a focusable target and takes focus when it opens', async ({ pa
   await expect(card).toBeFocused();
 });
 
+test.describe('with the sticker art held back', () => {
+  // The site's offline worker (register-sw.js) claims the page once it starts, and Playwright's page.route cannot see
+  // requests the worker makes in WebKit and Firefox: the art then loaded anyway and the save button woke up (release
+  // check, webkit-desktop, 1 Dec 2026). Without the worker every sticker request goes through the route below.
+  test.use({ serviceWorkers: 'block' });
+
 test('opening does not wait for the stickers: focus lands even when every sticker asset hangs', async ({ page }) => {
   await page.route(/\/design\/games-v2\/assets\/vialo-/, () => { /* never answered */ });
   await solve(page);
@@ -38,4 +44,5 @@ test('opening does not wait for the stickers: focus lands even when every sticke
   await expect(card).toBeVisible();
   await expect(card).toBeFocused();
   await expect(page.getByTestId('share-dialog-save')).toBeDisabled();
+});
 });
