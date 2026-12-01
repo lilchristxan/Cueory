@@ -77,7 +77,8 @@ describe('about page shell', () => {
     expect(markup).toContain('href={site.tipPageUrl}');
     expect(markup).toContain('class="copper-button');
     // One bundled script (the lagoon film); nothing inline that the content security policy would block.
-    expect(markup.match(/<script\b[^>]*>/g)).toEqual(['<script>']);
+    expect(markup.toLowerCase().split('<script').length - 1).toBe(1);
+    expect(markup).toContain('<script>\n  import');
     expect(markup).toContain("import { startLagoon } from '../scripts/lagoon';");
     expect(markup).not.toMatch(/<style\b|\sstyle=|is:inline/i);
   });
