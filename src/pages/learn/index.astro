@@ -340,14 +340,12 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
     }
     for (const item of document.querySelectorAll<HTMLElement>('[data-unit-id]')) {
       const bar = item.querySelector<HTMLProgressElement>('[data-unit-bar]');
-      const text = item.querySelector<HTMLElement>('[data-unit-percent]');
-      if (!bar || !text) continue;
+      if (!bar) continue;
       const lessonIds = (item.dataset.lessonIds ?? '').split(',').filter(Boolean);
       const percent = record ? unitMasteryPercent(lessonIds, record, today) : 0;
       bar.max = 100;
       bar.value = percent;
       bar.setAttribute('aria-label', masteryLabel(item.dataset.unitTitle ?? '', percent));
-      text.textContent = percent + '% shown';
     }
   }
 

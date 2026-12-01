@@ -237,7 +237,7 @@ test.describe('Med-Surg units list', () => {
     }
   });
 
-  test('every unit has a mastery bar with its name, a percentage and generous space before the next unit', async ({ page }) => {
+  test('every unit is just its name and a mastery bar, with generous space before the next unit', async ({ page }) => {
     await page.goto('/learn');
     const units = page.getByTestId('unit-list').locator('[data-unit-id]');
     await expect(units).toHaveCount(source.units.length);
@@ -245,7 +245,8 @@ test.describe('Med-Surg units list', () => {
     const bar = page.getByRole('progressbar', { name: 'Mastery of ' + sentenceCase(first.title) + ': 0%' });
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute('max', '100');
-    await expect(units.first()).toContainText('0% shown');
+    // No percentage text on screen (Christian, 1 Dec 2026): the number is in the bar's accessible name.
+    await expect(units.first()).not.toContainText('%');
     for (const unit of source.units) {
       await expect(page.getByRole('progressbar', { name: 'Mastery of ' + sentenceCase(unit.title) + ': 0%' })).toHaveCount(1);
     }
@@ -255,6 +256,22 @@ test.describe('Med-Surg units list', () => {
     const firstItem = (await units.first().boundingBox())!;
     const second = (await secondLink.boundingBox())!;
     expect(second.y - (firstItem.y + firstItem.height)).toBeGreaterThanOrEqual(32);
+  });
+
+  test('a soft light runs along each bar a few times, and never under reduced motion', async ({ page }) => {
+    await page.goto('/learn');
+    const track = page.locator('[data-unit-track]').first();
+    const motion = () => track.evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      return { name: after.animationName, runs: after.animationIterationCount, seconds: parseFloat(after.animationDuration) };
+    });
+    const on = await motion();
+    expect(on.name).toBe('unit-bar-sheen');
+    // It stops by itself in under 5 seconds (WCAG 2.2.2).
+    expect(Number(on.runs) * on.seconds).toBeLessThan(5);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    expect((await motion()).name).toBe('none');
   });
 
   test('saved Med-Surg answers fill the bar in the browser', async ({ page }) => {
@@ -274,6 +291,6 @@ test.describe('Med-Surg units list', () => {
     const lessons = source.units[0]!.topics.flatMap((topic) => topic.lessons).length;
     const expected = Math.floor(100 / lessons);
     await expect(unit.getByRole('progressbar')).toHaveAccessibleName(`Mastery of Body basics and nursing language: ${expected}%`);
-    await expect(unit).toContainText(`${expected}% shown`);
+    await expect(unit).not.toContainText('%');
   });
 });

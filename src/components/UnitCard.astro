@@ -1,7 +1,7 @@
 ---
 /**
  * One unit in the Med-Surg units list (Christian, 1 Dec 2026): the unit name as a link to its full plan, and under it a
- * thin mastery bar with the percentage as text. No box, no count, no chevron. The unit's lessons, open lessons and
+ * thin mastery bar (its percentage is in the bar's accessible name only; Christian, 1 Dec 2026: just the name and the bar). No box, no count, no chevron. The unit's lessons, open lessons and
  * practice-question links live on the unit plan page. The bar is rendered at 0% here and filled in by the page script
  * from this browser's saved answers (src/scripts/unitmastery.ts explains the percentage). Sentence case applies to this
  * list only (D-47 keeps the rest of the site lowercase).
@@ -25,14 +25,17 @@ const lessonIds = unit.topics.flatMap((topic) => topic.lessons.map((lesson) => l
       class="inline-flex min-h-(--tap-min) items-center justify-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >{title}</a>
   </h3>
-  <progress
-    class="unit-bar"
-    aria-label={masteryLabel(title, 0)}
-    max="100"
-    value="0"
-    data-unit-bar
-  ></progress>
-  <p class="unit-percent text-sm text-ink-soft" data-unit-percent>0% shown</p>
+  {/* A soft light runs along the bar a few times when the page opens, so it reads as a bar that fills as you learn
+      (Christian, 1 Dec 2026). It stops by itself after under 5 seconds and never runs under reduced motion. */}
+  <span class="unit-track" data-unit-track>
+    <progress
+      class="unit-bar"
+      aria-label={masteryLabel(title, 0)}
+      max="100"
+      value="0"
+      data-unit-bar
+    ></progress>
+  </span>
 </article>
 
 <style>
@@ -43,10 +46,33 @@ const lessonIds = unit.topics.flatMap((topic) => topic.lessons.map((lesson) => l
     text-align: center;
     min-width: 0;
   }
+  .unit-track {
+    position: relative;
+    display: block;
+    width: var(--unit-bar-width);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .unit-track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, var(--unit-bar-sheen), transparent);
+      transform: translateX(-100%);
+      animation: unit-bar-sheen var(--unit-bar-sheen-time) ease-in-out var(--unit-bar-sheen-runs);
+    }
+  }
+  @keyframes unit-bar-sheen {
+    to {
+      transform: translateX(100%);
+    }
+  }
   .unit-bar {
     appearance: none;
     display: block;
-    width: var(--unit-bar-width);
+    width: 100%;
     height: var(--unit-bar-height);
     border: 0;
     border-radius: var(--radius-pill);
@@ -65,8 +91,5 @@ const lessonIds = unit.topics.flatMap((topic) => topic.lessons.map((lesson) => l
   .unit-bar::-moz-progress-bar {
     background-color: var(--color-ink-soft);
     border-radius: var(--radius-pill);
-  }
-  .unit-percent {
-    margin-top: calc(var(--spacing) * 1);
   }
 </style>
