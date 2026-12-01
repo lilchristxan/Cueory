@@ -92,8 +92,15 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     expect(kofi).toContain('<span class="sr-only"> (opens in a new tab)</span>');
   });
 
-  it('draws no other company\'s logo in the Ko-fi button', () => {
-    expect(anchorTags[0]).not.toMatch(/<svg|<img/);
+  it('marks the Ko-fi link with the home page\'s own cup-and-heart drawing, never another company\'s logo file', () => {
+    // Christian, 30 November 2026: use the mark the home page already has. It is our own line drawing (HomeHero.astro).
+    const hero = readFileSync(new URL('../../src/components/HomeHero.astro', import.meta.url), 'utf8');
+    for (const path of ['M3 5h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7Zm18 2h3a4 4 0 0 1 0 8h-3', 'm12 16-4-4c-2-3 2-5 4-2 2-3 6-1 4 2Z']) {
+      expect(hero).toContain(path);
+      expect(markup).toContain(path);
+    }
+    expect(markup).toContain('data-testid="support-kofi-mark"');
+    expect(markup).not.toMatch(/<img[^>]*ko-?fi/i);
     expect(markup).not.toMatch(/Ko-fi logo/);
   });
 
