@@ -199,7 +199,7 @@ export function describePublishedQuestions(view: QuestionsView | undefined): Pub
   switch (view.view) {
     case 'off': return { status: 'off', message: 'real questions open soon.' };
     case 'signed-out': return { status: 'signed-out', next: view.next };
-    case 'not-found': return { status: 'empty', message: 'there are no published questions for this topic yet.' };
+    case 'not-found': return { status: 'empty', message: 'questions for this lesson are coming soon.' };
     case 'failed': return { status: 'failed', message: "couldn't load questions. please try again." };
     case 'ready': return { status: 'ready' };
   }

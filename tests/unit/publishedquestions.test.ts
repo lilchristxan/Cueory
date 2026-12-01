@@ -273,7 +273,7 @@ describe('pure published-question display states', () => {
 
   it('calls an unpublished or missing concept empty, not failed', () => {
     expect(describePublishedQuestions({ view: 'not-found' }))
-      .toEqual({ status: 'empty', message: 'there are no published questions for this topic yet.' });
+      .toEqual({ status: 'empty', message: 'questions for this lesson are coming soon.' });
   });
 
   it('uses a fixed, private-detail-free message when loading fails', () => {

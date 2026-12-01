@@ -258,7 +258,7 @@ test.describe('Task 172: real questions with a fake project', () => {
   test('an unknown concept says so, without asking for its items', async ({ page }) => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=sample-missing' });
-    await expect(page.getByTestId('questions-not-found')).toContainText('there are no published questions for this topic yet.');
+    await expect(page.getByTestId('questions-not-found')).toContainText('questions for this lesson are coming soon.');
     await oneFlag(page);
     expect(seen.filter(request => request.path.startsWith('/rest/')).map(request => request.path)).toEqual(['/rest/v1/concepts']);
   });
@@ -288,7 +288,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page, { empty: true });
     await openFixture(page, { signedIn: true });
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('there are no published questions for this topic yet.');
+    await expect(empty).toContainText('questions for this lesson are coming soon.');
     await expect(empty).toHaveAttribute('role', 'status');
     await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
     await expect(page.locator('fieldset')).toHaveCount(0);
@@ -359,7 +359,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     await expect(retry).toBeFocused();
     await page.keyboard.press('Enter');
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('there are no published questions for this topic yet.');
+    await expect(empty).toContainText('questions for this lesson are coming soon.');
     await expect(empty).toBeFocused();
     const back = empty.getByRole('link', { name: 'back to the course library' });
     await expect(back).toHaveAttribute('href', '/learn');
@@ -398,7 +398,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       await retry.tap();
 
       const empty = touchPage.getByTestId('questions-not-found');
-      await expect(empty).toContainText('there are no published questions for this topic yet.');
+      await expect(empty).toContainText('questions for this lesson are coming soon.');
       await expect(empty).toBeFocused();
       await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
       await expect(touchPage.getByText('sample private server detail')).toHaveCount(0);
@@ -413,7 +413,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=bad%20slug' });
     await expect(page.getByTestId('questions-not-found'))
-      .toContainText('there are no published questions for this topic yet.');
+      .toContainText('questions for this lesson are coming soon.');
     expect(seen.filter(request => request.path.startsWith('/rest/v1/'))).toEqual([]);
   });
 
