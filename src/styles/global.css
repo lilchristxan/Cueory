@@ -4134,6 +4134,9 @@ html:has(dialog.mode-preview[open]) {
   @media (min-width: 64rem) {
     .support-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
 
 /*
   About page over the lagoon (src/pages/about.astro, src/scripts/lagoon.ts). One tall picture (a still, or the film once
