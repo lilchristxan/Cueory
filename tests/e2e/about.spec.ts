@@ -45,7 +45,7 @@ test.describe('about page', () => {
     await expect(founder.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();
     await expect(founder.locator('p')).toHaveCount(8);
     await expect(founder.locator('p').first()).toContainText("Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things!");
-    await expect(founder.locator('p').nth(6)).toContainText("If you'd like to help, you can support our mission on Ko-fi, or write to us about how we can work together and do better.");
+    await expect(founder.locator('p').nth(6)).toContainText("If you'd like to help, you can support our mission on Ko-fi (opens in a new tab), or write to us about how we can work together and do better.");
     await expect(founder.locator('p').nth(7)).toHaveText(/^Respectfully,\s*Christian$/);
     const kofi = founder.getByRole('link', { name: 'support our mission on Ko-fi (opens in a new tab)' });
     await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/cueory');
@@ -55,7 +55,7 @@ test.describe('about page', () => {
     await expect(page.locator('main p').filter({ hasText: 'To make studying for nursing school simpler' })).toHaveCount(1);
     await expect(page.locator('main p').filter({ hasText: 'Mental Health I and Med Math are next' })).toHaveCount(1);
 
-    await expect(page.locator('main section').nth(1).locator('li')).toHaveCount(1);
+    await expect(page.locator('main section').nth(2).locator('li')).toHaveCount(1);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     await expect(page.getByRole('link', { name: 'join the mailing list' })).toHaveAttribute('href', '/#signup');
     await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
@@ -154,10 +154,10 @@ test.describe('about page', () => {
         expect(bodyFont).toContain('Lato');
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-        // Links inside the founder's sentences are inline text links (WCAG 2.5.8 inline exception): they only need the 24 px minimum.
+        // Links inside the founder's sentences are inline text links (WCAG 2.5.8 inline exception): they are exempt from the 44 px target size.
         for (const link of await page.locator('main [data-testid="founder-statement"] p a').all()) {
-          const bounds = await link.boundingBox();
-          expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(24);
+          // Inline links are exempt from the target-size minimum; they must not rely on colour alone, so they stay underlined.
+          expect(await link.evaluate((element) => getComputedStyle(element).textDecorationLine)).toContain('underline');
         }
         for (const link of await page.locator('main a:not([data-testid="founder-statement"] p a)').all()) {
           const bounds = await link.boundingBox();

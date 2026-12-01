@@ -42,7 +42,8 @@ describe('about page shell', () => {
     const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);
     expect(statement).toHaveLength(8);
     expect(statement[0]).toContain("Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things!");
-    expect(statement[6]).toContain("If you'd like to help, you can support our mission on Ko-fi, or write to us about how we can work together and do better.");
+    const lastText = statement[6]!.replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '');
+    expect(lastText).toContain("If you'd like to help, you can support our mission on Ko-fi, or write to us about how we can work together and do better.");
     expect(statement[7]).toContain('<span class="block">Respectfully,</span><span class="block">Christian</span>');
     expect(founder).toContain('class="max-w-prose"');
 
