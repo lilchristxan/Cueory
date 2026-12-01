@@ -201,6 +201,9 @@ export function startLabTease(root: ParentNode = document): void {
         front.src = pictureToKeep(front.currentSrc, frameUrl(set, shown));
         for (const source of picture.querySelectorAll('source')) source.remove();
       }
+      // From here the two pictures take turns being the hidden one that loads the next step. A hidden lazy picture
+      // never loads in Firefox, so its decode() never settles and the teaser would stop on step 1.
+      front.removeAttribute('loading');
     };
 
     const pickSet = () =>
