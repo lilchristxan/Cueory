@@ -29,7 +29,7 @@ const bar = !quiet;
     // With enlarged text the pill can be wider than the screen: let the bar wrap onto a second row, never scroll sideways.
     // From xl the bar is a three-column grid (menu + logo | pill | account) with equal outer columns, so the pill's own
     // centre sits on the page's centre; the search button hangs off the pill's right edge (SiteNav.astro).
-    !overlay && bar && 'xl:grid xl:grid-cols-(--header-centered-columns)',
+    !overlay && bar && 'lg:flex-wrap xl:grid xl:flex-nowrap xl:grid-cols-(--header-centered-columns)',
     overlay ? 'home-board-header absolute inset-x-0 top-0' : 'sticky top-0 site-header-sticky',
   ]}
 >
