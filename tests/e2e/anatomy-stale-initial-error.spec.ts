@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { isDesktopOfEachEngine } from './projects';
-import { expandBodySystem, openLabPanels } from './anatomy-lab-panels';
+import { openLabPanels } from './anatomy-lab-panels';
 
 /**
  * Synthetic fixture: cause a rejected initial GLB to settle in the same

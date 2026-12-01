@@ -115,7 +115,7 @@ test.describe('anatomy lab: two-finger pan', () => {
     const snapshot = () => canvas.screenshot().then((buffer) => buffer.toString('base64'));
     const before = await snapshot();
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, points: Array<{ x: number; y: number }>) =>
+    const touch = (type: 'touchStart' | 'touchEnd' | 'touchMove' | 'touchCancel', points: Array<{ x: number; y: number }>) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
     await touch('touchStart', [{ x: cx - 30, y: cy }, { x: cx + 30, y: cy }]);
     for (let step = 1; step <= 10; step++) {
