@@ -73,7 +73,7 @@ describe('sitemap', () => {
       const html = readFileSync(resolve('dist', `${legacy.slice(1)}.html`), 'utf8');
       expect(html).toContain(`rel="canonical" href="https://cueory.app${to}"`);
     }
-    for (const path of ['/about', '/resources', '/coming-soon', '/play/tachyyy', '/play/stat', '/play/hello-cards', '/signin', '/signup', '/account', '/account/two-factor', '/reset-password', '/auth/callback', '/progress', '/start', '/subscribed', ...(crosswordOpen ? [] : ['/play/crossword'])]) {
+    for (const path of ['/resources', '/coming-soon', '/play/tachyyy', '/play/stat', '/play/hello-cards', '/signin', '/signup', '/account', '/account/two-factor', '/reset-password', '/auth/callback', '/progress', '/start', '/subscribed', ...(crosswordOpen ? [] : ['/play/crossword'])]) {
       expect(listed).not.toContain(path);
     }
   });
