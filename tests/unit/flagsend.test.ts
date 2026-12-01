@@ -7,6 +7,7 @@ import { SignedOutReportHelp } from '../../src/islands/FlagForm';
 import { makeSend, type FlagRpc } from '../../src/islands/flagsend';
 import type { FlagReport } from '../../src/islands/flag';
 import type { FlagArgs } from '../../src/islands/flagsubmit';
+import { buildFlagContext } from '../../src/islands/flagcontext';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const itemId = '22222222-2222-4222-8222-222222222222';
@@ -15,8 +16,8 @@ const good: FlagReport = { page: '/learn/study-skills', reason: 'typo', comment:
 
 /** A fake RPC in these tests never needs a network connection. */
 function stub(result: { data: unknown; error: unknown } = { data: id, error: null }) {
-  const rpc = vi.fn(async (_name: 'submit_flag', _args: FlagArgs) => result);
-  return { rpc, send: makeSend(rpc) };
+  const rpc = vi.fn(async (_name: string, _args: FlagArgs) => result);
+  return { rpc, send: makeSend(rpc as unknown as FlagRpc) };
 }
 
 describe('makeSend for submit_flag', () => {
@@ -24,9 +25,9 @@ describe('makeSend for submit_flag', () => {
     const { rpc, send } = stub();
     expect(await send(good)).toBe('sent');
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('submit_flag', {
+    expect(rpc).toHaveBeenCalledWith('submit_flag_with_context', {
       page: '/learn/study-skills', item_id: null, item_version_id: null,
-      reason: 'typo', comment: 'a spelling issue',
+      reason: 'typo', comment: 'a spelling issue', page_url: null, context: null,
     });
   });
 
@@ -35,9 +36,9 @@ describe('makeSend for submit_flag', () => {
     const report = Object.freeze({ ...good, itemId, itemVersionId: versionId });
     expect(await send(report)).toBe('sent');
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('submit_flag', {
+    expect(rpc).toHaveBeenCalledWith('submit_flag_with_context', {
       page: good.page, item_id: itemId, item_version_id: versionId,
-      reason: good.reason, comment: good.comment,
+      reason: good.reason, comment: good.comment, page_url: null, context: null,
     });
     expect(report).toEqual({ ...good, itemId, itemVersionId: versionId });
   });
@@ -50,6 +51,37 @@ describe('makeSend for submit_flag', () => {
     expect(await send({ ...good, itemId: 'sample_item', itemVersionId: versionId })).toBe('failed');
     expect(await send({ ...good, itemId, itemVersionId: 'not-a-uuid' })).toBe('failed');
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('sends the exact page address and device details with the report', async () => {
+    const { rpc, send } = stub();
+    const context = buildFlagContext({
+      now: new Date('2026-12-01T09:22:05Z'), timezoneOffsetMinutes: 420, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Mobile/15E148 Safari/604.1',
+      viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, pixelRatio: 3, prefersDark: false, reducedMotion: false,
+      rootFontPx: 16, language: 'en-US', online: true, signedIn: true, buildId: 'abc123',
+    });
+    expect(await send({ ...good, pageUrl: 'https://cueory.app/learn/study-skills#top', context })).toBe('sent');
+    expect(rpc).toHaveBeenCalledWith('submit_flag_with_context', {
+      page: '/learn/study-skills', item_id: null, item_version_id: null, reason: 'typo', comment: 'a spelling issue',
+      page_url: 'https://cueory.app/learn/study-skills#top', context,
+    });
+  });
+
+  it('refuses a page address with a query or a token before anything is sent', async () => {
+    const { rpc, send } = stub();
+    expect(await send({ ...good, pageUrl: 'https://cueory.app/signin?code=abc' })).toBe('failed');
+    expect(await send({ ...good, pageUrl: 'https://cueory.app/x#access_token=abc' })).toBe('failed');
+    expect(await send({ ...good, context: { app: 'x' } as never })).toBe('failed');
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('falls back to plain submit_flag when the database does not have the new function yet', async () => {
+    const rpc = vi.fn(async (name: string, _args?: unknown) => name === 'submit_flag_with_context'
+      ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }
+      : { data: id, error: null });
+    expect(await makeSend(rpc as unknown as FlagRpc)({ ...good, pageUrl: 'https://cueory.app/x' })).toBe('sent');
+    expect(rpc.mock.calls.map(call => call[0])).toEqual(['submit_flag_with_context', 'submit_flag']);
+    expect(rpc.mock.calls[1]![1]).toEqual({ page: '/learn/study-skills', item_id: null, item_version_id: null, reason: 'typo', comment: 'a spelling issue' });
   });
 
   it('maps the database rate limit to too-many through studentMessage', async () => {
@@ -75,7 +107,7 @@ describe('makeSend for submit_flag', () => {
   });
 
   it('does not expose network exceptions', async () => {
-    const rpc: FlagRpc = async () => { throw new Error('a private connection error'); };
+    const rpc = (async () => { throw new Error('a private connection error'); }) as unknown as FlagRpc;
     expect(await makeSend(rpc)(good)).toBe('failed');
   });
 });
@@ -83,7 +115,7 @@ describe('makeSend for submit_flag', () => {
 describe('signed-out report help', () => {
   it('shows the configured email address as a mailto link without a send button', () => {
     const html = renderToStaticMarkup(createElement(SignedOutReportHelp, { page: '/play/pillo' }));
-    expect(html).toContain('email us at');
+    expect(html).toContain('Email us at');
     expect(html).toContain("we&#x27;ll read it");
     expect(html).not.toContain('account');
     expect(html).toContain('href="mailto:' + site.contactEmail + '?subject=');
