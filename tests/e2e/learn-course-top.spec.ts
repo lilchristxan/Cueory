@@ -140,6 +140,8 @@ test('the menu opens by tap or click, dims the page and closes on a tap outside'
   await expect(menu(page)).toBeVisible();
   const backdrop = await menu(page).evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor);
   expect(backdrop).not.toBe('rgba(0, 0, 0, 0)');
+  // The panel slides in from the left: measure it only once it has arrived, or the "outside" tap can land on the panel.
+  await expect.poll(async () => (await menu(page).boundingBox())?.x ?? -999).toBeGreaterThanOrEqual(-0.5);
   const box = (await menu(page).boundingBox())!;
   const width = page.viewportSize()!.width;
   if (box.x + box.width + 10 < width) {
