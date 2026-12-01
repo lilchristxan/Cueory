@@ -102,6 +102,6 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     expect(markup).toMatch(/role="status"\s+aria-live="polite"/);
     expect(markup).not.toMatch(/\sstyle=/);
     expect(source).toContain("import { initSupportShare } from '../scripts/supportshare'");
-    expect(source.match(/<script>/g)).toHaveLength(1);
+    expect(source.toLowerCase().split('<script').length - 1).toBe(1);
   });
 });
