@@ -3,7 +3,7 @@ import { recordCspEvents, withoutWebkitSelectReports } from './csp-allow';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { isDesktopOfEachEngine } from './projects';
-import { openLabPanels } from './anatomy-lab-panels';
+import { expandBodySystem, expandBodySystemWhenReady, openLabPanels } from './anatomy-lab-panels';
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -83,6 +83,7 @@ test.describe('anatomy lab', () => {
       // Always release the held request, even if a readiness assertion fails.
       releases.splice(0).forEach((release) => release());
     }
+    await expandBodySystemWhenReady(page);
     await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
       .toBeEnabled({ timeout: 20_000 });
     for (const name of controls) await expect(view.getByRole('button', { name, exact: true })).toBeEnabled();
@@ -273,7 +274,7 @@ test.describe('anatomy lab', () => {
       ).toBe(true);
       await expect(page.locator('canvas')).toBeVisible();
       await expect(page.getByRole('region', { name: 'fixture cube A' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'start the quiz' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'start name it' })).toBeDisabled();
       await expect(page.getByRole('region', { name: 'structures' })
         .getByRole('button', { name: 'fixture cube A', exact: true })).toBeDisabled();
     } finally {
@@ -282,7 +283,7 @@ test.describe('anatomy lab', () => {
         (window as Window & { __anatomyResumeOpening?: () => void }).__anatomyResumeOpening?.();
       });
     }
-    await expect(page.getByRole('button', { name: 'start the quiz' }))
+    await expect(page.getByRole('button', { name: 'start name it' }))
       .toBeEnabled({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'structures' })
       .getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled();
@@ -426,7 +427,8 @@ test.describe('anatomy lab', () => {
     // A fixture-only search must not follow the student into the whole-body list.
     await whole.click();
     await expect(search).toHaveValue('');
-    await expect(list(page).locator('li').first()).toBeVisible();
+    await expandBodySystem(page);
+    await expect(list(page).locator('li:visible').first()).toBeVisible();
 
     // Clicking the already-selected system isn't a new system choice.
     await search.fill('no-such-structure');
@@ -437,6 +439,7 @@ test.describe('anatomy lab', () => {
     // Changing back restores the fixture's unfiltered five-name list.
     await picker.getByRole('button', { name: 'test shapes (fixture)', exact: true }).click();
     await expect(search).toHaveValue('');
+    await expandBodySystem(page);
     await expect(list(page).getByRole('button', { name: 'fixture cube A', exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(list(page).getByText('5 structures', { exact: true })).toBeVisible();
   });
@@ -615,186 +618,11 @@ test.describe('anatomy lab', () => {
     await expect(page.getByTestId('anatomy-layer-gaps')).toHaveCount(0);
   });
 
-  test('"find it": unscored feedback, next, and show me', async ({ page }) => {
+  test('the lab has no "find it" quiz: no panel, no start button', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'start the quiz' }).click();
-    const quiz = page.getByRole('region', { name: 'find it' });
-    const prompt = quiz.getByText(/^find: /);
-    const target = (await prompt.locator('strong').textContent())!;
-    expect(NAMES).toContain(target);
-
-    const wrong = NAMES.find((n) => n !== target)!;
-    await list(page).getByRole('button', { name: wrong, exact: true }).click();
-    await expect(quiz.locator('[data-feedback="wrong"]')).toContainText(`✗ not this one: you picked ${wrong}`);
-    await expect(quiz.getByText(/^score:/)).toHaveCount(0);
-
-    await list(page).getByRole('button', { name: target, exact: true }).click();
-    await expect(quiz.locator('[data-feedback="right"]')).toContainText(`✓ right: ${target}`);
-    await expect(quiz.getByText('guided practice — use the named list or 3D view. this is not a scored assessment.')).toBeVisible();
-
-    await quiz.getByRole('button', { name: 'next' }).click();
-    const second = (await prompt.locator('strong').textContent())!;
-    expect(second).not.toBe(target);
-    await list(page).getByRole('button', { name: second, exact: true }).click();
-    await expect(quiz.locator('[data-feedback="right"]')).toBeVisible();
-    await expect(quiz.getByText(/^score:/)).toHaveCount(0);
-
-    await quiz.getByRole('button', { name: 'next' }).click();
-    await quiz.getByRole('button', { name: 'show me' }).click();
-    await expect(quiz.locator('[data-feedback="shown"]')).toContainText('here it is:');
-    await expect(quiz.getByText(/^score:/)).toHaveCount(0);
-  });
-
-  test('a named-list keyboard answer is guided practice, not a scored anatomy identification', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    const target = (await quiz.getByText(/^find: /).locator('strong').textContent())!;
-
-    // The accessible list exposes the target's name. This supports practice
-    // but cannot establish an unaided 3D-identification score.
-    await page.getByRole('searchbox', { name: 'find a structure' }).fill(target);
-    const targetButton = list(page).getByRole('button', { name: target, exact: true });
-    await expect(targetButton).toBeVisible();
-    await targetButton.focus();
-    await page.keyboard.press('Enter');
-
-    await expect(quiz.locator('[data-feedback="right"]')).toContainText(`right: ${target}`);
-    await expect(quiz.getByText('guided practice — use the named list or 3D view. this is not a scored assessment.')).toBeVisible();
-    await expect(quiz.getByText(/^score:/)).toHaveCount(0);
-    const announcements = await quiz.locator('[aria-live="polite"]').allTextContents();
-    expect(announcements.join(' ')).not.toMatch(/score:|right the first time/i);
-
-    await quiz.getByRole('button', { name: 'next' }).click();
-    await expect(quiz.getByText(/^score:/)).toHaveCount(0);
-    await quiz.getByRole('button', { name: 'stop the quiz' }).click();
-    await expect(quiz.getByRole('button', { name: 'start the quiz' })).toBeEnabled();
-  });
-
-  test('find-it keeps asking its original targets after some become hidden', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    const prompt = quiz.getByText(/^find: /);
-    const first = (await prompt.locator('strong').textContent())!;
-    for (const name of NAMES.filter((n) => n !== first)) {
-      await list(page).getByRole('button', { name: `hide ${name}` }).click();
-    }
-    // All remaining candidates were hidden, but the round must not end early.
-    await quiz.getByRole('button', { name: 'next' }).click();
-    const second = (await prompt.locator('strong').textContent())!;
-    expect(second).not.toBe(first);
-    // The next target is shown again so it can actually be found in 3D.
-    await expect(list(page).getByRole('button', { name: `hide ${second}` })).toBeVisible();
-  });
-
-  test('can stop an active Find It round after all structures are hidden', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    for (const name of NAMES) {
-      await list(page).getByRole('button', { name: `hide ${name}` }).click();
-    }
-    const stop = quiz.getByRole('button', { name: 'stop the quiz' });
-    await expect(stop).toBeEnabled();
-    await stop.click();
-    const start = quiz.getByRole('button', { name: 'start the quiz' });
-    await expect(start).toBeDisabled();
-    await list(page).getByRole('button', { name: `show ${NAMES[0]}` }).click();
-    await expect(start).toBeEnabled();
-  });
-
-  test('find-it does not add newly shown structures to the active round', async ({ page }) => {
-    await openLab(page);
-    const excluded = 'fixture slab E';
-    await list(page).getByRole('button', { name: `hide ${excluded}` }).click();
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    await list(page).getByRole('button', { name: `show ${excluded}` }).click();
-    const prompt = quiz.getByText(/^find: /);
-    const seen = new Set<string>();
-    for (let i = 0; i < NAMES.length - 1; i++) {
-      const target = (await prompt.locator('strong').textContent())!;
-      expect(target).not.toBe(excluded);
-      expect(seen.has(target)).toBe(false);
-      seen.add(target);
-      await quiz.getByRole('button', { name: 'next' }).click();
-    }
-    expect(seen.size).toBe(NAMES.length - 1);
-    await expect(quiz.getByText(/^round done:/)).toBeVisible();
-  });
-
-  test('show me restores a hidden quiz target and keeps it highlighted through later controls', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    const target = (await quiz.getByText(/^find: /).locator('strong').textContent())!;
-    expect(NAMES).toContain(target);
-
-    // Hide the question's target before asking to see the answer.
-    await list(page).getByRole('button', { name: `hide ${target}` }).click();
-    await expect(list(page).getByRole('button', { name: `${target} (hidden)`, exact: true })).toBeVisible();
-    await quiz.getByRole('button', { name: 'show me' }).click();
-    await expect(quiz.locator('[data-feedback="shown"]')).toContainText(target);
-    const targetButton = list(page).getByRole('button', { name: target, exact: true });
-    await expect(targetButton).toHaveAttribute('aria-pressed', 'true');
-    await expect(list(page).getByRole('button', { name: `hide ${target}` })).toBeDisabled();
-
-    // Other structure selections cannot replace the revealed answer.
-    const other = NAMES.find((name) => name !== target)!;
-    await list(page).getByRole('button', { name: other, exact: true }).click();
-    await expect(targetButton).toHaveAttribute('aria-pressed', 'true');
-
-    // Hiding an entire layer after revealing an answer must not hide that answer.
-    const layer = target.startsWith('fixture cube') ? 'organs' : target === 'fixture block C' ? 'vessels' : 'skeleton';
-    const layerCount = layer === 'vessels' ? 1 : 2;
-    await page.getByRole('group', { name: 'layers, skin to bone' })
-      .getByRole('button', { name: `${layer} (${layerCount})`, exact: true }).click();
-    await expect(targetButton).toHaveAttribute('aria-pressed', 'true');
-    await expect(targetButton).not.toContainText('(hidden)');
-  });
-
-  test('a correct quiz pick unhides a structure hidden before it was found', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    const target = (await quiz.getByText(/^find: /).locator('strong').textContent())!;
-
-    await list(page).getByRole('button', { name: `hide ${target}` }).click();
-    await list(page).getByRole('button', { name: `${target} (hidden)`, exact: true }).click();
-    await expect(quiz.locator('[data-feedback="right"]')).toContainText(target);
-    await expect(list(page).getByRole('button', { name: target, exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(list(page).getByRole('button', { name: `hide ${target}` })).toBeDisabled();
-  });
-
-  test('a finished quiz cannot restart with every structure hidden', async ({ page }) => {
-    await openLab(page);
-    const quiz = page.getByRole('region', { name: 'find it' });
-    const remaining = NAMES[0]!;
-
-    // Start a one-structure round so the result is deterministic, regardless
-    // of which random target a longer round might otherwise choose.
-    for (const name of NAMES.slice(1)) {
-      await list(page).getByRole('button', { name: `hide ${name}`, exact: true }).click();
-    }
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    await expect(quiz.getByText(/^find: /)).toContainText(remaining);
-
-    // The learner can hide the last visible shape before completing the round.
-    await list(page).getByRole('button', { name: `hide ${remaining}`, exact: true }).click();
-    await quiz.getByRole('button', { name: 'next' }).click();
-    await expect(quiz.getByText(/^round done:/)).toBeVisible();
-
-    const restart = quiz.getByRole('button', { name: 'start again' });
-    await expect(restart).toBeDisabled();
-    await expect(quiz.getByText('show a structure to start another round.')).toBeVisible();
-
-    // The same completed round becomes restartable as soon as a shape is shown.
-    const next = NAMES[1]!;
-    await list(page).getByRole('button', { name: `show ${next}`, exact: true }).click();
-    await expect(restart).toBeEnabled();
-    await restart.click();
-    await expect(quiz.getByText(/^find: /)).toContainText(next);
+    await expect(page.getByRole('region', { name: 'find it' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'start the quiz' })).toHaveCount(0);
+    await expect(page.getByText('guided practice — use the named list or 3D view. this is not a scored assessment.')).toHaveCount(0);
   });
 
   test('exports a phone picture as a 1080 × 1920 PNG with the right file name', async ({ page }, info) => {
@@ -846,7 +674,6 @@ test.describe('anatomy lab', () => {
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
     await openLab(page);
     await list(page).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    await page.getByRole('button', { name: 'start the quiz' }).click();
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
   });
 });
@@ -864,6 +691,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
+    await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
     await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
 
@@ -915,6 +743,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body', exact: true });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
+    await expandBodySystem(page);
     await expect(page.getByTestId('anatomy-files')).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
 
     await page.getByLabel('find a structure').fill('FMA7163');
@@ -962,6 +791,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
       await route.continue();
     });
     await whole.click();
+    await expandBodySystem(page);
 
     const layers = page.getByRole('group', { name: 'layers, skin to bone' });
     const skin = layers.getByRole('button', { name: /^skin \(/ });
@@ -1015,6 +845,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     // disappears, that is a regression, not a reason to skip the assertion.
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
+    await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
     await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
     // Block vessels.glb only. The shared heart.glb should become usable without
@@ -1080,6 +911,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await page.waitForLoadState('networkidle');
     glb.length = 0;
     await picker.getByRole('button', { name: 'whole body' }).click();
+    await expandBodySystem(page);
     const note = page.getByTestId('anatomy-files');
     await expect(note).toContainText(/model files loaded: 1 of 11/, { timeout: 20_000 });
     await page.waitForLoadState('networkidle');
@@ -1103,6 +935,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
+    await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
     await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
 
@@ -1118,9 +951,6 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await list(page).getByRole('button', { name: 'show heart', exact: true }).click();
     await page.getByRole('region', { name: 'heart' }).getByRole('button', { name: 'isolate' }).click();
 
-    const quiz = page.getByRole('region', { name: 'find it' });
-    await quiz.getByRole('button', { name: 'start the quiz' }).click();
-    await expect(quiz.getByText('find: heart')).toBeVisible();
     await list(page).getByRole('button', { name: 'hide heart', exact: true }).click();
     await expect(list(page).getByRole('button', { name: 'heart (hidden)', exact: true })).toBeVisible();
 
@@ -1128,9 +958,9 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     page.on('request', (request) => {
       if (/\.glb(?:\?|$)/.test(request.url())) extraRequests.push(request.url());
     });
-    await quiz.getByRole('button', { name: 'show me' }).click();
-    await expect(quiz.locator('[data-feedback="shown"]')).toContainText('heart');
-    await expect(list(page).getByRole('button', { name: 'heart', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // Showing an already loaded structure again fetches nothing.
+    await list(page).getByRole('button', { name: 'show heart', exact: true }).click();
+    await expect(list(page).getByRole('button', { name: /^heart/ }).first()).not.toContainText('(hidden)');
     await expect(files).toContainText('model files loaded: 3 of 11');
     expect(extraRequests).toEqual([]);
   });
@@ -1145,6 +975,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const wholeBody = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(wholeBody).toBeVisible({ timeout: 15_000 });
     await wholeBody.click();
+    await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
     await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
     await expect(page.getByTestId('anatomy-budget-note')).toHaveCount(0);
@@ -1171,6 +1002,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const wholeBody = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(wholeBody).toBeVisible({ timeout: 15_000 });
     await wholeBody.click();
+    await expandBodySystem(page);
 
     const files = page.getByTestId('anatomy-files');
     await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
@@ -1233,6 +1065,7 @@ test.describe('anatomy whole-body initial file count', () => {
     });
     try {
       await whole.click();
+      await expandBodySystem(page);
       await expect.poll(() => releases.length, { timeout: 20_000 }).toBe(1);
       const files = page.getByTestId('anatomy-files');
       await expect(files).toContainText('model files loaded: 0 of 11');
@@ -1262,6 +1095,7 @@ test.describe('anatomy lab system switch', () => {
     const whole = picker.getByRole('button', { name: 'whole body', exact: true });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
+    await expandBodySystem(page);
     await expect(page.getByTestId('anatomy-files')).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
 
     // Hold a request from the previous body system while switching to a new one.
@@ -1277,7 +1111,7 @@ test.describe('anatomy lab system switch', () => {
       await expect.poll(() => held.length, { timeout: 20_000 }).toBeGreaterThan(0);
       await expect(page.getByTestId('anatomy-layer-loading')).toBeVisible();
 
-      const nextSystem = picker.locator(':scope > button').first();
+      const nextSystem = picker.locator('.lab-level-1 > button').first();
       await nextSystem.click();
       await expect(nextSystem).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByTestId('anatomy-layer-loading')).toHaveCount(0);
@@ -1307,7 +1141,7 @@ test.describe('anatomy lab system switch', () => {
       // the viewer reaches its open phase, not merely when canvas is visible.
       await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
       const picker = page.getByRole('group', { name: 'body system' });
-      const buttons = picker.locator(':scope > button');
+      const buttons = picker.locator('.lab-level-1 > button');
       // Drafts are enabled for this test build: absence is a real regression,
       // not a reason to silently skip the system-switch safety test.
       await expect.poll(() => buttons.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
@@ -1321,14 +1155,14 @@ test.describe('anatomy lab system switch', () => {
       // pending while the old model's controls are checked.
       holdRequests = true;
       // Any system other than the one the lab opened on (the skeleton, since 2026-11-27).
-      await picker.locator(':scope > button[aria-pressed="false"]').first().click();
+      await picker.locator('.lab-level-1 > button[aria-pressed="false"]').first().click();
       await expect(page.getByText(/^loading /).first()).toBeVisible();
       const cameraControls = page.getByRole('group', { name: 'view' });
       for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
         await expect(cameraControls.getByRole('button', { name, exact: true })).toBeDisabled();
       }
       await expect(page.getByRole('button', { name: 'square 1080×1080' })).toBeDisabled();
-      await expect(page.getByRole('button', { name: 'start the quiz' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'start name it' })).toBeDisabled();
       await expect(list(page).getByRole('button').first()).toBeDisabled();
 
       // The loading overlay may render before the actual GLB request reaches
@@ -1365,6 +1199,7 @@ test('recovers from a failed first anatomy model request without refreshing', as
   const retry = page.getByRole('button', { name: 'try loading again' });
   await expect(retry).toBeVisible();
   await retry.click();
+  await expandBodySystemWhenReady(page);
   await expect(list(page).getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
   expect(requests).toBe(2);
 });
