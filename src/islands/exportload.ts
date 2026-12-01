@@ -43,6 +43,14 @@ export interface ExportReader {
   user(): PromiseLike<ReadResult>;
 }
 
+/** PostgREST's "no function with that name" (PGRST202) and Postgres's undefined_function (42883): a page newer than its database. */
+const MISSING_FUNCTION = 'missing function';
+function isMissingFunction(error: unknown): boolean {
+  if (error === MISSING_FUNCTION) return true;
+  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+  return code === 'PGRST202' || code === '42883';
+}
+
 export type ExportRpc = 'my_flags' | 'my_flag_details' | 'my_sessions';
 
 export type ExportLoadResult =
@@ -415,11 +423,14 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
     }
     // The page address and device details kept with each report (my_flag_details, 20261201030000), merged in by report id.
     const detailReply = await reader.rpc('my_flag_details');
-    if (!detailReply || detailReply.error != null || !Array.isArray(detailReply.data) || detailReply.data.length > LIMITS.my_flag_details) {
+    // A page that reaches a project before 20261201030000 is applied has no my_flag_details: the reports still export,
+    // with no page address or details. Any other failure still refuses the whole export.
+    const detailsMissing = !!detailReply && isMissingFunction(detailReply.error);
+    if (!detailsMissing && (!detailReply || detailReply.error != null || !Array.isArray(detailReply.data) || detailReply.data.length > LIMITS.my_flag_details)) {
       throw new Error('report details read failed');
     }
     const details = new Map<string, { pageUrl: string | null; context: Record<string, string | number | boolean> | null }>();
-    for (const entry of entries(detailReply.data, (r) => ({ id: uuid(r, 'id'), pageUrl: reportPageUrl(r), context: reportContext(r) }))) {
+    for (const entry of entries(detailsMissing ? [] : detailReply.data, (r) => ({ id: uuid(r, 'id'), pageUrl: reportPageUrl(r), context: reportContext(r) }))) {
       details.set(entry.id, { pageUrl: entry.pageUrl, context: entry.context });
     }
     const reports = entries(reply.data, (r) => ({
@@ -519,7 +530,10 @@ async function* pages(makeQuery: () => SupabaseQuery, which: ExportTable | Expor
     query = query.order(key ?? 'created_at', { ascending: true });
     if (key !== null && cursor !== null) query = query.gt(key, cursor);
     const reply = await query.range(0, PAGE_SIZE - 1);
-    if (!reply || reply.error != null || !Array.isArray(reply.data)) { yield { data: null, error: 'read failed' }; return; }
+    if (!reply || reply.error != null || !Array.isArray(reply.data)) {
+      yield { data: null, error: isMissingFunction(reply?.error) ? MISSING_FUNCTION : 'read failed' };
+      return;
+    }
     if (key !== null) {
       for (const entry of reply.data) {
         const next = uuid(row(entry), key);

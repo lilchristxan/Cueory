@@ -96,19 +96,6 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     (signedIn ? commentBox.current : node.querySelector<HTMLElement>('a[href], button'))?.focus();
   }, [open, signedIn, read]);
 
-  // On a phone the on-screen keyboard covers the bottom of the layout viewport: keep the dialog (and so the send button)
-  // inside what is actually visible.
-  useEffect(() => {
-    const node = dialog.current, viewport = window.visualViewport;
-    if (!open || !node || !viewport) return;
-    const fit = () => {
-      node.style.setProperty('--flag-visible-height', `${viewport.height - 24}px`);
-    };
-    fit();
-    viewport.addEventListener('resize', fit);
-    return () => viewport.removeEventListener('resize', fit);
-  }, [open]);
-
   const show = useCallback((source: HTMLElement) => {
     opener.current = source;
     if (isOpen.current) return;
@@ -191,7 +178,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
         : 'flag or comment'}
     </button>
     {open && <dialog ref={dialog} id={dialogId} aria-labelledby={titleId} data-testid="flag-dialog"
-      className="fixed m-auto mb-auto mt-(--flag-visible-top) flex max-h-(--flag-visible-height) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift backdrop:bg-(--flag-dim) sm:my-auto"
+      className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift backdrop:bg-(--flag-dim) sm:my-auto"
       onCancel={event => { event.preventDefault(); close(); }}
       onKeyDown={trapTab}>
       <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>

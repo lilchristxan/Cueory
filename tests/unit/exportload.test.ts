@@ -389,6 +389,28 @@ describe('flag page address and device details in the export', () => {
     expect(reports[0]).toContain('""viewport"":""390x844""');
   });
 
+  it.each([{ code: 'PGRST202', message: 'Could not find the function public.my_flag_details' }, { code: '42883', message: 'function does not exist' }])(
+    'still exports the reports, with null details, when my_flag_details is not in the database yet (%j)', async error => {
+      const result = await loadExport(reader({ my_flag_details: { data: null, error } }).db);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data.reports).toEqual([expect.objectContaining({ id: reportId, comment: 'Sample report', pageUrl: null, context: null })]);
+    });
+
+  it('through the real reader, a missing my_flag_details still exports, and any other failure still refuses', async () => {
+    const run = (error: unknown) => {
+      const { client } = supabase(rows);
+      const rpc = client.rpc.bind(client);
+      client.rpc = ((name: ExportRpc) => name === 'my_flag_details'
+        ? { order: () => ({ range: () => Promise.resolve({ data: null, error }) }) } : rpc(name)) as typeof client.rpc;
+      return loadExport(fromSupabase(client));
+    };
+    expect((await run({ code: 'PGRST202', message: 'x' })).ok).toBe(true);
+    expect(await run({ code: '42501', message: 'permission denied' })).toEqual(failed);
+    expect(await run({ code: 'XX000', message: 'private SQL error' })).toEqual(failed);
+    expect(await run('boom')).toEqual(failed);
+  });
+
   it('still exports a report from before the details existed (no row in my_flag_details)', async () => {
     const result = await loadExport(reader({ my_flag_details: { data: [], error: null } }).db);
     expect(result.ok && result.data.reports?.[0]).toMatchObject({ pageUrl: null, context: null });

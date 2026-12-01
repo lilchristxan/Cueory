@@ -557,10 +557,8 @@
   --container-mode-preview: 28rem; /* the study-mode preview panel (D-51) */
   --container-flag-panel: min(calc(100vw - 2rem), 28rem); /* the flag form, opened from the footer's flag icon */
   --container-flag-dialog: min(calc(100vw - 1.5rem), 30rem); /* the flag dialog's width: a phone's width less a 12 px margin each side, never wider than 480 px */
-  --flag-visible-top: 0.75rem; /* the dialog's gap from the top on a phone; FlagForm lowers the height and raises this while the on-screen keyboard is up */
-  --flag-visible-height: var(--height-flag-dialog);
   --flag-dl-columns: auto 1fr; /* "What we send": label column, value column */
-  --height-flag-dialog: calc(100dvh - 1.5rem); /* its tallest; FlagForm lowers it to the visible area while the on-screen keyboard is up */
+  --height-flag-dialog: calc(100dvh - 1.5rem); /* its tallest: the dynamic viewport less a 12 px margin top and bottom. The report's scroll area shrinks first; the send icon sits below it in the dialog's own flow, so it is never scrolled out of the dialog. A phone keyboard that overlays the page (iOS Safari) is not part of this unit. */
   --height-flag-panel: min(24rem, calc(100dvh - 8rem)); /* its tallest, so it never runs past a small or zoomed screen */
   --nudge-mode-preview: 1rem;   /* how far the preview slides in when previous or next changes the mode (D-51) */
   --container-promo: 24rem;     /* the once-only promo panel at the top of marketing pages (D-59) */
