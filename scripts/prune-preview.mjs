@@ -1,4 +1,4 @@
-// Removes the /preview/* pages, and /about while Christian's story is unwritten (aboutShown in src/lessons/draftgate.ts),
+// Removes the /preview/* pages, and any page held back from the live site (LIVE_HELD_PAGES below; none today),
 // from the LIVE deploy build only (production branch on Workers Builds).
 // Same rule as draftsAllowed (src/islands/anatomylab.ts): a Workers build with no branch name counts as production.
 // Builds on an explicitly named non-main branch (staging, previews) and plain local builds keep them; the
@@ -26,9 +26,10 @@ export function prunePreview(env, dist = resolve('dist')) {
 
 /**
  * Pages the live build leaves out, so their addresses get the site's normal 404 page (not_found_handling in
- * wrangler.jsonc). /about waits for Christian's story; delete it from this list and the gate in draftgate.ts together.
+ * wrangler.jsonc). Empty since /about went live (30 November 2026, D-201); a page added here must also be gated in
+ * src/lessons/draftgate.ts.
  */
-export const LIVE_HELD_PAGES = ['about.html'];
+export const LIVE_HELD_PAGES = [];
 
 /** Deletes LIVE_HELD_PAGES from dist when env is a production build. Returns the files it removed. */
 export function pruneHeldPages(env, dist = resolve('dist')) {

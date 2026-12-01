@@ -68,9 +68,9 @@ describe('about page shell', () => {
     expect(tokens).toMatch(/--about-lagoon-on: #f9f5ef;/);
   });
 
-  it('uses the existing brand UI and keeps the page out of the index until the founder decides', () => {
-    expect(markup).toMatch(/<Layout\b[\s\S]*?\bnoindex\b[\s\S]*?>/);
-    expect(indexablePages).not.toContain('/about');
+  it('uses the existing brand UI and may be indexed (Christian turned the page on, 30 November 2026)', () => {
+    expect(markup.slice(0, markup.indexOf('>'))).not.toContain('noindex');
+    expect(indexablePages).toContain('/about');
     expect(markup.match(/class="[^"]*\bveil\b/g)).toHaveLength(6);
     expect(markup).toContain('class="display');
     expect(markup).toContain('href="/#signup"');
