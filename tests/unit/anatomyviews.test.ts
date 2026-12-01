@@ -182,13 +182,71 @@ describe('tappableRound (a review round shows its queue first)', () => {
   });
 });
 
-describe('review rounds use the same tap rule (the review queue needs a signed-in student, so it has no browser test)', () => {
-  it('startReviewQuiz asks only what a tap can reach and says so when nothing is left', async () => {
+describe('the "find it" quiz is gone from the lab', () => {
+  it('has no quiz panel, no button that starts one and no "find it" study choice', async () => {
     const { readFileSync } = await import('node:fs');
-    const source = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
-    const start = source.slice(source.indexOf('const startReviewQuiz ='), source.indexOf('const saveView ='));
-    expect(start).toContain('tappableRound(reviewPool,');
-    expect(start).toContain('startQuiz(round, Math.random)');
-    expect(start).toContain('round.length === 0');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const round = readFileSync('src/islands/AnatomyStudyRound.tsx', 'utf8');
+    for (const text of ['anatomy-quiz-heading', 'start the quiz', 'stop the quiz', 'guided practice — use the named list', 'startReviewQuiz', 'find it: review queue', 'toggleQuiz']) {
+      expect(lab).not.toContain(text);
+    }
+    expect(round).not.toContain("key: 'find'");
+    expect(round).not.toContain("'find it'");
+  });
+});
+
+describe('settings panel keeps only what the remote control lacks', () => {
+  it('drops undo, redo and the anterior, posterior and lateral view buttons', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const more = lab.slice(lab.indexOf('id="lab-more"'), lab.indexOf('compareOptions.length > 0 &&'));
+    expect(more).not.toContain('aria-label="undo"');
+    expect(more).not.toContain('aria-label="redo"');
+    expect(more).toContain('SETTINGS_VIEW_PRESETS.map');
+    // Kept because the remote has no such control: tap hides, lying down, recall mode, restore all, top, bottom, focus, reset.
+    for (const kept of ['tap hides', 'lying down', 'recall mode', 'restore all', 'focus on selected', 'reset view']) expect(more).toContain(kept);
+    expect(lab).toContain("['right', 'top', 'bottom']");
+  });
+});
+
+describe('the top bar gives the whole width to the search box while it has focus', () => {
+  it('hides the other items and closes on Escape or blur', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    expect(lab).toContain('const searchOpen = searchFocused && !namesHidden;');
+    expect(lab).toContain('onFocus={() => setSearchFocused(true)}');
+    expect(lab).toContain('onBlur={() => setSearchFocused(false)}');
+    expect(lab).toContain("e.key !== 'Escape'");
+    expect(lab).toContain('hidden={searchOpen}');
+  });
+});
+
+describe('the body systems tree opens collapsed, level by level', () => {
+  it('starts with only the systems and gives each level its own class and token', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const css = readFileSync('src/styles/anatomy-lab.css', 'utf8');
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(lab).toContain('const [systemOpen, setSystemOpen] = useState(false);');
+    expect(lab).toContain('setFoldedGroups(new Set(named))');
+    expect(lab).toContain('(systemOpen || searching) && structuresTree');
+    expect(lab).toContain('className="lab-level-1"');
+    expect(lab).toContain('className="lab-level-2"');
+    for (const t of ['--lab-level-1-size', '--lab-level-2-size', '--lab-level-3-size', '--lab-level-2-indent', '--lab-level-3-indent', '--lab-level-1-marker', '--lab-level-2-marker']) {
+      expect(tokens).toContain(t + ':');
+      expect(css).toContain(t);
+    }
+    expect(css).not.toMatch(/\.lab-level-2[^{]*\{[^}]*letter-spacing/);
+  });
+});
+
+describe('panning the 3D view', () => {
+  it('turns on two-finger pan, keeps one finger rotating, and clamps the target', async () => {
+    const { readFileSync } = await import('node:fs');
+    const scene = readFileSync('src/islands/anatomyscene.ts', 'utf8');
+    expect(scene).toContain('controls.enablePan = true;');
+    expect(scene).toContain('TWO: THREE.TOUCH.DOLLY_PAN');
+    expect(scene).toContain('ONE: THREE.TOUCH.ROTATE');
+    expect(scene).toContain('clampPanTarget(');
   });
 });
