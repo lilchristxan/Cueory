@@ -7,6 +7,7 @@
 import type { MapUnit } from '../islands/lessonmap';
 import type { CatalogLesson } from '../lessons/catalog';
 import { unitAvailability } from '../lessons/availability';
+import { practiceLinksForUnit } from '../lessons/bank-crosswalk';
 import Glyph from './Glyph.astro';
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
 const { unit, lessons, current = false } = Astro.props;
 const availability = unitAvailability(lessons, unit.id);
 const lessonCount = unit.topics.reduce((count, topic) => count + topic.lessons.length, 0);
+const practice = practiceLinksForUnit(unit);
 const panelId = `unit-panel-${unit.id.toLowerCase()}`;
 ---
 
@@ -49,6 +51,16 @@ const panelId = `unit-panel-${unit.id.toLowerCase()}`;
         {availability.open.map((lesson) => <li><a href={lesson.href} class="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{lesson.name}</a></li>)}
       </ul>
     )}
+    <section class="mt-4 border-t border-line pt-3" aria-label={`practice questions for ${unit.title}`} data-testid="unit-practice">
+      <h4 class="text-sm font-medium text-ink">practice questions</h4>
+      {practice.length > 0 ? (
+        <ul class="mt-1 space-y-1 text-sm">
+          {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
+        </ul>
+      ) : (
+        <p class="mt-1 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
+      )}
+    </section>
   </div>
   <a href={`/learn/medsurg/${unit.id.toLowerCase()}`} class="mx-4 mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">See the full unit plan</a>
 </article>
