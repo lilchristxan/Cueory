@@ -33,5 +33,5 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
 test('a practice link opens the questions page, with the coming-soon state when nothing is published', async ({ page }) => {
   await page.goto('/learn/questions?concept=m00-l01');
   await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
-  await expect(page.locator('main')).toContainText(/coming soon|sign in|loading|not available/i);
+  await expect(page.locator('main')).toContainText(/coming soon|open soon|sign in|loading|not available/i);
 });

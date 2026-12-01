@@ -48,7 +48,7 @@ test('the library shows real counts from the CSV and a link only to an open less
         expect((await page.request.get(lesson.href)).status()).toBe(200);
       }
     } else {
-      await expect(card.locator('a')).toHaveCount(1);
+      await expect(card.locator('a:not([data-testid="unit-practice"] a)')).toHaveCount(1);
     }
     const planLink = card.getByRole('link', { name: 'See the full unit plan' });
     await expect(planLink).toHaveAttribute('href', '/learn/medsurg/' + unit.id.toLowerCase());
@@ -165,8 +165,8 @@ test('the course index keeps internal planning notes and statuses out of the pag
   expect(text).not.toContain('not started');
   const first = source.units[0]!;
   const panel = page.locator('main [data-unit-id="' + first.id + '"] .unit-panel');
-  await expect(panel.locator('li')).toHaveCount(first.topics.length);
-  await expect(panel.locator('li')).toHaveText(first.topics.map((topic) => topic.title));
+  await expect(panel.locator(':scope > ul:first-of-type > li')).toHaveCount(first.topics.length);
+  await expect(panel.locator(':scope > ul:first-of-type > li')).toHaveText(first.topics.map((topic) => topic.title));
 });
 
 test('the current unit starts open and the others fold behind an arrow button', async ({ page, browserName }) => {
