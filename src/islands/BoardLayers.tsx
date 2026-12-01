@@ -12,12 +12,11 @@
  */
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { TwoFingerScroll } from '../lib/math-board/twofinger';
 import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
-import type { SeedLine, SeedLoop } from '../lib/math-board/seed';
 import { setVars } from './BoardFrame';
 import { IconButton, Icon, TachyyyTile, type IconName } from './ScratchBoardParts';
 
-export interface SeedArt { lines: SeedLine[]; loops: SeedLoop[] }
 
 /** What the parts a page puts on the board (top bar, panels) may read and do. */
 export interface ShellApi {
@@ -32,8 +31,6 @@ export interface ShellApi {
 
 export interface BoardLayersProps {
   layout: 'math' | 'page';
-  /** The sample handwriting (math pages only). */
-  seed?: SeedArt;
   /** Changes when a new question opens: the writing area is emptied (ink stays within one question). */
   questionKey?: string | number;
   /** The bar along the top: the math page's back button, breadcrumb, logo and tools, or the page layout's small cluster. */
@@ -48,23 +45,6 @@ export interface BoardLayersProps {
   boxRef: RefObject<HTMLDivElement | null>;
   /** Where the marks that go over the box are drawn (inside the box, see BoardFrame). */
   marksRef: RefObject<HTMLDivElement | null>;
-}
-
-const LOOP_PATH = 'M-70 4C-72-30 60-34 72-4C80 26-50 34-74 10C-78 2-72-8-60-14';
-
-function Seed({ art }: { art: SeedArt }) {
-  return (
-    <div className="mb-seed" aria-hidden="true" data-testid="board-seed">
-      {art.lines.map((l) => (
-        <span key={l.t} className="mb-seed-line" data-c={l.c} ref={(el) => setVars(el, { '--x': l.x, '--y': l.y, '--size': l.size, '--px': l.px, '--py': l.py, '--psize': l.psize })}>{l.t}</span>
-      ))}
-      {art.loops.map((l, i) => (
-        <svg key={i} className="mb-seed-loop" viewBox="-90 -45 180 90" preserveAspectRatio="none" ref={(el) => setVars(el, { '--x': l.x, '--y': l.y, '--w': l.w, '--h': l.h, '--px': l.px, '--py': l.py })}>
-          <path d={LOOP_PATH} />
-        </svg>
-      ))}
-    </div>
-  );
 }
 
 function Tog({ label, pressed, onClick, children, testId }: { label: string; pressed: boolean; onClick: () => void; children: ReactNode; testId?: string }) {
@@ -85,9 +65,9 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
 const INK_NAMES = ['dark ink', 'blue ink', 'red ink'];
 const SIZE_NAMES = ['thin line', 'medium line', 'thick line'];
 
-export default function BoardLayers({ layout, seed, questionKey, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
+export default function BoardLayers({ layout, questionKey, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
   const model = useRef<BoardModel>(null as unknown as BoardModel);
-  if (!model.current) model.current = new BoardModel({ seed: false });
+  if (!model.current) model.current = new BoardModel();
   const m = model.current;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const padRef = useRef<HTMLDivElement>(null);
@@ -114,20 +94,6 @@ export default function BoardLayers({ layout, seed, questionKey, top, panels, st
     setMarksEl(marksRef.current);
   });
 
-  // On narrow screens the sample handwriting sits just under the box: tell the CSS where the box ends.
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    const pad = padRef.current;
-    if (!seed || !box || !pad) return;
-    const place = () => setVars(rootRef.current, { '--mb-seed-top': Math.round(box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top) });
-    place();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(place);
-    ro.observe(box);
-    ro.observe(pad);
-    return () => ro.disconnect();
-  }, [seed]);
-
   // tachyyy mode: a plain stopwatch to race (one tick a second).
   useEffect(() => {
     if (race === null) return;
@@ -142,8 +108,15 @@ export default function BoardLayers({ layout, seed, questionKey, top, panels, st
     return { board: [r1(e.clientX - pad.left), r1(e.clientY - pad.top)], box: toLocal(e.clientX, e.clientY, box, m.zoom), pressure: e.pressure, pointerType: e.pointerType };
   }, [m]);
 
+  // One finger draws; a second finger on the pad takes back the stroke and scrolls the page (the pad is touch-action: none).
+  const fingers = useRef(new TwoFingerScroll());
   const onDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      const f = fingers.current.down(e.pointerId, e.clientX, e.clientY);
+      if (f.kind === 'start-scroll') { m.cancel(); redraw(); return; }
+      if (f.kind === 'ignore') return;
+    }
     if (m.down(inputFrom(e), performance.now())) {
       try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
       e.preventDefault();
@@ -151,6 +124,10 @@ export default function BoardLayers({ layout, seed, questionKey, top, panels, st
     redraw();
   };
   const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      const dy = fingers.current.move(e.pointerId, e.clientX, e.clientY);
+      if (fingers.current.active) { if (dy) window.scrollBy(0, dy); return; }
+    }
     const native = e as PointerEvent & { getCoalescedEvents?: () => PointerEvent[] };
     const list = (m.active && native.getCoalescedEvents?.()) || [];
     if (list.length > 1) {
@@ -160,7 +137,15 @@ export default function BoardLayers({ layout, seed, questionKey, top, panels, st
     } else m.move(inputFrom(e), performance.now());
     if (m.active) redraw();
   };
-  const onUp = (e: PointerEvent) => { m.up({ pointerType: e.pointerType }, performance.now()); redraw(); };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      const was = fingers.current.active;
+      fingers.current.up(e.pointerId);
+      if (was) return;
+    }
+    m.up({ pointerType: e.pointerType }, performance.now());
+    redraw();
+  };
 
   // The writing surface is a drawing area only (aria-hidden); every question and tool works from the keyboard without it.
   // Its pointer listeners are added here rather than as props, so the page never offers a pointer-only control to a screen reader.
@@ -240,7 +225,6 @@ export default function BoardLayers({ layout, seed, questionKey, top, panels, st
           data-over={covering ? 'true' : 'false'}
           data-strokes={m.strokes.length}
         >
-          {seed && m.seed ? <Seed art={seed} /> : null}
           <svg className="mb-ink-layer" focusable="false" data-testid="board-strokes">
             {m.under.map((s) => (<path key={s.id} className={`mb-stroke mb-ink-${s.ink}`} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
           </svg>

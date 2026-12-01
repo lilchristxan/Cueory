@@ -57,13 +57,20 @@ test.describe('drawing', () => {
     await page.mouse.move(box.x + 330, y - 10, { steps: 6 });
     await page.mouse.up();
     await expect(strokes).toHaveCount(before + 1);
-    await page.keyboard.press('Control+z').catch(() => undefined);
     await page.getByRole('button', { name: /undo/i }).first().click();
     await expect(strokes).toHaveCount(before);
     await expect(page.getByTestId('board-seed')).toHaveCount(0); // the board opens empty: no sample handwriting
     await expect(strokes).toHaveCount(0);
+    // Draw again, so the wipe has ink to clear: it is there, wipe takes it away, undo brings it back.
+    await page.mouse.move(box.x + 200, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, y + 30, { steps: 6 });
+    await page.mouse.up();
+    await expect(strokes).toHaveCount(1);
     await page.getByRole('button', { name: /wipe|clear|trash/i }).first().click();
     await expect(strokes).toHaveCount(0);
+    await page.getByRole('button', { name: /undo/i }).first().click();
+    await expect(strokes).toHaveCount(1);
   });
 
   test('a pen draws and the touch of a resting palm is ignored while the pen is down and just after', async ({ page }) => {

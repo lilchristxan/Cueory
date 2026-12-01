@@ -17,7 +17,16 @@ export function edgeZoneWidth(root: HTMLElement): number {
   return w || 24;
 }
 
-/** True when this touch should be cancelled: it starts in an edge zone and is not on a control. */
+/**
+ * True when this touchstart's default (the browser's back/forward swipe) should be cancelled: one finger, starting in an
+ * edge zone, not on a control. A two-finger gesture is never cancelled (it scrolls the page), and cancelling a touchstart
+ * leaves the pointer events alone, so a stroke that starts in the zone still draws.
+ */
+export function shouldCancelTouchStart(touchCount: number, x: number, viewWidth: number, zone: number, target: EventTarget | null): boolean {
+  return touchCount === 1 && startsInEdgeZone(x, viewWidth, zone, target);
+}
+
+/** True when a touch at x lies in the edge zone and is not on a control. */
 export function startsInEdgeZone(x: number, viewWidth: number, zone: number, target: EventTarget | null): boolean {
   if (x > zone && x < viewWidth - zone) return false;
   return !(typeof Element !== 'undefined' && target instanceof Element && target.closest(CONTROLS));
@@ -27,8 +36,8 @@ export function blockEdgeSwipe(root: HTMLElement): () => void {
   const zone = edgeZoneWidth(root);
   const onStart = (e: TouchEvent) => {
     const t = e.touches[0];
-    if (!t || e.touches.length !== 1) return;
-    if (startsInEdgeZone(t.clientX, document.documentElement.clientWidth, zone, e.target) && e.cancelable) e.preventDefault();
+    if (!t) return;
+    if (shouldCancelTouchStart(e.touches.length, t.clientX, document.documentElement.clientWidth, zone, e.target) && e.cancelable) e.preventDefault();
   };
   root.addEventListener('touchstart', onStart, { passive: false });
   return () => root.removeEventListener('touchstart', onStart);

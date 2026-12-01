@@ -4,7 +4,6 @@ import { factorText, checkStep, unitLeft, unitsCancel, type Factor, type StepPro
 import { formatRounded } from '../lib/math-board/rounding';
 import { readScript } from '../lib/math-board/speech';
 import { plainText } from '../lib/math-board/rich';
-import { buildSeed } from '../lib/math-board/seed';
 import { calcKey, CALC_START, type CalcState } from '../lib/math-board/calculator';
 import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
@@ -65,7 +64,6 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('step-builder', p.scratch)}
       questionKey={`${p.id}:${round}`}
       rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
