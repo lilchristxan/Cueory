@@ -8,7 +8,9 @@ const tokens = read('src/styles/tokens.css');
 const global = read('src/styles/global.css');
 
 /** Text styles set in the serif display font (marketing headlines), kept tight on purpose. */
-const DISPLAY = new Set(['hero', 'display', 'display-lg', 'display-fit', 'display-hero', 'display-hero-phone', 'display-about-phone', 'title-explore', 'title', 'title-lg', 'title-phone']);
+const DISPLAY = new Set(['hero', 'display', 'display-lg', 'display-fit', 'display-hero', 'display-hero-phone', 'display-about-phone', 'title-explore', 'title', 'title-lg', 'title-phone',
+  // /support's serif lines (card titles, accent, mission and thanks), tight like the other serif headlines.
+  'support-card-title', 'support-card-title-phone', 'support-accent-phone', 'support-thanks', 'support-thanks-phone', 'support-mission', 'support-mission-phone']);
 
 describe('typography', () => {
   it('uses Lato for body and interface text', () => {

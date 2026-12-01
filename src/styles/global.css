@@ -3909,6 +3909,239 @@ html:has(dialog.mode-preview[open]) {
   to { box-shadow: 0 0 0 var(--read-aloud-ring-reach) transparent; }
 }
 
+/* The /support page's four glove cards (approved rendering, 2026-11-30). Tokens: tokens.css, "/support" block. */
+@layer components {
+  /* Phone and large text first: each card is one rounded box with the glove beside the words. When the words would get
+     less than --support-phone-body-min, they wrap below the glove instead (large text, 320 px). */
+  .support-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--support-phone-card-gap);
+  }
+
+  .support-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 3.5);
+    min-width: 0;
+    padding: var(--support-phone-card-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--support-phone-radius);
+    background: var(--support-card-bg);
+    box-shadow: var(--support-card-shadow);
+  }
+
+  .support-card[data-glove="green"] {
+    --disc: var(--glove-green-tint);
+    --label: var(--support-label-green);
+  }
+  .support-card[data-glove="blue"] {
+    --disc: var(--glove-blue-tint);
+    --label: var(--support-label-blue);
+  }
+  .support-card[data-glove="periwinkle"] {
+    --disc: var(--glove-periwinkle-tint);
+    --label: var(--support-label-periwinkle);
+  }
+  .support-card[data-glove="pink"] {
+    --disc: var(--glove-pink-tint);
+    --label: var(--support-label-pink);
+  }
+
+  .support-figure {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: var(--support-phone-figure-width);
+    height: var(--support-phone-figure-height);
+  }
+
+  .support-disc {
+    position: absolute;
+    bottom: var(--support-phone-disc-lift);
+    width: var(--support-phone-disc-size);
+    height: var(--support-phone-disc-size);
+    border-radius: var(--radius-pill);
+    background: var(--disc);
+  }
+
+  .support-glove {
+    position: relative;
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: var(--support-phone-glove-height);
+  }
+
+  .support-body {
+    display: flex;
+    flex: 1 1 var(--support-phone-body-min);
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .support-label {
+    margin: 0;
+    font-size: var(--text-support-label);
+    font-weight: 700;
+    line-height: var(--text-support-label--line-height);
+    letter-spacing: var(--tracking-support-label);
+    color: var(--label);
+  }
+
+  .support-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-support-card-title-phone);
+    font-weight: 400;
+    line-height: var(--text-support-card-title-phone--line-height);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .support-title-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .support-text {
+    margin: 0;
+    flex-grow: 1;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .support-action {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: calc(var(--spacing) * 2);
+    max-width: 100%;
+    min-height: var(--tap-min);
+    box-sizing: border-box;
+    padding: 0 calc(var(--spacing) * 4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: var(--text-support-button);
+    font-weight: 700;
+    line-height: var(--text-support-button--line-height);
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .support-outline {
+    border: var(--support-outline) solid var(--color-ink);
+  }
+
+  .support-status {
+    margin: 0;
+  }
+
+  .support-status:empty {
+    display: none;
+  }
+
+  .support-mission {
+    box-sizing: border-box;
+    padding: var(--support-phone-mission-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--radius-panel);
+    background: var(--support-panel-bg);
+  }
+
+  /* From a 48 rem window up (rem, so enlarged text keeps the phone layout) the glove stands above its card, on a
+     soft disc of its own colour; from 64 rem the four cards share one row. */
+  @media (min-width: 48rem) {
+    .support-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--support-grid-gap);
+      align-items: stretch;
+    }
+
+    .support-card {
+      position: relative;
+      flex-wrap: nowrap;
+      flex-direction: column;
+      gap: 0;
+      padding: var(--support-figure-room) 0 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .support-figure {
+      display: contents;
+    }
+
+    .support-disc {
+      top: var(--support-disc-top);
+      bottom: auto;
+      /* Never wider than its card: with enlarged text the disc grows (rem) while four cards still share one row. */
+      width: min(var(--support-disc-size), 100%);
+      height: auto;
+      aspect-ratio: 1;
+      box-shadow: inset 0 0 0 var(--support-disc-ring-width) var(--support-disc-ring);
+    }
+
+    .support-glove {
+      position: absolute;
+      top: 0;
+      max-width: none;
+      height: var(--support-glove-height);
+      filter: var(--support-glove-shadow);
+    }
+
+    .support-body {
+      position: relative;
+      flex: 1 1 auto;
+      box-sizing: border-box;
+      width: 100%;
+      gap: calc(var(--spacing) * 3);
+      margin-top: var(--support-card-drop);
+      padding: var(--support-card-pad);
+      border: 1px solid var(--support-card-border);
+      border-radius: var(--support-radius);
+      background: var(--support-card-bg);
+      box-shadow: var(--support-card-shadow);
+    }
+
+    .support-label {
+      letter-spacing: var(--tracking-support-label);
+    }
+
+    .support-title {
+      font-size: var(--text-support-card-title);
+      line-height: var(--text-support-card-title--line-height);
+    }
+
+    .support-action {
+      min-height: var(--support-button-height);
+      padding: 0 calc(var(--spacing) * 5);
+    }
+
+    .support-mission {
+      padding: var(--support-mission-pad);
+      border-radius: var(--support-radius);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .support-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
 /*
   About page over the lagoon (src/pages/about.astro, src/scripts/lagoon.ts). One tall picture (a still, or the film once
   the script starts it) lies behind the page's content, from under the header to the footer. It scrolls with the page. On a phone it is drawn

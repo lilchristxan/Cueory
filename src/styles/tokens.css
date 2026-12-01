@@ -2352,6 +2352,113 @@
   --read-aloud-pulse: 1.4s;
 }
 
+/* ---------- /support: "four ways to help" (Christian approved the rendering, 2026-11-30) ----------
+   Four glove characters stand on soft discs above four cards (beside the words on phones). The disc tints and the
+   small label colours are not brand-palette colours: they are Christian's glove colours from the approved rendering,
+   so they live here under their own names. The label colours are the rendering's hues, darkened until they pass 4.5:1
+   on Linen (the darkest card ground) in Daytime and on Walnut in Evening (tests/unit/support-tokens.test.ts). */
+@theme static {
+  --glove-green-tint: #dcefe6;
+  --glove-blue-tint: #dfe3f8;
+  --glove-periwinkle-tint: #e6e6f8;
+  --glove-pink-tint: #f8e1e8;
+  --support-label-green: #2f6b53;
+  --support-label-blue: #3b4bb0;
+  --support-label-periwinkle: #4f54a6;
+  --support-label-pink: #9c3f5d;
+  --support-accent: #8a4f2b;       /* the italic line: Copper Deep darkened to pass 4.5:1 at the phone's 21 px size */
+  --support-disc-ring: rgb(255 255 255 / 0.6); /* the white rim inside each disc */
+  --support-card-bg: rgb(var(--veil-rgb) / 0.82);
+  --support-panel-bg: rgb(var(--veil-rgb) / 0.55);
+  --support-card-border: rgb(255 255 255 / 0.8);
+  --support-card-shadow: 0 1.375rem 3.125rem rgb(var(--shadow-tint) / 0.08);
+  --support-glove-shadow: drop-shadow(0 1.125rem 1.125rem rgb(var(--shadow-tint) / 0.18));
+
+  /* Desktop and tablet: the glove stands above its card. */
+  --support-width: 73.75rem;          /* 1180 px: the four cards' row */
+  --support-page-gap: 3.25rem;        /* 52 px between the heading, the cards, the mission panel and the thanks */
+  --support-grid-gap: 1.375rem;       /* 22 px between cards */
+  --support-figure-room: 12.5rem;     /* 200 px: room above each card for the glove */
+  --support-glove-height: 15.625rem;  /* 250 px */
+  --support-disc-size: 10.625rem;     /* 170 px */
+  --support-disc-top: 7.5rem;         /* 120 px: the disc's top edge, so the glove's feet stand inside it */
+  --support-disc-ring-width: 0.375rem; /* 6 px */
+  --support-card-drop: 3.75rem;       /* 60 px: the card starts this far below the glove's top room */
+  --support-radius: 1.625rem;         /* 26 px */
+  --support-card-pad: 1.75rem 1.5rem 1.625rem;
+  --support-mission-width: 51.25rem;  /* 820 px */
+  --support-mission-pad: 2.25rem 3rem;
+  --support-outline: 0.09375rem;      /* 1.5 px outline on the secondary buttons */
+  --support-button-height: 2.875rem;  /* 46 px */
+
+  /* Phone: the glove stands beside the words. */
+  --support-phone-gap: 2rem;
+  --support-phone-card-gap: 1rem;
+  --support-phone-radius: 1.5rem;
+  --support-phone-card-pad: 1.125rem 1rem;
+  --support-phone-figure-width: 6.5rem;   /* 104 px */
+  --support-phone-figure-height: 9.375rem; /* 150 px */
+  --support-phone-glove-height: 9.125rem; /* 146 px */
+  --support-phone-disc-size: 5.75rem;     /* 92 px */
+  --support-phone-disc-lift: 0.375rem;    /* 6 px */
+  --support-phone-mission-pad: 1.625rem 1.375rem;
+
+  /* Text sizes (Lato lines keep a 1.5 line height; the serif lines keep the rendering's). */
+  --text-support-eyebrow: 0.8125rem;      /* 13 px */
+  --text-support-eyebrow--line-height: 1.5;
+  --text-support-label: 0.75rem;          /* 12 px */
+  --text-support-label--line-height: 1.5;
+  --text-support-card-title: 1.75rem;     /* 28 px */
+  --text-support-card-title--line-height: 1.15;
+  --text-support-card-title-phone: 1.4375rem; /* 23 px */
+  --text-support-card-title-phone--line-height: 1.15;
+  --text-support-button: 0.875rem;        /* 14 px */
+  --text-support-button--line-height: 1.5;
+  --text-support-accent-phone: 1.3125rem; /* 21 px */
+  --text-support-accent-phone--line-height: 1.4;
+  --text-support-thanks: 1.375rem;        /* 22 px */
+  --text-support-thanks--line-height: 1.4;
+  --text-support-thanks-phone: 1.1875rem; /* 19 px */
+  --text-support-thanks-phone--line-height: 1.4;
+  --text-support-mission: 1.75rem;        /* 28 px */
+  --text-support-mission--line-height: 1.38;
+  --text-support-mission-phone: 1.3125rem; /* 21 px */
+  --text-support-mission-phone--line-height: 1.38;
+  --tracking-support-eyebrow: 0.08em;     /* the page and mission-panel eyebrows */
+  --tracking-support-label: 0.1em;        /* the small label above each card's title */
+  --support-phone-body-min: 11rem;        /* a card's words need this much room beside the glove, or they drop below it (large text, 320 px) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glove-green-tint: #2f4a3f;
+    --glove-blue-tint: #343a5c;
+    --glove-periwinkle-tint: #3b3b5e;
+    --glove-pink-tint: #5a3342;
+    --support-label-green: #8fd0b5;
+    --support-label-blue: #a9b4f2;
+    --support-label-periwinkle: #b4b8ee;
+    --support-label-pink: #f0a8bd;
+    --support-accent: #d9976a;
+    --support-disc-ring: rgb(249 245 239 / 0.14);
+    --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  --glove-green-tint: #2f4a3f;
+  --glove-blue-tint: #343a5c;
+  --glove-periwinkle-tint: #3b3b5e;
+  --glove-pink-tint: #5a3342;
+  --support-label-green: #8fd0b5;
+  --support-label-blue: #a9b4f2;
+  --support-label-periwinkle: #b4b8ee;
+  --support-label-pink: #f0a8bd;
+  --support-accent: #d9976a;
+  --support-disc-ring: rgb(249 245 239 / 0.14);
+  --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+}
+
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
   docs/status/in-review/task-178-lab-redesign-shell.md) ----------
