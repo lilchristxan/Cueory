@@ -24,15 +24,21 @@ export class TwoFingerScroll {
   }
 
   /** A touch moved. While scrolling, returns the vertical page scroll (positive = scroll down) from the average finger movement; otherwise 0. */
-  move(id: number, _x: number, y: number): number {
+  move(id: number, x: number, y: number): number {
     const p = this.pts.get(id);
     if (!p) return 0;
     const dy = y - p.y;
     p.y = y;
-    p.x = _x;
+    p.x = x;
     if (!this.scrolling) return 0;
     // The average over the fingers: each finger's own move is a share of the average movement.
     return -dy / this.pts.size;
+  }
+
+  /** Forget every finger (a new question opened, or the browser took the pointers away). */
+  reset(): void {
+    this.pts.clear();
+    this.scrolling = false;
   }
 
   up(id: number): void {
