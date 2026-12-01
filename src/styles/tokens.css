@@ -420,6 +420,8 @@
   /* Header reflows with enlarged text without shrinking the corner controls (Task 280). */
   --header-inline-gutter: min(var(--spacing-gutter), 5vw);
   --header-corner-gap: min(calc(var(--spacing) * 4), 2.5vw);
+  /* Wide header (xl and up): equal outer columns so the nav pill sits on the page centre (Christian, 2026-11-30). */
+  --header-centered-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 
   /* ---------- Widths ---------- */
   --container-prose: 40rem;     /* comfortable reading width */

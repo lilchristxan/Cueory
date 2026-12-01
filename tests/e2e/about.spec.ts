@@ -2,8 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 
+const FIREFOX_ROUNDING_PX = 0.01;
+
 const headings = [
   'we know nursing school is hard.',
+  'about the founder',
   'our mission',
   'how we make our lessons',
   "what's coming",
@@ -29,22 +32,32 @@ async function expectKeyboardFocusRing(target: Locator) {
 }
 
 test.describe('about page', () => {
-  test('shows the design sections with founder-owned copy, without publishing unfinished text', async ({ page }) => {
+  test('shows the design sections with the founder statement', async ({ page }) => {
     await page.goto('/about');
 
     await expect(page.getByText('/ about us', { exact: true })).toBeVisible();
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main h1, main h2')).toHaveText([...headings]);
-    await expect(page.locator('main section')).toHaveCount(5);
+    await expect(page.locator('main section')).toHaveCount(6);
 
     const paragraphs = page.locator('main p');
-    await expect(paragraphs).toHaveCount(6);
-    await expect(page.locator('main p[data-placeholder="CHRISTIAN-TEXT"]')).toHaveCount(1);
-    await expect(page.locator('main p[data-placeholder="CHRISTIAN-TEXT"]')).toHaveText("[Christian's story: why Cueory exists, in his own words.]");
+    await expect(paragraphs).toHaveCount(13);
+    await expect(page.locator('[data-placeholder]')).toHaveCount(0);
+    const founder = page.getByTestId('founder-statement');
+    await expect(founder.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();
+    await expect(founder.locator('p')).toHaveCount(8);
+    await expect(founder.locator('p').first()).toContainText("Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things!");
+    await expect(founder.locator('p').nth(6)).toContainText("If you'd like to help, you can support our mission on Ko-fi (opens in a new tab), or write to us about how we can work together and do better.");
+    await expect(founder.locator('p').nth(7)).toHaveText(/^Respectfully,\s*Christian$/);
+    const kofi = founder.getByRole('link', { name: 'support our mission on Ko-fi (opens in a new tab)' });
+    await expect(kofi).toHaveAttribute('href', 'https://ko-fi.com/cueory');
+    await expect(kofi).toHaveAttribute('target', '_blank');
+    await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(founder.getByRole('link', { name: 'write to us' })).toHaveAttribute('href', '/message');
     await expect(page.locator('main p').filter({ hasText: 'To make studying for nursing school simpler' })).toHaveCount(1);
     await expect(page.locator('main p').filter({ hasText: 'Mental Health I and Med Math are next' })).toHaveCount(1);
 
-    await expect(page.locator('main section').nth(1).locator('li')).toHaveCount(1);
+    await expect(page.locator('main section').nth(2).locator('li')).toHaveCount(1);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     await expect(page.getByRole('link', { name: 'join the mailing list' })).toHaveAttribute('href', '/#signup');
     await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
@@ -129,13 +142,13 @@ test.describe('about page', () => {
     { name: 'desktop', width: 1440, height: 900 },
   ]) {
     for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${viewport.name} ${colorScheme}: accessible, readable and without sideways scroll`, async ({ page }) => {
+      test(`${viewport.name} ${colorScheme}: accessible, readable and without sideways scroll`, async ({ page, browserName }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.emulateMedia({ colorScheme });
         await page.goto('/about');
 
         await expect(page.getByRole('heading', { level: 1, name: 'we know nursing school is hard.' })).toBeVisible();
-        await expect(page.locator('main .veil')).toHaveCount(5);
+        await expect(page.locator('main .veil')).toHaveCount(6);
 
         const headingFont = await page.locator('main h1').evaluate((element) => getComputedStyle(element).fontFamily);
         const bodyFont = await page.locator('main p').first().evaluate((element) => getComputedStyle(element).fontFamily);
@@ -143,10 +156,17 @@ test.describe('about page', () => {
         expect(bodyFont).toContain('Lato');
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-        for (const link of await page.locator('main a').all()) {
+        // Links inside the founder's sentences are inline text links (WCAG 2.5.8 inline exception): they are exempt from the 44 px target size.
+        for (const link of await page.locator('main [data-testid="founder-statement"] p a').all()) {
+          // Inline links are exempt from the target-size minimum; they must not rely on colour alone, so they stay underlined.
+          expect(await link.evaluate((element) => getComputedStyle(element).textDecorationLine)).toContain('underline');
+        }
+        for (const link of await page.locator('main a:not([data-testid="founder-statement"] p a)').all()) {
           const bounds = await link.boundingBox();
-          expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-          expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(44);
+          // Firefox reports a 44 px box as 43.9998 px when it sits on a fractional offset (same allowance as learn-library.spec.ts).
+          const minimum = browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44;
+          expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(minimum);
+          expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(minimum);
         }
 
         const result = await new AxeBuilder({ page })
