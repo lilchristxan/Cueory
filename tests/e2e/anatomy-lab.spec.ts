@@ -3,7 +3,7 @@ import { recordCspEvents, withoutWebkitSelectReports } from './csp-allow';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { isDesktopOfEachEngine } from './projects';
-import { expandBodySystem, openLabPanels, searchField } from './anatomy-lab-panels';
+import { expandBodySystem, expandBodySystemWhenReady, openLabPanels, searchField } from './anatomy-lab-panels';
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -83,6 +83,7 @@ test.describe('anatomy lab', () => {
       // Always release the held request, even if a readiness assertion fails.
       releases.splice(0).forEach((release) => release());
     }
+    await expandBodySystemWhenReady(page);
     await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
       .toBeEnabled({ timeout: 20_000 });
     for (const name of controls) await expect(view.getByRole('button', { name, exact: true })).toBeEnabled();
@@ -1201,6 +1202,7 @@ test('recovers from a failed first anatomy model request without refreshing', as
   const retry = page.getByRole('button', { name: 'try loading again' });
   await expect(retry).toBeVisible();
   await retry.click();
+  await expandBodySystemWhenReady(page);
   await expect(list(page).getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
   expect(requests).toBe(2);
 });
