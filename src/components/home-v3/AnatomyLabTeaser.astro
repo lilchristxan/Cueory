@@ -5,7 +5,7 @@
  * apart" slider under it. The slider moves by itself until someone touches it (src/scripts/labtease.ts).
  *
  * Wide screens and a phone on its side show the wide pictures, edge to edge; an upright phone shows the tall ones (the
- * styles pick; the other is not displayed, and being lazy it is not fetched). The first picture of each is plain markup;
+ * browser picks, through one <picture>, so the other orientation is never fetched). The first picture is plain markup;
  * the script fetches the other 36 of the orientation on show, in a size chosen for the screen (labtease.ts). The
  * pictures are drawn ahead of time from the lab's model (scripts/render-home-anatomy.mjs), so no 3D code loads here.
  *
@@ -14,7 +14,7 @@
  */
 import { draftsAllowed } from '../../islands/anatomylab';
 import { allowedBooks } from '../../visuals/sources';
-import { LAST_STEP, TALL_SETS, WIDE_SETS, frameUrl } from '../../scripts/labtease';
+import { LAST_STEP, TALL_SETS, WIDE_MEDIA, WIDE_SETS, frameUrl } from '../../scripts/labtease';
 
 const shown = draftsAllowed({
   WORKERS_CI: process.env.WORKERS_CI,
@@ -35,28 +35,25 @@ const credit = allowedBooks.find((book) => book.book === 'BodyParts3D')?.credit;
           role="img"
           aria-label="The skeletal system, turning while its bones spread apart onto a flat board and come back together"
         >
-          <img
-            src={frameUrl(TALL_SETS[0], 0)}
-            alt=""
-            aria-hidden="true"
-            width={TALL_SETS[0].width}
-            height={TALL_SETS[0].height}
-            loading="lazy"
-            decoding="async"
-            class="labtease-frame labtease-tall"
-            data-labtease-frame="tall"
-          />
-          <img
-            src={frameUrl(WIDE_SETS[0], 0)}
-            alt=""
-            aria-hidden="true"
-            width={WIDE_SETS[0].width}
-            height={WIDE_SETS[0].height}
-            loading="lazy"
-            decoding="async"
-            class="labtease-frame labtease-wide"
-            data-labtease-frame="wide"
-          />
+          <picture>
+            <source
+              media={WIDE_MEDIA}
+              srcset={frameUrl(WIDE_SETS[0], 0)}
+              width={WIDE_SETS[0].width}
+              height={WIDE_SETS[0].height}
+            />
+            <img
+              src={frameUrl(TALL_SETS[0], 0)}
+              alt=""
+              aria-hidden="true"
+              width={TALL_SETS[0].width}
+              height={TALL_SETS[0].height}
+              loading="lazy"
+              decoding="async"
+              class="labtease-frame"
+              data-labtease-frame
+            />
+          </picture>
         </div>
         <div class="labtease-bar">
           <label for="labtease-slider" class="sr-only">spread structures apart</label>

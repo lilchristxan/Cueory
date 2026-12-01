@@ -3257,11 +3257,6 @@ html:has(dialog.mode-preview[open]) {
     display: none;
   }
 
-  .labtease-wide,
-  .labtease-wide[hidden] {
-    display: none;
-  }
-
   .labtease-bar {
     display: flex;
     align-items: center;
@@ -3304,19 +3299,6 @@ html:has(dialog.mode-preview[open]) {
       --labtease-w: 1200;
       --labtease-h: 666;
       max-width: none;
-    }
-
-    .labtease-tall,
-    .labtease-tall[hidden] {
-      display: none;
-    }
-
-    .labtease-wide {
-      display: block;
-    }
-
-    .labtease-wide[hidden] {
-      display: none;
     }
 
     .labtease-heading {

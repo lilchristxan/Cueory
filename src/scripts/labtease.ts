@@ -26,6 +26,10 @@ export interface FrameSet {
   height: number;
 }
 
+/** The screens that show the wide pictures: the same test the page's <picture> uses to pick the first one. */
+export const WIDE_MIN_WIDTH = 40;
+export const WIDE_MEDIA = `(orientation: landscape), (min-width: ${WIDE_MIN_WIDTH}em)`;
+
 export const FRAME_ROOT = '/images/home/anatomy-spread';
 export const WIDE_SETS: readonly [FrameSet, FrameSet] = [
   { orientation: 'wide', name: 'wide-1920', width: 1920, height: 1066 },
@@ -137,7 +141,9 @@ export function stepText(step: number): string {
 }
 
 /** The same test the styles use to show the wide pictures (global.css, .labtease-stage). */
-const WIDE_QUERY = '(orientation: landscape), (min-width: 40rem)';
+
+/** The pictures start coming when the section is within this many CSS pixels of the screen. */
+const NEAR_SCREEN = 600;
 
 /** Loads one picture and decodes it, so showing it later cannot flicker. Resolves false when it fails. */
 async function fetchFrame(url: string): Promise<boolean> {
@@ -160,23 +166,32 @@ export function startLabTease(root: ParentNode = document): void {
     const firsts = [...section.querySelectorAll<HTMLImageElement>('[data-labtease-frame]')];
     if (!stage || firsts.length === 0 || !slider) continue;
 
-    const wideQuery = window.matchMedia(WIDE_QUERY);
+    const wideQuery = window.matchMedia(WIDE_MEDIA);
     const orientation = (): Orientation => (wideQuery.matches ? 'wide' : 'tall');
 
-    // Two pictures per orientation: the one on screen and one being got ready behind it. Only the orientation on show
-    // is ever fetched.
-    const front = new Map<Orientation, HTMLImageElement>();
-    const back = new Map<Orientation, HTMLImageElement>();
-    for (const first of firsts) {
-      const kind = first.dataset['labteaseFrame'] === 'tall' ? 'tall' : 'wide';
-      front.set(kind, first);
-      const spare = first.cloneNode(false) as HTMLImageElement;
-      spare.removeAttribute('data-labtease-frame');
-      spare.removeAttribute('loading');
-      spare.hidden = true;
-      first.after(spare);
-      back.set(kind, spare);
-    }
+    // Two pictures stacked: the one on screen and one being got ready behind it. The page's <picture> picks the first
+    // picture by orientation, so the orientation not on show is never fetched; once the script has the first picture
+    // it takes over the <img> and drops the <source>.
+    let front = firsts[0]!;
+    const picture = front.parentElement instanceof HTMLPictureElement ? front.parentElement : null;
+    const spare = front.cloneNode(false) as HTMLImageElement;
+    spare.removeAttribute('data-labtease-frame');
+    spare.removeAttribute('loading');
+    // No picture of its own yet: a copy of the markup would fetch the first picture again.
+    spare.removeAttribute('src');
+    spare.hidden = true;
+    let back = spare;
+    (picture ?? front).after(spare);
+    let tookOver = false;
+    const takeOverPicture = () => {
+      if (tookOver) return;
+      tookOver = true;
+      if (picture) {
+        // Keep what the <picture> chose, then let the <img> stand alone.
+        if (front.currentSrc) front.src = front.currentSrc;
+        for (const source of picture.querySelectorAll('source')) source.remove();
+      }
+    };
 
     const pickSet = () =>
       chooseSet({
@@ -195,25 +210,21 @@ export function startLabTease(root: ParentNode = document): void {
 
     /** Puts the step's picture on screen: it is decoded in the spare picture first, then the two swap places. */
     const present = async (step: number) => {
-      const kind = set.orientation;
-      const current = front.get(kind);
-      const spare = back.get(kind);
-      if (!current || !spare) return;
+      takeOverPicture();
       const mine = generation;
       swapping = true;
-      spare.src = frameUrl(set, step);
+      back.src = frameUrl(set, step);
       try {
-        await spare.decode();
+        await back.decode();
       } catch {
         swapping = false;
         return;
       }
       swapping = false;
       if (mine !== generation) return;
-      spare.hidden = false;
-      current.hidden = true;
-      front.set(kind, spare);
-      back.set(kind, current);
+      back.hidden = false;
+      front.hidden = true;
+      [front, back] = [back, front];
       shown = step;
       // Something newer was asked for while this one was decoding.
       if (wanted !== shown && readiness.isReady(wanted)) void present(wanted);
@@ -302,7 +313,7 @@ export function startLabTease(root: ParentNode = document): void {
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) begin();
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: [NEAR_SCREEN, 0, NEAR_SCREEN, 0].map((value) => `${value}px`).join(' ') },
     ).observe(section);
 
     // Nothing moves by itself for someone who asked for less motion; the slider still works.

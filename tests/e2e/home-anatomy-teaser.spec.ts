@@ -69,16 +69,20 @@ test.describe('home: the anatomy lab teaser', () => {
     await page.goto('/');
     const section = page.locator('[data-labtease]');
     await expect(section).toHaveCount(1);
-    for (const kind of ['tall', 'wide']) {
-      const first = section.locator(`[data-labtease-frame="${kind}"]`);
-      await expect(first).toHaveAttribute('width', /^\d+$/);
-      await expect(first).toHaveAttribute('height', /^\d+$/);
-      await expect(first).toHaveAttribute('loading', 'lazy');
-      await expect(first).toHaveAttribute('decoding', 'async');
-      await expect(first).toHaveAttribute('src', new RegExp(`/images/home/anatomy-spread/${kind}-\\d+/00\\.webp$`));
-    }
+    // One <picture>: the tall first picture is the <img>, the wide one a <source> for wide screens, so the browser
+    // fetches only the one on show.
+    const first = section.locator('picture img[data-labtease-frame]');
+    await expect(first).toHaveAttribute('width', /^\d+$/);
+    await expect(first).toHaveAttribute('height', /^\d+$/);
+    await expect(first).toHaveAttribute('loading', 'lazy');
+    await expect(first).toHaveAttribute('decoding', 'async');
+    await expect(first).toHaveAttribute('src', /\/images\/home\/anatomy-spread\/tall-\d+\/00\.webp$/);
+    const wideSource = section.locator('picture source');
+    await expect(wideSource).toHaveAttribute('srcset', /\/images\/home\/anatomy-spread\/wide-\d+\/00\.webp$/);
+    await expect(wideSource).toHaveAttribute('width', /^\d+$/);
+    await expect(wideSource).toHaveAttribute('height', /^\d+$/);
     await section.scrollIntoViewIfNeeded();
-    const shownKind = await section.locator('.labtease-frame:visible').evaluate((img) => (img.classList.contains('labtease-wide') ? 'wide' : 'tall'));
+    const shownKind = (await page.evaluate(() => window.matchMedia('(orientation: landscape), (min-width: 40em)').matches)) ? 'wide' : 'tall';
     const otherKind = shownKind === 'wide' ? 'tall' : 'wide';
     await expect.poll(() => fetched.filter((path) => path.includes(`/${shownKind}-`)).length).toBeGreaterThan(5);
     expect(fetched.filter((path) => path.includes(`/${otherKind}-`))).toEqual([]);
