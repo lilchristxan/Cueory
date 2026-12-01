@@ -230,7 +230,7 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     expect(lab).toContain('<BackChevron />');
     expect(lab).not.toContain('<span aria-hidden="true">←</span>');
     expect(lab).toContain('aria-label="settings"');
-    expect(lab).toContain('title="settings"');
+    expect(lab).not.toContain('title="settings"'); // no hover-only tooltips (touch-affordances)
     expect(lab).toContain('<GearIcon />');
     expect(lab).not.toContain('className="lab-title"');
     expect(lab).not.toContain('<span className="sr-only">keys</span>');
@@ -251,12 +251,12 @@ describe('the bottom row and the selected structure\'s icon row', () => {
     expect(lab).not.toContain('start name it');
   });
 
-  it('shows the actions as icons with a title and a label, plus a bookmark that is filled when on', async () => {
+  it('shows the actions as icons with a label (no hover-only title), plus a bookmark that is filled when on', async () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     const row = lab.slice(lab.indexOf('className="lab-actions mt-3"'), lab.indexOf('anatomy-index"'));
     for (const name of ['isolate', 'flag or comment', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
-      expect(row).toContain(`title="${name}"`);
+      expect(row).not.toContain(`title="${name}"`);
       expect(row).toContain(`aria-label="${name}"`);
     }
     expect(row).not.toContain('lab-tip-text');
