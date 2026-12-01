@@ -68,7 +68,10 @@ test('its focus ring shows, and with reduced motion nothing animates', async ({ 
   await page.goto('/learn/study-skills/organizer');
   const info = page.getByRole('button', { name: 'more about organizer' });
   await page.locator('main h1').click();
-  await page.keyboard.press('Tab');
+  // The study bar's buttons come first; keep pressing Tab until the info button has focus.
+  for (let step = 0; step < 60 && !(await info.evaluate((el) => el === document.activeElement)); step++) {
+    await page.keyboard.press('Tab');
+  }
   await expect(info).toBeFocused();
   const ring = await info.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(ring).not.toBe('none');

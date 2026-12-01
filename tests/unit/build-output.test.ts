@@ -446,7 +446,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!)))(
+  // Focused study screens (learn, cards and the other study modes) have their own top bar instead of the site header and strip.
+  const isStudyScreen = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-study-bar');
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !isStudyScreen(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
@@ -477,7 +479,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
+      // The study bar's settings island has no props.
+      ...(heldBack ? [] : ['{}', '{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
       '{&quot;page&quot;:[0,&quot;/learn/study-skills/label-it.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
     ]);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/label-it/study-skills-01.json'), 'utf8'));
@@ -500,7 +503,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
     // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
+      // The study bar's settings island has no props.
+      ...(heldBack ? [] : ['{}', '{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
       footerFlag,
     ]);
     expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);

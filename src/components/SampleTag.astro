@@ -1,0 +1,16 @@
+---
+/**
+ * A one-word "sample" tag for the study screens (Christian, 2026-11-29: fewer words). It replaces the sentence that
+ * said the lesson's own content comes later; the longer notice under it (ContentLabel) still says samples may be
+ * placeholders.
+ */
+interface Props {
+  testid: string;
+  /** "sample" (the default) or "placeholder". */
+  word?: string;
+}
+
+const { testid, word = 'sample' } = Astro.props;
+---
+
+<p class="inline-flex items-center rounded-pill border border-line bg-surface px-3 py-1 text-sm text-ink-soft" data-testid={testid}>{word}</p>

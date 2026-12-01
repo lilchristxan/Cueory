@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CrossMark, DrawnCheck, ListIcon } from './StudyIcons';
 import {
   canCheck, choiceMarks, currentQuestion, currentResult, MARKS, next, pick, recordResult,
   retryMissed, startQuestions, summary, type Checker, type ChoiceId, type Question,
@@ -22,7 +23,6 @@ type Props = { questions: Question[]; onCurrent?: OnCurrent } & (
 interface SessionProps {
   questions: Question[]; check: Checker; events?: QuestionEvents | undefined; onCurrent?: OnCurrent | undefined;
 }
-const button = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 
 /** A new set gets a fresh session, including when props change while a check is pending. */
 export default function QuestionsPlayer(props: Props) {
@@ -165,13 +165,14 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
     <div className={`text-ink ${boardCard}`} data-question-scope data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
-          <p className="text-sm text-ink-soft">question {state.index + 1} of {state.questions.length}</p>
+          <p className="sr-only">question {state.index + 1} of {state.questions.length}</p>
+          <p className="text-sm text-ink-soft" aria-hidden="true">{state.index + 1}/{state.questions.length}</p>
           <fieldset className="mt-4 min-w-0" disabled={waiting || !!answer} aria-describedby={question.type === 'sata' ? `${id}-instruction` : undefined}>
             <legend className="w-full text-lg font-medium">
               <span ref={stem} tabIndex={-1}>{question.stem}</span>
             </legend>
-            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 text-sm text-ink-soft">select all that apply</p>}
-            <div className="mt-4 flex flex-col gap-3">
+            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 flex items-center text-ink-soft"><ListIcon /><span className="sr-only">select all that apply</span></p>}
+            <div className="study-settle mt-4 flex flex-col gap-3">
               {question.choices.map((choice, index) => {
                 const mark = marks?.[choice.id];
                 const words = mark ? MARKS[mark] : undefined;
@@ -199,7 +200,12 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
               })}
             </div>
           </fieldset>
-          {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>}
+          {/* The verdict is an icon (a tick or a cross); the live region at the bottom says it in words. */}
+          {answer && (
+            <p className={`mt-6 inline-flex ${answer.correct ? 'study-pop' : 'study-shake'}`} aria-hidden="true" data-testid="question-verdict">
+              {answer.correct ? <DrawnCheck className="size-8" /> : <CrossMark />}
+            </p>
+          )}
           <QuestionActions speech={questionSpeech(question.stem, question.choices.map((choice) => choice.text))}>
             {!answer && <IconButton primary icon="check" label={waiting ? 'checking…' : 'check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
             {answer && <IconButton primary icon="next" label="next question" onClick={advance} />}
@@ -212,9 +218,9 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
           <p className="text-lg font-medium">{summary(state)}</p>
           <QuestionActions speech="">
             {Object.values(state.results).some((item) => !item.correct) && (
-              <button type="button" className={button} onClick={() => {
+              <IconButton icon="retry" label="try the missed ones again" onClick={() => {
                 setState(retryMissed(state)); setError(''); setFocusStep((step) => step + 1);
-              }}>try the missed ones again</button>
+              }} />
             )}
           </QuestionActions>
         </div>

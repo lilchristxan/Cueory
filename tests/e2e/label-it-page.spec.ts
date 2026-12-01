@@ -11,12 +11,10 @@ test.describe('label it page', () => {
   test('shows the page heading, sample state, drawing credit, and lesson link', async ({ page }) => {
     await expect(page).toHaveTitle('label it: lesson 1 · cueory');
     await expect(page.locator('main h1')).toHaveText('label it');
-    await expect(page.locator('main')).toContainText(
-      'the labels on the drawing are covered. uncover them one at a time, or all at once, and mark each one.',
-    );
-    await expect(page.getByTestId('label-it-sample-note')).toHaveText(
-      "this is a sample with an everyday drawing. the lesson's own diagrams come later.",
-    );
+    // Fewer words (Christian, 2026-11-29): the help sits behind the round "i" button, and the sample note is one word.
+    await page.getByRole('button', { name: 'more about label it' }).click();
+    await expect(page.getByText('uncover a label, then mark it.')).toBeVisible();
+    await expect(page.getByTestId('label-it-sample-note')).toHaveText('sample');
     await expect(page.getByRole('img', { name: 'a simple drawing of a house with four labels' })).toBeVisible();
     await expect(page.getByText('drawing: cueory, an everyday sample made for this page')).toBeVisible();
     await expect(page.getByRole('link', { name: 'back to the lesson' })).toHaveAttribute(

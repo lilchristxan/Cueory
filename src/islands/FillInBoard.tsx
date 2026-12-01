@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { AlmostMark, CrossMark, DrawnCheck, KeyboardIcon, ListIcon } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -344,9 +345,10 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
         ) : item && parts ? (
           <>
             <div className="rounded-xl border border-line bg-page p-5 sm:p-8" data-testid="fill-in-box">
-            <p className="text-sm text-ink-soft">
+            <p className="sr-only">
               round {state.roundNumber} · item {state.pos + 1} of {state.round.length}
             </p>
+            <p className="text-sm text-ink-soft" aria-hidden="true">{state.pos + 1}/{state.round.length}</p>
             <p id={`${id}-sentence`} className="mt-4 text-xl">
               {parts.before}
               <span aria-hidden="true" className="border-b border-control px-3">_____</span>
@@ -357,13 +359,14 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
             <div className="mt-6">
               <div className="flex items-center justify-between">
                 {inputMode === 'dropdown' ? (
-                  <span id={`${id}-label`} className="block text-sm font-medium">the missing word</span>
+                  <span id={`${id}-label`} className="sr-only">the missing word</span>
                 ) : (
-                  <label htmlFor={`${id}-answer`} className="block text-sm font-medium">the missing word</label>
+                  <label htmlFor={`${id}-answer`} className="sr-only">the missing word</label>
                 )}
                 <button
                   type="button"
-                  className="min-h-11 px-2 text-xs leading-relaxed text-ink-soft underline hover:text-ink"
+                  aria-label={inputMode === 'dropdown' ? 'type instead' : 'choose from options'}
+                  className="press ms-auto inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-control text-ink hover:bg-surface"
                   onClick={() => {
                     // The choices can only submit one of their visible options. Do not retain
                     // an unseen free-text answer when changing back to dropdown mode.
@@ -376,7 +379,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                     if (!answered) setFocusInput((req) => req + 1);
                   }}
                 >
-                  {inputMode === 'dropdown' ? 'type instead' : 'choose from options'}
+                  {inputMode === 'dropdown' ? <KeyboardIcon /> : <ListIcon />}
                 </button>
               </div>
 
@@ -454,7 +457,15 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
               {problem && <><span className="font-medium">problem:</span> {problem}</>}
             </p>
 
-            <p id={`${id}-message`} className="mt-4 min-h-6" aria-live="polite" aria-atomic="true">{message}</p>
+            <p id={`${id}-message`} className="mt-4 flex min-h-6 items-start gap-2" aria-live="polite" aria-atomic="true">
+              {/* An icon beside the words, so right and wrong never rest on color. A right answer's words are only for a screen reader. */}
+              {state.result && (
+                <span key={`${state.pos}-${state.result}-${previous.length}`} aria-hidden="true" className={`mt-0.5 inline-flex ${state.result === 'wrong' ? 'study-shake' : 'study-pop'}`}>
+                  {state.result === 'right' ? <DrawnCheck className="size-6" /> : state.result === 'close' ? <AlmostMark /> : <CrossMark />}
+                </span>
+              )}
+              <span className={state.result === 'right' ? 'sr-only' : undefined}>{message}</span>
+            </p>
 
             <QuestionActions speech={questionSpeech(`${parts.before} blank ${parts.after}`, inputMode === 'dropdown' ? options : [])}>
               {answered ? (
@@ -472,7 +483,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
         {previous.length > 0 && (
           <section className="mt-6" aria-labelledby={`${id}-submitted`}>
-            <h2 id={`${id}-submitted`} className="text-sm font-medium">your submitted answers</h2>
+            <h2 id={`${id}-submitted`} className="sr-only">your submitted answers</h2>
             <ol className="mt-2 space-y-1 text-sm text-ink-soft">
               {previous.map(({ key, position, word }) => (
                 <li key={key}>item {position}: {word}</li>

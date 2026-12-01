@@ -1,0 +1,76 @@
+/*
+  Calm motion for the focused study screens (Christian, 2026-11-29: "use animations"). CSS only. Every length and
+  duration is a token (tokens.css). Nothing loops, nothing flashes, and nothing changes the layout: only opacity,
+  translate and scale move, never width, height or margin.
+
+  Reduced motion: global.css and reduced-motion.css already shrink every animation to 0.01 ms with no delay when the
+  device asks for less motion, and the game settings do the same through html[data-game-motion="reduce"]. The rules at
+  the end also remove the animations outright in both cases, so nothing waits and nothing plays.
+*/
+@layer components {
+  /* Items settle in, one after the other. Apply `study-settle` to a list or a grid; its direct children move. */
+  .study-settle > * {
+    animation: study-settle var(--duration-base) var(--ease-emphasis) backwards;
+    animation-delay: calc(var(--study-stagger) * var(--study-stagger-steps));
+  }
+  .study-settle > :nth-child(1) { animation-delay: 0ms; }
+  .study-settle > :nth-child(2) { animation-delay: calc(var(--study-stagger) * 1); }
+  .study-settle > :nth-child(3) { animation-delay: calc(var(--study-stagger) * 2); }
+  .study-settle > :nth-child(4) { animation-delay: calc(var(--study-stagger) * 3); }
+  .study-settle > :nth-child(5) { animation-delay: calc(var(--study-stagger) * 4); }
+  .study-settle > :nth-child(6) { animation-delay: calc(var(--study-stagger) * 5); }
+  .study-settle > :nth-child(7) { animation-delay: calc(var(--study-stagger) * 6); }
+  .study-settle > :nth-child(8) { animation-delay: calc(var(--study-stagger) * 7); }
+
+  /* A right answer: a brief pop on the item or the icon, and the check mark draws itself. */
+  .study-pop {
+    animation: study-pop var(--duration-base) var(--ease-emphasis);
+  }
+  .study-check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: study-draw var(--duration-slow) var(--ease-soft) backwards;
+  }
+
+  /* A wrong answer: one small shake. */
+  .study-shake {
+    animation: study-shake var(--duration-base) var(--ease-soft);
+  }
+
+  /* The mode menu drops in, and the "i" panel slides open. */
+  [data-study-bar] details[open] > ul,
+  [data-infotip-panel]:not([hidden]) {
+    animation: study-drop var(--duration-base) var(--ease-emphasis);
+  }
+
+  @keyframes study-settle {
+    from { opacity: 0; translate: 0 var(--study-settle-distance); }
+  }
+  @keyframes study-pop {
+    50% { scale: var(--study-pop-scale); }
+  }
+  @keyframes study-draw {
+    from { stroke-dashoffset: 1; }
+  }
+  @keyframes study-shake {
+    25% { translate: calc(var(--study-shake-distance) * -1) 0; }
+    75% { translate: var(--study-shake-distance) 0; }
+  }
+  @keyframes study-drop {
+    from { opacity: 0; translate: 0 calc(var(--study-drop-distance) * -1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .study-settle > *,
+    .study-pop,
+    .study-check path,
+    .study-shake,
+    [data-study-bar] details[open] > ul,
+    [data-infotip-panel]:not([hidden]) {
+      animation: none;
+    }
+  }
+  html:root[data-game-motion="reduce"] :is(.study-settle > *, .study-pop, .study-check path, .study-shake, [data-study-bar] details[open] > ul, [data-infotip-panel]:not([hidden])) {
+    animation: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CheckMark, DrawnCheck, EyeOpen, EyeShut, NextArrow, ResetArrow, roundPlain, roundPrimary } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -27,8 +28,6 @@ interface Props {
   set: LabelSet;
 }
 
-const primaryButton = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
-const secondaryButton = 'min-h-11 rounded-pill border border-control px-5 py-2.5 text-ink';
 
 const markWords: Record<Mark, string> = { know: 'know it', learning: 'still learning' };
 const LABEL_PAGE = '/learn/study-skills/label-it';
@@ -79,8 +78,8 @@ function restoreLabels(snapshot: ResumeSnapshot, set: LabelSet): LabelItState | 
 /** A tick, so "know it" never depends on color alone. */
 function TickIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5}>
-      <path d="M4 12.5 L9.5 18 L20 6" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="study-check size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5}>
+      <path d="M4 12.5 L9.5 18 L20 6" pathLength={1} />
     </svg>
   );
 }
@@ -193,9 +192,15 @@ function Board({ set }: Props) {
       <ResumePrompt page={LABEL_PAGE} onContinue={continueSaved} onStartOver={restart} />
       <div inert={resumePending} data-testid="labelit-session">
       <div ref={statusRef} tabIndex={-1}>
-        <p className="text-sm text-ink-soft" data-testid="labelit-status">
+        <p className="sr-only" data-testid="labelit-status">
           {round}
           {tally.covered} covered · know it: {tally.know + tally.knownBefore} · still learning: {tally.learning}
+        </p>
+        <p className="flex items-center gap-4 text-sm text-ink-soft" aria-hidden="true">
+          {state.roundNumber > 1 && <span>{state.roundNumber}</span>}
+          <span className="inline-flex items-center gap-1"><EyeShut />{tally.covered}</span>
+          <span className="inline-flex items-center gap-1"><TickIcon />{tally.know + tally.knownBefore}</span>
+          <span className="inline-flex items-center gap-1"><ResetArrow />{tally.learning}</span>
         </p>
       </div>
 
@@ -249,10 +254,10 @@ function Board({ set }: Props) {
         </figure>
 
         <section aria-labelledby="labelit-list-heading">
-          <h2 id="labelit-list-heading" className="text-sm text-ink-soft">
+          <h2 id="labelit-list-heading" className="sr-only">
             labels
           </h2>
-          <ol className="mt-2 space-y-3" data-testid="labelit-list">
+          <ol className="study-settle mt-2 space-y-3" data-testid="labelit-list">
             {ordered.map((label) => {
               const number = numberOf.get(label.id)!;
               const open = uncovered(label.id);
@@ -261,11 +266,13 @@ function Board({ set }: Props) {
               return (
                 <li key={label.id} className="rounded-md border border-line px-4 py-3">
                   <p className="flex flex-wrap items-center gap-x-2">
-                    <span>{open ? `${number}. ${label.text}` : `${number}. covered`}</span>
+                    <span className="inline-flex items-center gap-2">
+                      {open ? `${number}. ${label.text}` : <>{`${number}. `}<EyeShut /><span className="sr-only">covered</span></>}
+                    </span>
                     {(knownBefore || current) && (
-                      <span className="flex items-center gap-1 text-sm text-ink-soft">
-                        {(knownBefore || current === 'know') && <TickIcon />}
-                        {knownBefore ? 'know it' : markWords[current!]}
+                      <span className={`flex items-center gap-1 text-sm text-ink-soft ${current === 'know' ? 'study-pop' : ''}`}>
+                        {(knownBefore || current === 'know') ? <TickIcon /> : <ResetArrow />}
+                        <span className="sr-only">{knownBefore ? 'know it' : markWords[current!]}</span>
                       </span>
                     )}
                   </p>
@@ -277,9 +284,9 @@ function Board({ set }: Props) {
                         doReveal(label);
                       }}
                       aria-label={`uncover label ${number}`}
-                      className={`${secondaryButton} mt-2`}
+                      className={`${roundPlain} mt-2`}
                     >
-                      uncover
+                      <EyeOpen />
                     </button>
                   )}
                   {open && inRound(label.id) && (
@@ -295,9 +302,10 @@ function Board({ set }: Props) {
                           type="button"
                           aria-pressed={current === value}
                           onClick={() => doMark(label, value)}
-                          className={`${secondaryButton} ${current === value ? 'border-ink bg-surface font-medium' : ''}`}
+                          aria-label={markWords[value]}
+                          className={`${roundPlain} ${current === value ? 'border-ink bg-surface outline outline-2 outline-ink' : ''}`}
                         >
-                          {markWords[value]}
+                          {value === 'know' ? <CheckMark /> : <ResetArrow />}
                         </button>
                       ))}
                     </div>
@@ -319,9 +327,10 @@ function Board({ set }: Props) {
                 setSaid('every label uncovered.');
               }}
               disabled={tally.covered === 0}
-              className={`${secondaryButton} disabled:opacity-50`}
+              aria-label="reveal all"
+              className={roundPlain}
             >
-              reveal all
+              <EyeOpen />
             </button>
             <button
               type="button"
@@ -333,9 +342,10 @@ function Board({ set }: Props) {
                 setSaid('every label covered again.');
               }}
               disabled={tally.covered === tally.total}
-              className={`${secondaryButton} disabled:opacity-50`}
+              aria-label="cover all"
+              className={roundPlain}
             >
-              cover all
+              <EyeShut />
             </button>
           </>
         )}
@@ -343,23 +353,25 @@ function Board({ set }: Props) {
           <button
             type="button"
             onClick={() => newRound(nextRound(state), `round ${state.roundNumber + 1}: ${tally.learning} covered again.`)}
-            className={primaryButton}
+            aria-label={`study the ${tally.learning} still learning`}
+            className={roundPrimary}
           >
-            study the {tally.learning} still learning
+            <NextArrow />
           </button>
         )}
         {roundOver && (
           <button
             type="button"
             onClick={restart}
-            className={done ? primaryButton : secondaryButton}
+            aria-label="start over"
+            className={done ? roundPrimary : roundPlain}
           >
-            start over
+            <ResetArrow />
           </button>
         )}
       </div>
 
-      {done && <p className="mt-stack text-lg">that's every label for now.</p>}
+      {done && <p className="study-pop mt-stack inline-flex" data-testid="labelit-done"><DrawnCheck className="size-8" /><span className="sr-only">that's every label for now.</span></p>}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="labelit-live">
         {said}

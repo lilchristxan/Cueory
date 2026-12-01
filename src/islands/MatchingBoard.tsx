@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NextArrow, ResetArrow, roundPrimary } from './StudyIcons';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
@@ -22,7 +23,6 @@ interface Props {
   page?: string;
 }
 
-const primaryButton = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover press';
 
 const MATCHING_PAGE = '/learn/study-skills/matching';
 
@@ -78,11 +78,20 @@ function restoreMatching(cards: readonly MatchCard[], snapshot: ResumeSnapshot, 
   return { ...state, last: null };
 }
 
-/** A tick, so a matched item never depends on color alone. */
-function TickIcon() {
+/** A tick, so a matched item never depends on color alone. Its stroke draws itself (study-motion.css). */
+function TickIcon({ className = 'size-4' }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5}>
-      <path d="M4 12.5 L9.5 18 L20 6" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`study-check shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth={2.5}>
+      <path d="M4 12.5 L9.5 18 L20 6" pathLength={1} />
+    </svg>
+  );
+}
+
+/** A cross for a miss, so a wrong pick never depends on color alone. */
+function CrossIcon({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+      <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );
 }
@@ -229,10 +238,10 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
           {isMatched && (
             <span className="mt-1 flex items-center gap-1 text-sm">
               <TickIcon />
-              Matched
+              <span className="sr-only">Matched</span>
             </span>
           )}
-          {picked && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
+          {picked && <span className="sr-only">selected</span>}
         </button>
       </li>
     );
@@ -244,9 +253,14 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
       {/* An existing saved session needs an explicit continue/start-over choice. */}
       <div inert={resumePending}>
       <div ref={statusRef} tabIndex={-1}>
-        <p className="text-sm text-ink-soft">
+        <p className="sr-only">
           {roundCount(state) > 1 ? `Round ${state.roundNumber} of ${roundCount(state)} · ` : ''}
           Matched {matched} of {total} · Misses: {state.misses}
+        </p>
+        <p className="flex items-center gap-3 text-sm text-ink-soft" aria-hidden="true">
+          {roundCount(state) > 1 && <span>{state.roundNumber}/{roundCount(state)}</span>}
+          <span className="inline-flex items-center gap-1"><TickIcon className="size-4" />{matched}/{total}</span>
+          <span className="inline-flex items-center gap-1"><CrossIcon />{state.misses}</span>
         </p>
         <div
           role="progressbar"
@@ -259,43 +273,48 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
         >
           <div ref={progressFill} className="progress-fill" aria-hidden="true" />
         </div>
-        <p aria-live="polite" className="mt-2 min-h-6 text-lg">
-          {over ? `All ${total} matched.` : message}
-        </p>
+        <div className="mt-2 flex min-h-8 items-center">
+          {/* Each answer plays once: the icon is keyed on the counts, so a repeat miss shakes again. */}
+          {last && (
+            <span key={`${matched}-${state.misses}`} className={`inline-flex ${last.correct ? 'study-pop' : 'study-shake'}`} aria-hidden="true">
+              {last.correct ? <TickIcon className="size-6" /> : <CrossIcon className="size-6" />}
+            </span>
+          )}
+          <p aria-live="polite" className="sr-only">
+            {over ? `All ${total} matched.` : message}
+          </p>
+        </div>
       </div>
 
       <div className="mt-stack grid gap-stack sm:grid-cols-2">
         <section aria-labelledby="terms-heading">
-          <h2 id="terms-heading" className="text-sm text-ink-soft">
+          <h2 id="terms-heading" className="sr-only">
             Terms
           </h2>
-          <ul className="mt-2 space-y-3">{state.terms.map((i) => item('term', i))}</ul>
+          <ul className="study-settle mt-2 space-y-3">{state.terms.map((i) => item('term', i))}</ul>
         </section>
         <section aria-labelledby="meanings-heading">
-          <h2 id="meanings-heading" className="text-sm text-ink-soft">
+          <h2 id="meanings-heading" className="sr-only">
             Meanings
           </h2>
-          <ul className="mt-2 space-y-3">{state.meanings.map((i) => item('meaning', i))}</ul>
+          <ul className="study-settle mt-2 space-y-3">{state.meanings.map((i) => item('meaning', i))}</ul>
         </section>
       </div>
 
       {over && (
         <div className="mt-stack">
           {hasNextRound(state) ? (
-            <button type="button" onClick={() => newRound((s) => nextRound(s))} className={primaryButton}>
-              Next round
+            <button type="button" onClick={() => newRound((s) => nextRound(s))} aria-label="Next round" className={roundPrimary}>
+              <NextArrow />
             </button>
           ) : (
-            <button type="button" onClick={restart} className={primaryButton}>
-              Play again
+            <button type="button" onClick={restart} aria-label="Play again" className={roundPrimary}>
+              <ResetArrow />
             </button>
           )}
         </div>
       )}
 
-      <p className="mt-section text-sm text-ink-soft">
-        Pick a term, then the meaning that goes with it, in either order. There is no timer.
-      </p>
       </div>
     </div>
   );
