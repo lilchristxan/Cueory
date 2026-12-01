@@ -101,7 +101,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
         <h2 class="text-lg font-semibold">practice questions</h2>
         {practice.length > 0 ? (
           <ul class="mt-2 space-y-1 text-sm">
-            {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
+            {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 min-w-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
           </ul>
         ) : (
           <p class="mt-2 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
