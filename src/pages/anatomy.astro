@@ -10,6 +10,7 @@ import AnatomyPublicText from '../components/AnatomyPublicText.astro';
 import AnatomyLabOpen from '../islands/AnatomyLabOpen.tsx';
 import { encodeAnatomySystem } from '../islands/anatomy-island-data';
 import { modelBytesFor } from '../islands/anatomymodelsize';
+import SupportLine from '../components/SupportLine.astro';
 import { publicAnatomySystems } from '../islands/anatomypublic';
 
 const files = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
@@ -40,7 +41,10 @@ const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.u
           </noscript>
         </>
       ) : (
-        <p class="rounded-lg border border-line p-4 text-ink">the anatomy lab is coming soon.</p>
+        <div class="rounded-lg border border-line p-4 text-ink">
+          <p>the anatomy lab is coming soon.</p>
+          <SupportLine class="mt-2" />
+        </div>
       )
     }
   </div>

@@ -22,7 +22,7 @@ const shown = draftsAllowed(draftBuildEnv(process.env));
     <p class="mc-sheet-hint">use your browser's print command, or the button. type your answer and check each one to see its setup.</p>
     <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>
   </div>
-  <MathSheet testid="worksheet-page">
+  <MathSheet testid="worksheet-page" sampleLabel={shown}>
     <Fragment slot="top"><span>name ____________________</span><span>date __________</span></Fragment>
     <div class="mc-sheet-title"><h1>{sheet.title}</h1>{shown && <span>{sheet.subtitle}</span>}</div>
     {!shown && <p class="mc-sheet-intro" data-testid="worksheet-coming-soon">the worksheet is coming soon.</p>}

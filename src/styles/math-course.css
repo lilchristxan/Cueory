@@ -363,3 +363,12 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 @media (prefers-reduced-motion: reduce) {
   .mc-page * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- held content on the live build: a visible "Coming soon" tag, so a disabled item is never marked by color alone ---------- */
+.mc-soon-tag {
+  display: inline-flex; align-items: center; margin-left: auto; padding: var(--math-2) var(--math-10); border-radius: var(--math-16);
+  border: var(--math-1) dashed var(--math-line2); font-size: var(--math-13); font-weight: 700; color: var(--math-ink); white-space: nowrap;
+}
+.mc-solid-soon { background: var(--math-panel); color: var(--math-ink); border: var(--math-1) dashed var(--math-line2); cursor: default; box-shadow: none; }
+.mc-solid-soon .mc-soon-tag { margin-left: var(--math-8); }
+.mc-preview-note { margin-top: var(--math-8); font-size: var(--math-14-5); font-weight: 700; color: var(--math-ink); line-height: 1.5; }
