@@ -43,15 +43,15 @@ test('the hub uses seven canonical modes and preserves every existing destinatio
   }
 });
 
-test('the original sentence-by-sentence reader and its keyboard controls remain', async ({ page }) => {
+test('the on-screen sentence reader is gone while it is redesigned; the printed page keeps the lesson', async ({ page }) => {
+  // Christian, 1 Dec 2026: remove "read the lesson" and "next sentence" until the reader is redesigned.
   await page.goto('/learn/study-skills');
   await expect(page.locator('main h1')).toHaveCount(1);
-  await expect(page.getByTestId('study-reader').getByRole('heading', { level: 2, name: 'read the lesson' })).toBeVisible();
-  await expect(page.getByText('sentence 1 of')).toBeVisible();
-  await page.getByRole('button', { name: 'next sentence' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('sentence 2 of')).toBeVisible();
-  await expect(page.getByText('this lesson is a placeholder.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'read the lesson' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'next sentence' })).toHaveCount(0);
+  await expect(page.getByText('sentence 1 of')).toHaveCount(0);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('print-lesson-reader')).toBeVisible();
   await expect(page.locator('main iframe')).toHaveCount(0);
 });
 
@@ -106,10 +106,10 @@ test('reduced motion does not move hovered mode tiles', async ({ page }) => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  test('all mode links and the full lesson text are still available', async ({ page }) => {
+  test('all mode links are still available (the on-screen reader is gone while it is redesigned)', async ({ page }) => {
     await page.goto('/learn/study-skills');
     await expect(page.getByTestId('mode-grid').getByRole('link')).toHaveCount(modeOrder.length);
-    await expect(page.locator('main noscript ol li')).toHaveCount(3);
+    await expect(page.locator('main noscript ol li')).toHaveCount(0);
   });
 });
 
