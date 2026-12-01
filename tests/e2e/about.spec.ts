@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 
+const FIREFOX_ROUNDING_PX = 0.01;
+
 const headings = [
   'we know nursing school is hard.',
   'about the founder',
@@ -140,7 +142,7 @@ test.describe('about page', () => {
     { name: 'desktop', width: 1440, height: 900 },
   ]) {
     for (const colorScheme of ['light', 'dark'] as const) {
-      test(`${viewport.name} ${colorScheme}: accessible, readable and without sideways scroll`, async ({ page }) => {
+      test(`${viewport.name} ${colorScheme}: accessible, readable and without sideways scroll`, async ({ page, browserName }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.emulateMedia({ colorScheme });
         await page.goto('/about');
@@ -161,8 +163,10 @@ test.describe('about page', () => {
         }
         for (const link of await page.locator('main a:not([data-testid="founder-statement"] p a)').all()) {
           const bounds = await link.boundingBox();
-          expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-          expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(44);
+          // Firefox reports a 44 px box as 43.9998 px when it sits on a fractional offset (same allowance as learn-library.spec.ts).
+          const minimum = browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44;
+          expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(minimum);
+          expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(minimum);
         }
 
         const result = await new AxeBuilder({ page })
