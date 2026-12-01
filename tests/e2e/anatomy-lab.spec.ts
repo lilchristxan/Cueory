@@ -201,7 +201,7 @@ test.describe('anatomy lab', () => {
     await expect(catalog.getByRole('listitem')).toHaveCount(1);
     await expect(catalog.getByRole('listitem').first()).toContainText('fixture cube A');
     // This must remain identified as a synthetic test model, not reviewed clinical anatomy.
-    await expect(page.getByTestId('anatomy-credits').getByText('test shapes made in code for automated tests: not anatomy, not from BodyParts3D')).toBeVisible();
+    await expect(page.getByTestId('anatomy-fallback-attribution').getByText('test shapes made in code for automated tests: not anatomy, not from BodyParts3D')).toBeVisible();
 
     await page.getByRole('button', { name: 'try 3D again' }).click();
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
@@ -988,7 +988,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     // a per-file budget failure.
     await page.getByRole('button', { name: /^peel a layer/ }).press('Enter');
     await expect(files).toContainText('model files loaded: 2 of 11', { timeout: 20_000 });
-    const note = page.getByTestId('anatomy-budget-note');
+    const note = page.getByTestId('anatomy-credits').getByTestId('anatomy-budget-note'); // the settings repeat the credits
     await expect(note).toContainText('loaded triangles across 2 model files');
     await expect(note).toContainText('phone budget applies to each file, not their combined total');
     await expect(note).not.toContainText('Model has');
