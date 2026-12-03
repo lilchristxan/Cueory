@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from 'react';
 import { checkSyringe, clampV, nudgeFromKey, plungerX, readingText, syringeHint, syringeLabels, syringeTicks, SYRINGE_X0, type SyringeResult } from '../lib/math-board/syringe';
 import { typingTarget } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { SyringeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import { Art, Chip, Feedback, IconButton, Lab, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
@@ -47,6 +46,7 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
   const rounding = useRounding();
   const [v, setV] = useState(p.startV);
   const [checked, setChecked] = useState(false);
+  const [round, setRound] = useState(0); // a new question: the writing area starts empty
   const result: SyringeResult = checkSyringe(v, p.targetV, checked);
   const set = (n: number) => { setV(clampV(n)); setChecked(false); };
 
@@ -93,10 +93,10 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
       kicker={p.kicker}
       trail={p.trail}
       speech={speech}
-      seed={buildSeed('measure-it', p.scratch)}
+      questionKey={`${p.id}:${round}`}
       rounding={rounding}
       primary={{ label: 'check my dose', icon: 'check', onClick: () => setChecked(true) }}
-      afterPrimary={<IconButton icon="arrow" label="Next question" variant="ghost" onClick={() => { setV(p.startV); setChecked(false); }} testId="next" />}
+      afterPrimary={<IconButton icon="arrow" label="Next question" variant="ghost" onClick={() => { setRound((n) => n + 1); setV(p.startV); setChecked(false); }} testId="next" />}
     >
       <OrderCard rows={p.order} side={side} />
       <div className="mb-stagebox">

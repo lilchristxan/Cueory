@@ -5,7 +5,6 @@ import {
   type PracticeSamples, type PumpProblem, type SafeProblem, type StepProblem, type QuizProblem, type SyringeProblem,
 } from '../../src/lib/math-board/problems';
 import { DEFAULT_ROUNDING } from '../../src/lib/math-board/rounding';
-import { BOX_WIDTH, buildSeed } from '../../src/lib/math-board/seed';
 
 const samples = JSON.parse(readFileSync(new URL('../../content/samples/math-practice.json', import.meta.url), 'utf8')) as PracticeSamples;
 const step = samples.problems['step-builder'] as StepProblem;
@@ -125,20 +124,5 @@ describe('pump', () => {
     expect(pumpKey('12', '<')).toBe('1');
     expect(pumpKey('12', 'C')).toBe('');
     expect(pumpKey('1', 'x')).toBe('1');
-  });
-});
-
-describe('sample handwriting placement', () => {
-  it('puts each line beside the box and circles the chosen line', () => {
-    for (const id of ACTIVITY_IDS) {
-      const { lines, loops } = buildSeed(id, samples.problems[id].scratch);
-      expect(lines).toHaveLength(samples.problems[id].scratch.lines.length);
-      expect(lines[0]!.x).toBeGreaterThan(BOX_WIDTH[id]);
-      expect(loops).toHaveLength(1);
-      expect(loops[0]!.w).toBeGreaterThan(0);
-    }
-  });
-  it('draws no loop when the circled line does not exist', () => {
-    expect(buildSeed('quiz', { lines: [{ t: 'x', c: 0 }], circle: 4 }).loops).toHaveLength(0);
   });
 });

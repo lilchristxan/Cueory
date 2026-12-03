@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { applyAction, giveUpChoice, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { QuizProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import { useChoiceShortcuts } from './QuestionParts';
@@ -48,7 +47,6 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('quiz', p.scratch)}
       rounding={rounding}
       primary={submitted ? { label: 'Try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >

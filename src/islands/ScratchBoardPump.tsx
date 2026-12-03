@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { checkPump, dropsText, pumpKey, pumpWorked, rateText, type PumpProblem, type PumpVerdict } from '../lib/math-board/problems';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, Icon, Lab, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
@@ -60,7 +59,6 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
       kicker={p.kicker}
       trail={p.trail}
       speech={speech}
-      seed={buildSeed('pump', p.scratch)}
       rounding={roundingUi}
       primary={{ label: 'Check both answers', icon: 'check', onClick: check }}
     >

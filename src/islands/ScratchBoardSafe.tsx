@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { SafeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
@@ -15,6 +14,7 @@ import { useRecordChoice } from './mathadaptive';
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
   const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
+  const [round, setRound] = useState(0); // a new case: the writing area starts empty
   useChoiceKeys(p.options.length, setS);
   useRecordChoice(nav, 'is-this-safe', p.id, s, p.rightIndex, p.options.length);
   const v = verdict(s, p.rightIndex);
@@ -29,9 +29,9 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('is-this-safe', p.scratch)}
+      questionKey={`${p.id}:${round}`}
       rounding={rounding}
-      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => setS(startChoices()) } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <div className="mb-safe">
         <div>
