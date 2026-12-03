@@ -1858,7 +1858,6 @@
    buttons, phone 44 px, phone landscape 40 px drawn (still a 44 px hit area, see SiteHeader.astro). */
 .home-board-header {
   --home-header-brand-width: 10.25rem;
-  --home-header-brand-tap-pad: 0.375rem; /* extra hit area above and below the logo link (44 px on phones); cancelled by an equal negative margin so the header does not move */
   --home-btn: 3rem;
   --home-signin-height: 3.125rem;   /* the copper pill: 48 px plus its 1 px border */
   --home-signin-pad: 1.5rem;
@@ -2183,8 +2182,8 @@
 
 /* ======================================================================================================================
    math course · question pages (task-math-v2/practice-board)
-   The scratch-board look from the approved Claude Design canvas (28 Nov 2026): whiteboard in Daytime, chalkboard in
-   Evening. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
+   The scratch-board look from the approved Claude Design canvas (28 Nov 2026). Christian's agreement (1 Dec 2026): a
+   white whiteboard in Daytime and a black chalkboard in Evening, with a neutral graphite frame, never brown. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
    guide §4.3). Everything the question pages draw reads these names; sizes use --mb-px so the 1440 x 900 rendering can
    be matched to the pixel with token-only CSS.
    ====================================================================================================================== */
@@ -2200,6 +2199,7 @@
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
+  --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
   --mb-edge: rgba(0, 0, 0, 0.12);
   --mb-edge-soft: rgba(0, 0, 0, 0.08);
@@ -2267,9 +2267,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+    --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
     --mb-cap: #1c1917;
-    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
     --mb-paper: rgba(249, 245, 239, 0.075);
     --mb-dot: rgba(249, 245, 239, 0.24);
     --mb-panel: #1e1815;
@@ -2287,7 +2287,7 @@
     --mb-badbg: #3b2621;
     --mb-badink: #f2c0b5;
     --mb-strike: #a8978a;
-    --mb-glass: rgba(30, 24, 21, 0.84);
+    --mb-glass: rgba(28, 25, 23, 0.84);
     --mb-sel: #3a2a20;
     --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
     --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
@@ -2306,9 +2306,9 @@
 }
 
 :root[data-theme="dark"] {
-  --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+  --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
   --mb-cap: #1c1917;
-  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
   --mb-paper: rgba(249, 245, 239, 0.075);
   --mb-dot: rgba(249, 245, 239, 0.24);
   --mb-panel: #1e1815;
@@ -2326,7 +2326,7 @@
   --mb-badbg: #3b2621;
   --mb-badink: #f2c0b5;
   --mb-strike: #a8978a;
-  --mb-glass: rgba(30, 24, 21, 0.84);
+  --mb-glass: rgba(28, 25, 23, 0.84);
   --mb-sel: #3a2a20;
   --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
   --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);

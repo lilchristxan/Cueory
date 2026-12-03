@@ -2,13 +2,11 @@
 import { useEffect, useState } from 'react';
 import { applyAction, giveUpChoice, pickChoice, startChoices, strikeChoice, submitChoice, typingTarget, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import type { QuizProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import { useChoiceShortcuts } from './QuestionParts';
 import ChoiceList from './ScratchBoardChoices';
 import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
-import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
 
@@ -33,7 +31,6 @@ export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => 
 // Each module has one sample quiz item for now, so after submitting the button starts the same item again and says so
 // ("try again"), instead of promising a next question that is the same one. With more items it would move on.
 export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<QuizProblem>) {
-  const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => startChoices(p.crossed));
   useChoiceKeys(p.choices.length, setS);
   useRecordChoice(nav, 'quiz', p.id, s, p.rightIndex, p.choices.length);
@@ -48,8 +45,6 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('quiz', p.scratch)}
-      rounding={rounding}
       primary={submitted ? { label: 'try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />

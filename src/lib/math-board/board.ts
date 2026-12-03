@@ -140,7 +140,6 @@ export class PalmGuard {
 
 export interface BoardSnapshot {
   strokes: Stroke[];
-  seed: boolean;
 }
 
 export interface PointerInput {
@@ -154,7 +153,6 @@ export interface PointerInput {
 
 /**
  * The board's whole state. Mutate through its methods; `version` goes up on every visible change so a view can re-render.
- * `seed` is the sample handwriting: it is part of the history, so wipe takes it away and undo brings it back.
  */
 export class BoardModel {
   tool: ToolId = 'pen';
@@ -163,7 +161,6 @@ export class BoardModel {
   paper: PaperId = 'grid';
   zoom = 1;
   strokes: Stroke[] = [];
-  seed = true;
   version = 0;
   readonly guard = new PalmGuard();
 
@@ -174,15 +171,11 @@ export class BoardModel {
   private erasing = false;
   private n = 0;
 
-  constructor(opts: { seed?: boolean } = {}) {
-    this.seed = opts.seed ?? true;
-  }
-
   private bump() {
     this.version += 1;
   }
   private keep() {
-    this.hist.push({ strokes: this.strokes, seed: this.seed });
+    this.hist.push({ strokes: this.strokes });
     if (this.hist.length > MAX_HISTORY) this.hist.shift();
     this.fut = [];
   }
@@ -294,6 +287,13 @@ export class BoardModel {
     this.erasing = false;
   }
 
+  /** A second finger came down: the stroke in progress was the start of a two-finger scroll, so take it back. */
+  cancel(): void {
+    if (this.cur) this.dropCurrent();
+    this.erasing = false;
+    this.curPointer = null;
+  }
+
   private dropCurrent() {
     if (!this.cur) return;
     const id = this.cur.id;
@@ -317,26 +317,30 @@ export class BoardModel {
 
   undo(): void {
     if (!this.hist.length) return;
-    this.fut.push({ strokes: this.strokes, seed: this.seed });
+    this.fut.push({ strokes: this.strokes });
     const h = this.hist.pop()!;
     this.strokes = h.strokes;
-    this.seed = h.seed;
     this.bump();
   }
   redo(): void {
     if (!this.fut.length) return;
-    this.hist.push({ strokes: this.strokes, seed: this.seed });
+    this.hist.push({ strokes: this.strokes });
     const h = this.fut.pop()!;
     this.strokes = h.strokes;
-    this.seed = h.seed;
     this.bump();
   }
-  /** Clear every mark, the sample handwriting included. Undo brings it all back. */
+  /** A new question: an empty board with no history (the student's ink belongs to one question). */
+  reset(): void {
+    this.strokes = [];
+    this.hist = [];
+    this.fut = [];
+    this.bump();
+  }
+  /** Clear every mark. Undo brings it back. */
   wipe(): void {
-    if (!this.strokes.length && !this.seed) return;
+    if (!this.strokes.length) return;
     this.keep();
     this.strokes = [];
-    this.seed = false;
     this.bump();
   }
 }
