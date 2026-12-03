@@ -155,7 +155,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
     await expect(labels).toBeEnabled();
     await expect(bar.getByRole('button')).toHaveCount(0);
     await expect(bar.getByText('spread structures apart · 0%')).toBeAttached();
-    for (const control of [labels, page.getByRole('button', { name: 'More', exact: true })]) {
+    for (const control of [labels, page.getByRole('button', { name: 'settings', exact: true })]) {
       const box = (await control.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -187,7 +187,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
 
   test('more opens and closes the drawer of the other tools', async ({ page }) => {
     await openClosedLab(page);
-    const more = page.getByRole('button', { name: 'More', exact: true });
+    const more = page.getByRole('button', { name: 'settings', exact: true });
     const drawer = page.getByTestId('anatomy-more');
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
@@ -231,7 +231,10 @@ test.describe('anatomy lab shell: layout', () => {
     const systems = page.getByRole('region', { name: 'body systems' });
     const dock = page.getByRole('group', { name: 'Panels' });
     if (sizeOf(info) === 'desktop') {
-      await expect(dock).toBeHidden();
+      // Only the learn button stays on a wide screen: the panels sit beside the model, so bone and remote are not needed.
+      await expect(dock.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'body systems', exact: true })).toBeHidden();
+      await expect(dock.getByRole('button', { name: 'controls', exact: true })).toBeHidden();
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
       // The tree opens collapsed: only the organ systems show until one is tapped.
@@ -280,9 +283,11 @@ test.describe('anatomy lab shell: layout', () => {
     }
     await noSidewaysScroll(page);
     // The corner buttons in the top bar are 44 px or larger.
-    const keys = (await page.getByRole('button', { name: 'keys', exact: true }).boundingBox())!;
-    expect(keys.width).toBeGreaterThanOrEqual(44);
-    expect(keys.height).toBeGreaterThanOrEqual(44);
+    for (const name of ['settings', 'search', 'leave the anatomy lab']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test('every panel opened at once still fits the width (the phone-evening project covers Evening)', async ({ page }) => {

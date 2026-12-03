@@ -81,21 +81,77 @@
     outline-offset: calc(var(--lab-edge) * 2);
   }
 
+  /* Three columns: back on the left, the logo exactly in the middle, search and settings on the right. The two outer
+     columns are equal, so the logo stays centred however many buttons sit at either side. */
   .lab-topbar {
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--spacing) * 3);
+    gap: calc(var(--spacing) * 2);
     min-height: var(--lab-topbar-height);
     padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
     border-bottom: var(--lab-edge) solid var(--lab-hair);
+  }
+
+  .lab-topbar[data-search-open] {
+    grid-template-columns: 1fr;
+  }
+  .lab-topbar-start {
+    display: flex;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .lab-topbar-end {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+  /* The back chevron: no circle, no border, no background. Still a 44 px target with the lab's focus ring. */
+  .lab-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--spacing) * 11);
+    min-height: calc(var(--spacing) * 11);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--lab-ivory);
+    cursor: pointer;
+  }
+  /* The selected structure's icon buttons: one row; it wraps only where it cannot fit. */
+  .lab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1);
+  }
+  /* The bottom row: bone on the left, learn in the middle, remote on the right. */
+  .lab-dock {
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--spacing) * 3);
+  }
+  /* The keys list: one row per shortcut with clear space between rows. */
+  .lab-keys {
+    display: grid;
+    margin: 0;
+    gap: calc(var(--spacing) * 3);
+  }
+  .lab-keys-row {
+    display: grid;
+    grid-template-columns: minmax(var(--lab-keys-label-min), var(--lab-keys-label-max)) 1fr;
+    align-items: baseline;
+    gap: calc(var(--spacing) * 3);
   }
 
   /* Christian's logo artwork in the middle of the top bar: sized only, never recoloured or filtered. */
   .lab-logo {
     width: var(--lab-logo-width);
     height: auto;
+    justify-self: center;
   }
   .lab-title {
     font-size: var(--lab-title-size);

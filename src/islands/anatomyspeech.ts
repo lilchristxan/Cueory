@@ -10,7 +10,11 @@
 export interface SpeechLike {
   speak(utterance: SpeechSynthesisUtterance): void;
   cancel(): void;
+  resume?(): void;
+  getVoices?(): SpeechSynthesisVoice[];
   readonly speaking?: boolean;
+  readonly pending?: boolean;
+  readonly paused?: boolean;
 }
 
 export interface SpeakOptions {
@@ -43,6 +47,35 @@ export function canSpeak(synthesis: SpeechLike | undefined = defaultSynthesis(),
   return synthesis !== undefined && utterance !== undefined;
 }
 
+/** Safari drops an utterance nothing refers to while it is still being said, so the latest one is kept here. */
+let current: SpeechSynthesisUtterance | null = null;
+
+/**
+ * The installed voice that best fits `lang`: an exact language match first, then the same base language, preferring the
+ * device's own voices. iOS Safari can stay silent for an utterance whose language has no voice, so one is chosen
+ * when the browser lists voices; null when none is listed (the browser's default then applies).
+ */
+export function pickVoice(voices: readonly SpeechSynthesisVoice[], lang: string): SpeechSynthesisVoice | null {
+  const wanted = lang.toLowerCase().replace('_', '-');
+  const base = wanted.split('-')[0]!;
+  const score = (voice: SpeechSynthesisVoice) => {
+    const tag = (voice.lang || '').toLowerCase().replace('_', '-');
+    const match = tag === wanted ? 3 : tag.split('-')[0] === base ? 2 : 0;
+    if (match === 0) return 0;
+    return match * 4 + (voice.localService ? 2 : 0) + (voice.default ? 1 : 0);
+  };
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = 0;
+  for (const voice of voices) {
+    const value = score(voice);
+    if (value > bestScore) {
+      best = voice;
+      bestScore = value;
+    }
+  }
+  return best;
+}
+
 /**
  * Speak `text`, stopping anything still being said first so a quick second tap never queues names up. Returns true
  * when the browser was asked to speak, false when it cannot (or the text is blank). Never throws: a browser that
@@ -60,15 +93,21 @@ export function speak(
     const utterance = new Utterance(words);
     utterance.lang = options.lang ?? 'en';
     if (options.rate !== undefined) utterance.rate = Math.min(10, Math.max(0.1, options.rate));
-    if (options.voice) {
-      utterance.voice = options.voice;
-      if (options.voice.lang) utterance.lang = options.voice.lang;
+    // No voice asked for: take the best listed one for the language (voices can load late; none listed is fine).
+    const voice = options.voice ?? pickVoice(synthesis.getVoices?.() ?? [], utterance.lang);
+    if (voice) {
+      utterance.voice = voice;
+      if (voice.lang) utterance.lang = voice.lang;
     }
     if (options.onEnd) {
       utterance.onend = options.onEnd;
       utterance.onerror = options.onEnd;
     }
-    synthesis.cancel();
+    // iOS Safari needs speak() inside the tap itself, so nothing here waits. An idle engine is not cancelled first:
+    // cancel() straight before speak() can swallow the utterance there. A paused one is woken up.
+    if (synthesis.speaking || synthesis.pending) synthesis.cancel();
+    if (synthesis.paused) synthesis.resume?.();
+    current = utterance;
     synthesis.speak(utterance);
     return true;
   } catch {

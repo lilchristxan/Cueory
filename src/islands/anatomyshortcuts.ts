@@ -92,12 +92,12 @@ export function isApplePlatform(platform: string, userAgent: string): boolean {
 
 /** The shortcut rows for the lab's "keys" panel, in the words a student reads. Kept in step with the two functions above. */
 export const SHORTCUT_KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
-  { keys: 'Ctrl or ⌘ with + − ↑ ↓', does: 'zoom in or out, as + and − do' },
-  { keys: 'Ctrl or ⌘ with the wheel', does: 'Zoom in (forward) or out (backward)' },
-  { keys: 'Shift with ← →', does: 'move the model left or right' },
-  { keys: 'Shift with the wheel', does: 'move the model left (backward) or right (forward)' },
-  { keys: 'Alt or ⌥ with ← →', does: 'Turn the body clockwise or counter-clockwise' },
-  { keys: 'Alt or ⌥ with ↑ ↓', does: 'Tip the head toward you, or the feet toward you' },
-  { keys: 'Alt or ⌥ with the wheel', does: 'Turn the body clockwise (backward) or counter-clockwise (forward)' },
-  { keys: 'Windows key with the wheel', does: 'Tip the feet toward you (forward) or the head toward you (backward)' },
+  { keys: 'Ctrl/⌘ + + − ↑ ↓', does: 'Zoom in / out' },
+  { keys: 'Ctrl/⌘ + wheel', does: 'Zoom in / out' },
+  { keys: 'Shift + ← →', does: 'Move left / right' },
+  { keys: 'Shift + wheel', does: 'Move left / right' },
+  { keys: 'Alt/⌥ + ← →', does: 'Turn clockwise / counter-clockwise' },
+  { keys: 'Alt/⌥ + ↑ ↓', does: 'Tip head / feet toward you' },
+  { keys: 'Alt/⌥ + wheel', does: 'Turn clockwise / counter-clockwise' },
+  { keys: 'Win + wheel', does: 'Tip feet / head toward you' },
 ];

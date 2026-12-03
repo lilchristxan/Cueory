@@ -38,7 +38,13 @@ test.describe('with the sticker art held back', () => {
   test.use({ serviceWorkers: 'block' });
 
 test('opening does not wait for the stickers: focus lands even when every sticker asset hangs', async ({ page }) => {
-  await page.route(/\/design\/games-v2\/assets\/vialo-/, () => { /* never answered */ });
+  // The sticker fetches the wordpill wordmark (stickerpaint.ts loadWordmark) and waits for it with the artwork, so a
+  // fetch that never answers holds the drawing. The page's own <img> of the same file still loads, or the page would
+  // never finish loading. (The old pattern matched the pre-rename vialo-* files, so nothing was held.)
+  await page.route(/\/design\/games-v2\/assets\/wordpill-wordmark-/, async (route) => {
+    if (route.request().resourceType() === 'fetch') return; // never answered
+    await route.continue();
+  });
   await solve(page);
   const card = page.getByTestId('share-dialog');
   await expect(card).toBeVisible();

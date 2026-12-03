@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { searchField } from './anatomy-lab-panels';
 
 /**
  * Anatomy lab declutter: the full-width search, the collapsed body systems tree and two-finger pan.
@@ -14,47 +15,52 @@ async function open(page: Page) {
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
 }
 
-test.describe('anatomy lab: search takes the whole top bar', () => {
-  test('hides the other items while focused and brings them back on Escape and on blur', async ({ page }) => {
+test.describe('anatomy lab: top bar', () => {
+  test('back chevron, logo in the middle, search and settings; search takes the whole bar', async ({ page }) => {
     await open(page);
     const bar = page.getByTestId('anatomy-topbar');
-    const search = page.getByRole('searchbox', { name: 'find a structure' });
-    const others = [
-      page.getByRole('button', { name: 'leave the anatomy lab' }),
-      page.getByRole('button', { name: 'more', exact: true }),
-      page.getByRole('button', { name: 'keys' }),
-    ];
-    for (const item of others) await expect(item).toBeVisible();
-    const before = (await search.boundingBox())!;
+    const back = page.getByRole('button', { name: 'leave the anatomy lab' });
+    const logo = bar.getByRole('img', { name: 'cueory' });
+    const searchButton = page.getByRole('button', { name: 'search', exact: true });
+    const gear = page.getByRole('button', { name: 'settings', exact: true });
+    await expect(bar.getByText('anatomy lab', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
+    // The back control is a plain chevron: no border, no background.
+    expect(await back.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopWidth, c.backgroundColor]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
+    // Logo exactly in the middle of the bar; order back, logo, search, gear.
+    const b = (await bar.boundingBox())!;
+    const l = (await logo.boundingBox())!;
+    expect(Math.abs(l.x + l.width / 2 - (b.x + b.width / 2))).toBeLessThan(2);
+    const xs = [await back.boundingBox(), l, await searchButton.boundingBox(), await gear.boundingBox()].map((r) => r!.x);
+    expect([...xs].sort((a, c) => a - c)).toEqual(xs);
+    for (const control of [back, searchButton, gear]) {
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width);
 
-    await search.focus();
+    await searchButton.click();
+    const search = page.getByRole('searchbox', { name: 'find a structure' });
+    await expect(search).toBeFocused();
     await expect(bar).toHaveAttribute('data-search-open', 'true');
-    for (const item of others) await expect(item).toBeHidden();
-    await expect(bar.getByText('anatomy lab', { exact: true })).toBeHidden();
-    const wide = (await search.boundingBox())!;
-    expect(wide.width).toBeGreaterThan(before.width - 1);
+    for (const hidden of [back, logo, gear, searchButton]) await expect(hidden).toBeHidden();
     const barBox = (await bar.boundingBox())!;
-    expect(wide.width).toBeGreaterThan(barBox.width - 80);
-    expect(wide.height).toBeGreaterThanOrEqual(44);
+    expect((await search.boundingBox())!.width).toBeGreaterThan(barBox.width - 40);
     await search.fill('cube');
     await expect(search).toHaveValue('cube');
 
     await page.keyboard.press('Escape');
     await expect(bar).not.toHaveAttribute('data-search-open', 'true');
-    for (const item of others) await expect(item).toBeVisible();
-    await expect(page.locator('canvas')).toBeFocused();
+    await expect(searchButton).toBeFocused();
+    for (const shown of [back, logo, gear]) await expect(shown).toBeVisible();
 
-    await search.focus();
-    for (const item of others) await expect(item).toBeHidden();
+    await searchButton.click();
+    await expect(search).toBeVisible();
     await page.mouse.click(5, (await page.viewportSize())!.height - 5);
-    await expect(search).not.toBeFocused();
-    for (const item of others) await expect(item).toBeVisible();
-    // 44 px targets, no sideways scroll.
-    for (const item of others) {
-      const box = (await item.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(44);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width);
+    await expect(search).toHaveCount(0);
+    for (const shown of [back, logo, gear]) await expect(shown).toBeVisible();
   });
 });
 
@@ -99,7 +105,7 @@ test.describe('anatomy lab: body systems tree', () => {
     expect(await groups.first().evaluate((el) => getComputedStyle(el).letterSpacing)).toMatch(/^(normal|0px)$/);
     // Search opens the matching groups again.
     await groups.first().click();
-    await page.getByRole('searchbox', { name: 'find a structure' }).fill('cube');
+    await searchField(page).fill('cube');
     await expect(region.getByRole('button', { name: 'fixture cube A', exact: true })).toBeVisible();
   });
 });
@@ -127,3 +133,76 @@ test.describe('anatomy lab: two-finger pan', () => {
     expect(await snapshot()).not.toBe(before);
   });
 });
+
+test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
+  test('the selected structure has one row of icon-only buttons with names, and a bookmark that keeps its state', async ({ page }) => {
+    await open(page);
+    const dock = page.getByRole('group', { name: 'panels' });
+    const bone = dock.getByRole('button', { name: 'body systems', exact: true });
+    if (await bone.isVisible()) await bone.click();
+    await expandBodyForTest(page);
+    await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
+    const row = page.getByRole('group', { name: 'actions for the selected structure' });
+    await expect(row).toBeVisible();
+    const buttons = row.locator('button, a');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThanOrEqual(8);
+    for (let i = 0; i < count; i++) {
+      const el = buttons.nth(i);
+      expect((await el.innerText()).trim(), `button ${i} has no visible text`).toBe('');
+      expect(await el.getAttribute('title'), 'no hover-only tooltips').toBeNull();
+      expect(await el.getAttribute('aria-label')).toBeTruthy();
+      const box = (await el.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    // At 390 px and wider the buttons share the rows the width allows; the bookmark is one of them.
+    const bookmark = row.getByRole('button', { name: 'bookmark', exact: true });
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    const outline = await bookmark.locator('svg').getAttribute('fill');
+    await bookmark.click();
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    expect(await bookmark.locator('svg').getAttribute('fill')).not.toBe(outline);
+    expect(await page.evaluate(() => localStorage.getItem('cueory-anatomy-bookmarks'))).toContain('[');
+    // The first entry of the body systems list shows what is bookmarked, and survives a reload.
+    await page.reload();
+    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+    await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
+    if (await bone.isVisible()) await bone.click();
+    const entry = page.getByTestId('anatomy-bookmarked').getByRole('button').first();
+    await expect(entry).toContainText('bookmarked (1)');
+    await entry.click();
+    await expect(page.getByRole('list', { name: 'bookmarked parts' }).getByRole('button', { name: 'fixture cube A' })).toBeVisible();
+    // Learn is limited to the bookmarked part.
+    await page.getByRole('button', { name: 'learn', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'name it question', exact: true })).toBeVisible();
+    await expect(page.getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 1');
+  });
+
+  test('say it speaks from inside the tap, and says so when the browser cannot', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __said: string[]; speechSynthesis: unknown; SpeechSynthesisUtterance: unknown };
+      w.__said = [];
+      w.SpeechSynthesisUtterance = class { text: string; lang = ''; rate = 1; voice = null; constructor(t: string) { this.text = t; } };
+      // speechSynthesis is a read-only property of window, so it is redefined, not assigned.
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: { speaking: false, pending: false, paused: false, getVoices: () => [], cancel() {}, resume() {}, speak(u: { text: string }) { w.__said.push(u.text); } },
+      });
+    });
+    await open(page);
+    const bone = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    if (await bone.isVisible()) await bone.click();
+    await expandBodyForTest(page);
+    await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
+    await page.getByRole('button', { name: 'say it', exact: true }).click();
+    expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['fixture cube A']);
+  });
+});
+
+async function expandBodyForTest(page: Page) {
+  const current = page.locator('.lab-level-1 button[aria-pressed="true"]').first();
+  if ((await current.count()) > 0 && (await current.getAttribute('aria-expanded')) === 'false') await current.click();
+  const openAll = page.getByTestId('anatomy-fold-all');
+  if ((await openAll.count()) > 0 && (await openAll.innerText()).includes('open all')) await openAll.dispatchEvent('click');
+}

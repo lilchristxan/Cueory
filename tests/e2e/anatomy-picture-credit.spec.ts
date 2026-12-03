@@ -76,8 +76,10 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
     .getByRole('button', { name: 'kidneys and urinary tract', exact: true });
   await expect(kidney).toBeVisible();
   await kidney.click();
-  await expect(page.getByText("Male's Anatomy (BodyParts3D reference model, adult human male)")).toBeVisible();
-  await expect(page.getByRole('link', { name: 'source details' })).toHaveAttribute(
+  // The settings repeat the credits: check the copy beside the model.
+  const credits = page.getByTestId('anatomy-credits');
+  await expect(credits.getByText("Male's Anatomy (BodyParts3D reference model, adult human male)")).toBeVisible();
+  await expect(credits.getByRole('link', { name: 'source details' })).toHaveAttribute(
     'href', 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html',
   );
   // Wait for the real model load, not the previous fixture's briefly enabled export control.
