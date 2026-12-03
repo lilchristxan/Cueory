@@ -31,7 +31,6 @@ export const indexablePages = [
   ...playableGamePages,
   '/support',
   '/about',
-  '/advertise',
   // Final legal text (Christian, 2026-11-17).
   '/terms',
   '/disclaimer',

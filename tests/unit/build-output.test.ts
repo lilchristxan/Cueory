@@ -71,7 +71,6 @@ const initialJsBudget = {
   'account.html': 123795,
   'account/two-factor.html': 110576,
   'admin/flags.html': 92161,
-  'advertise.html': 91123,
   'anatomy.html': 89662,
   'auth/callback.html': 148073,
   'breaks.html': 151899,
@@ -451,7 +450,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).toContain("we&#39;re still building. please ");
+      expect(html).toContain("we&#39;re still building. ");
+      expect(html).toContain('please ');
       expect(html).toContain(' our development. more coming soon!');
     },
   );
@@ -460,7 +460,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s (a game page) has no building strip and no site menu bar',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).not.toContain("we&#39;re still building. please ");
+      expect(html).not.toContain("we&#39;re still building. ");
       expect(html).not.toContain('<header');
       expect(html).toContain('skip to content');
     },

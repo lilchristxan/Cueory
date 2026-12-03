@@ -53,14 +53,14 @@ test.describe('anatomy lab study tools', () => {
     await expect(page.getByRole('region', { name: 'fixture cube A' })).toHaveCount(0);
     await expect(live(page)).toContainText('hid fixture cube A');
     // Undo brings it back.
-    await tools(page).getByRole('button', { name: 'undo' }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true }).click();
     await expect(cubeA).not.toContainText('(hidden)');
   });
 
   test('undo and redo over hide, fade and restore all, by button and by keyboard', async ({ page }) => {
     await openLab(page);
-    const undo = tools(page).getByRole('button', { name: 'undo' });
-    const redo = tools(page).getByRole('button', { name: 'redo' });
+    const undo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true });
+    const redo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'redo', exact: true });
     await expect(undo).toHaveAttribute('aria-disabled', 'true');
     await expect(redo).toHaveAttribute('aria-disabled', 'true');
 
@@ -151,13 +151,19 @@ test.describe('anatomy lab study tools', () => {
     await expect(pointD).not.toContainText('(behind)');
 
     // The lab's words for the views: anterior, posterior and lateral (Christian's), then "lateral, opposite", top, bottom.
-    for (const name of ['anterior', 'posterior', 'lateral', 'lateral, opposite', 'top', 'bottom']) {
+    // Anterior, posterior and lateral are the remote control's buttons only now; settings keeps the rest.
+    for (const name of ['anterior', 'posterior', 'lateral']) {
+      await expect(tools(page).getByRole('button', { name, exact: true })).toHaveCount(0);
+      await page.getByTestId('anatomy-remote').getByRole('button', { name: `${name} view`, exact: true }).click();
+      await expect(live(page)).toContainText(`${name} view`);
+    }
+    for (const name of ['lateral, opposite', 'top', 'bottom']) {
       await tools(page).getByRole('button', { name, exact: true }).click();
       await expect(live(page)).toHaveText(`view: ${name}.`);
     }
     // From below, the eight-sided shape D (above cube A) is hidden behind A: marked in words.
     await expect(pointD).toContainText('(behind)');
-    await tools(page).getByRole('button', { name: 'anterior', exact: true }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'anterior view', exact: true }).click();
     await expect(pointD).not.toContainText('(behind)');
 
     const focus = tools(page).getByRole('button', { name: 'focus on selected' });
@@ -193,7 +199,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(pointD).not.toContainText('(behind)', { timeout: 10_000 });
   });
 
-  test('recall mode: numbered labels, a legend without names, reveal, and the quiz is unaffected', async ({ page }) => {
+  test('recall mode: numbered labels, a legend without names, reveal', async ({ page }) => {
     await openLab(page);
     const blank = tools(page).getByRole('switch', { name: 'recall mode' });
     await expect(blank).toHaveAttribute('aria-checked', 'false');
@@ -226,15 +232,6 @@ test.describe('anatomy lab study tools', () => {
     expect((await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort()).toEqual(['2', '3', '4', '5']);
     await expect(legend.getByRole('listitem')).toHaveCount(NAMES.length - 1);
 
-    // The find-it quiz: no labels, no legend, and the recall switch waits.
-    await page.getByRole('button', { name: 'start the quiz' }).click();
-    await expect(overlay).toHaveCount(0);
-    await expect(legend).toHaveCount(0);
-    await expect(blank).toBeDisabled();
-    await expect(page.getByText(/^find:/)).toBeVisible();
-    await page.getByRole('button', { name: 'stop the quiz' }).click();
-    await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
-
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
@@ -251,7 +248,7 @@ test.describe('anatomy lab study tools', () => {
     // Switches are real buttons too: count them with the plain buttons.
     const buttons = tools(page).locator('button, [role="switch"]');
     const count = await buttons.count();
-    expect(count).toBeGreaterThan(10);
+    expect(count).toBeGreaterThan(5);
     for (let i = 0; i < count; i++) {
       const box = await buttons.nth(i).boundingBox();
       expect(box, `tools button ${i}`).not.toBeNull();
@@ -265,8 +262,8 @@ test.describe('anatomy lab study tools', () => {
     // The group collapses from the keyboard and opens again.
     await summary.focus();
     await page.keyboard.press('Enter');
-    await expect(tools(page).getByRole('button', { name: 'undo' })).toBeHidden();
+    await expect(tools(page).getByRole('button', { name: 'restore all', exact: true })).toBeHidden();
     await page.keyboard.press('Enter');
-    await expect(tools(page).getByRole('button', { name: 'undo' })).toBeVisible();
+    await expect(tools(page).getByRole('button', { name: 'restore all', exact: true })).toBeVisible();
   });
 });

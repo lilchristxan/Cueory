@@ -8,8 +8,6 @@ const headings = [
   'we know nursing school is hard.',
   'about the founder',
   'our mission',
-  'how we make our lessons',
-  "what's coming",
   'help keep cueory accessible.',
   'more pages',
 ] as const;
@@ -37,10 +35,10 @@ test.describe('about page', () => {
 
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main h1, main h2')).toHaveText([...headings]);
-    await expect(page.locator('main section')).toHaveCount(6);
+    await expect(page.locator('main section')).toHaveCount(4);
 
     const paragraphs = page.locator('main p');
-    await expect(paragraphs).toHaveCount(11);
+    await expect(paragraphs).toHaveCount(10);
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
     const founder = page.getByTestId('founder-statement');
     await expect(founder.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();
@@ -54,31 +52,17 @@ test.describe('about page', () => {
     await expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(founder.getByRole('link', { name: 'write to us' })).toHaveAttribute('href', '/message');
     await expect(page.locator('main p').filter({ hasText: 'To make studying for nursing school simpler' })).toHaveCount(1);
-    await expect(page.locator('main p').filter({ hasText: 'Mental Health I and Med Math are next' })).toHaveCount(1);
+    await expect(page.getByText("what's coming")).toHaveCount(0);
 
-    await expect(page.locator('main section').nth(2).locator('li')).toHaveCount(1);
+    await expect(page.getByText('how we make our lessons')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'join the mailing list' })).toHaveAttribute('href', '/#signup');
     await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('target', '_blank');
   });
 
   test('page calls to action receive natural keyboard focus and activate safely', async ({ page, context }) => {
-    const signup = page.getByRole('link', { name: 'join the mailing list' });
     // This test owns the page CTAs, not either once-only launch panel that can take focus after navigation.
     await markPanelsSeen(page);
-    await page.goto('/about');
-    await tabTo(page, signup, 'join the mailing list');
-    await expect(signup).toBeFocused();
-    // A keyboard round trip establishes :focus-visible across Chromium's page-load focus state.
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    await expect(signup).toBeFocused();
-    await expectKeyboardFocusRing(signup);
-    await Promise.all([
-      page.waitForURL(/\/#signup$/),
-      page.keyboard.press('Enter'),
-    ]);
 
     // The outbound destination is intercepted so this keyboard check never contacts Ko-fi.
     await context.route('https://ko-fi.com/cueory', (route) => route.fulfill({
@@ -172,7 +156,7 @@ test.describe('about page', () => {
         // Phones keep the headline for screen readers only (the island fills that space); wider screens draw it.
         if (viewport.width >= 640) await expect(headline).toBeVisible();
         else await expect(headline).toBeAttached();
-        await expect(page.locator('main .veil')).toHaveCount(6);
+        await expect(page.locator('main .veil')).toHaveCount(4);
 
         const headingFont = await page.locator('main h1').evaluate((element) => getComputedStyle(element).fontFamily);
         const bodyFont = await page.locator('main p').first().evaluate((element) => getComputedStyle(element).fontFamily);
