@@ -1858,6 +1858,7 @@
    buttons, phone 44 px, phone landscape 40 px drawn (still a 44 px hit area, see SiteHeader.astro). */
 .home-board-header {
   --home-header-brand-width: 10.25rem;
+  --home-header-brand-tap-pad: 0.375rem; /* extra hit area above and below the logo link (44 px on phones); cancelled by an equal negative margin so the header does not move */
   --home-btn: 3rem;
   --home-signin-height: 3.125rem;   /* the copper pill: 48 px plus its 1 px border */
   --home-signin-pad: 1.5rem;

@@ -28,7 +28,8 @@ test.describe('supporting our mission (/support)', () => {
     await expect(page).toHaveTitle(/supporting our mission/);
     await expect(page.getByRole('heading', { level: 1, name: 'supporting our mission' })).toBeVisible();
     await expect(page.getByText('four ways to help', { exact: true })).toBeVisible();
-    await expect(page.getByText('making nursing school simpler for more nursing students.')).toBeVisible();
+    // The mission is said once, in the mission panel below the cards: the line under the heading was a repeat of it.
+    await expect(page.getByText('making nursing school simpler for more nursing students.')).toHaveCount(0);
 
     const cards = page.locator('[data-support-cards] article');
     await expect(cards).toHaveCount(4);

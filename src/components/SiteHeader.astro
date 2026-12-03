@@ -98,7 +98,15 @@ const bar = !quiet;
     padding-inline: var(--home-header-gutter);
     padding-block-start: var(--home-header-pad-top);
   }
-  .home-brand { grid-area: 1 / 2; width: var(--home-header-brand-width); max-width: 100%; }
+  .home-brand {
+    grid-area: 1 / 2;
+    width: var(--home-header-brand-width);
+    max-width: 100%;
+    /* Padding only widens the tap area to 44 px; the equal negative margin keeps the visible logo where it was. */
+    box-sizing: content-box;
+    padding-block: var(--home-header-brand-tap-pad);
+    margin-block: calc(var(--home-header-brand-tap-pad) * -1);
+  }
   .home-brand :global(.home-brand-art) { display: block; width: 100%; }
   .home-menu { grid-area: 1 / 1; }
   .home-utilities {
