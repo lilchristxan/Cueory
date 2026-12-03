@@ -142,7 +142,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 /* ---------- course home ---------- */
 .mc-hero { display: grid; grid-template-columns: var(--math-hero-cols); gap: var(--math-28) var(--math-40); align-items: center; margin-top: var(--math-12); }
 .mc-eyebrow-row { display: flex; align-items: center; gap: var(--math-6); }
-.mc-console { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
+.mc-console { display: flex; flex-wrap: wrap; align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
 .mc-console-body { flex: 1 1 var(--math-176); min-width: 0; }
 .mc-console-title { margin-top: var(--math-4); font-size: var(--math-21); font-weight: 900; line-height: 1.5; }
 .mc-console-sub { margin-top: var(--math-2); font-size: var(--math-13-5); color: var(--math-mute); }
