@@ -21,6 +21,12 @@ async function openLab(page: Page) {
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
 
+/** The controls start closed on desktop (the study panel needs the room): open them with the remote icon. */
+async function openControls(page: Page) {
+  const remote = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+  if ((await remote.getAttribute('aria-expanded')) === 'false') await remote.click();
+}
+
 test.describe('anatomy lab: full page', () => {
   test('the lab fills the window and nothing else on the page shows or takes focus', async ({ page }) => {
     await openLab(page);
@@ -74,6 +80,7 @@ test.describe('anatomy lab: full page', () => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'below the desktop width the side panels are closed until asked for');
     await openLab(page);
     const focus = page.getByTestId('anatomy-focus');
+    await openControls(page);
     await expect(page.getByTestId('anatomy-rail')).toBeVisible();
     await expect(page.getByTestId('anatomy-inspector')).toBeVisible();
     await focus.click();
@@ -343,6 +350,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     const panelTops = await Promise.all([page.getByTestId('anatomy-rail').locator('section').first(), page.getByTestId('anatomy-inspector')].map(async (el) => (await el.boundingBox())?.y ?? Infinity));
     for (const top of panelTops) expect(top).toBeGreaterThanOrEqual(b.y + b.height);
 
+    await expect(remote).toHaveAttribute('aria-expanded', 'false');
+    await remote.click();
     for (const [button, panel] of [[bone, page.getByTestId('anatomy-tree-body')], [remote, page.getByTestId('anatomy-remote')]] as const) {
       await expect(button).toHaveAttribute('aria-expanded', 'true');
       await button.click();
@@ -374,6 +383,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
   test('modifier shortcuts: zoom, move and turn by key and by wheel, and settings lists them', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'keyboard and wheel shortcuts need a keyboard and a mouse');
     await openLab(page);
+    await openControls(page);
     await page.getByRole('button', { name: 'labels', exact: true }).click();
     const overlay = page.getByTestId('anatomy-labels');
     await expect(overlay.locator(':scope > span').first()).toBeVisible();

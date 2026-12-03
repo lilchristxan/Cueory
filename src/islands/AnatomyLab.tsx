@@ -401,7 +401,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [compareState, setCompareState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   // The lab's shell: which side panel is open below the desktop width, the "more" drawer, which orientation is
   // showing, the orientation thumbnails (pictures of the loaded model) and "spread structures apart" (0 to 1).
-  // On a wide screen the two side panels start open and the bone and remote icons in the top row of the stage open and
+  // On a wide screen the body systems panel starts open (the controls closed) and the bone and remote icons in the top row of the stage open and
   // close them; below that width they start closed (the same two buttons, in the bottom row).
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches);
   useEffect(() => {
@@ -411,7 +411,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  const [panels, setPanels] = useState(() => ({ orientation: wide, systems: wide, structures: false }));
+  const [panels, setPanels] = useState(() => ({ orientation: false, systems: wide, structures: false }));
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidesHidden, setSidesHidden] = useState(false);
   const [treeMin, setTreeMin] = useState(false);
