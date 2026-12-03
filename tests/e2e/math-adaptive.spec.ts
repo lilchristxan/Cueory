@@ -26,8 +26,8 @@ async function ready(page: Page, route: string) {
   await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
 }
 
-test('answering a practice question updates next for you, on the course and the unit page', async ({ page }) => {
-  await ready(page, '/learn/math');
+test('answering a practice question updates next for you, on the unit page', async ({ page }) => {
+  await ready(page, '/learn/math/units-conversions');
   await expect(next(page)).toHaveAccessibleName('Next for you: Units and conversions');
   await expect(next(page)).toHaveAttribute('href', '/learn/math/units-conversions/practice/step-builder');
   expect(await stored(page)).toBeNull();
@@ -49,14 +49,11 @@ test('answering a practice question updates next for you, on the course and the 
   // Only the fixed fields are kept: no question text, choices or typed answers.
   expect(Object.keys(record.events[0]).sort()).toEqual(['activity', 'at', 'concept', 'correct', 'course', 'day', 'item', 'lesson', 'level', 'module', 'options', 'technique'].sort());
 
-  await ready(page, '/learn/math');
-  await expect(next(page)).toHaveAccessibleName('Next for you: Tablets and liquids');
-  // The review opens the activity that was missed, so finishing it answers that review.
-  await expect(next(page)).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
-
   // The unit page guides within its own unit.
   await ready(page, '/learn/math/oral-meds');
   await expect(next(page)).toHaveAccessibleName('Next for you: Tablets and liquids');
+  // The review opens the activity that was missed, so finishing it answers that review.
+  await expect(next(page)).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
   await ready(page, '/learn/math/units-conversions');
   await expect(next(page)).toHaveAccessibleName('Next for you: Units and conversions');
   const box = await next(page).boundingBox();
@@ -91,7 +88,7 @@ test('a step builder answer is saved, and download and forget include the adapti
   await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeFocused();
   expect(await stored(page)).toBeNull();
 
-  await ready(page, '/learn/math');
+  await ready(page, '/learn/math/units-conversions');
   await expect(next(page)).toHaveAccessibleName('Next for you: Units and conversions');
 });
 

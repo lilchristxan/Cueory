@@ -11,11 +11,10 @@ import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
 import type { ActivityId, Progress } from '../lib/math-board/problems';
 import type { RoundingApi } from './mathrounding';
-import BoardShell, { type SeedArt } from './BoardShell';
+import BoardShell from './BoardShell';
 import { CalculatorPanel, RoundingPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, ProgressBar, Lab, TachyyyTile, type IconName } from './ScratchBoardParts';
 
-export type { SeedArt };
 
 export interface BoardProps {
   activity: ActivityId;
@@ -35,14 +34,15 @@ export interface BoardProps {
   afterPrimary?: ReactNode;
   /** What read-aloud says: the question and its choices. */
   speech: string;
-  seed: SeedArt;
+  /** Changes when the next question opens, so the writing area starts empty. */
+  questionKey?: string | number;
   rounding: RoundingApi;
   /** Open the calculator at the start, with this entry (the approved rendering shows it that way). */
   startCalc?: CalcState;
 }
 
 export default function ScratchBoard(props: BoardProps) {
-  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, seed, rounding, startCalc } = props;
+  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, rounding, startCalc } = props;
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
   const [playing, setPlaying] = useState(false);
   const [reader, setReader] = useState<ReadAloud | null>(null);
@@ -60,7 +60,7 @@ export default function ScratchBoard(props: BoardProps) {
   return (
     <BoardShell
       activity={activity}
-      seed={seed}
+      questionKey={questionKey}
       onFocusChange={(f) => { if (f) setPanel(null); }}
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
         <header className="mb-top">

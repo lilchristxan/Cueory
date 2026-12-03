@@ -41,28 +41,36 @@ test.describe('every question page', () => {
 });
 
 test.describe('drawing', () => {
-  test('mouse draws a stroke, undo takes it back, wipe clears the sample handwriting', async ({ page }, info) => {
+  test('mouse draws a stroke, undo takes it back, wipe clears the board', async ({ page }, info) => {
     test.skip(!!info.project.use.hasTouch, 'mouse drawing is checked in the desktop projects');
     await open(page, FIRST('quiz'));
     const pad = page.getByTestId('board-pad');
+    // The board is taller than the window now (room to write): scroll to the writing room under the question first.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const box = (await pad.boundingBox())!;
     const strokes = page.getByTestId('board-strokes').locator('path.mb-stroke');
     const before = await strokes.count();
-    const y = box.y + box.height - 160;
+    const y = Math.min(box.y + box.height - 160, 400);
     await page.mouse.move(box.x + 200, y);
     await page.mouse.down();
     await page.mouse.move(box.x + 260, y + 30, { steps: 6 });
     await page.mouse.move(box.x + 330, y - 10, { steps: 6 });
     await page.mouse.up();
     await expect(strokes).toHaveCount(before + 1);
-    await page.keyboard.press('Control+z').catch(() => undefined);
     await page.getByRole('button', { name: /undo/i }).first().click();
     await expect(strokes).toHaveCount(before);
-    await expect(page.getByTestId('board-seed')).toBeVisible();
+    await expect(page.getByTestId('board-seed')).toHaveCount(0); // the board opens empty: no sample handwriting
+    await expect(strokes).toHaveCount(0);
+    // Draw again, so the wipe has ink to clear: it is there, wipe takes it away, undo brings it back.
+    await page.mouse.move(box.x + 200, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, y + 30, { steps: 6 });
+    await page.mouse.up();
+    await expect(strokes).toHaveCount(1);
     await page.getByRole('button', { name: /wipe|clear|trash/i }).first().click();
-    await expect(page.getByTestId('board-seed')).toHaveCount(0);
+    await expect(strokes).toHaveCount(0);
     await page.getByRole('button', { name: /undo/i }).first().click();
-    await expect(page.getByTestId('board-seed')).toBeVisible();
+    await expect(strokes).toHaveCount(1);
   });
 
   test('a pen draws and the touch of a resting palm is ignored while the pen is down and just after', async ({ page }) => {

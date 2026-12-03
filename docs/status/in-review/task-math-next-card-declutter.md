@@ -1,0 +1,2 @@
+status: in review. The med math course-home "Up next" card is one calm row: progress ring, lesson title, short meta line and Continue. The placement-check placeholder and the course-page "Next for you" icon are gone from it; "Next for you" stays on each unit page.
+decision: the card still renders only where drafts may show (mathSamplesShown(), fail-closed), so it stays labeled sample content without the words "sample progress" (Christian, 2026-12-01). The target button was a disabled "coming soon" placeholder with no destination; nothing was lost.
