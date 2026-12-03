@@ -1,6 +1,5 @@
-import { describeSeries, formatDay, formatFull, type Period } from './interpret';
-import type { Point } from './provisional';
-import type { TableView } from './view';
+import { describeSeries, formatDay, formatFull } from './interpret';
+import type { Point, TableView } from './view';
 
 const W = 360;
 const H = 140;
@@ -25,7 +24,7 @@ export function plot(points: readonly Point[]): Array<{ x: number; y: number }> 
  * A line chart drawn as inline SVG in token colours. It is never the only way to read the numbers: the sentence under
  * it names the total and the busiest day, and "show the numbers" opens the same data as a table.
  */
-export function LineChart({ id, label, noun, points, days }: { id: string; label: string; noun: string; points: Point[]; days: Period }) {
+export function LineChart({ id, label, noun, points }: { id: string; label: string; noun: string; points: Point[] }) {
   if (points.length === 0) return <p className="text-ink-soft">No daily numbers for this period yet.</p>;
   const xy = plot(points);
   const d = xy.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
@@ -33,9 +32,9 @@ export function LineChart({ id, label, noun, points, days }: { id: string; label
   const max = Math.max(...points.map((p) => p.value));
   const summary = describeSeries(points, noun);
   return (
-    <figure className="m-0">
+    <figure className="m-0 max-w-xl">
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-labelledby={`${id}-t ${id}-d`} focusable="false">
-        <title id={`${id}-t`}>{label}, last {days} days</title>
+        <title id={`${id}-t`}>{label}, {points.length} days</title>
         <desc id={`${id}-d`}>{summary}</desc>
         <line x1={PAD_L} x2={W - PAD_R} y1={H - PAD_B} y2={H - PAD_B} className="stroke-line" strokeWidth={1} />
         <path d={d} className="fill-none stroke-ink" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -75,9 +74,9 @@ export function GroupTable({ view }: { view: TableView }) {
           <caption className="pb-2 text-left text-ink-soft">{view.caption}</caption>
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 font-medium">group</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">count</th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">share</th>
+              <th scope="col" className="py-2 pr-3 font-medium">{view.labelHeading ?? 'group'}</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">{view.valueHeading}</th>
+              {view.rows.some((r) => r.share) && <th scope="col" className="py-2 pl-3 text-right font-medium">share</th>}
             </tr>
           </thead>
           <tbody>
@@ -85,13 +84,13 @@ export function GroupTable({ view }: { view: TableView }) {
               <tr key={r.label} className="border-b border-line align-top">
                 <th scope="row" className="py-2 pr-3 text-left font-normal">
                   <span className="break-words">{r.label}</span>
-                  <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-1 block h-1 w-full" aria-hidden="true" focusable="false">
+                  {r.fraction > 0 && <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-1 block h-1 w-full" aria-hidden="true" focusable="false">
                     <rect x={0} y={0} width={100} height={4} className="fill-line" />
                     <rect x={0} y={0} width={Math.max(1, Math.round(r.fraction * 100))} height={4} className="fill-ink" />
-                  </svg>
+                  </svg>}
                 </th>
                 <td className="px-3 py-2 text-right">{r.value}</td>
-                <td className="py-2 pl-3 text-right">{r.share}</td>
+                {r.share && <td className="py-2 pl-3 text-right">{r.share}</td>}
               </tr>
             ))}
           </tbody>

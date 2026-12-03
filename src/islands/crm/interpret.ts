@@ -3,8 +3,8 @@
  * Counts only; nothing here ever sees a person.
  */
 
-export type Period = 7 | 30 | 90;
-export const PERIODS: readonly Period[] = Object.freeze([7, 30, 90] as const);
+export type Days = 7 | 30 | 90;
+export const DAY_CHOICES: readonly Days[] = Object.freeze([7, 30, 90] as const);
 
 export type Direction = 'up' | 'down' | 'flat' | 'new' | 'unknown';
 
@@ -39,8 +39,7 @@ export function trendOf(current: number, previous: number | null | undefined): T
     : { direction: 'down', percent, arrow: '↓', words: `down ${percent}%` };
 }
 
-export const periodPhrase = (days: Period): string => (days === 7 ? 'last week' : days === 30 ? 'the 30 days before' : 'the 90 days before');
-export const periodLabel = (days: Period): string => (days === 7 ? 'last 7 days' : days === 30 ? 'last 30 days' : 'last 90 days');
+export const periodLabel = (days: number): string => `last ${days} days`;
 
 const group = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
@@ -70,12 +69,12 @@ export function formatShare(share: number | null | undefined): string {
 /** A ratio such as sessions per learner: one decimal. */
 export const formatRatio = (v: number | null | undefined): string => (v === null || v === undefined || !Number.isFinite(v) ? 'no data' : v.toFixed(1));
 
-/** Amounts arrive in cents. Always shows the sign in words-friendly form: "$12.50" or "-$5.00". */
-export function formatMoney(cents: number | null | undefined): string {
+/** Amounts arrive in whole cents. "$12.50" or "-$5.00"; another currency shows its code ("EUR 12.50"), never mixed with dollars. */
+export function formatMoney(cents: number | null | undefined, currency = 'USD'): string {
   if (cents === null || cents === undefined || !Number.isFinite(cents)) return 'no data';
-  const abs = Math.abs(cents) / 100;
-  const text = abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${cents < 0 ? '-' : ''}$${text}`;
+  const text = (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sign = cents < 0 ? '-' : '';
+  return currency === 'USD' ? `${sign}$${text}` : `${sign}${currency} ${text}`;
 }
 
 /** "Mar 3" from an ISO date or time, in UTC so the same day shows everywhere. */
@@ -91,49 +90,51 @@ export const formatRange = (from: string, to: string): string => `${formatDay(fr
 /** Fewer than this many in a group and the number is too small to lean on. */
 export const SMALL_SAMPLE = 30;
 
-export interface Share { label: string; value: number }
-
-/** Largest first; the "other" bucket always last; shares are of the whole. Zero total gives zero shares. */
-export function withShares(items: readonly Share[], otherLabel = 'other'): Array<Share & { share: number }> {
-  const total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
-  const isOther = (s: Share) => s.label.trim().toLowerCase() === otherLabel;
-  const sorted = [...items].sort((a, b) => Number(isOther(a)) - Number(isOther(b)) || b.value - a.value);
-  return sorted.map((item) => ({ ...item, share: total > 0 ? Math.max(0, item.value) / total : 0 }));
-}
-
 export interface ReadingInput {
-  /** What is being counted, plural, lowercase: "visits", "learners", "sign-ups". */
+  /** What is being counted, lowercase: "visits", "learners", "return rate". */
   noun: string;
-  current: number;
-  previous: number | null | undefined;
-  days: Period;
+  /** The formatted number, used only where there is nothing to compare ("Visits: 1,200 in the last 30 days"). */
+  shown: string;
+  trend: Trend;
+  /** Plain words for the comparison window, from the database: "previous 30 days". */
+  comparedTo: string;
+  days: number;
   /** Biggest contributor, if the data has one: "the med-surg unit pages". */
   driver?: string | null;
-  /** False for a single measure such as a rate ("Return rate is up"); default true ("Visits are up"). */
-  plural?: boolean;
 }
 
-/** One sentence for a number: "Visits are up 18% on last week, mostly from the med-surg unit pages." */
+/** One sentence for a number: "Visits: up 18% on the previous 30 days, mostly from the med-surg unit pages." */
 export function readingOf(input: ReadingInput): string {
-  const { noun, current, previous, days, driver, plural = true } = input;
-  const be = plural ? 'are' : 'is';
+  const { noun, shown, trend, comparedTo, days, driver } = input;
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
-  if (!Number.isFinite(current)) return `No ${noun} data for this period yet.`;
-  const trend = trendOf(current, previous);
-  const since = periodPhrase(days);
   const from = driver ? `, mostly from ${driver}` : '';
+  const against = `the ${comparedTo}`;
   switch (trend.direction) {
-    case 'unknown':
-      return `${Noun}: ${formatFull(current)} in the ${periodLabel(days)}. There is no earlier period to compare yet${from}.`;
-    case 'new':
-      return `${Noun} ${be} new this period: ${formatFull(current)}, and none in ${since}${from}.`;
-    case 'flat':
-      return `${Noun} ${be} about the same as ${since}${from}.`;
-    case 'up':
-      return `${Noun} ${be} up ${trend.percent}% on ${since}${from}.`;
-    case 'down':
-      return `${Noun} ${be} down ${trend.percent}% on ${since}${from}.`;
+    case 'unknown': return `${Noun}: ${shown} in the last ${days} days. There is no earlier period to compare yet${from}.`;
+    case 'new': return `${Noun}: new this period, none in ${against}${from}.`;
+    case 'flat': return `${Noun}: about the same as ${against}${from}.`;
+    case 'up': return `${Noun}: up ${trend.percent}% on ${against}${from}.`;
+    case 'down': return `${Noun}: down ${trend.percent}% on ${against}${from}.`;
   }
+}
+
+/** The database's own trend (contract.ts) in the words and arrows the screens use. Same rule: under 5 percent is flat. */
+export function fromContractTrend(t: { direction: 'up' | 'down' | 'flat'; pct: number | null } | null | undefined): Trend {
+  if (!t) return { direction: 'unknown', percent: null, arrow: '·', words: 'no comparison yet' };
+  if (t.direction === 'flat') return { direction: 'flat', percent: 0, arrow: '→', words: 'no change' };
+  if (t.pct === null) return { direction: 'new', percent: null, arrow: '↑', words: 'new this period' };
+  const percent = Math.round(Math.abs(t.pct) * 10) / 10;
+  const shown = Number.isInteger(percent) ? String(percent) : percent.toFixed(1);
+  return t.direction === 'up'
+    ? { direction: 'up', percent, arrow: '↑', words: `up ${shown}%` }
+    : { direction: 'down', percent, arrow: '↓', words: `down ${shown}%` };
+}
+
+/** A percent already on a 0 to 100 scale ("71.4" becomes "71%"; under 10 keeps a decimal). */
+export function formatPercent(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return 'no data';
+  if (p > 0 && p < 1) return '<1%';
+  return `${p < 10 ? p.toFixed(1).replace(/\.0$/, '') : Math.round(p)}%`;
 }
 
 export type Note = { kind: 'range' | 'small' | 'estimated' | 'info'; text: string };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describeSeries, formatCount, formatDay, formatMoney, formatRange, formatRatio, formatShare, qualityNotes, readingOf, trendOf, withShares,
+  describeSeries, formatCount, formatDay, formatMoney, formatPercent, formatRange, formatRatio, formatShare, fromContractTrend, qualityNotes, readingOf, trendOf,
 } from '../../src/islands/crm/interpret';
 
 describe('trendOf', () => {
@@ -24,18 +24,28 @@ describe('trendOf', () => {
 });
 
 describe('readingOf', () => {
+  const base = { noun: 'visits', shown: '1,200', comparedTo: 'previous 30 days', days: 30 };
   it('writes one plain sentence with the driver', () => {
-    expect(readingOf({ noun: 'visits', current: 118, previous: 100, days: 7, driver: 'the med-surg unit pages' }))
-      .toBe('Visits are up 18% on last week, mostly from the med-surg unit pages.');
-  });
-  it('agrees with a singular measure', () => {
-    expect(readingOf({ noun: 'return rate', current: 0.4, previous: 0.5, days: 30, plural: false })).toBe('Return rate is down 20% on the 30 days before.');
+    expect(readingOf({ ...base, trend: trendOf(118, 100), driver: 'the med-surg unit pages' }))
+      .toBe('Visits: up 18% on the previous 30 days, mostly from the med-surg unit pages.');
+    expect(readingOf({ ...base, noun: 'return rate', trend: trendOf(40, 50) })).toBe('Return rate: down 20% on the previous 30 days.');
   });
   it('covers flat, new and unknown', () => {
-    expect(readingOf({ noun: 'visits', current: 10, previous: 10, days: 90 })).toBe('Visits are about the same as the 90 days before.');
-    expect(readingOf({ noun: 'visits', current: 10, previous: 0, days: 30 })).toMatch(/new this period: 10/);
-    expect(readingOf({ noun: 'visits', current: 10, previous: null, days: 30 })).toMatch(/no earlier period to compare yet/);
-    expect(readingOf({ noun: 'visits', current: Number.NaN, previous: 1, days: 30 })).toBe('No visits data for this period yet.');
+    expect(readingOf({ ...base, trend: trendOf(10, 10) })).toBe('Visits: about the same as the previous 30 days.');
+    expect(readingOf({ ...base, trend: trendOf(10, 0) })).toBe('Visits: new this period, none in the previous 30 days.');
+    expect(readingOf({ ...base, trend: trendOf(10, null) })).toBe('Visits: 1,200 in the last 30 days. There is no earlier period to compare yet.');
+  });
+});
+
+describe('fromContractTrend', () => {
+  it('uses the database direction (5 percent band) and keeps one decimal', () => {
+    expect(fromContractTrend({ direction: 'up', pct: 12.5 })).toMatchObject({ direction: 'up', words: 'up 12.5%', arrow: '↑' });
+    expect(fromContractTrend({ direction: 'down', pct: -20 })).toMatchObject({ direction: 'down', words: 'down 20%', arrow: '↓' });
+    expect(fromContractTrend({ direction: 'flat', pct: 1.2 })).toMatchObject({ direction: 'flat', words: 'no change' });
+  });
+  it('reads up with no percent as new, and null as no comparison', () => {
+    expect(fromContractTrend({ direction: 'up', pct: null }).words).toBe('new this period');
+    expect(fromContractTrend(null)).toMatchObject({ direction: 'unknown', words: 'no comparison yet' });
   });
 });
 
@@ -55,20 +65,13 @@ describe('formatting', () => {
     expect(formatRatio(4.6)).toBe('4.6');
     expect(formatMoney(2700)).toBe('$27.00');
     expect(formatMoney(-500)).toBe('-$5.00');
+    expect(formatMoney(1250, 'EUR')).toBe('EUR 12.50');
+    expect(formatPercent(71.4)).toBe('71%');
+    expect(formatPercent(4.2)).toBe('4.2%');
+    expect(formatPercent(0.4)).toBe('<1%');
     expect(formatDay('2026-11-30')).toBe('Nov 30');
     expect(formatRange('2026-11-01', '2026-11-30')).toBe('Nov 1 to Nov 30');
     expect(formatDay('nonsense')).toBe('nonsense');
-  });
-});
-
-describe('withShares', () => {
-  it('sorts largest first, keeps "other" last and shares add to the whole', () => {
-    const rows = withShares([{ label: 'other', value: 50 }, { label: 'a', value: 10 }, { label: 'b', value: 40 }]);
-    expect(rows.map((r) => r.label)).toEqual(['b', 'a', 'other']);
-    expect(rows.reduce((s, r) => s + r.share, 0)).toBeCloseTo(1);
-  });
-  it('gives zero shares for an empty total', () => {
-    expect(withShares([{ label: 'a', value: 0 }])[0].share).toBe(0);
   });
 });
 
