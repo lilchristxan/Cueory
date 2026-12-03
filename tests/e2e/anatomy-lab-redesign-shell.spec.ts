@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
-import { openLabPanels } from './anatomy-lab-panels';
+import { expandBodySystem, openLabPanels } from './anatomy-lab-panels';
 import { sizeOf } from './projects';
 
 /**
@@ -126,7 +126,7 @@ test.describe('anatomy lab shell: orientation', () => {
 test.describe('anatomy lab shell: body systems and layers', () => {
   test('each row has a filled or hollow dot AND an arrow, matching its pressed state', async ({ page }) => {
     await openLab(page);
-    const rows = page.getByRole('group', { name: 'body system' }).locator(':scope > button'); // the system rows; the open system's structures are listed under its row
+    const rows = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
     expect(await rows.count()).toBeGreaterThan(1);
     const states = await rows.evaluateAll((buttons) => buttons.map((button) => ({
       pressed: button.getAttribute('aria-pressed'),
@@ -155,7 +155,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
     await expect(labels).toBeEnabled();
     await expect(bar.getByRole('button')).toHaveCount(0);
     await expect(bar.getByText('spread structures apart · 0%')).toBeAttached();
-    for (const control of [labels, page.getByRole('button', { name: 'more', exact: true })]) {
+    for (const control of [labels, page.getByRole('button', { name: 'settings', exact: true })]) {
       const box = (await control.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -187,14 +187,15 @@ test.describe('anatomy lab shell: bottom bar', () => {
 
   test('more opens and closes the drawer of the other tools', async ({ page }) => {
     await openClosedLab(page);
-    const more = page.getByRole('button', { name: 'more', exact: true });
+    const more = page.getByRole('button', { name: 'settings', exact: true });
     const drawer = page.getByTestId('anatomy-more');
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'start the quiz' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'start the quiz' })).toHaveCount(0);
+    await expect(drawer.getByRole('switch', { name: 'tap hides' })).toBeVisible();
     await more.click();
     await expect(drawer).toBeHidden();
   });
@@ -230,9 +231,15 @@ test.describe('anatomy lab shell: layout', () => {
     const systems = page.getByRole('region', { name: 'body systems' });
     const dock = page.getByRole('group', { name: 'panels' });
     if (sizeOf(info) === 'desktop') {
-      await expect(dock).toBeHidden();
+      // Only the learn button stays on a wide screen: the panels sit beside the model, so bone and remote are not needed.
+      await expect(dock.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'body systems', exact: true })).toBeHidden();
+      await expect(dock.getByRole('button', { name: 'controls', exact: true })).toBeHidden();
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
+      // The tree opens collapsed: only the organ systems show until one is tapped.
+      await expect(page.getByRole('region', { name: 'structures' })).toHaveCount(0);
+      await expandBodySystem(page);
       await expect(page.getByRole('region', { name: 'structures' })).toBeVisible();
       // The panels sit over the stage's two edges, never over the middle where the model stands.
       const stage = (await page.getByTestId('anatomy-stage').boundingBox())!;
@@ -263,6 +270,7 @@ test.describe('anatomy lab shell: layout', () => {
       }
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
+      await expandBodySystem(page);
       await expect(page.getByRole('region', { name: 'structures' })).toBeVisible();
       // And they close again.
       await dock.getByRole('button', { name: 'controls', exact: true }).click();
@@ -275,9 +283,11 @@ test.describe('anatomy lab shell: layout', () => {
     }
     await noSidewaysScroll(page);
     // The corner buttons in the top bar are 44 px or larger.
-    const keys = (await page.getByRole('button', { name: 'keys', exact: true }).boundingBox())!;
-    expect(keys.width).toBeGreaterThanOrEqual(44);
-    expect(keys.height).toBeGreaterThanOrEqual(44);
+    for (const name of ['settings', 'search', 'leave the anatomy lab']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test('every panel opened at once still fits the width (the phone-evening project covers Evening)', async ({ page }) => {

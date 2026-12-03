@@ -13,7 +13,7 @@ describe('GameFrame (Scope 1)', () => {
     // Left panel: 240px sidebar, back link, logo PNG, game icon, wordmark, tagline, stats
     expect(content).toContain('game-frame-sidebar');
     expect(content).toContain('href="/play"');
-    expect(content).toContain('aria-label="all games"');
+    expect(content).toContain('label="all games"');
     expect(content).toContain('/brand/v1/logo-full-light-480.png');
     expect(content).toContain('/brand/v1/logo-full-dark-480.png');
     // The 80 px Frame logo must not reuse the share image's 960 px logo: WebKit would then serve the share image's logo

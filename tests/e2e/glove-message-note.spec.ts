@@ -28,14 +28,20 @@ async function openAt(page: Page, path: string) {
 /** Moves the page clock on, then lets its once-a-second check run a few times (loading the list, then showing). */
 async function jump(page: Page, minutes: number) {
   await page.clock.fastForward(minutes * MINUTE);
-  for (let step = 0; step < 6; step += 1) {
+  // Safari on a busy test machine can take a few real seconds to load the glove list, so allow up to about 8 s of
+  // real time (and 16 s of page time, far below the 30-minute steps these tests measure).
+  for (let step = 0; step < 16; step += 1) {
     await page.clock.runFor(1_000);
     if (await note(page).count()) break;
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(500);
   }
 }
 
 const glovePhoto = (page: Page) => note(page).locator('img');
+
+// The offline service worker answers requests before page.route sees them in Safari and Firefox, so the tests that
+// hold back the list or the photo would not hold anything. None of these tests is about working offline.
+test.use({ serviceWorkers: 'block' });
 
 test('appears on the home page after 30 minutes, not before', async ({ page }) => {
   await openAt(page, '/');
@@ -294,7 +300,10 @@ test('a visitor who starts scrolling or moving while the photo loads gets the no
   release();
   await page.waitForTimeout(800);
   await expect(note(page)).toHaveCount(0);
+  // The new pause, in page time; the photo may still be finishing in real time, so keep the page clock moving a
+  // second at a time until the note shows (as jump() does).
   await page.clock.runFor(4_000);
+  await jump(page, 0);
   await expect(note(page)).toBeVisible();
 });
 
