@@ -67,7 +67,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       seed={buildSeed('step-builder', p.scratch)}
       rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
-      primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
+      primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'Check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="Show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
       <OrderCard rows={p.order} side={side} />
@@ -77,7 +77,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
         {placedFactor ? (
           <Tile f={placedFactor} placed struckBottom={cancels} />
         ) : (
-          <span className="mb-tile" data-empty="true" data-testid="step-empty">pick a fraction</span>
+          <span className="mb-tile" data-empty="true" data-testid="step-empty">Pick a fraction</span>
         )}
         <span className="mb-op" aria-hidden="true">=</span>
         <input

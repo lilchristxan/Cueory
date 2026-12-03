@@ -66,25 +66,25 @@ export default function ScratchBoard(props: BoardProps) {
         <header className="mb-top">
           {/* The board's own top bar is the page's top region (a real header element). A practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts). */}
           <div className="mb-top-l">
-            <IconButton icon="back" label="back to the module" href={backHref} variant="bare" />
-            <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
-            <ol className="mb-crumbs" aria-label="you are here">
+            <IconButton icon="back" label="Back to the module" href={backHref} variant="bare" />
+            <IconButton icon="eye" label="Hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
+            <ol className="mb-crumbs" aria-label="You are here">
               {crumbs.map((c, i) => (<li key={c} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</li>))}
             </ol>
           </div>
-          <a className="mb-logo" href={homeHref} aria-label="cueory, nursing math home">
+          <a className="mb-logo" href={homeHref} aria-label="cueory, Nursing Math home">
             <span className="logo" aria-hidden="true">
               <img className="logo-day" src="/brand/v1/logo-full-light-480.png" alt="" width={480} height={151} decoding="async" loading="eager" data-image-priority="header" draggable={false} />
               <img className="logo-evening" src="/brand/v1/logo-full-dark-480.png" alt="" width={480} height={151} decoding="async" loading="eager" data-image-priority="header" draggable={false} />
             </span>
           </a>
           <div className="mb-top-r">
-            <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} hidePhone testId="focus" />
-            {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
+            <IconButton icon="eye" label="Hide the tools for a clean board" pressed={focus} onClick={toggleFocus} hidePhone testId="focus" />
+            {clock ? <output className="mb-clock" aria-label="Time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
-            <IconButton icon="sliders" label="rounding settings" pressed={panel === 'set'} onClick={toggle('set')} testId="rounding-button" />
+            <IconButton icon="sliders" label="Rounding settings" pressed={panel === 'set'} onClick={toggle('set')} testId="rounding-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
-            <IconButton icon="close" label="close practice" href={closeHref} />
+            <IconButton icon="close" label="Close practice" href={closeHref} />
           </div>
         </header>
       )}
@@ -103,10 +103,10 @@ export default function ScratchBoard(props: BoardProps) {
         </div>
         <div data-question-scope>{children}</div>
         <div className="mb-actions" data-testid="box-actions">
-          <span className="mb-sample" data-testid="sample-label">sample, held for nurse review</span>
-          <IconButton icon="speaker" label={playing ? 'stop reading aloud' : 'read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} disabled={reader !== null && !reader.supported} testId="read-aloud" />
+          <span className="mb-sample" data-testid="sample-label">Sample, held for nurse review</span>
+          <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} disabled={reader !== null && !reader.supported} testId="read-aloud" />
           {extraActions}
-          <IconButton icon="flag" label="flag this question" variant="bare" href={flagHref} testId="flag" />
+          <IconButton icon="flag" label="Flag this question" variant="bare" href={flagHref} testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
           {afterPrimary}
         </div>

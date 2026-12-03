@@ -74,7 +74,7 @@ const art = ways ? artFile[ways.art]! : undefined;
                     {state === 'done' ? <MathIcon name="check" size={18} weight={2.4} /> : index + 1}
                   </span>
                   <span class:list={['mc-path-label', state === 'cur' && 'mc-path-label-cur', state === 'next' && 'mc-path-label-next']}>
-                    {label}
+                    {label.charAt(0).toUpperCase() + label.slice(1)}
                     {state === 'done' && <span class="sr-only"> (done)</span>}
                     {state === 'cur' && <span class="sr-only"> (you are here)</span>}
                   </span>
@@ -94,7 +94,7 @@ const art = ways ? artFile[ways.art]! : undefined;
               <span class="mc-num">{number}</span>
               <span class:list={['mc-lesson-title', state === 'now' && 'mc-lesson-title-now']}>{lesson.title}</span>
               <span class="mc-lesson-tail">
-                {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />done</span>}
+                {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />Done</span>}
                 {state === 'now' && <><span class="mc-chip mc-chip-accent">In progress</span><MathIcon name="arrow" size={18} weight={2.2} /></>}
                 {(state === 'later' || state === 'plain') && <span class="mc-mono-soft">{lesson.minutes} min</span>}
               </span>
