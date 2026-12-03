@@ -208,6 +208,8 @@ test.describe('tools', () => {
     await expect(page.getByTestId('pump-gtt')).not.toHaveAttribute('data-ok', 'true');
     await page.goto('/learn/math');
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+    await expect(page.getByTestId('round-gtt')).toHaveCount(0); // closed: no controls in the page
+    await page.getByTestId('math-rounding').getByRole('button', { name: 'rounding settings' }).click();
     await expect(page.getByTestId('round-gtt')).toHaveValue('tenth');
   });
 
