@@ -1,7 +1,7 @@
 /**
  * The shared shell of every math question page: the whole page is a scratch board (whiteboard in Daytime, chalkboard in
  * Evening) with one question box on top. Writing tools on the left, board controls at the bottom, a top bar with the
- * breadcrumb, logo, eye, calculator, rounding settings, tachyyy and close, and the box's own action row (read aloud, flag,
+ * breadcrumb, logo, eye, calculator, tachyyy and close, and the box's own action row (read aloud, flag,
  * check or next). All the logic lives in src/lib/math-board; this file forwards pointer events and draws the result.
  *
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
@@ -10,12 +10,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
 import type { ActivityId, Progress } from '../lib/math-board/problems';
-import type { RoundingApi } from './mathrounding';
-import BoardShell, { type SeedArt } from './BoardShell';
-import { CalculatorPanel, RoundingPanel, usePanels } from './ScratchBoardPanels';
+import BoardShell from './BoardShell';
+import { CalculatorPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, ProgressBar, Lab, TachyyyTile, type IconName } from './ScratchBoardParts';
 
-export type { SeedArt };
 
 export interface BoardProps {
   activity: ActivityId;
@@ -35,14 +33,14 @@ export interface BoardProps {
   afterPrimary?: ReactNode;
   /** What read-aloud says: the question and its choices. */
   speech: string;
-  seed: SeedArt;
-  rounding: RoundingApi;
+  /** Changes when the next question opens, so the writing area starts empty. */
+  questionKey?: string | number;
   /** Open the calculator at the start, with this entry (the approved rendering shows it that way). */
   startCalc?: CalcState;
 }
 
 export default function ScratchBoard(props: BoardProps) {
-  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, seed, rounding, startCalc } = props;
+  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc } = props;
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
   const [playing, setPlaying] = useState(false);
   const [reader, setReader] = useState<ReadAloud | null>(null);
@@ -60,7 +58,7 @@ export default function ScratchBoard(props: BoardProps) {
   return (
     <BoardShell
       activity={activity}
-      seed={seed}
+      questionKey={questionKey}
       onFocusChange={(f) => { if (f) setPanel(null); }}
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
         <header className="mb-top">
@@ -82,7 +80,6 @@ export default function ScratchBoard(props: BoardProps) {
             <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} hidePhone testId="focus" />
             {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
-            <IconButton icon="sliders" label="rounding settings" pressed={panel === 'set'} onClick={toggle('set')} testId="rounding-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
             <IconButton icon="close" label="close practice" href={closeHref} />
           </div>
@@ -91,7 +88,6 @@ export default function ScratchBoard(props: BoardProps) {
       panels={({ focus }) => (
         <>
           {panel === 'calc' && !focus ? <CalculatorPanel calc={calc} setCalc={setCalc} onClose={() => setPanel(null)} /> : null}
-          {panel === 'set' && !focus ? <RoundingPanel rounding={rounding} onClose={() => setPanel(null)} /> : null}
         </>
       )}
     >

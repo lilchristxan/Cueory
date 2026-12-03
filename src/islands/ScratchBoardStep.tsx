@@ -4,7 +4,6 @@ import { factorText, checkStep, unitLeft, unitsCancel, type Factor, type StepPro
 import { formatRounded } from '../lib/math-board/rounding';
 import { readScript } from '../lib/math-board/speech';
 import { plainText } from '../lib/math-board/rich';
-import { buildSeed } from '../lib/math-board/seed';
 import { calcKey, CALC_START, type CalcState } from '../lib/math-board/calculator';
 import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
@@ -32,6 +31,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const [unit, setUnit] = useState(worked ? p.unit : '');
   const [verdict, setVerdict] = useState<StepVerdict>(worked ? 'right' : 'idle');
   const [methods, setMethods] = useState(false);
+  const [round, setRound] = useState(0); // a new question: the writing area starts empty
 
   const placedFactor = p.tray.find((t) => t.id === placed)?.factor;
   const cancels = unitsCancel(p.given, placedFactor);
@@ -44,9 +44,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
     // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
     if (result === 'right' || result === 'wrong') record(result === 'right');
   };
-  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
-  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
-  const next = () => { setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
+  const next = () => { setRound((n) => n + 1); setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
 
@@ -64,14 +62,13 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       kicker={p.kicker}
       progress={p.progress}
       speech={speech}
-      seed={buildSeed('step-builder', p.scratch)}
-      rounding={roundingUi}
+      questionKey={`${p.id}:${round}`}
       startCalc={worked && wide ? WORKED_CALC : undefined}
       primary={done ? { label: 'next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
       <OrderCard rows={p.order} side={side} />
-      <div className="mb-bench" data-testid="step-bench">
+      <div className="mb-bench" data-oneline="true" data-testid="step-bench">
         <Tile f={p.given} struckTop={cancels} />
         <span className="mb-op" aria-hidden="true">×</span>
         {placedFactor ? (

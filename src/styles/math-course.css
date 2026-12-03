@@ -372,3 +372,12 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-solid-soon { background: var(--math-panel); color: var(--math-ink); border: var(--math-1) dashed var(--math-line2); cursor: default; box-shadow: none; }
 .mc-solid-soon .mc-soon-tag { margin-left: var(--math-8); }
 .mc-preview-note { margin-top: var(--math-8); font-size: var(--math-14-5); font-weight: 700; color: var(--math-ink); line-height: 1.5; }
+
+/* ---------- rounding settings (kept here, not on the question screen) ---------- */
+.mc-rounding { margin-top: var(--math-20); padding: 0 var(--math-22); }
+.mc-rounding-sum { display: flex; align-items: center; min-height: var(--math-44); font-size: var(--math-15); font-weight: 700; color: var(--math-ink); cursor: pointer; }
+.mc-rounding-body { padding-bottom: var(--math-14); }
+.mc-rounding-row { display: flex; align-items: center; justify-content: space-between; gap: var(--math-12); min-height: var(--math-44); }
+.mc-rounding-row > span { font-size: var(--math-14); font-weight: 700; color: var(--math-ink); line-height: 1.5; }
+.mc-rounding-select { min-height: var(--math-44); padding: 0 var(--math-10); font: inherit; font-size: var(--math-14); border: var(--math-1) solid var(--math-line); border-radius: var(--math-12); background: var(--math-panel); color: var(--math-ink); max-width: 100%; }
+.mc-rounding-note { margin-top: var(--math-8); font-size: var(--math-14); color: var(--math-mute); line-height: 1.5; }
