@@ -23,6 +23,8 @@
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
+  --calc-x: calc(8 * var(--u)); /* the floating calculator's corner; the island sets both as it is dragged */
+  --calc-y: calc(8 * var(--u));
 }
 .mb-root *, .mb-root *::before, .mb-root *::after { box-sizing: border-box; }
 .mb-root :where(button, a, input, select) { font: inherit; }
@@ -203,6 +205,13 @@
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
+/* The calculator floats over the page (fixed, so it stays put while the page scrolls) and is moved by its grab handle; the island sets --calc-x and --calc-y. No transitions: nothing animates, with or without reduced motion. */
+.mb-panel[data-p="calc"] { position: fixed; left: var(--calc-x); top: var(--calc-y); right: auto; bottom: auto; z-index: 9; max-width: calc(100% - 16 * var(--u)); }
+.mb-grab { flex: 1; min-width: 0; height: var(--mb-target); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mb-grab:active { cursor: grabbing; }
+.mb-grip { flex: none; fill: var(--mb-mute); }
+.mb-calc-toggle { flex: none; min-width: var(--mb-target); height: var(--mb-target); padding: 0 calc(8 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-atext); font-size: calc(13.5 * var(--u)); font-weight: 700; cursor: pointer; }
+.mb-calc-body[hidden] { display: none; }
 .mb-panel[data-p="set"] { width: calc(272 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); }
 .mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
 .mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }

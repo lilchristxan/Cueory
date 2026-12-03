@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { clampPos, defaultPos, DOCK_MARGIN, moveByKey, STEP, STEP_BIG } from '../../src/lib/math-board/calcdock';
+
+const vp = { w: 390, h: 844 };
+const size = { w: 252, h: 400 };
+
+describe('calculator dock', () => {
+  it('clamps every edge so the whole panel stays on screen', () => {
+    expect(clampPos({ x: -50, y: -50 }, size, vp)).toEqual({ x: DOCK_MARGIN, y: DOCK_MARGIN });
+    expect(clampPos({ x: 999, y: 999 }, size, vp)).toEqual({ x: 390 - 252 - DOCK_MARGIN, y: 844 - 400 - DOCK_MARGIN });
+    expect(clampPos({ x: 100, y: 200 }, size, vp)).toEqual({ x: 100, y: 200 });
+  });
+  it('a panel wider than the window sticks to the margin instead of going negative', () => {
+    expect(clampPos({ x: 50, y: 50 }, { w: 500, h: 900 }, vp)).toEqual({ x: DOCK_MARGIN, y: DOCK_MARGIN });
+  });
+  it('arrow keys move by a step and Shift by a bigger one', () => {
+    const p = { x: 60, y: 200 };
+    expect(moveByKey(p, 'ArrowLeft', false, size, vp)).toEqual({ x: 60 - STEP, y: 200 });
+    expect(moveByKey(p, 'ArrowDown', false, size, vp)).toEqual({ x: 60, y: 200 + STEP });
+    expect(moveByKey(p, 'ArrowUp', true, size, vp)).toEqual({ x: 60, y: 200 - STEP_BIG });
+    expect(moveByKey(p, 'ArrowRight', true, size, vp)).toEqual({ x: 60 + STEP_BIG, y: 200 });
+  });
+  it('keyboard moves cannot leave the window, and other keys do nothing', () => {
+    expect(moveByKey({ x: DOCK_MARGIN, y: DOCK_MARGIN }, 'ArrowLeft', true, size, vp)).toEqual({ x: DOCK_MARGIN, y: DOCK_MARGIN });
+    expect(moveByKey({ x: 130, y: 436 }, 'ArrowDown', true, size, vp)).toEqual({ x: 130, y: 436 });
+    expect(moveByKey({ x: 1, y: 1 }, 'a', false, size, vp)).toBeNull();
+  });
+  it('opens in the lower right, inside the window, above the phone tools strip', () => {
+    const d = defaultPos(size, vp);
+    expect(d.x).toBe(390 - 252 - 12);
+    expect(d.y + size.h).toBeLessThanOrEqual(844 - 142);
+    expect(defaultPos(size, { w: 1440, h: 900 })).toEqual({ x: 1440 - 252 - 12, y: 900 - 400 - 92 });
+  });
+});
