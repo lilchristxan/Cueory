@@ -11,16 +11,12 @@ import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
 import MathTach from '../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../math/icons';
-import { lessonItems } from '../../../math/adaptive-items';
-import MathNextForYou from '../../../islands/MathNextForYou';
 import MathRoundingSettings from '../../../islands/MathRoundingSettings';
-import { mathUnitsFromCsv } from '../../../math/adaptive-units';
-import { readFileSync } from 'node:fs';
 import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
 import { mathSamplesShown } from '../../../math/gate';
 
 const course = await loadCourse();
-const mapUnits = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv', 'utf8'));
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const { lessons, done, percent } = totals(course);
 const here = course.modules.find((module) => module.id === course.current.module)!;
 const nextLesson = here.lessons[course.current.lesson - 1]!;
@@ -51,14 +47,11 @@ const shown = mathSamplesShown();
         <span class="mc-ring-text" aria-hidden="true">{percent}%</span>
       </span>
       <div class="mc-console-body">
-        <p class="mc-label">up next · sample progress</p>
-        <p class="mc-console-title">{here.name}, lesson {course.current.lesson}</p>
-        <p class="mc-console-sub">{nextLesson.title} · {done} of {lessons} lessons done</p>
+        <p class="mc-label">Up next</p>
+        <p class="mc-console-title">{capital(here.name)}, lesson {course.current.lesson}</p>
+        <p class="mc-console-sub">{capital(nextLesson.title)} · {done} of {lessons} lessons</p>
         <div class="mc-console-actions">
-          <a class="mc-solid" href={moduleHref(here.id)}>continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
-          <MathIconButton icon="target" label="take the placement check" />
-          <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} /></span>
-          <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
+          <a class="mc-solid" href={moduleHref(here.id)}>Continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
         </div>
       </div>
     </section>
