@@ -201,12 +201,11 @@ export function startLabTease(root: ParentNode = document): void {
     const first = firsts[0]!;
     const anchor = first.parentElement instanceof HTMLPictureElement ? first.parentElement : first;
     const makeSpare = () => {
-      const img = first.cloneNode(false) as HTMLImageElement;
-      img.removeAttribute('data-labtease-frame');
-      img.removeAttribute('loading');
-      // No picture of its own yet: a copy of the markup would fetch the first picture again.
-      img.removeAttribute('src');
-      img.removeAttribute('srcset');
+      // A fresh element with the first picture's other attributes. Not a clone: WebKit starts fetching a cloned
+      // <img>'s src the moment it is cloned, and outside its <picture> that src is the other orientation's picture.
+      const img = document.createElement('img');
+      const skip = new Set(['src', 'srcset', 'loading', 'data-labtease-frame']);
+      for (const { name, value } of Array.from(first.attributes)) if (!skip.has(name)) img.setAttribute(name, value);
       img.hidden = true;
       return img;
     };

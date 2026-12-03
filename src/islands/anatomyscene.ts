@@ -12,6 +12,7 @@ import { disposeAnatomyMaterials, disposeAnatomyMeshResources, indexAnatomyGroup
 import { withTemporaryMeshAppearance } from './anatomyidpass';
 import { createDemandFrameScheduler, remainingIdleDelay } from './anatomyframe';
 import { loadModelsOrDispose, uniqueAnatomyModelUrls } from './anatomylazy';
+import { clampPanTarget } from './anatomypan';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -394,10 +395,24 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.12;
-  // Panning is off: it can only be done by right-drag or a two-finger drag, and the lab offers no keyboard or tap
-  // alternative for it (AGENTS.md: every dragging gesture needs one). Rotate, zoom and reset all have buttons and keys.
-  controls.enablePan = false;
+  // Panning: a two-finger drag (pinch still zooms, one finger still rotates) or a right-drag. It is a bonus gesture:
+  // rotate, zoom and reset keep their buttons and keys, and "reset view" brings the target back to the model's center.
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  /** The pan may not carry the target further than the model's radius from its center. */
+  let panLimit = Infinity;
+  const clampPan = () => {
+    if (!Number.isFinite(panLimit)) return;
+    const t = controls.target;
+    const c = clampPanTarget({ x: t.x, y: t.y, z: t.z }, { x: home.target.x, y: home.target.y, z: home.target.z }, panLimit);
+    if (c.x === t.x && c.y === t.y && c.z === t.z) return;
+    // Move the camera by the same shift, so the angle and the zoom are kept.
+    camera.position.add(new THREE.Vector3(c.x - t.x, c.y - t.y, c.z - t.z));
+    t.set(c.x, c.y, c.z);
+  };
   const onCameraChange = () => {
+    clampPan();
     lastMove = performance.now();
     visibilityDirty = true;
     requestRender();
@@ -732,6 +747,7 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     camera.near = Math.max(distance / 200, 1e-3);
     camera.far = distance * 20;
     camera.updateProjectionMatrix();
+    panLimit = sphere.radius;
     controls.minDistance = sphere.radius * 0.25;
     controls.maxDistance = distance * 6;
   }

@@ -2470,6 +2470,8 @@
 */
 :root {
   --lab-bar-button: 3rem;        /* the bottom bar buttons: one layout step above the 44 px tap minimum, because Firefox reads an exactly-44 px box as 43.99997 */
+  --lab-keys-label-min: 7rem;    /* the keys list: the shortcut column is at least this wide... */
+  --lab-keys-label-max: 11rem;   /* ...and at most this wide, so the description keeps the rest of the row */
   --lab-charcoal: #1c1917;       /* Charcoal — the stage, and text on copper */
   --lab-walnut: #3a2d24;         /* Walnut   — glass panels */
   --lab-bronze: #6b5243;         /* Bronze   — hairlines (never text) */
@@ -2510,6 +2512,16 @@
   --lab-radius-panel: 1.125rem;
   --lab-radius-row: 0.625rem;
   --lab-dot: 0.75rem;
+  /* The body systems tree: three levels, each a step smaller and further in, each with its own marker shape. */
+  --lab-level-1-size: 1.0625em;    /* organ systems: the largest row */
+  --lab-level-2-size: 0.9375em;    /* subgroups */
+  --lab-level-3-size: 0.8125em;    /* parts */
+  --lab-level-2-indent: 1.25rem;
+  --lab-level-3-indent: 2.5rem;
+  --lab-level-1-marker: '\25A0';   /* a filled square */
+  --lab-level-2-marker: '\25C6';   /* a filled diamond */
+  --lab-level-weight-1: 700;
+  --lab-level-weight-2: 600;
   --lab-caption-size: 0.75rem;     /* 12 px: the small tracked captions */
   --lab-caption-tracking: 0.2em;
   --lab-label-tracking: 0.14em;    /* tracked labels under thumbnails and on/off words */
