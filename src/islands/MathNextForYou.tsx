@@ -1,5 +1,5 @@
 /**
- * "Next for you" on the nursing math course and unit pages: one icon button to the lesson the adaptive guide suggests,
+ * "Next for you" on the nursing math unit pages: one icon button to the lesson the adaptive guide suggests,
  * worked out on this device from the answers saved in cueory-adaptive. No sentences: the name is for screen readers.
  * Rendered only in the browser (client:only), since what is saved is read from this browser.
  */
