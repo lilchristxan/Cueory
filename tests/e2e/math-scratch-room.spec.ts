@@ -68,8 +68,10 @@ test('the board stops the browser swiping back or forward while writing', async 
   const result = await page.evaluate(() => {
     const pad = document.querySelector('[data-testid="board-pad"]')!;
     const fire = (x: number) => {
-      const t = new Touch({ identifier: 1, target: pad, clientX: x, clientY: 300 });
-      const e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] });
+      // Desktop Safari and Firefox have no Touch constructor ("Illegal constructor"), so the event is a plain
+      // cancelable touchstart carrying the one field the page reads: its list of touches.
+      const e = new Event('touchstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: [{ identifier: 1, target: pad, clientX: x, clientY: 300 }] });
       pad.dispatchEvent(e);
       return e.defaultPrevented;
     };
@@ -125,12 +127,15 @@ test('a stroke that starts in the edge zone still draws, and its touchstart (the
   await open(page);
   const strokes = page.getByTestId('board-strokes').locator('path.mb-stroke');
   const prevented = await page.getByTestId('board-pad').evaluate((el) => {
-    const t = new Touch({ identifier: 1, target: el, clientX: 4, clientY: 300 });
-    const e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] });
-    el.dispatchEvent(e);
-    const two = new Touch({ identifier: 2, target: el, clientX: 60, clientY: 300 });
-    const e2 = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t, two], targetTouches: [t, two], changedTouches: [two] });
-    el.dispatchEvent(e2);
+    // A plain cancelable touchstart with a touches list: desktop Safari and Firefox cannot construct a Touch.
+    const start = (touches: { identifier: number; clientX: number; clientY: number }[]) => {
+      const event = new Event('touchstart', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: touches.map((t) => ({ ...t, target: el })) });
+      el.dispatchEvent(event);
+      return event;
+    };
+    const e = start([{ identifier: 1, clientX: 4, clientY: 300 }]);
+    const e2 = start([{ identifier: 1, clientX: 4, clientY: 300 }, { identifier: 2, clientX: 60, clientY: 300 }]);
     return { one: e.defaultPrevented, two: e2.defaultPrevented };
   });
   expect(prevented).toEqual({ one: true, two: false });
