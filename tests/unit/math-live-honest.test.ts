@@ -46,6 +46,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     for (const pattern of [/mc-unit/, /mc-skill-sq/, /mc-sq\b/, /mc-jump/, /data-testid="math-units"/, /data-testid="math-legend"/, /Skill levels/, /Course mastery/i, /MathCourse(?:Units|UpNext)/, /\/practice\//])
       expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
     expect(html).toContain('data-testid="math-continue-soon"');
+    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
   });
 
   it('renders no Next for you island and no sample item ids on the math pages', () => {
@@ -77,6 +78,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
   it('shows the course home with a disabled continue button that says coming soon', () => {
     const html = read('learn/math');
     expect(html).toContain('data-testid="math-continue-soon"');
+    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
     expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>continue/);
     expect(html).toContain('Coming soon');
     expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>continue/);

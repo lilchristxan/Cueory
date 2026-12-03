@@ -38,7 +38,7 @@ const shown = mathSamplesShown();
       </div>
       <h1 id="mc-home-title" class="mc-title mc-title-xl">{course.title}</h1>
       <p class="mc-lede">{course.intro}</p>
-      <p class="mc-preview-note" data-testid="math-preview-note">This is a preview of the course. Practice is coming soon.</p>
+      {!shown && <p class="mc-preview-note" data-testid="math-preview-note">This is a preview of the course. Practice is coming soon.</p>}
     </div>
     {shown ? (
     <MathCourseUpNext client:load units={units} />

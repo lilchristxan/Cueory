@@ -161,9 +161,10 @@ test('the course home continue card is one calm row: ring and text side by side,
   expect(button!.height).toBeGreaterThanOrEqual(44);
 });
 
-test('the course home says in one line that it is a preview', async ({ page }) => {
+test('where practice is open the course home does not say practice is coming soon', async ({ page }) => {
   await page.goto('/learn/math');
-  await expect(page.getByTestId('math-preview-note')).toHaveText('This is a preview of the course. Practice is coming soon.');
+  await expect(page.getByTestId('math-preview-note')).toHaveCount(0);
+  await expect(page.getByText('Practice is coming soon')).toHaveCount(0);
 });
 
 test('unit cards are one column of full-width cards on every screen size', async ({ page }) => {
