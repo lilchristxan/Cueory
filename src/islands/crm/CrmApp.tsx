@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PrintLogo from '../PrintLogo';
 import { REFUSAL_SENTENCE } from '../adminflags';
 import { GroupTable, LineChart } from './Charts';
 import { DAY_CHOICES, type Days } from './interpret';
 import { loadScreen, type Loaded } from './load';
-import { sampleSource, type CrmSource } from './source';
+import { liveSource } from './live';
+import { sampleSource } from './source';
 import { SCREENS, daysFor, isScreenId, pitchText, type KitView, type ScreenId, type ScreenView, type StatView } from './view';
 
 const control = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-control bg-page px-4 py-2 text-ink';
@@ -145,7 +146,9 @@ function SponsorKit({ kit, sample }: { kit: KitView; sample: boolean }) {
  * button works and printing the sponsor kit needs no second page. Nothing is drawn until the database has let the
  * visitor in; a refused visitor sees one sentence and no numbers.
  */
-export default function CrmApp({ source = sampleSource }: { source?: CrmSource }) {
+export default function CrmApp({ live = false }: { live?: boolean }) {
+  // The preview page draws labeled sample answers; /admin asks the database, which decides who the owner is.
+  const source = useMemo(() => (live ? liveSource() : sampleSource), [live]);
   const [screen, setScreen] = useState<ScreenId>('overview');
   const [days, setDays] = useState<Days>(30);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -245,7 +248,7 @@ export default function CrmApp({ source = sampleSource }: { source?: CrmSource }
       )}
       {(loaded?.kind === 'screen' || loaded?.kind === 'kit') && (
         <>
-          <h1 ref={heading} tabIndex={-1} className="mt-8 text-2xl text-ink focus:outline-none print:mt-0">{loaded.kind === 'kit' ? loaded.kit.title : loaded.view.title}</h1>
+          <h1 ref={heading} tabIndex={-1} className={`mt-8 text-2xl text-ink focus:outline-none print:mt-0 ${loaded.kind === 'kit' ? 'print:sr-only' : ''}`}>{loaded.kind === 'kit' ? loaded.kit.title : loaded.view.title}</h1>
           <div className="mt-2">
             {loaded.kind === 'kit' ? <SponsorKit kit={loaded.kit} sample={source.sample} /> : <ScreenBody view={loaded.view} flagsHref={source.flagsHref} />}
           </div>

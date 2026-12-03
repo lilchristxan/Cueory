@@ -62,6 +62,9 @@ describe('qualityOf', () => {
     expect(qualityOf({ ...q, days_with_traffic_data: 0 }, period).some((n) => /not pulled yet/.test(n.text))).toBe(true);
     expect(qualityOf({ ...q, days_with_traffic_data: 12 }, period).some((n) => /12 of 30 days/.test(n.text))).toBe(true);
   });
+  it('says so when the learner count itself is withheld', () => {
+    expect(qualityOf({ ...q, learners_in_window: null as unknown as number }, period).some((n) => /Fewer than 10 learners/.test(n.text))).toBe(true);
+  });
   it('flags a small learner sample and passes the database warnings through', () => {
     const notes = qualityOf({ ...q, learners_in_window: 12, warnings: ['No Kit data'] }, period);
     expect(notes.some((n) => n.kind === 'small')).toBe(true);

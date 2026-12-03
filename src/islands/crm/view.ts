@@ -148,7 +148,9 @@ export function qualityOf(q: DataQuality | undefined, period: { days: number; fr
   } else if (period && q.days_with_traffic_data < period.days) {
     notes.push({ kind: 'info', text: `Visit data covers ${q.days_with_traffic_data} of ${period.days} days, so totals may look lower than they were.` });
   }
-  if (q.learners_in_window > 0 && q.learners_in_window < SMALL_SAMPLE) {
+  if (q.learners_in_window === null) {
+    notes.push({ kind: 'small', text: 'Fewer than 10 learners stand behind the study numbers, so they are withheld.' });
+  } else if (q.learners_in_window > 0 && q.learners_in_window < SMALL_SAMPLE) {
     notes.push({ kind: 'small', text: `Study numbers rest on ${formatFull(q.learners_in_window)} learners: a small sample, a rough guide only.` });
   } else if (q.learners_in_window === 0) {
     notes.push({ kind: 'info', text: 'No learners in this window yet, so study numbers are empty.' });
@@ -381,7 +383,7 @@ export function pitchText(kit: KitView, sample: boolean): string {
   const engaged = row('engaged_learners'), active = row('active_learners'), sessions = row('sessions'), ret = row('return_rate');
   if (accounts) parts.push(`${accounts.value} students have an account${growth && growth.trendWords !== 'no comparison yet' ? ` (account growth ${growth.value} over the last ${kit.days} days)` : ''}.`);
   if (visits) parts.push(`In the last ${kit.days} days (${kit.range}) the site had ${visits.value} visits${views ? ` and ${views.value} page views` : ''}, ${visits.trendWords === 'no change' ? 'about the same as' : visits.trendWords.startsWith('new') ? 'new compared with' : `${visits.trendWords} on`} the period before.`);
-  if (active || engaged) parts.push(`${[active && `${active.value} learners were active`, engaged && `${engaged.value} studied on more than one day`].filter(Boolean).join(', ')}${sessions ? `, averaging ${sessions.value} sessions each` : ''}${ret ? `, and ${ret.value} came back` : ''}.`);
+  if (active || engaged) parts.push(`${[active && `${active.value} learners were active`, engaged && `${engaged.value} studied on more than one day`].filter(Boolean).join(', ')}${sessions ? `, each averaging ${sessions.value.replace(' a week', '')} sessions a week` : ''}${ret ? `, and ${ret.value} came back` : ''}.`);
   const device = kit.tables.find((t) => t.id === 'kit-devices')?.rows.find((r) => !r.other);
   if (device) parts.push(`${device.share} of visits are on ${device.label.toLowerCase()}.`);
   const areas = kit.tables.find((t) => t.id === 'kit-sections')?.rows.filter((r) => !r.other).slice(0, 3).map((r) => r.label) ?? [];

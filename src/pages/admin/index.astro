@@ -6,14 +6,14 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import BackButton from '../../components/BackButton.astro';
-import CrmLive from '../../islands/crm/CrmLive.tsx';
+import CrmApp from '../../islands/crm/CrmApp.tsx';
 ---
 
 <Layout title="crm" description="cueory's private dashboard." variant="study" noindex promo={false}>
   <div class="mx-auto max-w-page py-8">
     <div class="print:hidden"><BackButton href="/" label="back to the site" /></div>
     <div class="mt-4">
-      <CrmLive client:only="react" />
+      <CrmApp client:only="react" live />
       <noscript>
         <p>this page needs javascript turned on.</p>
       </noscript>
