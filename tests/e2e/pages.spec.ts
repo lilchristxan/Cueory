@@ -367,7 +367,13 @@ for (const path of [...new Set(pages)]) {
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
-    await expect(notice).toHaveText("We're still building. Please support (opens in a new tab) our development. More coming soon!");
+    const narrow = (page.viewportSize()?.width ?? 1440) < 640;
+    await expect(notice).toHaveText(
+      narrow
+        ? "We're still building. Support (opens in a new tab) our development."
+        : "We're still building. Please support (opens in a new tab) our development. More coming soon!",
+      { useInnerText: true },
+    );
     const support = notice.getByRole('link', { name: /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(support).toHaveAttribute('target', '_blank');
