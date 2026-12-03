@@ -10,7 +10,6 @@ import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
 import ContentLabel from '../../../components/ContentLabel.astro';
 import ModeTile from '../../../components/ModeTile.astro';
-import SentenceStepper from '../../../islands/SentenceStepper';
 import LessonVideo from '../../../islands/LessonVideo';
 import LessonVisuals from '../../../components/LessonVisuals.astro';
 import { studyModes } from '../../../config/modes';
@@ -70,18 +69,11 @@ const ways = modeTiles.filter(({ href }) => href !== undefined).length;
       </ul>
     </section>
 
-    <section class="mx-auto mt-section max-w-prose" aria-labelledby="lesson-reader-heading" data-testid="study-reader">
+    {/* The on-screen sentence reader ("read the lesson", "next sentence") is gone while Christian redesigns it (1 Dec
+        2026). The lesson's sentences stay in the printed page only. */}
+    <section class="mx-auto mt-section max-w-prose" aria-labelledby="lesson-reader-heading" data-testid="study-reader" data-print-only>
       <h2 id="lesson-reader-heading" class="text-xl">read the lesson</h2>
       <div class="mt-6">
-        {/* Preserve the existing reader, including the printed and no-JavaScript fallbacks. */}
-        <div data-print-hidden>
-          <SentenceStepper client:only="react" sentences={sentences} />
-          <noscript data-print-hidden>
-            <ol data-print-hidden class="space-y-stack">
-              {sentences.map((sentence) => <li class="text-lg">{sentence.text}</li>)}
-            </ol>
-          </noscript>
-        </div>
         <div data-print-only data-testid="print-lesson-reader">
           <ul class="space-y-stack list-decimal">
             {sentences.map((sentence) => <li class="text-lg">{sentence.text}</li>)}
