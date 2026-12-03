@@ -35,7 +35,7 @@ export interface BoardLayersProps {
   questionKey?: string | number;
   /** The bar along the top: the math page's back button, breadcrumb, logo and tools, or the page layout's small cluster. */
   top: (api: ShellApi) => ReactNode;
-  /** Floating panels (calculator, rounding settings), drawn above the board. */
+  /** Floating panels (the calculator), drawn above the board. */
   panels?: (api: ShellApi) => ReactNode;
   /** Called when the tools are hidden or shown again. */
   onFocusChange?: (focus: boolean) => void;
@@ -56,11 +56,11 @@ function Tog({ label, pressed, onClick, children, testId }: { label: string; pre
 }
 
 const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
-  { id: 'pen', label: 'marker', icon: 'pen' },
-  { id: 'pencil', label: 'pencil', icon: 'pencil' },
-  { id: 'hi', label: 'highlighter', icon: 'hi' },
-  { id: 'eraser', label: 'eraser', icon: 'eraser' },
-  { id: 'hand', label: 'pointer: stop writing', icon: 'hand' },
+  { id: 'pen', label: 'Marker', icon: 'pen' },
+  { id: 'pencil', label: 'Pencil', icon: 'pencil' },
+  { id: 'hi', label: 'Highlighter', icon: 'hi' },
+  { id: 'eraser', label: 'Eraser', icon: 'eraser' },
+  { id: 'hand', label: 'Pointer: stop writing', icon: 'hand' },
 ];
 const INK_NAMES = ['Dark ink', 'Blue ink', 'Red ink'];
 const SIZE_NAMES = ['Thin line', 'Medium line', 'Thick line'];
@@ -200,8 +200,8 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
   const boardCtl = (
     <>
       <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} testId="paper" />
-      <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} testId="undo" />
-      <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} testId="redo" />
+      <IconButton icon="undo" label="Undo" variant="bare" onClick={act(() => m.undo())} testId="undo" />
+      <IconButton icon="redo" label="Redo" variant="bare" onClick={act(() => m.redo())} testId="redo" />
       <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} testId="wipe" />
     </>
   );
@@ -266,16 +266,16 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
               <div className="mb-dock-l">{boardCtl}<span className="mb-dock-gap" aria-hidden="true" />{zoomCtl}</div>
             </div>
             <section className="mb-strip" aria-label="Writing tools">
-              <Tog label="marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
+              <Tog label="Marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
               <Tog label={toolName('hi', 'highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
               <Tog label={toolName('eraser', 'eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
               <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
-              <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />
+              <IconButton icon="undo" label="Undo" variant="bare" onClick={act(() => m.undo())} />
               <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
             </section>
             <div className="mb-more" aria-label="More board controls" role="group">
-              <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} />
+              <IconButton icon="redo" label="Redo" variant="bare" onClick={act(() => m.redo())} />
               {zoomCtl}
             </div>
           </>

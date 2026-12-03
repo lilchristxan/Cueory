@@ -7,16 +7,14 @@ import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
 import { useChoiceKeys } from './ScratchBoardQuiz';
 import { Chip, Feedback, Icon, Lab } from './ScratchBoardParts';
-import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
 
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
-  const rounding = useRounding();
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
   const [round, setRound] = useState(0); // a new case: the writing area starts empty
   useChoiceKeys(p.options.length, setS);
-  useRecordChoice(nav, 'is-this-safe', p.id, s, p.rightIndex, p.options.length);
+  useRecordChoice(nav, `${p.id}:${round}`, p.id, s, p.rightIndex, p.options.length);
   const v = verdict(s, p.rightIndex);
   const done = s.submitted;
   const speech = readScript({ text: `${p.patient.name}. ${p.patient.cells.map((c) => `${c.k} ${c.v}`).join('. ')}. ${p.mar.med} ${p.mar.dose} ${p.mar.route} ${p.mar.freq}. ${p.reference}${p.referenceStrong}. What do you do?`, choices: p.options });
@@ -30,8 +28,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       progress={p.progress}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      rounding={rounding}
-      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'Submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <div className="mb-safe">
         <div>

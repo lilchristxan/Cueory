@@ -6,7 +6,6 @@ import { readScript } from '../lib/math-board/speech';
 import type { SyringeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import { Art, Chip, Feedback, IconButton, Lab, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
-import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 
 const TICKS = syringeTicks();
@@ -43,7 +42,6 @@ export function SyringeDrawing({ v }: { v: number }) {
 }
 
 export default function ScratchBoardSyringe({ problem: p, nav, worked }: ActivityProps<SyringeProblem>) {
-  const rounding = useRounding();
   const [v, setV] = useState(p.startV);
   const [checked, setChecked] = useState(false);
   const [round, setRound] = useState(0); // a new question: the writing area starts empty
@@ -94,8 +92,7 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
       trail={p.trail}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      rounding={rounding}
-      primary={{ label: 'check my dose', icon: 'check', onClick: () => setChecked(true) }}
+      primary={{ label: 'Check my dose', icon: 'check', onClick: () => setChecked(true) }}
       afterPrimary={<IconButton icon="arrow" label="Next question" variant="ghost" onClick={() => { setRound((n) => n + 1); setV(p.startV); setChecked(false); }} testId="next" />}
     >
       <OrderCard rows={p.order} side={side} />
@@ -125,7 +122,7 @@ function CueLine({ setup, open: start }: { setup: string; open: boolean }) {
   const [open, setOpen] = useState(start);
   return (
     <div className="mb-cue">
-      <IconButton icon="cue" label={open ? 'hide the cue' : 'Show a cue'} pressed={open} onClick={() => setOpen((o) => !o)} testId="cue" />
+      <IconButton icon="cue" label={open ? 'Hide the cue' : 'Show a cue'} pressed={open} onClick={() => setOpen((o) => !o)} testId="cue" />
       {open ? <span className="mb-cue-line" data-testid="cue-line">{setup}</span> : <Lab>Need a hint? Tap the bulb</Lab>}
     </div>
   );

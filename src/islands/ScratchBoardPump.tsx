@@ -45,8 +45,6 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
     setVerdict(result);
     if (result !== 'idle') record(result === 'right');
   };
-  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
-  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const reveal = worked || verdict === 'right';
   const time = `${p.hours}:00`;
   const speech = readScript({ text: p.order.map((r) => r.v).join('. ') });
@@ -59,7 +57,6 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
       kicker={p.kicker}
       trail={p.trail}
       speech={speech}
-      rounding={roundingUi}
       primary={{ label: 'Check both answers', icon: 'check', onClick: check }}
     >
       <OrderCard rows={p.order} />
@@ -83,7 +80,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
                 <button key={k} type="button" className="mb-pkey" aria-label={KEY_NAMES[k] ?? k} onClick={() => edit(() => setRate((r) => pumpKey(r, k)))} data-testid={`pump-key-${k}`}>{k}</button>
               ))}
               <button type="button" className="mb-pgo" aria-label="Start the infusion" aria-pressed={running} onClick={() => setRunning(true)}><Icon name="play" size={18} sw={2} /></button>
-              <button type="button" className="mb-pkey" aria-label="pause" onClick={() => setRunning(false)}><Icon name="pause" size={18} sw={2} /></button>
+              <button type="button" className="mb-pkey" aria-label="Pause" onClick={() => setRunning(false)}><Icon name="pause" size={18} sw={2} /></button>
             </div>
           </div>
           {reveal ? (

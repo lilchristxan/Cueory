@@ -1,7 +1,7 @@
 /**
  * Rounding settings for the question pages: one choice per kind of answer. The defaults are the course's (nearest tenth
  * for pounds to kilograms, oral liquids and injections of 1 mL or more; nearest hundredth for injections under 1 mL;
- * whole numbers for drops per minute and mL per hour). A student can change them on the page; the choice is kept in this
+ * whole numbers for drops per minute and mL per hour). A student changes them on the course page (/learn/math), never on a question; the choice is kept in this
  * browser (localStorage), and every read and write is wrapped so blocked storage never breaks the page.
  */
 

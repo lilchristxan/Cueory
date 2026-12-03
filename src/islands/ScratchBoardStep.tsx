@@ -44,8 +44,6 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
     // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
     if (result === 'right' || result === 'wrong') record(result === 'right');
   };
-  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
-  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const next = () => { setRound((n) => n + 1); setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
@@ -65,7 +63,6 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       progress={p.progress}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
       primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'Check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="Show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
@@ -91,7 +88,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (done) next(); else check(); } }}
           data-testid="step-answer"
         />
-        <select className="mb-unitsel" aria-label="unit" value={unit} onChange={(e) => edit(() => setUnit(e.target.value))} data-testid="step-unit">
+        <select className="mb-unitsel" aria-label="Unit" value={unit} onChange={(e) => edit(() => setUnit(e.target.value))} data-testid="step-unit">
           <option value="">Unit</option>
           {p.units.map((u) => (<option key={u} value={u}>{u}</option>))}
         </select>
@@ -99,7 +96,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       {cancels && left ? (
         <p className="mb-tag-ok mb-mt-10" data-testid="step-cancel"><Icon name="check" size={16} sw={2.4} />{p.given.n.unit} cancels, {left} is left</p>
       ) : null}
-      <div className="mb-tray" role="group" aria-label="fractions to place">
+      <div className="mb-tray" role="group" aria-label="Fractions to place">
         {p.tray.map((t) => {
           const on = placed === t.id;
           return (
