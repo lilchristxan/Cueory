@@ -177,9 +177,9 @@ const initialJsBudget = {
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
-  'preview/module-path.html': 96612, // measured from a local build
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/module-path.html': 89805, // measured from a local build; the page ships rendered screens, not the engine
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
   'preview/email.html': 146752,
   'preview/prose.html': 146752,
@@ -450,7 +450,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).toContain("we&#39;re still building. please ");
+      expect(html).toContain("we&#39;re still building. ");
+      expect(html).toContain('please ');
       expect(html).toContain(' our development. more coming soon!');
     },
   );
@@ -459,7 +460,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s (a game page) has no building strip and no site menu bar',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).not.toContain("we&#39;re still building. please ");
+      expect(html).not.toContain("we&#39;re still building. ");
       expect(html).not.toContain('<header');
       expect(html).toContain('skip to content');
     },

@@ -1,6 +1,68 @@
 # Status
 
-Last updated: 2026-11-24 (status-note batch for notes merged to staging by 23 Nov; older dated review lists remain historical snapshots)
+Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists below remain historical snapshots)
+
+## Where things stand (2026-11-30, final review before launch)
+
+**Live site (`main`):** still the 5 November version. Nothing has been released since.
+
+**Staging:** 4,487 commits ahead of `main`. Release pull request
+[#634](https://github.com/lilchristxan/Cueory/pull/634) carries all of it. Only Christian merges it.
+
+**Launch switches on staging (`src/config/site.ts`):** `showBuildingNotice: true`, `accountsOpen = false`,
+`crosswordOpen = false`. The launch puts the games and public pages live; accounts stay closed.
+
+**Done**
+- `main` is fully inside `staging` (the #637 sync).
+- Legal release check passes (`CUEORY_LEGAL_RELEASE_AUDIT=1 node scripts/check-legal-release.mjs`): no placeholder or
+  draft text in terms, disclaimer or privacy.
+- `npm audit` on staging: 0 known vulnerabilities.
+- Production database untouched (paused since 28 November; not needed while accounts are closed). CRM and exam-plan
+  migrations are applied to the staging database only.
+- Firefox release jobs green.
+- Plain "<" back buttons (1 December, Christian's request): every back control is a bare chevron, no circle or border
+  (`BackButton.astro`; game frame, learn mode, unit plan, math pages and boards). The anatomy lab is changed separately.
+- Merged 29 and 30 November: #1353, #1354, #1357 (Safari focus on the math page), #1359 (no sideways scroll at large
+  text), #1361 (date-proof test), #1141, #1342.
+
+**Merged overnight 30 Nov–1 Dec (Christian's requests)**
+- About over the lagoon film and About live (#1378, #1384; D-200, D-201). Support page gloves and Ko-fi cup (#1380).
+- Phone declutter: shorter building strip on phones; About without "how we make our lessons" and "what's coming";
+  home without the BodyParts3D credit and the Kit small print; the lesson page's sentence reader removed for a
+  redesign (#1386).
+- Med-Surg units list: centred names with a mastery bar each, no numbers or percentages, a short sheen on the bars
+  (#1391). Bars read 0% until Med-Surg practice saves answers.
+- Plain "<" back buttons (#1395). Anatomy teaser fixes (#1381, #1385, #1390, #1399).
+- Anatomy lab (#1393, #1396): no "find it", settings without what the remote already has, full-width search, body
+  systems open folded with three levels, two-finger pan, bottom row (bone, learn, remote) as icons, icon actions
+  for the selected part, bookmarks (stored in the browser only), "say it" fix, keys and credits inside settings,
+  top bar with plain back chevron, centred logo and a gear.
+- Glove note tests give Safari more time (#1401).
+
+**In review**
+- [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (labelled `needs-christian`, touches `content/`): game print
+  headers, Piccline cue-only buttons, no crossing paths (five sample boards re-laid; real boards with crossings will
+  now be refused at import).
+
+**Blocked**
+- Release check on #634: a full run started after the last merge (#1396, 12:38 UTC). Open in Safari on phones: the
+  Piccline share-card test taps letters that Safari never reports as still (two runs in a row, different screen
+  sizes; cause not found yet).
+
+**Needs Christian's hands**
+- Decide when the repository goes private. On GitHub Free a private personal repository loses the `protect-main` and
+  `protect-staging` rulesets, CodeQL, and secret scanning with push protection, and gets 2,000 Actions minutes a month
+  (about 13,000 were used on 29 November). Auto-merge also waits on CodeQL. Recommended: launch from the public
+  repository, then go private with a prepared change and a CI budget. No decision is recorded yet.
+- Approve [#1356](https://github.com/lilchristxan/Cueory/pull/1356) (study screens in Lato only; touches the shared
+  game frame). All checks green.
+- Review drafts #1350 (site tidy) and #1331 (study modes).
+- iPhone check on staging and a read of `/terms`, `/disclaimer` and `/privacy` before merging #634.
+- Approve [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (sample Piccline boards in `content/`).
+- Anatomy lab: nine settings are not on the remote (tap hides, lying down, recall mode, restore all, lateral opposite,
+  top, bottom, focus on selected, reset view). Keep them in settings, or move them to the remote?
+- "Remove the index box" in the anatomy lab: send a screenshot of the box.
+- Try "say it" in the anatomy lab on an iPhone.
 
 ## Recent documentation
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.

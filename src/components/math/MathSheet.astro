@@ -5,8 +5,10 @@
  */
 interface Props {
   testid: string;
+  /** The sample label in the footer: only where drafts may show. The live build shows the address alone. */
+  sampleLabel?: boolean;
 }
-const { testid } = Astro.props;
+const { testid, sampleLabel = true } = Astro.props;
 ---
 <section class="mc-sheet" data-testid={testid} aria-label="worksheet">
   <div class="mc-sheet-top">
@@ -15,6 +17,6 @@ const { testid } = Astro.props;
   </div>
   <slot />
   <div class="mc-sheet-foot">
-    <span>sample, held for nurse review · cueory.app</span>
+    <span>{sampleLabel ? 'sample, held for nurse review · cueory.app' : 'cueory.app'}</span>
   </div>
 </section>

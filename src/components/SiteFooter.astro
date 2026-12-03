@@ -194,6 +194,20 @@ const barButton =
     padding-block: var(--footer-pad-top) var(--footer-pad-bottom);
   }
 
+  /* The page's last strip. The inset covers a device with a home-indicator area (it is 0 until the page opts into
+     viewport-fit=cover, which this site does not). iPhone Safari's floating bottom toolbar overlays the page end and
+     reports no inset, so on iOS only (-webkit-touch-callout exists nowhere else) the footer keeps extra room under the
+     row; scrolled to the bottom the links then sit above the toolbar. */
+  .footer-shell {
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .footer-shell {
+      padding-block-end: max(env(safe-area-inset-bottom), var(--footer-ios-toolbar-clearance));
+    }
+  }
+
   .footer-flag {
     grid-column: 1;
     justify-self: start;

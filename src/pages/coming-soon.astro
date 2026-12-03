@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import SupportLine from '../components/SupportLine.astro';
 import { courses, roadmap } from '../config/courses';
 
 const plannedCourses = courses.filter((c) => c.status === 'coming-soon');
@@ -16,6 +17,7 @@ const entryHref = lessonEntryHref();
     <header class="mx-auto max-w-prose space-y-4 text-center">
       <h1 class="display text-title text-ink sm:text-title-lg">coming soon</h1>
       <p class="text-ink-soft">what we are currently building for future releases.</p>
+      <SupportLine />
     </header>
 
     <div class="mt-10 space-y-6">

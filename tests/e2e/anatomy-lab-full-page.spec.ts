@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { expandBodySystem } from './anatomy-lab-panels';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
@@ -56,7 +57,7 @@ test.describe('anatomy lab: full page', () => {
     }
   });
 
-  test('the credits sit at the bottom of the body systems box and in the ? pop-up', async ({ page }) => {
+  test('the credits sit at the bottom of the body systems box and in settings', async ({ page }) => {
     await openLab(page);
     const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
     if (await systems.isVisible()) await systems.click();
@@ -64,7 +65,7 @@ test.describe('anatomy lab: full page', () => {
     await expect(box.getByTestId('anatomy-credits')).toBeVisible();
     const boxText = await box.getByTestId('anatomy-credits').innerText();
     expect(boxText.trim().length).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'keys' }).click();
+    await page.getByRole('button', { name: 'settings', exact: true }).click();
     await expect(page.getByTestId('anatomy-credits-help')).toBeVisible();
     expect(await page.getByTestId('anatomy-credits-help').innerText()).toBe(boxText);
   });
@@ -89,10 +90,10 @@ test.describe('anatomy lab: full page', () => {
 
   test('more opens the other tools in view, and its close button shuts them', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'more', exact: true }).click();
+    await page.getByRole('button', { name: 'settings', exact: true }).click();
     const more = page.getByTestId('anatomy-more');
     await expect(more).toBeVisible();
-    await expect(more.getByRole('heading', { name: 'more' })).toBeInViewport();
+    await expect(more.getByRole('heading', { name: 'settings' })).toBeInViewport();
     await page.getByTestId('anatomy-more-close').click();
     await expect(more).toBeHidden();
   });
@@ -278,6 +279,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await openLab(page);
     const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
     if (await systems.isVisible()) await systems.click();
+    await expandBodySystem(page);
     const list = page.getByRole('region', { name: 'structures' });
     const heading = list.getByRole('heading', { level: 4 }).first().getByRole('button');
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
@@ -307,6 +309,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.goto('/preview/anatomy-lab');
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     const body = page.getByTestId('anatomy-tree-body');
+    await expect(body).toBeVisible({ timeout: 30_000 });
+    await expandBodySystem(page);
     await expect(body.locator('li').first()).toBeVisible({ timeout: 30_000 });
     expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     const at = (await body.boundingBox())!;
@@ -324,7 +328,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     }
   });
 
-  test('modifier shortcuts: zoom, move and turn by key and by wheel, and the ? pop-up lists them', async ({ page }, testInfo) => {
+  test('modifier shortcuts: zoom, move and turn by key and by wheel, and settings lists them', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'keyboard and wheel shortcuts need a keyboard and a mouse');
     await openLab(page);
     await page.getByRole('button', { name: 'labels', exact: true }).click();
@@ -386,9 +390,10 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await expect.poll(async () => key(await read())).toEqual(key(start));
     await page.keyboard.up('Alt');
 
-    await page.getByRole('button', { name: 'keys' }).click();
+    await page.getByRole('button', { name: 'settings', exact: true }).click();
     const keys = page.getByRole('region', { name: 'keys for the 3D view' });
-    await expect(keys).toContainText('Shift with ← →');
-    await expect(keys).toContainText('turn the body clockwise or counter-clockwise');
+    await expect(keys).toContainText('Shift + ← →');
+    await expect(keys).toContainText('turn clockwise / counter-clockwise');
+    await expect(keys).toContainText('tip head / feet toward you');
   });
 });

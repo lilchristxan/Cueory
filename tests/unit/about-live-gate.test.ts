@@ -24,8 +24,8 @@ vi.mock('node:fs', async (importOriginal) => {
 });
 
 /**
- * Until Christian writes his story, the live build leaves /about out (it gets the normal 404 page), keeps it out of the
- * sitemap and the search index, and links to it nowhere. Staging, previews, local builds and the dev server keep it.
+ * /about went live on 30 November 2026 (D-201): every kind of build shows it, lists it in the sitemap and links to it
+ * from the footer and the side menu. The gate (aboutShown) and the held-pages list stay, so a page can be held back again.
  */
 const ENVS = [
   { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' },
@@ -41,29 +41,32 @@ const ENVS = [
 ];
 
 describe('about gate', () => {
-  it('is closed on the live build only', () => {
-    expect(aboutShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' })).toBe(false);
-    expect(aboutShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'refs/heads/main' })).toBe(false);
-    // A Workers build that names no branch counts as live, so a missing variable can't publish the page.
-    expect(aboutShown({ WORKERS_CI: '1' })).toBe(false);
-    expect(aboutShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'staging' })).toBe(true);
-    expect(aboutShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'task-about/hide-live' })).toBe(true);
-    // Plain local builds and the dev server have no Workers variables: the page shows there.
-    expect(aboutShown({})).toBe(true);
+  it('is open on every build, the live one included', () => {
+    for (const env of ENVS) expect(aboutShown(env), JSON.stringify(env)).toBe(true);
   });
 
-  it('agrees with the build step that deletes the page', () => {
-    for (const env of ENVS) expect(aboutShown(env), JSON.stringify(env)).toBe(!isProductionBuild(env));
+  it('no build deletes the page', () => {
+    expect(LIVE_HELD_PAGES).toEqual([]);
+    const dist = mkdtempSync(join(tmpdir(), 'cueory-about-kept-'));
+    try {
+      writeFileSync(join(dist, 'about.html'), '<!doctype html>');
+      for (const env of ENVS) {
+        expect(pruneHeldPages(env, dist), JSON.stringify(env)).toEqual([]);
+        expect(existsSync(join(dist, 'about.html'))).toBe(true);
+      }
+      expect(isProductionBuild({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' })).toBe(true);
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
   });
 
   it('the build deletes held pages before Pagefind indexes the site', () => {
     const build: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts.build;
     expect(build.indexOf('node scripts/prune-preview.mjs')).toBeGreaterThan(-1);
     expect(build.indexOf('node scripts/prune-preview.mjs')).toBeLessThan(build.indexOf('pagefind'));
-    expect(LIVE_HELD_PAGES).toContain('about.html');
   });
 
-  it('the sitemap drops /about wherever the page is held', () => {
+  it('the sitemap still asks the gate, so the page can be held back in one place', () => {
     const source = readFileSync(new URL('../../src/pages/sitemap.xml.ts', import.meta.url), 'utf8');
     expect(source).toMatch(/\.filter\(\(page\) => aboutShown\(\) \|\| page !== ABOUT_HREF\)/);
   });
@@ -81,6 +84,7 @@ describe('about gate', () => {
       'lessons/draftgate.ts',
       'config/site.ts',
       'config/sitenav.ts',
+      'config/routes.ts', // the list of pages search engines may index (not a link)
       'components/SiteFooter.astro',
       'islands/stickynote.ts',
     ]);
@@ -116,61 +120,13 @@ async function sitemapPagesFor(env: BuildVars): Promise<string[]> {
   }
 }
 
-describe('about in the sitemap, once the page is listed and indexable', () => {
-  it('the live build still leaves /about out', async () => {
-    for (const env of [{ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'refs/heads/main' }, { WORKERS_CI: '1' }]) {
+describe('about in the sitemap', () => {
+  it('every kind of build lists /about, the live one included', async () => {
+    for (const env of ENVS) {
       const pages = await sitemapPagesFor(env);
-      expect(pages, JSON.stringify(env)).not.toContain(ABOUT_HREF);
-      // The rest of the sitemap is there, so /about is missing because of the gate and not because the list is empty.
+      expect(pages, JSON.stringify(env)).toContain(ABOUT_HREF);
       expect(pages, JSON.stringify(env)).toContain('/');
       expect(pages, JSON.stringify(env)).toContain('/support');
     }
-  });
-
-  it('staging, previews and local builds list /about', async () => {
-    for (const env of [{ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'staging' }, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'task-about/hide-live' }, {}]) {
-      expect(await sitemapPagesFor(env), JSON.stringify(env)).toContain(ABOUT_HREF);
-    }
-  });
-
-  it('every kind of build lists /about exactly where the page is shown', async () => {
-    for (const env of ENVS) expect((await sitemapPagesFor(env)).includes(ABOUT_HREF), JSON.stringify(env)).toBe(aboutShown(env));
-  });
-});
-
-const made: string[] = [];
-afterEach(() => {
-  while (made.length) rmSync(made.pop()!, { recursive: true, force: true });
-});
-function fakeDist() {
-  const dist = mkdtempSync(join(tmpdir(), 'cueory-about-'));
-  made.push(dist);
-  mkdirSync(join(dist, 'learn'));
-  for (const file of ['index.html', 'about.html', '404.html', 'learn/about-cueory.html']) writeFileSync(join(dist, file), 'x');
-  return dist;
-}
-
-describe('pruning /about from a build', () => {
-  it('the live build removes about.html and nothing else', () => {
-    for (const env of [{ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, { WORKERS_CI: '1' }]) {
-      const dist = fakeDist();
-      expect(pruneHeldPages(env, dist)).toEqual(['about.html']);
-      expect(existsSync(join(dist, 'about.html'))).toBe(false);
-      for (const kept of ['index.html', '404.html', 'learn/about-cueory.html']) expect(existsSync(join(dist, kept))).toBe(true);
-    }
-  });
-
-  it('staging, previews and local builds keep it', () => {
-    for (const env of [{ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'staging' }, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'task-1/x' }, {}, { CUEORY_ANATOMY_DRAFTS: '1' }]) {
-      const dist = fakeDist();
-      expect(pruneHeldPages(env, dist)).toEqual([]);
-      expect(existsSync(join(dist, 'about.html'))).toBe(true);
-    }
-  });
-
-  it('a live build where the page is already gone is not an error', () => {
-    const dist = fakeDist();
-    rmSync(join(dist, 'about.html'));
-    expect(pruneHeldPages({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, dist)).toEqual([]);
   });
 });

@@ -6,10 +6,13 @@
  */
 import Layout from '../../../layouts/Layout.astro';
 import Glyph from '../../../components/Glyph.astro';
+import BackButton from '../../../components/BackButton.astro';
 import type { MapUnit } from '../../../islands/lessonmap';
 import { lessonCatalog } from '../../../lessons/load';
 import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
-import { buildUnitPlan } from '../../../lessons/unitplan';
+import { buildUnitPlan, lessonsOpenOnBuild } from '../../../lessons/unitplan';
+import { draftBuildEnv } from '../../../lessons/draftgate';
+import { practiceLinksForUnit } from '../../../lessons/bank-crosswalk';
 
 export async function getStaticPaths() {
   const { units } = loadCourseCurriculum();
@@ -35,8 +38,9 @@ interface Props {
 const { unit, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
-const plan = buildUnitPlan(unit, catalog.lessons, objectives);
+const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
+const practice = practiceLinksForUnit(unit);
 /** Mode names live lowercase in the shared config; study screens show them with a capital. */
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 ---
@@ -49,8 +53,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
     <div class="mx-auto max-w-prose">
       <header>
-        <a href="/learn" aria-label="Back to the course library"
-          class="-ml-3 inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>
+        <BackButton href="/learn" label="Back to the course library" class="-ml-3" />
         <h1 class="mt-1 font-bold text-title wrap-anywhere">{unit.title}</h1>
         <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
           {unit.topics.length} {unit.topics.length === 1 ? 'topic' : 'topics'} · {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'}{openCount > 0 && ` · ${openCount} open`}
@@ -93,6 +96,17 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
           </li>
         ))}
       </ul>
+
+      <section class="mt-8 rounded-xl border border-line bg-surface p-5 sm:p-6" aria-label={`practice questions for ${unit.title}`} data-testid="unit-practice">
+        <h2 class="text-lg font-semibold">practice questions</h2>
+        {practice.length > 0 ? (
+          <ul class="mt-2 space-y-1 text-sm">
+            {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 min-w-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
+          </ul>
+        ) : (
+          <p class="mt-2 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
+        )}
+      </section>
 
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
         {previous ? (

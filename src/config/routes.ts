@@ -30,6 +30,7 @@ export const indexablePages = [
   // Playable games (vialo, sudoku, piccline; the crossword once crosswordOpen is on) come from games.ts.
   ...playableGamePages,
   '/support',
+  '/about',
   // Final legal text (Christian, 2026-11-17).
   '/terms',
   '/disclaimer',

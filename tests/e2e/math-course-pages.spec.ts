@@ -29,8 +29,33 @@ test('the course home shows 10 module cards that open their module pages', async
   await page.goto('/learn/math');
   const cards = page.getByTestId('math-modules').locator('a');
   await expect(cards).toHaveCount(10);
-  await expect(page.getByTestId('math-continue').getByRole('link', { name: /continue/ })).toHaveAttribute('href', '/learn/math/oral-meds');
+  await expect(page.getByTestId('math-continue').getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/learn/math/oral-meds');
   await expect(cards.nth(4)).toHaveAttribute('href', '/learn/math/oral-meds');
+});
+
+test('the course home continue card is one calm row: ring and text side by side, one button, nothing wrapped', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/math');
+  const card = page.getByTestId('math-continue');
+  await expect(card.getByText('Up next', { exact: true })).toBeVisible();
+  await expect(card).not.toContainText(/sample progress|lessons done/i);
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.getByRole('button')).toHaveCount(0);
+  const ring = await card.locator('.mc-ring').boundingBox();
+  const body = await card.locator('.mc-console-body').boundingBox();
+  const sub = card.locator('.mc-console-sub');
+  await expect(sub).toHaveText('Oral liquids · 20 of 50 lessons');
+  const lines = await sub.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+  expect(lines).toBe(1);
+  expect(body!.x).toBeGreaterThan(ring!.x + ring!.width - 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const button = await card.getByRole('link', { name: 'Continue' }).boundingBox();
+  expect(button!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('the course home says in one line that it is a preview', async ({ page }) => {
+  await page.goto('/learn/math');
+  await expect(page.getByTestId('math-preview-note')).toHaveText('This is a preview of the course. Practice is coming soon.');
 });
 
 test('module cards reflow 5, 3, 2, 1 columns by window width', async ({ page }) => {

@@ -17,6 +17,7 @@ import { mathUnitsFromCsv } from '../../../../math/adaptive-units';
 import { PRACTICE_LESSON } from '../../../../math/adaptive';
 import { readFileSync } from 'node:fs';
 import { loadCourse, practiceHref, lessonState } from '../../../../math/course';
+import { mathSamplesShown } from '../../../../math/gate';
 import { draftsAllowed } from '../../../../islands/anatomylab';
 import { draftBuildEnv } from '../../../../lessons/draftgate';
 
@@ -37,6 +38,8 @@ const intro = page?.intro ?? module.blurb;
 const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.lessons.length ? 6 : 2);
 // The worked example is a labeled sample held for nurse review: it builds only where drafts may show (staging, previews, tests),
 // like the practice pages. The live build keeps the "coming soon" panel and no example text.
+// The same gate holds the sample progress, the "you are here" marks and the practice links: the live build shows titles with no state.
+const shown = mathSamplesShown();
 const ways = draftsAllowed(draftBuildEnv(process.env)) ? page?.threeWays : undefined;
 const artFile: Record<string, { src: string; width: number; height: number; alt: string }> = {
   bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
@@ -53,8 +56,8 @@ const art = ways ? artFile[ways.art]! : undefined;
     <div class="mc-module-left">
       <div class="mc-eyebrow-row">
         <p class="mc-label mc-label-accent">module {module.number}</p>
-        <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>
-        <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>
+        {shown && <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>}
+        {shown && <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>}
       </div>
       <h1 class="mc-title mc-title-lg">{module.name}</h1>
       <p class="mc-lede mc-lede-sm">{intro}</p>
@@ -64,10 +67,10 @@ const art = ways ? artFile[ways.art]! : undefined;
           <span class="mc-path-line" aria-hidden="true"></span>
           <ol class="mc-path-steps">
             {pathSteps.map((label, index) => {
-              const state = index + 1 < step ? 'done' : index + 1 === step ? 'cur' : 'next';
+              const state = !shown ? 'plain' : index + 1 < step ? 'done' : index + 1 === step ? 'cur' : 'next';
               return (
                 <li class="mc-path-step" aria-current={state === 'cur' ? 'step' : undefined}>
-                  <span class:list={['mc-node', `mc-node-${state}`]}>
+                  <span class:list={['mc-node', `mc-node-${state === 'plain' ? 'next' : state}`]}>
                     {state === 'done' ? <MathIcon name="check" size={18} weight={2.4} /> : index + 1}
                   </span>
                   <span class:list={['mc-path-label', state === 'cur' && 'mc-path-label-cur', state === 'next' && 'mc-path-label-next']}>
@@ -84,7 +87,7 @@ const art = ways ? artFile[ways.art]! : undefined;
 
       <ol class="mc-lessons" aria-label="lessons">
         {module.lessons.map((lesson, index) => {
-          const state = lessonState(module, index, isCurrent);
+          const state = shown ? lessonState(module, index, isCurrent) : 'plain';
           const number = String(index + 1).padStart(2, '0');
           const body = (
             <>
@@ -93,7 +96,7 @@ const art = ways ? artFile[ways.art]! : undefined;
               <span class="mc-lesson-tail">
                 {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />done</span>}
                 {state === 'now' && <><span class="mc-chip mc-chip-accent">in progress</span><MathIcon name="arrow" size={18} weight={2.2} /></>}
-                {state === 'later' && <span class="mc-mono-soft">{lesson.minutes} min</span>}
+                {(state === 'later' || state === 'plain') && <span class="mc-mono-soft">{lesson.minutes} min</span>}
               </span>
             </>
           );
@@ -135,7 +138,8 @@ const art = ways ? artFile[ways.art]! : undefined;
 
       <ul class="mc-tiles" aria-label="practice" data-testid="practice-tiles">
         {course.tiles.map((tile) => {
-          const href = tile.href ?? (tile.activity ? practiceHref(module.id, tile.activity) : undefined);
+          // The practice content is held on the live build, so no tile links anywhere there: each is a disabled item that says coming soon.
+          const href = !shown ? undefined : tile.href ?? (tile.activity ? practiceHref(module.id, tile.activity) : undefined);
           const inner = (
             <>
               {tile.icon ? <span class="mc-bubble"><MathIcon name={tile.icon as MathIconName} size={20} /></span> : <MathTach size="large" />}
@@ -146,7 +150,7 @@ const art = ways ? artFile[ways.art]! : undefined;
             <li>
               {href
                 ? <a class="mc-tile" href={href} data-tile={tile.key}>{inner}</a>
-                : <button type="button" class="mc-tile" aria-disabled="true" data-tile={tile.key} data-soon>{inner}<span class="sr-only"> (coming soon)</span></button>}
+                : <button type="button" class="mc-tile" aria-disabled="true" data-tile={tile.key} data-soon>{inner}{shown ? <span class="sr-only"> (coming soon)</span> : <span class="mc-soon-tag">Coming soon</span>}</button>}
             </li>
           );
         })}

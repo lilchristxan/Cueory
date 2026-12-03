@@ -15,6 +15,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { BoardStage, setVars } from './BoardFrame';
 import { keepFocusOnScreen } from './boardfocus';
+import { blockEdgeSwipe } from './boardedge';
 import type { QuestionBoardOptions } from './QuestionBoardLayers';
 
 // If the board's code cannot be fetched (offline, a stale page), the question simply stays as it is.
@@ -34,16 +35,22 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
   useEffect(() => (rootRef.current ? keepFocusOnScreen(rootRef.current) : undefined), []);
+  useEffect(() => (rootRef.current ? blockEdgeSwipe(rootRef.current) : undefined), []);
   // On a study page the board runs edge to edge: it grows out of the page's text column to the full width of the window
   // (clientWidth leaves out the scrollbar, so the page never scrolls sideways).
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    let margin = 0;
     const fit = () => {
-      const natural = root.getBoundingClientRect().left - margin;
-      margin = -Math.round(natural);
-      setVars(root, { '--mb-bleed-left': `${margin}px`, '--mb-bleed-w': `${document.documentElement.clientWidth}px` });
+      const view = document.documentElement.clientWidth;
+      // The board's CSS puts it edge to edge for a centered column, whatever the root font size: it only needs the scrollbar's width.
+      for (const name of ['--mb-bleed-left', '--mb-bleed-w']) root.style.removeProperty(name);
+      setVars(root, { '--mb-sb': `${Math.max(0, window.innerWidth - view)}px` });
+      const box = root.getBoundingClientRect();
+      if (Math.abs(box.left) <= 1 && Math.abs(box.width - view) <= 1) return;
+      // A column that is not centered: measure where the board naturally sits and pull it out to the window's edge.
+      const natural = box.left - (Number.parseFloat(getComputedStyle(root).marginLeft) || 0);
+      setVars(root, { '--mb-bleed-left': `${-Math.round(natural)}px`, '--mb-bleed-w': `${view}px` });
     };
     fit();
     // The resize event as well as the observer: WebKit can report a window resize to the observer a frame or more late.

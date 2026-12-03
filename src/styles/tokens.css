@@ -264,7 +264,9 @@
      foil so only the card shows. Measured from the 1230 x 1180 file: foil spans x 21 to 1208 and y 16 to 1155,
      corner radius about 55px; the cut sits 2px inside that so the file's light rim highlight and antialiased edge
      are hidden too (x 23 to 1206, y 18 to 1153, radius 60). Top, right, bottom, left, then the corner radius. */
-  --vialo-art-clip: inset(1.525% 1.951% 2.288% 1.870% round 4.878% / 5.085%);
+  --vialo-art-inset: 1.525% 1.951% 2.288% 1.870%;
+  --vialo-art-radius: 4.878% / 5.085%;
+  --vialo-art-clip: inset(var(--vialo-art-inset) round var(--vialo-art-radius));
   --vialo-art-top: 4.64%;
   --vialo-art-sides: 4.5% 4.58%;
   --vialo-art-row-ratio: 1118.4 / 170.6;
@@ -374,6 +376,18 @@
   /* Phones draw the About headline on two or three lines, sized by the header's width (container query). Its longest
      line, "we know nursing", is about 6.6 times its font size in Bodoni Moda; 7 leaves room for the fallback serifs and
      enlarged text. */
+  /* About page over the lagoon film (src/pages/about.astro). The words over the picture keep their Daytime colors in
+     Evening too, because the picture stays bright. */
+  --about-lagoon-ink: #3e2c23;                     /* Espresso — caption and credit over the sky */
+  --about-lagoon-on: #f9f5ef;                      /* Ivory    — the headline over the water */
+  --about-lagoon-heading-shadow: 0 2px 24px rgb(28 25 23 / 0.5); /* Charcoal glow that keeps the headline readable */
+  --about-lagoon-veil-alpha: 0.84;                 /* panels are a little more solid over a moving picture */
+  --about-lagoon-column: 47.5rem;                  /* 760px text column, as drawn */
+  --about-lagoon-clear: 54vw;                      /* phone: room for the island above the first panel */
+  --about-lagoon-clear-wide: 38vw;                 /* wider screens: the same, for the full-width picture */
+  --about-lagoon-caption: 11rem;                   /* phone: the caption stays beside the island, not over it */
+  --about-lagoon-caption-wide: 19rem;
+  --about-lagoon-footer-fade: 14rem;               /* the picture fades out over this last stretch, before the footer */
   --text-display-about-phone: clamp(1rem, 100cqi / 7, 5.5rem);
   --text-display-about-phone--line-height: 1.05;
   --text-title-explore: 2.125rem;   /* the explore row's heading */
@@ -418,6 +432,8 @@
   /* Header reflows with enlarged text without shrinking the corner controls (Task 280). */
   --header-inline-gutter: min(var(--spacing-gutter), 5vw);
   --header-corner-gap: min(calc(var(--spacing) * 4), 2.5vw);
+  /* Wide header (xl and up): equal outer columns so the nav pill sits on the page centre (Christian, 2026-11-30). */
+  --header-centered-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 
   /* ---------- Widths ---------- */
   --container-prose: 40rem;     /* comfortable reading width */
@@ -507,6 +523,7 @@
   --footer-pad-bottom-phone: 1.625rem;
   --footer-pad-top-landscape: 0;       /* 20 px / 57 px on a phone turned sideways */
   --footer-pad-bottom-landscape: 0.8125rem;
+  --footer-ios-toolbar-clearance: 3.5rem; /* iPhone Safari's floating bottom toolbar covers about 76 px of the page end; with the row's own 26 px this clears it */
   --footer-link-gap: 1.125rem;         /* 18 px between the links' 44 px boxes puts the words where the board has them */
   --footer-link-gap-phone: 0.5rem;     /* the five links share the 302 px between the flag and the chevron; 8 px leaves about 20 px to spare, so a slightly wider font still keeps one centred row */
   --footer-link-size: 0.875rem;        /* 14 px */
@@ -729,6 +746,7 @@
   --wordpath-pip-ring: 2px;          /* the outline of an empty pip; a filled pip is solid, so the two differ in more than color */
   --wordpath-line: 3px;              /* the line that joins the letters of a word, from circle edge to circle edge */
   --wordpath-cell-max: 4.5rem;       /* a 6 × 8 board square's ceiling: 72 px, as large as a crossword square, so tablet and desktop boards are not oversized */
+  --wordpath-search-deck-clear: calc(var(--spacing) * 20); /* 80 px taken off the older 11-column word search's width from 1120 to 1279 px, so its last column stays clear of the front game-deck card */
   --wordpath-cue-size: 0.8125rem;    /* piccline's "today's cue" line on the Games v2 board: 13 px, 700, 1.5 px tracking */
   --wordpath-cue-tracking: 0.09375rem; /* 1.5 px */
   --wordpath-pill-size: 0.875rem;    /* the word pills under the 6 × 8 board: 14 px, 700 */
@@ -814,7 +832,6 @@
   --pillo-mark-contrast: 0.875rem;      /* high contrast: the larger ● ○ · under a letter */
   --pillo-bar-min: 1.75rem;             /* the shortest bar in the guess distribution, so its count fits */
   --shadow-pillo-pack: 0 1px 2px rgb(var(--shadow-tint) / 0.12), 0 14px 30px rgb(var(--shadow-tint) / 0.16);
-  --filter-pillo-pack: drop-shadow(0 1px 1px rgb(var(--shadow-tint) / 0.12)) drop-shadow(0 14px 15px rgb(var(--shadow-tint) / 0.16)); /* the same shadow as a filter, because the pack is clipped to its foil (blur radii halved: a filter blur is a standard deviation) */
   --shadow-pillo-pocket: inset 0 2px 4px rgb(var(--shadow-tint) / 0.2), inset 0 -1px 1px rgb(var(--shadow-tint) / 0.06);
   --shadow-pillo-pill: 0 2px 3px rgb(var(--shadow-tint) / 0.28), inset 0 -3px 4px rgb(var(--shadow-tint) / 0.14);
   /* pillo's game mark (Task 138): its name in Bodoni Moda with the brand cruet (public/brand/v1/cruet-*) at its top
@@ -2165,19 +2182,24 @@
 
 /* ======================================================================================================================
    math course · question pages (task-math-v2/practice-board)
-   The scratch-board look from the approved Claude Design canvas (28 Nov 2026): whiteboard in Daytime, chalkboard in
-   Evening. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
+   The scratch-board look from the approved Claude Design canvas (28 Nov 2026). Christian's agreement (1 Dec 2026): a
+   white whiteboard in Daytime and a black chalkboard in Evening, with a neutral graphite frame, never brown. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
    guide §4.3). Everything the question pages draw reads these names; sizes use --mb-px so the 1440 x 900 rendering can
    be matched to the pixel with token-only CSS.
    ====================================================================================================================== */
 :root {
   --mb-px: 1px;
-  /* On a study page the board grows out of the text column to the window's width; the island measures and sets these two. */
-  --mb-bleed-left: 0px;
-  --mb-bleed-w: 100%;
+  /* On a study page the board grows out of the text column to the window's width. The defaults are pure CSS (the column is
+     centered, so the board's left edge is half the window's width back; --mb-sb is the scrollbar's width, which the island
+     sets), so they stay exact when the root font size or the column's gutter changes. Only a column that is not centered
+     makes the island measure and set --mb-bleed-left and --mb-bleed-w itself. */
+  --mb-sb: 0px;
+  --mb-bleed-left: calc(50% - 50vw + var(--mb-sb) / 2);
+  --mb-bleed-w: calc(100vw - var(--mb-sb));
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
+  --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
   --mb-edge: rgba(0, 0, 0, 0.12);
   --mb-edge-soft: rgba(0, 0, 0, 0.08);
@@ -2245,9 +2267,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+    --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
     --mb-cap: #1c1917;
-    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
     --mb-paper: rgba(249, 245, 239, 0.075);
     --mb-dot: rgba(249, 245, 239, 0.24);
     --mb-panel: #1e1815;
@@ -2265,7 +2287,7 @@
     --mb-badbg: #3b2621;
     --mb-badink: #f2c0b5;
     --mb-strike: #a8978a;
-    --mb-glass: rgba(30, 24, 21, 0.84);
+    --mb-glass: rgba(28, 25, 23, 0.84);
     --mb-sel: #3a2a20;
     --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
     --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
@@ -2284,9 +2306,9 @@
 }
 
 :root[data-theme="dark"] {
-  --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+  --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
   --mb-cap: #1c1917;
-  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
   --mb-paper: rgba(249, 245, 239, 0.075);
   --mb-dot: rgba(249, 245, 239, 0.24);
   --mb-panel: #1e1815;
@@ -2304,7 +2326,7 @@
   --mb-badbg: #3b2621;
   --mb-badink: #f2c0b5;
   --mb-strike: #a8978a;
-  --mb-glass: rgba(30, 24, 21, 0.84);
+  --mb-glass: rgba(28, 25, 23, 0.84);
   --mb-sel: #3a2a20;
   --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
   --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
@@ -2331,6 +2353,113 @@
   --read-aloud-pulse: 1.4s;
 }
 
+/* ---------- /support: "four ways to help" (Christian approved the rendering, 2026-11-30) ----------
+   Four glove characters stand on soft discs above four cards (beside the words on phones). The disc tints and the
+   small label colours are not brand-palette colours: they are Christian's glove colours from the approved rendering,
+   so they live here under their own names. The label colours are the rendering's hues, darkened until they pass 4.5:1
+   on Linen (the darkest card ground) in Daytime and on Walnut in Evening (tests/unit/support-tokens.test.ts). */
+@theme static {
+  --glove-green-tint: #dcefe6;
+  --glove-blue-tint: #dfe3f8;
+  --glove-periwinkle-tint: #e6e6f8;
+  --glove-pink-tint: #f8e1e8;
+  --support-label-green: #2f6b53;
+  --support-label-blue: #3b4bb0;
+  --support-label-periwinkle: #4f54a6;
+  --support-label-pink: #9c3f5d;
+  --support-accent: #8a4f2b;       /* the italic line: Copper Deep darkened to pass 4.5:1 at the phone's 21 px size */
+  --support-disc-ring: rgb(255 255 255 / 0.6); /* the white rim inside each disc */
+  --support-card-bg: rgb(var(--veil-rgb) / 0.82);
+  --support-panel-bg: rgb(var(--veil-rgb) / 0.55);
+  --support-card-border: rgb(255 255 255 / 0.8);
+  --support-card-shadow: 0 1.375rem 3.125rem rgb(var(--shadow-tint) / 0.08);
+  --support-glove-shadow: drop-shadow(0 1.125rem 1.125rem rgb(var(--shadow-tint) / 0.18));
+
+  /* Desktop and tablet: the glove stands above its card. */
+  --support-width: 73.75rem;          /* 1180 px: the four cards' row */
+  --support-page-gap: 3.25rem;        /* 52 px between the heading, the cards, the mission panel and the thanks */
+  --support-grid-gap: 1.375rem;       /* 22 px between cards */
+  --support-figure-room: 12.5rem;     /* 200 px: room above each card for the glove */
+  --support-glove-height: 15.625rem;  /* 250 px */
+  --support-disc-size: 10.625rem;     /* 170 px */
+  --support-disc-top: 7.5rem;         /* 120 px: the disc's top edge, so the glove's feet stand inside it */
+  --support-disc-ring-width: 0.375rem; /* 6 px */
+  --support-card-drop: 3.75rem;       /* 60 px: the card starts this far below the glove's top room */
+  --support-radius: 1.625rem;         /* 26 px */
+  --support-card-pad: 1.75rem 1.5rem 1.625rem;
+  --support-mission-width: 51.25rem;  /* 820 px */
+  --support-mission-pad: 2.25rem 3rem;
+  --support-outline: 0.09375rem;      /* 1.5 px outline on the secondary buttons */
+  --support-button-height: 2.875rem;  /* 46 px */
+
+  /* Phone: the glove stands beside the words. */
+  --support-phone-gap: 2rem;
+  --support-phone-card-gap: 1rem;
+  --support-phone-radius: 1.5rem;
+  --support-phone-card-pad: 1.125rem 1rem;
+  --support-phone-figure-width: 6.5rem;   /* 104 px */
+  --support-phone-figure-height: 9.375rem; /* 150 px */
+  --support-phone-glove-height: 9.125rem; /* 146 px */
+  --support-phone-disc-size: 5.75rem;     /* 92 px */
+  --support-phone-disc-lift: 0.375rem;    /* 6 px */
+  --support-phone-mission-pad: 1.625rem 1.375rem;
+
+  /* Text sizes (Lato lines keep a 1.5 line height; the serif lines keep the rendering's). */
+  --text-support-eyebrow: 0.8125rem;      /* 13 px */
+  --text-support-eyebrow--line-height: 1.5;
+  --text-support-label: 0.75rem;          /* 12 px */
+  --text-support-label--line-height: 1.5;
+  --text-support-card-title: 1.75rem;     /* 28 px */
+  --text-support-card-title--line-height: 1.15;
+  --text-support-card-title-phone: 1.4375rem; /* 23 px */
+  --text-support-card-title-phone--line-height: 1.15;
+  --text-support-button: 0.875rem;        /* 14 px */
+  --text-support-button--line-height: 1.5;
+  --text-support-accent-phone: 1.3125rem; /* 21 px */
+  --text-support-accent-phone--line-height: 1.4;
+  --text-support-thanks: 1.375rem;        /* 22 px */
+  --text-support-thanks--line-height: 1.4;
+  --text-support-thanks-phone: 1.1875rem; /* 19 px */
+  --text-support-thanks-phone--line-height: 1.4;
+  --text-support-mission: 1.75rem;        /* 28 px */
+  --text-support-mission--line-height: 1.38;
+  --text-support-mission-phone: 1.3125rem; /* 21 px */
+  --text-support-mission-phone--line-height: 1.38;
+  --tracking-support-eyebrow: 0.08em;     /* the page and mission-panel eyebrows */
+  --tracking-support-label: 0.1em;        /* the small label above each card's title */
+  --support-phone-body-min: 11rem;        /* a card's words need this much room beside the glove, or they drop below it (large text, 320 px) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glove-green-tint: #2f4a3f;
+    --glove-blue-tint: #343a5c;
+    --glove-periwinkle-tint: #3b3b5e;
+    --glove-pink-tint: #5a3342;
+    --support-label-green: #8fd0b5;
+    --support-label-blue: #a9b4f2;
+    --support-label-periwinkle: #b4b8ee;
+    --support-label-pink: #f0a8bd;
+    --support-accent: #d9976a;
+    --support-disc-ring: rgb(249 245 239 / 0.14);
+    --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  --glove-green-tint: #2f4a3f;
+  --glove-blue-tint: #343a5c;
+  --glove-periwinkle-tint: #3b3b5e;
+  --glove-pink-tint: #5a3342;
+  --support-label-green: #8fd0b5;
+  --support-label-blue: #a9b4f2;
+  --support-label-periwinkle: #b4b8ee;
+  --support-label-pink: #f0a8bd;
+  --support-accent: #d9976a;
+  --support-disc-ring: rgb(249 245 239 / 0.14);
+  --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+}
+
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
   docs/status/in-review/task-178-lab-redesign-shell.md) ----------
@@ -2342,6 +2471,8 @@
 */
 :root {
   --lab-bar-button: 3rem;        /* the bottom bar buttons: one layout step above the 44 px tap minimum, because Firefox reads an exactly-44 px box as 43.99997 */
+  --lab-keys-label-min: 7rem;    /* the keys list: the shortcut column is at least this wide... */
+  --lab-keys-label-max: 11rem;   /* ...and at most this wide, so the description keeps the rest of the row */
   --lab-charcoal: #1c1917;       /* Charcoal — the stage, and text on copper */
   --lab-walnut: #3a2d24;         /* Walnut   — glass panels */
   --lab-bronze: #6b5243;         /* Bronze   — hairlines (never text) */
@@ -2382,6 +2513,16 @@
   --lab-radius-panel: 1.125rem;
   --lab-radius-row: 0.625rem;
   --lab-dot: 0.75rem;
+  /* The body systems tree: three levels, each a step smaller and further in, each with its own marker shape. */
+  --lab-level-1-size: 1.0625em;    /* organ systems: the largest row */
+  --lab-level-2-size: 0.9375em;    /* subgroups */
+  --lab-level-3-size: 0.8125em;    /* parts */
+  --lab-level-2-indent: 1.25rem;
+  --lab-level-3-indent: 2.5rem;
+  --lab-level-1-marker: '\25A0';   /* a filled square */
+  --lab-level-2-marker: '\25C6';   /* a filled diamond */
+  --lab-level-weight-1: 700;
+  --lab-level-weight-2: 600;
   --lab-caption-size: 0.75rem;     /* 12 px: the small tracked captions */
   --lab-caption-tracking: 0.2em;
   --lab-label-tracking: 0.14em;    /* tracked labels under thumbnails and on/off words */
@@ -2494,3 +2635,62 @@
     --game-frame-account-pad: calc(var(--spacing) * 6);
   }
 }
+
+/* ==========================================================================================================
+   course page top (Christian's approved phone rendering of /learn, 2026-11-30)
+   Used by src/styles/study-loop.css, src/components/StudyLoop.astro and src/pages/learn/index.astro. The rendering is
+   358 x 370 px for the ring; every position is written as the rendering's pixel value over that size, so the ring
+   matches it exactly at 358 px and scales down on narrower screens. Sizes are rem so they follow the text size.
+   ========================================================================================================== */
+:root {
+  --course-hairline: 1px;
+  --loop-width: 22.375rem;            /* 358 px: the widest the ring grows */
+  --loop-ratio: 358 / 370;
+  --loop-ring-x: calc(34 / 358 * 100%);
+  --loop-ring-y: calc(30 / 370 * 100%);
+  --loop-ring-size: calc(290 / 358 * 100%);
+  --loop-ring-dash: 1.5px;
+  --loop-orbit-width: 3px;
+  --loop-dot-size: 0.625rem;          /* 10 px */
+  --loop-dot-lift: -0.4375rem;        /* -7 px */
+  --loop-hub-x: calc(99 / 358 * 100%);
+  --loop-hub-y: calc(95 / 370 * 100%);
+  --loop-hub-size: calc(160 / 358 * 100%);
+  --loop-hub-text-max: 7.75rem;       /* 124 px */
+  --loop-node-width: 5rem;            /* 80 px */
+  --loop-node-icon: 3rem;             /* 48 px circle */
+  --loop-icon-size: 1.375rem;         /* 22 px drawing */
+  --loop-n1-x: calc(139 / 358 * 100%); --loop-n1-y: calc(6 / 370 * 100%);
+  --loop-n2-x: calc(265 / 358 * 100%); --loop-n2-y: calc(78 / 370 * 100%);
+  --loop-n3-x: calc(265 / 358 * 100%); --loop-n3-y: calc(223 / 370 * 100%);
+  --loop-n4-x: calc(139 / 358 * 100%); --loop-n4-y: calc(296 / 370 * 100%);
+  --loop-n5-x: calc(13 / 358 * 100%);  --loop-n5-y: calc(223 / 370 * 100%);
+  --loop-n6-x: calc(13 / 358 * 100%);  --loop-n6-y: calc(78 / 370 * 100%);
+  --loop-cycle: 6s;                   /* one full turn: each of the six steps gets one second */
+  --loop-step-scale: 1.1;
+  --loop-glow-ink: var(--color-ink);  /* the icon while its step is lit: dark on copper in both palettes */
+  --course-title-size: 1.625rem;      /* 26 px */
+  --course-title-leading: 1.3;
+  --course-eyebrow-size: 0.6875rem;   /* 11 px */
+  --course-eyebrow-tracking: 0.08em;
+  --course-hub-hint-size: 0.75rem;    /* 12 px */
+  --course-hub-hint-leading: 1.4;
+  --course-pill-size: 0.875rem;       /* 14 px */
+  --course-card-title-size: 1.375rem; /* 22 px */
+  --course-card-pad: 0.875rem;        /* 14 px */
+  --course-card-border: 2px;
+  --unit-list-gap: 3rem;              /* Med-Surg units list: space between one unit's bar and the next unit's name (48 px) */
+  --unit-bar-height: 0.375rem;        /* Med-Surg units list: the thin mastery bar (6 px) */
+  --unit-bar-width: min(100%, 18rem); /* Med-Surg units list: the mastery bar's width, centred under the name */
+  --unit-bar-sheen: color-mix(in srgb, var(--color-ink-soft) 55%, transparent); /* the light that runs along the bar */
+  --unit-bar-sheen-time: 1.4s;        /* one run of that light */
+  --unit-bar-sheen-runs: 3;           /* runs when the page opens: 4.2 s in all, under WCAG 2.2.2's 5 s */
+  --course-top-gap: 1.125rem;         /* 18 px between the title, the loop and the card */
+  --menu-button-icon: 1.25rem;        /* 20 px: the three-line drawing inside the 44 px round button */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --loop-glow-ink: var(--color-page); }
+}
+
+:root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }

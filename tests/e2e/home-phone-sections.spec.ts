@@ -75,7 +75,7 @@ test.describe('home below the hero on a phone', () => {
       const pause = bottom('#ways-to-study', '[data-platter-stage]');
       // The anatomy lab section sits between the vials and the signup (Christian's rendering, 28 Nov).
       const labHeading = top('#labtease-heading');
-      const labEnd = bottom('#anatomy-lab', '.labtease-credit');
+      const labEnd = bottom('#anatomy-lab', '[data-testid="labtease-open"]');
       const signupCard = top('.soon-card');
       return { shelf: shelfHeading - playLink, lab: labHeading - pause, signup: signupCard - labEnd };
     });
