@@ -118,6 +118,11 @@ const shown = mathSamplesShown();
     <p class="mc-strip-final">then the course final: <strong>{course.finalExam}</strong></p>
   </section>
 
-  {shown && <MathRoundingSettings client:only="react" />}
+  {shown && (
+    <>
+      <MathRoundingSettings client:only="react" />
+      <noscript><p class="mc-rounding-fallback" data-testid="math-rounding-soon">Rounding settings need JavaScript. Until then, every answer uses the course defaults: nearest tenth for weights and oral liquids, nearest hundredth for injections under 1 mL, whole numbers for drops and mL per hour.</p></noscript>
+    </>
+  )}
 </MathFrame>
 </Layout>

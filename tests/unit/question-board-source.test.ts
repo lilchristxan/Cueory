@@ -46,7 +46,7 @@ describe('the scratch board around question boxes', () => {
 
   it('keeps the rounding settings on the course page, behind the practice gate', () => {
     const page = read('src/pages/learn/math/index.astro');
-    expect(page).toMatch(/\{shown && <MathRoundingSettings client:only="react" \/>\}/);
+    expect(page).toMatch(/\{shown && \(\s*<>\s*<MathRoundingSettings client:only="react" \/>\s*<noscript>/);
     const island = read('src/islands/MathRoundingSettings.tsx');
     expect(island).toContain('data-testid="math-rounding"');
     expect(island).toContain('ROUNDING_ROWS');
