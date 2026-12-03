@@ -191,8 +191,8 @@ test.describe('tools', () => {
     await page.goto('/learn/math');
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
     const settings = page.getByTestId('math-rounding');
-    await settings.getByText('rounding settings').click();
-    await expect(settings).toContainText("set to this course's defaults. your instructor's rule wins.");
+    await settings.getByText('Rounding settings').click();
+    await expect(settings).toContainText("Set to this course's defaults. Your instructor's rule wins.");
     for (const unit of ['kg', 'oral', 'injUnder1', 'inj1Up', 'gtt', 'mlhr']) {
       const box = await page.getByTestId(`round-${unit}`).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -209,7 +209,7 @@ test.describe('tools', () => {
     await page.goto('/learn/math');
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
     await expect(page.getByTestId('round-gtt')).toHaveCount(0); // closed: no controls in the page
-    await page.getByTestId('math-rounding').getByRole('button', { name: 'rounding settings' }).click();
+    await page.getByTestId('math-rounding').getByRole('button', { name: 'Rounding settings' }).click();
     await expect(page.getByTestId('round-gtt')).toHaveValue('tenth');
   });
 

@@ -236,7 +236,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('calc-button')).toHaveCount(0);
       await expect(page.getByTestId('rounding-button')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'calculator' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'rounding settings' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Rounding settings' })).toHaveCount(0);
     });
 
     test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {
