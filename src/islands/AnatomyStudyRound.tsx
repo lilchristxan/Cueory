@@ -1,17 +1,15 @@
 /**
- * The study round's screens (Task 178, redesign part 3): the "study this group" panel with learn it / test it / find
- * it, and during a round the side panel (switches, streak, timer, round list, location) and the answer cells with
+ * The study round's screens (Task 178, redesign part 3): the "study this group" panel with learn it / test it, and during a round the side panel (switches, streak, timer, round list, location) and the answer cells with
  * their keys. The state lives in anatomyround.ts; this file only draws it and passes presses back.
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { answerCells, currentTarget, describeAnswer, formatClock, roundFinished, roundRows, type StudyMode, type StudyRound } from './anatomyround';
 
-export type StudyChoice = StudyMode | 'find';
+export type StudyChoice = StudyMode;
 
 export const STUDY_CHOICES: { key: StudyChoice; label: string; blurb: string }[] = [
   { key: 'learn', label: 'learn it', blurb: 'a structure lights up with its name. type it to move on.' },
   { key: 'test', label: 'test it', blurb: 'the name is hidden. type it from memory.' },
-  { key: 'find', label: 'find it', blurb: 'the name is given. tap the structure in the 3D view.' },
 ];
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];

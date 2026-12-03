@@ -13,7 +13,6 @@
  * previews and drafts builds show it; the live site's build leaves it out until the lab opens there.
  */
 import { draftsAllowed } from '../../islands/anatomylab';
-import { allowedBooks } from '../../visuals/sources';
 import { LAST_STEP, TALL_SETS, WIDE_MEDIA, WIDE_SETS, frameUrl } from '../../scripts/labtease';
 
 const shown = draftsAllowed({
@@ -21,7 +20,6 @@ const shown = draftsAllowed({
   WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
   CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
 });
-const credit = allowedBooks.find((book) => book.book === 'BodyParts3D')?.credit;
 ---
 
 {
@@ -60,7 +58,6 @@ const credit = allowedBooks.find((book) => book.book === 'BodyParts3D')?.credit;
           <input id="labtease-slider" class="labtease-slider" type="range" min="0" max={LAST_STEP} step="1" value="0" data-labtease-slider />
         </div>
         <a href="/preview/anatomy-lab" class="labtease-open" data-testid="labtease-open">open the anatomy lab</a>
-        {credit && <p class="labtease-credit text-ink-soft">{credit}</p>}
       </div>
     </section>
   )

@@ -4,7 +4,7 @@ import { markPanelsSeen } from './clock';
 import { openLabPanels } from './anatomy-lab-panels';
 
 /**
- * The anatomy lab's study round (Task 178, redesign part 3): learn it / test it / find it over the selected group,
+ * The anatomy lab's study round (Task 178, redesign part 3): learn it / test it over the selected group,
  * with typed letter cells. Against the test fixture (?fixture), whose names are made up and are not anatomy: the first
  * group is "fixture cube A" then "fixture cube B".
  */
@@ -25,7 +25,7 @@ const side = (page: Page) => page.getByTestId('anatomy-study-side');
 const cells = (page: Page) => page.getByTestId('anatomy-cells');
 const feedback = (page: Page) => page.getByTestId('anatomy-study-feedback');
 
-async function begin(page: Page, mode: 'learn it' | 'test it' | 'find it') {
+async function begin(page: Page, mode: 'learn it' | 'test it') {
   await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
   await expect(entry(page)).toBeVisible();
   await entry(page).getByRole('button', { name: mode, exact: true }).click();
@@ -44,13 +44,13 @@ async function typeName(page: Page, text: string) {
 }
 
 test.describe('anatomy lab study round', () => {
-  test('the study panel offers learn it, test it and find it over the selected group', async ({ page }) => {
+  test('the study panel offers learn it and test it, and no "find it", over the selected group', async ({ page }) => {
     await openLab(page);
     await expect(entry(page)).toHaveCount(0);
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     await expect(entry(page).getByRole('heading')).toHaveText('study this group · fixture group one');
     const choices = entry(page).getByRole('group', { name: 'how to study' }).getByRole('button');
-    await expect(choices).toHaveText(['learn it', 'test it', 'find it']);
+    await expect(choices).toHaveText(['learn it', 'test it']);
     await expect(choices.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(entry(page)).toContainText('a structure lights up with its name. type it to move on.');
     await choices.nth(1).click();
@@ -63,7 +63,7 @@ test.describe('anatomy lab study round', () => {
     await openLab(page);
     await begin(page, 'test it');
     await expect(side(page)).toBeVisible();
-    const rows = page.getByRole('group', { name: 'body system' }).locator(':scope > button'); // the system rows; the open system's structures are listed under its row
+    const rows = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
     const other = rows.and(page.locator('[aria-pressed="false"]')).first();
     await other.click();
     await expect(side(page)).toHaveCount(0);
@@ -297,14 +297,6 @@ test.describe('anatomy lab study round', () => {
       expect(width).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
     }
-  });
-
-  test('find it starts the ordinary find it over the group', async ({ page }) => {
-    await openLab(page);
-    await begin(page, 'find it');
-    await expect(page.getByText(/^find:/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'stop the quiz' })).toBeVisible();
-    await expect(page.getByTestId('anatomy-study-side')).toHaveCount(0);
   });
 
   test('closing a round puts the structures back as they were', async ({ page }) => {

@@ -23,3 +23,6 @@
 /learn/medsurg/u16 /learn 301
 /learn/medsurg/u17 /learn 301
 /learn/medsurg/u18 /learn 301
+# The standalone /advertise page is gone: "advertise with us" lives with the support card (Christian, 2026-11-30, keep
+# support us and advertise with us together, with an email us link). Cloudflare allows a #fragment in the destination.
+/advertise /support#advertise 301

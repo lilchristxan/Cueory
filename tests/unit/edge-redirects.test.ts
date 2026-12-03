@@ -20,10 +20,14 @@ describe('edge redirects (public/_redirects)', () => {
     }
   });
 
+  it('sends the retired advertise page to the advertise card on the support page', () => {
+    expect(rules).toContainEqual(['/advertise', '/support#advertise', '301']);
+  });
+
   it('every rule has a site-relative source and destination and a redirect status', () => {
     for (const [source, destination, status, ...rest] of rules) {
       expect(source).toMatch(/^\/[a-z0-9/-]+$/);
-      expect(destination).toMatch(/^\/[a-z0-9/-]*$/);
+      expect(destination).toMatch(/^\/[a-z0-9/-]*(#[a-z0-9-]+)?$/);
       expect(['301', '302', '307', '308']).toContain(status);
       expect(rest).toEqual([]);
     }

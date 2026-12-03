@@ -51,7 +51,7 @@ test.describe('supporting our mission (/support)', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/\btips?\b/i);
   });
 
-  test('gives each card its link: Ko-fi in a new tab, email, advertise page, message page', async ({ page }) => {
+  test('gives each card its link: Ko-fi in a new tab, email us, message page', async ({ page }) => {
     await page.goto('/support');
     const cards = page.locator('[data-support-cards] article');
 
@@ -62,9 +62,12 @@ test.describe('supporting our mission (/support)', () => {
     // The site's own cue for a link that opens a new tab: the arrow after the words.
     expect(await kofi.evaluate((el) => getComputedStyle(el, '::after').content)).toContain('\u2197');
 
-    const mail = cards.nth(1).getByRole('link', { name: site.contactEmail });
+    const mail = cards.nth(1).getByRole('link', { name: 'email us about advertising' });
+    await expect(mail).toHaveText('email us');
     await expect(mail).toHaveAttribute('href', `mailto:${site.contactEmail}?subject=advertising%20with%20cueory`);
-    await expect(cards.nth(1).getByRole('link', { name: 'advertise with us' })).toHaveAttribute('href', '/advertise');
+    await expect(cards.nth(1)).toHaveAttribute('id', 'advertise');
+    await expect(cards.nth(1).getByRole('heading', { level: 2, name: 'advertise with us' }).getByRole('link')).toHaveCount(0);
+    await expect(page.locator('main').getByText(site.contactEmail)).toHaveCount(0);
     await expect(cards.nth(3).getByRole('link', { name: 'write to us' })).toHaveAttribute('href', '/message');
   });
 

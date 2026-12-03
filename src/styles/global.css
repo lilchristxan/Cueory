@@ -919,6 +919,35 @@
     background-color: var(--color-surface);
   }
 
+  /* The back control: a bare chevron, no circle, border or fill. The 44 px target is padding, not a shape. */
+  .back-plain {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    min-inline-size: var(--tap-min);
+    min-block-size: var(--tap-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .back-plain:hover {
+    color: var(--color-ink);
+  }
+
+  .back-plain:focus-visible {
+    color: var(--color-ink);
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+
   /* Study screens: the same buttons, quiet (no frosted circle, no shadow). */
   .corner-button-quiet {
     background-color: transparent;
@@ -4002,12 +4031,6 @@ html:has(dialog.mode-preview[open]) {
     line-height: var(--text-support-card-title-phone--line-height);
     color: var(--color-ink);
     overflow-wrap: anywhere;
-  }
-
-  .support-title-link {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 
   .support-text {
