@@ -2607,7 +2607,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
           {/* One row of round icon buttons: body systems (a bone) on the left, learn in the middle, the controls (a remote) on the right. */}
           {/* On a wide screen the same row runs across the top of the stage, and the bone and the remote open and close the two panels. */}
-          <div className={`lab-bar lab-dock lg:pointer-events-none lg:absolute lg:inset-x-(--lab-edge-inset) lg:top-(--lab-edge-inset) lg:z-10 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'flex'}`} role="group" aria-label="panels">
+          <div className={`lab-bar lab-dock lg:pointer-events-none lg:absolute lg:inset-x-(--lab-edge-inset) lg:top-(--lab-edge-inset) lg:z-10 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'mb-3 flex lg:mb-0'}`} role="group" aria-label="panels">
             <button
               type="button"
               className={`lab-btn lab-round lg:pointer-events-auto ${sidesHidden ? 'lg:invisible' : ''}`}
@@ -2951,7 +2951,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 ) : null;
               })()}
               {/* Icon buttons only: each is named for screen readers (aria-label) and carries its name as a tooltip (title). */}
-              <div className="lab-actions mt-3 lg:flex-nowrap lg:justify-between" role="group" aria-label="actions for the selected structure">
+              <div className="lab-actions mt-3 max-md:grid max-md:grid-cols-4 max-md:gap-y-2 max-md:justify-items-center lg:flex-nowrap lg:justify-between" role="group" aria-label="actions for the selected structure">
                 {!round && (<>
                 <button type="button" className="lab-btn lab-round" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
                   <CardIcon name="isolate" />
