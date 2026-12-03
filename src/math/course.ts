@@ -42,9 +42,4 @@ export function skillState(percent: number | null): 'strong' | 'getting there' |
   return 'needs work';
 }
 
-/** Ring geometry: the arc length for a percent, so pages and tests share one formula. */
-export function ringArc(percent: number, size: number, stroke: number) {
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  return { radius, circumference, dash: (circumference * percent) / 100 };
-}
+export { ringArc } from './ring';

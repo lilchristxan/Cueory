@@ -41,6 +41,13 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     }
   });
 
+  it('has none of the course page progress UI: no units list, skill squares, legend or up-next island', () => {
+    const html = read('learn/math');
+    for (const pattern of [/mc-unit/, /mc-skill-sq/, /mc-sq\b/, /mc-jump/, /data-testid="math-units"/, /data-testid="math-legend"/, /Skill levels/, /Course mastery/i, /MathCourse(?:Units|UpNext)/, /\/practice\//])
+      expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
+    expect(html).toContain('data-testid="math-continue-soon"');
+  });
+
   it('renders no Next for you island and no sample item ids on the math pages', () => {
     for (const route of [...mathRoutes, 'learn/math/worksheet', 'learn/math/oral-meds/practice/step-builder']) {
       const html = read(route);

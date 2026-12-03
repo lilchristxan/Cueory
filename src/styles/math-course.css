@@ -142,7 +142,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 /* ---------- course home ---------- */
 .mc-hero { display: grid; grid-template-columns: var(--math-hero-cols); gap: var(--math-28) var(--math-40); align-items: center; margin-top: var(--math-12); }
 .mc-eyebrow-row { display: flex; align-items: center; gap: var(--math-6); }
-.mc-console { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
+.mc-console { display: flex; flex-wrap: wrap; /* wraps only when the text is so large the ring cannot sit beside it (32px root) */ align-items: center; gap: var(--math-20); padding: var(--math-20) var(--math-22); }
 .mc-console-body { flex: 1 1 var(--math-176); min-width: 0; }
 .mc-console-title { margin-top: var(--math-4); font-size: var(--math-21); font-weight: 900; line-height: 1.5; }
 .mc-console-sub { margin-top: var(--math-2); font-size: var(--math-13-5); color: var(--math-mute); }
@@ -377,7 +377,59 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-rounding { margin-top: var(--math-20); padding: 0 var(--math-22); }
 .mc-rounding-sum { display: flex; align-items: center; min-height: var(--math-44); font-size: var(--math-15); font-weight: 700; color: var(--math-ink); cursor: pointer; }
 .mc-rounding-body { padding-bottom: var(--math-14); }
-.mc-rounding-row { display: flex; align-items: center; justify-content: space-between; gap: var(--math-12); min-height: var(--math-44); }
+.mc-rounding-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--math-12); min-height: var(--math-44); }
 .mc-rounding-row > span { font-size: var(--math-14); font-weight: 700; color: var(--math-ink); line-height: 1.5; }
 .mc-rounding-select { min-height: var(--math-44); padding: 0 var(--math-10); font: inherit; font-size: var(--math-14); border: var(--math-1) solid var(--math-line); border-radius: var(--math-12); background: var(--math-panel); color: var(--math-ink); max-width: 100%; }
 .mc-rounding-note { margin-top: var(--math-8); font-size: var(--math-14); color: var(--math-mute); line-height: 1.5; }
+
+/* ---------- course home: units (task-math/course-page-units) ---------- */
+/* The jump list and the legend notes are hidden from the eye but read by screen readers on narrow screens; wide screens bring them back.
+   The switches are tokens (--math-means-*, --math-jump-*), set at the breakpoints in tokens.css. */
+.mc-vh { position: absolute; width: var(--math-1); height: var(--math-1); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mc-jump-name, .mc-jump-meta {
+  position: var(--math-clip-pos); width: var(--math-clip-size); height: var(--math-clip-size); overflow: var(--math-clip-overflow); clip-path: var(--math-clip-path); white-space: var(--math-clip-ws);
+}
+.mc-legend-means {
+  display: block; font-size: var(--math-12-5);
+  position: var(--math-means-pos); width: var(--math-means-size); height: var(--math-means-size); overflow: var(--math-means-overflow); clip-path: var(--math-means-path); white-space: var(--math-means-ws);
+}
+.mc-course-body { display: grid; grid-template-columns: var(--math-course-cols); gap: var(--math-16) var(--math-28); align-items: start; }
+.mc-course-main { min-width: 0; }
+.mc-jump { position: var(--math-jump-pos); top: calc(var(--math-top-clear) + var(--math-16)); max-height: var(--math-jump-max); overflow-y: var(--math-jump-overflow); padding: var(--math-jump-pad); }
+.mc-jump ol { display: flex; flex-direction: var(--math-jump-dir); flex-wrap: var(--math-jump-wrap); gap: var(--math-jump-gap); }
+.mc-jump a {
+  display: inline-flex; align-items: center; justify-content: var(--math-jump-justify); gap: var(--math-10); box-sizing: border-box; width: var(--math-jump-w); min-width: var(--math-44); min-height: var(--math-44); padding: 0 var(--math-6);
+  border-radius: var(--math-12); border: var(--math-1) solid var(--math-jump-line); background: var(--math-jump-bg); text-decoration: none; line-height: 1.5;
+}
+.mc-jump a:hover { border-color: var(--math-accent); background: var(--math-panel); }
+.mc-jump-name { flex: 1; min-width: 0; font-size: var(--math-14-5); font-weight: 700; overflow-wrap: anywhere; }
+.mc-jump-meta { flex: none; font-size: var(--math-12-5); color: var(--math-mute); }
+.mc-legend-block { padding-bottom: var(--math-4); }
+.mc-legend-block .mc-legend { margin-top: var(--math-6); gap: var(--math-4) var(--math-20); }
+.mc-legend li { align-items: var(--math-means-align); }
+.mc-legend strong { color: var(--math-ink); font-weight: 700; }
+.mc-units { display: flex; flex-direction: column; gap: var(--math-14); margin-top: var(--math-14); }
+.mc-unit {
+  box-sizing: border-box; min-width: 0; padding: var(--math-14) var(--math-18); border-radius: var(--math-18);
+  background: var(--math-panel); border: var(--math-1) solid var(--math-line); box-shadow: var(--math-shadow);
+}
+.mc-unit-head { display: flex; align-items: center; gap: var(--math-12); }
+.mc-unit-name { font-size: var(--math-18); font-weight: 900; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.mc-unit-name a { display: inline-flex; align-items: center; min-height: var(--math-44); text-decoration: none; }
+.mc-unit-name a:hover { text-decoration: underline; }
+.mc-unit-blurb { font-size: var(--math-14); line-height: 1.5; color: var(--math-mute); }
+.mc-unit-meta { margin-top: var(--math-4); font-size: var(--math-12-5); color: var(--math-mute); }
+.mc-skill-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--math-skill-min)), 1fr)); gap: var(--math-8) var(--math-12); margin-top: var(--math-12); }
+.mc-skill-sq {
+  display: flex; align-items: center; gap: var(--math-10); box-sizing: border-box; min-height: var(--math-44); padding: var(--math-4) var(--math-10);
+  border-radius: var(--math-12); border: var(--math-1) solid var(--math-line); background: var(--math-sunk); text-decoration: none;
+  font-size: var(--math-14); font-weight: 700; line-height: 1.5; overflow-wrap: anywhere;
+}
+.mc-skill-sq:hover { border-color: var(--math-accent); }
+.mc-sq { display: block; flex: none; }
+.mc-sq-box { stroke: var(--math-mute); }
+.mc-sq-fill { fill: var(--math-accent); }
+.mc-sq-check { stroke: var(--math-panel); }
+.mc-unit-soon { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--math-8) var(--math-12); border-style: dashed; box-shadow: none; background: transparent; }
+.mc-unit-soon .mc-unit-name { font-size: var(--math-15); font-weight: 700; color: var(--math-mute); }
+.mc-unit-soon .mc-soon-tag { margin-left: 0; }
