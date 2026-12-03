@@ -15,6 +15,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { BoardStage, setVars } from './BoardFrame';
 import { keepFocusOnScreen } from './boardfocus';
+import { blockEdgeSwipe } from './boardedge';
 import type { QuestionBoardOptions } from './QuestionBoardLayers';
 
 // If the board's code cannot be fetched (offline, a stale page), the question simply stays as it is.
@@ -34,6 +35,7 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
   useEffect(() => (rootRef.current ? keepFocusOnScreen(rootRef.current) : undefined), []);
+  useEffect(() => (rootRef.current ? blockEdgeSwipe(rootRef.current) : undefined), []);
   // On a study page the board runs edge to edge: it grows out of the page's text column to the full width of the window
   // (clientWidth leaves out the scrollbar, so the page never scrolls sideways).
   useLayoutEffect(() => {
