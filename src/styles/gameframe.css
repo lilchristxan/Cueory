@@ -154,17 +154,17 @@
 }
 
 .game-frame-emblem-9 {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--game-frame-emblem-9-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
 .game-frame-emblem-hi {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--game-frame-emblem-hi-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
@@ -706,7 +706,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: var(--game-frame-pill-font-size);
   color: var(--game-frame-pill-text-color);
