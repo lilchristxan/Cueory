@@ -4,28 +4,31 @@ import { loadCourseCurriculum } from '../../src/lessons/curriculum-v4-load';
 
 const units = loadCourseCurriculum().units;
 
+// The units list on /learn no longer folds open; each unit's practice-question links live on its plan page.
 for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1440, height: 900 }]] as const) {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`unit cards list practice question links (${name}, ${scheme})`, async ({ page }) => {
+    test(`unit plan pages list practice question links (${name}, ${scheme})`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto('/learn');
       for (const unit of units) {
-        const card = page.locator(`main [data-unit-id="${unit.id}"]`);
-        const toggle = card.getByRole('button', { name: `Topics of ${unit.title}` });
-        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-        const links = card.getByTestId('unit-practice').getByRole('link');
+        await page.goto(`/learn/medsurg/${unit.id.toLowerCase()}`);
+        const section = page.getByTestId('unit-practice');
         const expected = practiceLinksForUnit(unit);
+        if (expected.length === 0) {
+          await expect(page.getByTestId('unit-practice-soon')).toBeVisible();
+          continue;
+        }
+        const links = section.getByRole('link');
         await expect(links).toHaveCount(expected.length);
         await expect(links.first()).toHaveAttribute('href', expected[0]!.href);
         for (const box of await links.all()) {
-          await box.scrollIntoViewIfNeeded();
+          // No scrolling or stability wait: a bounding box is enough and nothing on this page moves.
           const rect = await box.boundingBox();
           expect(rect!.height).toBeGreaterThanOrEqual(43.9);
         }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
       }
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
     });
   }
 }
