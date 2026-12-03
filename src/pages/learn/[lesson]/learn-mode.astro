@@ -3,6 +3,7 @@
 import { getEntry } from 'astro:content';
 import '../../../styles/math-board.css';
 import Layout from '../../../layouts/Layout.astro';
+import BackButton from '../../../components/BackButton.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
 import InfoTip from '../../../components/InfoTip.astro';
@@ -38,19 +39,15 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title={`Learn mode: ${title}`} description={`Learn mode for ${lesson.about}.`} variant="study" bareHeader>
+<Layout title={`learn mode: ${title}`} description={`learn mode for ${lesson.about}.`} variant="study" bareHeader>
   {/* A focused screen, as in Christian's approved draft (2026-11-26): back and the mode's menu on the left, close on the right. */}
   <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="learn-bar" data-study-bar>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-      <a href={lesson.href} aria-label="Back to the lesson" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
-        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </a>
-      <h1 class="min-w-0 text-lg font-bold">Learn<span class="sr-only"> mode</span></h1>
+      <BackButton href={lesson.href} label="Back to the lesson" testid="learn-back" class="-ms-2" />
+      <h1 class="min-w-0 text-lg font-bold">learn<span class="sr-only"> mode</span></h1>
       {otherModes.length > 0 && (
         <details class="relative" data-testid="learn-switch">
-          <summary aria-label="Other ways to study this lesson" class="-ms-1 inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-start rounded-pill text-ink">
+          <summary aria-label="other ways to study this lesson" class="-ms-1 inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-start rounded-pill text-ink">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 9l6 6 6-6" />
             </svg>
@@ -72,8 +69,8 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
       <div>
         <StudySettings client:only="react" />
       </div>
-      <noscript><span class="text-sm">Settings need JavaScript.</span></noscript>
-      <a href={lesson.href} aria-label="Close learn mode" data-testid="learn-close" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
+      <noscript><span class="text-sm">settings need JavaScript.</span></noscript>
+      <a href={lesson.href} aria-label="close learn mode" data-testid="learn-close" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
       <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
         <path d="M6 6l12 12M18 6 6 18" />
       </svg>
@@ -88,7 +85,7 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
         ? <AdaptiveStudySession client:only="react" cards={cards} />
         : <LearnSession client:only="react" cards={learnCards} lessonHref={lesson.href} />}
       <noscript>
-        <p>Learn mode needs JavaScript. You can read every card and its answer on the <a href={`${lesson.href}/cards`}>cards page</a>.</p>
+        <p>learn mode needs JavaScript. you can read every card and its answer on the <a href={`${lesson.href}/cards`}>cards page</a>.</p>
       </noscript>
     </div>
 
@@ -98,14 +95,14 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
         <p>{context}</p>
         <InfoTip
           id="lesson-intro-info"
-          label="Learn mode"
+          label="learn mode"
           text={pilot
             ? "try the sample cards and see when the next review is due. this session resets when you reload."
-            : "See each card, choose its answer, then type it. Anything you miss comes back until you know every card."}
+            : "see each card, choose its answer, then type it. anything you miss comes back until you know every card."}
         />
       </div>
       {cardsNotice && <p>{cardsNotice}</p>}
-      <p>Anything you miss comes back a little later, until you know every card. Nothing is saved yet.</p>
+      <p>anything you miss comes back a little later, until you know every card. nothing is saved yet.</p>
     </div>
   </div>
 </Layout>

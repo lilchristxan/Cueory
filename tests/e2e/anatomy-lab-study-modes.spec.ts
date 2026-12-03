@@ -415,7 +415,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(page.getByRole('button', { name: 'labels' })).toBeEnabled();
   });
 
-  test('starting "find it" ends "name it", and a tap on the 3D view never moves the highlight', async ({ page }) => {
+  test('a tap on the 3D view during "name it" never moves the highlight, and stopping it brings the list back', async ({ page }) => {
     await openLab(page);
     await startNameIt(page);
     const box = (await page.locator('canvas').boundingBox())!;
@@ -426,10 +426,9 @@ test.describe('anatomy lab: name it', () => {
 
     await question(page).getByRole('button', { name: 'stop name it' }).click();
     await openLabPanels(page);
-    await page.getByRole('button', { name: 'start the quiz' }).click();
     await expect(recall(page).getByRole('button', { name: 'start name it' })).toBeVisible();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'find it' }).getByText(/^find: /)).toBeVisible();
+    await expect(page.getByText(/^find: /)).toHaveCount(0);
   });
 });
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openLabPanels } from './anatomy-lab-panels';
+import { expandBodySystem, openLabPanels } from './anatomy-lab-panels';
 
 /**
  * The whole-body anatomy catalog has over 1,200 source structures. The first view must not render
@@ -18,6 +18,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
   // vanish, the whole-body catalog regression must FAIL rather than silently skip.
   await expect(whole).toBeVisible({ timeout: 15_000 });
   await whole.click();
+  await expandBodySystem(page);
 
   const list = page.getByRole('region', { name: 'Structures' });
   await expect(list.locator('li')).toHaveCount(40);
@@ -42,7 +43,7 @@ test('switching body systems clears the previous system\'s structure search', as
   await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
 
   const picker = page.getByRole('group', { name: 'body system' });
-  const buttons = picker.locator(':scope > button');
+  const buttons = picker.locator('.lab-level-1 > button');
   // The draft-enabled fixture test needs at least one other body system.
   // Do not turn a missing source model into a green skipped test.
   await expect.poll(() => buttons.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
@@ -58,9 +59,11 @@ test('switching body systems clears the previous system\'s structure search', as
   await buttons.nth(1).click();
   await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(search).toHaveValue('');
-  await expect(list.locator('li').first()).toBeVisible();
+  await expandBodySystem(page);
+  await expect(list.locator('li:visible').first()).toBeVisible();
 
   await buttons.first().click();
   await expect(search).toHaveValue('');
+  await expandBodySystem(page);
   await expect(list.locator('li')).toHaveCount(5);
 });

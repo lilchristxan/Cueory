@@ -30,7 +30,7 @@ const { crumbs = [], backHref = courseHome, backLabel = 'Back to the course', ho
 <header class="mc-topbar" data-scroll-header data-print-hidden>
   <div class="mc-top">
     <div class="mc-top-left">
-      {home ? <SiteMenu quiet /> : <MathIconButton icon="back" label={backLabel} href={backHref} />}
+      {home ? <SiteMenu quiet /> : <MathIconButton icon="back" label={backLabel} href={backHref} variant="bare" />}
       {crumbs.length > 0 && (
         <nav class="mc-crumbs" aria-label="breadcrumb">
           <ol>

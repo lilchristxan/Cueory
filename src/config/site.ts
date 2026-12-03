@@ -23,8 +23,13 @@ export const site = {
    * The notice's words: "we're still building. please support our development. more coming soon!" The middle word is a
    * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
    */
+  /**
+   * The "still building" strip. On phones only `before` and the link show ("we're still building. support"), so the
+   * strip stays on one line; `please` and `after` join them from 40 rem up (Christian, 1 Dec 2026: declutter phones).
+   */
   buildingNotice: {
-    before: "We're still building. Please ",
+    before: "We're still building. ",
+    please: 'Please ',
     link: 'support',
     after: ' our development. More coming soon!',
   },

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { expandBodySystem } from './anatomy-lab-panels';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
@@ -278,6 +279,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await openLab(page);
     const systems = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'body systems', exact: true });
     if (await systems.isVisible()) await systems.click();
+    await expandBodySystem(page);
     const list = page.getByRole('region', { name: 'structures' });
     const heading = list.getByRole('heading', { level: 4 }).first().getByRole('button');
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
@@ -307,6 +309,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.goto('/preview/anatomy-lab');
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     const body = page.getByTestId('anatomy-tree-body');
+    await expect(body).toBeVisible({ timeout: 30_000 });
+    await expandBodySystem(page);
     await expect(body.locator('li').first()).toBeVisible({ timeout: 30_000 });
     expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     const at = (await body.boundingBox())!;
