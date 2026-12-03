@@ -1033,9 +1033,11 @@
     translate: none;
     align-items: center;
     padding-inline: var(--spacing);
-    font-size: var(--game-frame-how-font-size);
+    font-size: var(--text-sm);
     white-space: normal;
-    overflow-wrap: anywhere;
+    /* Break a long name at a syllable ("cross-word"), never in the middle of a short one ("sudok / u"). */
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .game-deck-wordmark-mid {
     max-inline-size: 100%;
