@@ -452,7 +452,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
       const html = readFileSync(join(dist, page), 'utf8');
       expect(html).toContain("We&#39;re still building. ");
       expect(html).toContain('Please ');
-      expect(html).toContain(' our development. More coming soon!');
+      expect(html).toContain(' our development.');
+      expect(html).toContain(' More coming soon!');
+      expect(html).toContain('>Support<');
     },
   );
 

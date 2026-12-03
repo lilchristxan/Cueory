@@ -16,7 +16,7 @@ export default function AnatomyLabCover({ onOpen, busy = false, error = false, n
           <path d="M12 3L21 8.5V15.5L12 21L3 15.5V8.5L12 3Z" />
           <path d="M12 3V21M3 8.5L12 14L21 8.5" />
         </svg>
-        {busy ? 'opening the anatomy lab…' : 'Open the anatomy lab'}
+        {busy ? 'Opening the anatomy lab…' : 'Open the anatomy lab'}
       </button>
       {error ? (
         <p role="alert" className="text-sm text-ink">The anatomy lab could not open. Check the connection and try again.</p>

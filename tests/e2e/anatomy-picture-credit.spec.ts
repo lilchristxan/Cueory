@@ -72,7 +72,7 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
   await expect(page.getByText("Male's Anatomy (BodyParts3D reference model, adult human male)")).toHaveCount(0);
 
   // The existing small kidneys model exercises the real draft source-credit path.
-  const kidney = page.getByRole('group', { name: 'body system' })
+  const kidney = page.getByRole('group', { name: 'Body system' })
     .getByRole('button', { name: 'kidneys and urinary tract', exact: true });
   await expect(kidney).toBeVisible();
   await kidney.click();
@@ -85,7 +85,7 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
   // Wait for the real model load, not the previous fixture's briefly enabled export control.
   await expect(page.getByText(/^kidneys and urinary tract: \d+ structures loaded\.$/))
     .toHaveCount(1, { timeout: 20_000 });
-  await expect(page.getByRole('button', { name: 'square 1080×1080' }))
+  await expect(page.getByRole('button', { name: 'Square 1080×1080' }))
     .toBeEnabled({ timeout: 20_000 });
   // Verify the actual canvas-drawn credit in every output aspect ratio.
   // The longer BodyParts3D source-scope note must fit without clipping.

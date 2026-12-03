@@ -204,7 +204,7 @@ describe('settings panel keeps only what the remote control lacks', () => {
     expect(more).not.toContain('aria-label="redo"');
     expect(more).toContain('SETTINGS_VIEW_PRESETS.map');
     // Kept because the remote has no such control: tap hides, lying down, recall mode, restore all, top, bottom, focus, reset.
-    for (const kept of ['tap hides', 'lying down', 'recall mode', 'restore all', 'focus on selected', 'reset view']) expect(more).toContain(kept);
+    for (const kept of ['Tap hides', 'Lying down', 'Recall mode', 'Restore all', 'Focus on selected', 'Reset view']) expect(more).toContain(kept);
     expect(lab).toContain("['right', 'top', 'bottom']");
   });
 });
@@ -220,7 +220,7 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     // While it is open, only the search field is drawn: no back button, logo, search button or gear.
     const open = lab.slice(lab.indexOf('{searchOpen ? ('), lab.indexOf(') : (', lab.indexOf('{searchOpen ? (')));
     expect(open).toContain('id="anatomy-search"');
-    for (const gone of ['anatomy-exit', 'lab-logo', 'aria-label="settings"']) expect(open).not.toContain(gone);
+    for (const gone of ['anatomy-exit', 'lab-logo', 'aria-label="Settings"']) expect(open).not.toContain(gone);
   });
 
   it('has a plain chevron for back, an icon-only gear named settings, and no "?" or title text', async () => {
@@ -229,7 +229,7 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     const css = readFileSync('src/styles/anatomy-lab.css', 'utf8');
     expect(lab).toContain('<BackChevron />');
     expect(lab).not.toContain('<span aria-hidden="true">←</span>');
-    expect(lab).toContain('aria-label="settings"');
+    expect(lab).toContain('aria-label="Settings"');
     expect(lab).not.toContain('title="settings"'); // no hover-only tooltips (touch-affordances)
     expect(lab).toContain('<GearIcon />');
     expect(lab).not.toContain('className="lab-title"');
@@ -255,7 +255,7 @@ describe('the bottom row and the selected structure\'s icon row', () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     const row = lab.slice(lab.indexOf('className="lab-actions mt-3"'), lab.indexOf('anatomy-index"'));
-    for (const name of ['isolate', 'flag or comment', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
+    for (const name of ['Isolate', 'Flag or comment', 'Show nearby', 'Say it', 'Bookmark', 'Clear selection']) {
       expect(row).not.toContain(`title="${name}"`);
       expect(row).toContain(`aria-label="${name}"`);
     }
@@ -268,10 +268,10 @@ describe('the bottom row and the selected structure\'s icon row', () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     const { SHORTCUT_KEY_MAP } = await import('../../src/islands/anatomyshortcuts');
-    expect(lab).toContain('aria-label="keys for the 3D view"');
+    expect(lab).toContain('aria-label="Keys for the 3D view"');
     expect(lab).toContain('data-testid="anatomy-credits-help"');
     expect(lab).not.toContain('close keys');
-    expect(SHORTCUT_KEY_MAP.map((row) => row.does)).toContain('tip head / feet toward you');
+    expect(SHORTCUT_KEY_MAP.map((row) => row.does)).toContain('Tip head / feet toward you');
     for (const row of SHORTCUT_KEY_MAP) expect(row.does).not.toMatch(/\(|the body/);
   });
 });

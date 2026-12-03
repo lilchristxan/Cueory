@@ -124,7 +124,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     if (state.locked.includes(id)) return;
     const next = picked === id ? undefined : id;
     setPicked(next);
-    setSaid(next ? `${set.items.find((item) => item.id === id)!.text} picked. choose a group or the tray.` : 'Item put back.');
+    setSaid(next ? `${set.items.find((item) => item.id === id)!.text} picked. Choose a group or the tray.` : 'Item put back.');
     if (next && event.detail === 0) firstGroup.current?.focus();
   };
 
@@ -148,7 +148,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
       current.active = true;
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragged(current.id);
-      setSaid('item picked up. release it over a group or the tray.');
+      setSaid('Item picked up. Release it over a group or the tray.');
     }
     if (current.active) { event.preventDefault(); setHovered(dropPlace(event.clientX, event.clientY)); }
   };
@@ -202,7 +202,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     previousLocked.current = [];
     const next = startOrganizer(set, ++seed.current);
     focusItem.current = next.order[0];
-    setState(next); setPicked(undefined); setSaid('all items are back in the tray.');
+    setState(next); setPicked(undefined); setSaid('All items are back in the tray.');
   };
 
   const continueSaved = (snapshot: ResumeSnapshot) => {
@@ -238,12 +238,12 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     }
   };
 
-  return <section aria-label="organizer" data-testid="organizer">
+  return <section aria-label="Organizer" data-testid="organizer">
     <ResumePrompt page={page} onContinue={continueSaved} onStartOver={restart} />
     {/* Keep the board inactive until a saved session is continued or discarded. */}
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
-    <p id={help} className="mt-2 text-sm text-ink-soft">Pick an item, then a group or the tray. On an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
+    <p id={help} className="mt-2 text-sm text-ink-soft">Pick an item, then a group or the tray. On an item, press 1 to {set.groups.length} for a group, or 0 for the tray. You can also drag with a mouse. Check when you are ready.</p>
     <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
     <div
       role="progressbar" aria-label="Organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
@@ -254,7 +254,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     </div>
     <div className="mt-4 min-w-0 rounded-md border border-line p-3" data-drop-place="tray">
       <h3><button type="button" className={`${chip} w-full break-words text-left font-medium ${hovered === 'tray' ? 'outline outline-2 outline-ink' : ''}`} onClick={() => destination('tray')}>0. tray</button></h3>
-      <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label="tray">{itemsAt('tray')}</ul>
+      <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label="Tray">{itemsAt('tray')}</ul>
       {state.order.every((id) => state.positions[id] !== 'tray') && <p className="mt-2 text-sm text-ink-soft">The tray is empty.</p>}
     </div>
     <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">

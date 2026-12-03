@@ -35,7 +35,7 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
   // Generated lesson tiles must preserve the accessible explanation control
   // from the existing study-mode hub while using lesson-specific links.
   const firstTile = page.getByTestId('mode-grid').locator('[data-mode-tile]').first();
-  const help = firstTile.getByRole('button', { name: /^more about / });
+  const help = firstTile.getByRole('button', { name: /^More about / });
   await expect(help).toBeVisible();
   await expect(help).toHaveAttribute('aria-expanded', 'false');
   await help.click();

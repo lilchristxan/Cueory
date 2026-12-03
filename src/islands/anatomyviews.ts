@@ -118,8 +118,8 @@ export function formatDownloadSize(bytes: number): string | null {
 /** The note under the cover's button: what the first tap downloads besides the 3D viewer itself. */
 export function coverDownloadNote(firstTitle: string | null, bytes: number | undefined): string {
   const size = bytes === undefined ? null : formatDownloadSize(bytes);
-  if (!firstTitle || !size) return 'loads the 3D viewer, then one body system at a time.';
-  return `loads the 3D viewer, then one body system at a time. the first, ${firstTitle}, is a ${size} download.`;
+  if (!firstTitle || !size) return 'Loads the 3D viewer, then one body system at a time.';
+  return `Loads the 3D viewer, then one body system at a time. The first, ${firstTitle}, is a ${size} download.`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -206,4 +206,4 @@ export function spreadBlocksSaving(spread: number): boolean {
   return spread > 0;
 }
 
-export const SPREAD_SAVE_NOTE = 'bring the structures back together to save a view.';
+export const SPREAD_SAVE_NOTE = 'Bring the structures back together to save a view.';

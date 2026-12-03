@@ -9,13 +9,13 @@ export async function openLabPanels(page: Page): Promise<void> {
   const stage = page.getByTestId('anatomy-stage');
   await stage.or(page.getByRole('alert')).first().waitFor({ timeout: 20_000 });
   if ((await stage.count()) === 0) return;
-  const dock = page.getByRole('group', { name: 'panels' });
+  const dock = page.getByRole('group', { name: 'Panels' });
   for (const name of ['controls', 'body systems']) {
     const button = dock.getByRole('button', { name, exact: true });
     if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
   }
   await expandBodySystem(page);
-  const more = page.getByRole('button', { name: 'settings', exact: true });
+  const more = page.getByRole('button', { name: 'Settings', exact: true });
   if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
   // Opening a lab puts focus on the 3D view; the clicks above moved it, so put it back for the test that follows.
   await page.locator('canvas').first().focus();
@@ -38,9 +38,9 @@ export async function expandBodySystem(page: Page): Promise<void> {
  * that fill, focus and press open the search first, the way a student would.
  */
 export function searchField(page: Page) {
-  const field = page.getByRole('searchbox', { name: 'find a structure' });
+  const field = page.getByRole('searchbox', { name: 'Find a structure' });
   const open = async () => {
-    if (!(await field.isVisible())) await page.getByRole('button', { name: 'search', exact: true }).click();
+    if (!(await field.isVisible())) await page.getByRole('button', { name: 'Search', exact: true }).click();
   };
   return new Proxy(field, {
     get(target, prop) {

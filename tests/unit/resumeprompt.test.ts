@@ -23,7 +23,7 @@ describe('resume prompt words and safe page matching', () => {
   it.each(['fill-in', 'cards', 'matching', 'organizer', 'label-it'] as const)('names the %s study mode and exact position', (tool) => {
     const words = resumePromptText(snapshot(tool), NOW);
     expect(words.heading).toBe('Pick up where you left off?');
-    expect(words.summary.toLowerCase()).toContain(tool.replaceAll('-', ' '));
+    expect(words.summary.startsWith(tool[0]!.toUpperCase() + tool.slice(1).replaceAll('-', ' '))).toBe(true);
     expect(words.summary).toContain('question 3 of 5');
     expect(words.summary).toContain('saved today');
     expect(words.continueLabel).toBe('Continue question 3');

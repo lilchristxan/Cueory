@@ -108,7 +108,7 @@ test('organizer restores only locked placements after check, not unchecked moves
   await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
   await axeClean(page);
   await page.getByRole('button', { name: 'continue question 4' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '3');
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '3');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'fruit' }).getByRole('button', { name: /^apple/ })).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button', { name: /^plum/ })).toBeVisible();
   for (const [name, key] of [['pear', '1'], ['plum', '1'], ['spinach', '2'], ['onion', '2'], ['oats', '3']] as const) {
@@ -120,8 +120,8 @@ test('organizer restores only locked placements after check, not unchecked moves
   await page.reload();
   await page.getByRole('button', { name: 'continue with results' }).click();
   await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
-  await page.getByRole('button', { name: 'sort again' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '0');
+  await page.getByRole('button', { name: 'Sort again' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '0');
   expect(await saved(page)).toBeNull();
 });
 
@@ -132,7 +132,7 @@ test('organizer start over clears the saved checked placements', async ({ page }
   await expect.poll(async () => (await saved(page))?.itemIndex).toBe(1);
   await page.reload();
   await page.getByRole('button', { name: 'start over' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '0');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button')).toHaveCount(8);
   expect(await saved(page)).toBeNull();
 });
@@ -151,6 +151,6 @@ test('both boards work without browser storage and show no resume prompt', async
   await page.goto(ORGANIZER);
   await place(page, 'apple', '1');
   await page.getByTestId('organizer').getByRole('button', { name: 'check' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '1');
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '1');
   await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
 });

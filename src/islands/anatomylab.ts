@@ -135,7 +135,7 @@ export function pickedStructure(
  */
 export function anatomyFailureMessage(kind: 'layer' | 'picture', _cause: unknown): string {
   return kind === 'layer'
-    ? 'please try this layer again. if it still fails, choose another body system.'
+    ? 'Please try this layer again. If it still fails, choose another body system.'
     : 'Could not save the picture. Please try again.';
 }
 

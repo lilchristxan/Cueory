@@ -56,11 +56,11 @@ const modes = [
       const board = page.getByTestId('organizer');
       await board.getByRole('button', { name: /^apple(?:\s|$)/ }).press('1');
       await board.getByRole('button', { name: 'check', exact: true }).click();
-      await expect(page.getByRole('progressbar', { name: 'organizer progress' }))
+      await expect(page.getByRole('progressbar', { name: 'Organizer progress' }))
         .toHaveAttribute('aria-valuenow', '1');
     },
     async expectEmpty(page: Page) {
-      await expect(page.getByRole('progressbar', { name: 'organizer progress' }))
+      await expect(page.getByRole('progressbar', { name: 'Organizer progress' }))
         .toHaveAttribute('aria-valuenow', '0');
       await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button'))
         .toHaveCount(8);

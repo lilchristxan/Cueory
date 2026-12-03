@@ -120,7 +120,7 @@ test('learn mode navigation uses lowercase interface wording', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'learn mode' })).toBeVisible();
   await expect(page.getByText('how to study for nursing school · lesson 1 · learn mode')).toHaveCount(0);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-    'content', 'learn mode for lesson 1 of how to study for nursing school.',
+    'content', 'Learn mode for lesson 1 of how to study for nursing school.',
   );
 });
 
@@ -144,7 +144,7 @@ for (const lesson of contentCatalog().lessons) {
         await expect(tile.getByRole('link')).toHaveCount(0);
         await expect(tile.getByText('coming soon', { exact: true })).toBeVisible();
         await expect(tile.getByRole('heading', { level: 3 })).toBeVisible();
-        const info = tile.getByRole('button', { name: /^more about / });
+        const info = tile.getByRole('button', { name: /^More about / });
         await info.focus();
         await expect(info).toBeFocused();
         await page.keyboard.press('Enter');

@@ -52,8 +52,8 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
       const board = page.getByTestId('fill-in');
       const trigger = board.getByRole('button', { name: 'type instead', exact: true });
       return { trigger, verify: async () => {
-        await expect(board.getByRole('button', { name: 'choose from options', exact: true })).toBeVisible();
-        await expect(board.getByRole('textbox', { name: 'the missing word', exact: true })).toBeFocused();
+        await expect(board.getByRole('button', { name: 'Choose from options', exact: true })).toBeVisible();
+        await expect(board.getByRole('textbox', { name: 'The missing word', exact: true })).toBeFocused();
       } };
     }
     case 'questions': {
@@ -65,7 +65,7 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
       } };
     }
     case 'matching': {
-      const board = islandFor(page.getByRole('progressbar', { name: 'matching progress', exact: true }));
+      const board = islandFor(page.getByRole('progressbar', { name: 'Matching progress', exact: true }));
       // The sample terms are shuffled, so use the first button in the Terms region's actual Tab order.
       const trigger = board.getByRole('region', { name: 'Terms', exact: true }).getByRole('button').first();
       return { trigger, verify: async () => {
@@ -76,7 +76,7 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
     case 'organizer': {
       const board = page.getByTestId('organizer');
       // The tray also starts in a shuffled order.
-      const trigger = board.getByRole('list', { name: 'tray', exact: true }).getByRole('button').first();
+      const trigger = board.getByRole('list', { name: 'Tray', exact: true }).getByRole('button').first();
       return { trigger, verify: async () => {
         await expect(trigger).toHaveAttribute('aria-pressed', 'true');
         await expect(board.getByRole('button', { name: '1. fruit', exact: true })).toBeFocused();
@@ -85,7 +85,7 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
     case 'label-it': {
       const trigger = page.getByTestId('labelit').getByTestId('cover-1');
       return { trigger, verify: async () => {
-        await expect(trigger).toHaveAccessibleName('label 1: roof');
+        await expect(trigger).toHaveAccessibleName('Label 1: roof');
         await expect(trigger).toBeFocused();
       } };
     }

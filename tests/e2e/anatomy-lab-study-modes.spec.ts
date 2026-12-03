@@ -38,12 +38,12 @@ async function openLab(page: Page, url = URL) {
 const list = (page: Page) => page.getByRole('region', { name: 'structures' });
 // The "name it" block in the "more" drawer (start and stop), and the question that runs on the stage.
 const recall = (page: Page) => page.getByRole('region', { name: 'name it', exact: true });
-const question = (page: Page) => page.getByRole('region', { name: 'name it question', exact: true });
+const question = (page: Page) => page.getByRole('region', { name: 'Name it question', exact: true });
 const remote = (page: Page) => page.getByTestId('anatomy-remote');
 
 /** Starts "name it" from the drawer; the drawer folds away and the question shows under the model. */
 async function startNameIt(page: Page) {
-  await page.getByRole('button', { name: 'learn', exact: true }).click();
+  await page.getByRole('button', { name: 'Learn', exact: true }).click();
   await expect(question(page)).toBeVisible();
 }
 
@@ -84,7 +84,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect(overlay(page).locator(':scope > span').first()).toBeVisible();
     const start = await labelSpots(page);
 
-    const presets = page.getByRole('group', { name: 'preset views' });
+    const presets = page.getByRole('group', { name: 'Preset views' });
     // The orientation panel's three views carry Christian's words, shown under each picture: nothing says front,
     // back or side. The top view is in the "more" drawer's views list.
     for (const name of ['anterior view', 'posterior view', 'lateral view']) {
@@ -148,7 +148,7 @@ test.describe('anatomy lab: preset views and keys', () => {
 
   test('settings lists the keyboard map, the "?" key opens it there, and Escape closes it and gives focus back', async ({ page }) => {
     await openLab(page);
-    const gear = page.getByRole('button', { name: 'settings', exact: true });
+    const gear = page.getByRole('button', { name: 'Settings', exact: true });
     await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
     // The test's setup opened settings; close it so the "?" key does the opening.
     if ((await gear.getAttribute('aria-expanded')) === 'true') await gear.click();
@@ -156,9 +156,9 @@ test.describe('anatomy lab: preset views and keys', () => {
     await page.locator('canvas').focus();
     await page.keyboard.press('?');
     await expect(gear).toHaveAttribute('aria-expanded', 'true');
-    const panel = page.getByRole('region', { name: 'keys for the 3D view' });
+    const panel = page.getByRole('region', { name: 'Keys for the 3D view' });
     await expect(panel).toBeVisible();
-    for (const line of ['turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
+    for (const line of ['Turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
       await expect(panel.getByText(line, { exact: true })).toBeVisible();
     }
     await noSidewaysScroll(page);
@@ -205,16 +205,16 @@ test.describe('anatomy lab: name it', () => {
     await openLab(page);
     await startNameIt(page);
     await expect(question(page).getByText('which structure is highlighted?', { exact: false })).toBeAttached();
-    await question(page).getByRole('button', { name: 'four choices' }).click();
+    await question(page).getByRole('button', { name: 'Four choices' }).click();
 
     // Everything else is put away: the list, the labels, the name card, the panels and the "more" drawer.
     await expect(page.getByTestId('anatomy-rail')).toBeHidden();
     await expect(page.getByTestId('anatomy-inspector')).toBeHidden();
     await expect(page.getByTestId('anatomy-more')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'settings', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
     await expect(list(page).getByRole('button', { name: NAMES[0]!, exact: true })).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Labels', exact: true })).toHaveCount(0);
     await expect(page.locator('#anatomy-name-card')).toHaveCount(0);
 
     const choices = question(page).getByRole('group', { name: 'pick its name' }).getByRole('button');
@@ -228,13 +228,13 @@ test.describe('anatomy lab: name it', () => {
 
     // Find the answer with "show me" on a first question, then answer the next one.
     await question(page).getByRole('button', { name: 'show me' }).click();
-    await expect(question(page).locator('[data-feedback="shown"]')).toContainText('it is: fixture');
+    await expect(question(page).locator('[data-feedback="shown"]')).toContainText('It is: fixture');
     await expect(choices.filter({ hasText: '✓' })).toHaveCount(1);
     for (const choice of await choices.all()) await expect(choice).toBeDisabled();
 
     await question(page).getByRole('button', { name: 'next', exact: true }).click();
     await expect(question(page).locator('[data-feedback]')).toHaveCount(0);
-    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 2 / 5');
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('Name it · 2 / 5');
     const second = await choices.allTextContents();
     // Pick names until the lab says "right": every earlier pick is called wrong, by name.
     let wrongSeen = 0;
@@ -267,7 +267,7 @@ test.describe('anatomy lab: name it', () => {
     const input = question(page).getByLabel('type its name');
     const letters = question(page).getByTestId('anatomy-nameit-letters');
     const check = question(page).getByRole('button', { name: 'check' });
-    await expect(question(page).getByRole('button', { name: 'type it' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(question(page).getByRole('button', { name: 'Type it' })).toHaveAttribute('aria-pressed', 'true');
     await expect(check).toBeDisabled();
     // One blank per letter, the spaces as gaps; every blank starts empty.
     const blanks = letters.locator('.lab-slot');
@@ -333,7 +333,7 @@ test.describe('anatomy lab: name it', () => {
     await question(page).getByRole('button', { name: 'next', exact: true }).click();
     await expect(question(page).getByText('round done: every structure in this round has been asked.')).toBeVisible();
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 5 / 5');
-    await question(page).getByRole('button', { name: 'start again' }).click();
+    await question(page).getByRole('button', { name: 'Start again' }).click();
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 5');
     await noSidewaysScroll(page);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
@@ -344,10 +344,10 @@ test.describe('anatomy lab: name it', () => {
     await startNameIt(page);
     const input = question(page).getByLabel('type its name');
     await input.fill('abc');
-    await question(page).getByRole('button', { name: 'four choices' }).click();
+    await question(page).getByRole('button', { name: 'Four choices' }).click();
     await expect(question(page).getByLabel('type its name')).toHaveCount(0);
     await expect(question(page).getByRole('group', { name: 'pick its name' }).getByRole('button')).toHaveCount(4);
-    await question(page).getByRole('button', { name: 'type it' }).click();
+    await question(page).getByRole('button', { name: 'Type it' }).click();
     await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
     await question(page).getByLabel('type its name').fill('abcdefghijklmnopqrstuvwxyz');
     await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
@@ -376,11 +376,11 @@ test.describe('anatomy lab: name it', () => {
     // The next question leaves the student's choice alone: still paused.
     await question(page).getByRole('button', { name: 'next', exact: true }).click();
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
-    await remote(page).getByRole('button', { name: 'turn left', exact: true }).click();
+    await remote(page).getByRole('button', { name: 'Turn left', exact: true }).click();
     await spin.click();
     await expect(spin).toHaveAttribute('aria-pressed', 'true');
     // Stopping name it ends the question and leaves the model as it is.
-    await question(page).getByRole('button', { name: 'stop name it' }).click();
+    await question(page).getByRole('button', { name: 'Stop name it' }).click();
     await expect(question(page)).toHaveCount(0);
     await expect(page.getByTestId('anatomy-rail')).toBeAttached();
   });
@@ -402,14 +402,14 @@ test.describe('anatomy lab: name it', () => {
 
     await startNameIt(page);
     // Four shapes are showing, so the hidden one is never asked: its name can still be a wrong choice.
-    const alone = question(page).getByRole('button', { name: 'see it alone' });
+    const alone = question(page).getByRole('button', { name: 'See it alone' });
     await expect(alone).toHaveAttribute('aria-pressed', 'false');
     await alone.click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
     await question(page).getByRole('button', { name: 'next', exact: true }).click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
 
-    await question(page).getByRole('button', { name: 'stop name it' }).click();
+    await question(page).getByRole('button', { name: 'Stop name it' }).click();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
     for (const name of NAMES.slice(0, 4)) {
       await expect(list(page).getByRole('button', { name, exact: true })).toBeVisible();
@@ -428,9 +428,9 @@ test.describe('anatomy lab: name it', () => {
     await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: /^selected / })).toHaveCount(0);
     await expect(page.locator('#anatomy-name-card')).toHaveCount(0);
 
-    await question(page).getByRole('button', { name: 'stop name it' }).click();
+    await question(page).getByRole('button', { name: 'Stop name it' }).click();
     await openLabPanels(page);
-    await expect(page.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
     await expect(page.getByText(/^find: /)).toHaveCount(0);
   });
@@ -440,7 +440,7 @@ test.describe('anatomy lab: worksheet', () => {
   test('makes a numbered picture with blanks, answers on request, the credit, and prints only the worksheet', async ({ page }) => {
     const errors = await watchErrors(page);
     await openLab(page);
-    await page.getByRole('button', { name: 'make a worksheet' }).click();
+    await page.getByRole('button', { name: 'Make a worksheet' }).click();
     await expect(sheet(page)).toBeVisible({ timeout: 20_000 });
     await expect(sheet(page).getByRole('heading', { name: 'worksheet: test shapes (fixture)' })).toBeFocused();
 
@@ -452,7 +452,7 @@ test.describe('anatomy lab: worksheet', () => {
     expect(await picture.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
 
     // One blank per shape, numbered from 1, with no name on the page until the student asks.
-    const rows = sheet(page).getByRole('list', { name: 'names to fill in' }).getByRole('listitem');
+    const rows = sheet(page).getByRole('list', { name: 'Names to fill in' }).getByRole('listitem');
     await expect(rows).toHaveCount(NAMES.length);
     const numbers = await rows.locator(':scope > span:first-child').allTextContents();
     expect(numbers).toEqual(NAMES.map((_, i) => `${i + 1}.`));
@@ -502,16 +502,16 @@ test.describe('anatomy lab: worksheet', () => {
     await openLab(page);
     await list(page).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     await page.getByRole('button', { name: 'isolate' }).click();
-    await page.getByRole('button', { name: 'make a worksheet' }).click();
+    await page.getByRole('button', { name: 'Make a worksheet' }).click();
     await expect(sheet(page)).toBeVisible({ timeout: 20_000 });
-    const rows = sheet(page).getByRole('list', { name: 'names to fill in' }).getByRole('listitem');
+    const rows = sheet(page).getByRole('list', { name: 'Names to fill in' }).getByRole('listitem');
     await expect(rows).toHaveCount(1);
     await sheet(page).getByRole('button', { name: 'show answers' }).click();
     await expect(rows).toHaveText(['1.fixture cube A']);
     await sheet(page).getByRole('button', { name: 'close worksheet' }).click();
 
     await page.getByRole('button', { name: 'hide fixture cube A' }).click();
-    await page.getByRole('button', { name: 'make a worksheet' }).click();
+    await page.getByRole('button', { name: 'Make a worksheet' }).click();
     await expect(page.getByTestId('anatomy-worksheet-status')).toHaveText('show at least one structure to make a worksheet.');
     await expect(sheet(page)).toHaveCount(0);
   });

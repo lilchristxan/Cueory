@@ -100,7 +100,7 @@ export function NameItStage({
           <button type="button" className="lab-btn lab-round lab-tip" aria-label="Start again" disabled={recall.pool.length === 0} onClick={onAgain}>
             <Icon name="again" /><span className="lab-tip-text" aria-hidden="true">Start again</span>
           </button>
-          <button type="button" className="lab-btn lab-round lab-tip" aria-label="stop name it" onClick={onStop}>
+          <button type="button" className="lab-btn lab-round lab-tip" aria-label="Stop name it" onClick={onStop}>
             <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">Stop name it</span>
           </button>
         </div>
@@ -161,7 +161,7 @@ export function NameItStage({
             ))}
           </div>
           <p id="anatomy-nameit-progress" className="sr-only">
-            {settled ? `The name is ${official}.` : `${slotsFilled} of ${slotTotal} letters. press Enter to check.`}
+            {settled ? `The name is ${official}.` : `${slotsFilled} of ${slotTotal} letters. Press Enter to check.`}
           </p>
         </form>
       ) : (
@@ -199,7 +199,7 @@ export function NameItStage({
         )}
         {recall.feedback?.kind === 'wrong' && (
           <p className="text-ink" data-feedback="wrong">
-            <span aria-hidden="true">✗ </span>not this one: {recall.feedback.how === 'typed' ? 'you typed' : 'You picked'} {recall.feedback.answer}. try again, or choose show me.
+            <span aria-hidden="true">✗ </span>Not this one: {recall.feedback.how === 'typed' ? 'You typed' : 'You picked'} {recall.feedback.answer}. Try again, or choose show me.
           </p>
         )}
         {recall.feedback?.kind === 'shown' && <p className="text-ink" data-feedback="shown">It is: {official}.</p>}
@@ -207,20 +207,20 @@ export function NameItStage({
 
       <div className="flex flex-wrap justify-center gap-2">
         {way === 'type' && (
-          <button type="button" className="lab-btn lab-round lab-tip" aria-label="check" disabled={settled || typed.trim() === ''} onClick={onSubmit}>
+          <button type="button" className="lab-btn lab-round lab-tip" aria-label="Check" disabled={settled || typed.trim() === ''} onClick={onSubmit}>
             <Icon name="check" /><span className="lab-tip-text" aria-hidden="true">Check</span>
           </button>
         )}
-        <button type="button" className="lab-btn lab-round lab-tip" aria-label="show me" disabled={settled} onClick={onShow}>
+        <button type="button" className="lab-btn lab-round lab-tip" aria-label="Show me" disabled={settled} onClick={onShow}>
           <Icon name="show" /><span className="lab-tip-text" aria-hidden="true">Show me</span>
         </button>
         <button type="button" className="lab-btn lab-round lab-tip" aria-label="See it alone" aria-pressed={alone} onClick={onAlone}>
           <Icon name="alone" /><span className="lab-tip-text" aria-hidden="true">See it alone</span>
         </button>
-        <button ref={nextButton} type="button" className="lab-btn lab-round lab-tip" aria-label="next" onClick={onNext}>
+        <button ref={nextButton} type="button" className="lab-btn lab-round lab-tip" aria-label="Next" onClick={onNext}>
           <Icon name="next" /><span className="lab-tip-text" aria-hidden="true">Next</span>
         </button>
-        <button type="button" className="lab-btn lab-round lab-tip" aria-label="stop name it" onClick={onStop}>
+        <button type="button" className="lab-btn lab-round lab-tip" aria-label="Stop name it" onClick={onStop}>
           <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">Stop name it</span>
         </button>
       </div>

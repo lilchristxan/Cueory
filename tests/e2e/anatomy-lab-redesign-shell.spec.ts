@@ -18,7 +18,7 @@ async function openClosedLab(page: Page) {
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   // The slider is on screen at every size and comes alive with the model (labels now sits in the controls box).
-  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
 
 async function openLab(page: Page) {
@@ -69,7 +69,7 @@ test.describe('anatomy lab shell: look', () => {
 test.describe('anatomy lab shell: orientation', () => {
   test('three views carry Christian\'s words, with a picture of the loaded model each, plus the play button', async ({ page }) => {
     await openLab(page);
-    const views = page.getByRole('group', { name: 'preset views' });
+    const views = page.getByRole('group', { name: 'Preset views' });
     await expect(views.getByRole('button')).toHaveCount(3);
     await expect(views.getByRole('button', { name: 'anterior view', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(views.getByRole('button', { name: 'posterior view', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -98,7 +98,7 @@ test.describe('anatomy lab shell: orientation', () => {
 
     // The play button in the middle of the arrows turns the model by itself (it replaced "free rotate", Christian,
     // 2026-11-27). The test shapes start still; a preset view, an arrow or reset stops the turning again.
-    const spin = page.getByRole('button', { name: 'turn the model by itself', exact: true });
+    const spin = page.getByRole('button', { name: 'Turn the model by itself', exact: true });
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
     await spin.click();
     await expect(spin).toHaveAttribute('aria-pressed', 'true');
@@ -107,7 +107,7 @@ test.describe('anatomy lab shell: orientation', () => {
     await expect(views.getByRole('button', { name: 'lateral view', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
     // Turning with a button leaves the preset.
-    await page.getByRole('button', { name: 'turn left' }).click();
+    await page.getByRole('button', { name: 'Turn left' }).click();
     await expect(views.getByRole('button', { name: 'lateral view', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'reset view' }).click();
     await expect(views.getByRole('button', { name: 'anterior view', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -126,7 +126,7 @@ test.describe('anatomy lab shell: orientation', () => {
 test.describe('anatomy lab shell: body systems and layers', () => {
   test('each row has a filled or hollow dot AND an arrow, matching its pressed state', async ({ page }) => {
     await openLab(page);
-    const rows = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
+    const rows = page.getByRole('group', { name: 'Body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
     expect(await rows.count()).toBeGreaterThan(1);
     const states = await rows.evaluateAll((buttons) => buttons.map((button) => ({
       pressed: button.getAttribute('aria-pressed'),
@@ -150,12 +150,12 @@ test.describe('anatomy lab shell: bottom bar', () => {
   test('labels, spread structures apart and more are there, and the slider moves the structures', async ({ page }) => {
     await openLab(page);
     // The bottom bar is the slider alone (Christian, 2026-11-27); labels and more sit in the top bar.
-    const bar = page.getByRole('group', { name: 'bottom bar' });
-    const labels = page.getByRole('button', { name: 'labels', exact: true });
+    const bar = page.getByRole('group', { name: 'Bottom bar' });
+    const labels = page.getByRole('button', { name: 'Labels', exact: true });
     await expect(labels).toBeEnabled();
     await expect(bar.getByRole('button')).toHaveCount(0);
     await expect(bar.getByText('spread structures apart · 0%')).toBeAttached();
-    for (const control of [labels, page.getByRole('button', { name: 'settings', exact: true })]) {
+    for (const control of [labels, page.getByRole('button', { name: 'Settings', exact: true })]) {
       const box = (await control.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -174,7 +174,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
       }).sort().join('|'));
     const together = await spots();
 
-    const slider = bar.getByRole('slider', { name: /spread structures apart/ });
+    const slider = bar.getByRole('slider', { name: /Spread structures apart/ });
     await slider.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
     await expect(bar.getByText('spread structures apart · 50%')).toBeAttached();
@@ -187,7 +187,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
 
   test('more opens and closes the drawer of the other tools', async ({ page }) => {
     await openClosedLab(page);
-    const more = page.getByRole('button', { name: 'settings', exact: true });
+    const more = page.getByRole('button', { name: 'Settings', exact: true });
     const drawer = page.getByTestId('anatomy-more');
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
@@ -195,7 +195,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
     await expect(more).toHaveAttribute('aria-expanded', 'true');
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'start the quiz' })).toHaveCount(0);
-    await expect(drawer.getByRole('switch', { name: 'tap hides' })).toBeVisible();
+    await expect(drawer.getByRole('switch', { name: 'Tap hides' })).toBeVisible();
     await more.click();
     await expect(drawer).toBeHidden();
   });
@@ -227,14 +227,14 @@ test.describe('anatomy lab shell: layout', () => {
 
   test('desktop shows the panels beside the model; phone and tablet fold them into drawers on 44 px buttons', async ({ page }, info) => {
     await openClosedLab(page);
-    const orientation = page.getByRole('region', { name: 'controls' });
-    const systems = page.getByRole('region', { name: 'body systems' });
+    const orientation = page.getByRole('region', { name: 'Controls' });
+    const systems = page.getByRole('region', { name: 'Body systems' });
     const dock = page.getByRole('group', { name: 'Panels' });
     if (sizeOf(info) === 'desktop') {
       // Only the learn button stays on a wide screen: the panels sit beside the model, so bone and remote are not needed.
-      await expect(dock.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
-      await expect(dock.getByRole('button', { name: 'body systems', exact: true })).toBeHidden();
-      await expect(dock.getByRole('button', { name: 'controls', exact: true })).toBeHidden();
+      await expect(dock.getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'Body systems', exact: true })).toBeHidden();
+      await expect(dock.getByRole('button', { name: 'Controls', exact: true })).toBeHidden();
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
       // The tree opens collapsed: only the organ systems show until one is tapped.
@@ -273,7 +273,7 @@ test.describe('anatomy lab shell: layout', () => {
       await expandBodySystem(page);
       await expect(page.getByRole('region', { name: 'structures' })).toBeVisible();
       // And they close again.
-      await dock.getByRole('button', { name: 'controls', exact: true }).click();
+      await dock.getByRole('button', { name: 'Controls', exact: true }).click();
       await expect(orientation).toBeHidden();
       // The model stays above the panels, still tappable.
       const stage = (await page.getByTestId('anatomy-stage').boundingBox())!;

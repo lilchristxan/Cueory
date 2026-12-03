@@ -48,8 +48,8 @@ test.describe('anatomy lab study round', () => {
     await openLab(page);
     await expect(entry(page)).toHaveCount(0);
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    await expect(entry(page).getByRole('heading')).toHaveText('study this group · fixture group one');
-    const choices = entry(page).getByRole('group', { name: 'how to study' }).getByRole('button');
+    await expect(entry(page).getByRole('heading')).toHaveText('Study this group · fixture group one');
+    const choices = entry(page).getByRole('group', { name: 'How to study' }).getByRole('button');
     await expect(choices).toHaveText(['learn it', 'test it']);
     await expect(choices.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(entry(page)).toContainText('a structure lights up with its name. type it to move on.');
@@ -63,7 +63,7 @@ test.describe('anatomy lab study round', () => {
     await openLab(page);
     await begin(page, 'test it');
     await expect(side(page)).toBeVisible();
-    const rows = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
+    const rows = page.getByRole('group', { name: 'Body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
     const other = rows.and(page.locator('[aria-pressed="false"]')).first();
     await other.click();
     await expect(side(page)).toHaveCount(0);
@@ -120,8 +120,8 @@ test.describe('anatomy lab study round', () => {
     await begin(page, 'test it');
     await expect(side(page)).toBeVisible();
     await page.locator('canvas').evaluate((canvas) => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
-    await expect(page.getByRole('alert')).toContainText('the 3D anatomy lab could not open.');
-    await page.getByRole('button', { name: 'try 3D again' }).click();
+    await expect(page.getByRole('alert')).toContainText('The 3D anatomy lab could not open.');
+    await page.getByRole('button', { name: 'Try 3D again' }).click();
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
     await expect(side(page)).toHaveCount(0);
@@ -151,7 +151,7 @@ test.describe('anatomy lab study round', () => {
     await expect(cells(page)).toHaveAttribute('aria-label', /^type the name: 12 letters in 3 words\. word 1: blank, /);
     expect(await answer.ariaSnapshot()).not.toMatch(/fixture|cube/i);
     // The bottom bar (labels, more and the worksheet) is put away while a round runs, so nothing can draw or print the names.
-    await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Labels', exact: true })).toHaveCount(0);
     await typeName(page, 'f');
     await expect(cells(page)).toHaveAttribute('aria-label', /word 1: f, blank/);
     await expect(status).toContainText('1 of 12 letters. word 1: f, blank');
@@ -170,10 +170,10 @@ test.describe('anatomy lab study round', () => {
     await typeName(page, 'fixturecubea');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 2 of 2');
+    await expect(page.getByTestId('anatomy-study-position')).toHaveText('Structure 2 of 2');
     // B is the last one left and has not come back yet: skipping asks B again.
     await page.getByRole('button', { name: 'skip' }).click();
-    await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 2 of 2');
+    await expect(page.getByTestId('anatomy-study-position')).toHaveText('Structure 2 of 2');
     await expect(cells(page)).toBeFocused();
     await page.keyboard.type('f');
     await expect(cells(page).locator('[data-from="typed"]')).toHaveCount(1);
@@ -211,10 +211,10 @@ test.describe('anatomy lab study round', () => {
     await begin(page, 'test it');
     const lab = page.getByTestId('anatomy-lab');
     await expect(lab).not.toContainText(/fixture (cube|block|point|slab)/i);
-    await expect(page.getByTestId('anatomy-round-list').getByRole('listitem').first()).toContainText('structure 1');
+    await expect(page.getByTestId('anatomy-round-list').getByRole('listitem').first()).toContainText('Structure 1');
     await expect(page.getByTestId('anatomy-round-list').getByRole('listitem').first()).toContainText('now');
     await expect(page.getByTestId('anatomy-round-list').getByRole('listitem').nth(1)).toContainText('next');
-    await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 1 of 2');
+    await expect(page.getByTestId('anatomy-study-position')).toHaveText('Structure 1 of 2');
     // A wrong answer fills the cells and says so in words, then a letter can be taken back.
     await typeName(page, 'fixturecubex');
     await expect(feedback(page)).toContainText('not quite');
@@ -231,7 +231,7 @@ test.describe('anatomy lab study round', () => {
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     // The first name was answered wrongly before it came right, and the second was shown: each comes back once, so
     // there are four questions in all, and the round is done after those.
-    await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 3 of 4');
+    await expect(page.getByTestId('anatomy-study-position')).toHaveText('Structure 3 of 4');
     await page.getByRole('button', { name: 'skip' }).click();
     await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 3 of 3');
     await page.getByRole('button', { name: 'skip' }).click();
@@ -282,7 +282,7 @@ test.describe('anatomy lab study round', () => {
     await openLab(page);
     const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
     await begin(page, 'test it');
-    const keys = page.getByRole('group', { name: 'letter keys' });
+    const keys = page.getByRole('group', { name: 'Letter keys' });
     if (!coarse) {
       await expect(keys).toHaveCount(0);
       return;
@@ -290,7 +290,7 @@ test.describe('anatomy lab study round', () => {
     await expect(keys).toBeVisible();
     for (const letter of 'fixture') await keys.getByRole('button', { name: letter, exact: true }).tap();
     await expect(cells(page).locator('[data-from="typed"]')).toHaveCount(7);
-    await keys.getByRole('button', { name: 'backspace' }).tap();
+    await keys.getByRole('button', { name: 'Backspace' }).tap();
     await expect(cells(page).locator('[data-from="typed"]')).toHaveCount(6);
     const boxes = await keys.getByRole('button').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.width, r.height]));
     for (const [width, height] of boxes) {
@@ -302,7 +302,7 @@ test.describe('anatomy lab study round', () => {
   test('closing a round puts the structures back as they were', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
-    await side(page).getByRole('button', { name: 'stop the round' }).click();
+    await side(page).getByRole('button', { name: 'Stop the round' }).click();
     await expect(side(page)).toHaveCount(0);
     const list = page.getByRole('region', { name: 'structures' });
     for (const name of ['fixture cube A', 'fixture cube B', 'fixture block C']) {
