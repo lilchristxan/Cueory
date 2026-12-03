@@ -1,0 +1,23 @@
+---
+/**
+ * Preview-only: every CRM screen drawn from labeled made-up numbers, so the layout, the sponsor kit and its print view
+ * can be checked on staging before any database step. Nothing is read from or sent to the database. Not linked from the
+ * site; the live build prunes /preview/* (scripts/prune-preview.mjs).
+ */
+import Layout from '../../layouts/Layout.astro';
+import BackButton from '../../components/BackButton.astro';
+import CrmApp from '../../islands/crm/CrmApp.tsx';
+---
+
+<Layout title="preview: crm" description="Internal preview of cueory's dashboard with sample numbers." variant="study" noindex promo={false}>
+  <div class="mx-auto max-w-page py-8">
+    <BackButton href="/" label="back to the site" />
+    <p class="mt-4 text-sm text-ink-soft print:hidden">internal preview · not linked from the site · made-up sample numbers</p>
+    <div class="mt-4">
+      <CrmApp client:only="react" />
+      <noscript>
+        <p class="text-sm text-ink-soft">the sample dashboard needs javascript. nothing is sent or changed on this preview page.</p>
+      </noscript>
+    </div>
+  </div>
+</Layout>
