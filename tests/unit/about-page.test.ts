@@ -19,14 +19,12 @@ describe('about page shell', () => {
       },
       { level: 2, text: 'about the founder' },
       { level: 2, text: 'our mission' },
-      { level: 2, text: 'how we make our lessons' },
-      { level: 2, text: "what's coming" },
       { level: 2, text: 'help keep cueory accessible.' },
       { level: 2, text: 'more pages' },
     ]);
 
     const sectionIds = [...markup.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)].map((match) => match[1]);
-    expect(sectionIds).toEqual(['founder-heading', 'mission-heading', 'lessons-heading', 'coming-heading', 'support-heading', 'pages-heading']);
+    expect(sectionIds).toEqual(['founder-heading', 'mission-heading', 'support-heading', 'pages-heading']);
     for (const id of sectionIds) {
       expect(markup).toContain(`id="${id}"`);
     }
@@ -36,7 +34,7 @@ describe('about page shell', () => {
     expect(markup).not.toContain('data-placeholder');
     expect(markup).not.toContain('CHRISTIAN-TEXT');
     const paragraphs = [...markup.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)];
-    expect(paragraphs).toHaveLength(11);
+    expect(paragraphs).toHaveLength(10);
 
     const founder = markup.match(/<section\b[^>]*aria-labelledby="founder-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
     const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);
@@ -57,8 +55,10 @@ describe('about page shell', () => {
     expect(links[1]![2]).toBe('write to us');
 
     expect(markup).toContain('To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.');
-    expect(markup).toContain('Spot a mistake? The flag button is on every page, and we fix it.');
-    expect(markup).toContain('Mental Health I and Med Math are next, then Med-Surg II.');
+    // Christian removed the "how we make our lessons" panel (1 Dec 2026).
+    expect(markup).not.toContain('how we make our lessons');
+    // Christian removed the "what's coming" panel too (1 Dec 2026).
+    expect(markup).not.toContain("what's coming");
   });
 
   it('sets the headline in Ivory over the lagoon on wider screens and keeps it for screen readers on phones', () => {
@@ -71,9 +71,8 @@ describe('about page shell', () => {
   it('uses the existing brand UI and may be indexed (Christian turned the page on, 30 November 2026)', () => {
     expect(markup.slice(0, markup.indexOf('>'))).not.toContain('noindex');
     expect(indexablePages).toContain('/about');
-    expect(markup.match(/class="[^"]*\bveil\b/g)).toHaveLength(6);
+    expect(markup.match(/class="[^"]*\bveil\b/g)).toHaveLength(4);
     expect(markup).toContain('class="display');
-    expect(markup).toContain('href="/#signup"');
     expect(markup).toContain('href={site.tipPageUrl}');
     expect(markup).toContain('class="copper-button');
     // One bundled script (the lagoon film); nothing inline that the content security policy would block.

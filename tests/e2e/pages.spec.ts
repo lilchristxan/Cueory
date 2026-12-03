@@ -387,17 +387,11 @@ for (const path of [...new Set(pages)]) {
   });
 }
 
-test('lesson can be stepped through with the keyboard', async ({ page }) => {
+test('the lesson page shows no sentence reader while it is redesigned (Christian, 1 Dec 2026)', async ({ page }) => {
   await page.goto('/learn/study-skills');
-  await expect(page.getByText('sentence 1 of')).toBeVisible();
-
-  const nextButton = page.getByRole('button', { name: 'next sentence' });
-  await nextButton.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('sentence 2 of')).toBeVisible();
-
-  await page.getByRole('button', { name: 'show all' }).click();
-  await expect(page.getByText("that's the whole lesson for now.")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'next sentence' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'show all' })).toHaveCount(0);
+  await expect(page.getByTestId('mode-grid')).toBeVisible();
 });
 
 test('cards can be sorted with the keyboard, and "Still learning" cards come back next round', async ({ page }) => {
@@ -610,14 +604,12 @@ test('Matching pairs terms with meanings by keyboard, counting misses', async ({
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the lesson shows every sentence once and no stepper controls', async ({ page }) => {
+  test('the lesson page shows no sentence reader on screen and keeps the mode links (Christian, 1 Dec 2026)', async ({ page }) => {
     await page.goto('/learn/study-skills');
     await expect(page.getByText('sentence 1 of')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'next sentence' })).toHaveCount(0);
-    const items = page.locator('ol > li');
-    const texts = await items.allTextContents();
-    expect(texts.length).toBeGreaterThan(1);
-    expect(new Set(texts).size).toBe(texts.length);
+    await expect(page.getByTestId('print-lesson-reader')).toBeHidden();
+    await expect(page.getByTestId('mode-grid').getByRole('link').first()).toBeVisible();
   });
 
   test('the cards page lists every card with its answer and no controls', async ({ page }) => {
