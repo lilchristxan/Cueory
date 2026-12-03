@@ -231,10 +231,14 @@ test.describe('anatomy lab shell: layout', () => {
     const systems = page.getByRole('region', { name: 'body systems' });
     const dock = page.getByRole('group', { name: 'panels' });
     if (sizeOf(info) === 'desktop') {
-      // Only the learn button stays on a wide screen: the panels sit beside the model, so bone and remote are not needed.
-      await expect(dock.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
-      await expect(dock.getByRole('button', { name: 'body systems', exact: true })).toBeHidden();
-      await expect(dock.getByRole('button', { name: 'controls', exact: true })).toBeHidden();
+      // The same three round icons as on a phone run across the top of the stage; both panels start open.
+      for (const name of ['body systems', 'learn', 'controls']) {
+        const box = (await dock.getByRole('button', { name, exact: true }).boundingBox())!;
+        expect(box.width, name).toBeGreaterThanOrEqual(44);
+        expect(box.height, name).toBeGreaterThanOrEqual(44);
+      }
+      await expect(dock.getByRole('button', { name: 'body systems', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      await expect(dock.getByRole('button', { name: 'controls', exact: true })).toHaveAttribute('aria-expanded', 'true');
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
       // The tree opens collapsed: only the organ systems show until one is tapped.

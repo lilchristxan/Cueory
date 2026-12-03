@@ -26,6 +26,7 @@ Last updated: 2026-11-30 (snapshot for Christian's final review; the dated lists
   text), #1361 (date-proof test), #1141, #1342.
 
 **In review**
+- Anatomy lab desktop completeness (`task-anatomy/desktop-completeness`): index box removed everywhere; the selected structure's eight icon buttons in one row on desktop; "model only" is a round icon; desktop gets the same bone / learn / remote row across the top of the stage, and bone and remote open and close the two panels.
 - About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
   `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
 - [#1362](https://github.com/lilchristxan/Cueory/pull/1362): the older word search stays clear of the game deck from
