@@ -159,12 +159,28 @@ async function fetchFrame(url: string): Promise<boolean> {
 }
 
 /**
- * The picture the first <img> keeps when the script takes it over from its <picture>: the one the browser already
- * chose, or, if it has not chosen yet, the script's own pick for this screen. Never the <img>'s fallback src, which is
- * the other orientation on a wide screen.
+ * Waits until a picture can be shown without a flicker: decode() where it works, the load event where it does not
+ * (Firefox can leave decode() unsettled for a hidden picture). Resolves false when the picture fails to load.
  */
-export function pictureToKeep(currentSrc: string, chosen: string): string {
-  return currentSrc || chosen;
+export function pictureReady(img: HTMLImageElement): Promise<boolean> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      img.removeEventListener('load', onLoad);
+      img.removeEventListener('error', onError);
+      resolve(ok);
+    };
+    const onLoad = () => finish(true);
+    const onError = () => finish(false);
+    img.addEventListener('load', onLoad);
+    img.addEventListener('error', onError);
+    img.decode().then(() => finish(true), () => {
+      // A refused decode() is not a failed picture: wait for load or error instead.
+      if (img.complete && img.naturalWidth > 0) finish(true);
+    });
+  });
 }
 
 /** Wires every teaser on the page. Safe to call when there is none. */
@@ -178,33 +194,26 @@ export function startLabTease(root: ParentNode = document): void {
     const wideQuery = window.matchMedia(WIDE_MEDIA);
     const orientation = (): Orientation => (wideQuery.matches ? 'wide' : 'tall');
 
-    // Two pictures stacked: the one on screen and one being got ready behind it. The page's <picture> picks the first
-    // picture by orientation, so the orientation not on show is never fetched; once the script has the first picture
-    // it takes over the <img> and drops the <source>.
-    let front = firsts[0]!;
-    const picture = front.parentElement instanceof HTMLPictureElement ? front.parentElement : null;
-    const spare = front.cloneNode(false) as HTMLImageElement;
-    spare.removeAttribute('data-labtease-frame');
-    spare.removeAttribute('loading');
-    // No picture of its own yet: a copy of the markup would fetch the first picture again.
-    spare.removeAttribute('src');
-    spare.hidden = true;
-    let back = spare;
-    (picture ?? front).after(spare);
-    let tookOver = false;
-    const takeOverPicture = () => {
-      if (tookOver) return;
-      tookOver = true;
-      if (picture) {
-        // Keep what the <picture> chose, then let the <img> stand alone. A lazy <img> may not have chosen yet (Safari:
-        // currentSrc is still empty), and then dropping the <source> would fetch the other orientation's fallback.
-        front.src = pictureToKeep(front.currentSrc, frameUrl(set, shown));
-        for (const source of picture.querySelectorAll('source')) source.remove();
-      }
-      // From here the two pictures take turns being the hidden one that loads the next step. A hidden lazy picture
-      // never loads in Firefox, so its decode() never settles and the teaser would stop on step 1.
-      front.removeAttribute('loading');
+    // The page's <picture> shows the first picture, chosen by orientation, so the orientation not on show is never
+    // fetched. The script never touches that <img> or its <source> (changing them made Safari fetch the other
+    // orientation and left Firefox stuck on step 1). Two fresh pictures of its own take turns: the one on screen and
+    // the one being got ready behind it. The first swap hides the page's picture for good.
+    const first = firsts[0]!;
+    const anchor = first.parentElement instanceof HTMLPictureElement ? first.parentElement : first;
+    const makeSpare = () => {
+      // A fresh element with the first picture's other attributes. Not a clone: WebKit starts fetching a cloned
+      // <img>'s src the moment it is cloned, and outside its <picture> that src is the other orientation's picture.
+      const img = document.createElement('img');
+      const skip = new Set(['src', 'srcset', 'loading', 'data-labtease-frame']);
+      for (const { name, value } of Array.from(first.attributes)) if (!skip.has(name)) img.setAttribute(name, value);
+      img.hidden = true;
+      return img;
     };
+    const spareA = makeSpare();
+    const spareB = makeSpare();
+    anchor.after(spareA, spareB);
+    let front: HTMLImageElement = first;
+    let back: HTMLImageElement = spareA;
 
     const pickSet = () =>
       chooseSet({
@@ -223,21 +232,22 @@ export function startLabTease(root: ParentNode = document): void {
 
     /** Puts the step's picture on screen: it is decoded in the spare picture first, then the two swap places. */
     const present = async (step: number) => {
-      takeOverPicture();
       const mine = generation;
       swapping = true;
       back.src = frameUrl(set, step);
-      try {
-        await back.decode();
-      } catch {
-        swapping = false;
-        return;
-      }
+      const ok = await pictureReady(back);
       swapping = false;
-      if (mine !== generation) return;
+      if (!ok || mine !== generation) return;
       back.hidden = false;
-      front.hidden = true;
-      [front, back] = [back, front];
+      if (front === first) {
+        // The page's picture (and its <picture>) leaves for good; the two spares take turns from here.
+        first.hidden = true;
+        front = back;
+        back = back === spareA ? spareB : spareA;
+      } else {
+        front.hidden = true;
+        [front, back] = [back, front];
+      }
       shown = step;
       // Something newer was asked for while this one was decoding.
       if (wanted !== shown && readiness.isReady(wanted)) void present(wanted);

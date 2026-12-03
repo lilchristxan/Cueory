@@ -101,7 +101,7 @@ export const KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
   { keys: '+ −', does: 'zoom in or out' },
   ...VIEW_PRESETS.map((preset) => ({ keys: preset.key, does: `${preset.label} view` })),
   { keys: '0 or Home', does: 'reset the view' },
-  { keys: 'Tab', does: 'move to the buttons and the structure list, which do everything the 3D view does' },
+  { keys: 'Tab', does: 'move to the buttons and the list' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------

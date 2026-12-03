@@ -9,6 +9,7 @@ import { ADAPTIVE_STORAGE_KEY } from '../scripts/adaptivestore';
 import { BREAK_STORAGE_KEY } from '../scripts/breakstore';
 import { NOTE_SOUND_STORAGE_KEY } from '../scripts/notesound';
 import { legacyStarsKey, PROGRESS_STORAGE_KEY } from '../scripts/progress';
+import { ANATOMY_BOOKMARKS_STORAGE_KEY } from '../islands/anatomybookmarks';
 import { PROMO_STORAGE_KEY } from '../scripts/promo';
 import { RESUME_STORAGE_KEY } from '../scripts/resume';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../scripts/signuppopup';
@@ -74,6 +75,7 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'study', name: legacyStarsKey('<deck>'), prefix: legacyStarsKey(''), storage: 'local', holds: 'older per-deck stars', purpose: 'keep stars saved before they moved into the progress record', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'star a card' } },
   { group: 'study', name: RESUME_STORAGE_KEY, storage: 'local', holds: 'the activity, page and question you were on, with your answers so far', purpose: 'let you pick up where you stopped', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'That saved place expires after 14 days.' } },
   { group: 'study', name: ROUNDING_STORAGE_KEY, storage: 'local', holds: 'how you chose to round answers on the nursing math practice boards (a setting for each kind of answer)', purpose: 'remember your rounding choices', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The nursing math practice boards can remember how you chose to round answers on this device.' } },
+  { group: 'study', name: ANATOMY_BOOKMARKS_STORAGE_KEY, storage: 'local', holds: 'the anatomy lab parts you bookmarked (body system and part id)', purpose: 'let you study only your bookmarked parts', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'If you bookmark parts in the anatomy lab, the browser saves which ones' } },
   { group: 'study', name: ADAPTIVE_STORAGE_KEY, storage: 'local', holds: 'which practice questions you got right or wrong, and the day', purpose: 'suggest what to study next', onDeletion: 'cleared', disclosure: { section: STUDY, phrase: 'the browser saves which practice questions you got right or wrong' } },
   { group: 'reminders', name: PROMO_STORAGE_KEY, storage: 'local', holds: 'a date left by the retired launch-list panel', purpose: 'nothing now; older versions used it to keep the panel away', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'Older versions of Cueory showed a launch-list panel' } },
   { group: 'reminders', name: SIGNUP_POPUP_STORAGE_KEY, storage: 'local', holds: 'when the launch-updates pop-up was last shown or closed', purpose: 'show the pop-up at most once every 3 hours', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'a signup pop-up about the email list may appear after 10 seconds of viewing' } },
