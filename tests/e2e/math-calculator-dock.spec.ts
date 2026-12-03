@@ -39,6 +39,7 @@ test('dragging the handle moves it, keeps it on screen, and does not draw on the
   await openCalc(page);
   const before = await box(page);
   const strokes = await page.getByTestId('board-pad').getAttribute('data-strokes');
+  const scrollBefore = await page.evaluate(() => window.scrollY);
   const h = (await page.getByTestId('calc-grab').boundingBox())!;
   const sx = h.x + h.width / 2, sy = h.y + h.height / 2;
   await page.mouse.move(sx, sy);
@@ -49,6 +50,7 @@ test('dragging the handle moves it, keeps it on screen, and does not draw on the
   expect(Math.round(before.x - moved.x)).toBe(80);
   expect(Math.round(before.y - moved.y)).toBe(120);
   expect(await page.getByTestId('board-pad').getAttribute('data-strokes')).toBe(strokes);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   // dragged far past every edge, it stops at the window's edge
   const h2 = (await page.getByTestId('calc-grab').boundingBox())!;
   await page.mouse.move(h2.x + 20, h2.y + 20);
