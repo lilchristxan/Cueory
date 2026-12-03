@@ -209,15 +209,70 @@ describe('settings panel keeps only what the remote control lacks', () => {
   });
 });
 
-describe('the top bar gives the whole width to the search box while it has focus', () => {
-  it('hides the other items and closes on Escape or blur', async () => {
+describe('the top bar: back chevron, logo in the middle, search and settings', () => {
+  it('opens the search over the whole bar and closes it on Escape or blur', async () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
-    expect(lab).toContain('const searchOpen = searchFocused && !namesHidden;');
-    expect(lab).toContain('onFocus={() => setSearchFocused(true)}');
-    expect(lab).toContain('onBlur={() => setSearchFocused(false)}');
+    expect(lab).toContain('onClick={() => setSearchOpen(true)}');
+    expect(lab).toContain('onBlur={() => setSearchOpen(false)}');
     expect(lab).toContain("e.key !== 'Escape'");
-    expect(lab).toContain('hidden={searchOpen}');
+    expect(lab).toContain('searchButtonRef.current?.focus()');
+    // While it is open, only the search field is drawn: no back button, logo, search button or gear.
+    const open = lab.slice(lab.indexOf('{searchOpen ? ('), lab.indexOf(') : (', lab.indexOf('{searchOpen ? (')));
+    expect(open).toContain('id="anatomy-search"');
+    for (const gone of ['anatomy-exit', 'lab-logo', 'aria-label="settings"']) expect(open).not.toContain(gone);
+  });
+
+  it('has a plain chevron for back, an icon-only gear named settings, and no "?" or title text', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const css = readFileSync('src/styles/anatomy-lab.css', 'utf8');
+    expect(lab).toContain('<BackChevron />');
+    expect(lab).not.toContain('<span aria-hidden="true">←</span>');
+    expect(lab).toContain('aria-label="settings"');
+    expect(lab).not.toContain('title="settings"'); // no hover-only tooltips (touch-affordances)
+    expect(lab).toContain('<GearIcon />');
+    expect(lab).not.toContain('className="lab-title"');
+    expect(lab).not.toContain('<span className="sr-only">keys</span>');
+    expect(css).toMatch(/\.lab-topbar \{[^}]*grid-template-columns: 1fr auto 1fr/);
+    expect(css).toMatch(/\.lab-back \{[^}]*border: 0;[^}]*background: transparent/);
+  });
+});
+
+describe('the bottom row and the selected structure\'s icon row', () => {
+  it('has bone, learn and remote in one row, and learn is gone from settings', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const dock = lab.slice(lab.indexOf('className={`lab-bar lab-dock'), lab.indexOf('data-testid="anatomy-rail"'));
+    expect(dock.indexOf('<BoneIcon />')).toBeLessThan(dock.indexOf('<LearnIcon />'));
+    expect(dock.indexOf('<LearnIcon />')).toBeLessThan(dock.indexOf('<RemoteIcon />'));
+    expect(dock).not.toContain('>body systems<');
+    expect(lab).not.toContain('anatomy-recall-heading');
+    expect(lab).not.toContain('start name it');
+  });
+
+  it('shows the actions as icons with a label (no hover-only title), plus a bookmark that is filled when on', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const row = lab.slice(lab.indexOf('className="lab-actions mt-3"'), lab.indexOf('anatomy-index"'));
+    for (const name of ['isolate', 'flag or comment', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
+      expect(row).not.toContain(`title="${name}"`);
+      expect(row).toContain(`aria-label="${name}"`);
+    }
+    expect(row).not.toContain('lab-tip-text');
+    expect(row).toContain('aria-pressed={isBookmarked(bookmarks, system.key, selected!)}');
+    expect(lab).toContain("fill={filled ? 'currentColor' : 'none'}");
+  });
+
+  it('settings holds the keys and credits, shortened', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
+    const { SHORTCUT_KEY_MAP } = await import('../../src/islands/anatomyshortcuts');
+    expect(lab).toContain('aria-label="keys for the 3D view"');
+    expect(lab).toContain('data-testid="anatomy-credits-help"');
+    expect(lab).not.toContain('close keys');
+    expect(SHORTCUT_KEY_MAP.map((row) => row.does)).toContain('tip head / feet toward you');
+    for (const row of SHORTCUT_KEY_MAP) expect(row.does).not.toMatch(/\(|the body/);
   });
 });
 

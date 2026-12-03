@@ -86,8 +86,11 @@ test.describe('home: the anatomy lab teaser', () => {
     const otherKind = shownKind === 'wide' ? 'tall' : 'wide';
     await expect.poll(() => fetched.filter((path) => path.includes(`/${shownKind}-`)).length).toBeGreaterThan(5);
     expect(fetched.filter((path) => path.includes(`/${otherKind}-`))).toEqual([]);
-    // These test screens are small or ordinary: the big 4K and 2160 sets are for sharper, wider ones.
-    expect(fetched.filter((path) => path.includes('wide-3840') || path.includes('tall-2160'))).toEqual([]);
+    // On an ordinary (1x) screen the big 4K and 2160 sets are never fetched; a sharp screen (Desktop Safari's 2x at
+    // 1440 px) is what they are for, so there they are expected (chooseSet in labtease.ts).
+    if ((await page.evaluate(() => window.devicePixelRatio)) === 1) {
+      expect(fetched.filter((path) => path.includes('wide-3840') || path.includes('tall-2160'))).toEqual([]);
+    }
 
     // The script never edits the page's <picture>: its <source> and the <img> fallback stay as written (changing them
     // made Safari fetch the other orientation and stopped Firefox on step 1). Its own pictures take over instead.

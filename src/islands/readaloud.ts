@@ -105,12 +105,10 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
       // remote one. An empty list is just "not loaded yet" (iOS Safari): speak with the language alone, the device picks.
       if (voices.length > 0 && !voice) return false;
       const mine = ++run;
-      // Only clear the queue when something is in it; cancel() straight before speak() can swallow the new utterance in WebKit.
-      try { if (synthesis?.speaking || synthesis?.pending) synthesis.cancel(); } catch { /* nothing to clear */ }
       // Everything above and below runs synchronously inside the tap: iOS refuses speech started after an await or timer.
       route.claim();
       const end = () => { if (mine === run) { route.release(); set(false); } };
-      const started = speak(text, { lang: deps.lang ?? 'en-US', voice, cancelFirst: false, onEnd: end }, synthesis, Utterance);
+      const started = speak(text, { lang: deps.lang ?? 'en-US', voice, onEnd: end }, synthesis, Utterance);
       if (started) set(true);
       else route.release();
       return started;

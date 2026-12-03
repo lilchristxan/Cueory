@@ -39,22 +39,12 @@ test.describe('anatomy lab inspector', () => {
     const rows = await page.getByTestId('anatomy-card-rows').locator('.lab-kv').evaluateAll((els) =>
       els.map((el) => [el.querySelector('dt')?.textContent, el.querySelector('dd')?.textContent]));
     expect(rows).toEqual([['system', 'organs']]);
-    // Every action is an icon button with a name, and the name shows when the mouse is over it.
-    for (const name of ['isolate', 'hide', 'fade this', 'show nearby', 'clear selection']) {
+    // Every action is an icon-only button: no visible text, and a name for screen readers (no hover-only tooltip: touch-affordances).
+    for (const name of ['isolate', 'hide', 'fade this', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
       const button = card(page).getByRole('button', { name, exact: true });
       await expect(button.locator('svg')).toBeVisible();
-      await expect(button.locator('.lab-tip-text')).toHaveText(name);
+      expect((await button.innerText()).trim()).toBe('');
     }
-    // With a mouse the name appears on hover; a touch screen (no hover) shows it all the time.
-    const isolate = card(page).getByRole('button', { name: 'isolate', exact: true });
-    const shown = () => isolate.locator('.lab-tip-text').evaluate((el) => getComputedStyle(el).opacity);
-    const touch = await page.evaluate(() => matchMedia('(hover: none)').matches);
-    if (!touch) {
-      await page.mouse.move(0, 0);
-      expect(await shown()).toBe('0');
-      await isolate.hover();
-    }
-    expect(await shown()).toBe('1');
   });
 
   test('the card shows the structure\'s function with a link to its source', async ({ page }) => {
