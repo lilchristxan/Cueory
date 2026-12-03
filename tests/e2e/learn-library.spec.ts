@@ -275,17 +275,24 @@ test.describe('Med-Surg units list', () => {
   });
 
   test('saved Med-Surg answers fill the bar in the browser', async ({ page }) => {
-    const day = '2026-12-01';
-    const events: unknown[] = [];
-    for (const level of ['remember', 'understand', 'apply']) {
-      for (let index = 0; index < 8; index++) {
-        events.push({
-          course: 'med-surg', module: 'm00', lesson: 'm00-l01', concept: 'm00-l01', level, item: `${level}-${index}`,
-          correct: true, day, at: Date.now() - (30 - index) * 60_000, technique: 'learning questions',
-        });
+    // The saved answers are stamped with the browser's own current day and clock, so they are always fresh. The engine
+    // fades a level once its cards are overdue (module-path.ts), so a day fixed in the test would stop filling the bar
+    // two days later (it did, from 2 Dec 2026).
+    await page.addInitScript(() => {
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const events: unknown[] = [];
+      for (const level of ['remember', 'understand', 'apply']) {
+        for (let index = 0; index < 8; index++) {
+          events.push({
+            course: 'med-surg', module: 'm00', lesson: 'm00-l01', concept: 'm00-l01', level, item: `${level}-${index}`,
+            correct: true, day, at: now.getTime() - (30 - index) * 1000, technique: 'learning questions',
+          });
+        }
       }
-    }
-    await page.addInitScript((record) => window.localStorage.setItem('cueory-adaptive', JSON.stringify(record)), { version: 1, events });
+      window.localStorage.setItem('cueory-adaptive', JSON.stringify({ version: 1, events }));
+    });
     await page.goto('/learn');
     const unit = page.locator('[data-unit-id="M00"]');
     const lessons = source.units[0]!.topics.flatMap((topic) => topic.lessons).length;
