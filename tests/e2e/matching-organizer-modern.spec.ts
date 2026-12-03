@@ -106,7 +106,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await checkButton.focus();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('8 right, 0 back in the tray to try again.');
-    await expect(board.getByTestId('organizer-result')).toContainText('all 8 sorted in 1 try.');
+    await expect(board.getByTestId('organizer-result')).toContainText('All 8 sorted in 1 try.');
     await expect(board.getByTestId('organizer-result')).toBeFocused();
     await expect(progress).toHaveAttribute('aria-valuenow', '8');
     await expect(progress).toHaveAttribute('aria-valuetext', '8 of 8 sorted correctly');

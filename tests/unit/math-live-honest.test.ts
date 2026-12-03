@@ -70,9 +70,9 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
   it('shows the course home with a disabled continue button that says coming soon', () => {
     const html = read('learn/math');
     expect(html).toContain('data-testid="math-continue-soon"');
-    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>continue/);
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Continue/);
     expect(html).toContain('Coming soon');
-    expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>continue/);
+    expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>Continue/);
     expect((html.match(/class="mc-modcard"/g) ?? []).length).toBe(10);
   });
 
@@ -95,7 +95,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
 
   it('names the activity and module on a practice stub and links back to the module', () => {
     const html = read('learn/math/oral-meds/practice/step-builder');
-    expect(html).toContain('Step builder for oral meds is coming soon.');
+    expect(html).toContain('Step builder for Oral Meds is coming soon.');
     expect(html).toContain('href="/learn/math/oral-meds"');
     expect(html).not.toMatch(/ScratchBoard/);
   });

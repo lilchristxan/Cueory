@@ -71,7 +71,7 @@ export default function PublishedQuestions() {
     }
   }, [attempt, retrying, view]);
 
-  if (accountChanged) return <p role="status">your signed-in account changed. <a className={link} href={window.location.pathname + window.location.search}>reload questions</a> to start again.</p>;
+  if (accountChanged) return <p role="status">Your signed-in account changed. <a className={link} href={window.location.pathname + window.location.search}>reload questions</a> to start again.</p>;
 
   if (display.status === 'loading' && !retrying) {
     return <p role="status" data-testid="questions-loading" className="text-sm text-ink-soft">{display.message}</p>;
@@ -81,7 +81,7 @@ export default function PublishedQuestions() {
     const next = encodeURIComponent(display.next);
     return (
       <p ref={settledRef} tabIndex={-1} role="status" data-testid="questions-signed-out">
-        <a className={link} href={`/signin?next=${next}`}>sign in</a> to answer real questions, or{' '}
+        <a className={link} href={`/signin?next=${next}`}>Sign in</a> to answer real questions, or{' '}
         <a className={link} href={`/signup?next=${next}`}>create a free account</a>.
       </p>
     );
@@ -98,13 +98,13 @@ export default function PublishedQuestions() {
     return (
       <div>
         {retryLoading
-          ? <p role="status" data-testid="questions-retry-loading">{display.status === 'loading' ? display.message : 'loading questions…'}</p>
-          : <p role="alert">{display.status === 'failed' ? display.message : "couldn't load questions. please try again."}</p>}
+          ? <p role="status" data-testid="questions-retry-loading">{display.status === 'loading' ? display.message : 'Loading questions…'}</p>
+          : <p role="alert">{display.status === 'failed' ? display.message : "Couldn't load questions. Please try again."}</p>}
         <button type="button" aria-disabled={retryLoading} className={`${button} mt-4`} onClick={() => {
           if (retryLoading) return;
           setRetrying(true);
           setAttempt(count => count + 1);
-        }}>try again</button>
+        }}>Try again</button>
       </div>
     );
   }

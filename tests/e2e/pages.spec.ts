@@ -367,7 +367,7 @@ for (const path of [...new Set(pages)]) {
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
-    await expect(notice).toHaveText("we're still building. please support (opens in a new tab) our development. more coming soon!");
+    await expect(notice).toHaveText("We're still building. Please support (opens in a new tab) our development. More coming soon!");
     const support = notice.getByRole('link', { name: /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(support).toHaveAttribute('target', '_blank');

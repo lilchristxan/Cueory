@@ -20,7 +20,7 @@ export interface RemoteQuestions {
   studyEvents?: () => StudyRecorder;
 }
 
-const failed = "couldn't check that answer. try again.";
+const failed = "Couldn't check that answer. Try again.";
 class RemoteAnswerError extends Error {}
 
 /** Only errors created from the validated adapter may supply UI text. Never echo an RPC exception. */
@@ -53,7 +53,7 @@ export function remoteChecker(questions: Question[], remote: RemoteQuestions): C
     if (!Array.isArray(picked) || picked.length === 0 || new Set(picked).size !== picked.length ||
         picked.some(letter => !question.choices.some(choice => choice.id === letter)) ||
         (question.type === 'single' && picked.length !== 1)) {
-      throw new RemoteAnswerError(question.type === 'single' ? 'choose exactly one answer for this question.' : 'choose between one and five different answers.');
+      throw new RemoteAnswerError(question.type === 'single' ? 'Choose exactly one answer for this question.' : 'choose between one and five different answers.');
     }
     const chosen = [...picked];
     const outcome = await checkAnswer(transport, version, chosen);

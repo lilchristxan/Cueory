@@ -150,7 +150,7 @@ test.describe('/admin/flags wired to the database functions', () => {
     await target.getByRole('button', { name: /^mark handled/ }).click();
     await expect(target.getByRole('button', { name: /^reopen/ })).toBeVisible();
     await expect(target.locator('td:focus')).toHaveCount(1);
-    await expect(page.getByRole('status')).toContainText('marked handled: something broken');
+    await expect(page.getByRole('status')).toContainText('marked handled: Something broken');
 
     await page.getByRole('radio', { name: 'handled', exact: true }).check();
     await expect(rows).toHaveCount(2);

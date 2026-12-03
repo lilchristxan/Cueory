@@ -7,7 +7,7 @@ test.describe('module path preview', () => {
   test('steps through the labeled sample to complete, keyboard first, and passes axe', async ({ page }) => {
     await page.goto('/preview/module-path');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    await expect(page.getByText('sample', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Sample', { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId('current-stage')).toHaveText('stage: input');
     await expect(page.getByRole('button', { name: 'back' })).toBeDisabled();
 

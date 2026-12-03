@@ -40,7 +40,7 @@ const { mode, summaryId } = Astro.props;
   <div class="vial-label">
     <h3 class="vial-name">{mode.name}</h3>
     <span class="vial-rule" aria-hidden="true"></span>
-    {/* The 960 px copy on purpose: the Evening home header keeps its Daytime 480 px logo hidden, and a shared URL would make that hidden logo look downloaded (the vials fetch it), so the header's "downloads only the logo it shows" test could not tell. */}
+    {/* The 960 px copy on purpose: the Evening home header keeps its Daytime 480 px logo hidden, and a shared URL would make that hidden logo look downloaded (the vials fetch it), so the header's "Downloads only the logo it shows" test could not tell. */}
     <img
       class="vial-logo"
       src="/brand/v1/logo-full-light-960.png"
@@ -53,7 +53,7 @@ const { mode, summaryId } = Astro.props;
       draggable="false"
     />
     <div class="vial-meta" aria-hidden="true">
-      <span>time</span><span>{shortTime(mode.time)}</span>
+      <span>Time</span><span>{shortTime(mode.time)}</span>
     </div>
     <p class="sr-only" id={summaryId}>{vialSummary(mode.bestFor, mode.time)}</p>
   </div>

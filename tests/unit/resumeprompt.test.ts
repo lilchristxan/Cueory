@@ -22,18 +22,18 @@ const snapshot = (tool: ResumeTool, overrides: Partial<ResumeSnapshot> = {}): Re
 describe('resume prompt words and safe page matching', () => {
   it.each(['fill-in', 'cards', 'matching', 'organizer', 'label-it'] as const)('names the %s study mode and exact position', (tool) => {
     const words = resumePromptText(snapshot(tool), NOW);
-    expect(words.heading).toBe('pick up where you left off?');
-    expect(words.summary).toContain(tool.replaceAll('-', ' '));
+    expect(words.heading).toBe('Pick up where you left off?');
+    expect(words.summary.toLowerCase()).toContain(tool.replaceAll('-', ' '));
     expect(words.summary).toContain('question 3 of 5');
     expect(words.summary).toContain('saved today');
-    expect(words.continueLabel).toBe('continue question 3');
-    expect(words.startOverLabel).toBe('start over');
+    expect(words.continueLabel).toBe('Continue question 3');
+    expect(words.startOverLabel).toBe('Start over');
   });
 
   it('distinguishes a finished result from a working question', () => {
     const words = resumePromptText(snapshot('cards', { phase: 'results' }), NOW);
     expect(words.summary).toContain('results');
-    expect(words.continueLabel).toBe('continue with results');
+    expect(words.continueLabel).toBe('Continue with results');
   });
 
   it('describes a save from another calendar day, including just before midnight', () => {
@@ -173,9 +173,9 @@ describe('accessible shared prompt markup', () => {
     expect(html).toContain('aria-labelledby="cueory-resume-heading"');
     expect(html).toContain('aria-describedby="cueory-resume-summary"');
     expect(html).toContain('id="cueory-resume-summary"');
-    expect(html).toContain('pick up where you left off?');
-    expect(html).toContain('continue question 3');
-    expect(html).toContain('start over');
+    expect(html).toContain('Pick up where you left off?');
+    expect(html).toContain('Continue question 3');
+    expect(html).toContain('Start over');
     expect(html.match(/<button\b/g)).toHaveLength(2);
     expect(html.match(/min-h-11/g)).toHaveLength(2);
     expect(html).not.toContain('[sample response]');

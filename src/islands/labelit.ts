@@ -118,7 +118,7 @@ export function readingOrder(labels: readonly Label[]): Label[] {
  * `number` is the label's place in reading order, starting at 1.
  */
 export function coverWords(number: number, label: Pick<Label, 'text'>, uncovered: boolean): string {
-  return uncovered ? `label ${number}: ${label.text}` : `label ${number}, covered`;
+  return uncovered ? `Label ${number}: ${label.text}` : `Label ${number}, covered`;
 }
 
 /* ---------- Study ---------- */

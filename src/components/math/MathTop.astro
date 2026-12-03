@@ -24,7 +24,7 @@ interface Props {
   /** Show the account button on the right. */
   account?: boolean;
 }
-const { crumbs = [], backHref = courseHome, backLabel = 'back to the course', home = false, account = false } = Astro.props;
+const { crumbs = [], backHref = courseHome, backLabel = 'Back to the course', home = false, account = false } = Astro.props;
 ---
 <BuildingNotice />
 <header class="mc-topbar" data-scroll-header data-print-hidden>
@@ -44,7 +44,7 @@ const { crumbs = [], backHref = courseHome, backLabel = 'back to the course', ho
         </nav>
       )}
     </div>
-    <a class="mc-top-logo" href={courseHome} aria-label="cueory, nursing math course home">
+    <a class="mc-top-logo" href={courseHome} aria-label="cueory, Nursing Math course home">
       <Wordmark loading="eager" class="mc-logo" sizes="7.125rem" />
     </a>
     <div class="mc-top-right">

@@ -131,7 +131,7 @@ test.describe('anatomy lab study round', () => {
   test('layer toggles and peeling cannot hide the structure being asked about', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
-    const layers = page.getByRole('group', { name: 'layers, skin to bone' });
+    const layers = page.getByRole('group', { name: 'Layers, skin to bone' });
     // The round shows only the asked structure. Hiding its layer, by button or by peeling, must leave it showing.
     await expect(layers).toContainText('1 of 3 showing');
     await layers.getByRole('button', { name: 'organs (2)', exact: true }).click();
@@ -169,7 +169,7 @@ test.describe('anatomy lab study round', () => {
     await begin(page, 'test it');
     await typeName(page, 'fixturecubea');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 2 of 2');
     // B is the last one left and has not come back yet: skipping asks B again.
     await page.getByRole('button', { name: 'skip' }).click();
@@ -187,7 +187,7 @@ test.describe('anatomy lab study round', () => {
       await expect(page.getByRole('button', { name, exact: true }).filter({ visible: true })).toHaveCount(0);
     }
     // The asked structure stays the one shown, whatever the layers do.
-    const layers = page.getByRole('group', { name: 'layers, skin to bone' });
+    const layers = page.getByRole('group', { name: 'Layers, skin to bone' });
     await expect(layers).toContainText('1 of 3 showing');
   });
 
@@ -199,7 +199,7 @@ test.describe('anatomy lab study round', () => {
     await typeName(page, 'fixture cube a');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
     await expect(page.getByTestId('anatomy-study-status')).toHaveText('right.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(feedback(page)).toContainText('the name: fixture cube B');
     await typeName(page, 'fixturecubeb');
     await page.keyboard.press('Enter');
@@ -221,14 +221,14 @@ test.describe('anatomy lab study round', () => {
     await page.keyboard.press('Backspace');
     await page.keyboard.type('a');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     // Hint fills the next cell, which takes help, so the streak stays where it was.
     await expect(page.getByTestId('anatomy-streak')).toContainText('00');
     await page.getByRole('button', { name: 'hint: next letter' }).click();
     await expect(cells(page).locator('[data-from="hint"]')).toHaveCount(1);
     await page.getByRole('button', { name: 'show answer' }).click();
     await expect(feedback(page)).toContainText('the name is: fixture cube B. it comes back later in the round.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     // The first name was answered wrongly before it came right, and the second was shown: each comes back once, so
     // there are four questions in all, and the round is done after those.
     await expect(page.getByTestId('anatomy-study-position')).toHaveText('structure 3 of 4');
@@ -251,7 +251,7 @@ test.describe('anatomy lab study round', () => {
     await cells(page).focus();
     await page.keyboard.type('ixtureube', { delay: 5 });
     await expect(feedback(page)).toContainText('right: fixture cube A.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByTestId('anatomy-streak')).toContainText('00');
     // With the switch off again, a clean answer does.
     await firstLetters.click();
@@ -259,7 +259,7 @@ test.describe('anatomy lab study round', () => {
     await cells(page).focus();
     await page.keyboard.type('fixturecubeb', { delay: 5 });
     await expect(feedback(page)).toContainText('right: fixture cube B.');
-    await page.getByRole('button', { name: 'next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByTestId('anatomy-streak')).toContainText('01');
     await expect(page.getByTestId('anatomy-timer')).toContainText(/\d\d:\d\d/);
   });

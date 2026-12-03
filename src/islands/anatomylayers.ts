@@ -118,7 +118,7 @@ export function wholeBody(systems: readonly AnatomySystem[]): AnatomySystem | nu
   }
   const out: AnatomySystem = {
     key: WHOLE_BODY_KEY,
-    title: 'whole body',
+    title: 'Whole body',
     status: real.every((s) => s.status === 'approved') ? 'approved' : 'draft',
     model: { file: modelFiles[0]!, files: modelFiles, release, layerFiles, fileIds },
     structures,

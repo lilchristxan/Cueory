@@ -99,6 +99,6 @@ test('a number-format prompt on the step builder is not saved as an answer', asy
   await ready(page, '/learn/math/units-conversions/practice/step-builder');
   await page.getByTestId('step-answer').fill('1,0');
   await page.getByRole('button', { name: 'check my answer' }).click();
-  await expect(page.getByTestId('step-format')).toContainText('check the number format');
+  await expect(page.getByTestId('step-format')).toContainText('Check the number format');
   expect(await stored(page)).toBeNull();
 });

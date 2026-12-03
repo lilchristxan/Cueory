@@ -85,7 +85,7 @@ describe('worksheet labels, rows and note edges', () => {
   it('lists every missing number in one note, in picture order', () => {
     const note = worksheetLeftOutNote(['a', 'b', 'c', 'd'], ['d', 'b']);
     expect(note).toContain('number 2, 4');
-    expect(note).toMatch(/^no room in the picture/);
+    expect(note).toMatch(/^No room in the picture/);
   });
   it('leaves everything out without producing rows', () => {
     expect(worksheetRows(['a', 'b'], ['a', 'b'], new Map())).toEqual([]);

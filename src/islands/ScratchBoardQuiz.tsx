@@ -50,15 +50,15 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       speech={speech}
       seed={buildSeed('quiz', p.scratch)}
       rounding={rounding}
-      primary={submitted ? { label: 'try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={submitted ? { label: 'Try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />
       <div className="mb-mt-16">
-        <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="answer choices" />
+        <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="Answer choices" />
       </div>
       {submitted ? null : (
         <div className="mb-mt-8">
-          <button type="button" className="mb-dontknow" onClick={() => setS((c) => giveUpChoice(c))}>don't know?</button>
+          <button type="button" className="mb-dontknow" onClick={() => setS((c) => giveUpChoice(c))}>Don't know?</button>
         </div>
       )}
       {v === 'right' ? <div className="mb-mt-12"><Feedback tone="good" testId="quiz-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}

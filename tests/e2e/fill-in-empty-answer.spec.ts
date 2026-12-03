@@ -41,7 +41,7 @@ test('fill-in: checking an empty answer explains the problem, marks the field, a
   await check.click();
 
   const problem = board.getByTestId('answer-problem');
-  await expect(problem).toHaveText('problem: type an answer first, or look at the card again.');
+  await expect(problem).toHaveText('Problem: Type an answer first, or look at the card again.');
   await expect(problem).toHaveAttribute('role', 'alert');
   await expect(field).toHaveAttribute('aria-invalid', 'true');
 
@@ -54,7 +54,7 @@ test('fill-in: checking an empty answer explains the problem, marks the field, a
   await field.fill('   ');
   await expect(problem).toHaveText('');
   await page.keyboard.press('Enter');
-  await expect(problem).toHaveText('problem: type an answer first, or look at the card again.');
+  await expect(problem).toHaveText('Problem: Type an answer first, or look at the card again.');
   await expect(field).toBeFocused();
 
   // Typing non-whitespace clears the problem and invalid state

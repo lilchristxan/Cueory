@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
     }, fillPseudo);
     // An engine may discard an unsupported other-engine pseudo selector from CSSOM.
     expect(fillRules).toContain('var(--color-on-button)');
-    const result = await new AxeBuilder({ page }).include('aside[aria-label="continue studying"]')
+    const result = await new AxeBuilder({ page }).include('aside[aria-label="Continue studying"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
@@ -100,7 +100,7 @@ for (const width of [390, 820, 1440]) {
         const bounds = await link.boundingBox();
         expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(44);
         expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-        const axe = await new AxeBuilder({ page }).include('aside[aria-label="continue studying"]')
+        const axe = await new AxeBuilder({ page }).include('aside[aria-label="Continue studying"]')
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
         expect(axe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

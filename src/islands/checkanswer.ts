@@ -43,7 +43,7 @@ export function checkArguments(item: unknown, picked: unknown): CheckedArguments
     const versionId = own(item, 'id');
     if (!uuid(itemId) || !uuid(versionId)) return questionProblem;
     const clean = letters(picked);
-    if (!clean) return { ok: false, message: 'choose between one and five different answers.' };
+    if (!clean) return { ok: false, message: 'Choose between one and five different answers.' };
     return { ok: true, args: { item_id: itemId, version_id: versionId, picked: clean } };
   } catch {
     return questionProblem;

@@ -237,7 +237,7 @@ export function nextItem(state: FillInState): FillInState {
 
 export function summary(state: FillInState): string {
   const rounds = state.roundNumber === 1 ? 'round' : 'rounds';
-  return `all ${state.total} recalled in ${state.roundNumber} ${rounds}.`;
+  return `All ${state.total} recalled in ${state.roundNumber} ${rounds}.`;
 }
 
 /**
@@ -280,7 +280,7 @@ export function blankOptions(
   }
 
   // Fallbacks if deck has fewer than 4 items/distractors
-  const genericFallbacks = ['none of these', 'other', 'all of these', 'unknown'];
+  const genericFallbacks = ['None of these', 'other', 'All of these', 'unknown'];
   for (const fallback of genericFallbacks) {
     if (candidates.length >= 3) break;
     const norm = normalizeAnswer(fallback);

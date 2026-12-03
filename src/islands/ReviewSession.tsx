@@ -52,7 +52,7 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
     const token = ++saveRequest.current;
     setSaveError('');
     const failed = () => {
-      if (alive.current && token === saveRequest.current) setSaveError("your progress couldn't be saved. it is still here for this review.");
+      if (alive.current && token === saveRequest.current) setSaveError("Your progress couldn't be saved. It is still here for this review.");
     };
     // Keep asynchronous saves in order so an older snapshot cannot finish last.
     saveQueue.current = saveQueue.current.then(() => onSave(snapshot)).then(() => undefined, failed);
@@ -82,14 +82,14 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
       {card ? (
         <>
           <div ref={face} tabIndex={-1} className="mt-4 min-w-0 rounded-md border border-line bg-surface px-6 py-6">
-            <p className="text-sm text-ink-soft">card {state.pos + 1} of {state.queue.length}</p>
+            <p className="text-sm text-ink-soft">Card {state.pos + 1} of {state.queue.length}</p>
             <p className="mt-2 break-words text-xl">{card.front}</p>
-            {revealed && <div className="mt-4"><p className="text-sm text-ink-soft">answer</p><p className="mt-2 break-words text-lg">{card.back}</p></div>}
+            {revealed && <div className="mt-4"><p className="text-sm text-ink-soft">Answer</p><p className="mt-2 break-words text-lg">{card.back}</p></div>}
             <QuestionActions speech={questionSpeech(revealed ? `${card.front} ${card.back}` : card.front)}>
               {revealed ? <>
                 <IconButton icon="thumb-down" label="still learning" onClick={() => record('missed')} />
                 <IconButton primary icon="thumb-up" label="know it" onClick={() => record('knew')} />
-              </> : <IconButton primary icon="eye" label="show the answer" onClick={() => {
+              </> : <IconButton primary icon="eye" label="Show the answer" onClick={() => {
                 setRevealed(true); setFocusRequest((request) => request + 1);
               }} />}
             </QuestionActions>
@@ -101,7 +101,7 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
         if (saveError) save(sessionHistories(state));
         if (syncError && sync) syncSaved(sync.retry());
         setFocusRequest((request) => request + 1);
-      }}>try saving again</button>}
+      }}>Try saving again</button>}
     </QuestionBoard>
   );
 }

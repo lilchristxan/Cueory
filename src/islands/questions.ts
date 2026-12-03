@@ -24,7 +24,7 @@ export type ChoiceMark = 'right-pick' | 'wrong-pick' | 'missed' | 'plain';
 export const MARKS: Record<ChoiceMark, { symbol: string; words: string }> = {
   'right-pick': { symbol: '✓', words: "you picked this, and it's right" },
   'wrong-pick': { symbol: '✗', words: "you picked this, but it's not right" },
-  missed: { symbol: '○', words: "this is right, and you didn't pick it" },
+  missed: { symbol: '○', words: "This is right, and you didn't pick it" },
   plain: { symbol: '', words: '' },
 };
 const IDS: ChoiceId[] = ['a', 'b', 'c', 'd', 'e'];
@@ -128,9 +128,9 @@ export type SampleQuestionsView =
   | { status: 'ready'; src: string; questions: Question[]; check: Checker };
 
 export const sampleQuestionsLoading = (src: string): Extract<SampleQuestionsView, { status: 'loading' }> =>
-  ({ status: 'loading', src, message: 'loading questions…' });
+  ({ status: 'loading', src, message: 'Loading questions…' });
 export const sampleQuestionsFailed = (src: string): Extract<SampleQuestionsView, { status: 'failed' }> =>
-  ({ status: 'failed', src, message: "couldn't load sample questions. please try again." });
+  ({ status: 'failed', src, message: "Couldn't load sample questions. Please try again." });
 
 /** Converts only labeled samples into a safe player; malformed content is a calm failure, not an exception. */
 export function sampleQuestionsFromData(src: string, data: unknown): SampleQuestionsView {
@@ -138,7 +138,7 @@ export function sampleQuestionsFromData(src: string, data: unknown): SampleQuest
   try {
     if (!record(data) || data.status !== 'sample' || !Array.isArray(data.items)) return sampleQuestionsFailed(src);
     if (data.items.length === 0) {
-      return { status: 'empty', src, message: 'no sample questions are available yet.' };
+      return { status: 'empty', src, message: 'No sample questions are available yet.' };
     }
     if (data.items.length > 100) return sampleQuestionsFailed(src);
     const items = data.items as SampleItem[];
@@ -158,7 +158,7 @@ export const questionPhase = (state: QuestionState): 'ready' | 'answered' | 'fin
 export function questionSummary(state: QuestionState): { correct: number; total: number; incorrect: number; message: string } {
   const total = state.questions.length;
   const correct = Object.values(state.results).filter(result => result.correct).length;
-  return { correct, total, incorrect: total - correct, message: `right on ${correct} of ${total}.` };
+  return { correct, total, incorrect: total - correct, message: `Right on ${correct} of ${total}.` };
 }
 
 export interface SampleItem extends Question {

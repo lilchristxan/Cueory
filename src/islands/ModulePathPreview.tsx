@@ -6,8 +6,8 @@ interface Props {
 }
 
 const STAGES = [
-  ['input', 'input'], ['practice', 'practice'], ['diagnostic', 'diagnostic'], ['adaptive', 'adaptive practice'],
-  ['ready', 'ready'], ['deeper', 'going deeper'], ['exam', 'exam'], ['complete', 'complete'],
+  ['input', 'input'], ['practice', 'practice'], ['diagnostic', 'diagnostic'], ['adaptive', 'Adaptive practice'],
+  ['ready', 'ready'], ['deeper', 'Going deeper'], ['exam', 'exam'], ['complete', 'complete'],
 ] as const;
 
 const control = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-left text-ink disabled:opacity-60';
@@ -38,11 +38,11 @@ export default function ModulePathPreview({ walkthrough }: Props) {
 
   return (
     <div className="space-y-6" data-testid="module-path-preview">
-      <p className="inline-block rounded-md border border-ink px-2 py-1 text-sm text-ink">sample</p>
+      <p className="inline-block rounded-md border border-ink px-2 py-1 text-sm text-ink">Sample</p>
       <h2 className="text-xl">{walkthrough.title}</h2>
       <p className="text-ink-soft">{walkthrough.note}</p>
 
-      <nav aria-label="module stages">
+      <nav aria-label="Module stages">
         <ol className="flex flex-wrap gap-2">
           {STAGES.map(([stage, label], i) => {
             const status = model.skipped.includes(stage) ? 'skipped' : i < stageIndex ? 'done' : i === stageIndex ? 'now' : 'later';
@@ -62,22 +62,22 @@ export default function ModulePathPreview({ walkthrough }: Props) {
       </nav>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(index - 1, index - 1 === 0)}>back</button>
-        <button type="button" className={primary} disabled={last} onClick={() => goTo(index + 1, index + 1 === frames.length - 1)}>next</button>
-        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(0, true)}>start over</button>
-        <p className="text-sm text-ink-soft" data-testid="position">step {index + 1} of {frames.length}</p>
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(index - 1, index - 1 === 0)}>Back</button>
+        <button type="button" className={primary} disabled={last} onClick={() => goTo(index + 1, index + 1 === frames.length - 1)}>Next</button>
+        <button type="button" className={control} disabled={index === 0} onClick={() => goTo(0, true)}>Start over</button>
+        <p className="text-sm text-ink-soft" data-testid="position">Step {index + 1} of {frames.length}</p>
         <p role="status" className="sr-only" data-testid="step-announcement">
-          step {index + 1} of {frames.length}, stage {model.stageLabel}. {frame.did}
+          Step {index + 1} of {frames.length}, stage {model.stageLabel}. {frame.did}
         </p>
       </div>
 
       <section aria-labelledby="mp-now" className="space-y-3 rounded-md border border-line bg-surface p-4">
         <h3 id="mp-now" ref={heading} tabIndex={-1} className="text-lg" data-testid="current-stage">
-          stage: {model.stageLabel}
+          Stage: {model.stageLabel}
         </h3>
         <div aria-live="polite" className="space-y-1">
           <p data-testid="did">{frame.did}</p>
-          <p data-testid="next-words">next: {model.next}</p>
+          <p data-testid="next-words">Next: {model.next}</p>
           {model.lastWords && <p className="text-ink-soft" data-testid="last-words">{model.lastWords}</p>}
         </div>
 
@@ -85,7 +85,7 @@ export default function ModulePathPreview({ walkthrough }: Props) {
           <div className="space-y-2" data-testid="sample-item">
             <p className="text-ink">{model.item.prompt}</p>
             <p className="text-sm text-ink-soft" data-testid="item-tags">
-              concept: {conceptTitles[model.item.concept]} · thinking level: {model.item.level} · technique: {model.item.technique}
+              Concept: {conceptTitles[model.item.concept]} · thinking level: {model.item.level} · technique: {model.item.technique}
             </p>
             <ul className="list-disc space-y-1 pl-5">
               {model.item.choices.map((choice) => <li key={choice}>{choice}</li>)}
@@ -96,7 +96,7 @@ export default function ModulePathPreview({ walkthrough }: Props) {
       </section>
 
       <section aria-labelledby="mp-levels" className="space-y-2">
-        <h3 id="mp-levels" className="text-lg">where each concept stands</h3>
+        <h3 id="mp-levels" className="text-lg">Where each concept stands</h3>
         {model.concepts.map((concept) => (
           <div key={concept.id}>
             <h4 className="text-ink">{concept.title}</h4>
@@ -108,14 +108,14 @@ export default function ModulePathPreview({ walkthrough }: Props) {
           </div>
         ))}
         <p className="text-sm text-ink-soft" data-testid="to-strengthen">
-          {model.toStrengthen.length > 0 ? `still to strengthen: ${model.toStrengthen.join(', ')}` : 'nothing left to strengthen at the practice-test levels'}
+          {model.toStrengthen.length > 0 ? `Still to strengthen: ${model.toStrengthen.join(', ')}` : 'nothing left to strengthen at the practice-test levels'}
         </p>
       </section>
 
       <section aria-labelledby="mp-moments" className="space-y-2">
-        <h3 id="mp-moments" className="text-lg">moments</h3>
-        <p className="text-sm text-ink-soft">this set: {model.openSet.asked} answered so far</p>
-        {model.moments.length === 0 ? <p className="text-ink-soft">none yet. a set is five answers in adaptive practice.</p> : (
+        <h3 id="mp-moments" className="text-lg">Moments</h3>
+        <p className="text-sm text-ink-soft">This set: {model.openSet.asked} answered so far</p>
+        {model.moments.length === 0 ? <p className="text-ink-soft">None yet. A set is five answers in adaptive practice.</p> : (
           <ul className="list-disc space-y-1 pl-5" data-testid="moments">
             {model.moments.map((moment, i) => <li key={`${i}-${moment}`}>{moment}</li>)}
           </ul>

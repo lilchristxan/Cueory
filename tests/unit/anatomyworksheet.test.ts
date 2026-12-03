@@ -113,8 +113,8 @@ describe('anatomy worksheet: credit and file name', () => {
   });
 
   it('says a draft model is a draft', () => {
-    expect(worksheetCreditLines({ status: 'draft', model, fixture: false })).toContain('draft model, built from [sample release]');
-    expect(worksheetCreditLines({ status: 'approved', model, fixture: false })).toContain('model release: [sample release]');
+    expect(worksheetCreditLines({ status: 'draft', model, fixture: false })).toContain('Draft model, built from [sample release]');
+    expect(worksheetCreditLines({ status: 'approved', model, fixture: false })).toContain('Model release: [sample release]');
   });
 
   it('never credits BodyParts3D for the test shapes', () => {

@@ -115,11 +115,11 @@ test('organizer restores only locked placements after check, not unchecked moves
     await place(page, name, key);
   }
   await page.getByTestId('organizer').getByRole('button', { name: 'check' }).click();
-  await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+  await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
   await expect.poll(async () => (await saved(page))?.phase).toBe('results');
   await page.reload();
   await page.getByRole('button', { name: 'continue with results' }).click();
-  await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+  await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
   await page.getByRole('button', { name: 'sort again' }).click();
   await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '0');
   expect(await saved(page)).toBeNull();

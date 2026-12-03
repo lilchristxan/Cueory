@@ -13,7 +13,7 @@ interface Props {
  * Nothing plays by itself; the same button stops it; it is a real button, so it works by tap, click and keyboard. It
  * is not drawn at all when the browser cannot speak or the device has no on-device voice in the page's language.
  */
-export default function SpeakButton({ text, what = 'this card' }: Props) {
+export default function SpeakButton({ text, what = 'This card' }: Props) {
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
@@ -71,7 +71,7 @@ export default function SpeakButton({ text, what = 'this card' }: Props) {
       type="button"
       onClick={toggle}
       aria-pressed={speaking}
-      aria-label={speaking ? 'stop reading' : `read ${what} aloud`}
+      aria-label={speaking ? 'stop reading' : `Read ${what} aloud`}
       data-testid="speak-button"
       className="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill text-ink-soft hover:text-ink"
     >

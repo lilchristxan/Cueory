@@ -19,7 +19,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
   await expect(whole).toBeVisible({ timeout: 15_000 });
   await whole.click();
 
-  const list = page.getByRole('region', { name: 'structures' });
+  const list = page.getByRole('region', { name: 'Structures' });
   await expect(list.locator('li')).toHaveCount(40);
   await expect(list.getByText(/^showing 40 of \d+ structures$/)).toBeVisible();
   await list.getByRole('button', { name: 'show 40 more structures' }).press('Enter');
@@ -47,7 +47,7 @@ test('switching body systems clears the previous system\'s structure search', as
   // Do not turn a missing source model into a green skipped test.
   await expect.poll(() => buttons.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 
-  const list = page.getByRole('region', { name: 'structures' });
+  const list = page.getByRole('region', { name: 'Structures' });
   const search = page.getByRole('searchbox', { name: 'find a structure' });
   await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
   await search.fill('fixture cube');

@@ -6,47 +6,47 @@ import { studentMessage } from '../../src/islands/rpcerrors';
 describe('check_answer errors', () => {
   it('maps the sign-in refusal', () => {
     expect(studentMessage('check_answer', { message: 'sign in to check an answer' }))
-      .toBe('please sign in to check answers.');
+      .toBe('Please sign in to check answers.');
   });
 
   it('maps the confirm-your-email refusal for checking answers (Task 169)', () => {
     expect(studentMessage('check_answer', { message: 'confirm your email to use this' }))
-      .toBe('please confirm your email to check answers — look for the link in your inbox.');
+      .toBe('Please confirm your email to check answers — look for the link in your inbox.');
   });
 
   it('maps the missing-fields refusal', () => {
     expect(studentMessage('check_answer', { message: 'an item, the version you were shown and your choices are needed' }))
-      .toBe('something went wrong loading the question — please reload the page.');
+      .toBe('Something went wrong loading the question — please reload the page.');
   });
 
   it('maps the no-such-question refusal', () => {
     expect(studentMessage('check_answer', { message: 'no such question' }))
-      .toBe('that question could not be found — it may have been removed.');
+      .toBe('That question could not be found — it may have been removed.');
   });
 
   it('maps the stale-version refusal', () => {
     expect(studentMessage('check_answer', { message: 'this question was updated; reload it and answer again' }))
-      .toBe('this question was just updated — please reload the page and answer again.');
+      .toBe('This question was just updated — please reload the page and answer again.');
   });
 
   it('maps the wrong-choice-count refusal', () => {
     expect(studentMessage('check_answer', { message: 'pick between one and five different choices' }))
-      .toBe('choose between one and five different answers.');
+      .toBe('Choose between one and five different answers.');
   });
 
   it('maps the invalid-choice refusal', () => {
     expect(studentMessage('check_answer', { message: 'one of those choices is not part of this question' }))
-      .toBe('one of those answers is not part of this question — please reload the page.');
+      .toBe('One of those answers is not part of this question — please reload the page.');
   });
 
   it('maps the single-answer refusal', () => {
     expect(studentMessage('check_answer', { message: 'pick one choice' }))
-      .toBe('choose exactly one answer for this question.');
+      .toBe('Choose exactly one answer for this question.');
   });
 
   it('maps the rate-limit refusal', () => {
     expect(studentMessage('check_answer', { message: 'too many answers checked this hour; try again later' }))
-      .toBe("you've checked a lot of answers this hour — try again in a little while.");
+      .toBe("You've checked a lot of answers this hour — try again in a little while.");
   });
 });
 
@@ -55,37 +55,37 @@ describe('check_answer errors', () => {
 describe('submit_flag errors', () => {
   it('maps the sign-in refusal', () => {
     expect(studentMessage('submit_flag', { message: 'sign in to send a report' }))
-      .toBe('please sign in to send a report.');
+      .toBe('Please sign in to send a report.');
   });
 
   it('maps the confirm-your-email refusal for sending reports (Task 169)', () => {
     expect(studentMessage('submit_flag', { message: 'confirm your email to use this' }))
-      .toBe('please confirm your email to send a report — look for the link in your inbox.');
+      .toBe('Please confirm your email to send a report — look for the link in your inbox.');
   });
 
   it('maps the bad-page refusal', () => {
     expect(studentMessage('submit_flag', { message: 'the page must be an address on this site' }))
-      .toBe('something went wrong — please try again from the page you were on.');
+      .toBe('Something went wrong — please try again from the page you were on.');
   });
 
   it('maps the bad-reason refusal', () => {
     expect(studentMessage('submit_flag', { message: 'pick what is wrong from the list' }))
-      .toBe('choose what is wrong from the list.');
+      .toBe('Choose what is wrong from the list.');
   });
 
   it('maps the comment-too-long refusal', () => {
     expect(studentMessage('submit_flag', { message: 'the comment is up to 1,000 characters of plain text' }))
-      .toBe('keep the comment to 1,000 characters or fewer.');
+      .toBe('Keep the comment to 1,000 characters or fewer.');
   });
 
   it('maps the question-not-found refusal', () => {
     expect(studentMessage('submit_flag', { message: 'that question was not found' }))
-      .toBe('that question could not be found — it may have been removed.');
+      .toBe('That question could not be found — it may have been removed.');
   });
 
   it('maps the rate-limit refusal', () => {
     expect(studentMessage('submit_flag', { message: 'that is a lot of reports; please try again later' }))
-      .toBe("you've sent a lot of reports recently — please try again later.");
+      .toBe("You've sent a lot of reports recently — please try again later.");
   });
 });
 
@@ -112,7 +112,7 @@ describe('update_display_name errors', () => {
 
   it('returns the neutral fallback for an unknown message', () => {
     expect(studentMessage('update_display_name', { message: 'private database detail' }))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 });
 
@@ -121,26 +121,26 @@ describe('update_display_name errors', () => {
 describe('unknown and edge-case errors', () => {
   it('returns the neutral fallback for an unknown check_answer message', () => {
     expect(studentMessage('check_answer', { message: 'something unexpected' }))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 
   it('returns the neutral fallback for an unknown submit_flag message', () => {
     expect(studentMessage('submit_flag', { message: 'unexpected db error' }))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 
   it('returns the neutral fallback for a non-object error', () => {
     expect(studentMessage('check_answer', 'raw string error'))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
     expect(studentMessage('submit_flag', null))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
     expect(studentMessage('check_answer', 42))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 
   it('returns the neutral fallback for an object with no message', () => {
     expect(studentMessage('check_answer', { code: '23503' }))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 
   it('no student message contains SQL, a table name or a raw error code', () => {
@@ -178,8 +178,8 @@ describe('unknown and edge-case errors', () => {
 
 describe('confirmed-email refusal (Task 169)', () => {
   it.each([
-    ['check_answer', 'please confirm your email to check answers — look for the link in your inbox.'],
-    ['submit_flag', 'please confirm your email to send a report — look for the link in your inbox.'],
+    ['check_answer', 'Please confirm your email to check answers — look for the link in your inbox.'],
+    ['submit_flag', 'Please confirm your email to send a report — look for the link in your inbox.'],
   ] as const)('names the action for %s', (fn, sentence) => {
     expect(studentMessage(fn, { message: 'confirm your email to use this' })).toBe(sentence);
   });
@@ -206,6 +206,6 @@ describe('delete_my_account errors', () => {
 
   it('never echoes other database text', () => {
     expect(studentMessage('delete_my_account', { message: 'permission denied for table users', code: '42501' }))
-      .toBe('something went wrong — please try again.');
+      .toBe('Something went wrong — please try again.');
   });
 });

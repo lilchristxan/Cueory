@@ -5,7 +5,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   await page.goto('/learn/study-skills/fill-in');
   const board = page.getByTestId('fill-in');
   await board.getByRole('button', { name: 'type instead' }).click();
-  const field = board.getByRole('textbox', { name: 'the missing word', exact: true });
+  const field = board.getByRole('textbox', { name: 'The missing word', exact: true });
   const next = board.getByRole('button', { name: 'next', exact: true });
   const feedback = board.locator('p[id$="-message"]');
   await expect(field).toBeVisible();

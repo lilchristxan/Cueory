@@ -88,6 +88,6 @@ h1 { margin: var(--stage-heading-gap) auto 0; max-width: var(--stage-heading-wid
 :global(.scene-hero + .scene-play.scene) { --scene-fade-top: var(--stage-bottom-gap); }
 /* The header lies over the top of the page. When the "continue studying" strip is there it sits below the header and the
    hero then starts right under it, so the header never covers the strip. */
-:global(main aside[aria-label="continue studying"]) { margin-top: var(--hero-top-clear); }
-:global(main:has(aside[aria-label="continue studying"])) .scene-hero > div { padding-top: var(--spacing); }
+:global(main aside[aria-label="Continue studying"]) { margin-top: var(--hero-top-clear); }
+:global(main:has(aside[aria-label="Continue studying"])) .scene-hero > div { padding-top: var(--spacing); }
 </style>

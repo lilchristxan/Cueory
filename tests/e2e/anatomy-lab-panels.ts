@@ -9,12 +9,12 @@ export async function openLabPanels(page: Page): Promise<void> {
   const stage = page.getByTestId('anatomy-stage');
   await stage.or(page.getByRole('alert')).first().waitFor({ timeout: 20_000 });
   if ((await stage.count()) === 0) return;
-  const dock = page.getByRole('group', { name: 'panels' });
-  for (const name of ['controls', 'body systems']) {
+  const dock = page.getByRole('group', { name: 'Panels' });
+  for (const name of ['Controls', 'Body systems']) {
     const button = dock.getByRole('button', { name, exact: true });
     if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
   }
-  const more = page.getByRole('button', { name: 'more', exact: true });
+  const more = page.getByRole('button', { name: 'More', exact: true });
   if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
   // Opening a lab puts focus on the 3D view; the clicks above moved it, so put it back for the test that follows.
   await page.locator('canvas').first().focus();

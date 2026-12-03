@@ -18,7 +18,7 @@ async function open(page: Page) {
 }
 
 async function markLabel(page: Page, number: number, mark: 'know it' | 'still learning') {
-  await board(page).getByRole('button', { name: `uncover label ${number}`, exact: true }).click();
+  await board(page).getByRole('button', { name: `Uncover label ${number}`, exact: true }).click();
   await board(page).getByRole('group', { name: `mark label ${number}`, exact: true }).getByRole('button', { name: mark, exact: true }).click();
 }
 
@@ -26,7 +26,7 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   await open(page);
   await markLabel(page, 1, 'know it');
   await markLabel(page, 2, 'still learning');
-  await board(page).getByRole('button', { name: 'uncover label 3', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Uncover label 3', exact: true }).click();
   const snapshot = await saved(page);
   expect(snapshot).toMatchObject({
     tool: 'label-it', page: path, module: 'study-skills-01', step: 'round-1',
@@ -41,7 +41,7 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   expect(await page.getByTestId('labelit-session').evaluate(node => (node as HTMLElement).inert)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map(v => `${v.id}: ${v.help}`)).toEqual([]);
-  await page.getByRole('button', { name: 'continue question 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 3', exact: true }).click();
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
   await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
   await expect(page.getByTestId('cover-3')).toHaveAccessibleName('label 3, covered');
@@ -55,7 +55,7 @@ test('start over clears the save and lifecycle cannot put it back', async ({ pag
   await open(page);
   await markLabel(page, 1, 'know it');
   await page.reload();
-  await page.getByRole('button', { name: 'start over', exact: true }).click();
+  await page.getByRole('button', { name: 'Start over', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await saved(page)).toBeNull();
@@ -69,10 +69,10 @@ test('later rounds preserve earlier know-it marks and current-round marks, then 
   await markLabel(page, 2, 'still learning');
   await markLabel(page, 3, 'know it');
   await markLabel(page, 4, 'still learning');
-  await board(page).getByRole('button', { name: 'study the 2 still learning', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Study the 2 still learning', exact: true }).click();
   await markLabel(page, 2, 'know it');
   await page.reload();
-  await page.getByRole('button', { name: 'continue question 4', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 4', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('round 2 · 1 covered · know it: 3 · still learning: 0');
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
   await expect(board(page).getByRole('group', { name: 'mark label 1', exact: true })).toHaveCount(0);
@@ -82,26 +82,26 @@ test('later rounds preserve earlier know-it marks and current-round marks, then 
   await page.reload();
   await page.getByRole('button', { name: 'continue with results', exact: true }).click();
   await expect(board(page).getByText("that's every label for now.")).toBeVisible();
-  await board(page).getByRole('button', { name: 'start over', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Start over', exact: true }).click();
   expect(await saved(page)).toBeNull();
 });
 
 test('reveal all and cover all keep their behavior and covered marks do not return', async ({ page }) => {
   await open(page);
   await markLabel(page, 1, 'know it');
-  await board(page).getByRole('button', { name: 'reveal all', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Reveal all', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('0 covered · know it: 1 · still learning: 0');
-  await board(page).getByRole('button', { name: 'cover all', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Cover all', exact: true }).click();
   expect((await saved(page)).answers).toEqual({});
   await page.reload();
-  await page.getByRole('button', { name: 'continue question 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 1', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
 });
 
 test('lifecycle refreshes the latest own marks, without saving newly revealed label text', async ({ page }) => {
   await open(page);
   await markLabel(page, 1, 'still learning');
-  await board(page).getByRole('button', { name: 'uncover label 2', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Uncover label 2', exact: true }).click();
   const before = await saved(page);
   // Page exit refreshes this tab's own saved checkpoint (Task 630). Repeat until the clock has moved on.
   await expect.poll(async () => {
@@ -123,7 +123,7 @@ test('merely visiting or revealing does not overwrite a different study tool sav
       page: path.replace('label-it', 'cards'), itemIndex: 0, totalItems: 3, answers: {}, timer: null, phase: 'working' }));
   }, { path, key });
   await open(page);
-  await board(page).getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Uncover label 1', exact: true }).click();
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect((await saved(page)).tool).toBe('cards');
 });
@@ -139,7 +139,7 @@ test('unknown label IDs in a structurally valid snapshot safely restart without 
   }, { key, snapshot });
   await page.reload();
   expect((await saved(page)).answers).toEqual(snapshot.answers);
-  await page.getByRole('button', { name: 'continue question 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 2', exact: true }).click();
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
   expect(await saved(page)).toBeNull();
 });

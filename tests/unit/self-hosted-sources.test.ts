@@ -117,6 +117,6 @@ describe('islands that fetch data show a failure state', () => {
     const text = readFileSync(path, 'utf8');
     expect(text).toMatch(/\.catch\(|catch\s*(?:\(|\{)/);
     expect(text).toMatch(/role="alert"/);
-    expect(text).toMatch(/loading|role="status"/);
+    expect(text).toMatch(/[Ll]oading|role="status"/);
   });
 });

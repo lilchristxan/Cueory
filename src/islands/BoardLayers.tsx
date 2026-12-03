@@ -80,8 +80,8 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
   { id: 'eraser', label: 'eraser', icon: 'eraser' },
   { id: 'hand', label: 'pointer: stop writing', icon: 'hand' },
 ];
-const INK_NAMES = ['dark ink', 'blue ink', 'red ink'];
-const SIZE_NAMES = ['thin line', 'medium line', 'thick line'];
+const INK_NAMES = ['Dark ink', 'Blue ink', 'Red ink'];
+const SIZE_NAMES = ['Thin line', 'Medium line', 'Thick line'];
 
 export default function BoardLayers({ layout, seed, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
   const model = useRef<BoardModel>(null as unknown as BoardModel);
@@ -191,7 +191,7 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
     focus, toggleFocus, race, toggleRace,
     clock: race === null ? '' : `${Math.floor(race / 60)}:${String(race % 60).padStart(2, '0')}`,
   };
-  const paperLabel = `paper: ${PAPER_NAMES[m.paper]}. tap to change`;
+  const paperLabel = `Paper: ${PAPER_NAMES[m.paper]}. Tap to change`;
   const covering = m.overBox;
 
   const boardCtl = (
@@ -199,13 +199,13 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
       <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} testId="paper" />
       <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} testId="undo" />
       <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} testId="redo" />
-      <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} testId="wipe" />
+      <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} testId="wipe" />
     </>
   );
   const zoomCtl = (
     <>
-      <IconButton icon="zoomout" label="zoom out: more room to write" variant="bare" onClick={act(() => m.zoomOut())} testId="zoom-out" />
-      <IconButton icon="zoomin" label="zoom in" variant="bare" onClick={act(() => m.zoomIn())} testId="zoom-in" />
+      <IconButton icon="zoomout" label="Zoom out: more room to write" variant="bare" onClick={act(() => m.zoomOut())} testId="zoom-out" />
+      <IconButton icon="zoomin" label="Zoom in" variant="bare" onClick={act(() => m.zoomIn())} testId="zoom-in" />
       {m.zoomed ? <span className="mb-pct" data-testid="zoom-pct">{zoomLabel(m.zoom)}</span> : null}
     </>
   );
@@ -236,7 +236,7 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
         {top(api)}
 
         {!focus ? (
-          <section className="mb-palette" aria-label="writing tools">
+          <section className="mb-palette" aria-label="Writing tools">
             <div className="mb-pal-col">
               {TOOLS.map((t) => (
                 <Tog key={t.id} label={t.label} pressed={m.tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`}><Icon name={t.icon} /></Tog>
@@ -260,8 +260,8 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
 
         {covering && !focus ? (
           <p className="mb-hint" role="status" data-testid="board-hint">
-            <span className="mb-hint-wide">tap the pointer to answer</span>
-            <span className="mb-hint-phone">tap the tool again to answer</span>
+            <span className="mb-hint-wide">Tap the pointer to answer</span>
+            <span className="mb-hint-phone">Tap the tool again to answer</span>
           </p>
         ) : null}
 
@@ -270,16 +270,16 @@ export default function BoardLayers({ layout, seed, top, panels, stage, onFocusC
             <div className="mb-dock">
               <div className="mb-dock-l">{boardCtl}<span className="mb-dock-gap" aria-hidden="true" />{zoomCtl}</div>
             </div>
-            <section className="mb-strip" aria-label="writing tools">
+            <section className="mb-strip" aria-label="Writing tools">
               <Tog label="marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
               <Tog label="highlighter" pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
               <Tog label="eraser" pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
               <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />
-              <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+              <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
             </section>
-            <div className="mb-more" aria-label="more board controls" role="group">
+            <div className="mb-more" aria-label="More board controls" role="group">
               <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} />
               {zoomCtl}
             </div>

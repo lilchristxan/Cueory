@@ -153,8 +153,8 @@ export function nextQuestion(
   const latest = selected.attempts.at(-1)?.attempt;
   let why: string;
   if (!latest) why = `'${concept}' is new to you.`;
-  else if (!latest.right) why = `more on '${concept}', which you missed last time, at level ${question.level}.`;
-  else why = `more on '${concept}', which has the fewest tries, at level ${question.level}.`;
+  else if (!latest.right) why = `More on '${concept}', which you missed last time, at level ${question.level}.`;
+  else why = `More on '${concept}', which has the fewest tries, at level ${question.level}.`;
 
   return { id: question.id, why };
 }

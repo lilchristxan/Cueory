@@ -15,14 +15,14 @@ describe('inspectorRows', () => {
       { label: 'system', value: 'skeleton' },
       { label: 'group', value: 'set a' },
       { label: 'dataset', value: 'release 1' },
-      { label: 'source id', value: 'T1' },
+      { label: 'Source id', value: 'T1' },
     ]);
   });
   it('falls back to the body system title when the source gives no layer', () => {
     expect(inspectorRows({ id: 'T1' }, 'test system', 'release 1', undefined)[0]).toEqual({ label: 'system', value: 'test system' });
   });
   it('leaves out a group or dataset that is not there', () => {
-    expect(inspectorRows({ id: 'T4' }, 'test system', undefined, undefined).map((row) => row.label)).toEqual(['system', 'source id']);
+    expect(inspectorRows({ id: 'T4' }, 'test system', undefined, undefined).map((row) => row.label)).toEqual(['system', 'Source id']);
   });
   it('shows the group it is given, not always the structure\'s own', () => {
     expect(inspectorRows({ id: 'T1', group: 'set a' }, 's', 'r', undefined).some((row) => row.label === 'group')).toBe(false);
@@ -33,10 +33,10 @@ describe('groupIndex', () => {
   it('lists the structures that share the selected one\'s group, in source order, with their ids', () => {
     const index = groupIndex(structures, 'T1', 'set a')!;
     expect(index.items).toEqual([{ id: 'T1', text: 'test shape one' }, { id: 'T2', text: 'test shape two' }]);
-    expect(indexHeading(index)).toBe('index · set a · 2 structures');
+    expect(indexHeading(index)).toBe('Index · set a · 2 structures');
   });
   it('says "1 structure" for a group of one', () => {
-    expect(indexHeading(groupIndex(structures, 'T3', 'set b')!)).toBe('index · set b · 1 structure');
+    expect(indexHeading(groupIndex(structures, 'T3', 'set b')!)).toBe('Index · set b · 1 structure');
   });
   it('is null with no group or an unknown selection', () => {
     expect(groupIndex(structures, 'T4', undefined)).toBeNull();

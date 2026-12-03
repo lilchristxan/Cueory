@@ -248,7 +248,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
   const check = () => {
     if (inputMode === 'type' && normalizeAnswer(typed) === '') {
-      setProblem('type an answer first, or look at the card again.');
+      setProblem('Type an answer first, or look at the card again.');
       input.current?.focus();
       return;
     }
@@ -321,11 +321,11 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
     setFocusInput((request) => request + 1);
   };
 
-  const hintMessage = parts && state.hinted ? `starts with ${Array.from(parts.answer.trim())[0]?.toLowerCase() ?? ''}.` : '';
+  const hintMessage = parts && state.hinted ? `Starts with ${Array.from(parts.answer.trim())[0]?.toLowerCase() ?? ''}.` : '';
   const resultMessage = state.result === 'right'
-    ? state.hinted ? "right. you'll see this one again because you used a hint." : 'right.'
+    ? state.hinted ? "Right. You'll see this one again because you used a hint." : 'right.'
     : state.result === 'close' ? 'almost. check the spelling.'
-      : state.result === 'wrong' && parts ? `the word was ${parts.answer}.` : '';
+      : state.result === 'wrong' && parts ? `The word was ${parts.answer}.` : '';
   const message = resultMessage || hintMessage;
   const previous = items.flatMap((_, position) =>
     (attempts.current[itemKey(position)] ?? []).map((attempt, n) => ({
@@ -345,12 +345,12 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
           <>
             <div className="rounded-xl border border-line bg-page p-5 sm:p-8" data-testid="fill-in-box">
             <p className="text-sm text-ink-soft">
-              round {state.roundNumber} · item {state.pos + 1} of {state.round.length}
+              Round {state.roundNumber} · item {state.pos + 1} of {state.round.length}
             </p>
             <p id={`${id}-sentence`} className="mt-4 text-xl">
               {parts.before}
               <span aria-hidden="true" className="border-b border-control px-3">_____</span>
-              <span className="sr-only">blank</span>
+              <span className="sr-only">Blank</span>
               {parts.after}
             </p>
 
@@ -359,7 +359,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                 {inputMode === 'dropdown' ? (
                   <span id={`${id}-label`} className="block text-sm font-medium">the missing word</span>
                 ) : (
-                  <label htmlFor={`${id}-answer`} className="block text-sm font-medium">the missing word</label>
+                  <label htmlFor={`${id}-answer`} className="block text-sm font-medium">The missing word</label>
                 )}
                 <button
                   type="button"
@@ -376,7 +376,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                     if (!answered) setFocusInput((req) => req + 1);
                   }}
                 >
-                  {inputMode === 'dropdown' ? 'type instead' : 'choose from options'}
+                  {inputMode === 'dropdown' ? 'type instead' : 'Choose from options'}
                 </button>
               </div>
 
@@ -451,7 +451,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
             </div>
 
             <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-ink" data-testid="answer-problem">
-              {problem && <><span className="font-medium">problem:</span> {problem}</>}
+              {problem && <><span className="font-medium">Problem:</span> {problem}</>}
             </p>
 
             <p id={`${id}-message`} className="mt-4 min-h-6" aria-live="polite" aria-atomic="true">{message}</p>
@@ -472,10 +472,10 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
         {previous.length > 0 && (
           <section className="mt-6" aria-labelledby={`${id}-submitted`}>
-            <h2 id={`${id}-submitted`} className="text-sm font-medium">your submitted answers</h2>
+            <h2 id={`${id}-submitted`} className="text-sm font-medium">Your submitted answers</h2>
             <ol className="mt-2 space-y-1 text-sm text-ink-soft">
               {previous.map(({ key, position, word }) => (
-                <li key={key}>item {position}: {word}</li>
+                <li key={key}>Item {position}: {word}</li>
               ))}
             </ol>
           </section>

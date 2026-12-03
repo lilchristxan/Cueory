@@ -42,7 +42,7 @@ for (const theme of ['light', 'dark'] as const) {
         expect(box?.width).toBeGreaterThanOrEqual(44);
         await knew.tap();
       }
-      await expect(heading).toHaveText('nothing else due now');
+      await expect(heading).toHaveText('Nothing else due now');
       await expect(page.getByText('3 cards answered this session.')).toBeVisible();
       await expect(page.locator('time')).toHaveAttribute('datetime', '2028-02-29');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

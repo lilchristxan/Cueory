@@ -121,7 +121,7 @@ test.describe('anatomy lab study tools, integration', () => {
     const comparison = tools(page).getByLabel('compare with…');
     await comparison.selectOption({ index: 1 });
     await expect(page.getByTestId('anatomy-compare')).toBeVisible();
-    await page.getByRole('button', { name: 'whole body', exact: true }).click();
+    await page.getByRole('button', { name: 'Whole body', exact: true }).click();
     await expect(page.getByTestId('anatomy-compare')).toHaveCount(0);
     await expect(tools(page).getByLabel('compare with…')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);

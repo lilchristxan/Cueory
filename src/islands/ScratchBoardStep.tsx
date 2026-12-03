@@ -67,8 +67,8 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       seed={buildSeed('step-builder', p.scratch)}
       rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
-      primary={done ? { label: 'next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
-      extraActions={<IconButton icon="methods" label="show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
+      primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
+      extraActions={<IconButton icon="methods" label="Show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
       <OrderCard rows={p.order} side={side} />
       <div className="mb-bench" data-testid="step-bench">
@@ -82,7 +82,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
         <span className="mb-op" aria-hidden="true">=</span>
         <input
           className="mb-answer"
-          aria-label="your answer"
+          aria-label="Your answer"
           inputMode="decimal"
           autoComplete="off"
           value={typed}
@@ -92,7 +92,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
           data-testid="step-answer"
         />
         <select className="mb-unitsel" aria-label="unit" value={unit} onChange={(e) => edit(() => setUnit(e.target.value))} data-testid="step-unit">
-          <option value="">unit</option>
+          <option value="">Unit</option>
           {p.units.map((u) => (<option key={u} value={u}>{u}</option>))}
         </select>
       </div>
@@ -112,7 +112,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
         })}
       </div>
       {verdict === 'right' ? <div className="mb-mt-16"><Feedback tone="good" testId="step-feedback"><Rich text={p.feedRight} /></Feedback></div> : null}
-      {verdict === 'format' ? <div className="mb-mt-16"><Feedback tone="info" testId="step-format">check the number format: use a period for decimals, and a comma only for thousands (1,000).</Feedback></div> : null}
+      {verdict === 'format' ? <div className="mb-mt-16"><Feedback tone="info" testId="step-format">Check the number format: use a period for decimals, and a comma only for thousands (1,000).</Feedback></div> : null}
       {verdict === 'wrong' ? <div className="mb-mt-16"><Feedback tone="bad" testId="step-feedback"><Rich text={p.feedWrong} /></Feedback></div> : null}
       {methods ? (
         <dl className="mb-methods" data-testid="step-methods">

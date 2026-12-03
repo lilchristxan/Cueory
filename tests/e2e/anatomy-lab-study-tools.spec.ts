@@ -129,7 +129,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(cubeA).toContainText('(faded)');
 
     // Faded structures are still labeled.
-    await page.getByRole('button', { name: 'labels', exact: true }).click();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const overlay = page.getByTestId('anatomy-labels');
     await expect(overlay.locator(':scope > span', { hasText: 'fixture cube A' })).toHaveCount(1);
 
@@ -145,7 +145,7 @@ test.describe('anatomy lab study tools', () => {
   test('camera presets: six views (anterior, posterior, lateral, lateral opposite, top, bottom), focus on selected, and lying down, with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openLab(page);
-    await page.getByRole('button', { name: 'labels', exact: true }).click();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const overlay = page.getByTestId('anatomy-labels');
     const pointD = overlay.locator(':scope > span', { hasText: 'fixture point D' });
     await expect(pointD).not.toContainText('(behind)');
@@ -185,7 +185,7 @@ test.describe('anatomy lab study tools', () => {
 
   test('camera presets move the view with animation too (no reduced motion)', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'labels', exact: true }).click();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const pointD = page.getByTestId('anatomy-labels').locator(':scope > span', { hasText: 'fixture point D' });
     await tools(page).getByRole('button', { name: 'bottom', exact: true }).click();
     await expect(pointD).toContainText('(behind)', { timeout: 10_000 });
@@ -200,7 +200,7 @@ test.describe('anatomy lab study tools', () => {
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'true');
     // Turning recall on turns the labels on too.
-    await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Labels', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const overlay = page.getByTestId('anatomy-labels');
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length);
     const texts = await overlay.locator(':scope > span').allTextContents();

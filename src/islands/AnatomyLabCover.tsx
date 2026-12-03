@@ -2,7 +2,7 @@
  * The anatomy lab's cover (Task 178): the one button that opens it. Shared by the small island the page loads
  * (`AnatomyLabOpen.tsx`) and the lab itself (`AnatomyLab.tsx`), so the two never drift apart.
  */
-export default function AnatomyLabCover({ onOpen, busy = false, error = false, note = 'loads the 3D viewer, then one body system at a time.' }: { onOpen: () => void; busy?: boolean; error?: boolean; note?: string }) {
+export default function AnatomyLabCover({ onOpen, busy = false, error = false, note = 'Loads the 3D viewer, then one body system at a time.' }: { onOpen: () => void; busy?: boolean; error?: boolean; note?: string }) {
   return (
     <div className="space-y-3">
       <button
@@ -16,10 +16,10 @@ export default function AnatomyLabCover({ onOpen, busy = false, error = false, n
           <path d="M12 3L21 8.5V15.5L12 21L3 15.5V8.5L12 3Z" />
           <path d="M12 3V21M3 8.5L12 14L21 8.5" />
         </svg>
-        {busy ? 'opening the anatomy lab…' : 'open the anatomy lab'}
+        {busy ? 'opening the anatomy lab…' : 'Open the anatomy lab'}
       </button>
       {error ? (
-        <p role="alert" className="text-sm text-ink">the anatomy lab could not open. check the connection and try again.</p>
+        <p role="alert" className="text-sm text-ink">The anatomy lab could not open. Check the connection and try again.</p>
       ) : (
         <p className="text-sm text-ink-soft" data-testid="anatomy-cover-note">{note}</p>
       )}

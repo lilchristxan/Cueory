@@ -36,10 +36,10 @@ export default function QuestionBoardLayers({ calculator = false, rounding, star
       onFocusChange={(f) => { if (f) setPanel(null); }}
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
         <div className="mb-top qb-top" data-testid="board-top">
-          {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
-          <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" />
+          {clock ? <output className="mb-clock" aria-label="Time on this question" data-testid="race-clock">{clock}</output> : null}
+          <IconButton icon="eye" label="Hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" />
           {calculator ? <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" /> : null}
-          {rounding ? <IconButton icon="sliders" label="rounding settings" pressed={panel === 'set'} onClick={toggle('set')} testId="rounding-button" /> : null}
+          {rounding ? <IconButton icon="sliders" label="Rounding settings" pressed={panel === 'set'} onClick={toggle('set')} testId="rounding-button" /> : null}
           <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} testId="tachyyy-button"><TachyyyTile /></IconButton>
         </div>
       )}

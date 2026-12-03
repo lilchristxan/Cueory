@@ -172,17 +172,17 @@ describe('describeAnswer (what a screen reader hears of the cells)', () => {
     let round = type(startRound('test', ['A']), 'x');
     round = hintLetter(round, NAMES.A!);
     const heard = describeAnswer(answerCells(round, NAMES.A!));
-    expect(heard).toBe('word 1: x, e (hint), blank, blank. word 2: blank, blank, blank, blank');
+    expect(heard).toBe('Word 1: x, e (hint), blank, blank. Word 2: blank, blank, blank, blank');
   });
   it('never contains an unrevealed letter, and first letters are marked', () => {
     const round = setFirstLetters(startRound('test', ['A']), true);
     const heard = describeAnswer(answerCells(round, NAMES.A!));
-    expect(heard).toBe('word 1: t (first letter), blank, blank, blank. word 2: c (first letter), blank, blank, blank');
+    expect(heard).toBe('Word 1: t (first letter), blank, blank, blank. Word 2: c (first letter), blank, blank, blank');
     expect(heard).not.toMatch(/\b[esu]\b/);
   });
   it('speaks the whole answer once it is shown', () => {
     const heard = describeAnswer(answerCells(showAnswer(startRound('test', ['C'])), NAMES.C!));
-    expect(heard).toBe('word 1: p, l, a, i, n');
+    expect(heard).toBe('Word 1: p, l, a, i, n');
   });
 });
 

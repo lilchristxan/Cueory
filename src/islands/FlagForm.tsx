@@ -39,7 +39,7 @@ export default function FlagForm(props: Props) {
 export function SignedOutReportHelp({ page = '/' }: { page?: string }) {
   return <div className="wrap-anywhere">
     <p className="text-ink">
-    email us at{' '}
+    Email us at{' '}
     <a href={flagMailto(site.contactEmail, page)} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
       {site.contactEmail}
     </a> and we'll read it.
@@ -111,10 +111,10 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     busy.current = false; setPending(false);
     if (result === 'sent') {
       setReason(undefined); setComment(''); setProblems([]);
-      setAnnouncement('thank you. your report is in.');
+      setAnnouncement('Thank you. Your report is in.');
       if (isOpen.current) close();
     } else if (typeof result === 'object') setAnnouncement(result.message);
-    else setAnnouncement(result === 'too-many' ? "you've sent a few reports this hour. please try again later." : "it didn't send. please try again.");
+    else setAnnouncement(result === 'too-many' ? "You've sent a few reports this hour. Please try again later." : "It didn't send. Please try again.");
   };
 
   return <div className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form">
@@ -135,9 +135,9 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           : 'absolute bottom-full left-0 z-10 mb-2 max-h-(--height-flag-panel) w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
         : 'mt-3 rounded-md border border-line bg-page p-4'}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
-      {signedIn === null ? <p className="text-ink">checking your account…</p> : !signedIn ? <SignedOutReportHelp page={page} /> : <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
+      {signedIn === null ? <p className="text-ink">Checking your account…</p> : !signedIn ? <SignedOutReportHelp page={page} /> : <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
         <fieldset disabled={pending} aria-describedby={error('reason') ? errorId('reason') : undefined}>
-          <legend className="font-medium">what's wrong?</legend>
+          <legend className="font-medium">What's wrong?</legend>
           <div className="mt-2 grid gap-2">
             {REASONS.map((value, index) => <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-control px-3 py-2">
               <input ref={index === 0 ? firstReason : undefined} type="radio" name={`${id}-reason`} value={value} checked={reason === value}
@@ -147,7 +147,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           </div>
           {problemText('reason')}
         </fieldset>
-        <label htmlFor={commentId} className="mt-4 block">anything to add? ({reason === 'other' ? 'required' : 'optional'})</label>
+        <label htmlFor={commentId} className="mt-4 block">Anything to add? ({reason === 'other' ? 'required' : 'optional'})</label>
         <p id={warningId} className="mt-1 text-sm text-ink" data-testid="flag-patient-warning">{PATIENT_INFO_WARNING}</p>
         <textarea ref={commentBox} id={commentId} value={comment} onChange={event => setComment(event.target.value)} required={reason === 'other'} readOnly={pending}
           aria-invalid={error('comment') ? true : undefined} aria-describedby={[warningId, countId, error('comment') ? errorId('comment') : ''].filter(Boolean).join(' ')}
@@ -156,14 +156,14 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
         {problemText('comment')}
         <p ref={context} tabIndex={-1} className="mt-4 break-all text-sm text-ink-soft"
           aria-describedby={(['page', 'itemId', 'itemVersionId'] as const).filter(field => error(field)).map(errorId).join(' ') || undefined}>
-          this report includes this page's address ({page}){itemId !== undefined ? `, item ${itemId}` : ''}{itemVersionId !== undefined ? `, version ${itemVersionId}` : ''}.
+          This report includes this page's address ({page}){itemId !== undefined ? `, item ${itemId}` : ''}{itemVersionId !== undefined ? `, version ${itemVersionId}` : ''}.
         </p>
         {problemText('page')}{problemText('itemId')}{problemText('itemVersionId')}
         {/* The footer's live line is screen-reader only while its panel is open, so a refusal is also shown here. */}
         {icon && announcement && <p aria-hidden="true" className="mt-4 text-sm text-ink" data-testid="flag-visible-result">{announcement}</p>}
         <button type="submit" aria-disabled={pending} className={`${control} mt-4 bg-button text-on-button aria-disabled:opacity-50`}>{pending ? 'sending…' : 'send'}</button>
       </form>}
-      <button type="button" className={`${control} mt-3`} onClick={close}>close</button>
+      <button type="button" className={`${control} mt-3`} onClick={close}>Close</button>
     </div>}
     <p aria-live="polite" aria-atomic="true" data-testid="flag-result"
       className={!icon ? 'mt-2 text-sm' : announcement && !open ? (opens === 'down' ? 'absolute left-0 top-full mt-2 w-full max-w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm' : 'absolute bottom-full left-0 mb-2 w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm') : 'sr-only'}>{announcement}</p>

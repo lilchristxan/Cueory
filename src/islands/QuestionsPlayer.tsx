@@ -44,9 +44,9 @@ function RemotePlayer({ questions, remote, onCurrent }: { questions: Question[];
   const events = useMemo(() => recorder && prepared ? questionEvents(recorder, remote.versions) : undefined,
     [recorder, prepared, contentKey]);
   if (remote.signedIn !== true) {
-    return <p>a free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">sign in</a></p>;
+    return <p>A free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">sign in</a></p>;
   }
-  if (!prepared) return <p role="alert">these questions did not load correctly. please reload the page.</p>;
+  if (!prepared) return <p role="alert">These questions did not load correctly. Please reload the page.</p>;
   return <Session key={`${source.revision}:${contentKey}`} questions={questions} check={prepared} events={events} onCurrent={onCurrent} />;
 }
 
@@ -165,12 +165,12 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
     <div className={`text-ink ${boardCard}`} data-question-scope data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
-          <p className="text-sm text-ink-soft">question {state.index + 1} of {state.questions.length}</p>
+          <p className="text-sm text-ink-soft">Question {state.index + 1} of {state.questions.length}</p>
           <fieldset className="mt-4 min-w-0" disabled={waiting || !!answer} aria-describedby={question.type === 'sata' ? `${id}-instruction` : undefined}>
             <legend className="w-full text-lg font-medium">
               <span ref={stem} tabIndex={-1}>{question.stem}</span>
             </legend>
-            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 text-sm text-ink-soft">select all that apply</p>}
+            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 text-sm text-ink-soft">Select all that apply</p>}
             <div className="mt-4 flex flex-col gap-3">
               {question.choices.map((choice, index) => {
                 const mark = marks?.[choice.id];
@@ -193,7 +193,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
                         disabled={picked || waiting} onToggle={() => crossChoice(choice.id)} />}
                     </div>
                     {words?.words && <p className="mt-2 text-sm"><span aria-hidden="true">{words.symbol} </span>{words.words}</p>}
-                    {answer && <p className="mt-2 text-sm text-ink-soft">{answer.rationales[choice.id] ?? 'no rationale was returned for this choice.'}</p>}
+                    {answer && <p className="mt-2 text-sm text-ink-soft">{answer.rationales[choice.id] ?? 'No rationale was returned for this choice.'}</p>}
                   </div>
                 );
               })}
@@ -202,7 +202,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
           {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>}
           <QuestionActions speech={questionSpeech(question.stem, question.choices.map((choice) => choice.text))}>
             {!answer && <IconButton primary icon="check" label={waiting ? 'checking…' : 'check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
-            {answer && <IconButton primary icon="next" label="next question" onClick={advance} />}
+            {answer && <IconButton primary icon="next" label="Next question" onClick={advance} />}
           </QuestionActions>
           {error && <p className="mt-4">{error}</p>}
         </>
@@ -214,7 +214,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
             {Object.values(state.results).some((item) => !item.correct) && (
               <button type="button" className={button} onClick={() => {
                 setState(retryMissed(state)); setError(''); setFocusStep((step) => step + 1);
-              }}>try the missed ones again</button>
+              }}>Try the missed ones again</button>
             )}
           </QuestionActions>
         </div>

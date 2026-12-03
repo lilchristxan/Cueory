@@ -64,7 +64,7 @@ export default function StudySettings() {
       </button>
       {open && (
         <div role="group" aria-label="theme" className="absolute end-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-page p-2 shadow-card">
-          <p className="px-3 pb-1 text-sm text-ink-soft">theme</p>
+          <p className="px-3 pb-1 text-sm text-ink-soft">Theme</p>
           {CHOICES.map((row) => (
             <button
               key={row.value}

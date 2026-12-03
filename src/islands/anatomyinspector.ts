@@ -8,7 +8,7 @@
 import type { AnatomyStructure } from './anatomylab';
 
 export interface InspectorRow {
-  label: 'system' | 'group' | 'dataset' | 'source id';
+  label: 'system' | 'group' | 'dataset' | 'Source id';
   value: string;
 }
 
@@ -25,7 +25,7 @@ export function inspectorRows(
   const rows: InspectorRow[] = [{ label: 'system', value: structure.layer ?? systemTitle }];
   if (group) rows.push({ label: 'group', value: group });
   if (release) rows.push({ label: 'dataset', value: release });
-  rows.push({ label: 'source id', value: structure.id });
+  rows.push({ label: 'Source id', value: structure.id });
   return rows;
 }
 
@@ -50,7 +50,7 @@ export function groupIndex<T extends Pick<AnatomyStructure, 'id' | 'text' | 'gro
 
 /** "index · <group> · 6 structures", counted in words from the data. */
 export function indexHeading(index: GroupIndex): string {
-  return `index · ${index.group} · ${index.items.length === 1 ? '1 structure' : `${index.items.length} structures`}`;
+  return `Index · ${index.group} · ${index.items.length === 1 ? '1 structure' : `${index.items.length} structures`}`;
 }
 
 /**

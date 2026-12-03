@@ -31,7 +31,7 @@ export interface NameItProps {
   onStop: () => void;
 }
 
-const WAY_WORDS: Record<AnswerWay, string> = { type: 'type it', choose: 'four choices' };
+const WAY_WORDS: Record<AnswerWay, string> = { type: 'Type it', choose: 'Four choices' };
 
 type IconName = 'type' | 'choose' | 'check' | 'show' | 'alone' | 'next' | 'stop' | 'again';
 
@@ -93,15 +93,15 @@ export function NameItStage({
 
   if (!target) {
     return (
-      <section aria-label="name it question" className="lab-nameit space-y-3 text-center" data-testid="anatomy-nameit">
-        <p className="lab-cap" data-testid="anatomy-nameit-count">name it · {total} / {total}</p>
-        <p className="text-ink" role="status">round done: every structure in this round has been asked.</p>
+      <section aria-label="Name it question" className="lab-nameit space-y-3 text-center" data-testid="anatomy-nameit">
+        <p className="lab-cap" data-testid="anatomy-nameit-count">Name it · {total} / {total}</p>
+        <p className="text-ink" role="status">Round done: every structure in this round has been asked.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" className="lab-btn lab-round lab-tip" aria-label="start again" disabled={recall.pool.length === 0} onClick={onAgain}>
-            <Icon name="again" /><span className="lab-tip-text" aria-hidden="true">start again</span>
+          <button type="button" className="lab-btn lab-round lab-tip" aria-label="Start again" disabled={recall.pool.length === 0} onClick={onAgain}>
+            <Icon name="again" /><span className="lab-tip-text" aria-hidden="true">Start again</span>
           </button>
           <button type="button" className="lab-btn lab-round lab-tip" aria-label="stop name it" onClick={onStop}>
-            <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">stop name it</span>
+            <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">Stop name it</span>
           </button>
         </div>
       </section>
@@ -109,12 +109,12 @@ export function NameItStage({
   }
 
   return (
-    <section aria-label="name it question" className="lab-nameit space-y-3 text-center" data-testid="anatomy-nameit">
-      <p className="lab-cap" data-testid="anatomy-nameit-count">name it · {number} / {total}</p>
-      <p className="sr-only">which structure is highlighted? it is drawn solid, and the rest see-through.</p>
+    <section aria-label="Name it question" className="lab-nameit space-y-3 text-center" data-testid="anatomy-nameit">
+      <p className="lab-cap" data-testid="anatomy-nameit-count">Name it · {number} / {total}</p>
+      <p className="sr-only">Which structure is highlighted? It is drawn solid, and the rest see-through.</p>
 
       {ways.length > 1 && (
-        <div className="flex justify-center gap-2" role="group" aria-label="how to answer">
+        <div className="flex justify-center gap-2" role="group" aria-label="How to answer">
           {ways.map((choice) => (
             <button key={choice} type="button" className="lab-btn lab-round lab-tip" aria-label={WAY_WORDS[choice]} aria-pressed={way === choice} onClick={() => onWay(choice)}>
               <Icon name={choice} /><span className="lab-tip-text" aria-hidden="true">{WAY_WORDS[choice]}</span>
@@ -126,7 +126,7 @@ export function NameItStage({
       {way === 'type' ? (
         <form onSubmit={(event) => { event.preventDefault(); if (!settled) onSubmit(); }}>
           <div className="lab-letters" data-testid="anatomy-nameit-letters" data-state={recall.feedback?.kind ?? 'asking'}>
-            <label htmlFor="anatomy-nameit-typed" className="sr-only">type its name</label>
+            <label htmlFor="anatomy-nameit-typed" className="sr-only">Type its name</label>
             <input
               ref={input}
               id="anatomy-nameit-typed"
@@ -161,12 +161,12 @@ export function NameItStage({
             ))}
           </div>
           <p id="anatomy-nameit-progress" className="sr-only">
-            {settled ? `the name is ${official}.` : `${slotsFilled} of ${slotTotal} letters. press Enter to check.`}
+            {settled ? `The name is ${official}.` : `${slotsFilled} of ${slotTotal} letters. press Enter to check.`}
           </p>
         </form>
       ) : (
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="sr-only">pick its name</legend>
+          <legend className="sr-only">Pick its name</legend>
           <div className="mx-auto grid max-w-2xl grid-cols-1 gap-2 sm:grid-cols-2">
             {recall.choices.map((id) => {
               const isTarget = settled && id === target;
@@ -199,29 +199,29 @@ export function NameItStage({
         )}
         {recall.feedback?.kind === 'wrong' && (
           <p className="text-ink" data-feedback="wrong">
-            <span aria-hidden="true">✗ </span>not this one: {recall.feedback.how === 'typed' ? 'you typed' : 'you picked'} {recall.feedback.answer}. try again, or choose show me.
+            <span aria-hidden="true">✗ </span>not this one: {recall.feedback.how === 'typed' ? 'you typed' : 'You picked'} {recall.feedback.answer}. try again, or choose show me.
           </p>
         )}
-        {recall.feedback?.kind === 'shown' && <p className="text-ink" data-feedback="shown">it is: {official}.</p>}
+        {recall.feedback?.kind === 'shown' && <p className="text-ink" data-feedback="shown">It is: {official}.</p>}
       </div>
 
       <div className="flex flex-wrap justify-center gap-2">
         {way === 'type' && (
           <button type="button" className="lab-btn lab-round lab-tip" aria-label="check" disabled={settled || typed.trim() === ''} onClick={onSubmit}>
-            <Icon name="check" /><span className="lab-tip-text" aria-hidden="true">check</span>
+            <Icon name="check" /><span className="lab-tip-text" aria-hidden="true">Check</span>
           </button>
         )}
         <button type="button" className="lab-btn lab-round lab-tip" aria-label="show me" disabled={settled} onClick={onShow}>
-          <Icon name="show" /><span className="lab-tip-text" aria-hidden="true">show me</span>
+          <Icon name="show" /><span className="lab-tip-text" aria-hidden="true">Show me</span>
         </button>
-        <button type="button" className="lab-btn lab-round lab-tip" aria-label="see it alone" aria-pressed={alone} onClick={onAlone}>
-          <Icon name="alone" /><span className="lab-tip-text" aria-hidden="true">see it alone</span>
+        <button type="button" className="lab-btn lab-round lab-tip" aria-label="See it alone" aria-pressed={alone} onClick={onAlone}>
+          <Icon name="alone" /><span className="lab-tip-text" aria-hidden="true">See it alone</span>
         </button>
         <button ref={nextButton} type="button" className="lab-btn lab-round lab-tip" aria-label="next" onClick={onNext}>
-          <Icon name="next" /><span className="lab-tip-text" aria-hidden="true">next</span>
+          <Icon name="next" /><span className="lab-tip-text" aria-hidden="true">Next</span>
         </button>
         <button type="button" className="lab-btn lab-round lab-tip" aria-label="stop name it" onClick={onStop}>
-          <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">stop name it</span>
+          <Icon name="stop" /><span className="lab-tip-text" aria-hidden="true">Stop name it</span>
         </button>
       </div>
     </section>

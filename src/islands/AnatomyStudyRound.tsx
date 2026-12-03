@@ -9,9 +9,9 @@ import { answerCells, currentTarget, describeAnswer, formatClock, roundFinished,
 export type StudyChoice = StudyMode | 'find';
 
 export const STUDY_CHOICES: { key: StudyChoice; label: string; blurb: string }[] = [
-  { key: 'learn', label: 'learn it', blurb: 'a structure lights up with its name. type it to move on.' },
-  { key: 'test', label: 'test it', blurb: 'the name is hidden. type it from memory.' },
-  { key: 'find', label: 'find it', blurb: 'the name is given. tap the structure in the 3D view.' },
+  { key: 'learn', label: 'Learn it', blurb: 'A structure lights up with its name. Type it to move on.' },
+  { key: 'test', label: 'test it', blurb: 'The name is hidden. Type it from memory.' },
+  { key: 'find', label: 'Find it', blurb: 'The name is given. Tap the structure in the 3D view.' },
 ];
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -35,8 +35,8 @@ export function StudyEntryPanel({
   const blurb = STUDY_CHOICES.find((c) => c.key === choice)!.blurb;
   return (
     <div role="group" className="lab-glass lab-solid mx-3 mb-3 space-y-3 p-4 lg:pointer-events-auto lg:m-0" aria-labelledby="anatomy-study-heading" data-testid="anatomy-study">
-      <h2 id="anatomy-study-heading" className="lab-cap">study this group · {groupName}</h2>
-      <div role="group" aria-label="how to study" className="lab-seg">
+      <h2 id="anatomy-study-heading" className="lab-cap">Study this group · {groupName}</h2>
+      <div role="group" aria-label="How to study" className="lab-seg">
         {STUDY_CHOICES.map((c) => (
           <button key={c.key} type="button" aria-pressed={choice === c.key} onClick={() => onChoice(c.key)}>{c.label}</button>
         ))}
@@ -87,27 +87,27 @@ export function StudyRoundSide({
     <div className="lab-glass lab-solid mx-3 mb-3 space-y-3 p-4 lg:pointer-events-auto lg:m-0" data-testid="anatomy-study-side" role="group" aria-labelledby="anatomy-study-title">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="anatomy-study-title" className="lab-name m-0">{groupName} · {test ? 'test it' : 'learn it'}</h2>
-          <p className="lab-cap">{test ? 'type the name from memory' : 'type the name to move on'}</p>
+          <h2 id="anatomy-study-title" className="lab-name m-0">{groupName} · {test ? 'Test it' : 'Learn it'}</h2>
+          <p className="lab-cap">{test ? 'type the name from memory' : 'Type the name to move on'}</p>
         </div>
-        <button type="button" className="lab-btn lab-round shrink-0" aria-label="stop the round" onClick={onClose}>×</button>
+        <button type="button" className="lab-btn lab-round shrink-0" aria-label="Stop the round" onClick={onClose}>×</button>
       </div>
       {test && (
         <div className="flex flex-wrap gap-2">
-          <Switch label="show nearby" on={round.nearby} onToggle={() => onNearby(!round.nearby)} />
-          <Switch label="first letters" on={round.firstLetters} onToggle={() => onFirstLetters(!round.firstLetters)} />
+          <Switch label="Show nearby" on={round.nearby} onToggle={() => onNearby(!round.nearby)} />
+          <Switch label="First letters" on={round.firstLetters} onToggle={() => onFirstLetters(!round.firstLetters)} />
         </div>
       )}
       <div className="flex flex-wrap gap-2" aria-live="off">
-        <p className="lab-stat" data-testid="anatomy-streak"><span className="lab-cap">streak</span> <span>{String(round.streak).padStart(2, '0')}</span></p>
-        <p className="lab-stat" data-testid="anatomy-timer"><span className="lab-cap">time</span> <span>{formatClock(now - startedAt)}</span></p>
+        <p className="lab-stat" data-testid="anatomy-streak"><span className="lab-cap">Streak</span> <span>{String(round.streak).padStart(2, '0')}</span></p>
+        <p className="lab-stat" data-testid="anatomy-timer"><span className="lab-cap">Time</span> <span>{formatClock(now - startedAt)}</span></p>
       </div>
       <section aria-labelledby="anatomy-round-heading">
-        <h3 id="anatomy-round-heading" className="lab-cap">this round · {rows.length === 1 ? '1 structure' : `${rows.length} structures`}</h3>
+        <h3 id="anatomy-round-heading" className="lab-cap">This round · {rows.length === 1 ? '1 structure' : `${rows.length} structures`}</h3>
         <ol className="mt-2 space-y-1" data-testid="anatomy-round-list">
           {rows.map((row, index) => (
             <li key={row.id} className="lab-row" data-state={row.state} aria-current={row.state === 'now' ? 'step' : undefined}>
-              <span>{row.state === 'done' || (row.state === 'now' && !test) ? (names.get(row.id) ?? row.id) : `structure ${index + 1}`}</span>
+              <span>{row.state === 'done' || (row.state === 'now' && !test) ? (names.get(row.id) ?? row.id) : `Structure ${index + 1}`}</span>
               <span className="lab-state">{row.state === 'done' ? 'done' : row.state === 'now' ? 'now' : row.state === 'next' ? 'next' : '· · ·'}</span>
             </li>
           ))}
@@ -115,7 +115,7 @@ export function StudyRoundSide({
       </section>
       {thumb && (
         <section aria-labelledby="anatomy-location-heading" className="lab-location" data-testid="anatomy-location">
-          <h3 id="anatomy-location-heading" className="lab-cap">location</h3>
+          <h3 id="anatomy-location-heading" className="lab-cap">Location</h3>
           <div className="lab-location-frame">
             <div className="lab-thumb"><img src={thumb} alt="" width={136} height={216} loading="lazy" /></div>
             {dot && (
@@ -162,8 +162,8 @@ export function StudyCells({
   if (!official || !target) {
     return (
       <div className="lab-glass lab-solid space-y-3 p-4 text-center" data-testid="anatomy-study-done" role="status">
-        <p>round done: {round.done.length} answered, {round.rightFirstTime} right on the first try.</p>
-        <button type="button" className="lab-btn lab-btn-primary" onClick={onAgain}>start the round again</button>
+        <p>Round done: {round.done.length} answered, {round.rightFirstTime} right on the first try.</p>
+        <button type="button" className="lab-btn lab-btn-primary" onClick={onAgain}>Start the round again</button>
       </div>
     );
   }
@@ -182,12 +182,12 @@ export function StudyCells({
   let position = -1;
   return (
     <div className="lab-study-answer space-y-3" data-testid="anatomy-study-answer">
-      <p className="lab-cap text-center" data-testid="anatomy-study-position">structure {Math.min(round.done.length + 1, round.done.length + round.queue.length)} of {round.done.length + round.queue.length}</p>
+      <p className="lab-cap text-center" data-testid="anatomy-study-position">Structure {Math.min(round.done.length + 1, round.done.length + round.queue.length)} of {round.done.length + round.queue.length}</p>
       <div
         ref={box}
         role="group"
         tabIndex={0}
-        aria-label={`type the name: ${total} letters in ${cells.length} ${cells.length === 1 ? 'word' : 'words'}. ${spoken}`}
+        aria-label={`Type the name: ${total} letters in ${cells.length} ${cells.length === 1 ? 'word' : 'words'}. ${spoken}`}
         className="lab-cells"
         onKeyDown={onKey}
         data-testid="anatomy-cells"
@@ -213,16 +213,16 @@ export function StudyCells({
         ))}
       </div>
       <p className="sr-only" role="status" aria-live="polite" data-testid="anatomy-study-status">
-        {round.feedback === 'right' ? 'right.' : round.feedback === 'shown' ? `the name is ${official}.` : round.feedback === 'wrong' ? `not quite. take a letter back and try again. ${spoken}` : `${filled} of ${total} letters. ${spoken}`}
+        {round.feedback === 'right' ? 'right.' : round.feedback === 'shown' ? `The name is ${official}.` : round.feedback === 'wrong' ? `Not quite. Take a letter back and try again. ${spoken}` : `${filled} of ${total} letters. ${spoken}`}
       </p>
       <p className="text-center text-sm" data-testid="anatomy-study-feedback">
         {round.feedback === 'right' && <><span aria-hidden="true">✓ </span>right: {official}.</>}
         {round.feedback === 'shown' && <>the name is: {official}. it comes back later in the round.</>}
         {round.feedback === 'wrong' && <><span aria-hidden="true">✗ </span>not quite. take a letter back with backspace and try again.</>}
-        {round.feedback === null && (test ? 'a missed name comes back later in the round' : `the name: ${official}`)}
+        {round.feedback === null && (test ? 'a missed name comes back later in the round' : `The name: ${official}`)}
       </p>
       {touch && !settled && (
-        <div className="lab-keys" role="group" aria-label="letter keys">
+        <div className="lab-keys" role="group" aria-label="Letter keys">
           {[...KEY_ROWS, DIGITS].map((row) => (
             <div key={row} className="lab-key-row">
               {[...row].map((key) => (
@@ -231,18 +231,18 @@ export function StudyCells({
             </div>
           ))}
           <div className="lab-key-row">
-            <button type="button" className="lab-key lab-key-wide" onClick={onBackspace}>backspace</button>
+            <button type="button" className="lab-key lab-key-wide" onClick={onBackspace}>Backspace</button>
           </div>
         </div>
       )}
       <div className="flex flex-wrap justify-center gap-2">
         {settled ? (
-          <button ref={nextButton} type="button" className="lab-btn lab-btn-primary" onClick={onNext}>next</button>
+          <button ref={nextButton} type="button" className="lab-btn lab-btn-primary" onClick={onNext}>Next</button>
         ) : (
           <>
-            {test && <button type="button" className="lab-btn" onClick={() => { onHint(); box.current?.focus(); }}>hint: next letter</button>}
-            {test && <button type="button" className="lab-btn" onClick={onShow}>show answer</button>}
-            {test && <button type="button" className="lab-btn" onClick={onSkip}>skip</button>}
+            {test && <button type="button" className="lab-btn" onClick={() => { onHint(); box.current?.focus(); }}>Hint: next letter</button>}
+            {test && <button type="button" className="lab-btn" onClick={onShow}>Show answer</button>}
+            {test && <button type="button" className="lab-btn" onClick={onSkip}>Skip</button>}
           </>
         )}
       </div>

@@ -21,7 +21,7 @@ describe('the scratch board around question boxes', () => {
     if (path.endsWith('LearnSession.tsx')) {
       expect(source).toContain('<SpeakButton');
       expect(source).toContain('data-testid="learn-flag"');
-      expect(source).toContain("don't know?");
+      expect(source).toContain("Don't know?");
     } else {
       expect(source).toContain('<QuestionActions');
     }
@@ -51,11 +51,11 @@ describe('the scratch board around question boxes', () => {
 
   it('keeps hide-tools, tachyyy and zoom on the board', () => {
     const layers = read('src/islands/QuestionBoardLayers.tsx');
-    expect(layers).toContain('hide the tools for a clean board');
+    expect(layers).toContain('Hide the tools for a clean board');
     expect(layers).toContain('tachyyy mode: race the clock');
     const shared = read('src/islands/BoardLayers.tsx');
-    expect(shared).toContain('zoom out: more room to write');
-    expect(shared).toContain('zoom in');
+    expect(shared).toContain('Zoom out: more room to write');
+    expect(shared).toContain('Zoom in');
   });
 
   it('is never needed to answer: the board is aria-hidden and its pointer listeners are not props', () => {

@@ -18,10 +18,10 @@ async function openLab(page: Page) {
   await page.goto(URL);
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
-  await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
 }
 
-const card = (page: Page) => page.getByRole('region', { name: 'fixture cube A' });
+const card = (page: Page) => page.getByRole('region', { name: 'Fixture cube A' });
 const index = (page: Page) => page.getByTestId('anatomy-index');
 
 async function select(page: Page, name: string) {
@@ -33,7 +33,7 @@ test.describe('anatomy lab inspector', () => {
     await openLab(page);
     await expect(page.getByTestId('anatomy-card-rows')).toHaveCount(0);
     await select(page, 'fixture cube A');
-    await expect(card(page).getByRole('heading', { name: 'fixture cube A' })).toBeVisible();
+    await expect(card(page).getByRole('heading', { name: 'Fixture cube A' })).toBeVisible();
     // Christian (2026-11-27): the card is the name and the system only. The source id stays for screen readers.
     await expect(page.getByTestId('anatomy-card-id')).toHaveText('FIX001');
     const rows = await page.getByTestId('anatomy-card-rows').locator('.lab-kv').evaluateAll((els) =>

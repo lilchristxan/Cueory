@@ -99,9 +99,9 @@ describe('anatomy lab download-size notes', () => {
 
   it('names the first system and its size on the cover only when both are known', () => {
     expect(coverDownloadNote('[sample system]', 2_310_000)).toBe(
-      'loads the 3D viewer, then one body system at a time. the first, [sample system], is a 2.4 MB download.',
+      'Loads the 3D viewer, then one body system at a time. The first, [sample system], is a 2.4 MB download.',
     );
-    const plain = 'loads the 3D viewer, then one body system at a time.';
+    const plain = 'Loads the 3D viewer, then one body system at a time.';
     expect(coverDownloadNote(null, 2_310_000)).toBe(plain);
     expect(coverDownloadNote('[sample system]', undefined)).toBe(plain);
     expect(coverDownloadNote('[sample system]', 0)).toBe(plain);
@@ -156,7 +156,7 @@ describe('saved views and spread structures', () => {
     expect(spreadBlocksSaving(1)).toBe(true);
   });
   it('tells the student what to do, in plain words', () => {
-    expect(SPREAD_SAVE_NOTE).toBe('bring the structures back together to save a view.');
+    expect(SPREAD_SAVE_NOTE).toBe('Bring the structures back together to save a view.');
   });
   it('the lab brings structures together when a view opens and blocks saving while spread', async () => {
     const { readFile } = await import('node:fs/promises');

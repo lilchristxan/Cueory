@@ -26,7 +26,7 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   const disp = calcDisplay(calc);
   return (
     <section className="mb-panel" data-p="calc" aria-label="calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
-      <div className="mb-panel-head"><Lab>calculator</Lab><IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={onClose} /></div>
+      <div className="mb-panel-head"><Lab>Calculator</Lab><IconButton icon="close" label="Close the calculator" variant="bare" isize={18} onClick={onClose} /></div>
       <output className="mb-calc-screen" aria-live="polite">
         <span className="mb-calc-top">{disp.top}</span>
         <span className="mb-calc-main" data-testid="calc-main">{disp.main}</span>
@@ -42,15 +42,15 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
         })}
       </div>
       <button type="button" className="mb-key-eq" aria-label="equals" onClick={() => setCalc((c) => calcKey(c, '='))}>=</button>
-      <p className="mb-note">your setup still counts. the calculator only does the arithmetic.</p>
+      <p className="mb-note">Your setup still counts. The calculator only does the arithmetic.</p>
     </section>
   );
 }
 
 export function RoundingPanel({ rounding, onClose }: { rounding: RoundingApi; onClose: () => void }) {
   return (
-    <section className="mb-panel" data-p="set" aria-label="rounding settings" data-testid="rounding-panel">
-      <div className="mb-panel-head"><Lab>rounding</Lab><IconButton icon="close" label="close rounding settings" variant="bare" isize={18} onClick={onClose} /></div>
+    <section className="mb-panel" data-p="set" aria-label="Rounding settings" data-testid="rounding-panel">
+      <div className="mb-panel-head"><Lab>Rounding</Lab><IconButton icon="close" label="Close rounding settings" variant="bare" isize={18} onClick={onClose} /></div>
       {ROUNDING_ROWS.map((row) => (
         <label className="mb-set-row" key={row.unit}>
           <span>{row.label}</span>
@@ -59,7 +59,7 @@ export function RoundingPanel({ rounding, onClose }: { rounding: RoundingApi; on
           </select>
         </label>
       ))}
-      <p className="mb-note">set to this course&apos;s defaults. your instructor&apos;s rule wins.</p>
+      <p className="mb-note">Set to this course&apos;s defaults. Your instructor&apos;s rule wins.</p>
     </section>
   );
 }

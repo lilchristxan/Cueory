@@ -18,7 +18,7 @@ describe('sitewide question pages', () => {
     const source = read('src/islands/LearnSession.tsx');
     expect(source).toContain('<SpeakButton');
     expect(source).toContain('data-testid="learn-flag"');
-    expect(source).toContain("don't know?");
+    expect(source).toContain("Don't know?");
     expect(source).not.toContain('<QuestionActions');
   });
   it.each(islands)('%s uses the shared bottom row', (path) => {

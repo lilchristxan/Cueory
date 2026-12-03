@@ -9,7 +9,7 @@ test.describe('label it page', () => {
   });
 
   test('shows the page heading, sample state, drawing credit, and lesson link', async ({ page }) => {
-    await expect(page).toHaveTitle('label it: lesson 1 · cueory');
+    await expect(page).toHaveTitle('Label it: lesson 1 · cueory');
     await expect(page.locator('main h1')).toHaveText('label it');
     await expect(page.locator('main')).toContainText(
       'the labels on the drawing are covered. uncover them one at a time, or all at once, and mark each one.',
@@ -33,7 +33,7 @@ test.describe('label it page', () => {
 
     await expect(board).toBeVisible();
     await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2, covered');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
 
@@ -66,7 +66,7 @@ test.describe('label it without JavaScript', () => {
     // text locators exclude its text. The visible lesson link is checked below.
     const html = await response!.text();
     expect(html).toContain('<noscript>');
-    expect(html).toContain('label it needs JavaScript.');
+    expect(html).toContain('Label it needs JavaScript.');
     expect(html).toContain('<a href="/learn/study-skills">lesson page</a>');
     await expect(page.locator('main h1')).toHaveText('label it');
     // The no-JavaScript fallback must remain a usable route back to the lesson.

@@ -164,7 +164,7 @@ test.describe('after submitting', () => {
     await open(page, FIRST('step-builder'));
     await page.getByTestId('step-answer').fill('1,0');
     await page.getByRole('button', { name: 'check my answer' }).click();
-    await expect(page.getByTestId('step-format')).toContainText('check the number format');
+    await expect(page.getByTestId('step-format')).toContainText('Check the number format');
     await expect(page.getByTestId('step-feedback')).toHaveCount(0);
   });
 });

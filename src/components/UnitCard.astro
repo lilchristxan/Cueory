@@ -52,13 +52,13 @@ const panelId = `unit-panel-${unit.id.toLowerCase()}`;
       </ul>
     )}
     <section class="mt-4 border-t border-line pt-3" aria-label={`practice questions for ${unit.title}`} data-testid="unit-practice">
-      <h4 class="text-sm font-medium text-ink">practice questions</h4>
+      <h4 class="text-sm font-medium text-ink">Practice questions</h4>
       {practice.length > 0 ? (
         <ul class="mt-1 space-y-1 text-sm">
           {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
         </ul>
       ) : (
-        <p class="mt-1 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
+        <p class="mt-1 text-sm text-ink-soft" data-testid="unit-practice-soon">Practice questions for this unit are coming soon.</p>
       )}
     </section>
   </div>

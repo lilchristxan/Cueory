@@ -201,7 +201,7 @@ describe('safe anatomy recovery messages', () => {
   it('does not expose browser stack traces or internal file paths after picture export fails', () => {
     const raw = { message: '/internal/export-worker.ts failed', stack: 'private internal details' };
     const message = anatomyFailureMessage('picture', raw);
-    expect(message).toBe('could not save the picture. please try again.');
+    expect(message).toBe('Could not save the picture. Please try again.');
     expect(message).not.toContain('internal');
     expect(message).not.toContain('export-worker');
   });
@@ -215,16 +215,16 @@ describe('safe anatomy recovery messages', () => {
 describe('the release note', () => {
   it('says a draft model is a draft, built from its release, under the view and on every picture', () => {
     const draft = parseAnatomyFile(file({ model: { file: '/models/anatomy/sample.glb', release: 'BodyParts3D 3.0 (2011-09-15)' } }), 'content/visuals/anatomy-sample.json');
-    expect(releaseNoteFor(draft)).toBe('draft model, built from BodyParts3D 3.0 (2011-09-15)');
-    expect(pictureCreditFor(draft)).toBe(`${BODYPARTS3D_CREDIT} · license: ${BODYPARTS3D_LICENSE_URL} · draft model, built from BodyParts3D 3.0 (2011-09-15) · ${BODYPARTS3D_REFERENCE_NOTE}`);
+    expect(releaseNoteFor(draft)).toBe('Draft model, built from BodyParts3D 3.0 (2011-09-15)');
+    expect(pictureCreditFor(draft)).toBe(`${BODYPARTS3D_CREDIT} · license: ${BODYPARTS3D_LICENSE_URL} · Draft model, built from BodyParts3D 3.0 (2011-09-15) · ${BODYPARTS3D_REFERENCE_NOTE}`);
     expect(BODYPARTS3D_REFERENCE_URL).toBe('https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html');
     const approved = { ...draft, status: 'approved' as const };
-    expect(releaseNoteFor(approved)).toBe('model release: BodyParts3D 3.0 (2011-09-15)');
+    expect(releaseNoteFor(approved)).toBe('Model release: BodyParts3D 3.0 (2011-09-15)');
     expect(pictureCreditFor(approved)).toContain(`license: ${BODYPARTS3D_LICENSE_URL}`);
     expect(pictureCreditFor(approved)).toContain(BODYPARTS3D_REFERENCE_NOTE);
     const fixture = parseAnatomyFile(fixtureJson, 'tests/fixtures/anatomy-fixture.json', { fixture: true });
-    expect(releaseNoteFor(fixture)).toBe('model release: fixture 1 (made in code)');
-    expect(pictureCreditFor(fixture)).toBe(`${FIXTURE_CREDIT} · model release: fixture 1 (made in code)`);
+    expect(releaseNoteFor(fixture)).toBe('Model release: fixture 1 (made in code)');
+    expect(pictureCreditFor(fixture)).toBe(`${FIXTURE_CREDIT} · Model release: fixture 1 (made in code)`);
     expect(pictureCreditFor(fixture)).not.toContain(BODYPARTS3D_LICENSE_URL);
     expect(pictureCreditFor(fixture)).not.toContain(BODYPARTS3D_REFERENCE_NOTE);
   });
@@ -459,7 +459,7 @@ describe('the structure list', () => {
   });
 });
 
-describe('the "find it" quiz', () => {
+describe('the "Find it" quiz', () => {
   const pool = ['A', 'B', 'C', 'D'];
 
   it('asks every structure once per round, never repeating', () => {
@@ -507,7 +507,7 @@ describe('the "find it" quiz', () => {
     expect(revealedQuizTarget({ target: null, feedback: { kind: 'shown' } })).toBeNull();
   });
 
-  it('"show me" reveals and counts an unanswered question as answered, not right', () => {
+  it('"Show me" reveals and counts an unanswered question as answered, not right', () => {
     let state = startQuiz(pool, () => 0);
     state = revealQuiz(state);
     expect(state.feedback).toEqual({ kind: 'shown' });
@@ -662,7 +662,7 @@ describe('labels with leader lines', () => {
     const full = placeLabels(eight, { width: 400, height: 300 });
     expect(full.placed).toHaveLength(6);
     expect(full.leftOut).toHaveLength(2);
-    expect(leftOutNote(['lower lobe of right lung'])).toBe('no room to label: lower lobe of right lung.');
+    expect(leftOutNote(['lower lobe of right lung'])).toBe('No room to label: lower lobe of right lung.');
     expect(leftOutNote([])).toBe('');
   });
 
@@ -816,9 +816,9 @@ describe('exported pictures', () => {
 
   it('offers the three sizes', () => {
     expect(EXPORT_SIZES).toEqual({
-      phone: { width: 1080, height: 1920, label: 'phone 1080×1920' },
-      wide: { width: 1920, height: 1080, label: 'wide 1920×1080' },
-      square: { width: 1080, height: 1080, label: 'square 1080×1080' },
+      phone: { width: 1080, height: 1920, label: 'Phone 1080×1920' },
+      wide: { width: 1920, height: 1080, label: 'Wide 1920×1080' },
+      square: { width: 1080, height: 1080, label: 'Square 1080×1080' },
     });
   });
 

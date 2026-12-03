@@ -37,8 +37,8 @@ async function openLab(page: Page, url = URL) {
 
 const list = (page: Page) => page.getByRole('region', { name: 'structures' });
 // The "name it" block in the "more" drawer (start and stop), and the question that runs on the stage.
-const recall = (page: Page) => page.getByRole('region', { name: 'name it', exact: true });
-const question = (page: Page) => page.getByRole('region', { name: 'name it question', exact: true });
+const recall = (page: Page) => page.getByRole('region', { name: 'Name it', exact: true });
+const question = (page: Page) => page.getByRole('region', { name: 'Name it question', exact: true });
 const remote = (page: Page) => page.getByTestId('anatomy-remote');
 
 /** Starts "name it" from the drawer; the drawer folds away and the question shows under the model. */
@@ -148,12 +148,12 @@ test.describe('anatomy lab: preset views and keys', () => {
 
   test('the keys panel lists the keyboard map, opens and closes by keyboard and gives focus back', async ({ page }) => {
     await openLab(page);
-    const keys = page.getByRole('button', { name: 'keys', exact: true });
+    const keys = page.getByRole('button', { name: 'Keys', exact: true });
     await expect(keys).toHaveAttribute('aria-expanded', 'false');
     await keys.focus();
     await page.keyboard.press('Enter');
     await expect(keys).toHaveAttribute('aria-expanded', 'true');
-    const panel = page.getByRole('region', { name: 'keys for the 3D view' });
+    const panel = page.getByRole('region', { name: 'Keys for the 3D view' });
     await expect(panel).toBeVisible();
     for (const line of ['turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
       await expect(panel.getByText(line, { exact: true })).toBeVisible();
@@ -207,7 +207,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(page.getByTestId('anatomy-rail')).toBeHidden();
     await expect(page.getByTestId('anatomy-inspector')).toBeHidden();
     await expect(page.getByTestId('anatomy-more')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
     await expect(list(page).getByRole('button', { name: NAMES[0]!, exact: true })).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveCount(0);
@@ -517,7 +517,7 @@ test.describe('anatomy lab: worksheet', () => {
 test.describe('anatomy lab: download notes and lesson links', () => {
   test('the cover says what the first tap downloads, and promises no size for the test shapes', async ({ page }) => {
     await page.goto(URL);
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('loads the 3D viewer, then one body system at a time.');
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('Loads the 3D viewer, then one body system at a time.');
     // Without the fixture the first real system is named with its measured size (a draft: this build shows drafts).
     await page.goto('/preview/anatomy-lab');
     await expect(page.getByTestId('anatomy-cover-note')).toHaveText(

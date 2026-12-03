@@ -29,7 +29,7 @@ test('the course home shows 10 module cards that open their module pages', async
   await page.goto('/learn/math');
   const cards = page.getByTestId('math-modules').locator('a');
   await expect(cards).toHaveCount(10);
-  await expect(page.getByTestId('math-continue').getByRole('link', { name: /continue/ })).toHaveAttribute('href', '/learn/math/oral-meds');
+  await expect(page.getByTestId('math-continue').getByRole('link', { name: /Continue/ })).toHaveAttribute('href', '/learn/math/oral-meds');
   await expect(cards.nth(4)).toHaveAttribute('href', '/learn/math/oral-meds');
 });
 
@@ -58,7 +58,7 @@ test('the oral meds page links its practice tiles to the practice routes', async
   await expect(tile('is-this-safe')).toHaveAttribute('href', '/learn/math/oral-meds/practice/is-this-safe');
   await expect(tile('learn')).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
   await expect(tile('worksheet')).toHaveAttribute('href', '/learn/math/worksheet');
-  await expect(page.getByTestId('three-ways')).toContainText('does it make sense?');
+  await expect(page.getByTestId('three-ways')).toContainText('Does it make sense?');
 });
 
 test('credits appear only on the credits page', async ({ page }) => {

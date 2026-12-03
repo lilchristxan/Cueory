@@ -55,8 +55,8 @@ for (const width of [390, 1440]) {
     expect(accessibility.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     await page.getByRole('button', { name: 'continue question 3' }).click();
     await expect(board.getByText('round 1 · item 3 of 4')).toBeVisible();
-    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('item 1: honey');
-    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('item 2: days');
+    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 1: honey');
+    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 2: days');
     await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio').first()).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -150,7 +150,7 @@ test('a 600-character answer is bounded, still saves, and later answers still re
   await page.reload();
   await page.getByRole('button', { name: 'continue question 3' }).click();
   await expect(board.getByText('round 1 · item 3 of 4')).toBeVisible();
-  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('item 2: days');
+  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 2: days');
 });
 
 test('blocked local storage never blocks studying and cannot show a false resume prompt', async ({ page }) => {
@@ -193,7 +193,7 @@ test('51 close tries keep one open entry, and the right answer replaces it (Code
   await page.reload();
   await page.getByRole('button', { name: 'continue question 4' }).click();
   await expect(board.getByText('round 1 · item 4 of 4')).toBeVisible();
-  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('item 3: pencil');
+  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 3: pencil');
 });
 
 test('close tries in a later round keep the earlier round that brought the item back (Codex on #219)', async ({ page }) => {

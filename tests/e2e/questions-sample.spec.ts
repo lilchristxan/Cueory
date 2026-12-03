@@ -44,7 +44,7 @@ test('announces sample loading until the own-site JSON request settles', async (
   });
   try {
     await page.goto(route);
-    await expect(page.getByTestId('sample-questions-loading')).toHaveText('loading questions…');
+    await expect(page.getByTestId('sample-questions-loading')).toHaveText('Loading questions…');
     await expect(page.getByTestId('sample-questions-loading')).toHaveAttribute('role', 'status');
   } finally {
     release();
@@ -55,7 +55,7 @@ test('announces sample loading until the own-site JSON request settles', async (
 test('empty sample data gives a calm message without any question controls', async ({ page }) => {
   await fulfillSamples(page, { status: 'sample', items: [] });
   await page.goto(route);
-  await expect(page.getByTestId('sample-questions-empty')).toHaveText('no sample questions are available yet.');
+  await expect(page.getByTestId('sample-questions-empty')).toHaveText('No sample questions are available yet.');
   await expect(page.getByTestId('sample-questions-empty')).toHaveAttribute('role', 'status');
   await expect(page.getByTestId('questions').locator('fieldset')).toHaveCount(0);
 });
@@ -74,7 +74,7 @@ test('failed JSON gives no raw error, retry works with keyboard, and focus reach
   });
   await page.goto(route);
   await expect(page.getByTestId('sample-questions-failed')).toHaveText(
-    "couldn't load sample questions. please try again.",
+    "Couldn't load sample questions. Please try again.",
   );
   await expect(page.getByText('[sample internal error]')).toHaveCount(0);
   const retry = page.getByRole('button', { name: 'try again' });
@@ -83,7 +83,7 @@ test('failed JSON gives no raw error, retry works with keyboard, and focus reach
   await expect(retry).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
   try {
-    await expect(page.getByTestId('sample-questions-retry-loading')).toHaveText('loading questions…');
+    await expect(page.getByTestId('sample-questions-retry-loading')).toHaveText('Loading questions…');
     await expect(retry).toHaveAttribute('aria-disabled', 'true');
     await expect(retry).toBeFocused();
     // A second keyboard activation while loading cannot start another network request.
@@ -102,7 +102,7 @@ test('unlabeled or malformed public sample data fails closed without answer cont
   await fulfillSamples(page, { status: 'published', items: samples.items });
   await page.goto(route);
   await expect(page.getByTestId('sample-questions-failed')).toHaveText(
-    "couldn't load sample questions. please try again.",
+    "Couldn't load sample questions. Please try again.",
   );
   await expect(page.getByTestId('questions').locator('fieldset')).toHaveCount(0);
   await expect(page.getByTestId('sample-questions-ready')).toHaveCount(0);

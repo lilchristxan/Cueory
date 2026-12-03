@@ -31,7 +31,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       speech={speech}
       seed={buildSeed('is-this-safe', p.scratch)}
       rounding={rounding}
-      primary={done ? { label: 'next case', icon: 'arrow', onClick: () => setS(startChoices()) } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => setS(startChoices()) } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <div className="mb-safe">
         <div>
@@ -43,7 +43,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
             <div className="mb-mar">
               <div className="mb-mar-h"><Lab tone="ink">{m.due}</Lab><Icon name="notes" size={16} /></div>
               <table>
-                <thead><tr><th scope="col">medication</th><th scope="col">dose</th><th scope="col">route</th><th scope="col">frequency</th></tr></thead>
+                <thead><tr><th scope="col">Medication</th><th scope="col">Dose</th><th scope="col">Route</th><th scope="col">Frequency</th></tr></thead>
                 <tbody><tr><td data-b="true">{m.med}</td><td data-b="true">{m.dose}</td><td>{m.route}</td><td>{m.freq}</td></tr></tbody>
               </table>
               <div className="mb-slots">
@@ -52,19 +52,19 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
                 ))}
               </div>
             </div>
-            <div className="mb-ref"><Lab>course reference card</Lab><p>{p.reference}<strong>{p.referenceStrong}</strong></p></div>
+            <div className="mb-ref"><Lab>Course reference card</Lab><p>{p.reference}<strong>{p.referenceStrong}</strong></p></div>
           </div>
         </div>
         <div>
-          <Lab>do the math first</Lab>
+          <Lab>Do the math first</Lab>
           <ol className="mb-mathsteps">
             {p.steps.map((st, i) => (
               <li className="mb-mstep" key={st.t}><span className="mb-badge" aria-hidden="true">{i + 1}</span><span>{st.t}</span><span>{st.m}</span></li>
             ))}
           </ol>
           <p className="mb-mnote">{p.mathNote}</p>
-          <Lab>what do you do?</Lab>
-          <ChoiceList tight choices={p.options} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="what do you do?" />
+          <Lab>What do you do?</Lab>
+          <ChoiceList tight choices={p.options} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="What do you do?" />
           {done ? (
             <div className="mb-mt-12">
               <Feedback tone={v === 'right' ? 'good' : 'bad'} testId="safe-feedback">

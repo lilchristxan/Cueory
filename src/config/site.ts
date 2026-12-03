@@ -24,9 +24,9 @@ export const site = {
    * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
    */
   buildingNotice: {
-    before: "we're still building. please ",
+    before: "We're still building. Please ",
     link: 'support',
-    after: ' our development. more coming soon!',
+    after: ' our development. More coming soon!',
   },
 
   /** The supporting-our-mission page (Ko-fi; D-94). Leave empty to hide the button on /support. */

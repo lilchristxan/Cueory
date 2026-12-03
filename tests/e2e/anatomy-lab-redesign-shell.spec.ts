@@ -155,7 +155,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
     await expect(labels).toBeEnabled();
     await expect(bar.getByRole('button')).toHaveCount(0);
     await expect(bar.getByText('spread structures apart · 0%')).toBeAttached();
-    for (const control of [labels, page.getByRole('button', { name: 'more', exact: true })]) {
+    for (const control of [labels, page.getByRole('button', { name: 'More', exact: true })]) {
       const box = (await control.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -187,7 +187,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
 
   test('more opens and closes the drawer of the other tools', async ({ page }) => {
     await openClosedLab(page);
-    const more = page.getByRole('button', { name: 'more', exact: true });
+    const more = page.getByRole('button', { name: 'More', exact: true });
     const drawer = page.getByTestId('anatomy-more');
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
@@ -228,7 +228,7 @@ test.describe('anatomy lab shell: layout', () => {
     await openClosedLab(page);
     const orientation = page.getByRole('region', { name: 'controls' });
     const systems = page.getByRole('region', { name: 'body systems' });
-    const dock = page.getByRole('group', { name: 'panels' });
+    const dock = page.getByRole('group', { name: 'Panels' });
     if (sizeOf(info) === 'desktop') {
       await expect(dock).toBeHidden();
       await expect(orientation).toBeVisible();
