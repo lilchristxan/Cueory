@@ -146,4 +146,179 @@ test.describe('/preview/admin-crm', () => {
     const pages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
     expect(pages).toBe(1);
   });
+
+  /*
+   * Design locks (task-crm design pass). Phone page-height bound: every screen's document stays under 4000 px at
+   * 390 x 844 (the founder's phone screen was 5017 px before the tile grid; the longest now is the sponsor kit with
+   * four tables, about 3800 px). Everything else is shorter, so one bound keeps the rule simple.
+   */
+  const PHONE_MAX_HEIGHT = 4000;
+  const visibleControls = async (page: Page) => page.evaluate(() => {
+    const out: Array<{ name: string; x: number; y: number; w: number; h: number; clipped: boolean }> = [];
+    const scroller = document.querySelector('[data-testid="crm-nav-list"]')?.getBoundingClientRect();
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main a[href], main button, main summary, main fieldset label'))) {
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      if (r.width === 0 || r.height === 0 || st.visibility === 'hidden' || el.closest('[hidden]')) continue;
+      // Pills scrolled out of the nav row are clipped, not overlapping: skip those outside the scroller's box.
+      const inNav = el.closest('[data-testid="crm-nav-list"]') !== null;
+      const clipped = inNav && !!scroller && (r.right > scroller.right + 1 || r.left < scroller.left - 1);
+      out.push({ name: (el.textContent ?? '').trim().slice(0, 24), x: r.x, y: r.y, w: r.width, h: r.height, clipped });
+    }
+    return out;
+  });
+
+  test('phone: every screen stays under the height bound', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) !== 390, 'height bound is judged on the 390 px phone');
+    for (const id of SCREEN_IDS) {
+      await page.goto(`/preview/admin-crm#${id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const h = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(h, `#${id} is ${h}px tall`).toBeLessThan(PHONE_MAX_HEIGHT);
+    }
+  });
+
+  test('exactly one h1, one quiet sample line, and the meaning paragraphs start closed', async ({ page }) => {
+    for (const id of SCREEN_IDS) {
+      await page.goto(`/preview/admin-crm#${id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('main h1')).toHaveCount(1);
+      await expect(page.getByTestId('sample-banner')).toHaveCount(1);
+      const toggle = page.getByTestId('disclosure').getByRole('button').first();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#' + (await toggle.getAttribute('aria-controls')))).toBeHidden();
+    }
+    await expect(page.locator('main')).not.toContainText('internal preview · not linked');
+  });
+
+  test('the screen switcher is one row and the current screen is marked in words and shape', async ({ page }) => {
+    for (const id of SCREEN_IDS) {
+      await page.goto(`/preview/admin-crm#${id}`);
+      await expect(page.getByTestId(`nav-${id}`)).toHaveAttribute('aria-current', 'page');
+      const tops = await page.locator('[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(tops).toHaveLength(SCREEN_IDS.length);
+      expect(new Set(tops).size, `nav tops ${tops.join(',')}`).toBe(1);
+      const deco = await page.getByTestId(`nav-${id}`).evaluate((e) => getComputedStyle(e).textDecorationLine);
+      expect(deco).toBe('underline');
+      // The current pill is scrolled into the visible part of the row.
+      const inView = await page.getByTestId(`nav-${id}`).evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const row = document.querySelector('[data-testid="crm-nav-list"]')!.getBoundingClientRect();
+        return r.left >= row.left - 1 && r.right <= row.right + 1;
+      });
+      expect(inView, `#${id} pill in view`).toBe(true);
+    }
+  });
+
+  test('no visible control overlaps another, and every target is at least 44 px', async ({ page }) => {
+    for (const id of SCREEN_IDS) {
+      await page.goto(`/preview/admin-crm#${id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const boxes = (await visibleControls(page)).filter((b) => !b.clipped);
+      expect(boxes.length).toBeGreaterThan(3);
+      for (const b of boxes) {
+        expect(b.h, `${id}: ${b.name} height`).toBeGreaterThanOrEqual(43.5);
+        expect(b.w, `${id}: ${b.name} width`).toBeGreaterThanOrEqual(43.5);
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i]!, c = boxes[j]!;
+          const ow = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x);
+          const oh = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
+          expect(ow > 1 && oh > 1, `${id}: "${a.name}" overlaps "${c.name}"`).toBe(false);
+        }
+      }
+    }
+  });
+
+  test('no sideways scroll at 390 and at 320, with every screen and the meanings open', async ({ page }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const id of SCREEN_IDS) {
+        await page.goto(`/preview/admin-crm#${id}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.getByTestId('disclosure').getByRole('button').first().click();
+        await noSideways(page);
+      }
+    }
+  });
+
+  for (const id of ['overview', 'traffic', 'money', 'sponsor-kit'] as const) {
+    test(`axe finds no violations on #${id} in the Evening palette`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.goto(`/preview/admin-crm#${id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.getByTestId('disclosure').getByRole('button').first().click();
+      await axe(page);
+    });
+  }
+
+  test('keyboard: switcher, period, disclosure and the copy and print buttons are reachable in order', async ({ page }) => {
+    await page.goto('/preview/admin-crm#audience');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The switcher works from the keyboard.
+    await page.getByTestId('nav-traffic').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('nav-traffic')).toHaveAttribute('aria-current', 'page');
+    // Period: the radio group takes one tab stop, arrows change the value.
+    await page.getByRole('radio', { name: '30 days' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: '90 days' })).toBeChecked();
+    // Disclosure: a real button, operated with Enter, announced through aria-expanded.
+    const more = page.getByTestId('disclosure').getByRole('button').first();
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#' + (await more.getAttribute('aria-controls')))).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+
+    // Sponsor kit order: switcher, period, copy, print, then the meanings button.
+    await page.goto('/preview/admin-crm#sponsor-kit');
+    await expect(page.getByTestId('sponsor-kit')).toBeVisible();
+    await page.getByRole('radio', { checked: true }).focus(); // the group takes one tab stop: its checked radio
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('copy-pitch')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('print-kit')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('kit-meanings').getByRole('button')).toBeFocused();
+    const ring = await page.getByTestId('kit-meanings').getByRole('button').evaluate((el) => {
+      const s = getComputedStyle(el);
+      return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
+    });
+    expect(ring).toBe(true);
+    // The pitch comes before the numbers in reading order.
+    const order = await page.evaluate(() => {
+      const pitch = document.querySelector('[data-testid="pitch-text"]')!;
+      const row = document.querySelector('[data-testid="kit-row"]')!;
+      return pitch.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING;
+    });
+    expect(order).toBeTruthy();
+  });
+
+  test('the sponsor kit prints as one Letter page with the meanings open too', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf is Chromium only');
+    await page.goto('/preview/admin-crm#sponsor-kit');
+    await page.getByTestId('kit-meanings').getByRole('button').click();
+    const pdf = await page.pdf({ format: 'Letter', printBackground: true });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0).toBe(1);
+  });
+
+  test('money by month reads as in, out and net columns', async ({ page }) => {
+    await page.goto('/preview/admin-crm#money');
+    const table = page.getByRole('table');
+    await expect(table.getByRole('columnheader')).toHaveText(['month', 'in', 'out', 'net']);
+  });
+
+  test('reduced motion: nothing on the CRM animates', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/preview/admin-crm#overview');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const moving = await page.locator('main *').evaluateAll((els) => els.filter((e) => {
+      const s = getComputedStyle(e);
+      return parseFloat(s.animationDuration) > 0.01 || parseFloat(s.transitionDuration) > 0.01;
+    }).length);
+    expect(moving).toBe(0);
+  });
 });

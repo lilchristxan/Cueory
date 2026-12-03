@@ -58,8 +58,8 @@ export interface StatView {
   withheld: boolean;
 }
 
-export interface TableRow { label: string; value: string; share: string; fraction: number; other: boolean }
-export interface TableView { id: string; title: string; caption: string; rows: TableRow[]; empty: string; valueHeading: string; labelHeading?: string }
+export interface TableRow { label: string; value: string; share: string; fraction: number; other: boolean; /** Extra number columns (money by month); when set they replace value and share on screen. */ cells?: string[] }
+export interface TableView { id: string; title: string; caption: string; rows: TableRow[]; empty: string; valueHeading: string; labelHeading?: string; /** Headings for `cells`. */ columns?: string[] }
 
 export interface ScreenView {
   id: ScreenId;
@@ -214,7 +214,7 @@ export function engagementView(d: StatsEngagement): ScreenView {
     return {
       id, title, empty: 'Hidden until at least 10 learners stand behind it.', valueHeading: 'share',
       caption: `Share of study activity, ${d.tz} time.`,
-      rows: (rows ?? []).map((r) => ({ label: r.label, value: formatPercent(r.share), share: formatPercent(r.share), fraction: top > 0 ? r.share / top : 0, other: false })),
+      rows: (rows ?? []).map((r) => ({ label: r.label, value: formatPercent(r.share), share: '', fraction: top > 0 ? r.share / top : 0, other: false })),
     };
   };
   return {
@@ -306,7 +306,8 @@ export function moneyView(rows: readonly MoneyMonthRow[]): ScreenView & { otherC
     series: null,
     tables: [{
       id: 'months', title: 'By month', caption: `All amounts in ${currency}. Net is in minus out.`, empty: 'No money recorded yet.', valueHeading: 'in, out and net', labelHeading: 'month',
-      rows: mine.map((r) => ({ label: monthName(r.month), value: `${fmt(r.money_in)} in, ${fmt(r.money_out)} out, net ${fmt(r.net)}`, share: '', fraction: 0, other: false })),
+      columns: ['in', 'out', 'net'],
+      rows: mine.map((r) => ({ label: monthName(r.month), value: `${fmt(r.money_in)} in, ${fmt(r.money_out)} out, net ${fmt(r.net)}`, share: '', fraction: 0, other: false, cells: [fmt(r.money_in), fmt(r.money_out), fmt(r.net)] })),
     }],
     notes: otherCurrencies.length ? [{ kind: 'info', text: `Other currencies are not added in: ${otherCurrencies.join(', ')}.` }] : [],
     otherCurrencies,

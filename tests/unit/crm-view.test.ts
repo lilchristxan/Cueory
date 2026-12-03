@@ -110,6 +110,15 @@ describe('screens built from the contract samples', () => {
     expect(v.otherCurrencies).toEqual(['EUR']);
     expect(moneyView([]).focal.withheld).toBe(true);
   });
+  it('money by month gives in, out and net their own columns, and keeps the joined sentence', () => {
+    const t = moneyView(sampleMoneyByMonth).tables[0]!;
+    expect(t.columns).toEqual(['in', 'out', 'net']);
+    for (const r of t.rows) {
+      expect(r.cells).toHaveLength(3);
+      expect(r.value).toContain(r.cells![0]!);
+    }
+    expect(trafficView(sampleTraffic).tables.every((x) => x.columns === undefined && x.rows.every((r) => r.cells === undefined))).toBe(true);
+  });
 });
 
 describe('periods', () => {
