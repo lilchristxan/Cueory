@@ -15,7 +15,7 @@ export async function openLabPanels(page: Page): Promise<void> {
     if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
   }
   await expandBodySystem(page);
-  const more = page.getByRole('button', { name: 'more', exact: true });
+  const more = page.getByRole('button', { name: 'settings', exact: true });
   if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
   // Opening a lab puts focus on the 3D view; the clicks above moved it, so put it back for the test that follows.
   await page.locator('canvas').first().focus();
@@ -31,6 +31,29 @@ export async function expandBodySystem(page: Page): Promise<void> {
   if ((await openAll.count()) > 0 && (await openAll.isVisible()) && (await openAll.isEnabled())) {
     if ((await openAll.innerText()).includes('open all')) await openAll.dispatchEvent('click');
   }
+}
+
+/**
+ * The search box lives behind the round search button and closes when it loses focus. This is the same locator, except
+ * that fill, focus and press open the search first, the way a student would.
+ */
+export function searchField(page: Page) {
+  const field = page.getByRole('searchbox', { name: 'find a structure' });
+  const open = async () => {
+    if (!(await field.isVisible())) await page.getByRole('button', { name: 'search', exact: true }).click();
+  };
+  return new Proxy(field, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target) as unknown;
+      if (prop === 'fill' || prop === 'focus' || prop === 'press') {
+        return async (...args: unknown[]) => {
+          await open();
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      }
+      return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
 }
 
 /** For tests that opened the panels while the model was still pending or failed: once it is ready, open the groups. */

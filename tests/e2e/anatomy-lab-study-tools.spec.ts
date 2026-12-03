@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openLabPanels } from './anatomy-lab-panels';
+import { openLabPanels, searchField } from './anatomy-lab-panels';
 
 /**
  * The anatomy lab's study tools, part A (Task 178): tap modes, visibility history, fading, camera presets and recall
@@ -86,7 +86,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(live(page)).toContainText('redid the last change: 1 hidden, 0 faded.');
 
     // The search field keeps its own undo: Ctrl+Z there changes nothing in the lab.
-    const search = page.getByLabel('find a structure');
+    const search = searchField(page);
     await search.focus();
     await page.keyboard.press('Control+z');
     await expect(cubeB).toContainText('(hidden)');
