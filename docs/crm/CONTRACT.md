@@ -5,7 +5,11 @@ Branch `task-crm/data-contract`. Types: `src/islands/crm/contract.ts`. Sample an
 
 ## Changes
 
-(None yet. Names below are stable. Any rename or removed field is listed here first.)
+- 2026-12-02 (before any screen used it): `InventoryGroup.key` is a plain string (it can be `__other`);
+  `DataQuality.learners_in_window` may be `null` in the sponsor kit while 1 to 9 learners stand behind it; figures about
+  people are withheld (`suppressed: true`) only in `crm_sponsor_kit`, the owner screens show exact counts.
+
+Names below are otherwise stable. Any rename or removed field is listed here first.
 
 ## Rules that hold for every function
 
@@ -13,10 +17,13 @@ Branch `task-crm/data-contract`. Types: `src/islands/crm/contract.ts`. Sample an
   two-factor) and raises `42501` otherwise; a bad argument raises `22023` (HTTP 400). Handle both like
   `src/islands/adminflagsrpc.ts` does.
 - Aggregates only. No email, name, account id, IP address or free text is ever in an answer.
-- **Small-bucket floor: 10** (`K_ANONYMITY_FLOOR`). A bucket that fewer than 10 people (learners) or 10 visits or page
-  views stand behind is added into the last bucket `__other` ("Other") and counted in `folded`. A learner metric with
-  fewer than 10 learners behind it comes back with `value: null` and `suppressed: true`. The flag and inbox counts in
-  `crm_stats_messages` are the owner's own inbox, so the floor does not apply there.
+- **Small-bucket floor: 10** (`K_ANONYMITY_FLOOR`). In every list, a bucket that fewer than 10 learners, visits or page
+  views stand behind is added into the last bucket `__other` ("Other") and counted in `folded`. If "Other" would itself be
+  under 10 it also absorbs the smallest named bucket, so one small group never shows alone. At most 10 named buckets
+  are returned. In `crm_sponsor_kit` a figure about people with fewer than 10 people behind it comes back with
+  `value: null` and `suppressed: true` (and no trend). Weekly learner points under 10 and the weekday/time-of-day
+  `patterns` (under 10 learners) are left out. The flag and inbox counts in `crm_stats_messages` are the owner's own
+  inbox, so the floor does not apply there.
 - Every number is a `Metric`: `value`, `unit`, a plain `meaning` sentence, a `trend`, `estimated` and `suppressed`.
   `trend` is `{ direction: 'up' | 'down' | 'flat', pct, window_days, compared_to }`: this window against the equal-length
   window just before it. Under 5 percent either way is `flat`. If the earlier window was 0 and this one is not, it is
@@ -24,6 +31,12 @@ Branch `task-crm/data-contract`. Types: `src/islands/crm/contract.ts`. Sample an
 - Show `data_quality.warnings` and `estimated` to the owner. Zero is not the same as "not pulled yet": check
   `data_quality.last_pull` and `days_with_traffic_data`.
 - Dates are ISO `YYYY-MM-DD`; times are ISO UTC. Money is whole cents and never mixed across currencies.
+
+## Headline keys
+
+`crm_stats_overview.headline` is an ordered list of `Metric` with these `key`s: `visits`, `pageviews`, `launch_total`,
+`launch_new`, `accounts_total`, `accounts_new`, `active_learners_7d`, `open_flags`, `new_messages`. For a total (launch
+list, accounts) the trend compares today's total with the total at the start of the window.
 
 ## Functions
 

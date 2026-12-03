@@ -54,7 +54,11 @@ export interface Metric {
   trend: Trend | null;
   /** True when the number is an estimate, not a direct count. */
   estimated: boolean;
-  /** True when the value was withheld because fewer than K_ANONYMITY_FLOOR people stand behind it. */
+  /**
+   * True when the value was withheld because fewer than K_ANONYMITY_FLOOR people stand behind it. Only the sponsor kit
+   * withholds figures; the owner screens show exact counts (the owner can see the same counts in Supabase) but still
+   * fold small buckets in every list.
+   */
   suppressed: boolean;
   source: MetricSource;
 }
@@ -96,8 +100,11 @@ export interface DataQuality {
   /** Days in the window that actually have a stored value for the source. */
   days_with_traffic_data: number;
   days_with_launch_list_data: number;
-  /** Distinct learners behind the study numbers (sample size). 0 while public accounts are closed. */
-  learners_in_window: number;
+  /**
+   * Distinct learners behind the study numbers (sample size). 0 while public accounts are closed. In the sponsor kit
+   * only, null while 1 to 9 learners stand behind it (under the floor).
+   */
+  learners_in_window: number | null;
   /** Last successful pull per source, ISO time, null if it never ran. */
   last_pull: Record<'cloudflare' | 'kit' | 'supabase', string | null>;
   /** Plain-language list of what in this answer is estimated. */
@@ -277,8 +284,8 @@ export interface Definition {
 }
 
 export interface InventoryGroup {
-  /** A group of pages where a sponsor slot could sit. */
-  key: 'learn' | 'play' | 'anatomy' | 'home' | 'other';
+  /** A group of pages where a sponsor slot could sit: home, learn, play, anatomy, other, or __other for folded small groups. */
+  key: string;
   label: string;
   page_views: number;
   page_views_per_day: number;
