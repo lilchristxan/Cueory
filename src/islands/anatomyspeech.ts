@@ -11,6 +11,7 @@ export interface SpeechLike {
   speak(utterance: SpeechSynthesisUtterance): void;
   cancel(): void;
   readonly speaking?: boolean;
+  readonly pending?: boolean;
 }
 
 export interface SpeakOptions {
@@ -22,6 +23,8 @@ export interface SpeakOptions {
   voice?: SpeechSynthesisVoice | null;
   /** Called once when speaking ends, is cut off, or fails: the "playing" state of a button follows it. */
   onEnd?: () => void;
+  /** Cancel anything queued before speaking (default true). Read-aloud turns it off: cancel() right before speak() can swallow the new utterance in WebKit. */
+  cancelFirst?: boolean;
 }
 
 type UtteranceFactory = new (text: string) => SpeechSynthesisUtterance;
@@ -42,6 +45,8 @@ function defaultUtterance(): UtteranceFactory | undefined {
 export function canSpeak(synthesis: SpeechLike | undefined = defaultSynthesis(), utterance = defaultUtterance()): boolean {
   return synthesis !== undefined && utterance !== undefined;
 }
+
+let held: SpeechSynthesisUtterance | null = null;
 
 /**
  * Speak `text`, stopping anything still being said first so a quick second tap never queues names up. Returns true
@@ -68,7 +73,9 @@ export function speak(
       utterance.onend = options.onEnd;
       utterance.onerror = options.onEnd;
     }
-    synthesis.cancel();
+    if (options.cancelFirst !== false) synthesis.cancel();
+    // Keep a reference until it ends: WebKit can drop an utterance that is garbage-collected mid-speech.
+    held = utterance;
     synthesis.speak(utterance);
     return true;
   } catch {

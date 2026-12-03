@@ -4,6 +4,7 @@
  * "playing" state a button needs. A second tap stops.
  */
 import { canSpeak, speak, stop, type SpeechLike } from './anatomyspeech';
+import { browserAudioDeps, createAudioRoute, type AudioDeps } from '../lib/audio-route';
 
 /** "stem. A: first choice. B: second choice." Letters make the choices easy to follow by ear. */
 export function questionSpeech(stem: string, choices: readonly string[] = []): string {
@@ -63,12 +64,15 @@ interface Deps {
   synthesis?: SpeechLike & { getVoices?: () => SpeechSynthesisVoice[] };
   Utterance?: new (text: string) => SpeechSynthesisUtterance;
   lang?: string;
+  /** The audio routing (audio session and silent clip); the browser's own when left out. */
+  audio?: AudioDeps;
 }
 
 /** One controller per question box. Pass fakes in tests. */
 export function createReadAloud(deps: Deps = {}): ReadAloud {
   const synthesis = deps.synthesis ?? (typeof window !== 'undefined' ? (window as { speechSynthesis?: Deps['synthesis'] }).speechSynthesis : undefined);
   const Utterance = deps.Utterance ?? (typeof window !== 'undefined' ? (window as { SpeechSynthesisUtterance?: Deps['Utterance'] }).SpeechSynthesisUtterance : undefined);
+  const route = createAudioRoute(deps.audio ?? browserAudioDeps());
   const listeners = new Set<(playing: boolean) => void>();
   let playing = false;
   let run = 0;
@@ -79,6 +83,7 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
   };
   const halt = () => {
     run++;
+    route.release();
     stop(synthesis);
     set(false);
   };
@@ -89,17 +94,25 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
         return false;
       }
       if (!canSpeak(synthesis, Utterance)) return false;
-      let voice: SpeechSynthesisVoice | null = null;
+      let voices: SpeechSynthesisVoice[] = [];
       try {
-        voice = bestVoice(synthesis?.getVoices?.() ?? [], deps.lang ?? 'en-US');
+        voices = synthesis?.getVoices?.() ?? [];
       } catch {
-        voice = null;
+        voices = [];
       }
-      // No on-device voice: say nothing rather than fall back to the browser's default, which may be a remote one.
-      if (!voice) return false;
+      const voice = bestVoice(voices, deps.lang ?? 'en-US');
+      // A loaded list with no on-device voice: say nothing rather than fall back to the browser's default, which may be a
+      // remote one. An empty list is just "not loaded yet" (iOS Safari): speak with the language alone, the device picks.
+      if (voices.length > 0 && !voice) return false;
       const mine = ++run;
-      const started = speak(text, { lang: deps.lang ?? 'en-US', voice, onEnd: () => { if (mine === run) set(false); } }, synthesis, Utterance);
+      // Only clear the queue when something is in it; cancel() straight before speak() can swallow the new utterance in WebKit.
+      try { if (synthesis?.speaking || synthesis?.pending) synthesis.cancel(); } catch { /* nothing to clear */ }
+      // Everything above and below runs synchronously inside the tap: iOS refuses speech started after an await or timer.
+      route.claim();
+      const end = () => { if (mine === run) { route.release(); set(false); } };
+      const started = speak(text, { lang: deps.lang ?? 'en-US', voice, cancelFirst: false, onEnd: end }, synthesis, Utterance);
       if (started) set(true);
+      else route.release();
       return started;
     },
     stop: halt,
@@ -111,10 +124,13 @@ export function createReadAloud(deps: Deps = {}): ReadAloud {
   };
 }
 
-/** True when the device has an on-device voice for `lang`: only then is read-aloud offered. */
+/** True when read-aloud can be heard: an on-device voice for `lang`, or a voice list that has not loaded yet. */
 export function hasLocalVoice(synthesis: { getVoices?: () => SpeechSynthesisVoice[] } | undefined, lang = 'en-US'): boolean {
   try {
-    return bestVoice(synthesis?.getVoices?.() ?? [], lang) !== null;
+    if (!synthesis?.getVoices) return false;
+    const voices = synthesis.getVoices();
+    // An empty list means "not loaded yet" (iOS Safari): offer the button, speech then uses the device's own voice.
+    return voices.length === 0 || bestVoice(voices, lang) !== null;
   } catch {
     return false;
   }
