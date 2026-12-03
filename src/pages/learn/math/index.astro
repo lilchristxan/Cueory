@@ -11,6 +11,7 @@ import MathIcon from '../../../components/math/MathIcon.astro';
 import MathIconButton from '../../../components/math/MathIconButton.astro';
 import MathTach from '../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../math/icons';
+import MathRoundingSettings from '../../../islands/MathRoundingSettings';
 import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
 import { mathSamplesShown } from '../../../math/gate';
 
@@ -116,5 +117,12 @@ const shown = mathSamplesShown();
     </ul>
     <p class="mc-strip-final">then the course final: <strong>{course.finalExam}</strong></p>
   </section>
+
+  {shown && (
+    <>
+      <MathRoundingSettings client:only="react" />
+      <noscript><p class="mc-rounding-fallback" data-testid="math-rounding-soon">Rounding settings need JavaScript. Without it, every answer uses the course defaults.</p></noscript>
+    </>
+  )}
 </MathFrame>
 </Layout>

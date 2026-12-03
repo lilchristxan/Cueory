@@ -35,7 +35,7 @@ export interface BoardLayersProps {
   questionKey?: string | number;
   /** The bar along the top: the math page's back button, breadcrumb, logo and tools, or the page layout's small cluster. */
   top: (api: ShellApi) => ReactNode;
-  /** Floating panels (calculator, rounding settings), drawn above the board. */
+  /** Floating panels (the calculator), drawn above the board. */
   panels?: (api: ShellApi) => ReactNode;
   /** Called when the tools are hidden or shown again. */
   onFocusChange?: (focus: boolean) => void;
