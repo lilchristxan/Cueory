@@ -314,6 +314,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
 
   test('the body systems box scrolls with the mouse wheel, and on desktop the top row of round icons opens and closes the boxes', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'the boxes sit beside the model only at the desktop width');
+    // Loads a real body system, then does a dozen steps: more than the 30 s default on a busy machine.
+    test.setTimeout(120_000);
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab');
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();

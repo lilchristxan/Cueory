@@ -2612,7 +2612,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               type="button"
               className={`lab-btn lab-round lg:pointer-events-auto ${sidesHidden ? 'lg:invisible' : ''}`}
               aria-label="body systems"
-              aria-expanded={panels.systems}
+              aria-expanded={panels.systems ? 'true' : 'false'}
               aria-controls="lab-panel-systems"
               onClick={() => setPanels((current) => ({ ...current, systems: !current.systems }))}
             >
@@ -2633,7 +2633,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               type="button"
               className="lab-btn lab-round lg:pointer-events-auto"
               aria-label="controls"
-              aria-expanded={panels.orientation}
+              aria-expanded={panels.orientation ? 'true' : 'false'}
               aria-controls="lab-panel-orientation"
               onClick={() => setPanels((current) => ({ ...current, orientation: !current.orientation }))}
             >
