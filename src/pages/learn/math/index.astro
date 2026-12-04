@@ -12,16 +12,19 @@ import MathIconButton from '../../../components/math/MathIconButton.astro';
 import MathTach from '../../../components/math/MathTach.astro';
 import type { MathIconName } from '../../../math/icons';
 import MathRoundingSettings from '../../../islands/MathRoundingSettings';
-import { loadCourse, moduleChip, moduleHref, ringArc, totals } from '../../../math/course';
+import { loadCourse, moduleHref } from '../../../math/course';
+import { courseUnits } from '../../../math/course-units';
+import { PRACTICE_LESSON } from '../../../math/adaptive';
+import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
+import practice from '../../../../content/samples/math-practice.json';
+import MathCourseUpNext from '../../../islands/MathCourseUpNext';
+import MathCourseUnits from '../../../islands/MathCourseUnits';
 import { mathSamplesShown } from '../../../math/gate';
 
 const course = await loadCourse();
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const { lessons, done, percent } = totals(course);
-const here = course.modules.find((module) => module.id === course.current.module)!;
-const nextLesson = here.lessons[course.current.lesson - 1]!;
-const arc = ringArc(percent, 96, 8);
-// The progress is a sample: it shows only where drafts may show. The live build shows structure (titles) with no state.
+// Unit cards: one per module, one skill square per practice activity that saves answers (levels come from this device, never the sample file).
+const units = courseUnits(course.modules, practice, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
+// Progress shows only where drafts may show, and only from this device's saved answers. The live build shows structure (titles) with no state.
 const shown = mathSamplesShown();
 ---
 <Layout title={course.title} description={`${course.title}: ${course.intro}`} variant="study" bareHeader wide noindex promo={false}>
@@ -35,26 +38,10 @@ const shown = mathSamplesShown();
       </div>
       <h1 id="mc-home-title" class="mc-title mc-title-xl">{course.title}</h1>
       <p class="mc-lede">{course.intro}</p>
-      <p class="mc-preview-note" data-testid="math-preview-note">This is a preview of the course. Practice is coming soon.</p>
+      {!shown && <p class="mc-preview-note" data-testid="math-preview-note">This is a preview of the course. Practice is coming soon.</p>}
     </div>
     {shown ? (
-    <section class="mc-panel mc-console" aria-label="continue where you left off" data-testid="math-continue">
-      <span class="mc-ring mc-ring-md">
-        <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`${percent} percent of the course done, sample`}>
-          <circle class="mc-ring-track" cx="48" cy="48" r={arc.radius} fill="none" stroke-width="8"></circle>
-          <circle class="mc-ring-fill" cx="48" cy="48" r={arc.radius} fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${arc.dash.toFixed(1)} ${arc.circumference.toFixed(1)}`} transform="rotate(-90 48 48)"></circle>
-        </svg>
-        <span class="mc-ring-text" aria-hidden="true">{percent}%</span>
-      </span>
-      <div class="mc-console-body">
-        <p class="mc-label">Up next</p>
-        <p class="mc-console-title">{capital(here.name)}, lesson {course.current.lesson}</p>
-        <p class="mc-console-sub">{capital(nextLesson.title)} · {done} of {lessons} lessons</p>
-        <div class="mc-console-actions">
-          <a class="mc-solid" href={moduleHref(here.id)}>Continue<MathIcon name="arrow" size={18} weight={2.2} /></a>
-        </div>
-      </div>
-    </section>
+    <MathCourseUpNext client:load units={units} />
     ) : (
     <section class="mc-panel mc-console" aria-label="Course status" data-testid="math-continue-soon">
       <div class="mc-console-body">
@@ -68,34 +55,27 @@ const shown = mathSamplesShown();
     )}
   </section>
 
+  {shown ? (
+  <section aria-labelledby="mc-units-title" class="mc-modules">
+    <h2 id="mc-units-title" class="mc-vh">The 10 modules</h2>
+    <MathCourseUnits client:load units={units} />
+  </section>
+  ) : (
   <section aria-labelledby="mc-modules-title" class="mc-modules">
     <h2 id="mc-modules-title" class="sr-only">The 10 modules</h2>
     <ol class="mc-cards" data-testid="math-modules">
       {course.modules.map((module) => {
-        const isHere = shown && module.id === course.current.module;
-        const chip = shown ? moduleChip(module, isHere) : undefined;
         const total = module.lessons.length;
-        const meta = [`${total} lessons`, shown && isHere ? `${module.done} done` : null, module.note ?? null].filter(Boolean).join(' · ');
+        const meta = [`${total} lessons`, module.note ?? null].filter(Boolean).join(' · ');
         return (
           <li class="mc-card-item">
-            <a class:list={['mc-modcard', isHere && 'mc-modcard-here']} href={moduleHref(module.id)} data-module={module.id} aria-current={isHere ? 'step' : undefined}>
+            <a class="mc-modcard" href={moduleHref(module.id)} data-module={module.id}>
               <span class="mc-modcard-head">
                 <span class="mc-num">{module.number}</span>
-                {chip && (
-                  <span class:list={['mc-chip', `mc-chip-${chip.tone}`]}>
-                    {chip.tone === 'good' && <MathIcon name="check" size={14} weight={2.2} />}
-                    {chip.text}
-                  </span>
-                )}
               </span>
               <h3 class="mc-modcard-name">{module.name}</h3>
               <span class="mc-modcard-blurb">{module.blurb}</span>
               <span class="mc-modcard-foot">
-                {shown && (
-                  <span class="mc-segs" aria-hidden="true">
-                    {module.lessons.map((_, index) => <span class:list={['mc-seg', index < module.done && 'mc-seg-on']}></span>)}
-                  </span>
-                )}
                 <span class="mc-modcard-meta">{meta}</span>
               </span>
             </a>
@@ -104,6 +84,7 @@ const shown = mathSamplesShown();
       })}
     </ol>
   </section>
+  )}
 
   <section class="mc-panel mc-strip" aria-label="Every module ends with">
     <p class="mc-label">Every module ends with</p>

@@ -56,9 +56,13 @@ for (const { route, back, name } of pages) {
     expect(look.text).toBe('');
 
     // A keyboard visitor sees a focus ring.
+    // Late page work (the game's help dialog, its print hint, hydration) can move focus once just after load on a slow
+    // machine, so ask for focus again until it holds instead of assuming one call sticks.
     await page.keyboard.press('Tab');
-    await control.focus();
-    await expect(control).toBeFocused();
+    await expect(async () => {
+      await control.focus();
+      await expect(control).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     const ring = await control.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
