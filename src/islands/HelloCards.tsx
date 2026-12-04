@@ -236,10 +236,10 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
         {flipsToday === 5 && !completionDismissed && (
           <section className="mx-auto mt-4 max-w-md rounded-xl border-2 border-control bg-surface p-6 text-center shadow-card" aria-labelledby="hello-complete-heading" data-testid="hello-complete">
             <h2 id="hello-complete-heading" className="text-3xl font-bold">congrats!</h2>
-            <p className="mt-2">you made the world friendlier today.</p>
+            <p className="mt-2">You made the world friendlier today.</p>
             <p className="mt-3 text-sm font-bold text-ink-soft">5 of 5 cards flipped</p>
             <button type="button" className="press mt-5 min-h-(--tap-min) rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover" onClick={keepGoing}>
-              keep going
+              Keep going
             </button>
           </section>
         )}
@@ -258,7 +258,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
           onClick={another}
           className="press min-h-(--tap-min) rounded-pill border border-control px-5 py-2.5 disabled:opacity-60"
         >
-          shuffle
+          Shuffle
         </button>
         <button
           type="button"
@@ -266,7 +266,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
           onClick={another}
           className="press min-h-(--tap-min) rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover disabled:opacity-60"
         >
-          flip next card
+          Flip next card
         </button>
         <button
           type="button"
@@ -275,7 +275,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
           onClick={toggleFavorite}
           className={`press min-h-(--tap-min) rounded-pill border border-control px-5 py-2.5 disabled:opacity-60 ${current && favorites.has(current.id) ? 'bg-button text-on-button' : ''}`}
         >
-          {current && favorites.has(current.id) ? 'favorite saved' : 'favorite'}
+          {current && favorites.has(current.id) ? 'Favorite saved' : 'Favorite'}
         </button>
         <p className="w-full text-center text-sm text-ink-soft">{count} cards in this pile, shuffled · favorites last for this visit only</p>
       </div>
