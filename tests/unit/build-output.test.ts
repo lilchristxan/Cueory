@@ -179,6 +179,7 @@ const initialJsBudget = {
   'preview/body-viewer.html': 151504,
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/pre-test.html': 100468, // measured from a local build; React island that loads a labeled sample file after the page opens
   'preview/module-path.html': 89805, // measured from a local build; the page ships rendered screens, not the engine
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
   'preview/email.html': 146752,

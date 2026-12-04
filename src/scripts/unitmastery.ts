@@ -29,17 +29,19 @@ import type { AdaptiveRecord } from './adaptivestore';
 export const MEDSURG_COURSE_ID = 'med-surg';
 
 /** One lesson's score from 0 to 1: the share of remember, understand and apply that are shown. */
-export function lessonMastery(lessonId: string, record: AdaptiveRecord, today: StudyClock): number {
+export function lessonMastery(lessonId: string, record: AdaptiveRecord, today: StudyClock, course: string = MEDSURG_COURSE_ID): number {
   const lesson = lessonId.toLowerCase();
   const events = record.events
-    .filter((event) => event.course === MEDSURG_COURSE_ID && event.lesson === lesson)
+    .filter((event) => event.course === course && event.lesson === lesson)
     .sort((a, b) => a.at - b.at);
   let progress: ModuleProgress = { ...emptyProgress(), watched: true, read: true, diagnosed: true };
   for (const event of events) {
     try {
       dayNumber(event.day);
       progress = recordModuleAnswer(progress, lesson, event.level, event.correct, {
-        itemId: event.item, clock: { now: event.at, day: event.day },
+        itemId: event.item,
+        // A pre-test answer is diagnostic evidence at the engine's diagnostic weight (pretest.ts).
+        ...(event.activity === 'pretest' ? { source: 'diagnostic' as const } : {}), clock: { now: event.at, day: event.day },
         ...(event.technique ? { technique: event.technique } : {}),
         ...(event.options ? { options: event.options } : {}),
       });
@@ -53,10 +55,10 @@ export function lessonMastery(lessonId: string, record: AdaptiveRecord, today: S
 }
 
 /** A unit's mastery as a whole percent, 0 to 100 (see the top of this file). An empty unit is 0. */
-export function unitMasteryPercent(lessonIds: readonly string[], record: AdaptiveRecord, today: StudyClock): number {
+export function unitMasteryPercent(lessonIds: readonly string[], record: AdaptiveRecord, today: StudyClock, course: string = MEDSURG_COURSE_ID): number {
   if (lessonIds.length === 0) return 0;
   let total = 0;
-  for (const id of lessonIds) total += lessonMastery(id, record, today);
+  for (const id of lessonIds) total += lessonMastery(id, record, today, course);
   return Math.min(100, Math.max(0, Math.floor((total / lessonIds.length) * 100 + 1e-9)));
 }
 

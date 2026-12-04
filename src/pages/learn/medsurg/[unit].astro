@@ -13,6 +13,7 @@ import { loadCourseCurriculum } from '../../../lessons/curriculum-v4-load';
 import { buildUnitPlan, lessonsOpenOnBuild } from '../../../lessons/unitplan';
 import { draftBuildEnv } from '../../../lessons/draftgate';
 import { practiceLinksForUnit } from '../../../lessons/bank-crosswalk';
+import { pretestNote } from '../../../lessons/pretest-pool';
 
 export async function getStaticPaths() {
   const { units } = loadCourseCurriculum();
@@ -41,6 +42,7 @@ const { objectives } = loadCourseCurriculum();
 const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
 const practice = practiceLinksForUnit(unit);
+const pretest = pretestNote(unit);
 /** Mode names live lowercase in the shared config; study screens show them with a capital. */
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 ---
@@ -106,6 +108,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
         ) : (
           <p class="mt-2 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
         )}
+        {!pretest.available && <p class="mt-2 text-sm text-ink-soft" data-testid="unit-pretest-soon">{pretest.text}</p>}
       </section>
 
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
