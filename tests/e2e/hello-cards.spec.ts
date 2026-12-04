@@ -8,7 +8,7 @@ const text = (page: Page) => page.getByTestId('hello-card-text');
 const depthSwitch = (page: Page) => page.getByRole('switch', { name: 'deep convo', exact: true });
 const update = (page: Page) => page.getByRole('status', { name: 'hello cards update' });
 const lead = (text: string) => (data.starters.find((s) => s.text === text)!.category === 'yourself' ? 'ask yourself' : 'try asking');
-const next = (page: Page) => page.getByRole('button', { name: 'Flip next card', exact: true });
+const next = (page: Page) => page.getByRole('button', { name: 'flip next card', exact: true });
 const textsFor = (level: string) => data.starters.filter((s) => s.depth === level).map((s) => s.text);
 
 test.beforeEach(async ({ page }) => {
@@ -54,8 +54,8 @@ test('five daily flips fill the indicators, announce the exact encouragement, an
 
   const complete = page.getByTestId('hello-complete');
   await expect(complete).toContainText('congrats!');
-  await expect(complete).toContainText('You made the world friendlier today.');
-  await complete.getByRole('button', { name: 'Keep going', exact: true }).click();
+  await expect(complete).toContainText('you made the world friendlier today.');
+  await complete.getByRole('button', { name: 'keep going', exact: true }).click();
   await expect(complete).toHaveCount(0);
   await expect(card(page)).toHaveAttribute('aria-pressed', 'false');
 });
