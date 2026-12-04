@@ -7,13 +7,15 @@ import { useMemo } from 'react';
 import type { CourseUnit } from '../math/course-units';
 import { courseMastery, upNext } from '../math/mastery';
 import { ringArc } from '../math/ring';
+import { nextGap } from '../math/pretest';
 import { useAdaptiveRecord } from './mathprogress';
 
 export default function MathCourseUpNext({ units }: { units: CourseUnit[] }) {
   const record = useAdaptiveRecord();
   const { course, next } = useMemo(() => {
     const mastery = courseMastery(units, record);
-    return { course: mastery, next: upNext(mastery) };
+    // After a pre-test, the first gap not yet practiced up to proficient comes first; otherwise the usual order.
+    return { course: mastery, next: nextGap(units, record) ?? upNext(mastery) };
   }, [units, record]);
   const arc = ringArc(course.percent, 96, 8);
   const unit = next ? units[next.unit]! : undefined;

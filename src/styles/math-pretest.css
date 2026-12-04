@@ -1,0 +1,44 @@
+/*
+  The med math pre-test: the course page card, the question board's count line and skip button, and the results screen.
+  Tokens only. Board parts use calc(N * var(--u)) like math-board.css; the card and the results use the --math-* sizes.
+*/
+
+/* ---------- on the question board ---------- */
+.mb-root .mb-pretest-count { margin: 0 0 calc(10 * var(--u)); font-size: calc(15 * var(--u)); font-weight: 700; color: var(--mb-ink); }
+.mb-root .mb-pretest-count:focus-visible { outline-offset: calc(2 * var(--u)); }
+.mb-root .mb-actions:has(.mb-pretest-skip) { flex-wrap: wrap; }
+.mb-root .mb-pretest-skip { margin-top: 0; height: auto; min-height: var(--tap-min); min-width: var(--tap-min); text-align: left; line-height: 1.5; }
+
+/* ---------- the course page card ---------- */
+.pt-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--math-12) var(--math-20); padding: var(--math-16) var(--math-22); margin-top: var(--math-16); }
+.pt-card-text { flex: 1 1 var(--math-246); min-width: 0; }
+.pt-card-title { font-size: var(--math-18); font-weight: 900; line-height: 1.5; }
+.pt-card-line { font-size: var(--math-14-5); line-height: 1.5; color: var(--math-mute); }
+.pt-card .mc-solid { flex: none; }
+
+/* ---------- the results screen ---------- */
+.pt-results { max-width: var(--math-760); margin-inline: auto; }
+.pt-results .mc-title { margin-bottom: var(--math-8); }
+.pt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--math-10) var(--math-12); margin-top: var(--math-16); }
+.pt-back { display: inline-flex; align-items: center; min-height: var(--math-44); padding: 0 var(--math-18); border-radius: var(--math-22); box-sizing: border-box; border: var(--math-1) solid var(--math-line2); background: var(--math-panel); font-size: var(--math-15); font-weight: 700; text-decoration: none; }
+.pt-back:hover { border-color: var(--math-accent); }
+.pt-units { display: flex; flex-direction: column; gap: var(--math-14); margin-top: var(--math-20); }
+.pt-unit { box-sizing: border-box; padding: var(--math-14) var(--math-18); border-radius: var(--math-18); background: var(--math-panel); border: var(--math-1) solid var(--math-line); }
+.pt-unit-name { font-size: var(--math-17); font-weight: 900; line-height: 1.5; overflow-wrap: anywhere; }
+.pt-skills { display: flex; flex-direction: column; gap: var(--math-8); margin-top: var(--math-8); }
+.pt-skill { display: flex; align-items: center; gap: var(--math-12); box-sizing: border-box; min-height: var(--math-44); padding: var(--math-6) var(--math-10); border-radius: var(--math-12); border: var(--math-1) solid var(--math-line); background: var(--math-sunk); text-decoration: none; }
+.pt-skill:hover { border-color: var(--math-accent); }
+.pt-skill[data-status="gap"] { border-width: var(--math-2); border-color: var(--math-accent); }
+.pt-skill[data-status="not-tested"] { border-style: dashed; }
+.pt-icon { display: block; flex: none; }
+.pt-icon-line { stroke: var(--math-ink); }
+.pt-skill[data-status="not-tested"] .pt-icon-line { stroke: var(--math-mute); }
+.pt-skill-text { display: flex; flex-direction: column; min-width: 0; font-size: var(--math-14); line-height: 1.5; overflow-wrap: anywhere; }
+.pt-skill-name { font-weight: 700; }
+.pt-skill-status { color: var(--math-mute); font-size: var(--math-13-5); }
+.pt-skill[data-status="gap"] .pt-skill-status { color: var(--math-ink); font-weight: 700; }
+
+/* ---------- the "Can skip" mark on a skill square of the course page ---------- */
+.mc-skill-sq:has(.mc-skip-tag) { flex-wrap: wrap; }
+.mc-skip-tag { display: inline-flex; align-items: center; gap: var(--math-4); font-size: var(--math-12-5); font-weight: 700; color: var(--math-atext); white-space: nowrap; }
+.mc-skip-tag svg { display: block; flex: none; }
