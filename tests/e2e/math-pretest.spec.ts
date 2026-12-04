@@ -25,8 +25,12 @@ async function openTest(page: Page): Promise<number> {
   return Number(/of (\d+)/.exec((await count.textContent()) ?? '')![1]);
 }
 
-/** Gives up on the current question with the one skip control it shows: the board's own "don't know?" (quiz) or the pre-test skip. */
-async function skipIt(page: Page) {
+/**
+ * Gives up on question n with the one skip control it shows: the board's own "don't know?" (quiz) or the pre-test skip.
+ * It first waits for question n's own count line, so it never looks at the previous question's board while the next one renders.
+ */
+async function skipIt(page: Page, n: number, total: number) {
+  await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
   const own = page.getByRole('button', { name: "don't know?" });
   if (await own.count()) await own.click();
   else await page.getByTestId('pretest-skip').click();
@@ -45,7 +49,7 @@ async function runTest(page: Page, total: number): Promise<number> {
       await page.getByTestId('primary-action').click();
       right++;
     } else {
-      await skipIt(page);
+      await skipIt(page, n, total);
     }
   }
   await expect(page.getByTestId('pretest-results')).toBeVisible();
@@ -92,14 +96,14 @@ test.describe('taking the pre-test', () => {
     const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     // Skipping moves on at once and shows no rationale or feedback.
-    await skipIt(page);
+    await skipIt(page, 1, total);
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 2 of ${total}`);
     await expect(page.locator('[data-testid$="-feedback"], [data-testid="step-format"]')).toHaveCount(0);
   });
 
   test('saves nothing until the last answer, and leaving restarts it', async ({ page }) => {
     const total = await openTest(page);
-    await skipIt(page);
+    await skipIt(page, 1, total);
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 2 of ${total}`);
     expect(await page.evaluate(() => localStorage.getItem('cueory-adaptive'))).toBeNull();
     await page.reload();
@@ -177,7 +181,7 @@ test.describe('taking the pre-test', () => {
     const total = await openTest(page);
     for (let n = 1; n <= total; n++) {
       await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-      await skipIt(page);
+      await skipIt(page, n, total);
     }
     const results = page.getByTestId('pretest-results');
     await expect(results).toBeVisible();
@@ -223,7 +227,7 @@ test.describe('taking the pre-test', () => {
 
   test('the results screen reflows at 32px root text with no sideways scroll', async ({ page }) => {
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) await skipIt(page);
+    for (let n = 1; n <= total; n++) await skipIt(page, n, total);
     await expect(page.getByTestId('pretest-results')).toBeVisible();
     await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -260,7 +264,7 @@ test.describe('one skip control per question', () => {
         await expect(page.getByTestId('pretest-skip')).toHaveCount(1);
         await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(0);
       }
-      await skipIt(page);
+      await skipIt(page, n, total);
     }
     expect(sawQuiz && sawOther).toBe(true);
     // Giving up on the quiz counts as a gap too.
@@ -275,7 +279,7 @@ test.describe('a browser that will not save', () => {
       Storage.prototype.setItem = function (key: string, value: string) { if (key === 'cueory-adaptive') throw new Error('blocked'); return real.call(this, key, value); };
     });
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) await skipIt(page);
+    for (let n = 1; n <= total; n++) await skipIt(page, n, total);
     const note = page.getByRole('status').filter({ hasText: "Your browser didn't save these results, so they won't show on the course page." });
     await expect(note).toBeVisible();
     await expect(page.getByTestId('pretest-results')).toBeVisible();
