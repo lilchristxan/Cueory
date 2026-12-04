@@ -6,7 +6,7 @@
  * (see pretest.ts eventsFor): stopping part-way leaves the progress record untouched.
  */
 import type { ResumeDraft, ResumeSnapshot } from '../../scripts/resume';
-import type { PretestPlan } from './pretest';
+import type { PretestPlan } from './level-pretest';
 
 export type Phase = 'working' | 'results';
 export interface Sitting { answers: Record<string, number>; phase: Phase }

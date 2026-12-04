@@ -40,7 +40,7 @@ export function lessonMastery(lessonId: string, record: AdaptiveRecord, today: S
       dayNumber(event.day);
       progress = recordModuleAnswer(progress, lesson, event.level, event.correct, {
         itemId: event.item,
-        // A pre-test answer is diagnostic evidence at the engine's diagnostic weight (pretest.ts).
+        // A pre-test answer is diagnostic evidence at the engine's diagnostic weight (level-pretest.ts).
         ...(event.activity === 'pretest' ? { source: 'diagnostic' as const } : {}), clock: { now: event.at, day: event.day },
         ...(event.technique ? { technique: event.technique } : {}),
         ...(event.options ? { options: event.options } : {}),

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildPlan, eventsFor, groupResults, historyFrom, learnNote, availability, scorePlan,
-  type History, type PretestItem, type PretestTopic } from './adaptive-learning/pretest';
-import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraft, type Sitting } from './adaptive-learning/pretest-run';
+  type History, type PretestItem, type PretestTopic } from './adaptive-learning/level-pretest';
+import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraft, type Sitting } from './adaptive-learning/level-pretest-run';
 import { clearResume, readResume, saveResume } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import { capEvents, readAdaptive, saveAdaptive } from '../scripts/adaptivestore';

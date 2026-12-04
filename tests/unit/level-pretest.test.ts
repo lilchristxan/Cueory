@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   availability, buildPlan, eventsFor, groupResults, historyFrom, learnNote, MAX_TOPICS, PER_LEVEL, scorePlan, topicVerdict,
   type PretestItem, type PretestTopic,
-} from '../../src/islands/adaptive-learning/pretest';
-import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraft } from '../../src/islands/adaptive-learning/pretest-run';
+} from '../../src/islands/adaptive-learning/level-pretest';
+import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraft } from '../../src/islands/adaptive-learning/level-pretest-run';
 import { parseResume, saveResume, readResume, RESUME_STORAGE_KEY } from '../../src/scripts/resume';
 import { emptyAdaptive, parseAdaptive } from '../../src/scripts/adaptivestore';
 import { lessonMastery, unitMasteryPercent } from '../../src/scripts/unitmastery';
