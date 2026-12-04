@@ -98,7 +98,8 @@ function AccountView({ supplied, onNotice }: { supplied: AccountAdapters | null 
     <p role="alert">{accountMessage('load-failed')}</p>
     <button type="button" className={`${primary} mt-4`} onClick={() => reload()}>try again</button>
   </div>;
-  if (phase.kind === 'off') return <AccountsUnavailable />;
+  // Left-aligned like the page heading above it; the sign-in card keeps its centred layout.
+  if (phase.kind === 'off') return <AccountsUnavailable align="start" />;
   if (phase.kind === 'signed-out') return <p data-testid="account-signed-out">
     you're signed out. <a href="/signin?next=%2Faccount" className="inline-flex min-h-12 items-center underline">sign in</a>
   </p>;

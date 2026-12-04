@@ -17,8 +17,8 @@ export const authInput = 'mt-2 block h-12.5 w-full rounded-lg border border-cont
 /** The launch-updates signup on the home page (accountLaunch(false).accountHref in src/config/site.ts). */
 export const LAUNCH_UPDATES_HREF = '/#signup';
 
-export function AccountsUnavailable({ updatesHref = LAUNCH_UPDATES_HREF }: { updatesHref?: string } = {}) {
-  return <div data-testid="signin-unavailable" className="text-center">
+export function AccountsUnavailable({ updatesHref = LAUNCH_UPDATES_HREF, align = 'center' }: { updatesHref?: string; align?: 'center' | 'start' } = {}) {
+  return <div data-testid="signin-unavailable" className={align === 'start' ? 'text-start' : 'text-center'}>
     <p className="text-ink-soft">{signInMessage('unavailable')}</p>
     <a href={updatesHref} className="mt-4 inline-flex min-h-12 items-center underline">get launch updates</a>
   </div>;
