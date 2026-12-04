@@ -10,12 +10,12 @@
  * Right and wrong come only from the check_answer function; nothing here sees an answer key.
  */
 import type { AdaptiveRecord, PretestRow } from '../../scripts/adaptivestore';
-import { MAX_PRETEST_ASKED } from '../../scripts/adaptivestore';
+import { DEFAULT_ENGINE_SETTINGS, resolveScopedParams, type EngineSettingsInput } from './engine-settings';
 
-export const PRETEST_PER_LESSON = 2;
-export const PRETEST_MAX_QUESTIONS = MAX_PRETEST_ASKED;
+export const PRETEST_PER_LESSON = DEFAULT_ENGINE_SETTINGS.lessonPretest.perLesson;
+export const PRETEST_MAX_QUESTIONS = DEFAULT_ENGINE_SETTINGS.lessonPretest.maxQuestions;
 /** A lesson needs at least this many questions asked before "all right" counts as mastery. */
-export const MASTERY_MIN_ASKED = 2;
+export const MASTERY_MIN_ASKED = DEFAULT_ENGINE_SETTINGS.lessonPretest.minAskedForMastery;
 
 export type PretestStatus = 'mastered' | 'gap' | 'not-tested';
 
@@ -24,8 +24,13 @@ export interface LessonPool { lesson: string; questionIds: readonly string[] }
 export interface LessonDraw { lesson: string; questionIds: string[] }
 export interface LessonResult { lesson: string; asked: number; right: number; status: PretestStatus }
 
-export function pretestStatus(asked: number, right: number): PretestStatus {
-  if (!Number.isInteger(asked) || !Number.isInteger(right) || asked < MASTERY_MIN_ASKED || right < 0 || right > asked) {
+export function pretestStatus(
+  asked: number,
+  right: number,
+  settings?: EngineSettingsInput,
+): PretestStatus {
+  const minAsked = resolveScopedParams(settings).lessonPretest.minAskedForMastery;
+  if (!Number.isInteger(asked) || !Number.isInteger(right) || asked < minAsked || right < 0 || right > asked) {
     return 'not-tested';
   }
   return right === asked ? 'mastered' : 'gap';
@@ -50,10 +55,13 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 export function selectPretest(
   pools: readonly LessonPool[],
   random: () => number = Math.random,
-  perLesson: number = PRETEST_PER_LESSON,
-  cap: number = PRETEST_MAX_QUESTIONS,
+  perLesson?: number,
+  cap?: number,
+  settings?: EngineSettingsInput,
 ): LessonDraw[] {
-  const take = Math.max(MASTERY_MIN_ASKED, Math.floor(perLesson));
+  const lp = resolveScopedParams(settings).lessonPretest;
+  const take = Math.max(lp.minAskedForMastery, Math.floor(perLesson ?? lp.perLesson));
+  const maxCap = cap ?? lp.maxQuestions;
   const draws: LessonDraw[] = [];
   let total = 0;
   const seen = new Set<string>();
@@ -61,9 +69,9 @@ export function selectPretest(
     if (seen.has(pool.lesson)) continue;
     seen.add(pool.lesson);
     const ids = [...new Set(pool.questionIds)];
-    if (ids.length < MASTERY_MIN_ASKED) continue;
+    if (ids.length < lp.minAskedForMastery) continue;
     const count = Math.min(take, ids.length);
-    if (total + count > cap) continue;
+    if (total + count > maxCap) continue;
     draws.push({ lesson: pool.lesson, questionIds: shuffled(ids, random).slice(0, count) });
     total += count;
   }
@@ -78,12 +86,13 @@ export function scorePretest(
   lessonIds: readonly string[],
   draws: readonly LessonDraw[],
   rightIds: ReadonlySet<string>,
+  settings?: EngineSettingsInput,
 ): LessonResult[] {
   const drawn = new Map(draws.map(draw => [draw.lesson, draw.questionIds]));
   return lessonIds.map(lesson => {
     const ids = drawn.get(lesson) ?? [];
     const right = ids.filter(id => rightIds.has(id)).length;
-    return { lesson, asked: ids.length, right, status: pretestStatus(ids.length, right) };
+    return { lesson, asked: ids.length, right, status: pretestStatus(ids.length, right, settings) };
   });
 }
 
@@ -113,11 +122,15 @@ export function applyPretest(
 }
 
 /** What the saved result says about each lesson of a unit (lessons with no row are absent). */
-export function savedStatuses(record: AdaptiveRecord, lessonIds: readonly string[]): Map<string, PretestStatus> {
+export function savedStatuses(
+  record: AdaptiveRecord,
+  lessonIds: readonly string[],
+  settings?: EngineSettingsInput,
+): Map<string, PretestStatus> {
   const wanted = new Set(lessonIds);
   const statuses = new Map<string, PretestStatus>();
   for (const row of record.pretests ?? []) {
-    if (wanted.has(row.lesson)) statuses.set(row.lesson, pretestStatus(row.asked, row.right));
+    if (wanted.has(row.lesson)) statuses.set(row.lesson, pretestStatus(row.asked, row.right, settings));
   }
   return statuses;
 }
