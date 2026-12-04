@@ -15,7 +15,7 @@ test.describe('Label it page', () => {
       'The labels on the drawing are covered. Uncover them one at a time, or all at once, and mark each one.',
     );
     await expect(page.getByTestId('label-it-sample-note')).toHaveText(
-      "this is a sample with an everyday drawing. the lesson's own diagrams come later.",
+      "This is a sample with an everyday drawing. The lesson's own diagrams come later.",
     );
     await expect(page.getByRole('img', { name: 'a simple drawing of a house with four labels' })).toBeVisible();
     await expect(page.getByText('drawing: cueory, an everyday sample made for this page')).toBeVisible();
@@ -40,7 +40,7 @@ test.describe('Label it page', () => {
     await page.getByTestId('cover-1').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
-    await expect(live).toHaveText('label 1: roof.');
+    await expect(live).toHaveText('Label 1: roof.');
 
     await board.getByRole('button', { name: 'uncover label 2' }).click();
     await expect(board.getByRole('group', { name: 'Mark label 2' }).getByRole('button', { name: 'Know it' })).toBeFocused();

@@ -22,7 +22,7 @@ test.describe('module path preview', () => {
     await expect(page.getByTestId('step-announcement')).toContainText('Step 2 of');
     await page.keyboard.press('Enter');
     await expect(next).toBeFocused();
-    await expect(page.getByTestId('step-announcement')).toContainText('step 3 of');
+    await expect(page.getByTestId('step-announcement')).toContainText('Step 3 of');
     await page.getByRole('button', { name: 'back' }).click();
     await page.getByRole('button', { name: 'back' }).click();
     await next.focus();
@@ -43,7 +43,7 @@ test.describe('module path preview', () => {
       }
       await next.click();
     }
-    await expect(page.getByTestId('current-stage')).toHaveText('stage: complete');
+    await expect(page.getByTestId('current-stage')).toHaveText('Stage: complete');
     expect([...stages].some((s) => s.includes('going deeper'))).toBe(true);
     await page.getByRole('button', { name: 'start over' }).click();
     await expect(page.getByTestId('current-stage')).toHaveText('Stage: input');

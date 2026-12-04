@@ -34,7 +34,7 @@ test('the hub uses seven canonical modes and preserves every existing destinatio
     const info = tile.getByRole('button', { name: `more about ${mode!.name}` });
     await expect(info).toHaveAttribute('aria-expanded', 'false');
     await expect(tile.locator('[data-infotip-panel]')).toBeHidden();
-    await expect(tile.locator('[data-infotip-panel]')).toHaveText(mode!.text);
+    await expect(tile.locator('[data-infotip-panel]')).toHaveText(mode!.text.charAt(0).toUpperCase() + mode!.text.slice(1));
     await expect(tile.locator('.mode-art svg[aria-hidden="true"]')).toHaveCount(1);
     const link = tile.getByRole('link', { name: oldLinkLabels[id] });
     await expect(link).toHaveAttribute('href', mode!.link!.href);

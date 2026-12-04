@@ -1525,7 +1525,7 @@ test.describe('Label it at 320 px', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
     await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('label 1: roof.');
+    await expect(live).toHaveText('Label 1: roof.');
 
     // "uncover" in the list hands focus to that label's "know it".
     await board.getByRole('button', { name: 'uncover label 2' }).click();
