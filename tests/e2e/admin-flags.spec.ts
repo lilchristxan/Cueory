@@ -115,7 +115,7 @@ test.describe('/admin/flags table (sample rows on the preview page)', () => {
     await expect(target.getByRole('button', { name: /^mark handled/ })).toHaveCount(0);
     await expect(target.getByRole('button', { name: /^reopen/ })).toHaveCount(1);
     await expect(target.locator('td:focus')).toHaveCount(1);
-    await expect(page.getByRole('status')).toContainText('marked handled: something broken');
+    await expect(page.getByRole('status')).toContainText('marked handled: Something broken');
     await expect(page.getByTestId('admin-flags-group').nth(0)).toContainText('1 report, 0 not handled');
     // The row stays put until the filter changes, then moves to handled.
     await expect(rows).toHaveCount(3);

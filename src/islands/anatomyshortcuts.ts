@@ -92,12 +92,12 @@ export function isApplePlatform(platform: string, userAgent: string): boolean {
 
 /** The shortcut rows for the lab's "keys" panel, in the words a student reads. Kept in step with the two functions above. */
 export const SHORTCUT_KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
-  { keys: 'Ctrl/⌘ + + − ↑ ↓', does: 'zoom in / out' },
-  { keys: 'Ctrl/⌘ + wheel', does: 'zoom in / out' },
-  { keys: 'Shift + ← →', does: 'move left / right' },
-  { keys: 'Shift + wheel', does: 'move left / right' },
-  { keys: 'Alt/⌥ + ← →', does: 'turn clockwise / counter-clockwise' },
-  { keys: 'Alt/⌥ + ↑ ↓', does: 'tip head / feet toward you' },
-  { keys: 'Alt/⌥ + wheel', does: 'turn clockwise / counter-clockwise' },
-  { keys: 'Win + wheel', does: 'tip feet / head toward you' },
+  { keys: 'Ctrl/⌘ + + − ↑ ↓', does: 'Zoom in / out' },
+  { keys: 'Ctrl/⌘ + wheel', does: 'Zoom in / out' },
+  { keys: 'Shift + ← →', does: 'Move left / right' },
+  { keys: 'Shift + wheel', does: 'Move left / right' },
+  { keys: 'Alt/⌥ + ← →', does: 'Turn clockwise / counter-clockwise' },
+  { keys: 'Alt/⌥ + ↑ ↓', does: 'Tip head / feet toward you' },
+  { keys: 'Alt/⌥ + wheel', does: 'Turn clockwise / counter-clockwise' },
+  { keys: 'Win + wheel', does: 'Tip feet / head toward you' },
 ];

@@ -51,13 +51,13 @@ const STATES: readonly LessonState[] = ['not started', 'coming soon', 'input', '
 const LEARNING: readonly Stage[] = ['input', 'practice', 'diagnostic', 'adaptive', 'deeper'];
 
 const STAGE_WORDS: Readonly<Record<Stage, string>> = {
-  input: 'watch the video and read the lesson',
-  practice: 'try the practice activities',
-  diagnostic: 'take the short diagnostic quiz',
-  adaptive: 'keep up the adaptive practice',
-  ready: 'take the practice test',
-  deeper: 'keep going deeper into analysis and evaluation',
-  exam: 'take the module exam',
+  input: 'Watch the video and read the lesson',
+  practice: 'Try the practice activities',
+  diagnostic: 'Take the short diagnostic quiz',
+  adaptive: 'Keep up the adaptive practice',
+  ready: 'Take the practice test',
+  deeper: 'Keep going deeper into analysis and evaluation',
+  exam: 'Take the module exam',
   complete: 'review',
 };
 

@@ -70,7 +70,7 @@ export function ErrorBoundaryDemo() {
             className="lift press inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill bg-button px-6 py-3 text-sm font-semibold text-on-button"
             onClick={() => setTriggered(true)}
           >
-            show sample error
+            Show sample error
           </button>
         )}
       </ErrorBoundary>

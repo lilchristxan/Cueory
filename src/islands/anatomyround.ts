@@ -109,7 +109,7 @@ export function answerCells(round: StudyRound, official: string): StudyCell[][] 
 export function describeAnswer(cells: readonly (readonly StudyCell[])[]): string {
   const given: Record<StudyCell['from'], string> = { empty: '', first: ' (first letter)', hint: ' (hint)', typed: '', shown: '' };
   return cells
-    .map((word, index) => `word ${index + 1}: ${word.map((cell) => (cell.from === 'empty' ? 'blank' : `${cell.letter}${given[cell.from]}`)).join(', ')}`)
+    .map((word, index) => `Word ${index + 1}: ${word.map((cell) => (cell.from === 'empty' ? 'blank' : `${cell.letter}${given[cell.from]}`)).join(', ')}`)
     .join('. ');
 }
 

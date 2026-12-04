@@ -40,7 +40,7 @@ test('question radios and checkboxes are 24 px with 44 px labels at 320 px, and 
 
   await board.getByRole('radio', { name: 'a carrot' }).check();
   await board.getByRole('button', { name: 'check' }).click();
-  await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
+  await expect(board.getByText('Not quite.', { exact: true }).first()).toBeVisible();
   await expectTargets(page, board.getByRole('radio'));
 
   await board.getByRole('button', { name: 'next question' }).click();

@@ -367,8 +367,14 @@ for (const path of [...new Set(pages)]) {
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
-    await expect(notice).toHaveText("we're still building. please support (opens in a new tab) our development. more coming soon!");
-    const support = notice.getByRole('link', { name: /^support/ });
+    const narrow = (page.viewportSize()?.width ?? 1440) < 640;
+    await expect(notice).toHaveText(
+      narrow
+        ? "We're still building. Support (opens in a new tab) our development."
+        : "We're still building. Please support (opens in a new tab) our development. More coming soon!",
+      { useInnerText: true },
+    );
+    const support = notice.getByRole('link', { name: narrow ? /^Support/ : /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(support).toHaveAttribute('target', '_blank');
     await expect(support).toHaveAttribute('rel', 'noopener noreferrer');
@@ -624,7 +630,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'learn mode needs JavaScript. you can read every card and its answer on the cards page.',
+      'Learn mode needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -635,7 +641,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'matching needs JavaScript. you can read every card and its answer on the cards page.',
+      'Matching needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -1400,10 +1406,10 @@ test.describe('organizer at 320 px', () => {
     }
     await board.getByRole('button', { name: 'check' }).click();
     await expect(page.getByTestId('organizer-result')).toBeFocused();
-    await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+    await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
     await axe();
 
-    await board.getByRole('button', { name: 'sort again' }).click();
+    await board.getByRole('button', { name: 'Sort again' }).click();
     await expect(board.getByRole('list', { name: 'tray' }).getByRole('button')).toHaveCount(8);
     expect(errors).toEqual([]);
   });
@@ -1445,7 +1451,7 @@ test.describe('fill-in at 320 px', () => {
 
     // Right: focus moves to "next", and Enter moves on with focus back in the field.
     await answer('Honey.');
-    await expect(board.getByText('right.', { exact: true })).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true })).toBeVisible();
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(board.getByText('round 1 · item 2 of 4')).toBeVisible();
@@ -1482,7 +1488,7 @@ test.describe('fill-in at 320 px', () => {
   });
 });
 
-test.describe('label it at 320 px', () => {
+test.describe('Label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
   test('uncovers by keyboard and tap, marks each label, and covers only "still learning" again', async ({ page }) => {
@@ -1511,32 +1517,32 @@ test.describe('label it at 320 px', () => {
     await expect(board).toContainText('drawing: cueory');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
     await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await axe();
 
     // Keyboard on the drawing: the cover keeps focus and says what it was.
     await page.getByTestId('cover-1').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
     await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('label 1: roof.');
+    await expect(live).toHaveText('Label 1: roof.');
 
     // "uncover" in the list hands focus to that label's "know it".
     await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'mark label 2' }).getByRole('button', { name: 'know it' })).toBeFocused();
+    await expect(board.getByRole('group', { name: 'Mark label 2' }).getByRole('button', { name: 'Know it' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('chimney: know it. 3 left to mark.');
 
     // Tap: reveal all, then mark the rest; roof and door are still learning.
-    await board.getByRole('button', { name: 'reveal all' }).click();
+    await board.getByRole('button', { name: 'Reveal all' }).click();
     for (const [n, mark] of [[1, 'still learning'], [3, 'know it'], [4, 'still learning']] as const) {
       await board.getByRole('group', { name: `mark label ${n}` }).getByRole('button', { name: mark }).click();
     }
     await axe();
 
     await board.getByRole('button', { name: 'study the 2 still learning' }).click();
-    await expect(status).toHaveText('round 2 · 2 covered · know it: 2 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(status).toHaveText('Round 2 · 2 covered · know it: 2 · still learning: 0');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
     await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
     expect(errors).toEqual([]);
@@ -1574,11 +1580,11 @@ test.describe('questions at 320 px', () => {
     // A wrong single answer: the verdict, then every choice marked in words, with its rationale.
     await board.getByRole('radio', { name: 'a carrot' }).check();
     await check.click();
-    await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Not quite.', { exact: true }).first()).toBeVisible();
     await expect(board.getByRole('group', { name: 'Which of these is a fruit?' })).toContainText(
-      "you picked this, but it's not right",
+      "You picked this, but it's not right",
     );
-    await expect(board).toContainText("this is right, and you didn't pick it");
+    await expect(board).toContainText("This is right, and you didn't pick it");
     await expect(board).toContainText('Apples are fruit.');
     await expect(board).toContainText('Carrots are vegetables.');
     await axe();
@@ -1586,14 +1592,14 @@ test.describe('questions at 320 px', () => {
 
     // Select all that apply, by keyboard: Space ticks each box.
     await expect(board.getByText('question 2 of 3')).toBeVisible();
-    await expect(board.getByText('select all that apply')).toBeVisible();
+    await expect(board.getByText('Select all that apply')).toBeVisible();
     await board.getByRole('checkbox', { name: 'Monday' }).focus();
     await page.keyboard.press('Space');
     await board.getByRole('checkbox', { name: 'Friday' }).focus();
     await page.keyboard.press('Space');
     await check.focus();
     await page.keyboard.press('Enter');
-    await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
     await next.click();
 
     await board.getByRole('radio', { name: '60' }).check();
@@ -1601,7 +1607,7 @@ test.describe('questions at 320 px', () => {
     await next.click();
 
     await expect(board.getByText('right on 2 of 3.')).toBeVisible();
-    await board.getByRole('button', { name: 'try the missed ones again' }).click();
+    await board.getByRole('button', { name: 'Try the missed ones again' }).click();
     await expect(board.getByText('question 1 of 1')).toBeVisible();
     await expect(board.getByRole('radio', { name: 'an apple' })).not.toBeChecked();
     await axe();

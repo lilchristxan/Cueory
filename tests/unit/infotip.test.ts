@@ -4,8 +4,8 @@ import { closesInfoTip, infoTipName } from '../../src/scripts/infotip';
 // The ⓘ button (src/components/InfoTip.astro). Opening and closing in the page is tested in tests/e2e.
 describe('the ⓘ button', () => {
   it('is named "more about <label>"', () => {
-    expect(infoTipName('cards')).toBe('more about cards');
-    expect(infoTipName('label it')).toBe('more about label it');
+    expect(infoTipName('cards')).toBe('More about cards');
+    expect(infoTipName('Label it')).toBe('More about Label it');
   });
 
   it('closes on Escape only while open; Enter and Space are left to the button', () => {

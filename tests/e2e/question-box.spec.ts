@@ -145,7 +145,7 @@ for (const theme of ['light', 'dark'] as const) {
       const box = page.getByTestId('question-surface');
       await page.getByRole('radio').first().check();
       await box.getByRole('button', { name: 'check' }).click();
-      await expect(box.getByText('right.').first()).toBeVisible();
+      await expect(box.getByText('Right.').first()).toBeVisible();
       await expect(box.getByTestId('question-actions').getByRole('button', { name: 'next question' })).toBeVisible();
       await expect(page.getByText(/may not have citations|licensed-nurse review/i)).toHaveCount(0);
       await expect(page.locator('main').getByRole('link', { name: 'disclaimer' })).toHaveCount(0);

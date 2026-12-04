@@ -28,13 +28,13 @@ test('the hub uses seven canonical modes and preserves every existing destinatio
     const mode = studyModes.find((item) => item.id === id);
     expect(mode?.link?.href).toBeTruthy();
     const tile = grid.locator('[data-mode-tile="' + id + '"]');
-    await expect(tile.getByRole('heading', { level: 3 })).toHaveText(mode!.name);
+    await expect(tile.getByRole('heading', { level: 3 })).toHaveText(mode!.name.charAt(0).toUpperCase() + mode!.name.slice(1));
     // The mode's line waits behind the ⓘ beside its name (Christian, 2026-11-02).
     await expect(tile.locator('p')).toHaveCount(0);
     const info = tile.getByRole('button', { name: `more about ${mode!.name}` });
     await expect(info).toHaveAttribute('aria-expanded', 'false');
     await expect(tile.locator('[data-infotip-panel]')).toBeHidden();
-    await expect(tile.locator('[data-infotip-panel]')).toHaveText(mode!.text);
+    await expect(tile.locator('[data-infotip-panel]')).toHaveText(mode!.text.charAt(0).toUpperCase() + mode!.text.slice(1));
     await expect(tile.locator('.mode-art svg[aria-hidden="true"]')).toHaveCount(1);
     const link = tile.getByRole('link', { name: oldLinkLabels[id] });
     await expect(link).toHaveAttribute('href', mode!.link!.href);
@@ -120,7 +120,7 @@ test('learn mode navigation uses lowercase interface wording', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'learn mode' })).toBeVisible();
   await expect(page.getByText('how to study for nursing school · lesson 1 · learn mode')).toHaveCount(0);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-    'content', 'learn mode for lesson 1 of how to study for nursing school.',
+    'content', 'Learn mode for lesson 1 of how to study for nursing school.',
   );
 });
 
@@ -144,7 +144,7 @@ for (const lesson of contentCatalog().lessons) {
         await expect(tile.getByRole('link')).toHaveCount(0);
         await expect(tile.getByText('coming soon', { exact: true })).toBeVisible();
         await expect(tile.getByRole('heading', { level: 3 })).toBeVisible();
-        const info = tile.getByRole('button', { name: /^more about / });
+        const info = tile.getByRole('button', { name: /^More about / });
         await info.focus();
         await expect(info).toBeFocused();
         await page.keyboard.press('Enter');

@@ -36,7 +36,7 @@ export function bestVoice(voices: readonly VoiceLike[], lang = 'en'): VoiceLike 
 /** Turns a question and its choices into one script: "1. 1 tablet. 2. 2 tablets." with numbers spoken as list numbers. */
 export function readScript(parts: { text: string; choices?: readonly string[] }): string {
   const lines = [parts.text.trim()];
-  if (parts.choices?.length) parts.choices.forEach((c, i) => lines.push(`choice ${i + 1}. ${c.trim()}`));
+  if (parts.choices?.length) parts.choices.forEach((c, i) => lines.push(`Choice ${i + 1}. ${c.trim()}`));
   // Each line ends in a stop, without doubling one that is already there ("how many?" stays "how many?").
   return lines.map((l) => (/[.?!]$/.test(l) ? l : `${l}.`)).join(' ').replace(/\s+/g, ' ');
 }

@@ -33,9 +33,9 @@ export default function QuestionBoardLayers({ calculator = false, startCalc, roo
       onFocusChange={(f) => { if (f) setPanel(null); }}
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
         <div className="mb-top qb-top" data-testid="board-top">
-          {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
-          <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" />
-          {calculator ? <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" /> : null}
+          {clock ? <output className="mb-clock" aria-label="Time on this question" data-testid="race-clock">{clock}</output> : null}
+          <IconButton icon="eye" label="Hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" />
+          {calculator ? <IconButton icon="calc" label="Calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" /> : null}
           <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} testId="tachyyy-button"><TachyyyTile /></IconButton>
         </div>
       )}

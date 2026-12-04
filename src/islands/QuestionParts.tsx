@@ -87,7 +87,7 @@ export function ReadAloudButton({ text }: { text: string }) {
       </span>
     );
   }
-  const label = playing ? 'stop reading' : 'read aloud';
+  const label = playing ? 'stop reading' : 'Read aloud';
   return (
     <button type="button" aria-pressed={playing} aria-label={label} data-testid="read-aloud"
       onClick={() => player.current?.toggle(text)} className={`read-aloud ${iconPlain}`}>
@@ -106,7 +106,7 @@ export const BoxFlagContext = createContext(true);
 export function QuestionActions({ speech, page, children }: { speech: string; page?: string; children?: ReactNode }) {
   const boxFlag = useContext(BoxFlagContext);
   return (
-    <div className="relative mt-stack flex flex-wrap items-center gap-2 border-t border-line pt-4 [&_[data-testid=flag-form]]:static" role="group" aria-label="question actions" data-testid="question-actions">
+    <div className="relative mt-stack flex flex-wrap items-center gap-2 border-t border-line pt-4 [&_[data-testid=flag-form]]:static" role="group" aria-label="Question actions" data-testid="question-actions">
       {children}
       {speech.trim() !== '' && <ReadAloudButton text={speech} />}
       {boxFlag && (

@@ -18,12 +18,12 @@ async function openLab(page: Page) {
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   // The slider is on screen at every size and comes alive with the model (labels now sits in the controls box).
-  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
 
 /** The controls start closed on desktop (the study panel needs the room): open them with the remote icon. */
 async function openControls(page: Page) {
-  const remote = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+  const remote = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
   if ((await remote.getAttribute('aria-expanded')) === 'false') await remote.click();
 }
 
@@ -38,7 +38,7 @@ test.describe('anatomy lab: full page', () => {
     expect(Math.round(box.height)).toBe(viewport.height);
     await expect(page.locator('[data-site-footer]')).toBeHidden();
     await expect(page.getByRole('heading', { level: 1, name: 'anatomy lab' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'start text name it', exact: true })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Start text name it', exact: true })).toBeHidden();
     // The lab's own top edge starts at the top of the window: no site header above it.
     const lab = (await page.getByTestId('anatomy-lab').boundingBox())!;
     expect(Math.round(lab.y)).toBe(0);
@@ -65,13 +65,13 @@ test.describe('anatomy lab: full page', () => {
 
   test('the credits sit at the bottom of the body systems box and in settings', async ({ page }) => {
     await openLab(page);
-    const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    const systems = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
     if ((await systems.isVisible()) && (await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
-    const box = page.getByRole('region', { name: 'body systems' });
+    const box = page.getByRole('region', { name: 'Body systems' });
     await expect(box.getByTestId('anatomy-credits')).toBeVisible();
     const boxText = await box.getByTestId('anatomy-credits').innerText();
     expect(boxText.trim().length).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByTestId('anatomy-credits-help')).toBeVisible();
     expect(await page.getByTestId('anatomy-credits-help').innerText()).toBe(boxText);
   });
@@ -87,7 +87,7 @@ test.describe('anatomy lab: full page', () => {
     await expect(focus).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('anatomy-rail')).toBeHidden();
     await expect(page.getByTestId('anatomy-inspector')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'labels', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Labels', exact: true })).toBeVisible();
     await focus.click();
     await expect(focus).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByTestId('anatomy-rail')).toBeVisible();
@@ -97,17 +97,17 @@ test.describe('anatomy lab: full page', () => {
 
   test('more opens the other tools in view, and its close button shuts them', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const more = page.getByTestId('anatomy-more');
     await expect(more).toBeVisible();
-    await expect(more.getByRole('heading', { name: 'settings' })).toBeInViewport();
+    await expect(more.getByRole('heading', { name: 'Settings' })).toBeInViewport();
     await page.getByTestId('anatomy-more-close').click();
     await expect(more).toBeHidden();
   });
 
   test('the back button leaves the lab: the page, its header and footer come back', async ({ page }) => {
     await openLab(page);
-    const exit = page.getByRole('button', { name: 'leave the anatomy lab' });
+    const exit = page.getByRole('button', { name: 'Leave the anatomy lab' });
     const size = (await exit.boundingBox())!;
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);
@@ -126,9 +126,9 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.goto('/preview/anatomy-lab');
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-    const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
-    const spin = page.getByRole('button', { name: 'turn the model by itself', exact: true });
+    const spin = page.getByRole('button', { name: 'Turn the model by itself', exact: true });
     await expect(spin).toBeEnabled({ timeout: 30_000 });
     await expect(spin).toHaveAttribute('aria-pressed', 'true');
     const box = (await spin.boundingBox())!;
@@ -154,9 +154,9 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.goto('/preview/anatomy-lab');
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-    const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
-    const spin = page.getByRole('button', { name: 'turn the model by itself', exact: true });
+    const spin = page.getByRole('button', { name: 'Turn the model by itself', exact: true });
     await expect(spin).toBeEnabled({ timeout: 30_000 });
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
   });
@@ -175,11 +175,11 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
 
   test('the black / white switch changes the stage, and keeps the panels brown', async ({ page }) => {
     await openLab(page);
-    const orientation = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    const orientation = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await orientation.isVisible()) && (await orientation.getAttribute('aria-expanded')) === 'false') await orientation.click();
     const stage = () => page.getByTestId('anatomy-lab').evaluate((lab) => getComputedStyle(lab).backgroundColor);
     const bar = () => page.locator('.lab-topbar').evaluate((strip) => getComputedStyle(strip).backgroundColor);
-    const choices = page.getByRole('group', { name: 'background' });
+    const choices = page.getByRole('group', { name: 'Background' });
     await expect(choices.getByRole('button', { name: 'black' })).toHaveAttribute('aria-pressed', 'true');
     expect(await stage()).toBe('rgb(28, 25, 23)');
     const brown = await bar();
@@ -211,9 +211,9 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
 
   test('holding an arrow keeps the view turning until it is let go; undo and redo arrows are turned a quarter', async ({ page }) => {
     await openLab(page);
-    const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
-    const box = page.getByRole('region', { name: 'controls' });
+    const box = page.getByRole('region', { name: 'Controls' });
     await expect(box).toBeVisible();
     // The undo arrow is turned a quarter clockwise and the redo arrow a quarter the other way (Christian, 2026-11-28).
     const turned = (name: string) =>
@@ -223,7 +223,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
 
     // The window as it is, never scrolled: scrolling would slide the arrow out from under the pointer and end the hold.
     const picture = async () => createHash('sha1').update(await page.screenshot()).digest('hex');
-    const right = box.getByRole('button', { name: 'turn right', exact: true });
+    const right = box.getByRole('button', { name: 'Turn right', exact: true });
     await right.scrollIntoViewIfNeeded();
     const at = (await right.boundingBox())!;
     const still = await picture();
@@ -253,12 +253,12 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
 
   test('the controls box: undo, up, redo / left, play, right / zoom out, down, zoom in, with a hide button', async ({ page }) => {
     await openLab(page);
-    const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+    const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
-    const box = page.getByRole('region', { name: 'controls' });
+    const box = page.getByRole('region', { name: 'Controls' });
     await expect(box).toBeVisible();
     await expect(page.getByTestId('anatomy-lab')).not.toContainText('orientation');
-    const names = ['undo', 'tilt up', 'redo', 'turn left', 'turn the model by itself', 'turn right', 'zoom out', 'tilt down', 'zoom in'];
+    const names = ['undo', 'tilt up', 'redo', 'turn left', 'Turn the model by itself', 'turn right', 'zoom out', 'tilt down', 'zoom in'];
     const spots: { x: number; y: number }[] = [];
     for (const name of names) {
       const button = box.getByRole('button', { name, exact: true });
@@ -274,19 +274,19 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
         expect(Math.abs(spots[row * 3 + col]!.x - spots[col]!.x)).toBeLessThan(2);
       }
     }
-    await expect(box.getByRole('button', { name: 'labels', exact: true })).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Labels', exact: true })).toBeVisible();
     await expect(box.getByRole('button', { name: 'reset view' })).toHaveCount(0);
     // The box closes and opens again: with the remote icon (desktop's top row, or the bottom row on a phone).
     await drawer.click();
-    await expect(box.getByRole('button', { name: 'tilt up' })).toBeHidden();
+    await expect(box.getByRole('button', { name: 'Tilt up' })).toBeHidden();
     await drawer.click();
-    await expect(box.getByRole('button', { name: 'tilt up' })).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Tilt up' })).toBeVisible();
   });
 
   test('each group heading folds with its arrow, and the − button hides the whole box', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) === 'desktop', 'on desktop the bone icon in the top row opens and closes the box instead of a − button');
     await openLab(page);
-    const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    const systems = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
     if ((await systems.isVisible()) && (await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
     await expandBodySystem(page);
     const list = page.getByRole('region', { name: 'structures' });
@@ -300,12 +300,12 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await heading.click();
     await expect(list.locator('li:visible')).toHaveCount(rows);
     // A structure's dot hides and shows it; the dot is a 44 px target named for what it does.
-    const dot = list.getByRole('button', { name: /^hide /u }).first();
+    const dot = list.getByRole('button', { name: /^Hide /u }).first();
     const size = (await dot.boundingBox())!;
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);
 
-    const min = page.getByRole('button', { name: 'hide the body systems box' });
+    const min = page.getByRole('button', { name: 'Hide the body systems box' });
     await min.click();
     await expect(list).toBeHidden();
     await page.getByRole('button', { name: 'show the body systems box' }).click();
@@ -332,11 +332,11 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     // No "−" fold buttons on desktop: the boxes are opened and closed from the top row.
     await expect(page.getByTestId('anatomy-tree-min')).toBeHidden();
     await expect(page.getByTestId('anatomy-remote-min')).toBeHidden();
-    const dock = page.getByRole('group', { name: 'panels' });
+    const dock = page.getByRole('group', { name: 'Panels' });
     const stage = (await page.getByTestId('anatomy-stage').boundingBox())!;
-    const bone = dock.getByRole('button', { name: 'body systems', exact: true });
+    const bone = dock.getByRole('button', { name: 'Body systems', exact: true });
     const learn = dock.getByRole('button', { name: 'learn', exact: true });
-    const remote = dock.getByRole('button', { name: 'controls', exact: true });
+    const remote = dock.getByRole('button', { name: 'Controls', exact: true });
     const [b, l, r] = await Promise.all([bone, learn, remote].map(async (button) => (await button.boundingBox())!));
     for (const box of [b, l, r]) {
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -386,7 +386,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'keyboard and wheel shortcuts need a keyboard and a mouse');
     await openLab(page);
     await openControls(page);
-    await page.getByRole('button', { name: 'labels', exact: true }).click();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const overlay = page.getByTestId('anatomy-labels');
     await expect(overlay.locator(':scope > span').first()).toBeVisible();
     // Where each label sits, and how spread out they are (a zoom spreads them).
@@ -445,10 +445,10 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await expect.poll(async () => key(await read())).toEqual(key(start));
     await page.keyboard.up('Alt');
 
-    await page.getByRole('button', { name: 'settings', exact: true }).click();
-    const keys = page.getByRole('region', { name: 'keys for the 3D view' });
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const keys = page.getByRole('region', { name: 'Keys for the 3D view' });
     await expect(keys).toContainText('Shift + ← →');
-    await expect(keys).toContainText('turn clockwise / counter-clockwise');
-    await expect(keys).toContainText('tip head / feet toward you');
+    await expect(keys).toContainText('Turn clockwise / counter-clockwise');
+    await expect(keys).toContainText('Tip head / feet toward you');
   });
 });

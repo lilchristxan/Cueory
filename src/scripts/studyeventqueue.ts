@@ -220,10 +220,10 @@ export function createStudyEventQueue(options: StudyEventQueueOptions): StudyEve
           return report('signed-out');
         }
         if ([
-          'a study event names a question that was not found',
-          'a study event has the wrong shape',
-          'send between 1 and 50 study events',
-          'a study event time must be between 7 days ago and 5 minutes from now',
+          'A study event names a question that was not found',
+          'A study event has the wrong shape',
+          'Send between 1 and 50 study events',
+          'A study event time must be between 7 days ago and 5 minutes from now',
         ].includes(message)) {
           queue.splice(0, batch.length);
           failures = 0;

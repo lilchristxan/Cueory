@@ -83,7 +83,7 @@ const flagButton = (page: Page) => page.getByRole('button', { name: 'flag or com
 
 async function fillReport(page: Page) {
   await flagButton(page).click();
-  await page.getByRole('radio', { name: 'something confusing' }).check();
+  await page.getByRole('radio', { name: 'Something confusing' }).check();
   await page.getByLabel('anything to add? (optional)').fill('  the second choice reads oddly  ');
 }
 
@@ -94,7 +94,7 @@ test.describe('flag or comment with accounts on', () => {
     await expect(page.getByTestId('flag-form')).toContainText(`item ${ITEM_ID}, version ${VERSION_ID}`);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     await expect(flagButton(page)).toHaveAttribute('aria-expanded', 'false');
 
     expect(rpcCalls).toHaveLength(1);
@@ -112,7 +112,7 @@ test.describe('flag or comment with accounts on', () => {
     await flagButton(page).click();
     const warning = page.getByTestId('flag-patient-warning');
     await expect(warning).toBeVisible();
-    await expect(warning).toContainText('please don\'t include patient names, dates of birth, medical record numbers');
+    await expect(warning).toContainText('Please don\'t include patient names, dates of birth, medical record numbers');
     const box = page.getByLabel('anything to add? (optional)');
     const warningId = await warning.getAttribute('id');
     expect((await box.getAttribute('aria-describedby'))?.split(' ')).toContain(warningId);
@@ -127,15 +127,15 @@ test.describe('flag or comment with accounts on', () => {
     await publish({ itemId: ITEM_ID, itemVersionId: VERSION_ID });
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     await publish({ itemId: OTHER_ITEM, itemVersionId: OTHER_VERSION });
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     await publish(undefined);
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     expect(rpcCalls.map(call => call.postDataJSON())).toMatchObject([
       { item_id: ITEM_ID, item_version_id: VERSION_ID },
       { item_id: OTHER_ITEM, item_version_id: OTHER_VERSION },
@@ -147,7 +147,7 @@ test.describe('flag or comment with accounts on', () => {
     const { rpcCalls } = await fixture(page, { signedIn: true });
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     expect(rpcCalls[0]!.postDataJSON()).toMatchObject({ page: PAGE_PATH, item_id: null, item_version_id: null });
   });
 
@@ -158,7 +158,7 @@ test.describe('flag or comment with accounts on', () => {
     });
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    const sentence = 'please confirm your email to send a report — look for the link in your inbox.';
+    const sentence = 'Please confirm your email to send a report — look for the link in your inbox.';
     await expect(page.getByTestId('flag-visible-result')).toHaveText(sentence);
     await expect(page.getByTestId('flag-result')).toHaveText(sentence);
     await expect(page.locator('body')).not.toContainText('confirm your email to use this');
@@ -174,9 +174,9 @@ test.describe('flag or comment with accounts on', () => {
     });
     await fillReport(page);
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText("you've sent a few reports this hour. please try again later.");
+    await expect(page.getByTestId('flag-result')).toHaveText("You've sent a few reports this hour. Please try again later.");
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText("it didn't send. please try again.");
+    await expect(page.getByTestId('flag-result')).toHaveText("It didn't send. Please try again.");
     await expect(page.locator('body')).not.toContainText('private database detail');
     expect(rpcCalls).toHaveLength(2);
   });
@@ -185,7 +185,7 @@ test.describe('flag or comment with accounts on', () => {
     const { rpcCalls, accessToken } = await fixture(page, { signedIn: false });
     await flagButton(page).click();
     const panel = page.getByTestId('flag-form');
-    await expect(panel).toContainText('email us at');
+    await expect(panel).toContainText('Email us at');
     await flagButton(page).click();
     await expect(flagButton(page)).toHaveAttribute('aria-expanded', 'false');
 
@@ -203,11 +203,11 @@ test.describe('flag or comment with accounts on', () => {
     await other.close();
 
     await flagButton(page).click();
-    await expect(page.getByRole('radio', { name: 'something confusing' })).toBeVisible();
-    await expect(panel).not.toContainText('email us at');
-    await page.getByRole('radio', { name: 'something confusing' }).check();
+    await expect(page.getByRole('radio', { name: 'Something confusing' })).toBeVisible();
+    await expect(panel).not.toContainText('Email us at');
+    await page.getByRole('radio', { name: 'Something confusing' }).check();
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     expect(rpcCalls).toHaveLength(1);
   });
 
@@ -215,9 +215,9 @@ test.describe('flag or comment with accounts on', () => {
     const { rpcCalls, otherCalls } = await fixture(page, { signedIn: false });
     await flagButton(page).click();
     const panel = page.getByTestId('flag-form');
-    await expect(panel).toContainText('email us at');
+    await expect(panel).toContainText('Email us at');
     await expect(panel.getByRole('link', { name: 'hello@cueory.app' })).toBeVisible();
-    await expect(panel.getByTestId('flag-patient-warning')).toContainText('please don\'t include patient names');
+    await expect(panel.getByTestId('flag-patient-warning')).toContainText('Please don\'t include patient names');
     await expect(panel.getByRole('button', { name: 'send', exact: true })).toHaveCount(0);
     expect(rpcCalls).toEqual([]);
     expect(otherCalls).toEqual([]);

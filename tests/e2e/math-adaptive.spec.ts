@@ -67,10 +67,10 @@ test('answering a practice question updates next for you, on the unit page', asy
 test('a step builder answer is saved, and download and forget include the adaptive key', async ({ page }) => {
   await ready(page, '/learn/math/units-conversions/practice/step-builder');
   await expect(page.getByTestId('board-root')).toBeVisible();
-  await page.getByRole('button', { name: 'check my answer' }).click();
+  await page.getByRole('button', { name: 'Check my answer' }).click();
   expect(await stored(page)).toBeNull(); // nothing entered yet, so nothing was judged
   await page.getByTestId('step-answer').fill('1');
-  await page.getByRole('button', { name: 'check my answer' }).click();
+  await page.getByRole('button', { name: 'Check my answer' }).click();
   await expect.poll(async () => (await stored(page))?.events?.length).toBe(1);
   expect((await stored(page)).events[0]).toMatchObject({ lesson: 'mm1-l01', level: 'apply', technique: 'fill in the blank', correct: false });
 
@@ -83,9 +83,9 @@ test('a step builder answer is saved, and download and forget include the adapti
   expect(content.adaptive.events).toHaveLength(1);
 
   await page.getByRole('button', { name: 'forget my progress on this device' }).click();
-  await expect(page.getByRole('button', { name: 'yes, forget it' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Yes, forget it' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeFocused();
+  await expect(page.getByText('Done. Your progress is no longer saved on this device.')).toBeFocused();
   expect(await stored(page)).toBeNull();
 
   await ready(page, '/learn/math/units-conversions');
@@ -95,7 +95,7 @@ test('a step builder answer is saved, and download and forget include the adapti
 test('a number-format prompt on the step builder is not saved as an answer', async ({ page }) => {
   await ready(page, '/learn/math/units-conversions/practice/step-builder');
   await page.getByTestId('step-answer').fill('1,0');
-  await page.getByRole('button', { name: 'check my answer' }).click();
-  await expect(page.getByTestId('step-format')).toContainText('check the number format');
+  await page.getByRole('button', { name: 'Check my answer' }).click();
+  await expect(page.getByTestId('step-format')).toContainText('Check the number format');
   expect(await stored(page)).toBeNull();
 });

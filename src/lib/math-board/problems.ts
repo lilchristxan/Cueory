@@ -189,9 +189,9 @@ export function pumpWorked(p: PumpProblem, settings: RoundingSettings): { mathLi
   return {
     mathLine: `${plain(p.volume)} mL ÷ ${plain(p.hours)} hr = ${rateLine} mL/hr`,
     gttLine: `${plain(rate)} mL/hr × ${plain(p.dropFactor)} gtt/mL ÷ 60 min = ${plain(drops)} → ${gttShown} gtt/min`,
-    drop: gttMode === 'whole' ? "you can't give part of a drop, so round to a whole number." : 'round to the nearest tenth, the way your rounding settings say.',
-    bedside: `at the bedside: that is about ${Math.round(drops / 4)} drops every 15 seconds.`,
-    checkLine: `check: ${plain(rate)} mL/hr × ${plain(p.hours)} hr = ${plain(p.volume)} mL`,
+    drop: gttMode === 'whole' ? "You can't give part of a drop, so round to a whole number." : 'Round to the nearest tenth, the way your rounding settings say.',
+    bedside: `At the bedside: that is about ${Math.round(drops / 4)} drops every 15 seconds.`,
+    checkLine: `Check: ${plain(rate)} mL/hr × ${plain(p.hours)} hr = ${plain(p.volume)} mL`,
     feedRight: `<strong>both are right.</strong> ${rateShown} mL/hr on the pump and ${gttShown} drops a minute by gravity.`,
   };
 }

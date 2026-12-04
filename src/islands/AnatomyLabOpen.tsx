@@ -50,7 +50,7 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
         data-testid="anatomy-text-practice"
         onToggle={(event) => setPractice(event.currentTarget.open)}
       >
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm text-ink-soft">practise names without the 3D view</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm text-ink-soft">Practise names without the 3D view</summary>
         {/* Drawn only while unfolded, so nothing folded away can be reached by keyboard or script. */}
         {practice ? (
           <div className="p-2">

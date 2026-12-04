@@ -20,7 +20,7 @@ test.describe('/progress with accounts off', () => {
       }));
     });
     await page.goto('/progress');
-    await expect(page.getByRole('heading', { level: 1, name: 'your progress on this device' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your progress on this device' })).toBeVisible();
     await expect(page.getByTestId('guest-import-offer')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'bring it in' })).toHaveCount(0);
     expect(await page.evaluate(key => Object.keys(localStorage).filter(k => k.startsWith(key)), 'cueory-guest-imported:')).toEqual([]);

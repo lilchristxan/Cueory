@@ -19,9 +19,9 @@ export const WORKSHEET_MAX = MAX_LABELS;
 
 /** Why a worksheet can't be made from what is showing, or null when it can. */
 export function worksheetBlockReason(visibleCount: number, max: number = WORKSHEET_MAX): string | null {
-  if (visibleCount <= 0) return 'show at least one structure to make a worksheet.';
+  if (visibleCount <= 0) return 'Show at least one structure to make a worksheet.';
   if (visibleCount > max) {
-    return `a worksheet numbers up to ${max} structures and ${visibleCount} are showing. hide some, peel a layer, or use "show only this", then try again.`;
+    return `A worksheet numbers up to ${max} structures and ${visibleCount} are showing. Hide some, peel a layer, or use "show only this", then try again.`;
   }
   return null;
 }
@@ -91,7 +91,7 @@ export function worksheetLeftOutNote(order: readonly string[], leftOut: readonly
   const missing = new Set(leftOut);
   const numbers = order.flatMap((id, index) => (missing.has(id) ? [String(index + 1)] : []));
   if (numbers.length === 0) return '';
-  return `no room in the picture for number ${numbers.join(', ')}: turn or zoom the model to make room, then make the worksheet again.`;
+  return `No room in the picture for number ${numbers.join(', ')}: turn or zoom the model to make room, then make the worksheet again.`;
 }
 
 /**

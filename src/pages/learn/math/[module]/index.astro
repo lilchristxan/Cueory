@@ -42,27 +42,27 @@ const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.
 const shown = mathSamplesShown();
 const ways = draftsAllowed(draftBuildEnv(process.env)) ? page?.threeWays : undefined;
 const artFile: Record<string, { src: string; width: number; height: number; alt: string }> = {
-  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'amber medicine bottle' },
-  vial: { src: '/images/servier/math-objects/sma-vial.png', width: 198, height: 395, alt: 'injection vial' },
+  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', width: 348, height: 848, alt: 'Amber medicine bottle' },
+  vial: { src: '/images/servier/math-objects/sma-vial.png', width: 198, height: 395, alt: 'Injection vial' },
   ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', width: 418, height: 540, alt: 'IV bag on a pole with a drip chamber' },
-  tablet: { src: '/images/servier/math-objects/sma-tablet.png', width: 343, height: 305, alt: 'round tablet' },
+  tablet: { src: '/images/servier/math-objects/sma-tablet.png', width: 343, height: 305, alt: 'Round tablet' },
 };
 const art = ways ? artFile[ways.art]! : undefined;
 ---
-<Layout title={`${module.name} · nursing math`} description={`${module.name}, module ${module.number} of the nursing math course: ${module.blurb}`} variant="study" bareHeader wide noindex promo={false}>
-<MathTop slot="header" crumbs={['nursing math', module.name]} account />
+<Layout title={`${module.name} · Nursing Math`} description={`${module.name}, module ${module.number} of the Nursing Math course: ${module.blurb}`} variant="study" bareHeader wide noindex promo={false}>
+<MathTop slot="header" crumbs={['Nursing Math', module.name]} account />
 <MathFrame>
   <div class="mc-module" data-module={module.id}>
     <div class="mc-module-left">
       <div class="mc-eyebrow-row">
-        <p class="mc-label mc-label-accent">module {module.number}</p>
+        <p class="mc-label mc-label-accent">Module {module.number}</p>
         {shown && <span class="contents"><MathNextForYou client:only="react" units={mapUnits} items={lessonItems()} unit={unitId} /></span>}
         {shown && <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>}
       </div>
       <h1 class="mc-title mc-title-lg">{module.name}</h1>
       <p class="mc-lede mc-lede-sm">{intro}</p>
 
-      <section class="mc-panel mc-path" aria-label="path through this module">
+      <section class="mc-panel mc-path" aria-label="Path through this module">
         <div class="mc-path-wrap">
           <span class="mc-path-line" aria-hidden="true"></span>
           <ol class="mc-path-steps">
@@ -74,7 +74,7 @@ const art = ways ? artFile[ways.art]! : undefined;
                     {state === 'done' ? <MathIcon name="check" size={18} weight={2.4} /> : index + 1}
                   </span>
                   <span class:list={['mc-path-label', state === 'cur' && 'mc-path-label-cur', state === 'next' && 'mc-path-label-next']}>
-                    {label}
+                    {label.charAt(0).toUpperCase() + label.slice(1)}
                     {state === 'done' && <span class="sr-only"> (done)</span>}
                     {state === 'cur' && <span class="sr-only"> (you are here)</span>}
                   </span>
@@ -85,7 +85,7 @@ const art = ways ? artFile[ways.art]! : undefined;
         </div>
       </section>
 
-      <ol class="mc-lessons" aria-label="lessons">
+      <ol class="mc-lessons" aria-label="Lessons">
         {module.lessons.map((lesson, index) => {
           const state = shown ? lessonState(module, index, isCurrent) : 'plain';
           const number = String(index + 1).padStart(2, '0');
@@ -94,8 +94,8 @@ const art = ways ? artFile[ways.art]! : undefined;
               <span class="mc-num">{number}</span>
               <span class:list={['mc-lesson-title', state === 'now' && 'mc-lesson-title-now']}>{lesson.title}</span>
               <span class="mc-lesson-tail">
-                {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />done</span>}
-                {state === 'now' && <><span class="mc-chip mc-chip-accent">in progress</span><MathIcon name="arrow" size={18} weight={2.2} /></>}
+                {state === 'done' && <span class="mc-chip mc-chip-good"><MathIcon name="check" size={14} weight={2.2} />Done</span>}
+                {state === 'now' && <><span class="mc-chip mc-chip-accent">In progress</span><MathIcon name="arrow" size={18} weight={2.2} /></>}
                 {(state === 'later' || state === 'plain') && <span class="mc-mono-soft">{lesson.minutes} min</span>}
               </span>
             </>
@@ -131,12 +131,12 @@ const art = ways ? artFile[ways.art]! : undefined;
         </section>
       ) : (
         <section class="mc-panel mc-ways" aria-labelledby="mc-ways-title">
-          <h2 id="mc-ways-title" class="mc-h2">one problem, three ways</h2>
-          <p class="mc-ways-hint">a worked example for {module.name} is coming soon.</p>
+          <h2 id="mc-ways-title" class="mc-h2">One problem, three ways</h2>
+          <p class="mc-ways-hint">A worked example for {module.name} is coming soon.</p>
         </section>
       )}
 
-      <ul class="mc-tiles" aria-label="practice" data-testid="practice-tiles">
+      <ul class="mc-tiles" aria-label="Practice" data-testid="practice-tiles">
         {course.tiles.map((tile) => {
           // The practice content is held on the live build, so no tile links anywhere there: each is a disabled item that says coming soon.
           const href = !shown ? undefined : tile.href ?? (tile.activity ? practiceHref(module.id, tile.activity) : undefined);

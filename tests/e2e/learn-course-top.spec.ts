@@ -56,12 +56,12 @@ test('the loop is one described image with the six steps and no clickable parts'
   const hub = await loop.locator('.loop-hub-item').evaluateAll((items) =>
     items.map((item) => [...item.children].map((part) => part.textContent)));
   expect(hub).toEqual([
-    ['Step 1 of 6', 'Watch', 'a short video'],
-    ['Step 2 of 6', 'Practice', 'cards and fill-ins'],
-    ['Step 3 of 6', 'Quiz', 'a quick check'],
-    ['Step 4 of 6', 'Adapt', 'more on what you missed'],
-    ['Step 5 of 6', 'Test', 'a timed set'],
-    ['Step 6 of 6', 'Review', 'come back later'],
+    ['Step 1 of 6', 'Watch', 'A short video'],
+    ['Step 2 of 6', 'Practice', 'Cards and fill-ins'],
+    ['Step 3 of 6', 'Quiz', 'A quick check'],
+    ['Step 4 of 6', 'Adapt', 'More on what you missed'],
+    ['Step 5 of 6', 'Test', 'A timed set'],
+    ['Step 6 of 6', 'Review', 'Come back later'],
   ]);
 });
 
@@ -83,7 +83,7 @@ test('under reduced motion nothing moves and the centre reads "6 steps / one loo
   await page.goto('/learn');
   const loop = page.getByTestId('study-loop');
   await expect(loop.locator('.loop-hub-static')).toBeVisible();
-  await expect(loop.locator('.loop-hub-static')).toHaveText(/6 steps\s*one loop/);
+  await expect(loop.locator('.loop-hub-static')).toHaveText(/6 steps\s*One loop/);
   await expect(loop.locator('.loop-hub-item').first()).toBeHidden();
   const moving = await loop.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName?.startsWith('loop-')).length);
   expect(moving).toBe(0);

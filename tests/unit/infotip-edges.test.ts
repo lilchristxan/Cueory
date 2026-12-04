@@ -74,7 +74,7 @@ describe('setInfoTip and relabelInfoTip', () => {
     const { button, panel, doc } = page();
     setInfoTip(button as unknown as HTMLElement, true, doc);
     relabelInfoTip(button as unknown as HTMLElement, 'matching', doc);
-    expect(button.getAttribute('aria-label')).toBe('more about matching');
+    expect(button.getAttribute('aria-label')).toBe('More about matching');
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(panel.hidden).toBe(true);
   });

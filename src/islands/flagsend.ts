@@ -18,7 +18,7 @@ export type FlagRpc = (
 
 /** PostgreSQL accepts canonical UUIDs even when the version bits are all zero. */
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const RATE_LIMIT_MESSAGE = "you've sent a lot of reports recently — please try again later.";
+const RATE_LIMIT_MESSAGE = "You've sent a lot of reports recently — please try again later.";
 const FALLBACK_MESSAGE = studentMessage('submit_flag', {});
 
 /** Don't send sample item slugs to an RPC whose item_id argument is a UUID. */

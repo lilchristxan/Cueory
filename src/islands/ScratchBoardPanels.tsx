@@ -23,8 +23,8 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   };
   const disp = calcDisplay(calc);
   return (
-    <section className="mb-panel" data-p="calc" aria-label="calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
-      <div className="mb-panel-head"><Lab>calculator</Lab><IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={onClose} /></div>
+    <section className="mb-panel" data-p="calc" aria-label="Calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
+      <div className="mb-panel-head"><Lab>Calculator</Lab><IconButton icon="close" label="Close the calculator" variant="bare" isize={18} onClick={onClose} /></div>
       <output className="mb-calc-screen" aria-live="polite">
         <span className="mb-calc-top">{disp.top}</span>
         <span className="mb-calc-main" data-testid="calc-main">{disp.main}</span>
@@ -39,8 +39,8 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
           );
         })}
       </div>
-      <button type="button" className="mb-key-eq" aria-label="equals" onClick={() => setCalc((c) => calcKey(c, '='))}>=</button>
-      <p className="mb-note">your setup still counts. the calculator only does the arithmetic.</p>
+      <button type="button" className="mb-key-eq" aria-label="Equals" onClick={() => setCalc((c) => calcKey(c, '='))}>=</button>
+      <p className="mb-note">Your setup still counts. The calculator only does the arithmetic.</p>
     </section>
   );
 }

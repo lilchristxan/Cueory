@@ -95,13 +95,13 @@ describe('words for a cover', () => {
   it('never give away a covered label', () => {
     for (const label of house().labels) {
       const words = coverWords(2, label, false);
-      expect(words).toBe('label 2, covered');
+      expect(words).toBe('Label 2, covered');
       expect(words).not.toContain(label.text);
     }
   });
 
   it('say the label once it is uncovered', () => {
-    expect(coverWords(1, { text: 'roof' }, true)).toBe('label 1: roof');
+    expect(coverWords(1, { text: 'roof' }, true)).toBe('Label 1: roof');
   });
 });
 
@@ -188,19 +188,19 @@ describe('board markup', () => {
 
   it('a fully covered board has no label text anywhere in its HTML', () => {
     const html = renderToString(createElement(LabelItBoard, { set: house() }));
-    expect(html).toContain('label 1, covered');
+    expect(html).toContain('Label 1, covered');
     expect(html.replace('a drawing of a house', '')).not.toMatch(secrets);
   });
 
   it('the loader starts with only the file address: no label text, no board yet', () => {
     const html = renderToString(createElement(LabelItFromUrl, { src: '/learn/study-skills/label-it/house.json' }));
-    expect(html).toContain('loading the diagram');
+    expect(html).toContain('Loading the diagram');
     expect(html).not.toMatch(secrets);
   });
 
   it('an unreadable set shows a plain message instead of a board', () => {
     const html = renderToString(createElement(LabelItBoard, { set: { id: 'x' } as unknown as LabelSet }));
-    expect(html).toContain('this diagram could not be loaded');
+    expect(html).toContain('This diagram could not be loaded');
   });
 });
 

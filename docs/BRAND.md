@@ -154,8 +154,8 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
-## Writing on study screens (Christian, 2026-11-29)
-The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
+## Writing on study screens (Christian, 2026-11-29; learning pages use sentence case, Christian, 2026-12-01)
+The all-lowercase voice (D-47) does not apply on study screens or any learning page. Learning pages use proper grammar and punctuation: sentence case for headings, labels, buttons, chips, captions and feedback, and Title Case for course, module and lesson names ("Nursing Math", "Math Refresh"). Units keep their own case (mg, mcg, mL, kg). The building notice above every page is sentence case too ("We're still building. Please support our development. More coming soon!").
 - **Plain and professional:** proper grammar and punctuation, in simple, human words.
 - **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
   headings, list items and accessible names (aria-labels).

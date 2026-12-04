@@ -100,7 +100,7 @@ it('renders only a simulated approved source on /anatomy and a complete no-JavaS
     // browser parses this into headings, lists, official names and licenses.
     const noScriptBlocks = [...publicPage.matchAll(/<noscript(?:\s[^>]*)?>([\s\S]*?)<\/noscript>/gi)]
       .map((match) => match[1]!);
-    const textFallback = noScriptBlocks.find((block) => block.includes('structure names (text-only)'));
+    const textFallback = noScriptBlocks.find((block) => block.includes('Structure names (text-only)'));
     expect(textFallback).toBeDefined();
     for (const label of approvedLabels) expect(textFallback).toContain(label.text);
     expect(textFallback).toContain('CC Attribution 4.0 International');

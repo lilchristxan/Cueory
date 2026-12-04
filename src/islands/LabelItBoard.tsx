@@ -30,7 +30,7 @@ interface Props {
 const primaryButton = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 const secondaryButton = 'min-h-11 rounded-pill border border-control px-5 py-2.5 text-ink';
 
-const markWords: Record<Mark, string> = { know: 'know it', learning: 'still learning' };
+const markWords: Record<Mark, string> = { know: 'Know it', learning: 'Still learning' };
 const LABEL_PAGE = '/learn/study-skills/label-it';
 
 /** Only submitted marks survive a reload. Round metadata distinguishes earlier know-it marks from this round's. */
@@ -156,8 +156,8 @@ function Board({ set }: Props) {
     const tally = summary(next);
     setSaid(
       isRoundOver(next)
-        ? `${label.text}: ${markWords[value]}. round ${next.roundNumber} done.`
-        : `${label.text}: ${markWords[value]}. ${tally.unmarked} left to mark.`,
+        ? `${label.text}: ${markWords[value].toLowerCase()}. Round ${next.roundNumber} done.`
+        : `${label.text}: ${markWords[value].toLowerCase()}. ${tally.unmarked} left to mark.`,
     );
   };
 
@@ -172,7 +172,7 @@ function Board({ set }: Props) {
     clearResume(browserStorage());
     setResumePending(false);
     setState(start(set));
-    setSaid('every label covered. starting over.');
+    setSaid('Every label covered. Starting over.');
     setFocusRequest(n => n + 1);
   };
 
@@ -180,13 +180,13 @@ function Board({ set }: Props) {
     const restored = restoreLabels(snapshot, set);
     if (!restored) { restart(); return; }
     setResumePending(false);
-    newRound(restored, 'your marked labels are back.');
+    newRound(restored, 'Your marked labels are back.');
   };
 
   const tally = summary(state);
   const roundOver = isRoundOver(state);
   const done = isDone(state);
-  const round = state.roundNumber > 1 ? `round ${state.roundNumber} · ` : '';
+  const round = state.roundNumber > 1 ? `Round ${state.roundNumber} · ` : '';
 
   return (
     <div data-testid="labelit">
@@ -209,7 +209,7 @@ function Board({ set }: Props) {
               height={set.image.height}
               className="block h-auto w-full rounded-md"
             />
-            <ul aria-label="labels on the image">
+            <ul aria-label="Labels on the image">
               {ordered.map((label) => {
                 const number = numberOf.get(label.id)!;
                 const open = uncovered(label.id);
@@ -250,7 +250,7 @@ function Board({ set }: Props) {
 
         <section aria-labelledby="labelit-list-heading">
           <h2 id="labelit-list-heading" className="text-sm text-ink-soft">
-            labels
+            Labels
           </h2>
           <ol className="mt-2 space-y-3" data-testid="labelit-list">
             {ordered.map((label) => {
@@ -265,7 +265,7 @@ function Board({ set }: Props) {
                     {(knownBefore || current) && (
                       <span className="flex items-center gap-1 text-sm text-ink-soft">
                         {(knownBefore || current === 'know') && <TickIcon />}
-                        {knownBefore ? 'know it' : markWords[current!]}
+                        {knownBefore ? 'Know it' : markWords[current!]}
                       </span>
                     )}
                   </p>
@@ -276,14 +276,14 @@ function Board({ set }: Props) {
                         focusKnow.current = label.id;
                         doReveal(label);
                       }}
-                      aria-label={`uncover label ${number}`}
+                      aria-label={`Uncover label ${number}`}
                       className={`${secondaryButton} mt-2`}
                     >
-                      uncover
+                      Uncover
                     </button>
                   )}
                   {open && inRound(label.id) && (
-                    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`mark label ${number}`}>
+                    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Mark label ${number}`}>
                       {(['know', 'learning'] as const).map((value) => (
                         <button
                           key={value}
@@ -316,12 +316,12 @@ function Board({ set }: Props) {
               type="button"
               onClick={() => {
                 setState(revealAll(state));
-                setSaid('every label uncovered.');
+                setSaid('Every label uncovered.');
               }}
               disabled={tally.covered === 0}
               className={`${secondaryButton} disabled:opacity-50`}
             >
-              reveal all
+              Reveal all
             </button>
             <button
               type="button"
@@ -330,22 +330,22 @@ function Board({ set }: Props) {
                 // A cover-all after marking must replace the old save, or those marks would reappear.
                 if (latestDraft.current) saveState(next);
                 else setState(next);
-                setSaid('every label covered again.');
+                setSaid('Every label covered again.');
               }}
               disabled={tally.covered === tally.total}
               className={`${secondaryButton} disabled:opacity-50`}
             >
-              cover all
+              Cover all
             </button>
           </>
         )}
         {roundOver && !done && (
           <button
             type="button"
-            onClick={() => newRound(nextRound(state), `round ${state.roundNumber + 1}: ${tally.learning} covered again.`)}
+            onClick={() => newRound(nextRound(state), `Round ${state.roundNumber + 1}: ${tally.learning} covered again.`)}
             className={primaryButton}
           >
-            study the {tally.learning} still learning
+            Study the {tally.learning} still learning
           </button>
         )}
         {roundOver && (
@@ -354,12 +354,12 @@ function Board({ set }: Props) {
             onClick={restart}
             className={done ? primaryButton : secondaryButton}
           >
-            start over
+            Start over
           </button>
         )}
       </div>
 
-      {done && <p className="mt-stack text-lg">that's every label for now.</p>}
+      {done && <p className="mt-stack text-lg">That's every label for now.</p>}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="labelit-live">
         {said}
@@ -386,7 +386,7 @@ export default function LabelItBoard({ set }: Props) {
   try {
     parsed = parseSet(set);
   } catch {
-    return <p role="alert">this diagram could not be loaded. please try again later.</p>;
+    return <p role="alert">This diagram could not be loaded. Please try again later.</p>;
   }
   return <Board key={setKey(parsed)} set={parsed} />;
 }
@@ -422,7 +422,7 @@ export function LabelItFromUrl({ src }: { src: string }) {
     };
   }, [src]);
 
-  if (loaded === 'failed') return <p role="alert">this diagram could not be loaded. please try again later.</p>;
-  if (!loaded || loaded.src !== src) return <p className="text-sm text-ink-soft">loading the diagram…</p>;
+  if (loaded === 'failed') return <p role="alert">This diagram could not be loaded. Please try again later.</p>;
+  if (!loaded || loaded.src !== src) return <p className="text-sm text-ink-soft">Loading the diagram…</p>;
   return <LabelItBoard set={loaded.set} />;
 }

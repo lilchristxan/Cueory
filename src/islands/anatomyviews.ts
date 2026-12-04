@@ -96,12 +96,12 @@ export function canvasKeyAction(key: string, step: number, zoomIn: number): Canv
 
 /** The keys listed in the lab's "keys" panel, in the words a student reads. Kept in step with canvasKeyAction. */
 export const KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
-  { keys: '← →', does: 'turn the model left or right' },
-  { keys: '↑ ↓', does: 'tilt the model up or down' },
-  { keys: '+ −', does: 'zoom in or out' },
+  { keys: '← →', does: 'Turn the model left or right' },
+  { keys: '↑ ↓', does: 'Tilt the model up or down' },
+  { keys: '+ −', does: 'Zoom in or out' },
   ...VIEW_PRESETS.map((preset) => ({ keys: preset.key, does: `${preset.label} view` })),
-  { keys: '0 or Home', does: 'reset the view' },
-  { keys: 'Tab', does: 'move to the buttons and the list' },
+  { keys: '0 or Home', does: 'Reset the view' },
+  { keys: 'Tab', does: 'Move to the buttons and the list' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -118,8 +118,8 @@ export function formatDownloadSize(bytes: number): string | null {
 /** The note under the cover's button: what the first tap downloads besides the 3D viewer itself. */
 export function coverDownloadNote(firstTitle: string | null, bytes: number | undefined): string {
   const size = bytes === undefined ? null : formatDownloadSize(bytes);
-  if (!firstTitle || !size) return 'loads the 3D viewer, then one body system at a time.';
-  return `loads the 3D viewer, then one body system at a time. the first, ${firstTitle}, is a ${size} download.`;
+  if (!firstTitle || !size) return 'Loads the 3D viewer, then one body system at a time.';
+  return `Loads the 3D viewer, then one body system at a time. The first, ${firstTitle}, is a ${size} download.`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -206,4 +206,4 @@ export function spreadBlocksSaving(spread: number): boolean {
   return spread > 0;
 }
 
-export const SPREAD_SAVE_NOTE = 'bring the structures back together to save a view.';
+export const SPREAD_SAVE_NOTE = 'Bring the structures back together to save a view.';

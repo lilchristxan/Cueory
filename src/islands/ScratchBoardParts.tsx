@@ -140,10 +140,10 @@ export function LabelBox({ label, wide }: { label: LabelCard; wide?: boolean }) 
 }
 
 const ART = {
-  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', w: 348, h: 848, alt: 'amber medicine bottle' },
-  vial: { src: '/images/servier/math-objects/sma-vial.png', w: 198, h: 395, alt: 'injection vial' },
+  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', w: 348, h: 848, alt: 'Amber medicine bottle' },
+  vial: { src: '/images/servier/math-objects/sma-vial.png', w: 198, h: 395, alt: 'Injection vial' },
   ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', w: 418, h: 540, alt: 'IV bag on a pole with a drip chamber' },
-  tablet: { src: '/images/servier/math-objects/sma-tablet.png', w: 343, h: 305, alt: 'round tablet' },
+  tablet: { src: '/images/servier/math-objects/sma-tablet.png', w: 343, h: 305, alt: 'Round tablet' },
 } as const;
 export type ArtName = keyof typeof ART;
 

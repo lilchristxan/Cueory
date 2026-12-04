@@ -36,8 +36,8 @@ const pretest = shown ? pretestQuestions(units) : [];
   <section class="mc-hero" aria-labelledby="mc-home-title">
     <div>
       <div class="mc-eyebrow-row">
-        <span class="mc-label mc-label-accent">course</span>
-        <MathIconButton icon="info" label="more about this course" variant="bare" small iconSize={16} />
+        <span class="mc-label mc-label-accent">Course</span>
+        <MathIconButton icon="info" label="More about this course" variant="bare" small iconSize={16} />
       </div>
       <h1 id="mc-home-title" class="mc-title mc-title-xl">{course.title}</h1>
       <p class="mc-lede">{course.intro}</p>
@@ -51,7 +51,7 @@ const pretest = shown ? pretestQuestions(units) : [];
         <p class="mc-label">Lessons coming soon</p>
         <p class="mc-console-sub">The modules below show what the course will cover.</p>
         <div class="mc-console-actions">
-          <button type="button" class="mc-solid mc-solid-soon" aria-disabled="true" data-soon>continue<span class="mc-soon-tag">Coming soon</span></button>
+          <button type="button" class="mc-solid mc-solid-soon" aria-disabled="true" data-soon>Continue<span class="mc-soon-tag">Coming soon</span></button>
         </div>
       </div>
     </section>
@@ -67,7 +67,7 @@ const pretest = shown ? pretestQuestions(units) : [];
   </section>
   ) : (
   <section aria-labelledby="mc-modules-title" class="mc-modules">
-    <h2 id="mc-modules-title" class="sr-only">the 10 modules</h2>
+    <h2 id="mc-modules-title" class="sr-only">The 10 modules</h2>
     <ol class="mc-cards" data-testid="math-modules">
       {course.modules.map((module) => {
         const total = module.lessons.length;
@@ -91,8 +91,8 @@ const pretest = shown ? pretestQuestions(units) : [];
   </section>
   )}
 
-  <section class="mc-panel mc-strip" aria-label="every module ends with">
-    <p class="mc-label">every module ends with</p>
+  <section class="mc-panel mc-strip" aria-label="Every module ends with">
+    <p class="mc-label">Every module ends with</p>
     <ul class="mc-strip-list">
       {course.moduleEnds.map((item) => (
         <li>
@@ -101,7 +101,7 @@ const pretest = shown ? pretestQuestions(units) : [];
         </li>
       ))}
     </ul>
-    <p class="mc-strip-final">then the course final: <strong>{course.finalExam}</strong></p>
+    <p class="mc-strip-final">Then the course final: <strong>{course.finalExam}</strong></p>
   </section>
 
   {shown && (

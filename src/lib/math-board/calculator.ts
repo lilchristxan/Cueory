@@ -14,11 +14,11 @@ export const CALC_START: CalcState = { expr: '', res: '', err: false };
 
 /** The keys, in the order the pad draws them: [id, what it types, spoken name]. "=" is last. */
 export const CALC_KEYS: ReadonlyArray<readonly [id: string, face: string, name: string]> = [
-  ['C', 'C', 'clear'], ['bk', '<', 'backspace'], ['lp', '(', 'open bracket'], ['rp', ')', 'close bracket'],
+  ['C', 'C', 'clear'], ['bk', '<', 'backspace'], ['lp', '(', 'Open bracket'], ['rp', ')', 'Close bracket'],
   ['n7', '7', '7'], ['n8', '8', '8'], ['n9', '9', '9'], ['div', '÷', 'divide'],
   ['n4', '4', '4'], ['n5', '5', '5'], ['n6', '6', '6'], ['mul', '×', 'multiply'],
   ['n1', '1', '1'], ['n2', '2', '2'], ['n3', '3', '3'], ['sub', '−', 'subtract'],
-  ['n0', '0', '0'], ['dot', '.', 'decimal point'], ['pct', '%', 'percent'], ['add', '+', 'add'],
+  ['n0', '0', '0'], ['dot', '.', 'Decimal point'], ['pct', '%', 'percent'], ['add', '+', 'add'],
 ];
 
 /** The character each key id types. */

@@ -363,7 +363,7 @@ test('the close button goes back to the lesson and the menu lists the other ways
   await menu.locator('summary').click();
   await expect(menu.getByRole('link', { name: 'cards', exact: true })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'learn', exact: true })).toHaveCount(0);
-  const close = page.getByRole('link', { name: 'close learn mode' });
+  const close = page.getByRole('link', { name: 'Close learn mode' });
   const box = (await close.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);

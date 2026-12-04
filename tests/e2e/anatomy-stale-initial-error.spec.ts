@@ -31,7 +31,7 @@ test('ignores an initial model failure from the previous body system', async ({ 
     }) as typeof window.fetch;
     const observer = new MutationObserver(() => {
       if ([...document.querySelectorAll('[role="alert"]')].some(
-        (element) => element.textContent?.includes('could not load'),
+        (element) => element.textContent?.includes('Could not load'),
       )) state.__anatomySawStaleAlert = true;
     });
     observer.observe(document, { childList: true, subtree: true, characterData: true });
@@ -54,7 +54,7 @@ test('ignores an initial model failure from the previous body system', async ({ 
       { timeout: 20_000 },
     ).toBe(true);
 
-    const picker = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
+    const picker = page.getByRole('group', { name: 'Body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
     await expect.poll(() => picker.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 
     // Reject the old fixture in the same JavaScript task as the system change,
@@ -66,7 +66,7 @@ test('ignores an initial model failure from the previous body system', async ({ 
 
     await expect(picker.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => pending.length, { timeout: 20_000 }).toBeGreaterThan(0);
-    await expect(page.getByText(/^loading /).first()).toBeVisible();
+    await expect(page.getByText(/^Loading /).first()).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'could not load' })).toHaveCount(0);
     expect(await page.evaluate(
       () => (window as typeof window & { __anatomySawStaleAlert?: boolean }).__anatomySawStaleAlert,

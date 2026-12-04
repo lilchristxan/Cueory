@@ -19,18 +19,18 @@ export default function ConceptMap({ items }: Props) {
   const parsed = useMemo(() => {
     try { return parseItems(items); } catch { return undefined; }
   }, [items]);
-  if (!parsed) return <p role="alert">this concept map could not be loaded. please try again later.</p>;
+  if (!parsed) return <p role="alert">This concept map could not be loaded. Please try again later.</p>;
   const visible = filterItems(parsed, filter);
-  return <section aria-label="concept progress" className="min-w-0 max-w-full text-ink" data-testid="concept-map">
+  return <section aria-label="Concept progress" className="min-w-0 max-w-full text-ink" data-testid="concept-map">
     <p className="text-sm text-ink-soft" data-testid="concept-counts">{countsInWords(parsed)}</p>
-    <div className="mt-4 flex max-w-full flex-wrap gap-2" role="group" aria-label="show concepts">
+    <div className="mt-4 flex max-w-full flex-wrap gap-2" role="group" aria-label="Show concepts">
       {(['all', ...STATUS_ORDER] as const).map((status) => <button
         type="button" key={status} aria-pressed={filter === status}
         className={`min-h-11 min-w-11 rounded-md border px-4 py-2 text-ink ${filter === status ? 'border-ink bg-surface font-medium underline decoration-2 underline-offset-4' : 'border-control bg-page'}`}
         onClick={() => setFilter(status)}
       >{status}</button>)}
     </div>
-    <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? 'concept shown.' : 'concepts shown.'}</p>
+    <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? 'concept shown.' : 'Concepts shown.'}</p>
     <ul className="mt-3 flex min-w-0 flex-col gap-3" aria-label="concepts">
       {visible.map((item) => <li key={item.concept} className="flex min-w-0 items-start gap-3 rounded-md border border-line p-4">
         <StatusIcon status={item.status} />
@@ -41,6 +41,6 @@ export default function ConceptMap({ items }: Props) {
         </div>
       </li>)}
     </ul>
-    {!visible.length && <p className="mt-3 text-sm text-ink-soft">no concepts have this status.</p>}
+    {!visible.length && <p className="mt-3 text-sm text-ink-soft">No concepts have this status.</p>}
   </section>;
 }

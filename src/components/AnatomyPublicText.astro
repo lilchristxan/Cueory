@@ -23,9 +23,9 @@ const { systems } = Astro.props;
 ---
 
 <section aria-label="text-only anatomy structure names" class="space-y-6">
-  <h2 class="text-xl text-ink">structure names (text-only)</h2>
+  <h2 class="text-xl text-ink">Structure names (text-only)</h2>
   <p class="text-sm text-ink-soft">
-    use your browser's find-in-page to search every approved name. no JavaScript or 3D model is needed.
+    Use your browser's find-in-page to search every approved name. No JavaScript or 3D model is needed.
   </p>
   {systems.map((system) => (
     <section aria-label={system.title} class="space-y-4 border-t border-line pt-4">
@@ -39,7 +39,7 @@ const { systems } = Astro.props;
               <li class="break-words">
                 <span>{item.text}</span>
                 <p class="text-sm text-ink-soft">
-                  system: {system.title} · source group: {group.group ?? 'not listed'} · layer: {item.layer ?? 'not listed'}
+                  System: {system.title} · source group: {group.group ?? 'Not listed'} · layer: {item.layer ?? 'Not listed'}
                 </p>
               </li>
             ))}

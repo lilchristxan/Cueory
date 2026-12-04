@@ -57,7 +57,7 @@ async function freeSpot(page: Page): Promise<{ x: number; y: number }> {
 
 /** Hands the page back to the question: the pointer tool (side palette), or a second tap on the highlighter (bottom strip). */
 async function giveBack(page: Page) {
-  const pointer = page.getByRole('button', { name: 'pointer: stop writing' });
+  const pointer = page.getByRole('button', { name: 'Pointer: stop writing' });
   if (await pointer.count()) await pointer.click();
   else await page.getByRole('button', { name: 'highlighter' }).click();
 }
@@ -133,16 +133,16 @@ for (const theme of ['light', 'dark'] as const) {
       await scribble(page, at);
       await expect(pad).toHaveAttribute('data-strokes', '1');
       await expect(page.getByTestId('board-strokes').locator('path')).toHaveCount(1);
-      await page.getByRole('button', { name: 'undo', exact: true }).click();
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
-      await page.getByRole('button', { name: 'redo', exact: true }).click();
+      await page.getByRole('button', { name: 'Redo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '1');
-      await page.getByRole('button', { name: 'wipe the board clean' }).click();
+      await page.getByRole('button', { name: 'Wipe the board clean' }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
       // The paper button cycles the paper without changing the question.
       const paper = page.getByTestId('board-paper');
       const before = await paper.getAttribute('data-paper');
-      await page.getByRole('button', { name: /^paper:/ }).click();
+      await page.getByRole('button', { name: /^Paper:/ }).click();
       expect(await paper.getAttribute('data-paper')).not.toBe(before);
       await expect(page.getByTestId('learn-panel')).toBeVisible();
     });
@@ -155,7 +155,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'highlighter' }).click();
       // No floating hint: the selected tool says in its own name that a second tap hands the page back.
       await expect(page.getByTestId('board-hint')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
       const now = (await page.getByTestId('learn-panel').boundingBox())!;
       void box;
       const y = now.y + Math.min(now.height / 2, 100);
@@ -213,7 +213,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('radio').first()).toBeChecked();
       await check.focus();
       await page.keyboard.press('Enter');
-      await expect(page.getByText('right.').first()).toBeVisible();
+      await expect(page.getByText('Right.').first()).toBeVisible();
       // Every board tool is a real button with a name, reachable by keyboard.
       // The phone and tablet strip is the approved short set (no pencil); the side palette has all five tools.
       const tools = page.viewportSize()!.width >= 960 ? ['marker', 'pencil'] : ['marker'];
@@ -236,7 +236,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('calc-button')).toHaveCount(0);
       await expect(page.getByTestId('rounding-button')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'calculator' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'rounding settings' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Rounding settings' })).toHaveCount(0);
     });
 
     test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {

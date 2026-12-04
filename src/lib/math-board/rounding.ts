@@ -16,12 +16,12 @@ export interface RoundRow {
 }
 
 export const ROUNDING_ROWS: readonly RoundRow[] = [
-  { unit: 'kg', label: 'weight, lb to kg', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'whole', label: 'whole number' }] },
-  { unit: 'oral', label: 'oral liquid doses', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'whole', label: 'whole mL' }] },
-  { unit: 'injUnder1', label: 'injections under 1 mL', options: [{ mode: 'hundredth', label: 'nearest hundredth' }, { mode: 'tenth', label: 'nearest tenth' }] },
-  { unit: 'inj1Up', label: 'injections 1 mL and up', options: [{ mode: 'tenth', label: 'nearest tenth' }, { mode: 'hundredth', label: 'nearest hundredth' }] },
-  { unit: 'gtt', label: 'drops per minute', options: [{ mode: 'whole', label: 'whole number' }, { mode: 'tenth', label: 'nearest tenth' }] },
-  { unit: 'mlhr', label: 'mL per hour', options: [{ mode: 'whole', label: 'whole number' }, { mode: 'tenth', label: 'nearest tenth' }] },
+  { unit: 'kg', label: 'Weight, lb to kg', options: [{ mode: 'tenth', label: 'Nearest tenth' }, { mode: 'hundredth', label: 'Nearest hundredth' }, { mode: 'whole', label: 'Whole number' }] },
+  { unit: 'oral', label: 'Oral liquid doses', options: [{ mode: 'tenth', label: 'Nearest tenth' }, { mode: 'hundredth', label: 'Nearest hundredth' }, { mode: 'whole', label: 'Whole mL' }] },
+  { unit: 'injUnder1', label: 'Injections under 1 mL', options: [{ mode: 'hundredth', label: 'Nearest hundredth' }, { mode: 'tenth', label: 'Nearest tenth' }] },
+  { unit: 'inj1Up', label: 'Injections 1 mL and up', options: [{ mode: 'tenth', label: 'Nearest tenth' }, { mode: 'hundredth', label: 'Nearest hundredth' }] },
+  { unit: 'gtt', label: 'Drops per minute', options: [{ mode: 'whole', label: 'Whole number' }, { mode: 'tenth', label: 'Nearest tenth' }] },
+  { unit: 'mlhr', label: 'mL per hour', options: [{ mode: 'whole', label: 'Whole number' }, { mode: 'tenth', label: 'Nearest tenth' }] },
 ];
 
 export type RoundingSettings = Record<RoundUnit, RoundMode>;

@@ -201,7 +201,7 @@ test('the oral meds page links its practice tiles to the practice routes', async
   await expect(tile('is-this-safe')).toHaveAttribute('href', '/learn/math/oral-meds/practice/is-this-safe');
   await expect(tile('learn')).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
   await expect(tile('worksheet')).toHaveAttribute('href', '/learn/math/worksheet');
-  await expect(page.getByTestId('three-ways')).toContainText('does it make sense?');
+  await expect(page.getByTestId('three-ways')).toContainText('Does it make sense?');
 });
 
 test('credits appear only on the credits page', async ({ page }) => {
