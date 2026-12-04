@@ -122,11 +122,11 @@
     color: var(--lab-ivory);
     cursor: pointer;
   }
-  /* The selected structure's icon buttons: one row; it wraps only where it cannot fit. */
+  /* The selected structure's icon buttons: one row on a wide screen; on a phone eight 44 px buttons do not fit, so they wrap. */
   .lab-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: calc(var(--spacing) * 1);
+    gap: var(--lab-actions-gap);
   }
   /* The bottom row: bone on the left, learn in the middle, remote on the right. */
   .lab-dock {
@@ -629,11 +629,6 @@
     color: var(--lab-sand);
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--lab-label-tracking);
-  }
-  .lab-index {
-    max-height: var(--lab-index-height);
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
   .lab-selring {
     position: absolute;

@@ -50,7 +50,6 @@ const hubGames = [
 ];
 // The stats list leaves the crossword out while it is closed, like the rows' "coming soon" (site.ts crosswordOpen).
 const statsGames = (['vialo', 'cueword', 'triage', 'suture'] as const).filter((id) => showCrossword || id !== 'cueword');
-const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]));
 ---
 
 <Layout
@@ -89,7 +88,7 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
 
         {/* Private stats (D-76): kept only in this browser, with "forget" buttons. */}
         <div class="play-hub-island play-hub-stats">
-          <GameStatsPanel client:only="react" games={statsGames} playLinks={statsLinks} />
+          <GameStatsPanel client:only="react" games={statsGames} />
         </div>
       </div>
     </div>

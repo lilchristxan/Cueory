@@ -71,12 +71,18 @@
   .game-help-line {
     margin-block-start: calc(var(--spacing) * 2);
     color: var(--color-ink-soft);
-    text-align: center;
   }
 
+  /* "got it" stays pinned to the bottom of the rules, so the one action never waits at the end of a long scroll. */
   .game-help-actions {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--spacing) * 5);
+    z-index: 1;
     display: flex;
     justify-content: center;
+    margin-inline: calc(-1 * var(--spacing) * 4);
+    padding-block-end: calc(var(--spacing) * 4);
+    background: var(--color-page);
   }
 
   .game-help-steps {

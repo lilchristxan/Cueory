@@ -186,13 +186,12 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 }
 .mb-phone-prog { display: none; }
 
-/* ---------- floating panels: calculator, rounding ---------- */
+/* ---------- floating panel: calculator (the rounding settings are on the course page) ---------- */
 .mb-panel {
   position: absolute; right: calc(18 * var(--u)); bottom: calc(92 * var(--u)); z-index: 7; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
-.mb-panel[data-p="set"] { width: calc(272 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); }
 .mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
 .mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
 .mb-calc-top { display: block; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); line-height: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--mb-mute); }
@@ -202,9 +201,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-key[data-op="true"] { background: var(--mb-sunk); color: var(--mb-atext); }
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
 .mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
-.mb-set-row { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); min-height: var(--mb-target); }
-.mb-set-row > span { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--mb-ink); line-height: 1.5; }
-.mb-select { height: calc(36 * var(--u)); padding: 0 calc(6 * var(--u)); font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(9 * var(--u)); background: var(--mb-panel); color: var(--mb-ink); max-width: 100%; }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
 .mb-order { display: flex; gap: calc(16 * var(--u)); align-items: stretch; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }

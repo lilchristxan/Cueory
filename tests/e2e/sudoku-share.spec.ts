@@ -177,6 +177,10 @@ test.describe('the share card fits every screen', () => {
 });
 
 test('a second solve after switching level opens the card again, with that level on the date line (Codex on #1233)', async ({ page }) => {
+  // Two whole boards are solved here, one tap and one key per empty square, plus drawing the card between them. WebKit on
+  // a phone spends about a second on each tap in CI, so the default 90 s ran out mid-board (a click still waiting on the
+  // next square, nothing wrong with the page). Triple the time; every assertion stays as it was.
+  test.slow();
   await start(page);
   await solve(page);
   await page.getByTestId('share-dialog-close').click();

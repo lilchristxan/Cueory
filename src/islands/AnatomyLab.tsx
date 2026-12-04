@@ -22,7 +22,7 @@ import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
 import { bookmarkCount, bookmarkedIds, isBookmarked, learnPool, loadBookmarks, toggleBookmark, type Bookmarks } from './anatomybookmarks';
-import { groupIndex, indexHeading, indexStep, inspectorRows, leaderSegment } from './anatomyinspector';
+import { groupIndex, inspectorRows, leaderSegment } from './anatomyinspector';
 import { citationFor, functionFor, loadAnatomyFunctions, referenceRuns, shownSource, sourceHost, type AnatomyFunctionMap } from './anatomyfunction';
 import { flagMailto } from '../scripts/footer';
 import {
@@ -153,6 +153,9 @@ import {
   type Posture,
   type Visibility,
 } from './anatomylab';
+
+/** The width at which the side panels sit beside the model (Tailwind's lg). */
+const WIDE_QUERY = '(min-width: 64rem)';
 
 export interface AnatomyLabProps {
   systems: AnatomySystem[];
@@ -398,11 +401,24 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [compareState, setCompareState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   // The lab's shell: which side panel is open below the desktop width, the "more" drawer, which orientation is
   // showing, the orientation thumbnails (pictures of the loaded model) and "spread structures apart" (0 to 1).
-  const [panels, setPanels] = useState({ orientation: false, systems: false, structures: false });
+  // On a wide screen the body systems panel starts open (the controls closed) and the bone and remote icons in the top row of the stage open and
+  // close them; below that width they start closed (the same two buttons, in the bottom row).
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(WIDE_QUERY);
+    const onChange = () => setWide(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const [panels, setPanels] = useState(() => ({ orientation: false, systems: wide, structures: false }));
   const [moreOpen, setMoreOpen] = useState(false);
   const [sidesHidden, setSidesHidden] = useState(false);
   const [treeMin, setTreeMin] = useState(false);
   const [remoteMin, setRemoteMin] = useState(false);
+  // Folding a box down to its icon is a phone thing; on a wide screen the top row's icons open and close the boxes.
+  const treeShut = treeMin && !wide;
+  const remoteShut = remoteMin && !wide;
   // The model turns by itself until the student stops it (Christian, 2026-11-27).
   const [spinning, setSpinning] = useState(false);
   const [stage, setStage] = useState<'black' | 'white'>('black');
@@ -434,7 +450,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const ringRef = useRef<HTMLDivElement>(null);
   const leaderRef = useRef<SVGLineElement>(null);
   const markedIdRef = useRef<string | null>(null);
-  const indexItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const labRef = useRef<HTMLDivElement>(null);
   const speechOn = useMemo(() => canSpeak(), []);
   // Bookmarks live only in this browser (anatomybookmarks.ts). They are read after mount, so the page's HTML never differs.
@@ -2361,12 +2376,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               <div className="lab-topbar-end">
                 <button
                   type="button"
-                  className="lab-btn hidden shrink-0 lg:inline-flex"
+                  className="lab-btn lab-round hidden shrink-0 lg:inline-flex"
+                  aria-label="model only"
                   aria-pressed={sidesHidden}
                   onClick={() => setSidesHidden((hidden) => !hidden)}
                   data-testid="anatomy-focus"
                 >
-                  model only
+                  <ModelOnlyIcon />
                 </button>
                 {!namesHidden && (
                   <button
@@ -2590,14 +2606,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
 
           {/* One row of round icon buttons: body systems (a bone) on the left, learn in the middle, the controls (a remote) on the right. */}
-          {/* On a wide screen the panels sit beside the model, so the row holds only learn, at the top middle of the stage. */}
-          <div className={`lab-bar lab-dock lg:absolute lg:top-5 lg:left-1/2 lg:z-10 lg:-translate-x-1/2 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'flex'}`} role="group" aria-label="panels">
+          {/* On a wide screen the same row runs across the top of the stage, and the bone and the remote open and close the two panels. */}
+          <div className={`lab-bar lab-dock lg:pointer-events-none lg:absolute lg:inset-x-(--lab-edge-inset) lg:top-(--lab-edge-inset) lg:z-10 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'mb-3 flex lg:mb-0'}`} role="group" aria-label="panels">
             <button
               type="button"
-              className="lab-btn lab-round lg:hidden"
-             
+              className={`lab-btn lab-round lg:pointer-events-auto ${sidesHidden ? 'lg:invisible' : ''}`}
               aria-label="body systems"
-              aria-expanded={panels.systems}
+              aria-expanded={panels.systems ? 'true' : 'false'}
               aria-controls="lab-panel-systems"
               onClick={() => setPanels((current) => ({ ...current, systems: !current.systems }))}
             >
@@ -2605,8 +2620,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </button>
             <button
               type="button"
-              className="lab-btn lab-round"
-             
+              className="lab-btn lab-round lg:pointer-events-auto"
               aria-label="learn"
               aria-pressed={recall !== null}
               disabled={!ready || visible.length === 0}
@@ -2617,10 +2631,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </button>
             <button
               type="button"
-              className="lab-btn lab-round lg:hidden"
-             
+              className="lab-btn lab-round lg:pointer-events-auto"
               aria-label="controls"
-              aria-expanded={panels.orientation}
+              aria-expanded={panels.orientation ? 'true' : 'false'}
               aria-controls="lab-panel-orientation"
               onClick={() => setPanels((current) => ({ ...current, orientation: !current.orientation }))}
             >
@@ -2628,14 +2641,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </button>
           </div>
 
-          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-5 lg:bottom-5 lg:left-5 lg:z-10 lg:w-(--lab-rail-width) lg:flex-col lg:gap-3 ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-rail">
+          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-(--lab-dock-clear) lg:bottom-5 lg:left-5 lg:z-10 lg:w-(--lab-rail-width) lg:flex-col lg:gap-3 ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-rail">
 
-            <section id="lab-panel-systems" className={`mx-3 mb-3 hidden space-y-3 data-open:block lg:pointer-events-auto lg:m-0 ${treeMin ? 'lab-min lg:block lg:w-fit' : 'lab-glass p-4 lg:flex lg:max-h-full lg:min-h-0 lg:flex-col'}`} data-open={panels.systems || undefined} aria-labelledby="lab-systems-heading">
+            <section id="lab-panel-systems" className={`mx-3 mb-3 hidden space-y-3 data-open:block lg:pointer-events-auto lg:m-0 ${treeShut ? 'lab-min' : 'lab-glass p-4 lg:data-open:flex lg:max-h-full lg:min-h-0 lg:flex-col'}`} data-open={panels.systems || undefined} aria-labelledby="lab-systems-heading">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="lab-systems-heading" className={treeMin ? 'sr-only' : 'lab-cap'}>body systems</h2>
+                <h2 id="lab-systems-heading" className={treeShut ? 'sr-only' : 'lab-cap'}>body systems</h2>
                 <button
                   type="button"
-                  className="lab-btn lab-round shrink-0"
+                  className="lab-btn lab-round shrink-0 lg:hidden"
                   aria-expanded={!treeMin}
                   onClick={() => setTreeMin((min) => !min)}
                   data-testid="anatomy-tree-min"
@@ -2646,7 +2659,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 </button>
               </div>
               {/* The box's body is what scrolls (a scroller that ignores the pointer cannot be wheeled or dragged). */}
-              <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1" hidden={treeMin} data-testid="anatomy-tree-body">
+              <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1" hidden={treeShut} data-testid="anatomy-tree-body">
               {/* The first entry: the parts bookmarked in this body system. While it is open, learn asks only about them. */}
               {bookmarkCount(bookmarks) > 0 && (
                 <div className="space-y-1" data-testid="anatomy-bookmarked">
@@ -2786,16 +2799,16 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
           <section
             id="lab-panel-orientation"
-            className={`mx-3 mb-3 hidden data-open:block lg:absolute lg:right-5 lg:bottom-5 lg:z-10 lg:m-0 lg:block ${recall ? 'max-lg:absolute max-lg:top-(--lab-nameit-remote-top) max-lg:right-3 max-lg:z-20 max-lg:m-0 max-lg:-translate-y-full ' : ''}${remoteMin ? 'lab-min lg:w-fit' : 'lab-glass p-4 lg:w-(--lab-inspector-width)'}`}
+            className={`mx-3 mb-3 hidden data-open:block lg:absolute lg:right-5 lg:bottom-5 lg:z-10 lg:m-0 ${recall ? 'max-lg:absolute max-lg:top-(--lab-nameit-remote-top) max-lg:right-3 max-lg:z-20 max-lg:m-0 max-lg:-translate-y-full ' : ''}${remoteShut ? 'lab-min' : 'lab-glass p-4 lg:w-(--lab-inspector-width)'}`}
             data-open={panels.orientation || recall ? true : undefined}
             aria-labelledby="lab-orientation-heading"
             data-testid="anatomy-remote"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id="lab-orientation-heading" className={remoteMin ? 'sr-only' : 'lab-cap'}>controls</h2>
+              <h2 id="lab-orientation-heading" className={remoteShut ? 'sr-only' : 'lab-cap'}>controls</h2>
               <button
                 type="button"
-                className="lab-btn lab-round shrink-0"
+                className="lab-btn lab-round shrink-0 lg:hidden"
                 aria-expanded={!remoteMin}
                 onClick={() => setRemoteMin((min) => !min)}
                 data-testid="anatomy-remote-min"
@@ -2805,7 +2818,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <span className="sr-only">{remoteMin ? 'show the controls' : 'hide the controls'}</span>
               </button>
             </div>
-            <div role="group" aria-label="view" hidden={remoteMin}>
+            <div role="group" aria-label="view" hidden={remoteShut}>
               <div className={`mt-3 justify-between gap-2 ${recall ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="preset views">
                 {ORIENTATIONS.map((o) => (
                   <button
@@ -2891,7 +2904,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </div>
             </div>
           </section>
-          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-5 lg:right-5 lg:z-10 lg:w-(--lab-inspector-width) lg:flex-col lg:gap-3 ${remoteMin ? 'lg:bottom-(--lab-remote-clear-min)' : 'lg:bottom-(--lab-remote-clear)'} ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-inspector">
+          <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-(--lab-dock-clear) lg:right-5 lg:z-10 lg:w-(--lab-inspector-width) lg:flex-col lg:gap-3 ${panels.orientation || recall ? 'lg:bottom-(--lab-remote-clear)' : 'lg:bottom-5'} ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-inspector">
             {/* The scroller is only as tall as its cards, so the empty space beside the model still turns the model. */}
             <div className="contents lg:pointer-events-auto lg:flex lg:max-h-full lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto" role="group" aria-label="selected structure and study" tabIndex={0}>
           {selectedName && !namesHidden && (
@@ -2938,7 +2951,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 ) : null;
               })()}
               {/* Icon buttons only: each is named for screen readers (aria-label) and carries its name as a tooltip (title). */}
-              <div className="lab-actions mt-3" role="group" aria-label="actions for the selected structure">
+              <div className="lab-actions mt-3 max-md:grid max-md:grid-cols-4 max-md:gap-y-2 max-md:justify-items-center lg:flex-nowrap lg:justify-between" role="group" aria-label="actions for the selected structure">
                 {!round && (<>
                 <button type="button" className="lab-btn lab-round" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
                   <CardIcon name="isolate" />
@@ -2989,34 +3002,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 {!round && <button type="button" className="lab-btn lab-round" aria-label="clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
               </div>
             </section>
-          )}
-          {selectedName && !namesHidden && !round && selectedIndex && (
-            <div role="group" className="lab-glass mx-3 mb-3 p-4 lg:pointer-events-auto lg:m-0" aria-labelledby="anatomy-index-heading" data-testid="anatomy-index">
-              <h2 id="anatomy-index-heading" className="lab-cap">{indexHeading(selectedIndex)}</h2>
-              <ul className="lab-index mt-2 space-y-1">
-                {selectedIndex.items.map((item, position) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      ref={(node) => { indexItemRefs.current[position] = node; }}
-                      aria-pressed={selected === item.id}
-                      disabled={!ready || !foundSet.has(item.id)}
-                      onClick={() => pickStructure(item.id)}
-                      onKeyDown={(e) => {
-                        const next = indexStep(e.key, position, selectedIndex.items.length);
-                        if (next === null) return;
-                        e.preventDefault();
-                        indexItemRefs.current[next]?.focus();
-                      }}
-                      className="lab-row w-full"
-                    >
-                      <span>{item.text}</span>
-                      <span className="lab-id">{item.id}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
           )}
           {round ? (
             <StudyRoundSide
@@ -3552,6 +3537,16 @@ function RemoteIcon() {
       <rect x="7.5" y="2.5" width="9" height="19" rx="3" />
       <circle cx="12" cy="7.5" r="1.9" />
       <path d="M10.4 12.5h.01M13.6 12.5h.01M10.4 15.5h.01M13.6 15.5h.01M10.4 18.5h.01M13.6 18.5h.01" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/** "Model only": the frame's four corners round a dot, the model alone in view. */
+function ModelOnlyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" />
+      <circle cx="12" cy="12" r="2" />
     </svg>
   );
 }

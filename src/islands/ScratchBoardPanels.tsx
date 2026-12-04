@@ -1,13 +1,11 @@
-/** The calculator and the rounding settings: floating panels over the board, used by the math pages and by any question page that asks for them. */
+/** The calculator: a floating panel over the board (the rounding settings live on the course page, /learn/math). */
 import { useState } from 'react';
 import { CALC_KEYS, CALC_START, calcDisplay, calcKey, keyboardToCalc, type CalcState } from '../lib/math-board/calculator';
-import { ROUNDING_ROWS, type RoundMode, type RoundUnit } from '../lib/math-board/rounding';
-import type { RoundingApi } from './mathrounding';
 import { IconButton, Icon, Lab } from './ScratchBoardParts';
 
-export type Panel = 'calc' | 'set' | null;
+export type Panel = 'calc' | null;
 
-/** The open panel, which of the two the top buttons toggle, and the calculator's own state. */
+/** The open panel, which one the top button toggles, and the calculator's own state. */
 export function usePanels(startCalc?: CalcState) {
   const [panel, setPanel] = useState<Panel>(startCalc ? 'calc' : null);
   const [calc, setCalc] = useState<CalcState>(startCalc ?? CALC_START);
@@ -43,23 +41,6 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
       </div>
       <button type="button" className="mb-key-eq" aria-label="equals" onClick={() => setCalc((c) => calcKey(c, '='))}>=</button>
       <p className="mb-note">your setup still counts. the calculator only does the arithmetic.</p>
-    </section>
-  );
-}
-
-export function RoundingPanel({ rounding, onClose }: { rounding: RoundingApi; onClose: () => void }) {
-  return (
-    <section className="mb-panel" data-p="set" aria-label="rounding settings" data-testid="rounding-panel">
-      <div className="mb-panel-head"><Lab>rounding</Lab><IconButton icon="close" label="close rounding settings" variant="bare" isize={18} onClick={onClose} /></div>
-      {ROUNDING_ROWS.map((row) => (
-        <label className="mb-set-row" key={row.unit}>
-          <span>{row.label}</span>
-          <select className="mb-select" value={rounding.settings[row.unit]} onChange={(e) => rounding.set(row.unit as RoundUnit, e.target.value as RoundMode)} data-testid={`round-${row.unit}`}>
-            {row.options.map((o) => (<option key={o.mode} value={o.mode}>{o.label}</option>))}
-          </select>
-        </label>
-      ))}
-      <p className="mb-note">set to this course&apos;s defaults. your instructor&apos;s rule wins.</p>
     </section>
   );
 }
