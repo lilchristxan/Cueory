@@ -201,7 +201,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
           </fieldset>
           {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>}
           <QuestionActions speech={questionSpeech(question.stem, question.choices.map((choice) => choice.text))}>
-            {!answer && <IconButton primary icon="check" label={waiting ? 'checking…' : 'check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
+            {!answer && <IconButton primary icon="check" label={waiting ? 'Checking…' : 'Check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
             {answer && <IconButton primary icon="next" label="Next question" onClick={advance} />}
           </QuestionActions>
           {error && <p className="mt-4">{error}</p>}

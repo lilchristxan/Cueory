@@ -53,14 +53,14 @@ test.describe('anatomy lab study tools', () => {
     await expect(page.getByRole('region', { name: 'fixture cube A' })).toHaveCount(0);
     await expect(live(page)).toContainText('Hid fixture cube A');
     // Undo brings it back.
-    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(cubeA).not.toContainText('(hidden)');
   });
 
   test('undo and redo over hide, fade and restore all, by button and by keyboard', async ({ page }) => {
     await openLab(page);
-    const undo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true });
-    const redo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'redo', exact: true });
+    const undo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'Undo', exact: true });
+    const redo = page.getByTestId('anatomy-remote').getByRole('button', { name: 'Redo', exact: true });
     await expect(undo).toHaveAttribute('aria-disabled', 'true');
     await expect(redo).toHaveAttribute('aria-disabled', 'true');
 

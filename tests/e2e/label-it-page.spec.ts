@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const supportedProjects = new Set(['phone', 'desktop']);
 
-test.describe('label it page', () => {
+test.describe('Label it page', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!supportedProjects.has(test.info().project.name), 'Task 408 covers phone and desktop only');
     await page.goto('/learn/study-skills/label-it');
@@ -10,9 +10,9 @@ test.describe('label it page', () => {
 
   test('shows the page heading, sample state, drawing credit, and lesson link', async ({ page }) => {
     await expect(page).toHaveTitle('Label it: lesson 1 · cueory');
-    await expect(page.locator('main h1')).toHaveText('label it');
+    await expect(page.locator('main h1')).toHaveText('Label it');
     await expect(page.locator('main')).toContainText(
-      'the labels on the drawing are covered. uncover them one at a time, or all at once, and mark each one.',
+      'The labels on the drawing are covered. Uncover them one at a time, or all at once, and mark each one.',
     );
     await expect(page.getByTestId('label-it-sample-note')).toHaveText(
       "this is a sample with an everyday drawing. the lesson's own diagrams come later.",
@@ -34,28 +34,28 @@ test.describe('label it page', () => {
     await expect(board).toBeVisible();
     await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
     await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
-    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2, covered');
+    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2, covered');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
 
     await page.getByTestId('cover-1').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
     await expect(live).toHaveText('label 1: roof.');
 
     await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'mark label 2' }).getByRole('button', { name: 'know it' })).toBeFocused();
+    await expect(board.getByRole('group', { name: 'Mark label 2' }).getByRole('button', { name: 'Know it' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('chimney: know it. 3 left to mark.');
     await expect(status).toHaveText('2 covered · know it: 1 · still learning: 0');
 
     await board.getByRole('button', { name: 'reveal all' }).click();
     await expect(status).toHaveText('0 covered · know it: 1 · still learning: 0');
-    await expect(board.getByRole('button', { name: 'still learning' }).first()).toBeVisible();
-    expect(await board.getByRole('button', { name: 'know it' }).count()).toBe(4);
+    await expect(board.getByRole('button', { name: 'Still learning' }).first()).toBeVisible();
+    expect(await board.getByRole('button', { name: 'Know it' }).count()).toBe(4);
   });
 });
 
-test.describe('label it without JavaScript', () => {
+test.describe('Label it without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   test('keeps the lesson fallback available', async ({ page }) => {
@@ -68,11 +68,11 @@ test.describe('label it without JavaScript', () => {
     expect(html).toContain('<noscript>');
     expect(html).toContain('Label it needs JavaScript.');
     expect(html).toContain('<a href="/learn/study-skills">lesson page</a>');
-    await expect(page.locator('main h1')).toHaveText('label it');
+    await expect(page.locator('main h1')).toHaveText('Label it');
     // The no-JavaScript fallback must remain a usable route back to the lesson.
     // Check the visible link instead of relying on how browsers expose <noscript> text.
     await expect(page.getByTestId('labelit')).toHaveCount(0);
-    const lessonLink = page.getByRole('link', { name: 'back to the lesson', exact: true });
+    const lessonLink = page.getByRole('link', { name: 'Back to the lesson', exact: true });
     await expect(lessonLink).toBeVisible();
     await expect(lessonLink).toHaveAttribute('href', '/learn/study-skills');
   });

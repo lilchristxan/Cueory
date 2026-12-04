@@ -29,7 +29,7 @@ export async function expandBodySystem(page: Page): Promise<void> {
   // The button stays disabled until the model is ready. Tests that open the panels while a model is still pending or
   // has failed must not wait for it, so only press it when it can be pressed now.
   if ((await openAll.count()) > 0 && (await openAll.isVisible()) && (await openAll.isEnabled())) {
-    if ((await openAll.innerText()).includes('open all')) await openAll.dispatchEvent('click');
+    if ((await openAll.innerText()).includes('Open all')) await openAll.dispatchEvent('click');
   }
 }
 

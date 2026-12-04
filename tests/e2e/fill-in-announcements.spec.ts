@@ -6,7 +6,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   const board = page.getByTestId('fill-in');
   await board.getByRole('button', { name: 'type instead' }).click();
   const field = board.getByRole('textbox', { name: 'The missing word', exact: true });
-  const next = board.getByRole('button', { name: 'next', exact: true });
+  const next = board.getByRole('button', { name: 'Next', exact: true });
   const feedback = board.locator('p[id$="-message"]');
   await expect(field).toBeVisible();
   await expect(feedback).toHaveCount(1);
@@ -38,7 +38,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
 
   await field.pressSequentially('zzzz');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('the word was days.');
+  await expect(feedback).toHaveText('The word was days.');
   await expectAssociated();
   await expect(next).toBeFocused();
 

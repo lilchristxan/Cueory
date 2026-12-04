@@ -49,7 +49,7 @@ test.describe('anatomy lab study tools, integration', () => {
     await expect(live(page)).toHaveText('Showed 4 nearby structures.');
     await expect(list(page).getByText('(hidden)')).toHaveCount(0);
 
-    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(list(page).getByRole('button', { name: /^fixture cube B/ })).toContainText('(hidden)');
     await expect(list(page).getByRole('button', { name: /^fixture cube A/ })).not.toContainText('(hidden)');
   });

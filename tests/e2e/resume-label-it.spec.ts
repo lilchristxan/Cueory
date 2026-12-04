@@ -19,7 +19,7 @@ async function open(page: Page) {
 
 async function markLabel(page: Page, number: number, mark: 'know it' | 'still learning') {
   await board(page).getByRole('button', { name: `Uncover label ${number}`, exact: true }).click();
-  await board(page).getByRole('group', { name: `mark label ${number}`, exact: true }).getByRole('button', { name: mark, exact: true }).click();
+  await board(page).getByRole('group', { name: `Mark label ${number}`, exact: true }).getByRole('button', { name: mark, exact: true }).click();
 }
 
 test('marked labels resume with their marks, while an uncovered unmarked label becomes covered', async ({ page }) => {
@@ -45,8 +45,8 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
   await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2: chimney');
   await expect(page.getByTestId('cover-3')).toHaveAccessibleName('label 3, covered');
-  await expect(board(page).getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name: 'know it', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(board(page).getByRole('group', { name: 'mark label 2', exact: true }).getByRole('button', { name: 'still learning', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(board(page).getByRole('group', { name: 'Mark label 1', exact: true }).getByRole('button', { name: 'Know it', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(board(page).getByRole('group', { name: 'Mark label 2', exact: true }).getByRole('button', { name: 'Still learning', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('labelit-session').locator('[tabindex="-1"]').first()).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -75,7 +75,7 @@ test('later rounds preserve earlier know-it marks and current-round marks, then 
   await page.getByRole('button', { name: 'Continue question 4', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('Round 2 · 1 covered · know it: 3 · still learning: 0');
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
-  await expect(board(page).getByRole('group', { name: 'mark label 1', exact: true })).toHaveCount(0);
+  await expect(board(page).getByRole('group', { name: 'Mark label 1', exact: true })).toHaveCount(0);
   await markLabel(page, 4, 'know it');
   await expect(board(page).getByText("that's every label for now.")).toBeVisible();
   expect((await saved(page)).phase).toBe('results');

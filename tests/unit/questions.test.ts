@@ -81,7 +81,7 @@ describe('picking and scoring', () => {
   });
   it('gives each mark its symbol and words beyond color', () => {
     expect(choiceMarks(['a', 'b'], ['a', 'c'])).toEqual({ a: 'right-pick', b: 'wrong-pick', c: 'missed', d: 'plain', e: 'plain' });
-    expect(MARKS['right-pick']).toEqual({ symbol: '✓', words: "you picked this, and it's right" });
+    expect(MARKS['right-pick']).toEqual({ symbol: '✓', words: "You picked this, and it's right" });
     expect(MARKS['wrong-pick'].symbol).toBe('✗');
     expect(MARKS.missed.symbol).toBe('○');
     expect(MARKS.plain).toEqual({ symbol: '', words: '' });

@@ -31,7 +31,7 @@ test('ignores an initial model failure from the previous body system', async ({ 
     }) as typeof window.fetch;
     const observer = new MutationObserver(() => {
       if ([...document.querySelectorAll('[role="alert"]')].some(
-        (element) => element.textContent?.includes('could not load'),
+        (element) => element.textContent?.includes('Could not load'),
       )) state.__anatomySawStaleAlert = true;
     });
     observer.observe(document, { childList: true, subtree: true, characterData: true });

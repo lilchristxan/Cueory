@@ -87,8 +87,8 @@ function Session({ cards, histories, today, examDay, onSave, sync, saveQueue }: 
             {revealed && <div className="mt-4"><p className="text-sm text-ink-soft">Answer</p><p className="mt-2 break-words text-lg">{card.back}</p></div>}
             <QuestionActions speech={questionSpeech(revealed ? `${card.front} ${card.back}` : card.front)}>
               {revealed ? <>
-                <IconButton icon="thumb-down" label="still learning" onClick={() => record('missed')} />
-                <IconButton primary icon="thumb-up" label="know it" onClick={() => record('knew')} />
+                <IconButton icon="thumb-down" label="Still learning" onClick={() => record('missed')} />
+                <IconButton primary icon="thumb-up" label="Know it" onClick={() => record('knew')} />
               </> : <IconButton primary icon="eye" label="Show the answer" onClick={() => {
                 setRevealed(true); setFocusRequest((request) => request + 1);
               }} />}

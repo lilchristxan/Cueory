@@ -13,6 +13,6 @@ for (const [name, width, expected] of [
     await page.goto('/support');
     const notice = page.getByTestId('building-notice');
     await expect(notice).toHaveText(expected, { useInnerText: true });
-    await expect(notice.getByRole('link', { name: /^support/i })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
+    await expect(notice.getByRole('link', { name: width < 640 ? /^Support/ : /^support/ })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
   });
 }

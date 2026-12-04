@@ -204,5 +204,5 @@ async function expandBodyForTest(page: Page) {
   const current = page.locator('.lab-level-1 button[aria-pressed="true"]').first();
   if ((await current.count()) > 0 && (await current.getAttribute('aria-expanded')) === 'false') await current.click();
   const openAll = page.getByTestId('anatomy-fold-all');
-  if ((await openAll.count()) > 0 && (await openAll.innerText()).includes('open all')) await openAll.dispatchEvent('click');
+  if ((await openAll.count()) > 0 && (await openAll.innerText()).includes('Open all')) await openAll.dispatchEvent('click');
 }

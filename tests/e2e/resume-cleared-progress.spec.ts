@@ -55,7 +55,7 @@ const modes = [
     async submit(page: Page) {
       const board = page.getByTestId('organizer');
       await board.getByRole('button', { name: /^apple(?:\s|$)/ }).press('1');
-      await board.getByRole('button', { name: 'check', exact: true }).click();
+      await board.getByRole('button', { name: 'Check', exact: true }).click();
       await expect(page.getByRole('progressbar', { name: 'Organizer progress' }))
         .toHaveAttribute('aria-valuenow', '1');
     },

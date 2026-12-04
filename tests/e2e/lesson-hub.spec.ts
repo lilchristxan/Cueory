@@ -28,7 +28,7 @@ test('the hub uses seven canonical modes and preserves every existing destinatio
     const mode = studyModes.find((item) => item.id === id);
     expect(mode?.link?.href).toBeTruthy();
     const tile = grid.locator('[data-mode-tile="' + id + '"]');
-    await expect(tile.getByRole('heading', { level: 3 })).toHaveText(mode!.name);
+    await expect(tile.getByRole('heading', { level: 3 })).toHaveText(mode!.name.charAt(0).toUpperCase() + mode!.name.slice(1));
     // The mode's line waits behind the ⓘ beside its name (Christian, 2026-11-02).
     await expect(tile.locator('p')).toHaveCount(0);
     const info = tile.getByRole('button', { name: `more about ${mode!.name}` });

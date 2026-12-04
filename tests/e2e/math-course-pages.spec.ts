@@ -44,7 +44,7 @@ test('the course home continue card is one calm row: ring and text side by side,
   const ring = await card.locator('.mc-ring').boundingBox();
   const body = await card.locator('.mc-console-body').boundingBox();
   const sub = card.locator('.mc-console-sub');
-  await expect(sub).toHaveText('Oral liquids · 20 of 50 lessons');
+  await expect(sub).toHaveText('Oral Liquids · 20 of 50 lessons');
   const lines = await sub.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
   expect(lines).toBe(1);
   expect(body!.x).toBeGreaterThan(ring!.x + ring!.width - 1);

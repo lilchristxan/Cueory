@@ -22,8 +22,8 @@ export interface QuestionState {
 }
 export type ChoiceMark = 'right-pick' | 'wrong-pick' | 'missed' | 'plain';
 export const MARKS: Record<ChoiceMark, { symbol: string; words: string }> = {
-  'right-pick': { symbol: '✓', words: "you picked this, and it's right" },
-  'wrong-pick': { symbol: '✗', words: "you picked this, but it's not right" },
+  'right-pick': { symbol: '✓', words: "You picked this, and it's right" },
+  'wrong-pick': { symbol: '✗', words: "You picked this, but it's not right" },
   missed: { symbol: '○', words: "This is right, and you didn't pick it" },
   plain: { symbol: '', words: '' },
 };

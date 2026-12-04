@@ -30,7 +30,7 @@ interface Props {
 const primaryButton = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 const secondaryButton = 'min-h-11 rounded-pill border border-control px-5 py-2.5 text-ink';
 
-const markWords: Record<Mark, string> = { know: 'know it', learning: 'still learning' };
+const markWords: Record<Mark, string> = { know: 'Know it', learning: 'Still learning' };
 const LABEL_PAGE = '/learn/study-skills/label-it';
 
 /** Only submitted marks survive a reload. Round metadata distinguishes earlier know-it marks from this round's. */
@@ -156,8 +156,8 @@ function Board({ set }: Props) {
     const tally = summary(next);
     setSaid(
       isRoundOver(next)
-        ? `${label.text}: ${markWords[value]}. round ${next.roundNumber} done.`
-        : `${label.text}: ${markWords[value]}. ${tally.unmarked} left to mark.`,
+        ? `${label.text}: ${markWords[value].toLowerCase()}. Round ${next.roundNumber} done.`
+        : `${label.text}: ${markWords[value].toLowerCase()}. ${tally.unmarked} left to mark.`,
     );
   };
 
@@ -265,7 +265,7 @@ function Board({ set }: Props) {
                     {(knownBefore || current) && (
                       <span className="flex items-center gap-1 text-sm text-ink-soft">
                         {(knownBefore || current === 'know') && <TickIcon />}
-                        {knownBefore ? 'know it' : markWords[current!]}
+                        {knownBefore ? 'Know it' : markWords[current!]}
                       </span>
                     )}
                   </p>
@@ -283,7 +283,7 @@ function Board({ set }: Props) {
                     </button>
                   )}
                   {open && inRound(label.id) && (
-                    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`mark label ${number}`}>
+                    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Mark label ${number}`}>
                       {(['know', 'learning'] as const).map((value) => (
                         <button
                           key={value}

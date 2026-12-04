@@ -458,11 +458,11 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
             <QuestionActions speech={questionSpeech(`${parts.before} blank ${parts.after}`, inputMode === 'dropdown' ? options : [])}>
               {answered ? (
-                <IconButton primary buttonRef={nextButton} icon="next" label="next" onClick={advance} />
+                <IconButton primary buttonRef={nextButton} icon="next" label="Next" onClick={advance} />
               ) : (
                 <>
-                  <IconButton icon="hint" label="hint" disabled={state.hinted} onClick={hint} />
-                  <IconButton primary icon="check" label="check" disabled={!canSubmit} onClick={check} />
+                  <IconButton icon="hint" label="Hint" disabled={state.hinted} onClick={hint} />
+                  <IconButton primary icon="check" label="Check" disabled={!canSubmit} onClick={check} />
                 </>
               )}
             </QuestionActions>

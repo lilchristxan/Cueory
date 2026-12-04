@@ -115,11 +115,11 @@ const hideTab = (page: Page) => page.evaluate(() => {
 
 async function answerBoth(page: Page) {
   await page.getByLabel('sample circle').check();
-  await page.getByRole('button', { name: 'check', exact: true }).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'next question' }).click();
   await page.getByLabel('sample red').check();
-  await page.getByRole('button', { name: 'check', exact: true }).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.getByRole('button', { name: 'next question' })).toBeVisible();
 }
 

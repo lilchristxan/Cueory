@@ -152,7 +152,7 @@ test.describe('Task 172: real questions page as built (accounts off)', () => {
     page.on('request', request => { if (/supabase/.test(new URL(request.url()).hostname)) remote.push(request.url()); });
     await page.goto('/learn/questions?concept=sample-concept');
     await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
-    await expect(page.getByTestId('questions-closed')).toHaveText('real questions open soon.');
+    await expect(page.getByTestId('questions-closed')).toHaveText('Real questions open soon.');
     await oneFlag(page);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -192,10 +192,10 @@ test.describe('Task 172: real questions with a fake project', () => {
     expect(seen.filter(request => request.path.includes('/rpc/'))).toEqual([]);
 
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('sample rationale: a circle is a shape.')).toBeVisible();
-    await expect(page.getByText("you picked this, and it's right")).toBeVisible();
+    await expect(page.getByText("You picked this, and it's right")).toBeVisible();
 
     const checks = seen.filter(request => request.path === '/rest/v1/rpc/check_answer');
     expect(checks).toHaveLength(1);
@@ -223,7 +223,7 @@ test.describe('Task 172: real questions with a fake project', () => {
       if (back) await fixture.fixtureSwitch('00000000-0000-4000-8000-00000000002a');
     }, back);
     await expect(page.getByRole('status').filter({ hasText: 'your signed-in account changed.' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'check', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('flag-probe')).toHaveText('none');
     expect(seen.filter(request => request.path === '/rest/v1/rpc/check_answer')).toEqual([]);
   });
@@ -232,10 +232,10 @@ test.describe('Task 172: real questions with a fake project', () => {
     await mockProject(page, { checkReply: { correct: true, key: ['a'], rationales: {}, version_id: uuid(21) } });
     await openFixture(page, { signedIn: true });
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     // rpcerrors.ts: a reply without every key's rationale is refused and shown as one calm sentence.
     await expect(page.getByText('something went wrong — please try again.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'check', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
     await expect(page.getByText('right.', { exact: true })).toHaveCount(0);
   });
 
@@ -313,7 +313,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     await expect(page.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
     await oneFlag(page);
     await expect(page.getByText('sample private server detail')).toHaveCount(0);
-    const retry = page.getByRole('button', { name: 'try again', exact: true });
+    const retry = page.getByRole('button', { name: 'Try again', exact: true });
     await expect(retry).toBeVisible();
     const retryRect = await retry.boundingBox();
     expect(retryRect?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -390,7 +390,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       await expect(touchPage.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
       await expect(touchPage.getByText('sample private server detail')).toHaveCount(0);
 
-      const retry = touchPage.getByRole('button', { name: 'try again', exact: true });
+      const retry = touchPage.getByRole('button', { name: 'Try again', exact: true });
       await expect(retry).toBeVisible();
       const box = await retry.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -466,7 +466,7 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
 
     await send('first question');
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByText('question 2 of 2')).toBeVisible();
     await send('second question');
@@ -480,7 +480,7 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
       : route.fallback());
     await page.getByLabel('sample red').check();
     await page.getByLabel('sample blue').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByTestId('flag-probe')).toHaveText('none');
     await send('after the set');

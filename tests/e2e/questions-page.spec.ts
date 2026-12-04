@@ -17,7 +17,7 @@ test.describe('Task 95: modern sample questions page', () => {
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible();
     await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
-    await expect(page.getByTestId('questions-sample-note')).toHaveText('these are labeled samples');
+    await expect(page.getByTestId('questions-sample-note')).toHaveText('These are labeled samples');
     await expect(page.getByText("these are sample questions with everyday answers. the lesson's own questions come later.")).toBeVisible();
 
     const surface = page.getByTestId('question-surface');
@@ -46,7 +46,7 @@ test.describe('Task 95: modern sample questions page', () => {
     const firstChoice = board.locator('fieldset input').first();
     await expect(firstChoice).toBeVisible({ timeout: 15000 });
     await firstChoice.check();
-    await board.getByRole('button', { name: 'check', exact: true }).click();
+    await board.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(board.getByRole('button', { name: 'next question' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'more ways to study' });

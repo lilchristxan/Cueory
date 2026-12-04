@@ -374,7 +374,7 @@ for (const path of [...new Set(pages)]) {
         : "We're still building. Please support (opens in a new tab) our development. More coming soon!",
       { useInnerText: true },
     );
-    const support = notice.getByRole('link', { name: /^support/ });
+    const support = notice.getByRole('link', { name: narrow ? /^Support/ : /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(support).toHaveAttribute('target', '_blank');
     await expect(support).toHaveAttribute('rel', 'noopener noreferrer');
@@ -630,7 +630,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'learn mode needs JavaScript. you can read every card and its answer on the cards page.',
+      'Learn mode needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -641,7 +641,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'matching needs JavaScript. you can read every card and its answer on the cards page.',
+      'Matching needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -1406,7 +1406,7 @@ test.describe('organizer at 320 px', () => {
     }
     await board.getByRole('button', { name: 'check' }).click();
     await expect(page.getByTestId('organizer-result')).toBeFocused();
-    await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+    await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
     await axe();
 
     await board.getByRole('button', { name: 'sort again' }).click();
@@ -1488,7 +1488,7 @@ test.describe('fill-in at 320 px', () => {
   });
 });
 
-test.describe('label it at 320 px', () => {
+test.describe('Label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
   test('uncovers by keyboard and tap, marks each label, and covers only "still learning" again', async ({ page }) => {
@@ -1517,19 +1517,19 @@ test.describe('label it at 320 px', () => {
     await expect(board).toContainText('drawing: cueory');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
     await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await axe();
 
     // Keyboard on the drawing: the cover keeps focus and says what it was.
     await page.getByTestId('cover-1').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
     await expect(page.getByTestId('cover-1')).toBeFocused();
     await expect(live).toHaveText('label 1: roof.');
 
     // "uncover" in the list hands focus to that label's "know it".
     await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'mark label 2' }).getByRole('button', { name: 'know it' })).toBeFocused();
+    await expect(board.getByRole('group', { name: 'Mark label 2' }).getByRole('button', { name: 'Know it' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('chimney: know it. 3 left to mark.');
 
@@ -1542,7 +1542,7 @@ test.describe('label it at 320 px', () => {
 
     await board.getByRole('button', { name: 'study the 2 still learning' }).click();
     await expect(status).toHaveText('round 2 · 2 covered · know it: 2 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
     await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
     expect(errors).toEqual([]);
@@ -1582,9 +1582,9 @@ test.describe('questions at 320 px', () => {
     await check.click();
     await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
     await expect(board.getByRole('group', { name: 'Which of these is a fruit?' })).toContainText(
-      "you picked this, but it's not right",
+      "You picked this, but it's not right",
     );
-    await expect(board).toContainText("this is right, and you didn't pick it");
+    await expect(board).toContainText("This is right, and you didn't pick it");
     await expect(board).toContainText('Apples are fruit.');
     await expect(board).toContainText('Carrots are vegetables.');
     await axe();

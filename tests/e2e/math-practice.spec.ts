@@ -165,7 +165,7 @@ test.describe('after submitting', () => {
     await expect(page.getByRole('button', { name: 'next question' })).toHaveCount(0);
     await page.getByRole('button', { name: 'try again' }).click();
     await expect(page.getByTestId(`choice-${right + 1}`)).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('button', { name: /submit my answer/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Submit my answer/ })).toBeVisible();
   });
 
   test('step builder: a malformed number (1,0) asks to check the format and is not marked wrong', async ({ page }) => {

@@ -80,7 +80,7 @@ test.describe('phone layouts follow the desktop design', () => {
     await expect(caption).toBeVisible();
     const size = await caption.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
-    await expect(page.locator('main h1')).toHaveText('video player sample');
+    await expect(page.locator('main h1')).toHaveText('Video player sample');
   });
 
   test('/progress: the plain page background, with readable disabled actions', async ({ page }) => {
@@ -122,7 +122,7 @@ test.describe('phone layouts follow the desktop design', () => {
      in the live build, so this puts the panel's own heading classes on a study-variant page and reads the computed font. */
   test('the coming-soon panel heading is Lato on a study screen, and the marketing serif is not used', async ({ page }) => {
     const source = readFileSync(new URL('../../src/components/ComingSoonPanel.astro', import.meta.url), 'utf8');
-    const classes = /<h1 class="([^"]+)">coming soon<\/h1>/.exec(source)?.[1];
+    const classes = /<h1 class="([^"]+)">Coming soon<\/h1>/.exec(source)?.[1];
     expect(classes).toBeTruthy();
     expect(classes!.split(' ')).not.toContain('display');
     await open(page, '/breaks');

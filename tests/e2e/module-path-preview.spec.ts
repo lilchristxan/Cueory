@@ -8,7 +8,7 @@ test.describe('module path preview', () => {
     await page.goto('/preview/module-path');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.getByText('Sample', { exact: true }).first()).toBeVisible();
-    await expect(page.getByTestId('current-stage')).toHaveText('stage: input');
+    await expect(page.getByTestId('current-stage')).toHaveText('Stage: input');
     await expect(page.getByRole('button', { name: 'back' })).toBeDisabled();
 
     // Keyboard: focus next and press Enter.
@@ -19,7 +19,7 @@ test.describe('module path preview', () => {
     await expect(page.getByTestId('did')).toContainText('video');
     // Pressing next with the keyboard leaves focus on next, so the next press needs no Shift+Tab, and the change is announced.
     await expect(next).toBeFocused();
-    await expect(page.getByTestId('step-announcement')).toContainText('step 2 of');
+    await expect(page.getByTestId('step-announcement')).toContainText('Step 2 of');
     await page.keyboard.press('Enter');
     await expect(next).toBeFocused();
     await expect(page.getByTestId('step-announcement')).toContainText('step 3 of');
@@ -46,6 +46,6 @@ test.describe('module path preview', () => {
     await expect(page.getByTestId('current-stage')).toHaveText('stage: complete');
     expect([...stages].some((s) => s.includes('going deeper'))).toBe(true);
     await page.getByRole('button', { name: 'start over' }).click();
-    await expect(page.getByTestId('current-stage')).toHaveText('stage: input');
+    await expect(page.getByTestId('current-stage')).toHaveText('Stage: input');
   });
 });

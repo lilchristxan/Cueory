@@ -160,7 +160,7 @@ async function correctFeedback(page: Page, mode: 'matching' | 'organizer') {
     const board = page.getByTestId('organizer');
     await board.getByRole('button', { name: /^apple(?:\s|$)/ }).click();
     await board.getByRole('button', { name: '1. fruit', exact: true }).click();
-    await board.getByRole('button', { name: 'check', exact: true }).click();
+    await board.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(board.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '1');
     await expect(board.getByTestId('organizer-live')).toContainText('1 right');
   }
