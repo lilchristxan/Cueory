@@ -20,6 +20,7 @@
  * written straight into StudyEventPages, so a long history never sits in memory
  * as one array of rows. Download the result with exportJsonBlob / exportCsvBlobs.
  */
+import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
 import { jsonCopy, StudyEventPages, type ExportData, type JsonObject } from './exportdata';
 
 export type ExportTable = 'profiles' | 'attempts' | 'exam_plans' | 'review_state' | 'study_events'
@@ -42,7 +43,15 @@ export interface ExportReader {
   user(): PromiseLike<ReadResult>;
 }
 
-export type ExportRpc = 'my_flags' | 'my_sessions';
+/** PostgREST's "no function with that name" (PGRST202) and Postgres's undefined_function (42883): a page newer than its database. */
+const MISSING_FUNCTION = 'missing function';
+function isMissingFunction(error: unknown): boolean {
+  if (error === MISSING_FUNCTION) return true;
+  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+  return code === 'PGRST202' || code === '42883';
+}
+
+export type ExportRpc = 'my_flags' | 'my_flag_details' | 'my_sessions';
 
 export type ExportLoadResult =
   | { ok: true; data: ExportData }
@@ -61,6 +70,7 @@ const LIMITS = {
   adaptive_objective_progress: 3_000,
   adaptive_study_days: 3_700,
   my_flags: 10_000,
+  my_flag_details: 10_000,
   my_sessions: 10_000,
   identities: 20,
 } as const;
@@ -239,6 +249,29 @@ function reportComment(value: Record<string, unknown>): string | null {
   return v;
 }
 
+/** flags.page_url's own rule (flags_page_url_shape): an http(s) address with no query string and only a plain anchor. */
+function reportPageUrl(value: Record<string, unknown>): string | null {
+  const v = nullableText(value, 'page_url');
+  if (v !== null && (v.length > FLAG_PAGE_URL_MAX || !FLAG_PAGE_URL_PATTERN.test(v))) throw new Error('invalid report page address');
+  return v;
+}
+
+/** flags.context's own rule: a flat object under the listed keys, with short values. */
+function reportContext(value: Record<string, unknown>): Record<string, string | number | boolean> | null {
+  const v = field(value, 'context');
+  if (v === null) return null;
+  if (typeof v !== 'object' || Array.isArray(v) || ![Object.prototype, null].includes(Object.getPrototypeOf(v))) throw new Error('invalid report details');
+  const out: Record<string, string | number | boolean> = {};
+  for (const key of Object.keys(v)) {
+    const item = (v as Record<string, unknown>)[key];
+    const ok = (FLAG_CONTEXT_KEYS as readonly string[]).includes(key) &&
+      (typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)) || (typeof item === 'string' && item.length <= 80));
+    if (!ok) throw new Error('invalid report details');
+    out[key] = item as string | number | boolean;
+  }
+  return out;
+}
+
 /** study_events' own checks: one of three kinds, 0 to 30 minutes, and a mark exactly when the kind is a mark. */
 function studyEvent(value: Record<string, unknown>) {
   const kind = text(value, 'kind');
@@ -388,6 +421,18 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
     if (!reply || reply.error != null || !Array.isArray(reply.data) || reply.data.length > LIMITS.my_flags) {
       throw new Error('report export read failed');
     }
+    // The page address and device details kept with each report (my_flag_details, 20261201030000), merged in by report id.
+    const detailReply = await reader.rpc('my_flag_details');
+    // A page that reaches a project before 20261201030000 is applied has no my_flag_details: the reports still export,
+    // with no page address or details. Any other failure still refuses the whole export.
+    const detailsMissing = !!detailReply && isMissingFunction(detailReply.error);
+    if (!detailsMissing && (!detailReply || detailReply.error != null || !Array.isArray(detailReply.data) || detailReply.data.length > LIMITS.my_flag_details)) {
+      throw new Error('report details read failed');
+    }
+    const details = new Map<string, { pageUrl: string | null; context: Record<string, string | number | boolean> | null }>();
+    for (const entry of entries(detailsMissing ? [] : detailReply.data, (r) => ({ id: uuid(r, 'id'), pageUrl: reportPageUrl(r), context: reportContext(r) }))) {
+      details.set(entry.id, { pageUrl: entry.pageUrl, context: entry.context });
+    }
     const reports = entries(reply.data, (r) => ({
       id: uuid(r, 'id'),
       page: reportPage(r),
@@ -395,6 +440,8 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
       itemVersionId: optionalUuid(r, 'item_version_id'),
       reason: reportReason(r),
       comment: reportComment(r),
+      pageUrl: details.get(uuid(r, 'id'))?.pageUrl ?? null,
+      context: details.get(uuid(r, 'id'))?.context ?? null,
       createdAt: timestamp(r, 'created_at'),
     }));
     const sessionReply = await reader.rpc('my_sessions');
@@ -463,6 +510,7 @@ const CURSOR_COLUMN: Record<ExportTable | ExportRpc, string | null> = {
   adaptive_objective_progress: 'id',
   adaptive_study_days: 'id',
   my_flags: 'id',
+  my_flag_details: 'id',
   my_sessions: 'id',
 };
 
@@ -482,7 +530,10 @@ async function* pages(makeQuery: () => SupabaseQuery, which: ExportTable | Expor
     query = query.order(key ?? 'created_at', { ascending: true });
     if (key !== null && cursor !== null) query = query.gt(key, cursor);
     const reply = await query.range(0, PAGE_SIZE - 1);
-    if (!reply || reply.error != null || !Array.isArray(reply.data)) { yield { data: null, error: 'read failed' }; return; }
+    if (!reply || reply.error != null || !Array.isArray(reply.data)) {
+      yield { data: null, error: isMissingFunction(reply?.error) ? MISSING_FUNCTION : 'read failed' };
+      return;
+    }
     if (key !== null) {
       for (const entry of reply.data) {
         const next = uuid(row(entry), key);

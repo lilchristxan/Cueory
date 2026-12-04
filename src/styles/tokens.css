@@ -556,6 +556,9 @@
   --container-mode-tile: 7.5rem; /* narrowest a lesson-hub mode tile gets: two fit a phone, one fits when text is enlarged */
   --container-mode-preview: 28rem; /* the study-mode preview panel (D-51) */
   --container-flag-panel: min(calc(100vw - 2rem), 28rem); /* the flag form, opened from the footer's flag icon */
+  --container-flag-dialog: min(calc(100vw - 1.5rem), 30rem); /* the flag dialog's width: a phone's width less a 12 px margin each side, never wider than 480 px */
+  --flag-dl-columns: auto 1fr; /* "What we send": label column, value column */
+  --height-flag-dialog: calc(100dvh - 1.5rem); /* its tallest: the dynamic viewport less a 12 px margin top and bottom. The report's scroll area shrinks first; the send icon sits below it in the dialog's own flow, so it is never scrolled out of the dialog. A phone keyboard that overlays the page (iOS Safari) is not part of this unit. */
   --height-flag-panel: min(24rem, calc(100dvh - 8rem)); /* its tallest, so it never runs past a small or zoomed screen */
   --nudge-mode-preview: 1rem;   /* how far the preview slides in when previous or next changes the mode (D-51) */
   --container-promo: 24rem;     /* the once-only promo panel at the top of marketing pages (D-59) */
@@ -1089,6 +1092,7 @@
   --glove-note-margin: calc(var(--spacing) * 4); /* the note keeps at least this much clear of every window edge */
   --glove-note-drop-shadow: drop-shadow(0 0.5rem 1rem rgb(var(--shadow-tint) / 0.25)); /* soft shadow that follows the glove's outline */
   --layer-glove-note: 60;        /* above the page and the header, so the dim covers all of it; native dialogs sit above */
+  --flag-dim: rgb(var(--shadow-tint) / calc(var(--scrim-alpha) + 0.15)); /* the page behind the open flag dialog: the side panel's dim plus a little, so the dialog is the one focal point (Espresso in Daytime, Charcoal in Evening) */
   --glove-note-dim: rgb(var(--shadow-tint) / var(--scrim-alpha)); /* the page behind a glove note: the side panel's dim (Espresso tint in Daytime, Charcoal-dark in Evening) */
   --popup-scrim-mix: 60%;        /* how much deep green dims the page behind the pop-up */
   /*

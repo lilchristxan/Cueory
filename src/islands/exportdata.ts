@@ -24,6 +24,7 @@
  * studyEvents has no cap: the whole history is exported.
  */
 import { dailyGames } from '../config/games';
+import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
 import { isCourse, isExamDate, PROGRESS_VERSION, type DeckProgress, type Progress } from '../scripts/progress';
 import { MAX_ANSWER_TEXT } from '../scripts/resume';
 import { ADAPTIVE_LEVELS, ADAPTIVE_TECHNIQUES, ADAPTIVE_VERSION, type AdaptiveRecord } from '../scripts/adaptivestore';
@@ -80,7 +81,9 @@ export interface ExportData {
   adaptiveDays?: readonly { day: string; createdAt: string }[];
   /** The student's own "Flag or comment" reports, as `my_flags()` returns them. */
   reports?: readonly {
-    id: string; page: string; itemId: string | null; itemVersionId: string | null; reason: string; comment: string | null; createdAt: string;
+    id: string; page: string; itemId: string | null; itemVersionId: string | null; reason: string; comment: string | null;
+    /** The exact page address the report was sent from (no query string) and the device details sent with it. */
+    pageUrl?: string | null; context?: JsonObject | null; createdAt: string;
   }[];
   /** The student's own sign-in sessions, as `my_sessions()` returns them. */
   sessions?: readonly SessionRow[];
@@ -161,7 +164,12 @@ const reportComment = (value: unknown) =>
   value === null || (typeof value === 'string' && [...value].length >= 1 && [...value].length <= 1000 && !/[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value));
 const reportSchema: Schema = {
   id: uuid, page: sitePath, itemId: value => value === null || uuid(value), itemVersionId: value => value === null || uuid(value),
-  reason: value => typeof value === 'string' && reportReasons.includes(value), comment: reportComment, createdAt: date,
+  reason: value => typeof value === 'string' && reportReasons.includes(value), comment: reportComment,
+  pageUrl: value => value === null || (typeof value === 'string' && value.length <= FLAG_PAGE_URL_MAX && FLAG_PAGE_URL_PATTERN.test(value)),
+  context: value => value === null || (plain(value) && Object.keys(value).length <= FLAG_CONTEXT_KEYS.length &&
+    Object.keys(value).every(key => (FLAG_CONTEXT_KEYS as readonly string[]).includes(key) &&
+      ['string', 'number', 'boolean'].includes(typeof own(value, key)))),
+  createdAt: date,
 };
 /** The database's own rules for a study event (study_events in 20261102100000_study_events.sql). */
 const studyEventKinds = ['answered', 'marked', 'skipped'];
@@ -506,8 +514,8 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
   }
   const examPlans = listSection('examPlans', examPlanSchema);
   for (const row of examPlans) row.createdAt = utcDate(row.createdAt)!;
-  const reports = listSection('reports', reportSchema);
-  for (const row of reports) row.createdAt = utcDate(row.createdAt)!;
+  const reports = listSection('reports', reportSchema, new Set(['pageUrl', 'context']));
+  for (const row of reports) { row.createdAt = utcDate(row.createdAt)!; row.pageUrl ??= null; row.context ??= null; }
   const reviewRows = listSection('reviewRows', reviewRowSchema);
   for (const row of reviewRows) row.updatedAt = utcDate(row.updatedAt)!;
   const adaptiveBlocks = listSection('adaptiveBlocks', adaptiveBlockSchema);
