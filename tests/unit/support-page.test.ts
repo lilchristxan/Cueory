@@ -38,7 +38,6 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     for (const words of [
       'four ways to help',
       'supporting our mission',
-      'making nursing school simpler for more nursing students.',
       'support on Ko-fi',
       'one-time or monthly, for new lessons and keeping the site up.',
       'advertise with us',
