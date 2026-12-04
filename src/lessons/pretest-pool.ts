@@ -1,7 +1,7 @@
 /**
  * Which questions a unit's pre-test may draw on. The one place to connect real items later.
  *
- * A pre-test needs, for each topic, an answer-free list of items with their lesson and thinking level (pretest.ts
+ * A pre-test needs, for each topic, an answer-free list of items with their lesson and thinking level (level-pretest.ts
  * PretestItem). Today the browser's public question path (publishedquestions.ts) carries no thinking level and no unit
  * grouping, and the Med-Surg practice pages do not yet save answers to the adaptive record, so no real unit has a pool:
  * every unit honestly reports "not enough questions yet". The labeled sample pool lives with the preview page only
@@ -9,7 +9,7 @@
  * docs/design/adaptive-learning.md ("Module path and course map") exists, return it here and add the unit route.
  */
 import type { MapUnit } from '../islands/lessonmap';
-import { availability, type PretestItem, type PretestTopic } from '../islands/adaptive-learning/pretest';
+import { availability, type PretestItem, type PretestTopic } from '../islands/adaptive-learning/level-pretest';
 
 export function realPretestItems(_unit: MapUnit): PretestItem[] {
   return [];
