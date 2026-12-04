@@ -7,6 +7,9 @@
 import { useMemo } from 'react';
 import type { CourseUnit } from '../math/course-units';
 import { courseMastery, MASTERY_LEVELS, MASTERY_MEANS, MASTERY_NAMES, type MasteryLevel } from '../math/mastery';
+import { skillStatus } from '../math/pretest';
+import '../styles/math-pretest.css';
+import { SkipIcon } from './PretestIcons';
 import { useAdaptiveRecord } from './mathprogress';
 
 /** The filled share of the square, in 24-unit steps, so each level has its own shape and not only its own color. */
@@ -72,11 +75,14 @@ export default function MathCourseUnits({ units }: { units: CourseUnit[] }) {
                   <ul className="mc-skill-row" aria-label={`Skills in ${unit.name}`}>
                     {unit.skills.map((skill, s) => {
                       const level = mastery.levels[s]!;
+                      // "Can skip" is the pre-test's recommendation, kept apart from the mastery level above: it never changes it.
+                      const canSkip = skillStatus(record, unit.lesson, skill.activity) === 'known';
                       return (
                         <li key={skill.activity}>
-                          <a className="mc-skill-sq" href={skill.href} data-skill={skill.activity} data-level={level} aria-label={`${skill.label}, ${MASTERY_NAMES[level]}`}>
+                          <a className="mc-skill-sq" href={skill.href} data-skill={skill.activity} data-level={level} aria-label={`${skill.label}, ${MASTERY_NAMES[level]}${canSkip ? ', can skip' : ''}`}>
                             <LevelSquare level={level} />
                             <span>{skill.label}</span>
+                            {canSkip && <span className="mc-skip-tag" data-testid="can-skip"><SkipIcon />Can skip</span>}
                           </a>
                         </li>
                       );

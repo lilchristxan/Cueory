@@ -93,6 +93,7 @@ const initialJsBudget = {
   'learn/math/oral-meds.html': 94789,
   'learn/math/orders-labels.html': 94789,
   'learn/math/piggybacks-iv-push.html': 94789,
+  'learn/math/pretest.html': 88250,
   'learn/math/units-conversions.html': 94789,
   'learn/math/weight-based-dosing.html': 94789,
   'learn/math/worksheet.html': 84404,

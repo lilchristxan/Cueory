@@ -8,8 +8,12 @@ import type { ActivityNav } from './mathnav';
 /** Returns a function that records one right or wrong answer for this question. Blocked storage just remembers nothing. */
 export function useRecordAnswer(nav: ActivityNav, activity: string, item: string, options?: number) {
   return useCallback(
-    (correct: boolean) => { recordPractice(browserStorage(), nav.module, activity, item, correct, options); },
-    [nav.module, activity, item, options],
+    (correct: boolean) => {
+      // The pre-test takes the answer itself and saves it all at once at the end; practice saves it now.
+      if (nav.record) nav.record(activity, item, correct, options);
+      else recordPractice(browserStorage(), nav.module, activity, item, correct, options);
+    },
+    [nav.module, nav.record, activity, item, options],
   );
 }
 
