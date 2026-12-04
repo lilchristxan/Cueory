@@ -58,8 +58,6 @@ const hasRecord = (): boolean => {
 interface Props {
   /** The games in the order the page shows them. */
   games: readonly GameId[];
-  /** On the games hub: a "play" link beside each game that has no results yet, keyed by game id. */
-  playLinks?: Readonly<Record<string, string>>;
 }
 
 type SetSaved = Dispatch<SetStateAction<SavedStats>>;
@@ -158,7 +156,7 @@ function vialoLine(stats: GameStats): string {
   return `won ${value.winPercent}%. current streak ${days(value.currentStreak)}, longest ${days(value.longestStreak)}.`;
 }
 
-export default function GameStatsPanel({ games: order, playLinks }: Props) {
+export default function GameStatsPanel({ games: order }: Props) {
   const [saved, setSaved] = useState(latest);
   const [said, setSaid] = useState('');
   const [blocked, setBlocked] = useState(false);
@@ -263,7 +261,7 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
               const result = summary(saved.stats, game.id);
               const displayName = game.name;
               return (
-                <li key={game.id} className={result.played === 0 && playLinks?.[game.id] ? 'flex items-center justify-between gap-4' : undefined}>
+                <li key={game.id}>
                   <div className="min-w-0">
                   <h3
                     ref={(node) => {
@@ -294,11 +292,6 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
                         forget {displayName}
                       </button>
                     </>
-                  )}
-                  {result.played === 0 && playLinks?.[game.id] && (
-                    <a href={playLinks[game.id]} className={`${button} inline-flex shrink-0 items-center`} aria-label={`play ${displayName}`}>
-                      play
-                    </a>
                   )}
                 </li>
               );
