@@ -1,4 +1,5 @@
 import type { AdaptiveAttempt, AdaptiveQuestion } from '../adaptive';
+import { resolveEngineSettings, type EngineSettingsInput } from './engine-settings';
 import { levelTestEvidence, nextInLevelTest } from '../leveltest';
 
 export function selectLevelQuestion(
@@ -16,11 +17,12 @@ export function selectLevelQuestion(
 export function estimateLevel(
   questions: readonly AdaptiveQuestion[],
   attempts: readonly AdaptiveAttempt[],
+  settings?: EngineSettingsInput,
 ) {
   if (questions.length === 0) return [];
+  const z = resolveEngineSettings(settings).levelTest.confidenceZ;
   return levelTestEvidence(questions, attempts).map(evidence => {
     const { right, asked } = evidence;
-    const z = 1.96;
     const fraction = asked ? right / asked : 0;
     const adjustment = asked ? (z * z) / asked : 0;
     const center = (fraction + adjustment / 2) / (1 + adjustment);
