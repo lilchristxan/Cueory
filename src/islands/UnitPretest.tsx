@@ -78,7 +78,8 @@ export default function UnitPretest({ unitTitle, unitHref, lessons }: Props) {
   }, [ready, lessons]);
 
   useLayoutEffect(() => { if (results) heading.current?.focus(); }, [results]);
-  useLayoutEffect(() => { if (!results && view && view.view !== 'ready') settled.current?.focus(); }, [view, results]);
+  // Only after a retake: on first load focus stays at the top of the page so the skip link is still first.
+  useLayoutEffect(() => { if (attempt > 0 && !results && view && view.view !== 'ready') settled.current?.focus(); }, [attempt, view, results]);
 
   const retake = () => { setResults(undefined); setSaved(undefined); setAttempt(count => count + 1); };
 
