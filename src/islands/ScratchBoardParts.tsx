@@ -8,6 +8,7 @@ import type { LabelCard, OrderRow, Progress } from '../lib/math-board/problems';
 
 /** Icon paths (24 x 24, stroked), from the approved canvas. */
 const PATHS = {
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', arrow: 'M5 12h14M13 6l6 6-6 6', check: 'M5 12.5l4.5 4.5L19 7',
   methods: 'M4 5h4v14H4zM10 5h4v14h-4zM16 5h4v14h-4z',
   cue: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',

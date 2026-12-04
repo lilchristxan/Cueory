@@ -135,10 +135,10 @@ Controls unit pre-test eligibility, length, verdict strictness, and event loggin
 
 | Setting | Default | Plain-language meaning |
 | --- | --- | --- |
-| `pretest.itemsPerLevel` | `2` | Questions asked per topic at each pre-test thinking level (`understand` and `apply` -> 4 questions per topic by default). |
+| `pretest.itemsPerLevel` | `4` | Questions asked per topic at each pre-test thinking level (`understand` and `apply` -> 8 questions per topic by default). |
 | `pretest.minTopics` | `2` | Minimum number of testable topics a unit must have before offering a pre-test. |
 | `pretest.maxTopics` | `6` | Maximum number of topics included in one pre-test sitting (caps sitting length at `6 * 4 = 24` questions; skipped topics rotate first next time). |
-| `pretest.maxMisses` | `0` | Maximum missed questions allowed on a tested topic while still calling it `solid` (`0` requires zero misses; can also be overridden per level via `byLevel`). |
+| `pretest.maxMisses` | `1` | Maximum missed questions allowed on a tested topic while still calling it `solid` (`1` tolerates one slip; can also be overridden per level via `byLevel`). |
 | `pretest.minOptions` | `2` | Minimum option count clamped when saving pre-test answer events. |
 | `pretest.maxOptions` | `8` | Maximum option count clamped when saving pre-test answer events. |
 

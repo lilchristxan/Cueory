@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRACTICE_LESSON, startedLessons } from '../../src/math/adaptive';
+import { parseRows } from '../../scripts/check-batch/csv';
+import { exportCsv } from '../../src/islands/exportdata';
+import { lessonHref, lessonUsedUp, PRACTICE_LESSON, startedLessons } from '../../src/math/adaptive';
 import { RECORDED_ACTIVITIES } from '../../src/math/adaptive-items';
 import { courseUnits } from '../../src/math/course-units';
 import { courseMastery, upNext } from '../../src/math/mastery';
 import {
-  isPretestActivity, nextGap, PRETEST_MAX, pretestActivity, pretestEvents, pretestResult, samplePretest, savePretest, skillStatus,
+  isPretestActivity, isSampleItem, nextGap, OWN_DONT_KNOW, pretestKicker, usedSampleItems, PRETEST_MAX, pretestActivity, pretestEvents, pretestResult, samplePretest, savePretest, skillStatus,
   type PretestAnswer, type PretestUnit,
 } from '../../src/math/pretest';
 import { pretestItems, pretestQuestions } from '../../src/math/pretest-build';
@@ -24,7 +26,8 @@ const memoryStorage = (): KeyValueStorage & { data: Record<string, string> } => 
   const data: Record<string, string> = {};
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v), removeItem: (k) => void delete data[k] };
 };
-const NOW = new Date(2026, 11, 3, 12, 0, 0);
+// Well in the past, so nothing the tests date after it counts as a future-dated answer.
+const NOW = new Date(2026, 10, 20, 12, 0, 0);
 const record = (events: AdaptiveEvent[]): AdaptiveRecord => ({ version: 1, events });
 const test = (u: PretestUnit, skill: number, correct: boolean) => ({ question: { unit: 0, skill, module: u.id, activity: u.skills[skill]!.activity, item: ITEMS[u.skills[skill]!.activity as keyof typeof ITEMS] }, correct });
 const practice = (lesson: string, activity: string, correct: boolean, at: number, item = 'sample-quiz-1'): AdaptiveEvent => ({
@@ -213,5 +216,75 @@ describe('a pre-test never changes what practice measures', () => {
     expect(isPretestActivity('pretest-quiz')).toBe(true);
     for (const activity of RECORDED_ACTIVITIES) expect(isPretestActivity(activity)).toBe(false);
     expect(isPretestActivity(undefined)).toBe(false);
+  });
+});
+
+describe('sample items are labeled as samples, from the data', () => {
+  it('knows a shared sample item by its id, and a real item is not one', () => {
+    expect(isSampleItem('sample-quiz-1')).toBe(true);
+    expect(isSampleItem('mm2-l01-item-07')).toBe(false);
+  });
+  it('shows "Sample question" with no unit name for a sample item, and the unit name for a real item', () => {
+    expect(pretestKicker('sample-quiz-1', 'oral meds')).toBe('Pre-test · Sample question');
+    expect(pretestKicker('mm2-l01-item-07', 'oral meds')).toBe('Pre-test · oral meds');
+  });
+  it('says the results are a preview only when a sample item was answered', () => {
+    const u = unit('oral-meds', 'mm2-l01', ['quiz']);
+    expect(usedSampleItems(record(pretestEvents([test(u, 0, true)], NOW)))).toBe(true);
+    const real = pretestEvents([{ question: { unit: 0, skill: 0, module: 'oral-meds', activity: 'quiz', item: 'mm2-l01-item-07' }, correct: true }], NOW);
+    expect(usedSampleItems(record(real))).toBe(false);
+    expect(usedSampleItems(emptyAdaptive())).toBe(false);
+  });
+  it('adds no second skip where the board has its own "Don\'t know?" button', () => {
+    expect(OWN_DONT_KNOW).toContain('quiz');
+    for (const activity of ['step-builder', 'pump', 'is-this-safe']) expect(OWN_DONT_KNOW).not.toContain(activity);
+  });
+});
+
+describe('answers dated in the future are ignored', () => {
+  const u = unit('oral-meds', 'mm2-l01', ['quiz']);
+  const clock = NOW.getTime();
+  const at = (events: AdaptiveEvent[], ms: number) => events.map((e) => ({ ...e, at: ms }));
+  it('ignores a pre-test answer more than 5 minutes ahead, and keeps one inside the slack', () => {
+    const right = pretestEvents([test(u, 0, true)], NOW);
+    expect(skillStatus(record(at(right, clock + 6 * 60_000)), 'mm2-l01', 'quiz', clock)).toBe('not-tested');
+    expect(skillStatus(record(at(right, clock + 4 * 60_000)), 'mm2-l01', 'quiz', clock)).toBe('known');
+  });
+  it('lets an older real answer stand when a newer one is future-dated', () => {
+    const old = at(pretestEvents([test(u, 0, true)], NOW), clock - 1000);
+    const future = at(pretestEvents([test(u, 0, false)], NOW), clock + 3_600_000);
+    expect(skillStatus(record([...old, ...future]), 'mm2-l01', 'quiz', clock)).toBe('known');
+  });
+  it('does not let a future-dated wrong practice answer take back "known"', () => {
+    const right = at(pretestEvents([test(u, 0, true)], NOW), clock - 1000);
+    expect(skillStatus(record([...right, practice('mm2-l01', 'quiz', false, clock + 3_600_000)]), 'mm2-l01', 'quiz', clock)).toBe('known');
+  });
+});
+
+describe('pre-test events beside the practice helpers and the data export', () => {
+  const u = unit('oral-meds', 'mm2-l01', ['quiz', 'step-builder']);
+  const pre = pretestEvents([test(u, 0, false), test(u, 1, false)], NOW);
+  const items = { 'mm2-l01': ['quiz|sample-quiz-1', 'step-builder|sample-step-1'] };
+  it('lessonHref ignores them: a lesson with only pre-test answers opens as if not started', () => {
+    expect(lessonHref('mm2-l01', record(pre), items)).toBe(lessonHref('mm2-l01', emptyAdaptive(), items));
+  });
+  it('lessonHref still follows a practice miss when pre-test answers are there too', () => {
+    const miss = practice('mm2-l01', 'quiz', false, NOW.getTime() + 1000);
+    expect(lessonHref('mm2-l01', record([...pre, miss]), items)).toBe('/learn/math/oral-meds/practice/quiz');
+  });
+  it('lessonUsedUp does not count them, right or wrong', () => {
+    const right = pretestEvents([test(u, 0, true), test(u, 1, true)], NOW);
+    expect(lessonUsedUp('mm2-l01', record(right), items)).toBe(false);
+    const done = [practice('mm2-l01', 'quiz', true, NOW.getTime() + 1, 'sample-quiz-1'), practice('mm2-l01', 'step-builder', true, NOW.getTime() + 2, 'sample-step-1')];
+    expect(lessonUsedUp('mm2-l01', record([...pre, ...done]), items)).toBe(true);
+  });
+  it('the data export includes them in adaptive.csv with their marked activity and item', () => {
+    const text = exportCsv({ adaptive: record(pre) }).find((entry) => entry.fileName === 'adaptive.csv')!.text;
+    const rows = parseRows(text);
+    expect(rows).toHaveLength(3);
+    const head = rows[0]!;
+    expect(rows.slice(1).map((r) => [r[head.indexOf('activity')], r[head.indexOf('item')]])).toEqual([
+      ['pretest-quiz', 'pretest-sample-quiz-1'], ['pretest-step-builder', 'pretest-sample-step-1'],
+    ]);
   });
 });

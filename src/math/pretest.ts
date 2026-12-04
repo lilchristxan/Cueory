@@ -14,8 +14,8 @@
  * "Known" only means "you can skip it": it never changes a mastery level (src/math/mastery.ts).
  */
 import { practiceEvent, clockFor } from './adaptive';
-import { MASTERY_COURSE, skillAnswers, skillLevel, type UpNext } from './mastery';
-import { isPretestActivity, pretestActivity } from './pretest-mark';
+import { FUTURE_SLACK_MS, MASTERY_COURSE, skillAnswers, skillLevel, type UpNext } from './mastery';
+import { isPretestActivity, PRETEST_PREFIX, pretestActivity } from './pretest-mark';
 import { capEvents, saveAdaptive, type AdaptiveEvent, type AdaptiveRecord } from '../scripts/adaptivestore';
 import type { KeyValueStorage } from '../scripts/storage';
 
@@ -75,22 +75,36 @@ export function savePretest(storage: KeyValueStorage | undefined, record: Adapti
 
 export type PretestStatus = 'known' | 'gap' | 'not-tested';
 
-/** The newest pre-test answer to one skill, or undefined. */
-function newestPretest(record: AdaptiveRecord, lesson: string, activity: string): AdaptiveEvent | undefined {
+/** The practice activities whose board already has its own "Don't know?" button, so the pre-test adds no second skip. */
+export const OWN_DONT_KNOW: readonly string[] = Object.freeze(['quiz']);
+
+/** A shared sample item (its id starts "sample-"), as opposed to a real item written for one unit. */
+export const isSampleItem = (item: string): boolean => item.startsWith('sample-');
+
+/** The small line above a question: a shared sample item names no unit (it is not that unit's question), a real item does. */
+export const pretestKicker = (item: string, unitName: string): string => (isSampleItem(item) ? 'Pre-test · Sample question' : `Pre-test · ${unitName}`);
+
+/** True when any pre-test answer on this device was to a sample item, so the results are a preview. */
+export function usedSampleItems(record: AdaptiveRecord): boolean {
+  return record.events.some((event) => event.course === MASTERY_COURSE && isPretestActivity(event.activity) && isSampleItem(event.item.slice(PRETEST_PREFIX.length)));
+}
+
+/** The newest pre-test answer to one skill, or undefined. Answers dated in the future (a wrong clock) are ignored, as mastery does. */
+function newestPretest(record: AdaptiveRecord, lesson: string, activity: string, now: number): AdaptiveEvent | undefined {
   const kind = pretestActivity(activity);
   let newest: AdaptiveEvent | undefined;
   for (const event of record.events) {
-    if (event.course !== MASTERY_COURSE || event.lesson !== lesson || event.activity !== kind) continue;
+    if (event.course !== MASTERY_COURSE || event.lesson !== lesson || event.activity !== kind || event.at > now + FUTURE_SLACK_MS) continue;
     if (!newest || event.at >= newest.at) newest = event;
   }
   return newest;
 }
 
-export function skillStatus(record: AdaptiveRecord, lesson: string, activity: string): PretestStatus {
-  const test = newestPretest(record, lesson, activity);
+export function skillStatus(record: AdaptiveRecord, lesson: string, activity: string, now: number = Date.now()): PretestStatus {
+  const test = newestPretest(record, lesson, activity, now);
   if (!test) return 'not-tested';
   if (!test.correct) return 'gap';
-  const later = skillAnswers(record, lesson, activity).filter((answer) => answer.at > test.at).sort((a, b) => a.at - b.at);
+  const later = skillAnswers(record, lesson, activity).filter((answer) => answer.at > test.at && answer.at <= now + FUTURE_SLACK_MS).sort((a, b) => a.at - b.at);
   return later.length > 0 && !later[later.length - 1]!.correct ? 'gap' : 'known';
 }
 

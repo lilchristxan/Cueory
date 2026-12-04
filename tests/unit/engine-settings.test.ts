@@ -134,7 +134,7 @@ describe('engine-settings', () => {
     expect(SAME_TECHNIQUE_RUN).toBe(2);
     expect(RECALL_TARGET).toBe(0.8);
     expect(SESSION_LIMIT).toBe(20);
-    expect(PER_LEVEL).toBe(2);
+    expect(PER_LEVEL).toBe(4);
     expect(MIN_TOPICS).toBe(2);
     expect(MAX_TOPICS).toBe(6);
     expect(SET_SIZE).toBe(5);
@@ -418,7 +418,7 @@ describe('engine-settings', () => {
           { level: 'understand', asked: 2, right: 1 },
           { level: 'apply', asked: 2, right: 2 },
         ],
-        { byLevel: { understand: { pretest: { maxMisses: 1 } } } },
+        { pretest: { itemsPerLevel: 2 }, byLevel: { understand: { pretest: { maxMisses: 1 } } } },
       ),
     ).toBe('solid');
     expect(
@@ -427,7 +427,7 @@ describe('engine-settings', () => {
           { level: 'understand', asked: 2, right: 2 },
           { level: 'apply', asked: 2, right: 1 },
         ],
-        { byLevel: { understand: { pretest: { maxMisses: 1 } } } },
+        { pretest: { itemsPerLevel: 2 }, byLevel: { understand: { pretest: { maxMisses: 1 } }, apply: { pretest: { maxMisses: 0 } } } },
       ),
     ).toBe('learn');
 
@@ -446,7 +446,7 @@ describe('engine-settings', () => {
     const explicitDefault = runCohort({ seeds: 5 }, DEFAULT_ENGINE_SETTINGS);
     expect(explicitDefault).toEqual(baseline);
 
-    const relaxed = runCohort({ seeds: 5 }, { pretest: { maxMisses: 1 } });
+    const relaxed = runCohort({ seeds: 5 }, { pretest: { maxMisses: 2 } });
     expect(relaxed.overall.questions).toBe(baseline.overall.questions);
     expect(relaxed.overall.falseSolid.n).toBeGreaterThanOrEqual(baseline.overall.falseSolid.n);
   });

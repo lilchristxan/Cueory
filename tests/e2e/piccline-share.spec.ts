@@ -34,14 +34,15 @@ const game = (page: Page) => page.getByTestId('suture');
  * fits the screen; real taps on the board are covered by the other tests here and in word-path.spec.ts.
  */
 async function playWord(page: Page, index: number, direct = false) {
-  for (const [row, col] of sample.words[index]!.path) {
+  const tap = async (row: number, col: number) => {
     const letter = game(page).locator(`button[data-cell="${row},${col}"]`);
     if (direct) await letter.dispatchEvent('click');
     else await letter.click();
-  }
-  const submit = game(page).getByRole('button', { name: 'submit' });
-  if (direct) await submit.dispatchEvent('click');
-  else await submit.click();
+  };
+  for (const [row, col] of sample.words[index]!.path) await tap(row, col);
+  // Tapping the last letter again checks the word.
+  const last = sample.words[index]!.path.at(-1)!;
+  await tap(last[0], last[1]);
 }
 async function finish(page: Page, direct = false) {
   for (const index of order) await playWord(page, index, direct);

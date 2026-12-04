@@ -34,6 +34,8 @@
 .mb-root svg { display: block; }
 
 .mb-root, .mb-surface { overscroll-behavior: none; }
+/* The floating tools never hide an answer: scrolling an answer into view, or focusing it, stops short of the toolbar (the page also has room under the box, see .mb-stage). */
+html:has(.mb-root) { scroll-padding-bottom: var(--mb-toolbar-clear); }
 /* On a math page the browser's own overscroll (pull to refresh, and on some browsers the back/forward swipe) never starts from the board. */
 html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { overscroll-behavior: none; }
 .mb-surface {
@@ -126,6 +128,16 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 
 /* The eye sits on the right on a wide screen; on a phone it moves next to the back button. */
 .mb-top .mb-btn[data-phone-only="true"] { display: none; }
+.mb-menu { display: none; position: relative; }
+.mb-menu-list {
+  position: absolute; right: 0; top: calc(100% + 6 * var(--u)); z-index: 10; margin: 0; padding: calc(6 * var(--u)); list-style: none; min-width: calc(200 * var(--u));
+  border-radius: calc(16 * var(--u)); background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line2); box-shadow: var(--mb-shadow);
+}
+.mb-menu-item {
+  display: flex; align-items: center; gap: calc(10 * var(--u)); width: 100%; min-height: var(--mb-target); padding: 0 calc(12 * var(--u)); border: 0; border-radius: calc(12 * var(--u));
+  background: transparent; color: var(--mb-ink); font-size: calc(15 * var(--u)); text-align: start; text-decoration: none; cursor: pointer;
+}
+.mb-menu-item:hover { background: var(--mb-sel); }
 
 /* ---------- palette ---------- */
 .mb-palette {
@@ -157,6 +169,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-dock-gap { display: block; width: calc(12 * var(--u)); }
 .mb-pct { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); color: var(--mb-mute); min-width: calc(34 * var(--u)); }
 .mb-more { display: none; }
+.mb-moretools { display: none; }
 .mb-dock-tach-btn { pointer-events: auto; }
 .mb-strip { display: none; }
 .mb-dock-tach { display: none; }
@@ -392,6 +405,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   /* The tools (math board and study-page board alike) are fixed to the bottom of the screen on a phone or tablet, so at the end of the page they would sit on top
      of the site footer's links button and block taps on it. Room under the footer lets it scroll up clear of them. */
   body:has(.mb-root) { padding-bottom: calc(var(--tap-min) * 2); }
+  html:has(.mb-root) { scroll-padding-bottom: var(--mb-toolbar-clear-small); }
   /* Keyboard focus scrolls a text field clear of the fixed tools strip below and the top bar above (the same room the stage's padding leaves). */
   .mb-root :is(input, select, textarea) { scroll-margin-block: calc(86 * var(--u)) calc(150 * var(--u)); }
   .mb-dock-l { display: none; }
@@ -409,8 +423,22 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-crumbs { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); padding: 0; margin: calc(-1 * var(--u)); overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
   .mb-top .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-top .mb-btn[data-phone-only="true"] { display: inline-flex; }
-  .mb-strip { left: calc(64 * var(--u)); }
-  .mb-dock-tach { display: flex; }
+  .mb-top .mb-menu[data-phone-only="true"] { display: block; }
+  /* Phone: the tools are ONE solid dock along the bottom, in a single row (marker, highlighter, eraser, colour, paper, undo, More tools), so the page scrolls cleanly
+     beneath it instead of showing through floating pills. Redo, zoom, clear and the tachyyy timer are in the More tools popover. */
+  .mb-strip {
+    left: 0; right: 0; bottom: 0; height: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); padding: 0 calc(4 * var(--u)) env(safe-area-inset-bottom);
+    border: 0; border-top: calc(1 * var(--u)) solid var(--mb-line); border-radius: 0; background: var(--mb-panel); box-shadow: none; backdrop-filter: none;
+  }
+  .mb-strip .mb-btn[data-hide-phone="true"] { display: none; }
+  .mb-more, .mb-dock-tach { display: none; }
+  .mb-moretools { position: relative; display: flex; }
+  .mb-moretools-pop {
+    position: absolute; right: 0; bottom: calc(100% + 10 * var(--u)); z-index: 9; display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(4 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line2);
+  }
+  body:has(.mb-root) { padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
+  html:has(.mb-root) { scroll-padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
   .mb-head { display: none; }
   .mb-phone-prog { display: flex; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(-26 * var(--u)); height: calc(20 * var(--u)); align-items: center; justify-content: space-between; }
   .mb-segs .mb-seg { width: calc(24 * var(--u)); }

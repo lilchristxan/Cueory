@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityId, Problem, PumpProblem, QuizProblem, SafeProblem, StepProblem } from '../lib/math-board/problems';
 import { MATH_HOME } from '../math/adaptive';
-import { pretestEvents, savePretest, type PretestAnswer, type PretestQuestion, type PretestUnit } from '../math/pretest';
+import { OWN_DONT_KNOW, pretestKicker, pretestEvents, savePretest, type PretestAnswer, type PretestQuestion, type PretestUnit } from '../math/pretest';
 import { readAdaptive, type AdaptiveRecord } from '../scripts/adaptivestore';
 import { browserStorage } from '../scripts/storage';
 import '../styles/math-pretest.css';
@@ -28,7 +28,7 @@ export interface PretestProps {
 
 export default function MathPretest({ units, questions, problems, flagHref }: PretestProps) {
   const [index, setIndex] = useState(0);
-  const [finished, setFinished] = useState<AdaptiveRecord | null>(null);
+  const [finished, setFinished] = useState<{ record: AdaptiveRecord; saved: boolean } | null>(null);
   const [wide, setWide] = useState(true);
   const current = useRef(0);
   const answers = useRef<PretestAnswer[]>([]);
@@ -45,18 +45,18 @@ export default function MathPretest({ units, questions, problems, flagHref }: Pr
       return;
     }
     const storage = browserStorage();
-    setFinished(savePretest(storage, readAdaptive(storage), pretestEvents(answers.current)).record);
+    setFinished(savePretest(storage, readAdaptive(storage), pretestEvents(answers.current)));
   }, [questions]);
   const record = useCallback((_activity: string, _item: string, correct: boolean, options?: number) => give(correct, options), [give]);
 
-  if (finished) return <MathPretestResults units={units} record={finished} />;
+  if (finished) return <MathPretestResults units={units} record={finished.record} saved={finished.saved} />;
   const question = questions[index];
   const base = question ? problems[question.activity as ActivityId] : undefined;
   if (!question || !base) return <p className="p-6">There are no pre-test questions yet. <a href={MATH_HOME}>Back to course</a></p>;
 
   const unit = units[question.unit]!;
-  // The board's own progress and module wording are replaced: the pre-test counts its own questions and names the unit it is testing.
-  const problem = { ...base, kicker: `pre-test · ${unit.name}`, progress: undefined, trail: undefined } as Problem;
+  // The board's own progress and module wording are replaced: the pre-test counts its own questions. A shared sample item names no unit; a real item names its unit.
+  const problem = { ...base, kicker: pretestKicker(question.item, unit.name), progress: undefined, trail: undefined } as Problem;
   const nav: ActivityNav = {
     module: question.module,
     crumbs: ['nursing math', 'pre-test'],
@@ -65,7 +65,7 @@ export default function MathPretest({ units, questions, problems, flagHref }: Pr
     homeHref: MATH_HOME,
     flagHref,
     record,
-    pretest: { count: `Question ${index + 1} of ${questions.length}`, onSkip: () => give(false), focus: index > 0 },
+    pretest: { count: `Question ${index + 1} of ${questions.length}`, onSkip: () => give(false), showSkip: !OWN_DONT_KNOW.includes(question.activity), focus: index > 0 },
   };
   const key = `${index}:${question.activity}`;
   return (

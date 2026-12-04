@@ -22,7 +22,7 @@ import {
   type ModuleItem, type ModuleProgress, type ModuleShape, type StepHistory, type ThinkingLevel,
 } from './module-path';
 import {
-  buildPlan, eventsFor, groupResults, PER_LEVEL, PRETEST_LEVELS, scorePlan, seededRandom,
+  buildPlan, eventsFor, groupResults, MAX_MISSES, PER_LEVEL, PRETEST_LEVELS, scorePlan, seededRandom,
   type PretestItem, type PretestTopic,
 } from './level-pretest';
 
@@ -362,18 +362,21 @@ export function sweep(
 export interface WhatIf { label: string; perLevel: number; maxMisses: number; falseSolid: number; falseLearn: number; agreement: number; guesserPass: number; questionsPerTopic: number }
 
 /**
- * Counterfactuals the engine does NOT do today (nothing here changes it): more questions per level, or tolerating a miss.
- * Uses its own sampler (the first k of a seeded shuffle per topic and level, no lesson spread) and its own verdict rule,
- * on a pool of 8 items per level, so every row, including today's rule, is measured the same way.
+ * Candidate sample sizes and miss rules on a common 8-item-per-level pool (using its own sampler, the first k of a seeded
+ * shuffle per topic and level, no lesson spread), so every row, including today's rule, is measured the same way.
  */
 export function whatIfs(seeds: number): WhatIf[] {
-  const variants: { label: string; perLevel: number; maxMisses: number }[] = [
-    { label: `Today's rule (${PER_LEVEL} per level, no misses)`, perLevel: PER_LEVEL, maxMisses: 0 },
+  const raw = [
+    { label: '2 per level, no misses', perLevel: 2, maxMisses: 0 },
     { label: '3 per level, no misses', perLevel: 3, maxMisses: 0 },
     { label: '4 per level, no misses', perLevel: 4, maxMisses: 0 },
     { label: '4 per level, one miss allowed in total', perLevel: 4, maxMisses: 1 },
     { label: '6 per level, one miss allowed in total', perLevel: 6, maxMisses: 1 },
   ];
+  const variants: { label: string; perLevel: number; maxMisses: number }[] = raw.map((variant) => ({
+    ...variant,
+    label: variant.perLevel === PER_LEVEL && variant.maxMisses === MAX_MISSES ? `Today's rule (${variant.label})` : variant.label,
+  }));
   const config: SimConfig = { ...DEFAULTS, itemsPerLevel: 8, practice: false };
   const kinds = LEARNER_KINDS;
   return variants.map((variant) => {
@@ -460,13 +463,16 @@ interface Lever { name: string; effect: number; detail: string }
 export function levers(card: Scorecard): Lever[] {
   const find = (itemsPerLevel: number, options: number): SweepRow => card.sweep.find((r) => r.itemsPerLevel === itemsPerLevel && r.options === options)!;
   const what = (perLevel: number, maxMisses: number): WhatIf => card.whatIf.find((w) => w.perLevel === perLevel && w.maxMisses === maxMisses)!;
-  const today = what(PER_LEVEL, 0);
-  const better = what(4, 1);
+  const today = what(PER_LEVEL, MAX_MISSES) ?? what(PER_LEVEL, 0);
+  const bestOther = card.whatIf
+    .filter((w) => w.perLevel !== today.perLevel || w.maxMisses !== today.maxMisses)
+    .sort((a, b) => b.agreement - a.agreement)[0]!;
+  const minPool = card.sweep.find((r) => r.options === 4 && r.itemsPerLevel >= PER_LEVEL) ?? find(8, 4);
   const list: Lever[] = [
     {
-      name: 'Threshold and sample size: only 2 questions per level, and every one must be right',
-      effect: better.agreement - today.agreement,
-      detail: `One slip or one weak item sends a topic you know to "worth learning". Asking 4 per level and allowing one miss in total moves agreement from ${pct(today.agreement)} to ${pct(better.agreement)}, false "worth learning" from ${pct(today.falseLearn)} to ${pct(better.falseLearn)} and false "already solid" from ${pct(today.falseSolid)} to ${pct(better.falseSolid)}, at ${better.questionsPerTopic} questions per topic instead of ${today.questionsPerTopic}. Asking more but still allowing no miss makes it worse (4 per level: agreement ${pct(what(4, 0).agreement)}).`,
+      name: `Threshold and sample size (${today.perLevel} per level, ${today.maxMisses === 1 ? 'one miss allowed' : `${today.maxMisses} misses allowed`})`,
+      effect: bestOther.agreement - today.agreement,
+      detail: `Current rule gives agreement ${pct(today.agreement)}, false "worth learning" ${pct(today.falseLearn)}, and false "already solid" ${pct(today.falseSolid)} at ${today.questionsPerTopic} questions per topic. The closest alternative tested (${bestOther.label}) is ${pct(bestOther.agreement)} (${pct(bestOther.falseSolid)} false solid); requiring 0 misses at 4 per level drops agreement to ${pct(what(4, 0).agreement)}.`,
     },
     {
       name: 'Guess odds on 3-option items',
@@ -480,8 +486,8 @@ export function levers(card: Scorecard): Lever[] {
     },
     {
       name: 'Pool size beyond what is asked',
-      effect: find(8, 4).agreement - find(2, 4).agreement,
-      detail: `Going from 2 to 8 items per level (4 options) moves agreement from ${pct(find(2, 4).agreement)} to ${pct(find(8, 4).agreement)}: the pre-test still asks ${PER_LEVEL} per level, so a bigger pool changes which items are asked, not how many. Differences here are noise.`,
+      effect: find(8, 4).agreement - minPool.agreement,
+      detail: `Going from ${minPool.itemsPerLevel} to 8 items per level (4 options) moves agreement from ${pct(minPool.agreement)} to ${pct(find(8, 4).agreement)}: the pre-test still asks ${PER_LEVEL} per level once a pool reaches ${PER_LEVEL} items per level, so a bigger pool changes which items are asked, not how many. Differences here are noise.`,
     },
   ];
   return list.sort((a, b) => b.effect - a.effect);
@@ -524,12 +530,12 @@ export function renderDocument(card: Scorecard, date: string): string {
   out.push('## Pool size and option count (pre-test only)', '');
   out.push('| Items per level | Options | False solid | False learn | Agreement | Guesser pass |', '| --- | --- | --- | --- | --- | --- |');
   for (const r of card.sweep) out.push(`| ${r.itemsPerLevel} | ${r.options} | ${pct(r.falseSolid)} | ${pct(r.falseLearn)} | ${pct(r.agreement)} | ${pct(r.guesserPass)} |`);
-  out.push('', `The pre-test asks ${PER_LEVEL} questions per level whatever the pool size, so a bigger pool changes which items are asked, not how many.`, '');
+  out.push('', `The pre-test asks ${PER_LEVEL} questions per level once a pool reaches ${PER_LEVEL} items per level (smaller pools are untested), so a bigger pool changes which items are asked, not how many.`, '');
   out.push('## What limits accuracy most right now', '');
   out.push('Ranked by how many points of agreement each lever would add in the simulation; the effect on false "already solid" is in each line.', '');
   levers(card).forEach((lever, i) => out.push(`${i + 1}. **${lever.name}** (${(lever.effect * 100).toFixed(1)} points). ${lever.detail}`));
-  out.push('', '## Recommendations (not applied; this change only measures)', '');
-  out.push('Simulated before and after with a separate sampler on a pool of 8 items per level. Nothing in the engine was changed.', '');
+  out.push('', '## Sample sizes and miss rules tested', '');
+  out.push('Simulated across candidate rules with a separate sampler on a pool of 8 items per level.', '');
   out.push('| Rule | Questions per topic | False solid | False learn | Agreement | Guesser pass |', '| --- | --- | --- | --- | --- | --- |');
   for (const w of card.whatIf) out.push(`| ${w.label} | ${w.questionsPerTopic} | ${pct(w.falseSolid)} | ${pct(w.falseLearn)} | ${pct(w.agreement)} | ${pct(w.guesserPass)} |`);
   out.push('', '## Assumptions (all unverified)', '');

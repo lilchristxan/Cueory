@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import '../styles/math-course.css';
 import '../styles/math-pretest.css';
 import { MATH_HOME } from '../math/adaptive';
-import { nextGap, pretestResult, type PretestStatus, type PretestUnit } from '../math/pretest';
+import { nextGap, pretestResult, usedSampleItems, type PretestStatus, type PretestUnit } from '../math/pretest';
 import type { AdaptiveRecord } from '../scripts/adaptivestore';
 import { StatusIcon } from './PretestIcons';
 
@@ -16,7 +16,7 @@ export const STATUS_TEXT: Readonly<Record<PretestStatus, string>> = Object.freez
   'not-tested': 'Not tested',
 });
 
-export default function MathPretestResults({ units, record }: { units: readonly PretestUnit[]; record: AdaptiveRecord }) {
+export default function MathPretestResults({ units, record, saved = true }: { units: readonly PretestUnit[]; record: AdaptiveRecord; saved?: boolean }) {
   const result = pretestResult(units, record);
   const gap = nextGap(units, record);
   const untested = result.units.reduce((sum, entry) => sum + entry.skills.filter((s) => s.status === 'not-tested').length, 0);
@@ -32,6 +32,8 @@ export default function MathPretestResults({ units, record }: { units: readonly 
           <p className="mc-lede-sm mc-lede" data-testid="pretest-summary">
             {result.known} {result.known === 1 ? 'skill' : 'skills'} you can skip, {result.gaps} {result.gaps === 1 ? 'gap' : 'gaps'} to work on{untested > 0 ? `, ${untested} not tested` : ''}.
           </p>
+          {usedSampleItems(record) && <p className="pt-note" data-testid="pretest-sample-note">These are sample questions, so results are a preview.</p>}
+          {!saved && <p className="pt-note" role="status" data-testid="pretest-unsaved">Your browser didn't save these results, so they won't show on the course page.</p>}
           <div className="pt-actions">
             {target && <a className="mc-solid" href={target.href} data-testid="pretest-first-gap">Start with my first gap</a>}
             <a className="pt-back" href={MATH_HOME} data-testid="pretest-back">Back to course</a>

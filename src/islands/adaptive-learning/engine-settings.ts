@@ -262,10 +262,10 @@ export const DEFAULT_ENGINE_SETTINGS: EngineSettings = deepFreeze({
     defaultPreferredLevel: 2,
   },
   pretest: {
-    itemsPerLevel: 2,
+    itemsPerLevel: 4,
     minTopics: 2,
     maxTopics: 6,
-    maxMisses: 0,
+    maxMisses: 1,
     minOptions: 2,
     maxOptions: 8,
   },
