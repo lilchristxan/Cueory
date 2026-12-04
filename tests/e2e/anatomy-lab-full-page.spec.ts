@@ -222,7 +222,17 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     expect(await turned('redo')).toBe('-90deg');
 
     // The window as it is, never scrolled: scrolling would slide the arrow out from under the pointer and end the hold.
-    const picture = async () => createHash('sha1').update(await page.screenshot()).digest('hex');
+    // Only the 3D view is looked at: a whole-window look also catches the arrow itself repainting its hover or focus
+    // look after the pointer lifts, which Firefox does late (a 32 x 36 px patch around the turn-right arrow in the
+    // failing release run), and that is not the model moving.
+    const canvas = page.getByRole('img', { name: /^3D model:/ });
+    const picture = async () => {
+      // Looked at where it sits in the window (an element screenshot would scroll it into view and end the hold).
+      const view = (await canvas.boundingBox())!;
+      const top = Math.max(view.y, 0);
+      const clip = { x: view.x, y: top, width: view.width, height: view.y + view.height - top };
+      return createHash('sha1').update(await page.screenshot({ clip })).digest('hex');
+    };
     const right = box.getByRole('button', { name: 'turn right', exact: true });
     await right.scrollIntoViewIfNeeded();
     const at = (await right.boundingBox())!;
