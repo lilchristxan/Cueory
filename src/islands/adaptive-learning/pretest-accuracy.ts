@@ -16,6 +16,7 @@
  * gate (GATE_LEVELS) is understand and apply, so a topic is truly "mastered" when the true level is at least apply.
  */
 import { dayNumber } from './calendar';
+import type { EngineSettingsInput } from './engine-settings';
 import {
   GATE_LEVELS, isShown, levelStatus, nextStep, recordModuleAnswer, THINKING_LEVELS, emptyProgress,
   type ModuleItem, type ModuleProgress, type ModuleShape, type StepHistory, type ThinkingLevel,
@@ -152,29 +153,45 @@ interface Outcome {
   };
 }
 
-function replay(events: ReturnType<typeof eventsFor>): ModuleProgress {
+function replay(events: ReturnType<typeof eventsFor>, settings?: EngineSettingsInput): ModuleProgress {
   // The same replay as src/scripts/unitmastery.ts: each pre-test answer is diagnostic evidence at the engine's weight.
   let progress: ModuleProgress = { ...emptyProgress(), watched: true, read: true, diagnosed: true };
   for (const event of events) {
-    progress = recordModuleAnswer(progress, event.lesson, event.level, event.correct, {
-      itemId: event.item, source: 'diagnostic', clock: { now: event.at, day: event.day },
-      ...(event.technique ? { technique: event.technique } : {}), ...(event.options ? { options: event.options } : {}),
-    });
+    progress = recordModuleAnswer(
+      progress,
+      event.lesson,
+      event.level,
+      event.correct,
+      {
+        itemId: event.item,
+        source: 'diagnostic',
+        clock: { now: event.at, day: event.day },
+        ...(event.technique ? { technique: event.technique } : {}),
+        ...(event.options ? { options: event.options } : {}),
+      },
+      settings,
+    );
   }
   return progress;
 }
 
-function runLearner(config: SimConfig, learner: Learner, seed: string, pool: ReturnType<typeof makePool>): Outcome {
+function runLearner(
+  config: SimConfig,
+  learner: Learner,
+  seed: string,
+  pool: ReturnType<typeof makePool>,
+  settings?: EngineSettingsInput,
+): Outcome {
   const topics: PretestTopic[] = topicIds(config.topics).map((id) => ({ id, title: id, href: `/${id}` }));
   const topicIndex = new Map(topics.map((topic, i) => [topic.id, i]));
   const byId = new Map([...pool.pretest, ...pool.practiceOnly].map((item) => [item.id, item]));
   const answer = seededRandom(`${seed}:answers`);
   const respond = (item: SimItem): boolean => answer() < chanceRight(learner, topicIndex.get(item.topic)!, item);
 
-  const plan = buildPlan(topics, pool.pretest, `${seed}:plan`);
+  const plan = buildPlan(topics, pool.pretest, `${seed}:plan`, undefined, settings);
   const correct: Record<string, boolean> = {};
   for (const question of plan.questions) correct[question.id] = respond(byId.get(question.id)!);
-  const results = scorePlan(topics, plan, correct);
+  const results = scorePlan(topics, plan, correct, settings);
   groupResults(results);
   const outcome: Outcome = {
     verdicts: results.map((result) => result.verdict),
@@ -184,7 +201,7 @@ function runLearner(config: SimConfig, learner: Learner, seed: string, pool: Ret
   if (!config.practice) return outcome;
 
   // Follow-up practice: every topic not told "solid" goes to the real picker, over the pre-test pool plus practice-only items.
-  let progress = replay(eventsFor(plan, correct, STUDY_CLOCK, COURSE, MODULE));
+  let progress = replay(eventsFor(plan, correct, STUDY_CLOCK, COURSE, MODULE, settings), settings);
   const practised = results.filter((result) => result.verdict !== 'solid').map((result) => result.topic);
   const lessonsOf = (topic: string): string[] => Array.from({ length: config.lessonsPerTopic }, (_, l) => `${topic}-l${l}`);
   const concepts = practised.flatMap(lessonsOf);
@@ -197,11 +214,18 @@ function runLearner(config: SimConfig, learner: Learner, seed: string, pool: Ret
   let steps = 0;
   let stepsOnMastered = 0;
   while (practised.length > 0 && steps < config.stepCap) {
-    const next = nextStep(shape, progress, items, history, pick, GATE_LEVELS);
+    const next = nextStep(shape, progress, items, history, pick, GATE_LEVELS, undefined, settings);
     if (next.kind !== 'step') break;
     const item = byId.get(next.id)!;
     const right = respond(item);
-    progress = recordModuleAnswer(progress, next.concept, next.level, right, { technique: next.technique, options: item.options, itemId: item.id });
+    progress = recordModuleAnswer(
+      progress,
+      next.concept,
+      next.level,
+      right,
+      { technique: next.technique, options: item.options, itemId: item.id },
+      settings,
+    );
     history = {
       usedIds: [...history.usedIds, next.id], recentTechniques: [...history.recentTechniques, next.technique],
       recentConcepts: [...(history.recentConcepts ?? []), next.concept],
@@ -218,7 +242,7 @@ function runLearner(config: SimConfig, learner: Learner, seed: string, pool: Ret
     let all = true;
     for (const lesson of lessonsOf(topic.id)) {
       for (const level of GATE_LEVELS) {
-        const shown = isShown(levelStatus(progress.concepts.get(lesson)?.[level]));
+        const shown = isShown(levelStatus(progress.concepts.get(lesson)?.[level], undefined, settings, level));
         const truly = learner.truth[ti]! >= rankOf(level);
         if (shown) { shownLevels += 1; if (!truly) shownNotMastered += 1; } else all = false;
         if (truly) { masteredLevels += 1; if (!shown) masteredNotShown += 1; }
@@ -291,7 +315,7 @@ function finish(card: ReturnType<typeof emptyCard>): ProfileCard {
 }
 
 /** Runs every kind of learner through the pre-test (and, if configured, follow-up practice), `seeds` times each. */
-export function runCohort(partial: Partial<SimConfig> = {}): Cohort {
+export function runCohort(partial: Partial<SimConfig> = {}, settings?: EngineSettingsInput): Cohort {
   const config: SimConfig = { ...DEFAULTS, ...partial };
   const cards = new Map(LEARNER_KINDS.map((kind) => [kind, emptyCard(kind, config.practice)]));
   const overall = emptyCard('knows nothing', config.practice);
@@ -299,7 +323,7 @@ export function runCohort(partial: Partial<SimConfig> = {}): Cohort {
     const pool = makePool(config, seededRandom(`pool:${s}`));
     for (const kind of LEARNER_KINDS) {
       const learner = makeLearner(kind, config.topics, seededRandom(`learner:${kind}:${s}`));
-      const outcome = runLearner(config, learner, `${kind}:${s}`, pool);
+      const outcome = runLearner(config, learner, `${kind}:${s}`, pool, settings);
       absorb(cards.get(kind)!, outcome);
       absorb(overall, outcome);
     }
@@ -316,11 +340,16 @@ export const guesserPassRate = (cohort: Cohort): number => {
 export interface SweepRow { itemsPerLevel: number; options: number; falseSolid: number; falseLearn: number; agreement: number; guesserPass: number; questions: number }
 
 /** Accuracy by pool size (items per topic per level) and option count, pre-test only. */
-export function sweep(seeds: number, poolSizes: readonly number[] = [2, 4, 6, 8], optionCounts: readonly number[] = [3, 4]): SweepRow[] {
+export function sweep(
+  seeds: number,
+  poolSizes: readonly number[] = [2, 4, 6, 8],
+  optionCounts: readonly number[] = [3, 4],
+  settings?: EngineSettingsInput,
+): SweepRow[] {
   const rows: SweepRow[] = [];
   for (const options of optionCounts) {
     for (const itemsPerLevel of poolSizes) {
-      const cohort = runCohort({ seeds, itemsPerLevel, optionCounts: [options], practice: false });
+      const cohort = runCohort({ seeds, itemsPerLevel, optionCounts: [options], practice: false }, settings);
       rows.push({
         itemsPerLevel, options, falseSolid: round(rate(cohort.overall.falseSolid)), falseLearn: round(rate(cohort.overall.falseLearn)),
         agreement: round(rate(cohort.overall.agreement)), guesserPass: round(guesserPassRate(cohort)), questions: cohort.overall.questions,

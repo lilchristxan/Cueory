@@ -16,17 +16,23 @@
  *   no miss at either gate level, and more than one right answer at each, so one lucky guess never counts.
  */
 import { dayNumber, type StudyClock } from './calendar';
+import {
+  DEFAULT_ENGINE_SETTINGS,
+  hasScopedOverride,
+  resolveScopedParams,
+  type EngineSettingsInput,
+} from './engine-settings';
 import { GATE_LEVELS, type ThinkingLevel } from './module-path';
 import type { AdaptiveEvent } from '../../scripts/adaptivestore';
 
 /** The levels a pre-test asks at: the engine's own gate for "ready" (understand and apply). Remember gets transferred credit. */
 export const PRETEST_LEVELS: readonly ThinkingLevel[] = GATE_LEVELS;
 /** Questions per topic at each level. Two keeps a topic to four questions and means one lucky guess cannot decide it. */
-export const PER_LEVEL = 2;
+export const PER_LEVEL = DEFAULT_ENGINE_SETTINGS.pretest.itemsPerLevel;
 /** A pre-test needs at least this many topics with enough questions; fewer is not worth calling a diagnosis. */
-export const MIN_TOPICS = 2;
+export const MIN_TOPICS = DEFAULT_ENGINE_SETTINGS.pretest.minTopics;
 /** At most this many topics in one sitting (24 questions, about 8 minutes). Topics left out come first next time. */
-export const MAX_TOPICS = 6;
+export const MAX_TOPICS = DEFAULT_ENGINE_SETTINGS.pretest.maxTopics;
 /** The activity name saved on each event, so a pre-test answer can be told from practice. */
 export const PRETEST_ACTIVITY = 'pretest';
 
@@ -85,19 +91,34 @@ export function usableItems(items: readonly PretestItem[]): PretestItem[] {
 }
 
 /** Topics (in unit order) with at least PER_LEVEL questions at every pre-test level. */
-export function testableTopics(topics: readonly PretestTopic[], items: readonly PretestItem[]): string[] {
+export function testableTopics(
+  topics: readonly PretestTopic[],
+  items: readonly PretestItem[],
+  settings?: EngineSettingsInput,
+): string[] {
   const usable = usableItems(items);
   return topics.filter((topic) => {
     const counts = levelCounts(usable.filter((item) => item.topic === topic.id));
-    return PRETEST_LEVELS.every((level) => (counts.get(level) ?? 0) >= PER_LEVEL);
+    return PRETEST_LEVELS.every(
+      (level) => (counts.get(level) ?? 0) >= resolveScopedParams(settings, level).pretest.itemsPerLevel,
+    );
   }).map((topic) => topic.id);
 }
 
 /** Whether a pre-test can honestly be offered for this unit now, and how big it would be. */
-export function availability(topics: readonly PretestTopic[], items: readonly PretestItem[]): Availability {
-  const testable = testableTopics(topics, items);
-  const available = testable.length >= MIN_TOPICS;
-  const questions = available ? Math.min(testable.length, MAX_TOPICS) * PER_LEVEL * PRETEST_LEVELS.length : 0;
+export function availability(
+  topics: readonly PretestTopic[],
+  items: readonly PretestItem[],
+  settings?: EngineSettingsInput,
+): Availability {
+  const pretestSettings = resolveScopedParams(settings).pretest;
+  const testable = testableTopics(topics, items, settings);
+  const available = testable.length >= pretestSettings.minTopics;
+  const perTopic = PRETEST_LEVELS.reduce(
+    (sum, level) => sum + resolveScopedParams(settings, level).pretest.itemsPerLevel,
+    0,
+  );
+  const questions = available ? Math.min(testable.length, Math.max(0, pretestSettings.maxTopics)) * perTopic : 0;
   return { available, testable, questions };
 }
 
@@ -141,23 +162,26 @@ export function buildPlan(
   items: readonly PretestItem[],
   seed: string,
   history: History = noHistory,
+  settings?: EngineSettingsInput,
 ): PretestPlan {
+  const maxTopics = Math.max(0, resolveScopedParams(settings).pretest.maxTopics);
   const random = seededRandom(seed);
   const usable = usableItems(items);
-  const testable = testableTopics(topics, usable);
+  const testable = testableTopics(topics, usable, settings);
   const order = testable
     .map((id, index) => ({ id, index, done: history.pretestAnswers.get(id) ?? 0 }))
     .sort((a, b) => a.done - b.done || a.index - b.index)
-    .slice(0, MAX_TOPICS)
+    .slice(0, maxTopics)
     .sort((a, b) => a.index - b.index)
     .map((entry) => entry.id);
   const picked: PretestItem[] = [];
   for (const topic of order) {
     for (const level of PRETEST_LEVELS) {
+      const perLevel = resolveScopedParams(settings, level).pretest.itemsPerLevel;
       const pool = shuffled(usable.filter((item) => item.topic === topic && item.level === level), random)
         .sort((a, b) => Number(history.answeredItems.has(a.id)) - Number(history.answeredItems.has(b.id)));
       const lessonsUsed = new Set<string>();
-      for (let n = 0; n < PER_LEVEL; n++) {
+      for (let n = 0; n < perLevel; n++) {
         const unseenLeft = pool.some((item) => !history.answeredItems.has(item.id));
         const best = pool.find((item) => !lessonsUsed.has(item.lesson) && history.answeredItems.has(item.id) === !unseenLeft) ?? pool[0]!;
         pool.splice(pool.indexOf(best), 1);
@@ -188,11 +212,28 @@ export interface TopicResult {
  * A topic is "solid" when it had PER_LEVEL or more questions at each pre-test level and every one was right. Anything
  * else it was asked is "learn". A topic with no questions is "untested" (not enough questions, or left out this time).
  */
-export function topicVerdict(levels: readonly LevelResult[]): Verdict {
+export function topicVerdict(levels: readonly LevelResult[], settings?: EngineSettingsInput): Verdict {
   const asked = levels.reduce((sum, level) => sum + level.asked, 0);
   if (asked === 0) return 'untested';
-  const complete = PRETEST_LEVELS.every((level) => (levels.find((result) => result.level === level)?.asked ?? 0) >= PER_LEVEL);
-  return complete && levels.every((level) => level.right === level.asked) ? 'solid' : 'learn';
+  const complete = PRETEST_LEVELS.every((level) => {
+    const need = resolveScopedParams(settings, level).pretest.itemsPerLevel;
+    return (levels.find((result) => result.level === level)?.asked ?? 0) >= need;
+  });
+  if (!complete) return 'learn';
+  const topMaxMisses = resolveScopedParams(settings).pretest.maxMisses;
+  const hasLevelMaxMisses = PRETEST_LEVELS.some((level) =>
+    hasScopedOverride(settings, 'byLevel', level, 'pretest', 'maxMisses'),
+  );
+  if (hasLevelMaxMisses) {
+    const perLevelOk = levels.every((level) => {
+      const limit = resolveScopedParams(settings, level.level).pretest.maxMisses;
+      return level.asked - level.right <= limit;
+    });
+    if (!perLevelOk) return 'learn';
+    if (settings?.pretest?.maxMisses === undefined) return 'solid';
+  }
+  const misses = levels.reduce((sum, level) => sum + (level.asked - level.right), 0);
+  return misses <= topMaxMisses ? 'solid' : 'learn';
 }
 
 /** Right or wrong per item id, for the questions of a plan. An unanswered question is not counted as asked. */
@@ -200,13 +241,14 @@ export function scorePlan(
   topics: readonly PretestTopic[],
   plan: PretestPlan,
   correct: Readonly<Record<string, boolean>>,
+  settings?: EngineSettingsInput,
 ): TopicResult[] {
   return topics.map((topic) => {
     const levels = PRETEST_LEVELS.map((level): LevelResult => {
       const asked = plan.questions.filter((item) => item.topic === topic.id && item.level === level && Object.hasOwn(correct, item.id));
       return { level, asked: asked.length, right: asked.filter((item) => correct[item.id]).length };
     });
-    return { topic: topic.id, verdict: topicVerdict(levels), levels };
+    return { topic: topic.id, verdict: topicVerdict(levels, settings), levels };
   });
 }
 
@@ -242,13 +284,17 @@ export function eventsFor(
   clock: StudyClock,
   course: string,
   moduleId: string,
+  settings?: EngineSettingsInput,
 ): AdaptiveEvent[] {
   dayNumber(clock.day);
-  return plan.questions.filter((item) => Object.hasOwn(correct, item.id)).map((item, index): AdaptiveEvent => ({
-    course, module: moduleId, lesson: item.lesson, concept: item.lesson, level: item.level, item: item.id,
-    activity: PRETEST_ACTIVITY, correct: correct[item.id]!, day: clock.day, at: clock.now + index,
-    technique: 'learning questions', options: Math.min(8, Math.max(2, Math.floor(item.options))),
-  }));
+  return plan.questions.filter((item) => Object.hasOwn(correct, item.id)).map((item, index): AdaptiveEvent => {
+    const p = resolveScopedParams(settings, item.level, item.id).pretest;
+    return {
+      course, module: moduleId, lesson: item.lesson, concept: item.lesson, level: item.level, item: item.id,
+      activity: PRETEST_ACTIVITY, correct: correct[item.id]!, day: clock.day, at: clock.now + index,
+      technique: 'learning questions', options: Math.min(p.maxOptions, Math.max(p.minOptions, Math.floor(item.options))),
+    };
+  });
 }
 
 /** History from saved events for one course: every item answered, and pre-test answers per topic. */
