@@ -10,25 +10,25 @@ Setup: 4 topics, 2 lessons per topic, 4 items per topic per level, items alterna
 
 | Measure | Now |
 | --- | --- |
-| False "already solid" (told to skip a topic not mastered); the most harmful error | 4.4% (198/4501) |
-| False "worth learning" (told to study a topic already mastered); wasted time | 50.8% (1371/2699) |
-| Agreement with the true level (solid exactly when mastered) | 78.2% (5631/7200) |
-| Pure guesser pass rate (topics told "already solid") | 0.8% |
-| Questions asked | 16 per sitting |
-| Not mastered but cleared by the end (told solid, or every gate level shown after follow-up practice) | 2.8% (198/7200) |
-| Follow-up practice: levels shown though not mastered | 2.3% (37/1611) |
-| Follow-up practice: mean steps (of which on topics already mastered) | 35.47 (9.61) |
+| False "already solid" (told to skip a topic not mastered); the most harmful error | 3.9% (177/4501) |
+| False "worth learning" (told to study a topic already mastered); wasted time | 40.3% (1088/2699) |
+| Agreement with the true level (solid exactly when mastered) | 82.4% (5935/7200) |
+| Pure guesser pass rate (topics told "already solid") | 0.0% |
+| Questions asked | 32 per sitting |
+| Not mastered but cleared by the end (told solid, or every gate level shown after follow-up practice) | 2.5% (177/7200) |
+| Follow-up practice: levels shown though not mastered | 2.5% (32/1294) |
+| Follow-up practice: mean steps (of which on topics already mastered) | 26.59 (5.88) |
 
 ## By learner kind
 
 | Learner | False solid | False learn | Agreement | Learners with a false solid | Practice steps |
 | --- | --- | --- | --- | --- | --- |
-| knows nothing | 1.5% (18/1200) | 0.0% (0/0) | 98.5% (1182/1200) | 5.7% (17/300) | 39.5 |
-| partial | 9.1% (109/1200) | 0.0% (0/0) | 90.9% (1091/1200) | 27.3% (82/300) | 43.5 |
-| mastered | 0.0% (0/0) | 41.1% (493/1200) | 58.9% (707/1200) | 0.0% (0/0) | 21.83 |
-| uneven | 6.9% (62/901) | 46.2% (138/299) | 83.3% (1000/1200) | 18.1% (54/299) | 38.57 |
-| pure guesser | 0.8% (9/1200) | 0.0% (0/0) | 99.3% (1191/1200) | 3.0% (9/300) | 39.72 |
-| careless expert | 0.0% (0/0) | 61.7% (740/1200) | 38.3% (460/1200) | 0.0% (0/0) | 29.68 |
+| knows nothing | 0.4% (5/1200) | 0.0% (0/0) | 99.6% (1195/1200) | 1.7% (5/300) | 31.93 |
+| partial | 8.7% (104/1200) | 0.0% (0/0) | 91.3% (1096/1200) | 28.0% (84/300) | 34.97 |
+| mastered | 0.0% (0/0) | 29.8% (358/1200) | 70.2% (842/1200) | 0.0% (0/0) | 12.17 |
+| uneven | 7.5% (68/901) | 29.4% (88/299) | 87.0% (1044/1200) | 20.4% (61/299) | 28.31 |
+| pure guesser | 0.0% (0/1200) | 0.0% (0/0) | 100.0% (1200/1200) | 0.0% (0/300) | 32.05 |
+| careless expert | 0.0% (0/0) | 53.5% (642/1200) | 46.5% (558/1200) | 0.0% (0/0) | 20.09 |
 
 "False solid" is out of topics not mastered; "false learn" is out of topics mastered; 0/0 means that kind of learner has no topics in that group.
 
@@ -36,36 +36,36 @@ Setup: 4 topics, 2 lessons per topic, 4 items per topic per level, items alterna
 
 | Items per level | Options | False solid | False learn | Agreement | Guesser pass |
 | --- | --- | --- | --- | --- | --- |
-| 2 | 3 | 5.8% | 51.2% | 77.1% | 1.7% |
-| 4 | 3 | 6.0% | 49.6% | 77.6% | 1.5% |
-| 6 | 3 | 5.4% | 52.1% | 77.1% | 1.3% |
-| 8 | 3 | 6.2% | 51.0% | 77.0% | 1.7% |
-| 2 | 4 | 3.1% | 54.0% | 77.8% | 0.3% |
-| 4 | 4 | 3.4% | 52.1% | 78.4% | 0.3% |
-| 6 | 4 | 3.2% | 54.6% | 77.5% | 0.3% |
-| 8 | 4 | 3.5% | 53.6% | 77.7% | 0.5% |
+| 2 | 3 | 0.0% | 100.0% | 62.5% | 0.0% |
+| 4 | 3 | 5.3% | 39.1% | 82.0% | 0.3% |
+| 6 | 3 | 4.6% | 38.0% | 82.9% | 0.4% |
+| 8 | 3 | 5.1% | 39.5% | 82.0% | 0.3% |
+| 2 | 4 | 0.0% | 100.0% | 62.5% | 0.0% |
+| 4 | 4 | 3.1% | 42.3% | 82.2% | 0.0% |
+| 6 | 4 | 2.5% | 41.5% | 82.9% | 0.2% |
+| 8 | 4 | 2.8% | 43.0% | 82.1% | 0.1% |
 
-The pre-test asks 2 questions per level whatever the pool size, so a bigger pool changes which items are asked, not how many.
+The pre-test asks 4 questions per level once a pool reaches 4 items per level (smaller pools are untested), so a bigger pool changes which items are asked, not how many.
 
 ## What limits accuracy most right now
 
 Ranked by how many points of agreement each lever would add in the simulation; the effect on false "already solid" is in each line.
 
-1. **Poorly discriminating items** (6.7 points). With no poor items (instead of 20%) agreement would be 84.9% instead of 78.2%; false "already solid" would be 5.8% instead of 4.4%. Weak items mostly cost agreement by failing people who know the topic.
-2. **Threshold and sample size: only 2 questions per level, and every one must be right** (3.7 points). One slip or one weak item sends a topic you know to "worth learning". Asking 4 per level and allowing one miss in total moves agreement from 77.8% to 81.5%, false "worth learning" from 52.6% to 43.0% and false "already solid" from 3.9% to 3.8%, at 8 questions per topic instead of 4. Asking more but still allowing no miss makes it worse (4 per level: agreement 70.9%).
-3. **Guess odds on 3-option items** (0.8 points). With 3 options false "already solid" is 6.0% and agreement 77.6%; with 4 options 3.4% and 78.4%. The guesser pass rate goes from 1.5% to 0.3%.
-4. **Pool size beyond what is asked** (-0.2 points). Going from 2 to 8 items per level (4 options) moves agreement from 77.8% to 77.7%: the pre-test still asks 2 per level, so a bigger pool changes which items are asked, not how many. Differences here are noise.
+1. **Poorly discriminating items** (7.1 points). With no poor items (instead of 20%) agreement would be 89.6% instead of 82.4%; false "already solid" would be 5.6% instead of 3.9%. Weak items mostly cost agreement by failing people who know the topic.
+2. **Guess odds on 3-option items** (0.2 points). With 3 options false "already solid" is 5.3% and agreement 82.0%; with 4 options 3.1% and 82.2%. The guesser pass rate goes from 0.3% to 0.0%.
+3. **Pool size beyond what is asked** (-0.1 points). Going from 4 to 8 items per level (4 options) moves agreement from 82.2% to 82.1%: the pre-test still asks 4 per level once a pool reaches 4 items per level, so a bigger pool changes which items are asked, not how many. Differences here are noise.
+4. **Threshold and sample size (4 per level, one miss allowed)** (-3.7 points). Current rule gives agreement 81.5%, false "worth learning" 43.0%, and false "already solid" 3.8% at 8 questions per topic. The closest alternative tested (2 per level, no misses) is 77.8% (3.9% false solid); requiring 0 misses at 4 per level drops agreement to 70.9%.
 
-## Recommendations (not applied; this change only measures)
+## Sample sizes and miss rules tested
 
-Simulated before and after with a separate sampler on a pool of 8 items per level. Nothing in the engine was changed.
+Simulated across candidate rules with a separate sampler on a pool of 8 items per level.
 
 | Rule | Questions per topic | False solid | False learn | Agreement | Guesser pass |
 | --- | --- | --- | --- | --- | --- |
-| Today's rule (2 per level, no misses) | 4 | 3.9% | 52.6% | 77.8% | 0.8% |
+| 2 per level, no misses | 4 | 3.9% | 52.6% | 77.8% | 0.8% |
 | 3 per level, no misses | 6 | 1.5% | 67.8% | 73.6% | 0.0% |
 | 4 per level, no misses | 8 | 0.6% | 76.4% | 70.9% | 0.0% |
-| 4 per level, one miss allowed in total | 8 | 3.8% | 43.0% | 81.5% | 0.0% |
+| Today's rule (4 per level, one miss allowed in total) | 8 | 3.8% | 43.0% | 81.5% | 0.0% |
 | 6 per level, one miss allowed in total | 12 | 0.8% | 61.4% | 76.5% | 0.0% |
 
 ## Assumptions (all unverified)

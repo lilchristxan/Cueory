@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  availability, buildPlan, eventsFor, groupResults, historyFrom, learnNote, MAX_TOPICS, PER_LEVEL, scorePlan, topicVerdict,
+  availability, buildPlan, eventsFor, groupResults, historyFrom, learnNote, MAX_MISSES, MAX_TOPICS, PER_LEVEL, scorePlan, topicVerdict,
   type PretestItem, type PretestTopic,
 } from '../../src/islands/adaptive-learning/level-pretest';
 import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraft } from '../../src/islands/adaptive-learning/level-pretest-run';
@@ -19,8 +19,11 @@ const pool = ['a', 'b', 'c'].flatMap((t) => fullTopic(t));
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
 
 describe('availability: too few items', () => {
-  it('needs two topics with two questions at both levels', () => {
-    expect(availability(topics, pool)).toMatchObject({ available: true, questions: 12 });
+  it('needs two topics with PER_LEVEL questions at both levels', () => {
+    expect(PER_LEVEL).toBe(4);
+    expect(MAX_MISSES).toBe(1);
+    expect(MAX_TOPICS).toBe(6);
+    expect(availability(topics, pool)).toMatchObject({ available: true, questions: 24 });
     expect(availability(topics, fullTopic('a')).available).toBe(false);
     expect(availability(topics, [])).toMatchObject({ available: false, questions: 0 });
     const oneLevel = [...fullTopic('a'), ...['b'].flatMap((t) => Array.from({ length: 5 }, (_, n) => item(t, 'understand', n)))];
@@ -29,7 +32,7 @@ describe('availability: too few items', () => {
   });
   it('ignores remember-level and repeated ids', () => {
     const extra = [...pool, item('a', 'remember', 9), pool[0]!];
-    expect(buildPlan(topics, extra, 's1').questions).toHaveLength(12);
+    expect(buildPlan(topics, extra, 's1').questions).toHaveLength(24);
   });
   it('a real unit has no pool today and says so', () => {
     expect(pretestNote({ id: 'M00', title: 'x', topics: [{ id: 't', title: 't', lessons: [] }] })).toMatchObject({ available: false });
@@ -37,56 +40,62 @@ describe('availability: too few items', () => {
 });
 
 describe('sampling', () => {
-  it('asks two per topic per level, is repeatable and varies by seed', () => {
+  it('asks four per topic per level, is repeatable and varies by seed', () => {
     const plan = buildPlan(topics, pool, 'sA');
-    expect(plan.questions).toHaveLength(12);
+    expect(plan.questions).toHaveLength(24);
     for (const t of ['a', 'b', 'c']) for (const level of ['understand', 'apply']) {
       expect(plan.questions.filter((q) => q.topic === t && q.level === level)).toHaveLength(PER_LEVEL);
     }
     expect(buildPlan(topics, pool, 'sA')).toEqual(plan);
     expect(buildPlan(topics, pool, 'sB').questions.map((q) => q.id)).not.toEqual(plan.questions.map((q) => q.id));
-    expect(new Set(plan.questions.map((q) => q.id)).size).toBe(12);
+    expect(new Set(plan.questions.map((q) => q.id)).size).toBe(24);
   });
   it('spreads over lessons and prefers unanswered items', () => {
-    const plan = buildPlan(topics, pool, 'sA');
+    const widerPool = ['a', 'b', 'c'].flatMap((t) => fullTopic(t, 6));
+    const plan = buildPlan(topics, widerPool, 'sA');
     for (const t of ['a', 'b']) for (const level of ['understand', 'apply']) {
       expect(new Set(plan.questions.filter((q) => q.topic === t && q.level === level).map((q) => q.lesson)).size).toBe(2);
     }
-    const answered = new Set(pool.filter((q) => q.topic === 'a' && q.level === 'apply').slice(0, 2).map((q) => q.id));
-    const again = buildPlan(topics, pool, 'sA', { answeredItems: answered, pretestAnswers: new Map() });
+    const answered = new Set(widerPool.filter((q) => q.topic === 'a' && q.level === 'apply').slice(0, 2).map((q) => q.id));
+    const again = buildPlan(topics, widerPool, 'sA', { answeredItems: answered, pretestAnswers: new Map() });
     expect(again.questions.filter((q) => answered.has(q.id))).toHaveLength(0);
   });
   it('reuses answered items only when nothing unseen is left', () => {
     const answered = new Set(pool.map((q) => q.id));
-    expect(buildPlan(topics, pool, 'sA', { answeredItems: answered, pretestAnswers: new Map() }).questions).toHaveLength(12);
+    expect(buildPlan(topics, pool, 'sA', { answeredItems: answered, pretestAnswers: new Map() }).questions).toHaveLength(24);
   });
-  it('caps a sitting and puts topics not yet tested first', () => {
+  it('caps a sitting at 6 topics and puts topics not yet tested first', () => {
     const many = Array.from({ length: 8 }, (_, i) => topic(`t${i}`));
     const items = many.flatMap((t) => fullTopic(t.id));
     const plan = buildPlan(many, items, 'sA');
     expect(plan.tested).toHaveLength(MAX_TOPICS);
-    expect(plan.questions).toHaveLength(MAX_TOPICS * 4);
+    expect(plan.questions).toHaveLength(MAX_TOPICS * PER_LEVEL * 2);
     expect(plan.untested).toEqual(['t6', 't7']);
-    const next = buildPlan(many, items, 'sA', { answeredItems: new Set(), pretestAnswers: new Map(plan.tested.map((id) => [id, 4])) });
+    const next = buildPlan(many, items, 'sA', { answeredItems: new Set(), pretestAnswers: new Map(plan.tested.map((id) => [id, 8])) });
     expect(next.tested).toContain('t6');
     expect(next.tested).toContain('t7');
-    expect(availability(many, items).questions).toBe(24);
+    expect(availability(many, items).questions).toBe(48);
   });
 });
 
 describe('scoring and results grouping', () => {
   const plan = buildPlan(topics, pool, 'sA');
   const allRight = Object.fromEntries(plan.questions.map((q) => [q.id, true]));
-  it('one lucky answer is never enough: solid needs every question right at both levels', () => {
-    expect(topicVerdict([{ level: 'understand', asked: 1, right: 1 }, { level: 'apply', asked: 1, right: 1 }])).toBe('learn');
-    expect(topicVerdict([{ level: 'understand', asked: 2, right: 2 }])).toBe('learn');
-    expect(topicVerdict([{ level: 'understand', asked: 2, right: 2 }, { level: 'apply', asked: 2, right: 2 }])).toBe('solid');
-    expect(topicVerdict([{ level: 'understand', asked: 2, right: 2 }, { level: 'apply', asked: 2, right: 1 }])).toBe('learn');
+  it('allows at most one miss in total across both gate levels, never incomplete topics', () => {
+    expect(topicVerdict([{ level: 'understand', asked: 3, right: 3 }, { level: 'apply', asked: 4, right: 4 }])).toBe('learn');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 4 }])).toBe('learn');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 4 }, { level: 'apply', asked: 4, right: 4 }])).toBe('solid');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 4 }, { level: 'apply', asked: 4, right: 3 }])).toBe('solid');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 3 }, { level: 'apply', asked: 4, right: 4 }])).toBe('solid');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 3 }, { level: 'apply', asked: 4, right: 3 }])).toBe('learn');
+    expect(topicVerdict([{ level: 'understand', asked: 4, right: 4 }, { level: 'apply', asked: 4, right: 2 }])).toBe('learn');
     expect(topicVerdict([])).toBe('untested');
   });
-  it('groups solid, learn and untested and finds the first gap in unit order', () => {
-    const missOne = { ...allRight, [plan.questions.find((q) => q.topic === 'b' && q.level === 'apply')!.id]: false };
-    const groups = groupResults(scorePlan([...topics, topic('z')], plan, missOne));
+  it('groups solid (including 1 miss), learn (2+ misses) and untested and finds the first gap in unit order', () => {
+    const aOneMiss = { ...allRight, [plan.questions.find((q) => q.topic === 'a' && q.level === 'understand')!.id]: false };
+    const bApply = plan.questions.filter((q) => q.topic === 'b' && q.level === 'apply');
+    const bTwoMisses = { ...aOneMiss, [bApply[0]!.id]: false, [bApply[1]!.id]: false };
+    const groups = groupResults(scorePlan([...topics, topic('z')], plan, bTwoMisses));
     expect(groups.solid.map((r) => r.topic)).toEqual(['a', 'c']);
     expect(groups.learn.map((r) => r.topic)).toEqual(['b']);
     expect(groups.untested.map((r) => r.topic)).toEqual(['z']);
@@ -106,10 +115,10 @@ describe('evidence mapping onto the existing engine', () => {
   it('writes one valid adaptive event per answer, in order', () => {
     const correct = Object.fromEntries(plan.questions.map((q) => [q.id, true]));
     const events = eventsFor(plan, correct, clock, 'med-surg', 'm00');
-    expect(events).toHaveLength(12);
+    expect(events).toHaveLength(24);
     expect(events.every((e) => e.activity === 'pretest' && e.technique === 'learning questions')).toBe(true);
     expect(events.map((e) => e.at)).toEqual([...events.map((e) => e.at)].sort((x, y) => x - y));
-    expect(parseAdaptive(JSON.stringify({ version: 1, events })).events).toHaveLength(12);
+    expect(parseAdaptive(JSON.stringify({ version: 1, events })).events).toHaveLength(24);
   });
   it('a perfect pre-test is only a start: levels are developing, the unit bar does not move on its own', () => {
     const correct = Object.fromEntries(plan.questions.map((q) => [q.id, true]));
@@ -132,8 +141,8 @@ describe('evidence mapping onto the existing engine', () => {
     const correct = Object.fromEntries(plan.questions.map((q) => [q.id, false]));
     const events = [...eventsFor(plan, correct, clock, 'med-surg', 'm00'), ...eventsFor(plan, correct, clock, 'other', 'm00')];
     const h = historyFrom(events, 'med-surg', (lesson) => lesson.split('-')[0]);
-    expect(h.answeredItems.size).toBe(12);
-    expect(h.pretestAnswers.get('a')).toBe(4);
+    expect(h.answeredItems.size).toBe(24);
+    expect(h.pretestAnswers.get('a')).toBe(8);
   });
 });
 
@@ -147,7 +156,7 @@ describe('stop and resume', () => {
     const snap = readResume(s, 1_800_000_100_000)!;
     expect(savedSeed(snap, 'm00', '/preview/pre-test')).toBe(plan.seed);
     expect(savedSeed(snap, 'm01', '/preview/pre-test')).toBeUndefined();
-    expect(snap).toMatchObject({ tool: 'pretest', itemIndex: 2, totalItems: 12, phase: 'working' });
+    expect(snap).toMatchObject({ tool: 'pretest', itemIndex: 2, totalItems: 24, phase: 'working' });
     expect(restoreSitting(snap, plan, count)).toEqual({ answers, phase: 'working' });
     expect(nextQuestion(plan, answers)?.id).toBe(plan.questions[2]!.id);
     expect(answeredCount(plan, answers)).toBe(2);
