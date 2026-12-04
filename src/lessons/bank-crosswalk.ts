@@ -151,3 +151,12 @@ export function practiceLinksForUnit(unit: { topics: readonly { lessons: readonl
     return entry ? [{ title: lesson.title, href: questionsHref(entry.bankId), confidence: entry.confidence }] : [];
   });
 }
+
+/** The unit's lessons that have a bank lesson, in the unit's order: lowercase lesson id, title and question concept slug. */
+export function bankLessonsForUnit(unit: { topics: readonly { lessons: readonly { lesson_id: string; title: string }[] }[] }): { id: string; title: string; slug: string }[] {
+  const byLesson = new Map(BANK_CROSSWALK.map((entry) => [entry.lessonId, entry]));
+  return unit.topics.flatMap((topic) => topic.lessons).flatMap((lesson) => {
+    const entry = byLesson.get(lesson.lesson_id);
+    return entry ? [{ id: lesson.lesson_id.toLowerCase(), title: lesson.title, slug: questionSlug(entry.bankId) }] : [];
+  });
+}

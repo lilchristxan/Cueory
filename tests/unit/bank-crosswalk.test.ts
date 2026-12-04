@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANK_CROSSWALK, UNMATCHED_LESSONS, practiceLinksForUnit, questionsHref } from '../../src/lessons/bank-crosswalk';
+import { BANK_CROSSWALK, UNMATCHED_LESSONS, bankLessonsForUnit, practiceLinksForUnit, questionsHref } from '../../src/lessons/bank-crosswalk';
 import { loadCourseCurriculum, loadV4Directory } from '../../src/lessons/curriculum-v4-load';
 
 const bankIds = new Set(readFileSync('docs/curriculum/bank-lesson-ids.txt', 'utf8').split('\n')
@@ -30,6 +30,13 @@ describe('bank crosswalk', () => {
       const links = practiceLinksForUnit(unit);
       expect(links.length, unit.id).toBeGreaterThan(0);
       for (const link of links) expect(link.href).toMatch(/^\/learn\/questions\?concept=m\d{2}-l\d{2}$/);
+    }
+  });
+  it('lists each unit\'s bank lessons with lowercase ids and concept slugs, in the same order as the practice links', () => {
+    for (const unit of loadCourseCurriculum().units) {
+      const lessons = bankLessonsForUnit(unit);
+      expect(lessons.map((lesson) => `/learn/questions?concept=${lesson.slug}`)).toEqual(practiceLinksForUnit(unit).map((link) => link.href));
+      for (const lesson of lessons) expect(lesson.id).toBe(lesson.id.toLowerCase());
     }
   });
 });
