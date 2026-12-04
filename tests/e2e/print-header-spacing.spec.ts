@@ -21,6 +21,13 @@ test.beforeEach(async ({ page }) => {
   await markPanelsSeen(page);
 });
 
+/** True once the image's current source has finished decoding; false if a source change aborted the decode. */
+const decodedNow = (img: HTMLImageElement) =>
+  img.decode().then(
+    () => img.complete && img.naturalWidth > 0,
+    () => false,
+  );
+
 for (const game of games) {
   test(`${game.path}: the printed icon never touches the wordmark, which is centred (US Letter)`, async ({ page }) => {
     await page.setViewportSize({ width: 816, height: 1056 });
@@ -31,7 +38,9 @@ for (const game of games) {
       const brand = page.getByTestId(`sheet-page-${n}-brand`);
       const mark = brand.locator('img.sheet-wordmark');
       await expect(mark).toBeVisible();
-      await mark.evaluate((img: HTMLImageElement) => img.decode());
+      // Switching to print media can swap the image's source; decode() then rejects with "Aborted by source change"
+      // (Safari and Firefox). Wait until the image's current source has decoded.
+      await expect.poll(() => mark.evaluate(decodedNow)).toBe(true);
       const m = (await mark.boundingBox())!;
       const p = (await sheetPage.boundingBox())!;
       // The wordmark is centred on the page.
@@ -40,7 +49,7 @@ for (const game of games) {
       expect(await mark.evaluate((img) => getComputedStyle(img).scale)).toMatch(/^(none|1)$/);
       if (!game.icon) { await expect(brand.locator('img.sheet-icon')).toHaveCount(0); continue; }
       const icon = brand.locator('img.sheet-icon');
-      await icon.evaluate((img: HTMLImageElement) => img.decode());
+      await expect.poll(() => icon.evaluate(decodedNow)).toBe(true);
       const i = (await icon.boundingBox())!;
       const gap = await brand.evaluate((el) => {
         const probe = document.createElement('div');
