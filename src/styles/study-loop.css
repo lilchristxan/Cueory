@@ -155,9 +155,11 @@
     }
   }
 
+  /* The centre label is text, so it must never be drawn half-faded (a mid-fade frame measures about 1.2:1 against the
+     disc). It holds at full strength and cuts out at 16.5% (step-end below), just before the next label's turn at 16.67%, so two labels never overlap. */
   @keyframes loop-hub-show {
-    0%, 15% { opacity: 1; }
-    17%, 100% { opacity: 0; }
+    0% { opacity: 1; }
+    16.5%, 100% { opacity: 0; }
   }
 
   @keyframes loop-spin {
@@ -165,7 +167,7 @@
   }
 
   .loop-step { animation: loop-glow var(--loop-cycle) infinite; }
-  .loop-hub-item { opacity: 0; animation: loop-hub-show var(--loop-cycle) infinite; }
+  .loop-hub-item { opacity: 0; animation: loop-hub-show var(--loop-cycle) step-end infinite; }
   .loop-orbit { animation: loop-spin var(--loop-cycle) linear infinite; }
 
   .loop-node:nth-child(2) .loop-step, .loop-hub-item:nth-child(2) { animation-delay: calc(var(--loop-cycle) / 6 * 1); }
