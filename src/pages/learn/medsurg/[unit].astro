@@ -41,8 +41,12 @@ const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
 const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
-const practice = practiceLinksForUnit(unit);
 const pretest = pretestNote(unit);
+// Each lesson's practice-questions link sits with its other ways to study, so the topics are listed once.
+const practiceHref = (topicIndex: number, lessonIndex: number): string | undefined => {
+  const lesson = unit.topics[topicIndex]?.lessons[lessonIndex];
+  return lesson ? practiceLinksForUnit({ topics: [{ lessons: [lesson] }] })[0]?.href : undefined;
+};
 /** Mode names live lowercase in the shared config; study screens show them with a capital. */
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 ---
@@ -63,18 +67,20 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       </header>
 
       <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
-        {plan.topics.map((topic) => (
+        {plan.topics.map((topic, topicIndex) => (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <h2 class="text-lg font-semibold wrap-anywhere">{topic.title}</h2>
             <ul class="mt-3 list-disc space-y-1 pl-5 marker:text-ink-soft" data-testid="unit-plan-lessons" aria-label={`Lessons of ${topic.title}`}>
-              {topic.lessons.map((lesson) => (
+              {topic.lessons.map((lesson, lessonIndex) => {
+                const questionsLink = practiceHref(topicIndex, lessonIndex);
+                return (
                 <li class="wrap-anywhere">
                   {lesson.open ? (
                     <a href={lesson.href} class="inline-flex min-h-11 min-w-0 items-center font-medium wrap-anywhere underline underline-offset-4">{lesson.title}</a>
                   ) : (
                     <span class="text-base wrap-anywhere">{lesson.title}</span>
                   )}
-                  {lesson.modes.length > 0 && (
+                  {(lesson.modes.length > 0 || questionsLink) && (
                     <ul class="flex flex-wrap items-center gap-x-1" aria-label={`Ways to study ${lesson.title}`} data-testid="unit-plan-modes">
                       {lesson.modes.map((mode) => (
                         <li class="list-none">
@@ -85,6 +91,16 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
                           >{capitalize(mode.label)}</a>
                         </li>
                       ))}
+                      {questionsLink && (
+                        <li class="list-none">
+                          <a
+                            href={questionsLink}
+                            aria-label={`Practice questions for ${lesson.title}`}
+                            data-testid="unit-practice-link"
+                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                          >Questions</a>
+                        </li>
+                      )}
                     </ul>
                   )}
                   {lesson.objectives.length > 0 && (
@@ -93,23 +109,14 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
                     </ul>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </li>
         ))}
       </ul>
 
-      <section class="mt-8 rounded-xl border border-line bg-surface p-5 sm:p-6" aria-label={`practice questions for ${unit.title}`} data-testid="unit-practice">
-        <h2 class="text-lg font-semibold">practice questions</h2>
-        {practice.length > 0 ? (
-          <ul class="mt-2 space-y-1 text-sm">
-            {practice.map((link) => <li class="min-w-0"><a href={link.href} class="inline-flex min-h-11 min-w-11 items-center wrap-anywhere underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">{link.title}</a></li>)}
-          </ul>
-        ) : (
-          <p class="mt-2 text-sm text-ink-soft" data-testid="unit-practice-soon">practice questions for this unit are coming soon.</p>
-        )}
-        {!pretest.available && <p class="mt-2 text-sm text-ink-soft" data-testid="unit-pretest-soon">{pretest.text}</p>}
-      </section>
+      {!pretest.available && <p class="mt-8 text-sm text-ink-soft" data-testid="unit-pretest-soon">{pretest.text}</p>}
 
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
         {previous ? (
