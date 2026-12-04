@@ -85,7 +85,7 @@ const art = ways ? artFile[ways.art]! : undefined;
         </div>
       </section>
 
-      <ol class="mc-lessons" aria-label="lessons">
+      <ol class="mc-lessons" aria-label="Lessons">
         {module.lessons.map((lesson, index) => {
           const state = shown ? lessonState(module, index, isCurrent) : 'plain';
           const number = String(index + 1).padStart(2, '0');
@@ -136,7 +136,7 @@ const art = ways ? artFile[ways.art]! : undefined;
         </section>
       )}
 
-      <ul class="mc-tiles" aria-label="practice" data-testid="practice-tiles">
+      <ul class="mc-tiles" aria-label="Practice" data-testid="practice-tiles">
         {course.tiles.map((tile) => {
           // The practice content is held on the live build, so no tile links anywhere there: each is a disabled item that says coming soon.
           const href = !shown ? undefined : tile.href ?? (tile.activity ? practiceHref(module.id, tile.activity) : undefined);

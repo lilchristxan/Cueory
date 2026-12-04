@@ -20,14 +20,14 @@ const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'ale
 <MathTop slot="header" crumbs={['Nursing Math', 'My math card']}>
   {shown && <Fragment slot="actions">
     <MathIconButton icon="download" label="Download as a pdf" />
-    <MathIconButton icon="send" label="send to my instructor" />
+    <MathIconButton icon="send" label="Send to my instructor" />
   </Fragment>}
 </MathTop>
 <MathFrame>
   <h1 class="mc-title mc-title-sm mc-card-title">My math card</h1>
   {!shown && <p class="mc-lede mc-lede-sm" data-testid="card-coming-soon">Your math card is coming soon.</p>}
   {shown && <div class="mc-score">
-    <section class="mc-panel mc-gauge" aria-label="overall" data-testid="math-overall">
+    <section class="mc-panel mc-gauge" aria-label="Overall" data-testid="math-overall">
       <p class="mc-label">Overall · sample numbers</p>
       <div class="mc-gauge-ring">
         <span class="mc-ring mc-ring-lg">

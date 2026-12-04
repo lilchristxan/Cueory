@@ -22,14 +22,14 @@ const total = course.modules.reduce((sum, module) => sum + module.lessons.length
         ? <p class="mc-lede mc-lede-sm">{course.modules.length} modules, {total} lessons. all {course.referenceLessonCount} lessons of the reference course have a home here, in the same learning order: foundations, measurement, intake and output, orders, doses, then IV.</p>
         : <p class="mc-lede mc-lede-sm" data-testid="lesson-map-coming-soon">The lesson map is coming soon.</p>}
     </div>
-    {shown && <ul class="mc-legend" aria-label="legend">
+    {shown && <ul class="mc-legend" aria-label="Legend">
       <li><span class="mc-dot mc-dot-added" aria-hidden="true"></span>added by cueory</li>
       <li><span class="mc-dot" aria-hidden="true"></span>also in the reference course</li>
     </ul>}
   </section>
   {shown && (<>
 
-  <ol class="mc-cards mc-map-cards" aria-label="modules" data-testid="lesson-map">
+  <ol class="mc-cards mc-map-cards" aria-label="Modules" data-testid="lesson-map">
     {course.modules.map((module) => (
       <li class="mc-map-card" data-module={module.id}>
         <h2 class="mc-map-title"><span class="mc-num">{module.number}</span>{module.name}</h2>
