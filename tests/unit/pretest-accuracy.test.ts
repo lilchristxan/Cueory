@@ -59,7 +59,7 @@ describe('the simulation itself', () => {
     expect(card.cohort.overall.agreement.of).toBe(total);
   });
   it('a pure guesser rarely passes, and a learner who knows nothing is not told to skip', () => {
-    expect(guesserPassRate(card.cohort)).toBeLessThan(0.05);
+    expect(guesserPassRate(card.cohort)).toBeLessThanOrEqual(0.008);
     expect(rate(card.cohort.profiles.find((p) => p.kind === 'knows nothing')!.falseSolid)).toBeLessThan(0.05);
   });
   it('sweeps pool size and options, and ranks levers', () => {

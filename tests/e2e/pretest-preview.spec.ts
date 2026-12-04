@@ -36,7 +36,7 @@ for (const project of ['phone', 'desktop'] as const) {
       await expect(page.getByTestId('pretest-entry')).toContainText('no timer');
       expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
       await page.getByRole('button', { name: 'Take the pre-test' }).click();
-      await expect(page.getByTestId('pretest-count')).toHaveText('Question 1 of 8');
+      await expect(page.getByTestId('pretest-count')).toHaveText('Question 1 of 16');
       await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
       expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
 
@@ -44,7 +44,7 @@ for (const project of ['phone', 'desktop'] as const) {
       await answer(page, true, 'keys', items);
       await page.keyboard.press('Tab'); // out of the radios
       await page.getByRole('button', { name: 'Next' }).press('Enter');
-      await expect(page.getByTestId('pretest-count')).toHaveText('Question 2 of 8');
+      await expect(page.getByTestId('pretest-count')).toHaveText('Question 2 of 16');
       await expect(page.getByText(/correct|incorrect|wrong/i)).toHaveCount(0);
       await answer(page, true, 'tap', items);
       for (const target of [page.getByRole('button', { name: 'Next' }), page.getByRole('button', { name: 'Stop for now' })]) {
@@ -58,16 +58,16 @@ for (const project of ['phone', 'desktop'] as const) {
       expect(await page.evaluate(() => localStorage.getItem('cueory-adaptive'))).toBeNull();
 
       await page.reload();
-      await expect(page.getByTestId('pretest-resume')).toHaveText('Saved: question 3 of 8.');
+      await expect(page.getByTestId('pretest-resume')).toHaveText('Saved: question 3 of 16.');
       await page.getByRole('button', { name: 'Continue the pre-test' }).click();
-      await expect(page.getByTestId('pretest-count')).toHaveText('Question 3 of 8');
+      await expect(page.getByTestId('pretest-count')).toHaveText('Question 3 of 16');
 
       // Finish: topic "spot" all right, topic "pack" with misses.
       const spot = new Set(items.filter((i) => i.id.includes('-spot-')).map((i) => i.prompt));
-      for (let n = 3; n <= 8; n++) {
+      for (let n = 3; n <= 16; n++) {
         const prompt = (await page.getByTestId('pretest-question').locator('legend').innerText()).trim();
         await answer(page, spot.has(prompt), 'tap', items);
-        await tap(page, page.getByRole('button', { name: n === 8 ? 'See results' : 'Next' }));
+        await tap(page, page.getByRole('button', { name: n === 16 ? 'See results' : 'Next' }));
       }
       const results = page.getByTestId('pretest-results');
       await expect(results).toBeVisible();
@@ -88,7 +88,7 @@ for (const project of ['phone', 'desktop'] as const) {
 
       // The answers are now ordinary adaptive events at the pre-test activity; the bar reads the same record.
       const saved = JSON.parse((await page.evaluate(() => localStorage.getItem('cueory-adaptive')))!);
-      expect(saved.events).toHaveLength(8);
+      expect(saved.events).toHaveLength(16);
       expect(saved.events.every((e: { activity: string; course: string }) => e.activity === 'pretest' && e.course === 'sample-picnic')).toBe(true);
       await expect(page.getByTestId('unit-bar-text')).toHaveText('Shown so far in this unit: 0%');
 
@@ -96,7 +96,7 @@ for (const project of ['phone', 'desktop'] as const) {
       await page.reload();
       await expect(page.getByTestId('pretest-results')).toBeVisible();
       await page.getByTestId('pretest-retake').click();
-      await expect(page.getByTestId('pretest-count')).toHaveText('Question 1 of 8');
+      await expect(page.getByTestId('pretest-count')).toHaveText('Question 1 of 16');
     });
 
     test('fits at 320 wide and says so plainly when there are too few questions', async ({ page }) => {

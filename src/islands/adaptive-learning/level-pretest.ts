@@ -12,8 +12,8 @@
  *   starting status" only (docs/design/module-mastery-path.md, "The diagnostic and calibration"). So a pre-test moves a
  *   level from "not started" to "developing" or "gap", counts as the first of those answers, and never moves the unit bar
  *   on its own. The bar moves as spaced practice confirms it.
- * - "Already solid" (the suggestion to skip) uses the same idea as the engine's opt-in fast track (diagnosticFastTrack):
- *   no miss at either gate level, and more than one right answer at each, so one lucky guess never counts.
+ * - "Already solid" (the suggestion to skip) needs PER_LEVEL questions answered at every gate level with at most
+ *   MAX_MISSES miss across the topic, so one slip or weak item does not fail an expert while lucky guesses stay rare.
  */
 import { dayNumber, type StudyClock } from './calendar';
 import { GATE_LEVELS, type ThinkingLevel } from './module-path';
@@ -21,11 +21,13 @@ import type { AdaptiveEvent } from '../../scripts/adaptivestore';
 
 /** The levels a pre-test asks at: the engine's own gate for "ready" (understand and apply). Remember gets transferred credit. */
 export const PRETEST_LEVELS: readonly ThinkingLevel[] = GATE_LEVELS;
-/** Questions per topic at each level. Two keeps a topic to four questions and means one lucky guess cannot decide it. */
-export const PER_LEVEL = 2;
+/** Questions per topic at each level. Four per level (8 per topic) lets one miss be tolerated without letting guessers pass. */
+export const PER_LEVEL = 4;
+/** Total misses allowed across a topic's pre-test questions while still calling it "solid". */
+export const MAX_MISSES = 1;
 /** A pre-test needs at least this many topics with enough questions; fewer is not worth calling a diagnosis. */
 export const MIN_TOPICS = 2;
-/** At most this many topics in one sitting (24 questions, about 8 minutes). Topics left out come first next time. */
+/** At most this many topics in one sitting (up to 48 questions). Topics left out come first next time. */
 export const MAX_TOPICS = 6;
 /** The activity name saved on each event, so a pre-test answer can be told from practice. */
 export const PRETEST_ACTIVITY = 'pretest';
@@ -185,14 +187,15 @@ export interface TopicResult {
 }
 
 /**
- * A topic is "solid" when it had PER_LEVEL or more questions at each pre-test level and every one was right. Anything
- * else it was asked is "learn". A topic with no questions is "untested" (not enough questions, or left out this time).
+ * A topic is "solid" when it had PER_LEVEL or more questions at each pre-test level and at most MAX_MISSES miss in total.
+ * Anything else it was asked is "learn". A topic with no questions is "untested" (too few questions, or left out this time).
  */
 export function topicVerdict(levels: readonly LevelResult[]): Verdict {
   const asked = levels.reduce((sum, level) => sum + level.asked, 0);
   if (asked === 0) return 'untested';
   const complete = PRETEST_LEVELS.every((level) => (levels.find((result) => result.level === level)?.asked ?? 0) >= PER_LEVEL);
-  return complete && levels.every((level) => level.right === level.asked) ? 'solid' : 'learn';
+  const misses = levels.reduce((sum, level) => sum + Math.max(0, level.asked - level.right), 0);
+  return complete && misses <= MAX_MISSES ? 'solid' : 'learn';
 }
 
 /** Right or wrong per item id, for the questions of a plan. An unanswered question is not counted as asked. */
