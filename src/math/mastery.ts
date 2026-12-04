@@ -3,12 +3,13 @@
  * unit (for example "step builder" in Oral Meds). Its level comes only from the answers saved on this device in the
  * adaptive record (src/scripts/adaptivestore.ts); with no answers there is no level, and nothing is ever guessed.
  *
- * The rule, from the skill's saved answers in the order they were given:
+ * The rule. A repeat of the same item is not new evidence, so first each item keeps only its latest answer (a tie in time
+ * goes to the wrong answer). Answers dated in the future (a wrong clock) are ignored. Then, in time order:
  *   not started  no answers yet.
  *   attempted    answered, and the latest answer is wrong.
- *   familiar     the latest answer is right, but not the last three.
- *   proficient   the last three answers are all right.
- *   mastered     the last three answers are all right, and were given on three different days.
+ *   familiar     the latest answer is right, but the last three items are not all right.
+ *   proficient   the last three different items are all right.
+ *   mastered     the last three different items are all right, answered on three different days.
  * A wrong answer drops the skill to attempted, and it climbs again with right ones. There is no time decay yet.
  * Plain functions with no browser or Astro imports, so every rule is unit tested (tests/unit/math-mastery.test.ts).
  */
@@ -40,12 +41,26 @@ export const MASTERY_POINTS: Readonly<Record<MasteryLevel, number>> = Object.fre
 });
 const MAX_POINTS = 3;
 
-export type MasteryAnswer = Pick<AdaptiveEvent, 'correct' | 'day' | 'at'>;
+export type MasteryAnswer = Pick<AdaptiveEvent, 'correct' | 'day' | 'at' | 'item'>;
+
+/** An answer dated further ahead than this (clock skew allowed) cannot have happened yet and counts for nothing. */
+const FUTURE_SLACK_MS = 5 * 60_000;
+
+/** Each item's latest answer, oldest first. A tie in time goes to the wrong answer; future-dated answers are left out. */
+export function latestPerItem(answers: readonly MasteryAnswer[], now: number = Date.now()): MasteryAnswer[] {
+  const latest = new Map<string, MasteryAnswer>();
+  for (const answer of answers) {
+    if (answer.at > now + FUTURE_SLACK_MS) continue;
+    const seen = latest.get(answer.item);
+    if (!seen || answer.at > seen.at || (answer.at === seen.at && !answer.correct)) latest.set(answer.item, answer);
+  }
+  return [...latest.entries()].sort((a, b) => a[1].at - b[1].at || a[0].localeCompare(b[0])).map(([, answer]) => answer);
+}
 
 /** The level for a skill's answers (any order). */
-export function skillLevel(answers: readonly MasteryAnswer[]): MasteryLevel {
-  if (answers.length === 0) return 'not-started';
-  const ordered = [...answers].sort((a, b) => a.at - b.at);
+export function skillLevel(answers: readonly MasteryAnswer[], now: number = Date.now()): MasteryLevel {
+  const ordered = latestPerItem(answers, now);
+  if (ordered.length === 0) return 'not-started';
   if (!ordered[ordered.length - 1]!.correct) return 'attempted';
   const lastThree = ordered.slice(-3);
   if (lastThree.length < 3 || !lastThree.every((answer) => answer.correct)) return 'familiar';
@@ -73,9 +88,9 @@ export interface UnitMastery {
   proficient: number;
 }
 
-export function unitMastery(unit: MasteryUnit, record: AdaptiveRecord): UnitMastery {
-  const answers = unit.skills.map((skill) => skillAnswers(record, unit.lesson, skill.activity));
-  const levels = answers.map(skillLevel);
+export function unitMastery(unit: MasteryUnit, record: AdaptiveRecord, now: number = Date.now()): UnitMastery {
+  const answers = unit.skills.map((skill) => latestPerItem(skillAnswers(record, unit.lesson, skill.activity), now));
+  const levels = answers.map((list) => skillLevel(list, now));
   return {
     id: unit.id,
     levels,
@@ -92,8 +107,8 @@ export interface CourseMastery {
   percent: number;
 }
 
-export function courseMastery(units: readonly MasteryUnit[], record: AdaptiveRecord): CourseMastery {
-  const list = units.map((unit) => unitMastery(unit, record));
+export function courseMastery(units: readonly MasteryUnit[], record: AdaptiveRecord, now: number = Date.now()): CourseMastery {
+  const list = units.map((unit) => unitMastery(unit, record, now));
   const levels = list.flatMap((unit) => unit.levels);
   const points = levels.reduce((sum, level) => sum + MASTERY_POINTS[level], 0);
   return {
