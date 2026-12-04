@@ -194,6 +194,8 @@ const initialJsBudget = {
   'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
   'preview/adaptive-learning.html': 94539,
   'preview/admin-flags.html': 92161,
+  'preview/admin-crm.html': 103780, // measured from a local build: the CRM screens, charts and sample answers
+  'admin.html': 103780, // the same screens with the live database source
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
