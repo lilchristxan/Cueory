@@ -4,7 +4,7 @@ import {
   baselineFrom, buildScorecard, chanceRight, guesserPassRate, levers, makeLearner, MASTERED_RANK, rankOf, rate, renderDocument, runCohort,
   type SimItem,
 } from '../../src/islands/adaptive-learning/pretest-accuracy';
-import { seededRandom } from '../../src/islands/adaptive-learning/pretest';
+import { seededRandom } from '../../src/islands/adaptive-learning/level-pretest';
 
 // Synthetic learners and items only. Every probability is an unverified modelling assumption (see the document).
 const card = buildScorecard();
