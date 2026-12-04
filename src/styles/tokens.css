@@ -2006,6 +2006,7 @@
   --math-top-clear: 9rem;
   --math-hero-cols: minmax(0, 1fr);
   --math-cols-modules: 1;
+  --math-course-cols: minmax(0, 1fr);
   --math-module-cols: minmax(0, 1fr);
   --math-tile-cols: 2;
   --math-ways-cols: minmax(0, 1fr);
@@ -2075,6 +2076,11 @@
   --math-246: 15.375rem;
   --math-640: 40rem;
   --math-760: 47.5rem;
+  --math-skill-min: 9.5rem;
+  /* course page: jump list (number chips) and legend notes, narrow screens */
+  --math-clip-pos: absolute; --math-clip-size: 1px; --math-clip-overflow: hidden; --math-clip-path: inset(50%); --math-clip-ws: nowrap;
+  --math-jump-pos: static; --math-jump-max: none; --math-jump-overflow: visible; --math-jump-pad: 0px; --math-jump-dir: row; --math-jump-wrap: wrap;
+  --math-jump-gap: 0.5rem; --math-jump-justify: center; --math-jump-w: auto; --math-jump-line: var(--math-line); --math-jump-bg: var(--math-panel);
 }
 
 @media (width >= 30rem) {
@@ -2115,6 +2121,10 @@
     --math-top-clear: 6.5rem;
     --math-hero-cols: minmax(0, 1fr) minmax(0, min(28.25rem, 45%));
     --math-final-margin: auto;
+    --math-course-cols: minmax(0, 15rem) minmax(0, 1fr);
+    --math-clip-pos: static; --math-clip-size: auto; --math-clip-overflow: visible; --math-clip-path: none; --math-clip-ws: normal;
+    --math-jump-pos: sticky; --math-jump-max: calc(100vh - var(--math-top-clear) - 2rem); --math-jump-overflow: auto; --math-jump-pad: 0.25rem; --math-jump-dir: column; --math-jump-wrap: nowrap;
+    --math-jump-gap: 0.125rem; --math-jump-justify: flex-start; --math-jump-w: 100%; --math-jump-line: transparent; --math-jump-bg: transparent;
   }
 }
 
@@ -2416,11 +2426,11 @@
   --text-support-button: 0.875rem;        /* 14 px */
   --text-support-button--line-height: 1.5;
   --text-support-accent-phone: 1.3125rem; /* 21 px */
-  --text-support-accent-phone--line-height: 1.4;
+  --text-support-accent-phone--line-height: 1.5;
   --text-support-thanks: 1.375rem;        /* 22 px */
-  --text-support-thanks--line-height: 1.4;
+  --text-support-thanks--line-height: 1.5;
   --text-support-thanks-phone: 1.1875rem; /* 19 px */
-  --text-support-thanks-phone--line-height: 1.4;
+  --text-support-thanks-phone--line-height: 1.5;
   --text-support-mission: 1.75rem;        /* 28 px */
   --text-support-mission--line-height: 1.38;
   --text-support-mission-phone: 1.3125rem; /* 21 px */
@@ -2535,7 +2545,6 @@
   --lab-selring-size: 3.5rem;      /* the ring round the selected structure */
   --lab-leader-width: 0.0625rem;   /* the leader line from the ring to the card */
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
-  --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
   --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
   --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
@@ -2552,13 +2561,14 @@
   --lab-location-dot: 0.75rem;     /* the dot on the location picture */
   --lab-page-max: 90rem;           /* the lab's page is wider than the reading width: it is an instrument, not text */
   --lab-rail-width: 20rem;         /* orientation, systems and layers */
-  --lab-inspector-width: 22.5rem;  /* selected structure and the structure list */
+  --lab-inspector-width: 25rem;    /* selected structure and the controls: wide enough for its eight round icon buttons in one row */
+  --lab-actions-gap: 0.125rem;     /* between the selected structure's round icon buttons */
   --lab-rail-clear: calc(var(--lab-rail-width) + 2.25rem);       /* left rail plus its inset and a gap: where the models may start */
   --lab-inspector-clear: calc(var(--lab-inspector-width) + 2.25rem); /* right panel plus its inset and a gap: where the models must stop */
   --lab-rail-gap: 0.75rem;
   --lab-edge-inset: 1.25rem;       /* a panel's distance from the stage edge */
   --lab-stage-height: min(56rem, 100dvh);
-  --lab-remote-clear-min: 5.5rem;  /* the same, with the controls hidden down to their title row */
+  --lab-dock-clear: 5rem;          /* the top row of icons (bone, learn, remote) plus its inset and a gap: where the side panels start */
   --lab-remote-clear: 24.5rem;     /* the view remote in the bottom right corner, plus its inset and a gap: where the right panel must stop */
   --lab-logo-width: 6rem;          /* the cueory logo in the middle of the lab's top bar */
   --lab-keys-width: 30rem;         /* the ? pop-up: keys, shortcuts and credits */

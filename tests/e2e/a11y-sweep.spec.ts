@@ -344,6 +344,10 @@ test.describe('Task 74: full-site accessibility sweep', () => {
       const tabResult = await tabAudit(page, tabKey, webkitFocusScroll);
       problems.push(...tabResult.problems);
 
+      // Pages loop decorative animations for ever (the /learn study loop fades its centre labels in and out). Axe measures
+      // text contrast as drawn at that instant, so a label caught mid-fade failed one run in a while for no reason in the
+      // page. A visitor who asks for reduced motion gets the finished, still version of those pieces, so scan that state.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       const results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
       for (const violation of results.violations) {
         const targets = violation.nodes.flatMap((node) => node.target).join(', ');

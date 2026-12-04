@@ -127,3 +127,51 @@ describe('createReadAloud', () => {
     expect(player.isPlaying()).toBe(false);
   });
 });
+
+describe('createReadAloud on iOS Safari', () => {
+  const local = voice('Basic', 'en-US');
+  function rig(voices: SpeechSynthesisVoice[], audio: Parameters<typeof createReadAloud>[0] extends infer D ? (D extends { audio?: infer A } ? A : never) : never) {
+    const log: string[] = [];
+    const spoken: FakeUtterance[] = [];
+    const synthesis = { speak(u: FakeUtterance) { log.push('speak'); spoken.push(u); }, cancel() { log.push('cancel'); }, getVoices: () => voices };
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance: FakeUtterance as never, audio });
+    return { player, log, spoken };
+  }
+  it('speaks synchronously in the tap, with the language alone while the voice list is empty', () => {
+    const { player, log, spoken } = rig([], {});
+    expect(player.toggle('hello')).toBe(true);
+    expect(log).toEqual(['speak']);
+    expect(spoken[0]).toMatchObject({ lang: 'en-US', voice: null });
+    expect(hasLocalVoice({ getVoices: () => [] })).toBe(true);
+  });
+  it('does not cancel before speaking, and the second tap cancels', () => {
+    const { player, log } = rig([local], {});
+    player.toggle('hello');
+    player.toggle('hello');
+    expect(log).toEqual(['speak', 'cancel']);
+  });
+  it('sets the audio session and plays the silent clip before speak, restoring both on end and second tap', () => {
+    const log: string[] = [];
+    let type = 'auto';
+    const session = { get type() { return type; }, set type(v: string) { log.push(`type=${v}`); type = v; } };
+    const clip = { currentTime: 5, play: () => { log.push(`play@${clip.currentTime}`); return Promise.resolve(); }, pause: () => { log.push('pause'); } };
+    const synthesis = { speak: (u: FakeUtterance) => { log.push('speak'); spoken.push(u); }, cancel: () => {}, getVoices: () => [local] };
+    const spoken: FakeUtterance[] = [];
+    const player = createReadAloud({ synthesis: synthesis as never, Utterance: FakeUtterance as never, audio: { session, makeClip: () => clip } });
+    player.toggle('x');
+    expect(log).toEqual(['type=playback', 'play@0', 'speak']);
+    spoken[0]!.onend!();
+    expect(type).toBe('auto');
+    expect(log.slice(3)).toEqual(['type=auto', 'pause']);
+    player.toggle('x');
+    player.toggle('x');
+    expect(type).toBe('auto');
+  });
+  it('a failing audio route never blocks speech', () => {
+    const boom = () => { throw new Error('no'); };
+    const { player, spoken } = rig([local], { session: { get type(): string { return boom(); }, set type(_v: string) { boom(); } }, makeClip: () => ({ play: boom, pause: boom }) });
+    expect(player.toggle('x')).toBe(true);
+    expect(spoken).toHaveLength(1);
+    expect(player.toggle('x')).toBe(false);
+  });
+});

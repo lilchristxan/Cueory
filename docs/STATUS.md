@@ -22,6 +22,7 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Firefox release jobs green.
 - Plain "<" back buttons (1 December, Christian's request): every back control is a bare chevron, no circle or border
   (`BackButton.astro`; game frame, learn mode, unit plan, math pages and boards). The anatomy lab is changed separately.
+- Design clean sweep (3 December): home logo link and phone game-switcher names fixed, new `design-clean-sweep.spec.ts` guards overlaps, header/footer tap targets, one h1 per page and the removed clutter; findings in `docs/design/clean-sweep-2026-12-03.md`.
 - Merged 29 and 30 November: #1353, #1354, #1357 (Safari focus on the math page), #1359 (no sideways scroll at large
   text), #1361 (date-proof test), #1141, #1342.
 
@@ -44,6 +45,13 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
   the sponsor kit with a 10-person floor, the JSON contract for the CRM screens (`docs/crm/CONTRACT.md`) and a plain
   guide to the sponsor numbers (`docs/crm/SPONSOR-METRICS.md`). Not applied to any database. The Cloudflare and Kit daily
   pulls are not built yet, so the numbers stay 0 until they are.
+- Anatomy lab desktop completeness (`task-anatomy/desktop-completeness`): index box removed everywhere; the selected structure's eight icon buttons in one row on desktop; "model only" is a round icon; desktop gets the same bone / learn / remote row across the top of the stage, and bone and remote open and close the two panels.
+- About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
+  `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
+- [#1362](https://github.com/lilchristxan/Cueory/pull/1362): the older word search stays clear of the game deck from
+  1120 to 1279 px. `game-deck.spec.ts` failed on word-search days (30 November) on every branch without it.
+- [#1360](https://github.com/lilchristxan/Cueory/pull/1360): Wordpill's pack shadow no longer slows taps in Safari.
+  Fixes most of the two failing Safari release jobs.
 - [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (labelled `needs-christian`, touches `content/`): game print
   headers, Piccline cue-only buttons, no crossing paths (five sample boards re-laid; real boards with crossings will
   now be refused at import).

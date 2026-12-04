@@ -27,7 +27,7 @@ describe('mathSamplesShown', () => {
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const closed = !draftsAllowed(draftBuildEnv(process.env));
 const read = (route: string) => readFileSync(join(dist, `${route}.html`), 'utf8');
-const mathRoutes = ['learn/math', 'learn/math/card', 'learn/math/lesson-map', 'learn/math/credits', 'learn/math/oral-meds', 'learn/math/critical-care-drips'];
+const mathRoutes = ['learn/math', 'learn/math/card', 'learn/math/lesson-map', 'learn/math/credits', 'learn/math/oral-meds', 'learn/math/critical-care-drips', 'learn/math/pretest'];
 const hasDist = existsSync(join(dist, 'learn/math.html'));
 
 describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages', () => {
@@ -39,6 +39,14 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
       expect(html, route).not.toMatch(/class="[^"]*mc-chip-good/);
       expect(html, route).not.toMatch(/class="[^"]*mc-seg-on/);
     }
+  });
+
+  it('has none of the course page progress UI: no units list, skill squares, legend or up-next island', () => {
+    const html = read('learn/math');
+    for (const pattern of [/mc-unit/, /mc-skill-sq/, /mc-sq\b/, /mc-jump/, /data-testid="math-units"/, /data-testid="math-legend"/, /Skill levels/, /Course mastery/i, /MathCourse(?:Units|UpNext)/, /\/practice\//])
+      expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
+    expect(html).toContain('data-testid="math-continue-soon"');
+    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
   });
 
   it('renders no Next for you island and no sample item ids on the math pages', () => {
@@ -70,6 +78,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
   it('shows the course home with a disabled continue button that says coming soon', () => {
     const html = read('learn/math');
     expect(html).toContain('data-testid="math-continue-soon"');
+    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
     expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>continue/);
     expect(html).toContain('Coming soon');
     expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>continue/);
@@ -98,5 +107,21 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     expect(html).toContain('Step builder for oral meds is coming soon.');
     expect(html).toContain('href="/learn/math/oral-meds"');
     expect(html).not.toMatch(/ScratchBoard/);
+  });
+
+  it('has no pre-test card on the course home and no link to the pre-test page anywhere in the math pages', () => {
+    const html = read('learn/math');
+    for (const pattern of [/data-testid="pretest-card"/, /pretest-start/, /Start pre-test/, /MathPretestCard/, /\bpt-card\b/, /can-skip/, /Can skip/])
+      expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
+    for (const route of mathRoutes) expect(read(route), `${route} pretest link`).not.toMatch(/href="\/learn\/math\/pretest/);
+  });
+
+  it('holds the pre-test page behind a coming-soon line with no questions, results or sample items', () => {
+    const html = read('learn/math/pretest');
+    expect(html).toContain('data-testid="pretest-soon"');
+    expect(html).toContain('The pre-test is coming soon.');
+    expect(html).toContain('href="/learn/math"');
+    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/])
+      expect(html, `learn/math/pretest ${pattern}`).not.toMatch(pattern);
   });
 });

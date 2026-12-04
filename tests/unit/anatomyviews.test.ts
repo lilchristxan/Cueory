@@ -254,7 +254,7 @@ describe('the bottom row and the selected structure\'s icon row', () => {
   it('shows the actions as icons with a label (no hover-only title), plus a bookmark that is filled when on', async () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
-    const row = lab.slice(lab.indexOf('className="lab-actions mt-3"'), lab.indexOf('anatomy-index"'));
+    const row = lab.slice(lab.indexOf('className="lab-actions mt-3'), lab.indexOf('StudyRoundSide', lab.indexOf('className="lab-actions mt-3')));
     for (const name of ['isolate', 'flag or comment', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
       expect(row).not.toContain(`title="${name}"`);
       expect(row).toContain(`aria-label="${name}"`);

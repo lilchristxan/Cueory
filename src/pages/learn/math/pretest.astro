@@ -1,0 +1,53 @@
+---
+/**
+ * The med math pre-test: /learn/math/pretest. A plain study screen that asks one question at a time from the practice
+ * items that already exist, then shows which skills the student can skip and where the gaps are (src/math/pretest.ts).
+ * Like the practice pages it only builds where drafts may show (mathSamplesShown()); the live build gets a plain
+ * coming-soon page with none of the sample items. Out of search engines while it runs on samples.
+ */
+import Layout from '../../../layouts/Layout.astro';
+import ComingSoonPanel from '../../../components/ComingSoonPanel.astro';
+import MathPretest from '../../../islands/MathPretest';
+import { loadCourse } from '../../../math/course';
+import { courseUnits } from '../../../math/course-units';
+import { PRACTICE_LESSON } from '../../../math/adaptive';
+import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
+import { mathSamplesShown } from '../../../math/gate';
+import { pretestQuestions } from '../../../math/pretest-build';
+import { site } from '../../../config/site';
+import { flagMailto } from '../../../scripts/footer';
+import type { ActivityId, Problem } from '../../../lib/math-board/problems';
+import practice from '../../../../content/samples/math-practice.json';
+
+const shown = mathSamplesShown();
+const course = await loadCourse();
+const units = courseUnits(course.modules, practice, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
+const questions = shown ? pretestQuestions(units) : [];
+// Only the items the questions use, so nothing else of the sample file reaches this page.
+const problems: Partial<Record<ActivityId, Problem>> = {};
+for (const { activity } of questions) problems[activity as ActivityId] = (practice.problems as unknown as Record<string, Problem>)[activity];
+---
+{shown ? (
+<Layout
+  title="Pre-test: nursing math"
+  description="A short pre-test for nursing math that shows which skills you can skip and where your gaps are."
+  variant="study"
+  noindex
+  promo={false}
+  bareHeader
+>
+  <MathPretest client:load units={units} questions={questions} problems={problems} flagHref={flagMailto(site.contactEmail, Astro.url.pathname)} />
+  <noscript><p class="p-6" data-testid="pretest-nojs">The pre-test needs JavaScript. You can still <a href="/learn/math">go back to the course</a>.</p></noscript>
+</Layout>
+) : (
+<Layout
+  title="Coming soon: pre-test, nursing math"
+  description="The nursing math pre-test is not open yet and is coming soon to cueory. the daily games are open in the meantime."
+  variant="study"
+  noindex
+  promo={false}
+>
+  <ComingSoonPanel message="The pre-test is coming soon." messageTestId="pretest-soon" />
+  <p class="py-4 text-center" data-testid="pretest-soon-back"><a class="inline-flex min-h-(--tap-min) items-center text-ink underline" href="/learn/math">Back to the course</a></p>
+</Layout>
+)}

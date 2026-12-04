@@ -55,6 +55,12 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
+    path: 'islands/AnatomyLab.tsx',
+    matches: text => text === "const WIDE_QUERY = '(min-width: 64rem)';",
+    reason: 'the wide-screen breakpoint is a media-query boundary that matches Tailwind\'s lg, not a design size',
+  },
+  {
+    kind: 'size',
     path: 'styles/pillo.css',
     matches: text => /^@media \(width (?:<|>=) 40rem\) \{$/.test(text.trim()),
     reason: 'the Pillo board changes layout at a responsive media-query breakpoint',

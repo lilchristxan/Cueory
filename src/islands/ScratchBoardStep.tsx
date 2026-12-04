@@ -44,8 +44,6 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
     // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
     if (result === 'right' || result === 'wrong') record(result === 'right');
   };
-  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
-  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const next = () => { setRound((n) => n + 1); setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
@@ -65,7 +63,6 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       progress={p.progress}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      rounding={roundingUi}
       startCalc={worked && wide ? WORKED_CALC : undefined}
       primary={done ? { label: 'next question', icon: 'arrow', onClick: next } : { label: 'check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
