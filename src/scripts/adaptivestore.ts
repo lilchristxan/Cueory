@@ -41,10 +41,31 @@ export interface AdaptiveEvent {
   options?: number;
 }
 
+/**
+ * One lesson's latest unit pre-test result: how many pre-test questions of that lesson were asked, how many were
+ * answered right, and the local day. Counts only: never a question, an answer or an item id. A retake replaces the
+ * lesson's row. Whether a lesson counts as mastered is decided by src/islands/adaptive-learning/pretest.ts.
+ */
+export interface PretestRow {
+  /** Lowercase lesson id such as "m05-l02". */
+  lesson: string;
+  asked: number;
+  right: number;
+  /** The local calendar day, YYYY-MM-DD. */
+  day: string;
+}
+
 export interface AdaptiveRecord {
   version: typeof ADAPTIVE_VERSION;
   events: AdaptiveEvent[];
+  /** Latest pre-test result per lesson. Left out when there is none. */
+  pretests?: PretestRow[];
 }
+
+/** The most pre-test questions one lesson can have been asked in a run. */
+export const MAX_PRETEST_ASKED = 20;
+/** The most lessons whose pre-test result is kept. */
+export const MAX_PRETEST_ROWS = 300;
 
 /** Ids are lowercase words, digits and hyphens, like every other id the site stores. */
 const ID = /^[a-z0-9-]{1,64}$/;
@@ -84,6 +105,27 @@ export function cleanEvent(value: unknown): AdaptiveEvent | null {
   if (ADAPTIVE_TECHNIQUES.includes(technique as AdaptiveTechnique)) event.technique = technique as AdaptiveTechnique;
   if (typeof options === 'number' && Number.isInteger(options) && options >= 2 && options <= 8) event.options = options;
   return event;
+}
+
+/** One pre-test row from untrusted data, or null when any part is missing or wrong. Unknown fields are dropped. */
+export function cleanPretestRow(value: unknown): PretestRow | null {
+  if (!isRecord(value)) return null;
+  const { lesson, asked, right, day } = value;
+  if (typeof lesson !== 'string' || !ID.test(lesson) || !isStudyDay(day)) return null;
+  if (typeof asked !== 'number' || !Number.isInteger(asked) || asked < 1 || asked > MAX_PRETEST_ASKED) return null;
+  if (typeof right !== 'number' || !Number.isInteger(right) || right < 0 || right > asked) return null;
+  return { lesson, asked, right, day };
+}
+
+/** At most one row per lesson (the last one listed wins) and at most MAX_PRETEST_ROWS rows. */
+export function cleanPretests(value: unknown): PretestRow[] {
+  if (!Array.isArray(value)) return [];
+  const byLesson = new Map<string, PretestRow>();
+  for (const candidate of value.slice(-MAX_PRETEST_ROWS * 2)) {
+    const row = cleanPretestRow(candidate);
+    if (row) { byLesson.delete(row.lesson); byLesson.set(row.lesson, row); }
+  }
+  return [...byLesson.values()].slice(-MAX_PRETEST_ROWS);
 }
 
 const itemKey = (event: AdaptiveEvent) => [event.course, event.lesson, event.concept, event.level, event.item].join('|');
@@ -143,10 +185,11 @@ export function parseAdaptive(text: string | null | undefined): AdaptiveRecord {
   if (!isRecord(data) || data.version !== ADAPTIVE_VERSION || !Array.isArray(data.events)) return emptyAdaptive();
   // Look at no more than twice the cap, so an oversized or hostile value costs little to read.
   const events = data.events.slice(-MAX_EVENTS * 2).map(cleanEvent).filter((event): event is AdaptiveEvent => event !== null);
-  return { version: ADAPTIVE_VERSION, events: capEvents(events) };
+  const pretests = cleanPretests(data.pretests);
+  return { version: ADAPTIVE_VERSION, events: capEvents(events), ...(pretests.length ? { pretests } : {}) };
 }
 
-export const isEmptyAdaptive = (record: AdaptiveRecord): boolean => record.events.length === 0;
+export const isEmptyAdaptive = (record: AdaptiveRecord): boolean => record.events.length === 0 && !record.pretests?.length;
 
 /** What this browser has saved. Missing or blocked storage gives an empty record. */
 export function readAdaptive(storage: KeyValueStorage | undefined): AdaptiveRecord {
@@ -162,7 +205,12 @@ export function saveAdaptive(storage: KeyValueStorage | undefined, record: Adapt
   if (!storage) return false;
   try {
     if (isEmptyAdaptive(record)) storage.removeItem(ADAPTIVE_STORAGE_KEY);
-    else storage.setItem(ADAPTIVE_STORAGE_KEY, JSON.stringify({ version: ADAPTIVE_VERSION, events: capEvents(record.events) }));
+    else {
+      const pretests = cleanPretests(record.pretests);
+      storage.setItem(ADAPTIVE_STORAGE_KEY, JSON.stringify({
+        version: ADAPTIVE_VERSION, events: capEvents(record.events), ...(pretests.length ? { pretests } : {}),
+      }));
+    }
     return true;
   } catch {
     return false;
@@ -173,7 +221,10 @@ export function saveAdaptive(storage: KeyValueStorage | undefined, record: Adapt
 export function recordAdaptiveEvent(storage: KeyValueStorage | undefined, event: AdaptiveEvent): AdaptiveRecord | null {
   const clean = cleanEvent(event);
   if (!clean) return null;
-  const next: AdaptiveRecord = { version: ADAPTIVE_VERSION, events: capEvents([...readAdaptive(storage).events, clean]) };
+  const before = readAdaptive(storage);
+  const next: AdaptiveRecord = {
+    version: ADAPTIVE_VERSION, events: capEvents([...before.events, clean]), ...(before.pretests ? { pretests: before.pretests } : {}),
+  };
   return saveAdaptive(storage, next) ? next : null;
 }
 

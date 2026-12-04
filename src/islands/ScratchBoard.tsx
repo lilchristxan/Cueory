@@ -6,13 +6,14 @@
  *
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
 import type { ActivityId, Progress } from '../lib/math-board/problems';
 import BoardShell from './BoardShell';
 import { CalculatorPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, ProgressBar, Lab, TachyyyTile, type IconName } from './ScratchBoardParts';
+import type { PretestBar } from './mathnav';
 
 
 export interface BoardProps {
@@ -37,10 +38,14 @@ export interface BoardProps {
   questionKey?: string | number;
   /** Open the calculator at the start, with this entry (the approved rendering shows it that way). */
   startCalc?: CalcState;
+  /** Only on the pre-test: the question count line and the skip button. */
+  pretest?: PretestBar;
 }
 
 export default function ScratchBoard(props: BoardProps) {
-  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc } = props;
+  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc, pretest } = props;
+  const countRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (pretest?.focus) countRef.current?.focus(); }, [pretest?.focus]);
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
   const [playing, setPlaying] = useState(false);
   const [reader, setReader] = useState<ReadAloud | null>(null);
@@ -68,7 +73,7 @@ export default function ScratchBoard(props: BoardProps) {
         <header className="mb-top">
           {/* The board's own top bar is the page's top region (a real header element). A practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts). */}
           <div className="mb-top-l">
-            <IconButton icon="back" label="back to the module" href={backHref} variant="bare" />
+            <IconButton icon="back" label={pretest ? 'back to the course' : 'back to the module'} href={backHref} variant="bare" />
             <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
             <ol className="mb-crumbs" aria-label="you are here">
               {crumbs.map((c, i) => (<li key={c} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</li>))}
@@ -85,7 +90,7 @@ export default function ScratchBoard(props: BoardProps) {
             {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
-            <IconButton icon="close" label="close practice" href={closeHref} />
+            <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} />
           </div>
         </header>
       )}
@@ -97,6 +102,7 @@ export default function ScratchBoard(props: BoardProps) {
     >
       <div className="mb-phone-prog" aria-hidden="true">{progress ? <ProgressMini p={progress} /> : null}</div>
       <div className="mb-card">
+        {pretest ? <p className="mb-pretest-count" ref={countRef} tabIndex={-1} data-testid="pretest-count">{pretest.count}</p> : null}
         <div className="mb-head">
           <Lab tone="accent">{kicker}</Lab>
           {progress ? <ProgressBar p={progress} /> : trail ? <Lab>{trail}</Lab> : <span />}
@@ -109,6 +115,7 @@ export default function ScratchBoard(props: BoardProps) {
           <IconButton icon="flag" label="flag this question" variant="bare" href={flagHref} testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
           {afterPrimary}
+          {pretest ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}
         </div>
       </div>
     </BoardShell>
