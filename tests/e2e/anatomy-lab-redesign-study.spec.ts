@@ -28,7 +28,7 @@ const feedback = (page: Page) => page.getByTestId('anatomy-study-feedback');
 async function begin(page: Page, mode: 'learn it' | 'test it') {
   await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
   await expect(entry(page)).toBeVisible();
-  await entry(page).getByRole('button', { name: mode, exact: true }).click();
+  await entry(page).getByRole('button', { name: mode[0]!.toUpperCase() + mode.slice(1), exact: true }).click();
   await entry(page).getByRole('button', { name: /^Begin/ }).click();
 }
 
@@ -50,7 +50,7 @@ test.describe('anatomy lab study round', () => {
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     await expect(entry(page).getByRole('heading')).toHaveText('Study this group · fixture group one');
     const choices = entry(page).getByRole('group', { name: 'How to study' }).getByRole('button');
-    await expect(choices).toHaveText(['learn it', 'test it']);
+    await expect(choices).toHaveText(['Learn it', 'Test it']);
     await expect(choices.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(entry(page)).toContainText('a structure lights up with its name. type it to move on.');
     await choices.nth(1).click();

@@ -2943,7 +2943,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <button type="button" className="lab-btn lab-round" aria-label="Isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
                   <CardIcon name="isolate" />
                 </button>
-                <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'show' : 'hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
+                <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'Show' : 'Hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
                   <CardIcon name={hidden.has(selected!) ? 'show' : 'hide'} />
                 </button>
                 </>)}

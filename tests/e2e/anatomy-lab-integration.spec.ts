@@ -102,7 +102,7 @@ test.describe('anatomy lab study tools, integration', () => {
     const compare = page.getByTestId('anatomy-compare');
     await expect(compare).toBeVisible();
     await expect(compare.getByRole('img')).toHaveAccessibleName(/^Compare: 3D model of /);
-    await expect(live(page)).toHaveText(/^comparing with .*: \d+ structures loaded\.$/, { timeout: 30_000 });
+    await expect(live(page)).toHaveText(/^Comparing with .*: \d+ structures loaded\.$/, { timeout: 30_000 });
     await expect(compare.locator('figcaption')).toContainText('turns with the main view');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     // Turning the main view keeps the page responsive and both canvases on screen.

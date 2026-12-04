@@ -106,7 +106,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect.poll(() => labelSpots(page)).not.toEqual(start);
     const back = await labelSpots(page);
 
-    await page.getByTestId('anatomy-tools').getByRole('button', { name: 'Top', exact: true }).click();
+    await page.getByTestId('anatomy-tools').getByRole('button', { name: 'top', exact: true }).click();
     await expect.poll(() => labelSpots(page)).not.toEqual(back);
 
     await page.getByRole('button', { name: 'reset view' }).click();
@@ -299,7 +299,7 @@ test.describe('anatomy lab: name it', () => {
 
     // Learn the answer from "show me" on this question, then type the next one from what is left.
     await question(page).getByRole('button', { name: 'show me' }).click();
-    const first = ((await question(page).locator('[data-feedback="shown"]').textContent()) ?? '').replace(/^it is: /, '').replace(/\.$/, '');
+    const first = ((await question(page).locator('[data-feedback="shown"]').textContent()) ?? '').replace(/^It is: /, '').replace(/\.$/, '');
     expect(NAMES).toContain(first);
     // The answer fills every blank.
     await expect(blanks.last()).not.toHaveText('');
@@ -446,7 +446,7 @@ test.describe('anatomy lab: worksheet', () => {
 
     // The picture is a real 1080 × 1080 PNG, shown from a data: address the content security policy allows.
     const picture = sheet(page).getByRole('img');
-    await expect(picture).toHaveAttribute('alt', /numbered picture of test shapes \(fixture\)/);
+    await expect(picture).toHaveAttribute('alt', /Numbered picture of test shapes \(fixture\)/);
     await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1080);
     expect(await picture.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1080);
     expect(await picture.getAttribute('src')).toMatch(/^data:image\/png;base64,/);

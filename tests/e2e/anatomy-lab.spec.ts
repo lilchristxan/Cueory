@@ -69,7 +69,7 @@ test.describe('anatomy lab', () => {
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await openLabPanels(page);
     await expect.poll(() => releases.length, { timeout: 20_000 }).toBe(1);
-    const view = page.getByRole('group', { name: 'view' });
+    const view = page.getByRole('group', { name: 'View' });
     const controls = ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view'];
     try {
       for (const name of controls) await expect(view.getByRole('button', { name, exact: true })).toBeDisabled();
@@ -103,7 +103,7 @@ test.describe('anatomy lab', () => {
     await openLabPanels(page);
     await expect(page.getByRole('alert').filter({ hasText: 'Could not load test shapes (fixture).' }))
       .toBeVisible({ timeout: 20_000 });
-    const view = page.getByRole('group', { name: 'view' });
+    const view = page.getByRole('group', { name: 'View' });
     for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
       await expect(view.getByRole('button', { name, exact: true })).toBeDisabled();
     }
@@ -166,7 +166,7 @@ test.describe('anatomy lab', () => {
     await expect(wholeBody).toBeVisible();
     await wholeBody.click();
     await expect(wholeBody).toHaveAttribute('aria-pressed', 'true');
-    const wholeCatalog = page.getByRole('region', { name: 'structure names: whole body' });
+    const wholeCatalog = page.getByRole('region', { name: 'Structure names: whole body' });
     await expect(wholeCatalog.getByRole('status')).toContainText('matching structures');
     const bodyCredit = wholeCatalog.getByTestId('anatomy-fallback-attribution');
     await expect(bodyCredit).toContainText('3D model: Cueory, adapted from BodyParts3D');
@@ -607,7 +607,7 @@ test.describe('anatomy lab', () => {
     const peelButton = layers.getByRole('button', { name: /^Peel a layer/ });
     await expect(peelButton).toHaveText('Peel a layer: vessels');
     await peelButton.press('Enter');
-    await expect(peelButton).toHaveText('peel a layer: organs');
+    await expect(peelButton).toHaveText('Peel a layer: organs');
     await peelButton.press('Enter');
     await expect(peelButton).toBeDisabled();
     await expect(list(page).getByRole('button', { name: /\(hidden\)/ })).toHaveCount(3);
@@ -922,7 +922,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     glb.length = 0;
     const peelButton = page.getByRole('button', { name: /^Peel a layer/ });
     await peelButton.press('Enter');
-    await expect(note).toContainText(/model files loaded: [2-9] of 11/, { timeout: 20_000 });
+    await expect(note).toContainText(/Model files loaded: [2-9] of 11/, { timeout: 20_000 });
     expect(glb.length).toBeGreaterThan(0);
     expect(glb.length).toBeLessThan(10);
     expect(glb.some((p) => p.endsWith('skin.glb'))).toBe(false);
@@ -1160,7 +1160,7 @@ test.describe('anatomy lab system switch', () => {
       // Any system other than the one the lab opened on (the skeleton, since 2026-11-27).
       await picker.locator('.lab-level-1 > button[aria-pressed="false"]').first().click();
       await expect(page.getByText(/^Loading /).first()).toBeVisible();
-      const cameraControls = page.getByRole('group', { name: 'view' });
+      const cameraControls = page.getByRole('group', { name: 'View' });
       for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
         await expect(cameraControls.getByRole('button', { name, exact: true })).toBeDisabled();
       }

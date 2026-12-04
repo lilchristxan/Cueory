@@ -142,7 +142,7 @@ for (const theme of ['light', 'dark'] as const) {
       // The paper button cycles the paper without changing the question.
       const paper = page.getByTestId('board-paper');
       const before = await paper.getAttribute('data-paper');
-      await page.getByRole('button', { name: /^paper:/ }).click();
+      await page.getByRole('button', { name: /^Paper:/ }).click();
       expect(await paper.getAttribute('data-paper')).not.toBe(before);
       await expect(page.getByTestId('learn-panel')).toBeVisible();
     });

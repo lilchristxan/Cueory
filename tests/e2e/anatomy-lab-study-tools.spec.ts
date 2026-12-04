@@ -159,7 +159,7 @@ test.describe('anatomy lab study tools', () => {
     }
     for (const name of ['lateral, opposite', 'top', 'bottom']) {
       await tools(page).getByRole('button', { name, exact: true }).click();
-      await expect(live(page)).toHaveText(`view: ${name}.`);
+      await expect(live(page)).toHaveText(`View: ${name}.`);
     }
     // From below, the eight-sided shape D (above cube A) is hidden behind A: marked in words.
     await expect(pointD).toContainText('(behind)');
@@ -193,7 +193,7 @@ test.describe('anatomy lab study tools', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const pointD = page.getByTestId('anatomy-labels').locator(':scope > span', { hasText: 'fixture point D' });
-    await tools(page).getByRole('button', { name: 'Bottom', exact: true }).click();
+    await tools(page).getByRole('button', { name: 'bottom', exact: true }).click();
     await expect(pointD).toContainText('(behind)', { timeout: 10_000 });
     await page.getByRole('button', { name: 'reset view' }).click();
     await expect(pointD).not.toContainText('(behind)', { timeout: 10_000 });
