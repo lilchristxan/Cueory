@@ -117,7 +117,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
     const ok = forgetProgress(storage, decks.map((deck) => deck.id));
     setConfirming(false);
     if (ok) setProgress(emptyProgress());
-    setSaid(ok ? 'done. your progress is no longer saved on this device.' : 'this browser didn’t let cueory clear it. try clearing this site’s data in your browser settings.');
+    setSaid(ok ? 'Done. Your progress is no longer saved on this device.' : 'This browser didn’t let cueory clear it. Try clearing this site’s data in your browser settings.');
     // The forget button is disabled once nothing is left, so focus goes to the message instead.
     requestAnimationFrame(() => (ok ? saidRef : forgetRef).current?.focus());
   };
@@ -151,7 +151,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
         {syncNote && <p className="mt-3 text-ink-soft" role="status" data-testid="exam-sync">{syncNote}</p>}
         {setupHref && (
           <p className="mt-3">
-            <a href={setupHref}>{course || examDate ? 'change your answers' : 'Answer two quick questions'}</a>
+            <a href={setupHref}>{course || examDate ? 'Change your answers' : 'Answer two quick questions'}</a>
           </p>
         )}
       </section>
@@ -195,7 +195,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
                     {line.know} know it · {line.learning} still learning · {plural(line.starred, 'star', 'stars')}
                   </span>
                   <span className="mt-1 block text-sm text-ink-soft">
-                    {line.notStarted === null ? 'not started: unknown for this retired deck' : <>{line.notStarted} not started</>}
+                    {line.notStarted === null ? 'Not started: unknown for this retired deck' : <>{line.notStarted} not started</>}
                   </span>
                 </div>
               </div>
@@ -211,8 +211,8 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
         <h2 id="yours-heading" className="text-xl">It’s yours</h2>
         <p className="mt-3 text-ink-soft">
           {signedIn
-            ? 'all of this is saved in this browser. an exam date you set is also saved to your account.'
-            : 'All of this is saved in this browser only. Cueory never receives it.'}
+            ? 'All of this is saved in this browser. An exam date you set is also saved to your account.'
+            : 'All of this is saved in this browser only. Nothing is ever sent to cueory.'}
         </p>
         <div className="mt-stack flex flex-wrap gap-3">
           <button type="button" onClick={download} disabled={noProgress} className={`${primaryButton} disabled:opacity-50`}>

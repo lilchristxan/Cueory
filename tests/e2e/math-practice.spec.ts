@@ -171,7 +171,7 @@ test.describe('after submitting', () => {
   test('step builder: a malformed number (1,0) asks to check the format and is not marked wrong', async ({ page }) => {
     await open(page, FIRST('step-builder'));
     await page.getByTestId('step-answer').fill('1,0');
-    await page.getByRole('button', { name: 'check my answer' }).click();
+    await page.getByRole('button', { name: 'Check my answer' }).click();
     await expect(page.getByTestId('step-format')).toContainText('Check the number format');
     await expect(page.getByTestId('step-feedback')).toHaveCount(0);
   });
@@ -203,7 +203,7 @@ test.describe('tools', () => {
     await expect(page.getByTestId('rounding-panel')).toHaveCount(0);
     await page.getByTestId('pump-gtt').fill('31');
     for (const k of ['1', '2', '5']) await page.getByRole('button', { name: k, exact: true }).first().click();
-    await page.getByRole('button', { name: 'check both answers' }).click();
+    await page.getByRole('button', { name: 'Check both answers' }).click();
     // 31 is not the right answer at nearest tenth, so the saved course setting is what the question used.
     await expect(page.getByTestId('pump-gtt')).not.toHaveAttribute('data-ok', 'true');
     await page.goto('/learn/math');

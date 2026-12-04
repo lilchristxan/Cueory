@@ -193,7 +193,7 @@ test.describe('Task 172: real questions with a fake project', () => {
 
     await page.getByLabel('sample circle').check();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Right.', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('sample rationale: a circle is a shape.')).toBeVisible();
     await expect(page.getByText("You picked this, and it's right")).toBeVisible();
 
@@ -205,7 +205,7 @@ test.describe('Task 172: real questions with a fake project', () => {
 
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByText('question 2 of 2')).toBeVisible();
-    await expect(page.getByText('select all that apply')).toBeVisible();
+    await expect(page.getByText('Select all that apply')).toBeVisible();
     await expect(page.getByTestId('flag-probe')).toHaveText(`${uuid(12)} ${uuid(22)}`);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -234,9 +234,9 @@ test.describe('Task 172: real questions with a fake project', () => {
     await page.getByLabel('sample circle').check();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     // rpcerrors.ts: a reply without every key's rationale is refused and shown as one calm sentence.
-    await expect(page.getByText('something went wrong — please try again.').first()).toBeVisible();
+    await expect(page.getByText('Something went wrong — please try again.').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
-    await expect(page.getByText('right.', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Right.', { exact: true })).toHaveCount(0);
   });
 
   test('signed out: one sentence with sign-up and sign-in links, and no question is read', async ({ page }) => {
@@ -457,7 +457,7 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
 
     const send = async (words: string) => {
       await page.getByRole('button', { name: 'flag or comment', exact: true }).click();
-      await page.getByRole('radio', { name: 'something confusing' }).check();
+      await page.getByRole('radio', { name: 'Something confusing' }).check();
       await page.getByLabel('anything to add? (optional)').fill(words);
       await page.getByRole('button', { name: 'send', exact: true }).click();
       await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');

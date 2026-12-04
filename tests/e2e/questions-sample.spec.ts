@@ -93,7 +93,7 @@ test('failed JSON gives no raw error, retry works with keyboard, and focus reach
     release();
   }
   await expect(page.getByTestId('sample-questions-ready')).toBeVisible();
-  await expect(page.getByText('sample questions ready.')).toBeFocused();
+  await expect(page.getByText('Sample questions ready.')).toBeFocused();
   expect(calls).toBe(2);
 });
 
@@ -119,26 +119,26 @@ test('answers by tap and keyboard, shows symbols plus words, and finishes with t
   await expect(board.getByText('question 1 of 2')).toBeVisible();
   await board.getByLabel('[sample choice A]').check();
   await board.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+  await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
   await expect(board.getByText("You picked this, and it's right")).toBeVisible();
   await expect(board.locator('[aria-hidden="true"]').filter({ hasText: '✓' }).first()).toBeVisible();
   await board.getByRole('button', { name: 'next question' }).click();
 
-  await expect(board.getByText('select all that apply')).toBeVisible();
+  await expect(board.getByText('Select all that apply')).toBeVisible();
   await board.getByLabel('[sample choice A]').focus();
   await page.keyboard.press('Space');
   await board.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
+  await expect(board.getByText('Not quite.', { exact: true }).first()).toBeVisible();
   await expect(board.getByText("This is right, and you didn't pick it")).toBeVisible();
   await board.getByRole('button', { name: 'next question' }).click();
 
   await expect(board.getByText('right on 1 of 2.')).toBeVisible();
-  await board.getByRole('button', { name: 'try the missed ones again' }).click();
+  await board.getByRole('button', { name: 'Try the missed ones again' }).click();
   await expect(board.getByText('question 1 of 1')).toBeVisible();
   await board.getByLabel('[sample choice A]').check();
   await board.getByLabel('[sample choice C]').check();
   await board.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+  await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
   await board.getByRole('button', { name: 'next question' }).click();
   await expect(board.getByText('right on 1 of 1.')).toBeVisible();
 });
@@ -163,17 +163,17 @@ test('answers by real touch taps on labels and actions, with feedback and final 
     await board.locator('fieldset label').filter({ hasText: '[sample choice A]' }).tap();
     await expect(board.getByLabel('[sample choice A]')).toBeChecked();
     await board.getByRole('button', { name: 'Check', exact: true }).tap();
-    await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
     await expect(board.getByText("You picked this, and it's right")).toBeVisible();
     await board.getByRole('button', { name: 'next question' }).tap();
 
-    await expect(board.getByText('select all that apply')).toBeVisible();
+    await expect(board.getByText('Select all that apply')).toBeVisible();
     await board.locator('fieldset label').filter({ hasText: '[sample choice A]' }).tap();
     await board.locator('fieldset label').filter({ hasText: '[sample choice C]' }).tap();
     await expect(board.getByLabel('[sample choice A]')).toBeChecked();
     await expect(board.getByLabel('[sample choice C]')).toBeChecked();
     await board.getByRole('button', { name: 'Check', exact: true }).tap();
-    await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
     await board.getByRole('button', { name: 'next question' }).tap();
 
     await expect(board.getByText('right on 2 of 2.')).toBeVisible();

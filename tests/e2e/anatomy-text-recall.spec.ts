@@ -54,7 +54,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Enter');
       if (index < 4) await expect(input).toBeFocused();
     }
-    await expect(region.getByText('round done: every source ID in this round has been asked.')).toBeFocused();
+    await expect(region.getByText('Round done: every source ID in this round has been asked.')).toBeFocused();
     await tabTo(page, region.getByRole('button', { name: 'Start text round again' }));
     await page.keyboard.press('Enter');
     await expect(input).toBeFocused();
@@ -84,14 +84,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // The practice is folded away on the cover until asked for (Christian, 2026-11-27).
     await page.getByText('Practise names without the 3D view', { exact: true }).click();
     await activate(page.getByRole('button', { name: 'Open the anatomy lab', exact: true }));
-    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The 3D anatomy lab could not open.' })).toBeVisible();
     const region = page.getByRole('region', { name: 'Source ID practice', exact: true });
     const start = region.getByRole('button', { name: 'Start text name it', exact: true });
     await activate(start);
     const id = (await region.locator('[data-text-recall-id]').textContent())!;
     await activate(region.getByRole('button', { name: names[id]!, exact: true }));
     await expect(region.locator('[data-text-feedback="right"]')).toContainText(names[id]!);
-    const picker = region.getByLabel('body system for text practice');
+    const picker = region.getByLabel('Body system for text practice');
     const other = await picker.locator('option').evaluateAll((options) => (options as HTMLOptionElement[]).find((option) => option.value !== 'fixture')!.value);
     await picker.selectOption(other);
     await expect(start).toBeVisible();

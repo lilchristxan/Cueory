@@ -37,7 +37,7 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   // Sample IDs happen to equal their label words. Only IDs and own marks, never label-content fields, are saved.
   expect(JSON.stringify(snapshot)).not.toMatch(/"text"|"image"|"credit"|"correct"|"rationale"|house\.svg/);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   expect(await page.getByTestId('labelit-session').evaluate(node => (node as HTMLElement).inert)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map(v => `${v.id}: ${v.help}`)).toEqual([]);
@@ -60,7 +60,7 @@ test('start over clears the save and lifecycle cannot put it back', async ({ pag
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await saved(page)).toBeNull();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 test('later rounds preserve earlier know-it marks and current-round marks, then resume results', async ({ page }) => {
@@ -153,5 +153,5 @@ test('blocked storage does not block uncovering, marking, or reloading a fresh b
   await expect(page.getByTestId('labelit-status')).toHaveText('3 covered · know it: 1 · still learning: 0');
   await page.reload();
   await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });

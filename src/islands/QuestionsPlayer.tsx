@@ -158,7 +158,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
     else crossChoice(choice.id);
   });
   const advance = () => { setState(next(state)); setError(''); setFocusStep((step) => step + 1); };
-  const message = error || (answer ? answer.correct ? 'right.' : 'not quite.' : '');
+  const message = error || (answer ? answer.correct ? 'Right.' : 'Not quite.' : '');
 
   return (
     <QuestionBoard>
@@ -199,7 +199,7 @@ function Session({ questions, check, events, onCurrent }: SessionProps) {
               })}
             </div>
           </fieldset>
-          {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>}
+          {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'Right.' : 'Not quite.'}</p>}
           <QuestionActions speech={questionSpeech(question.stem, question.choices.map((choice) => choice.text))}>
             {!answer && <IconButton primary icon="check" label={waiting ? 'Checking…' : 'Check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
             {answer && <IconButton primary icon="next" label="Next question" onClick={advance} />}

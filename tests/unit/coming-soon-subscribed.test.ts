@@ -22,8 +22,9 @@ describe('coming-soon and subscribed page shells', () => {
       expect(description.length).toBeGreaterThanOrEqual(50);
       expect(description.length).toBeLessThanOrEqual(160);
       // Coming soon is a learning page (sentence case, 2026-12-01); the subscribed page keeps the lowercase voice.
-      if (name === 'Coming soon') expect(description).toBe(description.charAt(0).toUpperCase() + description.slice(1));
-      else expect(description).toBe(description.toLowerCase());
+      // Coming soon is a learning page: its description starts with a capital. The subscribed page keeps the lowercase voice.
+      if (name === 'Coming soon') expect(description).toMatch(/^[A-Z]/);
+      if (name === 'subscribed') expect(description).toBe(description.toLowerCase());
     });
 
     it(`${name} next-step links point to real public routes`, () => {

@@ -204,7 +204,7 @@ test.describe('anatomy lab shell: bottom bar', () => {
 test.describe('anatomy lab shell: layout', () => {
   test('comparing two models leaves both clear of every panel', async ({ page }) => {
     await openLab(page);
-    const pick = page.getByTestId('anatomy-tools').getByLabel('compare with…');
+    const pick = page.getByTestId('anatomy-tools').getByLabel('Compare with…');
     await expect(pick).toBeEnabled();
     await pick.selectOption({ index: 1 });
     const compare = page.getByTestId('anatomy-compare');

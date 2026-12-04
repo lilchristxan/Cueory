@@ -92,7 +92,7 @@ test.describe('anatomy lab study tools, integration', () => {
   test('compare with… shows a second model that turns with the main view, and closes cleanly', async ({ page }) => {
     await openLab(page);
     const width = page.viewportSize()?.width ?? 1440;
-    const pick = tools(page).getByLabel('compare with…');
+    const pick = tools(page).getByLabel('Compare with…');
     await expect(pick).toBeEnabled();
     const options = await pick.locator('option').allTextContents();
     expect(options[0]).toBe('Nothing');
@@ -118,12 +118,12 @@ test.describe('anatomy lab study tools, integration', () => {
 
   test('switching to whole body disposes comparison and does not offer a second WebGL view', async ({ page }) => {
     await openLab(page);
-    const comparison = tools(page).getByLabel('compare with…');
+    const comparison = tools(page).getByLabel('Compare with…');
     await comparison.selectOption({ index: 1 });
     await expect(page.getByTestId('anatomy-compare')).toBeVisible();
     await page.getByRole('button', { name: 'Whole body', exact: true }).click();
     await expect(page.getByTestId('anatomy-compare')).toHaveCount(0);
-    await expect(tools(page).getByLabel('compare with…')).toHaveCount(0);
+    await expect(tools(page).getByLabel('Compare with…')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);
   });
 
@@ -140,7 +140,7 @@ test.describe('anatomy lab study tools, integration', () => {
       expect(box!.width, `card button ${i} width`).toBeGreaterThanOrEqual(44);
       expect(box!.height, `card button ${i} height`).toBeGreaterThanOrEqual(44);
     }
-    const pick = tools(page).getByLabel('compare with…');
+    const pick = tools(page).getByLabel('Compare with…');
     expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);

@@ -30,7 +30,7 @@ test.describe('phone layouts follow the desktop design', () => {
 
   test('/courses: "open course" is a full-width 44 px target and unavailable cards say "coming soon" once', async ({ page }) => {
     await open(page, '/courses');
-    const open_ = page.getByRole('link', { name: 'open course' });
+    const open_ = page.getByRole('link', { name: 'Open course' });
     const box = (await open_.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     // The repeated line is kept for screen readers but takes no room on a phone.

@@ -323,7 +323,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
 
   const hintMessage = parts && state.hinted ? `Starts with ${Array.from(parts.answer.trim())[0]?.toLowerCase() ?? ''}.` : '';
   const resultMessage = state.result === 'right'
-    ? state.hinted ? "Right. You'll see this one again because you used a hint." : 'right.'
+    ? state.hinted ? "Right. You'll see this one again because you used a hint." : 'Right.'
     : state.result === 'close' ? 'almost. check the spelling.'
       : state.result === 'wrong' && parts ? `The word was ${parts.answer}.` : '';
   const message = resultMessage || hintMessage;

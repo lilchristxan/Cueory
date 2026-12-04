@@ -49,14 +49,14 @@ for (const width of [390, 1440]) {
     expect(raw).not.toContain('umbrella');
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
     await expect.poll(() => board.getByTestId('fill-in-session').evaluate((node) => (node as HTMLElement).inert)).toBe(true);
     const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(accessibility.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     await page.getByRole('button', { name: 'continue question 3' }).click();
     await expect(board.getByText('round 1 · item 3 of 4')).toBeVisible();
-    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 1: honey');
-    await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 2: days');
+    await expect(board.getByRole('region', { name: 'Your submitted answers' })).toContainText('Item 1: honey');
+    await expect(board.getByRole('region', { name: 'Your submitted answers' })).toContainText('Item 2: days');
     await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio').first()).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -69,7 +69,7 @@ test('start over discards the snapshot and restores an empty first item', async 
   await page.reload();
   await page.getByRole('button', { name: 'start over' }).click();
   await expect(board.getByText('round 1 · item 1 of 4')).toBeVisible();
-  await expect(board.getByRole('region', { name: 'your submitted answers' })).toHaveCount(0);
+  await expect(board.getByRole('region', { name: 'Your submitted answers' })).toHaveCount(0);
   await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio')).toHaveCount(4);
   await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio', { checked: true })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
@@ -97,7 +97,7 @@ test('a hint keeps its repeat-round meaning through a reload and ends on results
   await expect(board.getByText('all 4 recalled in 2 rounds.')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null')?.phase)).toBe('results');
   await page.reload();
-  await page.getByRole('button', { name: 'continue with results' }).click();
+  await page.getByRole('button', { name: 'Continue with results' }).click();
   await expect(board.getByText('all 4 recalled in 2 rounds.')).toBeVisible();
 });
 
@@ -150,7 +150,7 @@ test('a 600-character answer is bounded, still saves, and later answers still re
   await page.reload();
   await page.getByRole('button', { name: 'continue question 3' }).click();
   await expect(board.getByText('round 1 · item 3 of 4')).toBeVisible();
-  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 2: days');
+  await expect(board.getByRole('region', { name: 'Your submitted answers' })).toContainText('Item 2: days');
 });
 
 test('blocked local storage never blocks studying and cannot show a false resume prompt', async ({ page }) => {
@@ -166,7 +166,7 @@ test('blocked local storage never blocks studying and cannot show a false resume
   await expect(board.getByText('round 1 · item 2 of 4')).toBeVisible();
   await page.reload();
   await expect(board.getByText('round 1 · item 1 of 4')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 
@@ -193,7 +193,7 @@ test('51 close tries keep one open entry, and the right answer replaces it (Code
   await page.reload();
   await page.getByRole('button', { name: 'continue question 4' }).click();
   await expect(board.getByText('round 1 · item 4 of 4')).toBeVisible();
-  await expect(board.getByRole('region', { name: 'your submitted answers' })).toContainText('Item 3: pencil');
+  await expect(board.getByRole('region', { name: 'Your submitted answers' })).toContainText('Item 3: pencil');
 });
 
 test('close tries in a later round keep the earlier round that brought the item back (Codex on #219)', async ({ page }) => {

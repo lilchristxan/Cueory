@@ -30,16 +30,16 @@ test.describe('coming soon page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'coming soon' })).toBeVisible();
 
     // Planned courses
-    await expect(page.getByRole('heading', { level: 2, name: 'planned courses' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Planned courses' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Med-Surg II' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Mental Health' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Med Math' })).toBeVisible();
 
     // Roadmap study features
     await expect(page.getByRole('heading', { level: 2, name: 'study features' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3, name: 'clinical notebook' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3, name: 'name-it quiz' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3, name: 'label-it from the lab' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Clinical notebook' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Name-it quiz' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Label-it from the lab' })).toBeVisible();
   });
 
   test('asks visitors to support development, linking to the configured Ko-fi page', async ({ page }) => {

@@ -46,14 +46,14 @@ export function remoteChecker(questions: Question[], remote: RemoteQuestions): C
   const transport: AnswerTransport = { rpc: (name, args) => remote.transport.rpc(name, args) };
 
   return async (id, picked) => {
-    if (remote.signedIn !== true || remote.isCurrent?.() === false) throw new RemoteAnswerError('please sign in to check answers.');
+    if (remote.signedIn !== true || remote.isCurrent?.() === false) throw new RemoteAnswerError('Please sign in to check answers.');
     const question = byId.get(id);
     const version = versions.get(id);
-    if (!question || !version) throw new RemoteAnswerError('this question did not load correctly. please reload the page.');
+    if (!question || !version) throw new RemoteAnswerError('This question did not load correctly. Please reload the page.');
     if (!Array.isArray(picked) || picked.length === 0 || new Set(picked).size !== picked.length ||
         picked.some(letter => !question.choices.some(choice => choice.id === letter)) ||
         (question.type === 'single' && picked.length !== 1)) {
-      throw new RemoteAnswerError(question.type === 'single' ? 'Choose exactly one answer for this question.' : 'choose between one and five different answers.');
+      throw new RemoteAnswerError(question.type === 'single' ? 'Choose exactly one answer for this question.' : 'Choose between one and five different answers.');
     }
     const chosen = [...picked];
     const outcome = await checkAnswer(transport, version, chosen);

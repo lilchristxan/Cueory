@@ -204,7 +204,7 @@ test.describe('anatomy lab: name it', () => {
     const errors = await watchErrors(page);
     await openLab(page);
     await startNameIt(page);
-    await expect(question(page).getByText('which structure is highlighted?', { exact: false })).toBeAttached();
+    await expect(question(page).getByText('Which structure is highlighted?', { exact: false })).toBeAttached();
     await question(page).getByRole('button', { name: 'Four choices' }).click();
 
     // Everything else is put away: the list, the labels, the name card, the panels and the "more" drawer.
@@ -247,7 +247,7 @@ test.describe('anatomy lab: name it', () => {
       }
       wrongSeen++;
       await expect(question(page).locator('[data-feedback="wrong"]')).toContainText(`✗ not this one: you picked ${name}.`);
-      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('try again, or choose show me.');
+      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('Try again, or choose show me.');
       await expect(choices.filter({ hasText: name })).toContainText('(not this one)');
     }
     expect(wrongSeen).toBeLessThan(4);
@@ -264,7 +264,7 @@ test.describe('anatomy lab: name it', () => {
   test('type it: the letters fill a line of blanks as you type, a wrong answer is echoed, any capitals are right', async ({ page }) => {
     await openLab(page);
     await startNameIt(page);
-    const input = question(page).getByLabel('type its name');
+    const input = question(page).getByLabel('Type its name');
     const letters = question(page).getByTestId('anatomy-nameit-letters');
     const check = question(page).getByRole('button', { name: 'check' });
     await expect(question(page).getByRole('button', { name: 'Type it' })).toHaveAttribute('aria-pressed', 'true');
@@ -294,7 +294,7 @@ test.describe('anatomy lab: name it', () => {
     await input.fill('notaname');
     await input.press('Enter');
     await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('✗ not this one: you typed');
-    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('try again, or choose show me.');
+    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('Try again, or choose show me.');
     await expect(input).toBeFocused();
 
     // Learn the answer from "show me" on this question, then type the next one from what is left.
@@ -331,7 +331,7 @@ test.describe('anatomy lab: name it', () => {
 
     // Every structure has been asked once: the round ends and can start again.
     await question(page).getByRole('button', { name: 'next', exact: true }).click();
-    await expect(question(page).getByText('round done: every structure in this round has been asked.')).toBeVisible();
+    await expect(question(page).getByText('Round done: every structure in this round has been asked.')).toBeVisible();
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 5 / 5');
     await question(page).getByRole('button', { name: 'Start again' }).click();
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 5');
@@ -342,15 +342,15 @@ test.describe('anatomy lab: name it', () => {
   test('a letter past the last blank is not taken, and the switch keeps what was typed', async ({ page }) => {
     await openLab(page);
     await startNameIt(page);
-    const input = question(page).getByLabel('type its name');
+    const input = question(page).getByLabel('Type its name');
     await input.fill('abc');
     await question(page).getByRole('button', { name: 'Four choices' }).click();
-    await expect(question(page).getByLabel('type its name')).toHaveCount(0);
+    await expect(question(page).getByLabel('Type its name')).toHaveCount(0);
     await expect(question(page).getByRole('group', { name: 'pick its name' }).getByRole('button')).toHaveCount(4);
     await question(page).getByRole('button', { name: 'Type it' }).click();
-    await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
-    await question(page).getByLabel('type its name').fill('abcdefghijklmnopqrstuvwxyz');
-    await expect(question(page).getByLabel('type its name')).toHaveValue('abc');
+    await expect(question(page).getByLabel('Type its name')).toHaveValue('abc');
+    await question(page).getByLabel('Type its name').fill('abcdefghijklmnopqrstuvwxyz');
+    await expect(question(page).getByLabel('Type its name')).toHaveValue('abc');
   });
 
   test('the model turns by itself during a question and the remote pauses it and moves the view', async ({ page }) => {
@@ -460,11 +460,11 @@ test.describe('anatomy lab: worksheet', () => {
 
     // The credit is in words under the picture, and the draft note is there on a build that shows drafts.
     await expect(page.getByTestId('anatomy-worksheet-credit')).toContainText(FIXTURE_CREDIT);
-    await expect(sheet(page).getByText('draft · labels waiting for review')).toBeVisible();
+    await expect(sheet(page).getByText('Draft · labels waiting for review')).toBeVisible();
     await noSidewaysScroll(page);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
 
-    const answers = sheet(page).getByRole('button', { name: 'show answers' });
+    const answers = sheet(page).getByRole('button', { name: 'Show answers' });
     await answers.click();
     await expect(answers).toHaveAttribute('aria-pressed', 'true');
     const filled = await rows.allTextContents();
@@ -477,14 +477,14 @@ test.describe('anatomy lab: worksheet', () => {
 
     // Printing marks the page, and with the mark only the worksheet is printed, without its buttons.
     await page.evaluate(() => { window.print = () => {}; });
-    await sheet(page).getByRole('button', { name: 'print worksheet' }).click();
+    await sheet(page).getByRole('button', { name: 'Print worksheet' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-print-game', 'anatomy-worksheet');
     await page.emulateMedia({ media: 'print' });
     await expect(picture).toBeVisible();
     await expect(rows.first()).toBeVisible();
     await expect(page.getByTestId('anatomy-worksheet-credit')).toBeVisible();
-    await expect(sheet(page).getByText('draft · labels waiting for review')).toBeVisible();
-    await expect(sheet(page).getByRole('button', { name: 'print worksheet' })).toBeHidden();
+    await expect(sheet(page).getByText('Draft · labels waiting for review')).toBeVisible();
+    await expect(sheet(page).getByRole('button', { name: 'Print worksheet' })).toBeHidden();
     await expect(page.locator('canvas')).toBeHidden();
     await expect(page.locator('#anatomy-search')).toBeHidden();
     await expect(page.locator('body > header')).toBeHidden();
@@ -492,7 +492,7 @@ test.describe('anatomy lab: worksheet', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-print-game', /.+/);
     await page.emulateMedia({ media: 'screen' });
 
-    await sheet(page).getByRole('button', { name: 'close worksheet' }).click();
+    await sheet(page).getByRole('button', { name: 'Close worksheet' }).click();
     await expect(sheet(page)).toHaveCount(0);
     // WebKit's native <select> report is set aside, narrowly (csp-allow.ts, #862).
     expect(await withoutWebkitSelectReports(page, errors)).toEqual([]);
@@ -506,13 +506,13 @@ test.describe('anatomy lab: worksheet', () => {
     await expect(sheet(page)).toBeVisible({ timeout: 20_000 });
     const rows = sheet(page).getByRole('list', { name: 'Names to fill in' }).getByRole('listitem');
     await expect(rows).toHaveCount(1);
-    await sheet(page).getByRole('button', { name: 'show answers' }).click();
+    await sheet(page).getByRole('button', { name: 'Show answers' }).click();
     await expect(rows).toHaveText(['1.fixture cube A']);
-    await sheet(page).getByRole('button', { name: 'close worksheet' }).click();
+    await sheet(page).getByRole('button', { name: 'Close worksheet' }).click();
 
     await page.getByRole('button', { name: 'hide fixture cube A' }).click();
     await page.getByRole('button', { name: 'Make a worksheet' }).click();
-    await expect(page.getByTestId('anatomy-worksheet-status')).toHaveText('show at least one structure to make a worksheet.');
+    await expect(page.getByTestId('anatomy-worksheet-status')).toHaveText('Show at least one structure to make a worksheet.');
     await expect(sheet(page)).toHaveCount(0);
   });
 });
@@ -520,7 +520,7 @@ test.describe('anatomy lab: worksheet', () => {
 test.describe('anatomy lab: download notes and lesson links', () => {
   test('the cover says what the first tap downloads, and promises no size for the test shapes', async ({ page }) => {
     await page.goto(URL);
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('loads the 3D viewer, then one body system at a time.');
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('Loads the 3D viewer, then one body system at a time.');
     // Without the fixture the first real system is named with its measured size (a draft: this build shows drafts).
     await page.goto('/preview/anatomy-lab');
     await expect(page.getByTestId('anatomy-cover-note')).toHaveText(

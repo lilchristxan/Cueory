@@ -200,8 +200,8 @@ describe('settings panel keeps only what the remote control lacks', () => {
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     const more = lab.slice(lab.indexOf('id="lab-more"'), lab.indexOf('compareOptions.length > 0 &&'));
-    expect(more).not.toContain('aria-label="undo"');
-    expect(more).not.toContain('aria-label="redo"');
+    expect(more).not.toContain('aria-label="Undo"');
+    expect(more).not.toContain('aria-label="Redo"');
     expect(more).toContain('SETTINGS_VIEW_PRESETS.map');
     // Kept because the remote has no such control: tap hides, lying down, recall mode, restore all, top, bottom, focus, reset.
     for (const kept of ['Tap hides', 'Lying down', 'Recall mode', 'Restore all', 'Focus on selected', 'Reset view']) expect(more).toContain(kept);

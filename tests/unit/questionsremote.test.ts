@@ -80,7 +80,7 @@ describe('remote question checking', () => {
   it.each([false, undefined, null, 1, 'true'])('refuses a non-true sign-in state without a request (%s)', async signedIn => {
     const { remote, rpc } = setup();
     remote.signedIn = signedIn as boolean;
-    await expect(remoteChecker(questions, remote)(itemId, ['a'])).rejects.toThrow('please sign in');
+    await expect(remoteChecker(questions, remote)(itemId, ['a'])).rejects.toThrow('Please sign in');
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -92,7 +92,7 @@ describe('remote question checking', () => {
 
   it('does not request an unknown item', async () => {
     const { check, rpc } = setup();
-    await expect(check('unknown', ['a'])).rejects.toThrow('reload the page');
+    await expect(check('unknown', ['a'])).rejects.toThrow('Please reload the page');
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -180,7 +180,7 @@ describe('real QuestionsPlayer initial render', () => {
     expect(html).toContain('sample circle');
     expect(html).toContain('type="radio"');
     expect(html).not.toContain('sample feedback');
-    expect(html).not.toContain('right.');
+    expect(html).not.toContain('Right.');
     expect(rpc).not.toHaveBeenCalled();
   });
 

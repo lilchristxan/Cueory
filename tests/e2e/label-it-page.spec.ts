@@ -48,7 +48,7 @@ test.describe('Label it page', () => {
     await expect(live).toHaveText('chimney: know it. 3 left to mark.');
     await expect(status).toHaveText('2 covered · know it: 1 · still learning: 0');
 
-    await board.getByRole('button', { name: 'reveal all' }).click();
+    await board.getByRole('button', { name: 'Reveal all' }).click();
     await expect(status).toHaveText('0 covered · know it: 1 · still learning: 0');
     await expect(board.getByRole('button', { name: 'Still learning' }).first()).toBeVisible();
     expect(await board.getByRole('button', { name: 'Know it' }).count()).toBe(4);

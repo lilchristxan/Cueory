@@ -20,7 +20,7 @@ test.describe('courses page', () => {
     expect(medSurgConfig?.title).toBe('Med-Surg I');
     const medSurg = page.locator('[data-course-id="' + medSurgConfig!.id + '"]');
     await expect(medSurg.getByRole('heading', { level: 2, name: 'Med-Surg I', exact: true })).toBeVisible();
-    const openLink = medSurg.getByRole('link', { name: 'open course' });
+    const openLink = medSurg.getByRole('link', { name: 'Open course' });
     await expect(openLink).toHaveAttribute('href', '/learn');
     await openLink.click();
     await expect(page).toHaveURL(/\/learn\/?$/);
@@ -54,7 +54,7 @@ test.describe('courses page', () => {
     await page.goto('/courses');
     const medSurgConfig = courses.find((course) => course.href === '/learn');
     const openCourse = page.locator('[data-course-id="' + medSurgConfig!.id + '"]')
-      .getByRole('link', { name: 'open course' });
+      .getByRole('link', { name: 'Open course' });
 
     await tabTo(page, openCourse);
     await expect(openCourse).toBeFocused();

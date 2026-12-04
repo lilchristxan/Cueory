@@ -1409,7 +1409,7 @@ test.describe('organizer at 320 px', () => {
     await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
     await axe();
 
-    await board.getByRole('button', { name: 'sort again' }).click();
+    await board.getByRole('button', { name: 'Sort again' }).click();
     await expect(board.getByRole('list', { name: 'tray' }).getByRole('button')).toHaveCount(8);
     expect(errors).toEqual([]);
   });
@@ -1451,7 +1451,7 @@ test.describe('fill-in at 320 px', () => {
 
     // Right: focus moves to "next", and Enter moves on with focus back in the field.
     await answer('Honey.');
-    await expect(board.getByText('right.', { exact: true })).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true })).toBeVisible();
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(board.getByText('round 1 · item 2 of 4')).toBeVisible();
@@ -1534,7 +1534,7 @@ test.describe('Label it at 320 px', () => {
     await expect(live).toHaveText('chimney: know it. 3 left to mark.');
 
     // Tap: reveal all, then mark the rest; roof and door are still learning.
-    await board.getByRole('button', { name: 'reveal all' }).click();
+    await board.getByRole('button', { name: 'Reveal all' }).click();
     for (const [n, mark] of [[1, 'still learning'], [3, 'know it'], [4, 'still learning']] as const) {
       await board.getByRole('group', { name: `mark label ${n}` }).getByRole('button', { name: mark }).click();
     }
@@ -1580,7 +1580,7 @@ test.describe('questions at 320 px', () => {
     // A wrong single answer: the verdict, then every choice marked in words, with its rationale.
     await board.getByRole('radio', { name: 'a carrot' }).check();
     await check.click();
-    await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Not quite.', { exact: true }).first()).toBeVisible();
     await expect(board.getByRole('group', { name: 'Which of these is a fruit?' })).toContainText(
       "You picked this, but it's not right",
     );
@@ -1592,14 +1592,14 @@ test.describe('questions at 320 px', () => {
 
     // Select all that apply, by keyboard: Space ticks each box.
     await expect(board.getByText('question 2 of 3')).toBeVisible();
-    await expect(board.getByText('select all that apply')).toBeVisible();
+    await expect(board.getByText('Select all that apply')).toBeVisible();
     await board.getByRole('checkbox', { name: 'Monday' }).focus();
     await page.keyboard.press('Space');
     await board.getByRole('checkbox', { name: 'Friday' }).focus();
     await page.keyboard.press('Space');
     await check.focus();
     await page.keyboard.press('Enter');
-    await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
     await next.click();
 
     await board.getByRole('radio', { name: '60' }).check();
@@ -1607,7 +1607,7 @@ test.describe('questions at 320 px', () => {
     await next.click();
 
     await expect(board.getByText('right on 2 of 3.')).toBeVisible();
-    await board.getByRole('button', { name: 'try the missed ones again' }).click();
+    await board.getByRole('button', { name: 'Try the missed ones again' }).click();
     await expect(board.getByText('question 1 of 1')).toBeVisible();
     await expect(board.getByRole('radio', { name: 'an apple' })).not.toBeChecked();
     await axe();

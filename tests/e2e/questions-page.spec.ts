@@ -49,8 +49,8 @@ test.describe('Task 95: modern sample questions page', () => {
     await board.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(board.getByRole('button', { name: 'next question' })).toBeVisible();
 
-    const nav = page.getByRole('navigation', { name: 'more ways to study' });
-    await expect(nav.getByRole('link', { name: 'back to lesson' })).toHaveAttribute('href', '/learn/study-skills');
+    const nav = page.getByRole('navigation', { name: 'More ways to study' });
+    await expect(nav.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn/study-skills');
     const learn = nav.getByRole('link', { name: 'try learn mode' });
     await expect(learn).toHaveAttribute('href', '/learn/study-skills/learn-mode');
 
@@ -82,8 +82,8 @@ test.describe('W20: the published questions page shell', () => {
     expect(built).toContain('Loading questions…');
     await page.goto('/learn/questions?concept=sample-concept');
     await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible();
-    await expect(page.getByText('practice with published questions when they are available.')).toBeVisible();
-    const link = page.getByRole('navigation', { name: 'more ways to study' })
+    await expect(page.getByText('Practice with published questions when they are available.')).toBeVisible();
+    const link = page.getByRole('navigation', { name: 'More ways to study' })
       .getByRole('link', { name: 'back to the course library' });
     await expect(link).toHaveAttribute('href', '/learn');
     expect(await link.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);

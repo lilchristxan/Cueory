@@ -21,7 +21,7 @@ test('continue on the same card with the two prior piles intact', async ({ page 
   await rate(page, 'Still learning');
   await expect(page.getByTestId('card-status')).toContainText('Card 3 of 3 · Know it: 1 · Still learning: 1');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   await page.getByRole('button', { name: 'continue question 3' }).click();
   await expect(page.getByTestId('card-status')).toContainText('Card 3 of 3 · Know it: 1 · Still learning: 1');
   await expect(page.getByTestId('card-text')).toContainText('Placeholder card 3, front.');
@@ -42,7 +42,7 @@ test('start over clears the resume choice and starts at card one', async ({ page
   await expect(page.getByTestId('card-status')).toContainText('Card 1 of 3 · Know it: 0 · Still learning: 0');
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 test('shuffle resumes by the same card ID, without storing the card text', async ({ page }) => {
@@ -75,7 +75,7 @@ test('results stay on the results screen after reload', async ({ page }) => {
   await rate(page, 'Know it');
   await expect(page.getByText("That's every card for now.")).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'continue with results' }).click();
+  await page.getByRole('button', { name: 'Continue with results' }).click();
   await expect(page.getByText("That's every card for now.")).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Cards in this round' })).toHaveAttribute('aria-valuenow', '3');
 });
@@ -85,10 +85,10 @@ test('the deck stays usable while the offer shows, and sorting a card starts fre
   await rate(page, 'Know it');
   await rate(page, 'Know it');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   await expect(page.getByTestId('card-status')).toContainText('Card 1 of 3 · Know it: 0 · Still learning: 0');
   await rate(page, 'Still learning');
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
   const parsed = JSON.parse((await page.evaluate(() => localStorage.getItem('cueory-resume')))!);
   expect(parsed).toMatchObject({ itemIndex: 1, answers: { 'ss01-c01': 'learning' } });
   await page.reload();
@@ -105,7 +105,7 @@ test('a blocked localStorage never blocks studying or opens a resume prompt', as
   await rate(page, 'Know it');
   await expect(page.getByTestId('card-status')).toContainText('Card 2 of 3');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
   await expect(page.getByTestId('flashcard')).toBeVisible();
 });
 
@@ -113,7 +113,7 @@ test('the resume prompt is accessible without exposing the card answers', async 
   await page.goto(URL);
   await rate(page, 'Know it');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations.map(v => `${v.id}: ${v.help}`)).toEqual([]);
 });
@@ -155,8 +155,8 @@ test('forgetting progress in another tab clears the saved place, and the open de
   const other = await context.newPage();
   await other.goto('/progress');
   await other.getByRole('button', { name: 'forget my progress on this device' }).click();
-  await other.getByRole('button', { name: 'yes, forget it' }).click();
-  await expect(other.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
+  await other.getByRole('button', { name: 'Yes, forget it' }).click();
+  await expect(other.getByText('Done. Your progress is no longer saved on this device.')).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
   await other.close();
 
@@ -167,7 +167,7 @@ test('forgetting progress in another tab clears the saved place, and the open de
   // Leaving the page (pagehide) must not write it either.
   await page.reload();
   await expect(page.getByTestId('flashcard')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
 });
 
@@ -176,12 +176,12 @@ test('forgetting progress on the progress page also forgets the saved place (Cod
   await rate(page, 'Know it');
   await page.goto('/progress');
   await page.getByRole('button', { name: 'forget my progress on this device' }).click();
-  await page.getByRole('button', { name: 'yes, forget it' }).click();
-  await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, forget it' }).click();
+  await expect(page.getByText('Done. Your progress is no longer saved on this device.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
   await page.goto(URL);
   await expect(page.getByTestId('flashcard')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 
@@ -198,10 +198,10 @@ test('forget stays available after undoing the only card sort (Codex on #221)', 
   const forget = page.getByRole('button', { name: 'forget my progress on this device' });
   await expect(forget).toBeEnabled();
   await forget.click();
-  await page.getByRole('button', { name: 'yes, forget it' }).click();
-  await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, forget it' }).click();
+  await expect(page.getByText('Done. Your progress is no longer saved on this device.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
   await page.goto(URL);
   await expect(page.getByTestId('flashcard')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });

@@ -26,7 +26,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
 
   await field.pressSequentially('honey');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('right.');
+  await expect(feedback).toHaveText('Right.');
   await expectAssociated();
   await expect(next).toBeFocused();
 
@@ -54,7 +54,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   await field.press('ControlOrMeta+A');
   await field.pressSequentially('pencil');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('right.');
+  await expect(feedback).toHaveText('Right.');
   await expectAssociated();
   await expect(next).toBeFocused();
 });

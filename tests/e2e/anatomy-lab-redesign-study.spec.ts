@@ -183,7 +183,7 @@ test.describe('anatomy lab study round', () => {
     await openLab(page);
     await begin(page, 'learn it');
     await expect(side(page)).toBeVisible();
-    for (const name of ['clear selection', 'isolate', 'hide', 'show', 'fade this', 'show nearby']) {
+    for (const name of ['Clear selection', 'Isolate', 'Hide', 'Show', 'Fade this', 'Show nearby']) {
       await expect(page.getByRole('button', { name, exact: true }).filter({ visible: true })).toHaveCount(0);
     }
     // The asked structure stays the one shown, whatever the layers do.
@@ -198,7 +198,7 @@ test.describe('anatomy lab study round', () => {
     await expect(feedback(page)).toContainText('the name: fixture cube A');
     await typeName(page, 'fixture cube a');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
-    await expect(page.getByTestId('anatomy-study-status')).toHaveText('right.');
+    await expect(page.getByTestId('anatomy-study-status')).toHaveText('Right.');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(feedback(page)).toContainText('the name: fixture cube B');
     await typeName(page, 'fixturecubeb');
@@ -217,7 +217,7 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-study-position')).toHaveText('Structure 1 of 2');
     // A wrong answer fills the cells and says so in words, then a letter can be taken back.
     await typeName(page, 'fixturecubex');
-    await expect(feedback(page)).toContainText('not quite');
+    await expect(feedback(page)).toContainText('Not quite');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('a');
     await expect(feedback(page)).toContainText('right: fixture cube A.');
@@ -227,7 +227,7 @@ test.describe('anatomy lab study round', () => {
     await page.getByRole('button', { name: 'hint: next letter' }).click();
     await expect(cells(page).locator('[data-from="hint"]')).toHaveCount(1);
     await page.getByRole('button', { name: 'show answer' }).click();
-    await expect(feedback(page)).toContainText('the name is: fixture cube B. it comes back later in the round.');
+    await expect(feedback(page)).toContainText('The name is: fixture cube B. It comes back later in the round.');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     // The first name was answered wrongly before it came right, and the second was shown: each comes back once, so
     // there are four questions in all, and the round is done after those.

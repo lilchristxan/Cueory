@@ -352,6 +352,6 @@ test('the close button goes back to the lesson, and the menu lists the other way
   await menu.locator('summary').click();
   await expect(menu.getByRole('link', { name: 'learn', exact: true })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'cards', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: 'close cards' }).click();
+  await page.getByRole('link', { name: 'Close cards' }).click();
   await expect(page).toHaveURL(/\/learn\/study-skills$/);
 });

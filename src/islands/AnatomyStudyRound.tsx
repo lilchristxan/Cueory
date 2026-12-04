@@ -211,13 +211,13 @@ export function StudyCells({
         ))}
       </div>
       <p className="sr-only" role="status" aria-live="polite" data-testid="anatomy-study-status">
-        {round.feedback === 'right' ? 'right.' : round.feedback === 'shown' ? `The name is ${official}.` : round.feedback === 'wrong' ? `Not quite. Take a letter back and try again. ${spoken}` : `${filled} of ${total} letters. ${spoken}`}
+        {round.feedback === 'right' ? 'Right.' : round.feedback === 'shown' ? `The name is ${official}.` : round.feedback === 'wrong' ? `Not quite. Take a letter back and try again. ${spoken}` : `${filled} of ${total} letters. ${spoken}`}
       </p>
       <p className="text-center text-sm" data-testid="anatomy-study-feedback">
         {round.feedback === 'right' && <><span aria-hidden="true">✓ </span>right: {official}.</>}
-        {round.feedback === 'shown' && <>the name is: {official}. it comes back later in the round.</>}
-        {round.feedback === 'wrong' && <><span aria-hidden="true">✗ </span>not quite. take a letter back with backspace and try again.</>}
-        {round.feedback === null && (test ? 'a missed name comes back later in the round' : `The name: ${official}`)}
+        {round.feedback === 'shown' && <>The name is: {official}. It comes back later in the round.</>}
+        {round.feedback === 'wrong' && <><span aria-hidden="true">✗ </span>Not quite. Take a letter back with backspace and try again.</>}
+        {round.feedback === null && (test ? 'A missed name comes back later in the round' : `The name: ${official}`)}
       </p>
       {touch && !settled && (
         <div className="lab-keys" role="group" aria-label="Letter keys">

@@ -66,7 +66,7 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
 
   const fixtureMarks = await exportPicture('square 1080×1080');
   const fixtureText = fixtureMarks.map((mark) => mark.value).join(' ');
-  expect(fixtureText).toContain('test shapes made in code for automated tests');
+  expect(fixtureText).toContain('Test shapes made in code for automated tests');
   expect(fixtureText).not.toContain(LICENSE_URL);
   expect(fixtureText).not.toContain('© The Database Center for Life Science');
   await expect(page.getByText("Male's Anatomy (BodyParts3D reference model, adult human male)")).toHaveCount(0);
@@ -100,7 +100,7 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
     expect(anatomyText, size.label).toContain('© The Database Center for Life Science');
     expect(anatomyText, size.label).toContain('draft model, built from BodyParts3D 4.0');
     expect(anatomyText, size.label).toContain("Male's Anatomy (BodyParts3D reference model, adult human male)");
-    expect(anatomyText, size.label).not.toContain('test shapes made in code');
+    expect(anatomyText, size.label).not.toContain('Test shapes made in code');
 
     // A long license URL may wrap across lines. Keep every line on canvas.
     const footer = anatomyMarks.filter((mark) =>

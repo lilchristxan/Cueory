@@ -32,7 +32,7 @@ test.describe('anatomy lab: full page', () => {
     expect(Math.round(box.height)).toBe(viewport.height);
     await expect(page.locator('[data-site-footer]')).toBeHidden();
     await expect(page.getByRole('heading', { level: 1, name: 'anatomy lab' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'start text name it', exact: true })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Start text name it', exact: true })).toBeHidden();
     // The lab's own top edge starts at the top of the window: no site header above it.
     const lab = (await page.getByTestId('anatomy-lab').boundingBox())!;
     expect(Math.round(lab.y)).toBe(0);
@@ -393,7 +393,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const keys = page.getByRole('region', { name: 'Keys for the 3D view' });
     await expect(keys).toContainText('Shift + ← →');
-    await expect(keys).toContainText('turn clockwise / counter-clockwise');
-    await expect(keys).toContainText('tip head / feet toward you');
+    await expect(keys).toContainText('Turn clockwise / counter-clockwise');
+    await expect(keys).toContainText('Tip head / feet toward you');
   });
 });

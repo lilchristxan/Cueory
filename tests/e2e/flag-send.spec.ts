@@ -83,7 +83,7 @@ const flagButton = (page: Page) => page.getByRole('button', { name: 'flag or com
 
 async function fillReport(page: Page) {
   await flagButton(page).click();
-  await page.getByRole('radio', { name: 'something confusing' }).check();
+  await page.getByRole('radio', { name: 'Something confusing' }).check();
   await page.getByLabel('anything to add? (optional)').fill('  the second choice reads oddly  ');
 }
 
@@ -176,7 +176,7 @@ test.describe('flag or comment with accounts on', () => {
     await page.getByRole('button', { name: 'send', exact: true }).click();
     await expect(page.getByTestId('flag-result')).toHaveText("You've sent a few reports this hour. Please try again later.");
     await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText("it didn't send. please try again.");
+    await expect(page.getByTestId('flag-result')).toHaveText("It didn't send. Please try again.");
     await expect(page.locator('body')).not.toContainText('private database detail');
     expect(rpcCalls).toHaveLength(2);
   });
@@ -203,9 +203,9 @@ test.describe('flag or comment with accounts on', () => {
     await other.close();
 
     await flagButton(page).click();
-    await expect(page.getByRole('radio', { name: 'something confusing' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Something confusing' })).toBeVisible();
     await expect(panel).not.toContainText('Email us at');
-    await page.getByRole('radio', { name: 'something confusing' }).check();
+    await page.getByRole('radio', { name: 'Something confusing' }).check();
     await page.getByRole('button', { name: 'send', exact: true }).click();
     await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
     expect(rpcCalls).toHaveLength(1);

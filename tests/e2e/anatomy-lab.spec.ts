@@ -141,14 +141,14 @@ test.describe('anatomy lab', () => {
     await expect(page.getByRole('link', { name: 'Browse the lessons' })).toHaveAttribute('href', '/learn');
     const catalog = page.getByRole('region', { name: 'Structure names: test shapes (fixture)' });
     await expect(catalog).toBeVisible();
-    await expect(catalog.getByText('draft · labels waiting for review')).toBeVisible();
+    await expect(catalog.getByText('Draft · labels waiting for review')).toBeVisible();
     await expect(catalog.getByText('name from the test fixture')).toBeVisible();
     const fixtureCredit = catalog.getByTestId('anatomy-fallback-attribution');
     await expect(fixtureCredit).toContainText('Test shapes made in code for automated tests: not anatomy, not from BodyParts3D');
     await expect(fixtureCredit).toContainText('Model release: fixture 1 (made in code)');
     await expect(catalog.getByRole('status')).toHaveText('Showing 5 of 5 matching structures');
 
-    const search = catalog.getByLabel('find a structure');
+    const search = catalog.getByLabel('Find a structure');
     await search.fill('cube b');
     await expect(catalog.getByRole('status')).toHaveText('showing 1 of 1 matching structures');
     await expect(catalog.getByRole('listitem')).toHaveCount(1);
@@ -159,7 +159,7 @@ test.describe('anatomy lab', () => {
     await expect(catalog.getByRole('listitem')).toHaveCount(1);
     await expect(catalog.getByRole('listitem').first()).toContainText('fixture cube B');
     await search.fill('not a structure');
-    await expect(catalog.getByText('no structure names or source IDs match this search.')).toBeVisible();
+    await expect(catalog.getByText('No structure names or source IDs match this search.')).toBeVisible();
 
     // A failed 3D startup must not take away the combined text catalog or its required attribution.
     const wholeBody = page.getByRole('button', { name: 'Whole body', exact: true });
@@ -197,7 +197,7 @@ test.describe('anatomy lab', () => {
     const catalog = page.getByRole('region', { name: 'Structure names: test shapes (fixture)' });
     await expect(catalog).toBeVisible();
     await expect(catalog.getByRole('status')).toHaveText('Showing 5 of 5 matching structures');
-    await catalog.getByLabel('find a structure').fill('cube a');
+    await catalog.getByLabel('Find a structure').fill('cube a');
     await expect(catalog.getByRole('listitem')).toHaveCount(1);
     await expect(catalog.getByRole('listitem').first()).toContainText('fixture cube A');
     // This must remain identified as a synthetic test model, not reviewed clinical anatomy.
@@ -331,7 +331,7 @@ test.describe('anatomy lab', () => {
     await page.goto('/preview/anatomy-lab');
     const open = page.getByRole('button', { name: 'open the anatomy lab' });
     // With no real systems in the build there is nothing to open; with some, the fixture isn't among them.
-    await expect(open.or(page.getByText('no body systems yet.'))).toBeVisible();
+    await expect(open.or(page.getByText('No body systems yet.'))).toBeVisible();
     if (await open.isVisible()) {
       await open.click();
       await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
@@ -347,7 +347,7 @@ test.describe('anatomy lab', () => {
       if (req.url().endsWith('.glb')) glb.push(new globalThis.URL(req.url()).pathname);
     });
     await openLab(page);
-    await expect(page.getByTestId('anatomy-credits').getByText('draft · labels waiting for review')).toBeVisible();
+    await expect(page.getByTestId('anatomy-credits').getByText('Draft · labels waiting for review')).toBeVisible();
     await expect(page.getByTestId('anatomy-credits').getByText('Test shapes made in code for automated tests: not anatomy, not from BodyParts3D')).toBeVisible();
     await expect(page.getByTestId('anatomy-credits').getByText('Model release: fixture 1 (made in code)')).toBeVisible();
     await expect(page.locator('canvas')).toBeFocused();
@@ -720,7 +720,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
 
     await showAll.click();
     await expect(prompt).toBeVisible();
-    await prompt.getByRole('button', { name: 'keep current view' }).click();
+    await prompt.getByRole('button', { name: 'Keep current view' }).click();
     await expect(prompt).toHaveCount(0);
     await expect(showAll).toBeFocused();
     await expect(files).toContainText('model files loaded: 1 of 11');
@@ -760,11 +760,11 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await expect(prompt).toBeVisible();
     await expect(skin).toContainText('(faded)');
 
-    await prompt.getByRole('button', { name: 'keep current view' }).click();
+    await prompt.getByRole('button', { name: 'Keep current view' }).click();
     await expect(prompt).toHaveCount(0);
     await expect(restore).toBeFocused();
     await expect(skin).toContainText('(faded)');
-    await expect(page.getByTestId('anatomy-announce')).not.toContainText('restored all structures.');
+    await expect(page.getByTestId('anatomy-announce')).not.toContainText('Restored all structures.');
 
     // Block the heavy models after consent, so CI does not render the full body on a phone.
     await page.route(/\/models\/anatomy\/[^/]+\.glb(?:\?|$)/, (route) => route.abort());
@@ -1077,7 +1077,7 @@ test.describe('anatomy whole-body initial file count', () => {
         .toBeVisible({ timeout: 20_000 });
       await expect(files).toContainText('model files loaded: 0 of 11');
 
-      await page.getByRole('button', { name: 'try loading again' }).click();
+      await page.getByRole('button', { name: 'Try loading again' }).click();
       await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
       expect(attempts).toBe(2);
     } finally {
@@ -1199,7 +1199,7 @@ test('recovers from a failed first anatomy model request without refreshing', as
   await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('alert')).toContainText('Could not load');
-  const retry = page.getByRole('button', { name: 'try loading again' });
+  const retry = page.getByRole('button', { name: 'Try loading again' });
   await expect(retry).toBeVisible();
   await retry.click();
   await expandBodySystemWhenReady(page);

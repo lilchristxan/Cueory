@@ -29,7 +29,7 @@ describe('checkArguments', () => {
   it.each(badItems.map(value => ({ value })))('refuses the invalid item $value before transport', async ({ value }) => {
     const transport = fake();
     const answer = await checkAnswer(transport, value, ['a']);
-    expect(answer).toEqual({ ok: false, message: 'this question did not load correctly. please reload the page.' });
+    expect(answer).toEqual({ ok: false, message: 'This question did not load correctly. Please reload the page.' });
     expect(transport.rpc).not.toHaveBeenCalled();
   });
 

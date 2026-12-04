@@ -158,7 +158,7 @@ export interface AnatomyLabProps {
   systems: AnatomySystem[];
   /** The tests' fixture system, shown first and only when the address has ?fixture (never on the live site's build). */
   fixture?: AnatomySystem | null;
-  /** True on builds that show drafts: draft systems then carry the "draft · labels waiting for review" note. */
+  /** True on builds that show drafts: draft systems then carry the "Draft · labels waiting for review" note. */
   drafts: boolean;
   /** Each system's model file size in bytes, measured at build time, for the "download" notes. */
   modelBytes?: Readonly<Record<string, number>>;
@@ -1860,7 +1860,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">Structure names: {system.title}</h2>
           {drafts && system.status === 'draft' && (
             <p className="rounded-md border border-line px-3 py-2 text-sm text-ink">
-              draft · labels waiting for review
+              Draft · labels waiting for review
             </p>
           )}
           <p className="text-sm text-ink-soft">{nameSourceFor(system)}</p>
@@ -2259,7 +2259,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                         {inModel && (
                           <button
                             type="button"
-                            aria-label={`${isHidden ? 'show' : 'hide'} ${item.text}`}
+                            aria-label={`${isHidden ? 'Show' : 'Hide'} ${item.text}`}
                             disabled={!ready}
                             onClick={() => changeVisibility((v) => hideStructure(v, item.id))}
                             className="lab-dot-btn"
@@ -2347,7 +2347,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   </button>
                 )}
               </div>
-              {/* Christian'S logo artwork (brand v1.0), the Evening file: the lab's bars are dark in Light and Evening.
+              {/* Christian's logo artwork (brand v1.0), the Evening file: the lab's bars are dark in Light and Evening.
                   It sits in the middle column of the bar, so it stays centred whatever the sides hold. */}
               <img
                 src="/brand/v1/logo-full-dark-480.png"
@@ -2915,7 +2915,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       {fn.text}
                       {/* The source icon: with a checked citation it shows the page's APA 7 reference and where on the
                           page the fact is stated (on hover and keyboard focus; always written out on a touch screen),
-                          and screen readers hear it as the link'S description. Otherwise it shows the site's name. */}
+                          and screen readers hear it as the link's description. Otherwise it shows the site's name. */}
                       {[shownSource(fn)].filter((url): url is string => url !== null).map((url) => {
                         const citation = citationFor(fn, url);
                         return (
@@ -2960,7 +2960,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <button
                   type="button"
                   className="lab-btn lab-round"
-                  aria-label={structureState({ hidden, faded }, selected!) === 'faded' ? 'unfade' : 'Fade this'}
+                  aria-label={structureState({ hidden, faded }, selected!) === 'faded' ? 'Unfade' : 'Fade this'}
                   aria-pressed={structureState({ hidden, faded }, selected!) === 'faded'}
                   onClick={() => {
                     changeVisibility((v) => fadeStructure(v, selected!));
