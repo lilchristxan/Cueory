@@ -21,6 +21,8 @@ export interface PretestBar {
   /** For example "Question 3 of 12". */
   count: string;
   onSkip: () => void;
+  /** False on a board that already has its own "Don't know?" button. */
+  showSkip: boolean;
   /** Move focus to the count line when it first shows (every question after the first), so a screen reader hears the new question number. */
   focus: boolean;
 }
