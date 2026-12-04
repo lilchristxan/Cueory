@@ -36,14 +36,14 @@ async function seedProgress(page: Page): Promise<void> {
     const at = now - daysAgo * DAY - 10_000 + order;
     return { at, day: new Date(at).toISOString().slice(0, 10) };
   };
-  const event = (lesson: string, activity: string, correct: boolean, when: { at: number; day: string }) => ({
-    course: 'med-math', module: lesson.split('-')[0], lesson, concept: lesson, level: 'apply', item: `sample-${activity}-1`, activity, correct, ...when,
+  const event = (lesson: string, activity: string, correct: boolean, when: { at: number; day: string }, item = `sample-${activity}-1`) => ({
+    course: 'med-math', module: lesson.split('-')[0], lesson, concept: lesson, level: 'apply', item, activity, correct, ...when,
   });
   const events = [
-    ...[2, 1, 0].map((d, i) => event('mm2-l01', 'step-builder', true, stamp(d, i))),
+    ...[2, 1, 0].map((d, i) => event('mm2-l01', 'step-builder', true, stamp(d, i), `sample-step-builder-${i + 1}`)),
     event('mm2-l01', 'quiz', true, stamp(0, 20)),
     event('mm2-l01', 'pump', false, stamp(0, 30)),
-    ...[1, 2, 3].map((n) => event('mm1-l02', 'step-builder', true, stamp(0, 40 + n))),
+    ...[1, 2, 3].map((n) => event('mm1-l02', 'step-builder', true, stamp(0, 40 + n), `sample-step-builder-${n}`)),
   ];
   await page.addInitScript((record) => localStorage.setItem('cueory-adaptive', JSON.stringify(record)), { version: 1, events });
 }
@@ -99,6 +99,17 @@ test('the legend names all five levels and what each means', async ({ page }) =>
   await expect(legend).toContainText('Last three right, on three days');
 });
 
+test('the legend meanings are visible text on a phone too, and nothing scrolls sideways at 390, 820 or 1440', async ({ page }) => {
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/learn/math');
+    const means = page.getByTestId('math-legend').locator('.mc-legend-means');
+    await expect(means).toHaveCount(5);
+    for (let i = 0; i < 5; i++) await expect(means.nth(i)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width}`).toBe(true);
+  }
+});
+
 test('what is not offered yet is one quiet coming soon row, not a dead button', async ({ page }) => {
   await page.goto('/learn/math');
   const soon = page.getByTestId('math-quizzes-soon');
@@ -152,9 +163,8 @@ test('the course home continue card is one calm row: ring and text side by side,
   const ring = await card.locator('.mc-ring').boundingBox();
   const body = await card.locator('.mc-console-body').boundingBox();
   const sub = card.locator('.mc-console-sub');
-  await expect(sub).toHaveText('Course mastery 0%');
-  const lines = await sub.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
-  expect(lines).toBe(1);
+  await expect(sub).toHaveCount(0);
+  await expect(card.getByText(/Course mastery/)).toHaveCount(0);
   expect(body!.x).toBeGreaterThan(ring!.x + ring!.width - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const button = await card.getByRole('link', { name: 'Start' }).boundingBox();
