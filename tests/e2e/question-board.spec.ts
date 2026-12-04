@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openMoreTools } from './board-tools';
 
 /**
  * The scratch board around the question box on the ordinary study pages (28 Nov 2026): the background outside the box is a
@@ -96,6 +97,7 @@ for (const theme of ['light', 'dark'] as const) {
         const s = (await strip.boundingBox())!;
         expect(s.y + s.height).toBeGreaterThan(viewport.height - 40);
       }
+      await openMoreTools(page);
       await expect(page.locator('[data-testid="zoom-out"]:visible')).toBeVisible();
       expect(await noSidewaysScroll(page)).toBe(true);
     });
@@ -135,6 +137,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('board-strokes').locator('path')).toHaveCount(1);
       await page.getByRole('button', { name: 'undo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
+      await openMoreTools(page);
       await page.getByRole('button', { name: 'redo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '1');
       await page.getByRole('button', { name: 'wipe the board clean' }).click();
@@ -177,6 +180,7 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, learnRoute, theme);
       const boxLocator = page.getByTestId('question-box');
       const full = (await boxLocator.boundingBox())!;
+      await openMoreTools(page);
       await page.locator('[data-testid="zoom-out"]:visible').click();
       await page.locator('[data-testid="zoom-out"]:visible').click();
       await page.locator('[data-testid="zoom-out"]:visible').click();
@@ -217,6 +221,7 @@ for (const theme of ['light', 'dark'] as const) {
       // Every board tool is a real button with a name, reachable by keyboard.
       // The phone and tablet strip is the approved short set (no pencil); the side palette has all five tools.
       const tools = page.viewportSize()!.width >= 960 ? ['marker', 'pencil'] : ['marker'];
+      await openMoreTools(page); // on a phone redo, zoom and clear are in the dock's More tools popover
       for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in', 'hide the tools for a clean board']) {
         await expect(page.getByRole('button', { name }).first()).toBeAttached();
       }

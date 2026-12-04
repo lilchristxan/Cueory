@@ -16,6 +16,7 @@ import { TwoFingerScroll } from '../lib/math-board/twofinger';
 import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
 import { setVars } from './BoardFrame';
 import { IconButton, Icon, TachyyyTile, type IconName } from './ScratchBoardParts';
+import BoardMoreTools from './BoardMoreTools';
 
 
 /** What the parts a page puts on the board (top bar, panels) may read and do. */
@@ -272,7 +273,13 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
               <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="undo" variant="bare" onClick={act(() => m.undo())} />
-              <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+              <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} hidePhone />
+              <BoardMoreTools>
+                {layout === 'math' ? <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace}><TachyyyTile /></IconButton> : null}
+                <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} />
+                {zoomCtl}
+                <IconButton icon="wipe" label="wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+              </BoardMoreTools>
             </section>
             <div className="mb-more" aria-label="more board controls" role="group">
               <IconButton icon="redo" label="redo" variant="bare" onClick={act(() => m.redo())} />

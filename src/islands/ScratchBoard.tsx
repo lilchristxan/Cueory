@@ -11,6 +11,7 @@ import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
 import type { ActivityId, Progress } from '../lib/math-board/problems';
 import BoardShell from './BoardShell';
+import PracticeMoreMenu from './PracticeMoreMenu';
 import { CalculatorPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, ProgressBar, Lab, TachyyyTile, type IconName } from './ScratchBoardParts';
 import type { PretestBar } from './mathnav';
@@ -74,7 +75,6 @@ export default function ScratchBoard(props: BoardProps) {
           {/* The board's own top bar is the page's top region (a real header element). A practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts). */}
           <div className="mb-top-l">
             <IconButton icon="back" label={pretest ? 'back to the course' : 'back to the module'} href={backHref} variant="bare" />
-            <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} phoneOnly />
             <ol className="mb-crumbs" aria-label="you are here">
               {crumbs.map((c, i) => (<li key={c} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</li>))}
             </ol>
@@ -90,7 +90,8 @@ export default function ScratchBoard(props: BoardProps) {
             {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
-            <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} />
+            <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} hidePhone />
+            <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
           </div>
         </header>
       )}

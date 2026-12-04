@@ -2209,6 +2209,9 @@
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
+  --mb-toolbar-clear: calc(84 * var(--mb-px)); /* room the bottom dock takes on a wide screen: scrolling and focus keep a choice this far above the window's bottom edge */
+  --mb-dock-h: calc(56 * var(--mb-px)); /* the phone's solid bottom tools dock: one row of 44 px buttons with room around them (the safe-area inset is added where it is used) */
+  --mb-toolbar-clear-small: calc(124 * var(--mb-px)); /* the floating tools below 60rem and above the phone: two rows (strip, and the redo/zoom row) */
   --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
   --mb-edge: rgba(0, 0, 0, 0.12);
