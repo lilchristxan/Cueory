@@ -22,7 +22,7 @@
 .pt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--math-10) var(--math-12); margin-top: var(--math-16); }
 .pt-back { display: inline-flex; align-items: center; min-height: var(--math-44); padding: 0 var(--math-18); border-radius: var(--math-22); box-sizing: border-box; border: var(--math-1) solid var(--math-line2); background: var(--math-panel); font-size: var(--math-15); font-weight: 700; text-decoration: none; }
 .pt-back:hover { border-color: var(--math-accent); }
-.pt-units { display: flex; flex-direction: column; gap: var(--math-14); margin-top: var(--math-20); }
+.pt-units { display: flex; flex-direction: column; gap: var(--math-14); margin-top: var(--math-28); }
 .pt-unit { box-sizing: border-box; padding: var(--math-14) var(--math-18); border-radius: var(--math-18); background: var(--math-panel); border: var(--math-1) solid var(--math-line); }
 .pt-unit-name { font-size: var(--math-17); font-weight: 900; line-height: 1.5; overflow-wrap: anywhere; }
 .pt-skills { display: flex; flex-direction: column; gap: var(--math-8); margin-top: var(--math-8); }

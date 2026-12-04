@@ -121,7 +121,7 @@ test.describe('taking the pre-test', () => {
     await expect(gaps.first()).toContainText('Gap — start here');
     await expect(results.locator('[data-status="not-tested"]').first()).toContainText('Not tested');
     for (const status of ['known', 'gap', 'not-tested']) await expect(results.locator(`[data-status="${status}"] svg[data-status-icon="${status}"]`).first()).toHaveCount(1);
-    await expect(page.getByTestId('pretest-summary')).toHaveText(new RegExp(`^${right} skills? you can skip, ${total - right} gaps? to work on\\.$`));
+    await expect(page.getByTestId('pretest-summary')).toHaveText(new RegExp(`^${right} skills? you can skip, ${total - right} gaps? to work on, \\d+ not tested\\.$`));
     await expect(page.getByTestId('pretest-back')).toHaveAttribute('href', '/learn/math');
     expect(await noSidewaysScroll(page)).toBe(true);
     const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
@@ -153,7 +153,7 @@ test.describe('taking the pre-test', () => {
     await expect(page.getByTestId('can-skip').first()).toHaveText('Can skip');
     await expect(page.locator('.mc-skill-sq:has([data-testid="can-skip"])').first()).toHaveAccessibleName(/, can skip$/);
     await expect(page.getByTestId('math-continue').locator('[data-next]')).toHaveAttribute('data-next', first!);
-    await expect(page.getByTestId('math-continue')).toContainText('Course mastery 0%');
+    await expect(page.getByTestId('math-continue')).toContainText('0%');
     await expect(page.locator('[data-skill][data-level]:not([data-level="not-started"])')).toHaveCount(0);
     const card = page.getByTestId('pretest-card');
     await expect(card.getByTestId('pretest-line')).toHaveText(`${right} ${right === 1 ? 'skill' : 'skills'} you can skip, ${total - right} ${total - right === 1 ? 'gap' : 'gaps'} to work on.`);

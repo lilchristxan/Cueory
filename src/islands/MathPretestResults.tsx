@@ -19,6 +19,7 @@ export const STATUS_TEXT: Readonly<Record<PretestStatus, string>> = Object.freez
 export default function MathPretestResults({ units, record }: { units: readonly PretestUnit[]; record: AdaptiveRecord }) {
   const result = pretestResult(units, record);
   const gap = nextGap(units, record);
+  const untested = result.units.reduce((sum, entry) => sum + entry.skills.filter((s) => s.status === 'not-tested').length, 0);
   const target = gap ? units[gap.unit]!.skills[gap.skill]! : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -29,7 +30,7 @@ export default function MathPretestResults({ units, record }: { units: readonly 
           <p className="mc-label mc-label-accent">Pre-test</p>
           <h1 className="mc-title mc-title-md" ref={heading} tabIndex={-1}>Your results</h1>
           <p className="mc-lede-sm mc-lede" data-testid="pretest-summary">
-            {result.known} {result.known === 1 ? 'skill' : 'skills'} you can skip, {result.gaps} {result.gaps === 1 ? 'gap' : 'gaps'} to work on.
+            {result.known} {result.known === 1 ? 'skill' : 'skills'} you can skip, {result.gaps} {result.gaps === 1 ? 'gap' : 'gaps'} to work on{untested > 0 ? `, ${untested} not tested` : ''}.
           </p>
           <div className="pt-actions">
             {target && <a className="mc-solid" href={target.href} data-testid="pretest-first-gap">Start with my first gap</a>}

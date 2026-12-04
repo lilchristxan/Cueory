@@ -27,8 +27,8 @@ const memoryStorage = (): KeyValueStorage & { data: Record<string, string> } => 
 const NOW = new Date(2026, 11, 3, 12, 0, 0);
 const record = (events: AdaptiveEvent[]): AdaptiveRecord => ({ version: 1, events });
 const test = (u: PretestUnit, skill: number, correct: boolean) => ({ question: { unit: 0, skill, module: u.id, activity: u.skills[skill]!.activity, item: ITEMS[u.skills[skill]!.activity as keyof typeof ITEMS] }, correct });
-const practice = (lesson: string, activity: string, correct: boolean, at: number): AdaptiveEvent => ({
-  course: 'med-math', module: lesson.split('-')[0]!, lesson, concept: lesson, level: 'apply', item: 'sample-quiz-1', activity, correct, day: new Date(at).toISOString().slice(0, 10), at,
+const practice = (lesson: string, activity: string, correct: boolean, at: number, item = 'sample-quiz-1'): AdaptiveEvent => ({
+  course: 'med-math', module: lesson.split('-')[0]!, lesson, concept: lesson, level: 'apply', item, activity, correct, day: new Date(at).toISOString().slice(0, 10), at,
 });
 
 describe('samplePretest', () => {
@@ -183,7 +183,7 @@ describe('pretestResult and nextGap', () => {
     const at = events[2]!.at + 10_000;
     const tried = record([...events, practice('mm2-l01', 'quiz', false, at)]);
     expect(nextGap(units, tried)).toEqual({ unit: 1, skill: 0, mode: 'continue' });
-    const worked = record([...events, practice('mm2-l01', 'quiz', true, at), practice('mm2-l01', 'quiz', true, at + 1), practice('mm2-l01', 'quiz', true, at + 2)]);
+    const worked = record([...events, practice('mm2-l01', 'quiz', true, at, 'q-1'), practice('mm2-l01', 'quiz', true, at + 1, 'q-2'), practice('mm2-l01', 'quiz', true, at + 2, 'q-3')]);
     expect(nextGap(units, worked)).toEqual({ unit: 1, skill: 1, mode: 'start' });
   });
 });
