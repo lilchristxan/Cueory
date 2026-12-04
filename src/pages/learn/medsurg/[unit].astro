@@ -40,6 +40,10 @@ const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
 const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
 const { lessonCount, openCount } = plan;
+const practice = practiceLinksForUnit(unit);
+const unitSlug = unit.id.toLowerCase();
+const pretestHref = `/learn/pretest/${unitSlug}`;
+const lessonIds = unit.topics.flatMap((topic) => topic.lessons.map((lesson) => lesson.lesson_id.toLowerCase()));
 // Each lesson's practice-questions link sits with its other ways to study, so the topics are listed once.
 const practiceHref = (topicIndex: number, lessonIndex: number): string | undefined => {
   const lesson = unit.topics[topicIndex]?.lessons[lessonIndex];
@@ -64,6 +68,18 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
         </p>
       </header>
 
+      {practice.length > 0 && (
+        <section class="mt-6" aria-label="pre-test" data-testid="unit-pretest" data-lesson-ids={lessonIds.join(',')}>
+          <a
+            href={pretestHref}
+            data-pretest-link
+            class="inline-flex min-h-11 items-center justify-center rounded-pill bg-button px-6 py-3 text-on-button no-underline hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+          >take the pre-test</a>
+          <p class="mt-2 text-sm text-ink-soft" data-pretest-hint>a few questions from each lesson to find what you can skip.</p>
+          <p class="mt-2 text-sm text-ink-soft" data-pretest-summary hidden></p>
+        </section>
+      )}
+
       <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
         {plan.topics.map((topic, topicIndex) => (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
@@ -72,12 +88,13 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
               {topic.lessons.map((lesson, lessonIndex) => {
                 const questionsLink = practiceHref(topicIndex, lessonIndex);
                 return (
-                <li class="wrap-anywhere">
+                <li class="wrap-anywhere" data-lesson-id={unit.topics[topicIndex]?.lessons[lessonIndex]?.lesson_id.toLowerCase()}>
                   {lesson.open ? (
                     <a href={lesson.href} class="inline-flex min-h-11 min-w-0 items-center font-medium wrap-anywhere underline underline-offset-4">{lesson.title}</a>
                   ) : (
                     <span class="text-base wrap-anywhere">{lesson.title}</span>
                   )}
+                  <span data-pretest-badge hidden class="ml-2 inline-flex items-center rounded-pill border border-control px-2 py-0.5 text-sm text-ink"></span>
                   {(lesson.modes.length > 0 || questionsLink) && (
                     <ul class="flex flex-wrap items-center gap-x-1" aria-label={`Ways to study ${lesson.title}`} data-testid="unit-plan-modes">
                       {lesson.modes.map((mode) => (
@@ -131,3 +148,53 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
     </div>
   </div>
 </Layout>
+
+<script>
+  import { readAdaptive } from '../../../scripts/adaptivestore';
+  import { browserStorage } from '../../../scripts/storage';
+  import { firstGapLesson, savedStatuses } from '../../../islands/adaptive-learning/pretest';
+
+  /** Marks what the saved pre-test says: mastered lessons can be skipped (still openable), the first gap is the place to start. */
+  function showPretest(): void {
+    const section = document.querySelector<HTMLElement>('[data-testid="unit-pretest"]');
+    if (!section) return;
+    const lessonIds = (section.dataset.lessonIds ?? '').split(',').filter(Boolean);
+    let statuses: ReturnType<typeof savedStatuses> | undefined;
+    try {
+      statuses = savedStatuses(readAdaptive(browserStorage()), lessonIds);
+    } catch {
+      // Blocked storage: the page stays as it is.
+    }
+    if (!statuses || statuses.size === 0) return;
+    const first = firstGapLesson(lessonIds, statuses);
+    let skipped = 0;
+    for (const item of document.querySelectorAll<HTMLElement>('[data-lesson-id]')) {
+      const id = item.dataset.lessonId ?? '';
+      const badge = item.querySelector<HTMLElement>('[data-pretest-badge]');
+      if (!badge) continue;
+      const status = statuses.get(id);
+      if (status === 'mastered') {
+        badge.textContent = 'skip — mastered in pre-test';
+        badge.hidden = false;
+        item.dataset.pretest = 'mastered';
+        skipped += 1;
+      } else if (id === first) {
+        badge.textContent = 'start here';
+        badge.hidden = false;
+        badge.classList.add('font-semibold');
+        item.dataset.pretest = 'start';
+      } else if (status === 'gap') {
+        item.dataset.pretest = 'gap';
+      }
+    }
+    const link = section.querySelector<HTMLAnchorElement>('[data-pretest-link]');
+    if (link) link.textContent = 'retake the pre-test';
+    section.querySelector<HTMLElement>('[data-pretest-hint]')?.setAttribute('hidden', '');
+    const summary = section.querySelector<HTMLElement>('[data-pretest-summary]');
+    if (summary) {
+      summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip. skipped lessons still open if you want them.';
+      summary.hidden = false;
+    }
+  }
+  showPretest();
+</script>

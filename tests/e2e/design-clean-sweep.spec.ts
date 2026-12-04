@@ -53,7 +53,10 @@ for (const route of pages) {
           const inClosedDetails = !!el.closest('details:not([open])') && !el.matches('summary');
           const deckItem = el.closest('.game-deck-item');
           const inDeck = !!deckItem && getComputedStyle(deckItem).position === 'absolute';
-          return cs.visibility !== 'hidden' && cs.display !== 'none' && !faded && !inClosedDetails && !inDeck &&
+          // Clipped to nothing with clip-path (the home games "play today's" link, shown only while it has keyboard focus):
+          // nothing is drawn and the clip also blocks taps, so it cannot fight a neighbour for a tap.
+          const clippedAway = cs.clipPath === 'inset(50%)';
+          return cs.visibility !== 'hidden' && cs.display !== 'none' && !faded && !clippedAway && !inClosedDetails && !inDeck &&
             !(el.tagName === 'A' && cs.display === 'inline') && r.width > 2 && r.height > 2 &&
             !el.closest('[inert], [aria-hidden="true"], [hidden]');
         }) as HTMLElement[];

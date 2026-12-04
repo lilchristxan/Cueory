@@ -19,6 +19,7 @@
 /* ---------- the results screen ---------- */
 .pt-results { max-width: var(--math-760); margin-inline: auto; }
 .pt-results .mc-title { margin-bottom: var(--math-8); }
+.pt-note { margin-top: var(--math-8); font-size: var(--math-14); line-height: 1.5; color: var(--math-mute); }
 .pt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--math-10) var(--math-12); margin-top: var(--math-16); }
 .pt-back { display: inline-flex; align-items: center; min-height: var(--math-44); padding: 0 var(--math-18); border-radius: var(--math-22); box-sizing: border-box; border: var(--math-1) solid var(--math-line2); background: var(--math-panel); font-size: var(--math-15); font-weight: 700; text-decoration: none; }
 .pt-back:hover { border-color: var(--math-accent); }

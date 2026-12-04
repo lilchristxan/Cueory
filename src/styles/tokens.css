@@ -2547,7 +2547,6 @@
   --lab-selring-size: 3.5rem;      /* the ring round the selected structure */
   --lab-leader-width: 0.0625rem;   /* the leader line from the ring to the card */
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
-  --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
   --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
   --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
@@ -2564,13 +2563,14 @@
   --lab-location-dot: 0.75rem;     /* the dot on the location picture */
   --lab-page-max: 90rem;           /* the lab's page is wider than the reading width: it is an instrument, not text */
   --lab-rail-width: 20rem;         /* orientation, systems and layers */
-  --lab-inspector-width: 22.5rem;  /* selected structure and the structure list */
+  --lab-inspector-width: 25rem;    /* selected structure and the controls: wide enough for its eight round icon buttons in one row */
+  --lab-actions-gap: 0.125rem;     /* between the selected structure's round icon buttons */
   --lab-rail-clear: calc(var(--lab-rail-width) + 2.25rem);       /* left rail plus its inset and a gap: where the models may start */
   --lab-inspector-clear: calc(var(--lab-inspector-width) + 2.25rem); /* right panel plus its inset and a gap: where the models must stop */
   --lab-rail-gap: 0.75rem;
   --lab-edge-inset: 1.25rem;       /* a panel's distance from the stage edge */
   --lab-stage-height: min(56rem, 100dvh);
-  --lab-remote-clear-min: 5.5rem;  /* the same, with the controls hidden down to their title row */
+  --lab-dock-clear: 5rem;          /* the top row of icons (bone, learn, remote) plus its inset and a gap: where the side panels start */
   --lab-remote-clear: 24.5rem;     /* the view remote in the bottom right corner, plus its inset and a gap: where the right panel must stop */
   --lab-logo-width: 6rem;          /* the cueory logo in the middle of the lab's top bar */
   --lab-keys-width: 30rem;         /* the ? pop-up: keys, shortcuts and credits */

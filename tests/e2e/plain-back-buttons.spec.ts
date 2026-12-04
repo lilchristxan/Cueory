@@ -26,9 +26,13 @@ for (const { route, back, name } of pages) {
   test(`${route}: the back control is a plain chevron`, async ({ page }) => {
     await page.goto(route);
     await ready(page);
-    // A game's first-visit help dialog holds focus until it is dismissed.
+    // A game's first-visit help dialog holds focus (it is a modal <dialog>, so the page behind it is inert and focus()
+    // does nothing) until it is dismissed. It opens one render after hydration, later than a single isVisible() look in
+    // WebKit, so on a game page wait for it to appear before moving on instead of sampling once.
     const gotIt = page.getByRole('button', { name: 'got it' });
+    if (route.startsWith('/play/')) await gotIt.waitFor({ state: 'visible', timeout: 10_000 });
     if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
+    await expect(gotIt).toBeHidden();
     const control = page.locator(back).first();
     await expect(control).toBeVisible();
     await expect(control).toHaveAccessibleName(name);

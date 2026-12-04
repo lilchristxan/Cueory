@@ -44,7 +44,7 @@ const MAX_POINTS = 3;
 export type MasteryAnswer = Pick<AdaptiveEvent, 'correct' | 'day' | 'at' | 'item'>;
 
 /** An answer dated further ahead than this (clock skew allowed) cannot have happened yet and counts for nothing. */
-const FUTURE_SLACK_MS = 5 * 60_000;
+export const FUTURE_SLACK_MS = 5 * 60_000;
 
 /** Each item's latest answer, oldest first. A tie in time goes to the wrong answer; future-dated answers are left out. */
 export function latestPerItem(answers: readonly MasteryAnswer[], now: number = Date.now()): MasteryAnswer[] {

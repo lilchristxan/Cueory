@@ -116,7 +116,7 @@ export default function ScratchBoard(props: BoardProps) {
           <IconButton icon="flag" label="flag this question" variant="bare" href={flagHref} testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
           {afterPrimary}
-          {pretest ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}
+          {pretest?.showSkip ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}
         </div>
       </div>
     </BoardShell>

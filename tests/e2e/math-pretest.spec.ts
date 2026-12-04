@@ -25,6 +25,13 @@ async function openTest(page: Page): Promise<number> {
   return Number(/of (\d+)/.exec((await count.textContent()) ?? '')![1]);
 }
 
+/** Gives up on the current question with the one skip control it shows: the board's own "don't know?" (quiz) or the pre-test skip. */
+async function skipIt(page: Page) {
+  const own = page.getByRole('button', { name: "don't know?" });
+  if (await own.count()) await own.click();
+  else await page.getByTestId('pretest-skip').click();
+}
+
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth);
 
 /** Answers every question: the multiple-choice ones right, the others skipped. Returns how many were answered right. */
@@ -38,7 +45,7 @@ async function runTest(page: Page, total: number): Promise<number> {
       await page.getByTestId('primary-action').click();
       right++;
     } else {
-      await page.getByTestId('pretest-skip').click();
+      await skipIt(page);
     }
   }
   await expect(page.getByTestId('pretest-results')).toBeVisible();
@@ -75,6 +82,8 @@ test.describe('taking the pre-test', () => {
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toHaveText('Med math pre-test');
     await expect(page.getByTestId('pretest-skip')).toHaveText("Skip — I don't know this yet");
+    // The board hides its kicker line on a phone, so check that it is there, not that it shows.
+    await expect(page.getByText('Pre-test · Sample question')).toHaveCount(1);
     expect((await page.getByTestId('pretest-skip').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(page.getByTestId('board-root')).toBeVisible();
     // No site navigation on a study screen.
@@ -83,14 +92,14 @@ test.describe('taking the pre-test', () => {
     const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     // Skipping moves on at once and shows no rationale or feedback.
-    await page.getByTestId('pretest-skip').click();
+    await skipIt(page);
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 2 of ${total}`);
     await expect(page.locator('[data-testid$="-feedback"], [data-testid="step-format"]')).toHaveCount(0);
   });
 
   test('saves nothing until the last answer, and leaving restarts it', async ({ page }) => {
     const total = await openTest(page);
-    await page.getByTestId('pretest-skip').click();
+    await skipIt(page);
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 2 of ${total}`);
     expect(await page.evaluate(() => localStorage.getItem('cueory-adaptive'))).toBeNull();
     await page.reload();
@@ -121,6 +130,8 @@ test.describe('taking the pre-test', () => {
     await expect(gaps.first()).toContainText('Gap — start here');
     await expect(results.locator('[data-status="not-tested"]').first()).toContainText('Not tested');
     for (const status of ['known', 'gap', 'not-tested']) await expect(results.locator(`[data-status="${status}"] svg[data-status-icon="${status}"]`).first()).toHaveCount(1);
+    await expect(page.getByTestId('pretest-sample-note')).toHaveText('These are sample questions, so results are a preview.');
+    await expect(page.getByTestId('pretest-unsaved')).toHaveCount(0);
     await expect(page.getByTestId('pretest-summary')).toHaveText(new RegExp(`^${right} skills? you can skip, ${total - right} gaps? to work on, \\d+ not tested\\.$`));
     await expect(page.getByTestId('pretest-back')).toHaveAttribute('href', '/learn/math');
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -166,7 +177,7 @@ test.describe('taking the pre-test', () => {
     const total = await openTest(page);
     for (let n = 1; n <= total; n++) {
       await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-      await page.getByTestId('pretest-skip').click();
+      await skipIt(page);
     }
     const results = page.getByTestId('pretest-results');
     await expect(results).toBeVisible();
@@ -181,6 +192,14 @@ test.describe('taking the pre-test', () => {
     test.skip(!!info.project.use.hasTouch, 'keyboard path runs in the mouse projects');
     test.setTimeout(120_000);
     const total = await openTest(page);
+    // Tabs to the question's one skip control: the pre-test skip, or the quiz board's own "don't know?".
+    const tabToSkip = async () => {
+      for (let i = 0; i < 120; i++) {
+        if (await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'pretest-skip' || document.activeElement?.textContent === "don't know?")) return;
+        await page.keyboard.press('Tab');
+      }
+      throw new Error('could not reach the skip control by Tab');
+    };
     const tabTo = async (testId: string) => {
       for (let i = 0; i < 120; i++) {
         if (await page.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId)) return;
@@ -192,8 +211,7 @@ test.describe('taking the pre-test', () => {
       await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
       // After the first question, focus lands on the new question's count line so the number is announced.
       if (n > 1) await expect(page.getByTestId('pretest-count')).toBeFocused();
-      await tabTo('pretest-skip');
-      await expect(page.getByTestId('pretest-skip')).toBeFocused();
+      await tabToSkip();
       await page.keyboard.press('Enter');
     }
     await expect(page.getByRole('heading', { level: 1, name: 'Your results' })).toBeFocused();
@@ -205,7 +223,7 @@ test.describe('taking the pre-test', () => {
 
   test('the results screen reflows at 32px root text with no sideways scroll', async ({ page }) => {
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) await page.getByTestId('pretest-skip').click();
+    for (let n = 1; n <= total; n++) await skipIt(page);
     await expect(page.getByTestId('pretest-results')).toBeVisible();
     await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -222,5 +240,44 @@ test.describe('without JavaScript', () => {
     await expect(message).toBeVisible();
     await expect(message).toContainText('The pre-test needs JavaScript.');
     await expect(message.getByRole('link', { name: 'go back to the course' })).toHaveAttribute('href', '/learn/math');
+  });
+});
+
+test.describe('one skip control per question', () => {
+  test('a quiz question shows its own "don\'t know?" and no second skip; the others show the pre-test skip', async ({ page }) => {
+    const total = await openTest(page);
+    let sawQuiz = false;
+    let sawOther = false;
+    for (let n = 1; n <= total; n++) {
+      await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
+      const activity = await page.getByTestId('board-root').getAttribute('data-practice-page');
+      if (activity === 'quiz') {
+        sawQuiz = true;
+        await expect(page.getByTestId('pretest-skip')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(1);
+      } else {
+        sawOther = true;
+        await expect(page.getByTestId('pretest-skip')).toHaveCount(1);
+        await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(0);
+      }
+      await skipIt(page);
+    }
+    expect(sawQuiz && sawOther).toBe(true);
+    // Giving up on the quiz counts as a gap too.
+    await expect(page.getByTestId('pretest-results').locator('[data-status="known"]')).toHaveCount(0);
+  });
+});
+
+test.describe('a browser that will not save', () => {
+  test('the results say so in a status line', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) { if (key === 'cueory-adaptive') throw new Error('blocked'); return real.call(this, key, value); };
+    });
+    const total = await openTest(page);
+    for (let n = 1; n <= total; n++) await skipIt(page);
+    const note = page.getByRole('status').filter({ hasText: "Your browser didn't save these results, so they won't show on the course page." });
+    await expect(note).toBeVisible();
+    await expect(page.getByTestId('pretest-results')).toBeVisible();
   });
 });
