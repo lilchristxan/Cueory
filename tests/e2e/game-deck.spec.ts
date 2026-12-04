@@ -165,6 +165,10 @@ test.describe('card deck at 1440 x 900', () => {
 
   test('keyboard focus moves a card exactly as hover does, with a visible focus ring', async ({ page }) => {
     await page.goto('/play/wordpill');
+    // Measure the card's resting place only once the page has settled (fonts and hydration move the layout).
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await page.evaluate(() => document.fonts.ready);
     const card = page.locator('.game-deck-card').first();
     const before = await card.boundingBox();
     await card.focus();
