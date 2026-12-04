@@ -19,6 +19,7 @@
     "check-batch": "node scripts/check_batch.ts",
     "import-batch": "node scripts/import_batch.ts",
     "load-questions": "node scripts/load_questions.ts",
+    "accuracy": "node scripts/pretest-accuracy.mjs",
     "content:check": "node scripts/content/check.mjs",
     "content:calendar": "node scripts/content/calendar.mjs",
     "content:csv": "node scripts/content/from-csv.mjs",
