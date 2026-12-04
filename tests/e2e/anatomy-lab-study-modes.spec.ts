@@ -37,7 +37,7 @@ async function openLab(page: Page, url = URL) {
 
 const list = (page: Page) => page.getByRole('region', { name: 'structures' });
 // The "name it" block in the "more" drawer (start and stop), and the question that runs on the stage.
-const recall = (page: Page) => page.getByRole('region', { name: 'name it', exact: true });
+const recall = (page: Page) => page.getByRole('region', { name: 'Name it', exact: true });
 const question = (page: Page) => page.getByRole('region', { name: 'Name it question', exact: true });
 const remote = (page: Page) => page.getByTestId('anatomy-remote');
 
@@ -53,7 +53,7 @@ async function openRemote(page: Page) {
   if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click();
   await expect(remote(page).getByTestId('anatomy-spin')).toBeVisible();
 }
-const sheet = (page: Page) => page.getByRole('region', { name: /^worksheet: / });
+const sheet = (page: Page) => page.getByRole('region', { name: /^Worksheet: / });
 const overlay = (page: Page) => page.getByTestId('anatomy-labels');
 
 /** Where every label sits on screen, by name: it changes when the camera really moves. */
@@ -106,7 +106,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect.poll(() => labelSpots(page)).not.toEqual(start);
     const back = await labelSpots(page);
 
-    await page.getByTestId('anatomy-tools').getByRole('button', { name: 'top', exact: true }).click();
+    await page.getByTestId('anatomy-tools').getByRole('button', { name: 'Top', exact: true }).click();
     await expect.poll(() => labelSpots(page)).not.toEqual(back);
 
     await page.getByRole('button', { name: 'reset view' }).click();
@@ -149,7 +149,7 @@ test.describe('anatomy lab: preset views and keys', () => {
   test('settings lists the keyboard map, the "?" key opens it there, and Escape closes it and gives focus back', async ({ page }) => {
     await openLab(page);
     const gear = page.getByRole('button', { name: 'Settings', exact: true });
-    await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Keys', exact: true })).toHaveCount(0);
     // The test's setup opened settings; close it so the "?" key does the opening.
     if ((await gear.getAttribute('aria-expanded')) === 'true') await gear.click();
     await expect(gear).toHaveAttribute('aria-expanded', 'false');
@@ -158,7 +158,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect(gear).toHaveAttribute('aria-expanded', 'true');
     const panel = page.getByRole('region', { name: 'Keys for the 3D view' });
     await expect(panel).toBeVisible();
-    for (const line of ['Turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
+    for (const line of ['Turn the model left or right', 'Zoom in or out', 'anterior view', 'top view', 'Reset the view']) {
       await expect(panel.getByText(line, { exact: true })).toBeVisible();
     }
     await noSidewaysScroll(page);
@@ -232,7 +232,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(choices.filter({ hasText: '✓' })).toHaveCount(1);
     for (const choice of await choices.all()) await expect(choice).toBeDisabled();
 
-    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await question(page).getByRole('button', { name: 'Next', exact: true }).click();
     await expect(question(page).locator('[data-feedback]')).toHaveCount(0);
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('Name it · 2 / 5');
     const second = await choices.allTextContents();
@@ -252,7 +252,7 @@ test.describe('anatomy lab: name it', () => {
     }
     expect(wrongSeen).toBeLessThan(4);
     await expect(question(page).locator('[data-feedback="right"]')).toBeVisible();
-    await expect(question(page).getByText(/^score:/)).toHaveCount(0);
+    await expect(question(page).getByText(/^Score:/)).toHaveCount(0);
     await expect(question(page).getByText(/\d+ (of|out of) \d+/)).toHaveCount(0);
 
     await noSidewaysScroll(page);
@@ -293,7 +293,7 @@ test.describe('anatomy lab: name it', () => {
 
     await input.fill('notaname');
     await input.press('Enter');
-    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('✗ not this one: you typed');
+    await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('✗ Not this one: You typed');
     await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('Try again, or choose show me.');
     await expect(input).toBeFocused();
 
@@ -307,7 +307,7 @@ test.describe('anatomy lab: name it', () => {
 
     const asked = [first];
     for (let step = 0; step < NAMES.length - 1; step++) {
-      await question(page).getByRole('button', { name: 'next', exact: true }).click();
+      await question(page).getByRole('button', { name: 'Next', exact: true }).click();
       await expect(input).toHaveValue('');
       let found = '';
       // The line has one blank per letter and fixed gaps, so only names laid out like it can be typed in full: try
@@ -330,7 +330,7 @@ test.describe('anatomy lab: name it', () => {
     }
 
     // Every structure has been asked once: the round ends and can start again.
-    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await question(page).getByRole('button', { name: 'Next', exact: true }).click();
     await expect(question(page).getByText('Round done: every structure in this round has been asked.')).toBeVisible();
     await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 5 / 5');
     await question(page).getByRole('button', { name: 'Start again' }).click();
@@ -374,7 +374,7 @@ test.describe('anatomy lab: name it', () => {
     await spin.click();
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
     // The next question leaves the student's choice alone: still paused.
-    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await question(page).getByRole('button', { name: 'Next', exact: true }).click();
     await expect(spin).toHaveAttribute('aria-pressed', 'false');
     await remote(page).getByRole('button', { name: 'Turn left', exact: true }).click();
     await spin.click();
@@ -406,7 +406,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(alone).toHaveAttribute('aria-pressed', 'false');
     await alone.click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
-    await question(page).getByRole('button', { name: 'next', exact: true }).click();
+    await question(page).getByRole('button', { name: 'Next', exact: true }).click();
     await expect(alone).toHaveAttribute('aria-pressed', 'true');
 
     await question(page).getByRole('button', { name: 'Stop name it' }).click();
@@ -432,7 +432,7 @@ test.describe('anatomy lab: name it', () => {
     await openLabPanels(page);
     await expect(page.getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
-    await expect(page.getByText(/^find: /)).toHaveCount(0);
+    await expect(page.getByText(/^Find: /)).toHaveCount(0);
   });
 });
 
@@ -442,7 +442,7 @@ test.describe('anatomy lab: worksheet', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'Make a worksheet' }).click();
     await expect(sheet(page)).toBeVisible({ timeout: 20_000 });
-    await expect(sheet(page).getByRole('heading', { name: 'worksheet: test shapes (fixture)' })).toBeFocused();
+    await expect(sheet(page).getByRole('heading', { name: 'Worksheet: test shapes (fixture)' })).toBeFocused();
 
     // The picture is a real 1080 × 1080 PNG, shown from a data: address the content security policy allows.
     const picture = sheet(page).getByRole('img');
@@ -524,7 +524,7 @@ test.describe('anatomy lab: download notes and lesson links', () => {
     // Without the fixture the first real system is named with its measured size (a draft: this build shows drafts).
     await page.goto('/preview/anatomy-lab');
     await expect(page.getByTestId('anatomy-cover-note')).toHaveText(
-      /^loads the 3D viewer, then one body system at a time\. the first, .+, is a \d+(\.\d)? (KB|MB) download\.$/,
+      /^Loads the 3D viewer, then one body system at a time\. The first, .+, is a \d+(\.\d)? (KB|MB) download\.$/,
     );
     await noSidewaysScroll(page);
   });

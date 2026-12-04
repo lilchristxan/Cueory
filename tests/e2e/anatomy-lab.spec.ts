@@ -150,7 +150,7 @@ test.describe('anatomy lab', () => {
 
     const search = catalog.getByLabel('Find a structure');
     await search.fill('cube b');
-    await expect(catalog.getByRole('status')).toHaveText('showing 1 of 1 matching structures');
+    await expect(catalog.getByRole('status')).toHaveText('Showing 1 of 1 matching structures');
     await expect(catalog.getByRole('listitem')).toHaveCount(1);
     await expect(catalog.getByRole('listitem').first()).toContainText('fixture cube B');
     await expect(catalog.getByText('fixture cube A')).toHaveCount(0);
@@ -604,14 +604,14 @@ test.describe('anatomy lab', () => {
     await expect(list(page).getByRole('button', { name: /^fixture block C/ })).toContainText('(hidden)');
     await vessels.press('Enter');
     // Peel: vessels, then organs; the skeleton is never peeled, so the view is never empty.
-    const peelButton = layers.getByRole('button', { name: /^peel a layer/ });
-    await expect(peelButton).toHaveText('peel a layer: vessels');
+    const peelButton = layers.getByRole('button', { name: /^Peel a layer/ });
+    await expect(peelButton).toHaveText('Peel a layer: vessels');
     await peelButton.press('Enter');
     await expect(peelButton).toHaveText('peel a layer: organs');
     await peelButton.press('Enter');
     await expect(peelButton).toBeDisabled();
     await expect(list(page).getByRole('button', { name: /\(hidden\)/ })).toHaveCount(3);
-    const back = layers.getByRole('button', { name: /^put a layer back/ });
+    const back = layers.getByRole('button', { name: /^Put a layer back/ });
     await expect(back).toHaveText('put a layer back: organs');
     await back.press('Enter');
     await back.press('Enter');
@@ -696,20 +696,20 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await whole.click();
     await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
-    await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
 
     const requests: string[] = [];
     page.on('request', (req) => {
       if (/\.glb(?:\?|$)/.test(req.url())) requests.push(req.url());
     });
 
-    const showAll = page.getByRole('button', { name: 'show all', exact: true });
+    const showAll = page.getByRole('button', { name: 'Show all', exact: true });
     await showAll.click();
     const prompt = page.getByTestId('anatomy-bulk-confirm');
     await expect(prompt).toBeVisible();
     await expect(prompt).toContainText('10 more 3D model files');
     await expect(prompt.getByRole('button', { name: 'load every layer' })).toBeFocused();
-    await expect(files).toContainText('model files loaded: 1 of 11');
+    await expect(files).toContainText('Model files loaded: 1 of 11');
     expect(requests).toEqual([]);
 
     // The focused confirmation can also be dismissed without a mouse.
@@ -723,7 +723,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await prompt.getByRole('button', { name: 'Keep current view' }).click();
     await expect(prompt).toHaveCount(0);
     await expect(showAll).toBeFocused();
-    await expect(files).toContainText('model files loaded: 1 of 11');
+    await expect(files).toContainText('Model files loaded: 1 of 11');
     expect(requests).toEqual([]);
 
     // The explicit second action authorizes the requests. Abort them in this
@@ -747,14 +747,14 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
     await expandBodySystem(page);
-    await expect(page.getByTestId('anatomy-files')).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-files')).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
 
     await searchField(page).fill('FMA7163');
     const skin = page.getByRole('region', { name: 'structures' }).getByRole('button', { name: /^skin/ });
     await skin.click();
     await page.getByRole('region', { name: 'skin' }).getByRole('button', { name: 'fade this' }).click();
     await expect(skin).toContainText('(faded)');
-    const restore = page.getByRole('button', { name: 'restore all', exact: true });
+    const restore = page.getByRole('button', { name: 'Restore all', exact: true });
     await restore.click();
     const prompt = page.getByTestId('anatomy-bulk-confirm');
     await expect(prompt).toBeVisible();
@@ -799,8 +799,8 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const layers = page.getByRole('group', { name: 'Layers, skin to bone' });
     const skin = layers.getByRole('button', { name: /^skin \(/ });
     const vessels = layers.getByRole('button', { name: /^vessels \(/ });
-    const peel = layers.getByRole('button', { name: /^peel a layer/ });
-    const restore = layers.getByRole('button', { name: /^put a layer back/ });
+    const peel = layers.getByRole('button', { name: /^Peel a layer/ });
+    const restore = layers.getByRole('button', { name: /^Put a layer back/ });
 
     try {
       await expect.poll(() => held.length, { timeout: 20_000 }).toBe(1);
@@ -850,7 +850,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await whole.click();
     await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
-    await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
     // Block vessels.glb only. The shared heart.glb should become usable without
     // waiting for this second file from the same requested layer.
     const held: Array<() => void> = [];
@@ -916,11 +916,11 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await picker.getByRole('button', { name: 'Whole body' }).click();
     await expandBodySystem(page);
     const note = page.getByTestId('anatomy-files');
-    await expect(note).toContainText(/model files loaded: 1 of 11/, { timeout: 20_000 });
+    await expect(note).toContainText(/Model files loaded: 1 of 11/, { timeout: 20_000 });
     await page.waitForLoadState('networkidle');
     expect(glb.map((p) => p.split('/').pop())).toEqual(['skin.glb']);
     glb.length = 0;
-    const peelButton = page.getByRole('button', { name: /^peel a layer/ });
+    const peelButton = page.getByRole('button', { name: /^Peel a layer/ });
     await peelButton.press('Enter');
     await expect(note).toContainText(/model files loaded: [2-9] of 11/, { timeout: 20_000 });
     expect(glb.length).toBeGreaterThan(0);
@@ -940,7 +940,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await whole.click();
     await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
-    await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
 
     const layerControls = page.getByRole('group', { name: 'Layers, skin to bone' });
     await layerControls.getByRole('button', { name: /^vessels \(/ }).press('Enter');
@@ -980,13 +980,13 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await wholeBody.click();
     await expandBodySystem(page);
     const files = page.getByTestId('anatomy-files');
-    await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
     await expect(page.getByTestId('anatomy-budget-note')).toHaveCount(0);
 
     // The skin and muscle files are individually within the 150k budget.
     // Peeling downloads muscle but retains skin in memory: their sum is not
     // a per-file budget failure.
-    await page.getByRole('button', { name: /^peel a layer/ }).press('Enter');
+    await page.getByRole('button', { name: /^Peel a layer/ }).press('Enter');
     await expect(files).toContainText('model files loaded: 2 of 11', { timeout: 20_000 });
     const note = page.getByTestId('anatomy-credits').getByTestId('anatomy-budget-note'); // the settings repeat the credits
     await expect(note).toContainText('loaded triangles across 2 model files');
@@ -1008,7 +1008,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await expandBodySystem(page);
 
     const files = page.getByTestId('anatomy-files');
-    await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
     // The whole-body catalog shows only its first 40 entries until expanded.
     // Search the full catalog for heart, which is not guaranteed to be in that first page.
     await searchField(page).fill('heart');
@@ -1078,7 +1078,7 @@ test.describe('anatomy whole-body initial file count', () => {
       await expect(files).toContainText('model files loaded: 0 of 11');
 
       await page.getByRole('button', { name: 'Try loading again' }).click();
-      await expect(files).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+      await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
       expect(attempts).toBe(2);
     } finally {
       // An assertion failure must not leave a route pending during teardown.
@@ -1099,7 +1099,7 @@ test.describe('anatomy lab system switch', () => {
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
     await expandBodySystem(page);
-    await expect(page.getByTestId('anatomy-files')).toContainText('model files loaded: 1 of 11', { timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-files')).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
 
     // Hold a request from the previous body system while switching to a new one.
     const held: Array<() => void> = [];
@@ -1152,14 +1152,14 @@ test.describe('anatomy lab system switch', () => {
 
       holdRequests = false;
       release.splice(0).forEach((resume) => resume());
-      await expect(page.getByText(/^loading /)).toHaveCount(0, { timeout: 20_000 });
+      await expect(page.getByText(/^Loading /)).toHaveCount(0, { timeout: 20_000 });
 
       // Re-arm exactly before the next system selection, so its GLB stays
       // pending while the old model's controls are checked.
       holdRequests = true;
       // Any system other than the one the lab opened on (the skeleton, since 2026-11-27).
       await picker.locator('.lab-level-1 > button[aria-pressed="false"]').first().click();
-      await expect(page.getByText(/^loading /).first()).toBeVisible();
+      await expect(page.getByText(/^Loading /).first()).toBeVisible();
       const cameraControls = page.getByRole('group', { name: 'view' });
       for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
         await expect(cameraControls.getByRole('button', { name, exact: true })).toBeDisabled();
@@ -1174,7 +1174,7 @@ test.describe('anatomy lab system switch', () => {
       await expect.poll(() => release.length, { timeout: 20_000 }).toBeGreaterThan(0);
       holdRequests = false;
       release.splice(0).forEach((resume) => resume());
-      await expect(page.getByText(/^loading /)).toHaveCount(0, { timeout: 20_000 });
+      await expect(page.getByText(/^Loading /)).toHaveCount(0, { timeout: 20_000 });
     } finally {
       // Never strand intercepted requests when an assertion fails.
       holdRequests = false;

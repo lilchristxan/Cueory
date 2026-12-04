@@ -1541,7 +1541,7 @@ test.describe('Label it at 320 px', () => {
     await axe();
 
     await board.getByRole('button', { name: 'study the 2 still learning' }).click();
-    await expect(status).toHaveText('round 2 · 2 covered · know it: 2 · still learning: 0');
+    await expect(status).toHaveText('Round 2 · 2 covered · know it: 2 · still learning: 0');
     await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
     await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
     await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');

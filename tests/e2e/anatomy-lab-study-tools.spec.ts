@@ -134,10 +134,10 @@ test.describe('anatomy lab study tools', () => {
     await expect(overlay.locator(':scope > span', { hasText: 'fixture cube A' })).toHaveCount(1);
 
     // Hiding drops the fade; "show" brings it back in full.
-    await card.getByRole('button', { name: 'hide', exact: true }).click();
+    await card.getByRole('button', { name: 'Hide', exact: true }).click();
     await expect(cubeA).toContainText('(hidden)');
     await expect(cubeA).not.toContainText('(faded)');
-    await card.getByRole('button', { name: 'show', exact: true }).click();
+    await card.getByRole('button', { name: 'Show', exact: true }).click();
     await expect(cubeA).not.toContainText('(hidden)');
     await expect(cubeA).not.toContainText('(faded)');
   });
@@ -193,7 +193,7 @@ test.describe('anatomy lab study tools', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'Labels', exact: true }).click();
     const pointD = page.getByTestId('anatomy-labels').locator(':scope > span', { hasText: 'fixture point D' });
-    await tools(page).getByRole('button', { name: 'bottom', exact: true }).click();
+    await tools(page).getByRole('button', { name: 'Bottom', exact: true }).click();
     await expect(pointD).toContainText('(behind)', { timeout: 10_000 });
     await page.getByRole('button', { name: 'reset view' }).click();
     await expect(pointD).not.toContainText('(behind)', { timeout: 10_000 });
@@ -262,8 +262,8 @@ test.describe('anatomy lab study tools', () => {
     // The group collapses from the keyboard and opens again.
     await summary.focus();
     await page.keyboard.press('Enter');
-    await expect(tools(page).getByRole('button', { name: 'restore all', exact: true })).toBeHidden();
+    await expect(tools(page).getByRole('button', { name: 'Restore all', exact: true })).toBeHidden();
     await page.keyboard.press('Enter');
-    await expect(tools(page).getByRole('button', { name: 'restore all', exact: true })).toBeVisible();
+    await expect(tools(page).getByRole('button', { name: 'Restore all', exact: true })).toBeVisible();
   });
 });

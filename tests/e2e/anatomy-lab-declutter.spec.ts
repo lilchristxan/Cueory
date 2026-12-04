@@ -24,8 +24,8 @@ test.describe('anatomy lab: top bar', () => {
     const searchButton = page.getByRole('button', { name: 'Search', exact: true });
     const gear = page.getByRole('button', { name: 'Settings', exact: true });
     await expect(bar.getByText('anatomy lab', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Keys', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
     // The back control is a plain chevron: no border, no background.
     expect(await back.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopWidth, c.backgroundColor]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
     // Logo exactly in the middle of the bar; order back, logo, search, gear.

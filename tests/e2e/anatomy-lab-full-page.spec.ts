@@ -291,7 +291,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await heading.click();
     await expect(list.locator('li:visible')).toHaveCount(rows);
     // A structure's dot hides and shows it; the dot is a 44 px target named for what it does.
-    const dot = list.getByRole('button', { name: /^hide /u }).first();
+    const dot = list.getByRole('button', { name: /^Hide /u }).first();
     const size = (await dot.boundingBox())!;
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);

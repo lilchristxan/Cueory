@@ -29,7 +29,7 @@ async function begin(page: Page, mode: 'learn it' | 'test it') {
   await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
   await expect(entry(page)).toBeVisible();
   await entry(page).getByRole('button', { name: mode, exact: true }).click();
-  await entry(page).getByRole('button', { name: /^begin/ }).click();
+  await entry(page).getByRole('button', { name: /^Begin/ }).click();
 }
 
 async function noSidewaysScroll(page: Page) {
@@ -136,7 +136,7 @@ test.describe('anatomy lab study round', () => {
     await expect(layers).toContainText('1 of 3 showing');
     await layers.getByRole('button', { name: 'organs (2)', exact: true }).click();
     await expect(layers).toContainText('1 of 3 showing');
-    const peel = layers.getByRole('button', { name: /^peel a layer/ });
+    const peel = layers.getByRole('button', { name: /^Peel a layer/ });
     while (await peel.isEnabled()) {
       await peel.click();
       await expect(layers).toContainText('1 of 3 showing');

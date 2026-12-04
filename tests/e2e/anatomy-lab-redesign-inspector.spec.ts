@@ -53,7 +53,7 @@ test.describe('anatomy lab inspector', () => {
     const fn = card(page).getByTestId('anatomy-card-function');
     await expect(fn.getByRole('heading', { name: 'function' })).toBeVisible();
     await expect(fn).toContainText('Test shape used only by the browser tests');
-    const source = fn.getByRole('link', { name: /^source: example\.org/ });
+    const source = fn.getByRole('link', { name: /^Source: example\.org/ });
     await expect(source).toHaveAttribute('href', 'https://example.org/source');
     await expect(source).toHaveAttribute('target', '_blank');
     // A structure with no function text shows no function block.
@@ -64,12 +64,12 @@ test.describe('anatomy lab inspector', () => {
   test('isolate, hide and show work from the card', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    const hide = card(page).getByRole('button', { name: 'hide', exact: true });
+    const hide = card(page).getByRole('button', { name: 'Hide', exact: true });
     await hide.click();
-    await expect(card(page).getByRole('button', { name: 'show', exact: true })).toBeVisible();
-    await card(page).getByRole('button', { name: 'show', exact: true }).click();
-    await expect(card(page).getByRole('button', { name: 'hide', exact: true })).toBeVisible();
-    await card(page).getByRole('button', { name: 'isolate', exact: true }).click();
+    await expect(card(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
+    await card(page).getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(card(page).getByRole('button', { name: 'Hide', exact: true })).toBeVisible();
+    await card(page).getByRole('button', { name: 'Isolate', exact: true }).click();
     await expect(page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'show fixture cube B' })).toBeVisible();
   });
 
@@ -77,7 +77,7 @@ test.describe('anatomy lab inspector', () => {
     await openLab(page);
     await expect(index(page)).toHaveCount(0);
     await select(page, 'fixture cube A');
-    await expect(index(page).getByRole('heading')).toHaveText('index · fixture group one · 2 structures');
+    await expect(index(page).getByRole('heading')).toHaveText('Index · fixture group one · 2 structures');
     const rows = index(page).getByRole('button');
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText('fixture cube A');

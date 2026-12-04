@@ -22,7 +22,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
 
   const list = page.getByRole('region', { name: 'structures' });
   await expect(list.locator('li')).toHaveCount(40);
-  await expect(list.getByText(/^showing 40 of \d+ structures$/)).toBeVisible();
+  await expect(list.getByText(/^Showing 40 of \d+ structures$/)).toBeVisible();
   await list.getByRole('button', { name: 'show 40 more structures' }).press('Enter');
   await expect(list.locator('li')).toHaveCount(80);
   await expect(list.locator('li').nth(40)).toBeFocused();

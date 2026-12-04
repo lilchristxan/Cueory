@@ -133,9 +133,9 @@ for (const theme of ['light', 'dark'] as const) {
       await scribble(page, at);
       await expect(pad).toHaveAttribute('data-strokes', '1');
       await expect(page.getByTestId('board-strokes').locator('path')).toHaveCount(1);
-      await page.getByRole('button', { name: 'undo', exact: true }).click();
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
-      await page.getByRole('button', { name: 'redo', exact: true }).click();
+      await page.getByRole('button', { name: 'Redo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '1');
       await page.getByRole('button', { name: 'Wipe the board clean' }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
@@ -155,7 +155,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'highlighter' }).click();
       // No floating hint: the selected tool says in its own name that a second tap hands the page back.
       await expect(page.getByTestId('board-hint')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
       const now = (await page.getByTestId('learn-panel').boundingBox())!;
       void box;
       const y = now.y + Math.min(now.height / 2, 100);

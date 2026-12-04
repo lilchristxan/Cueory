@@ -258,7 +258,7 @@ test.describe('anatomy lab shell: layout', () => {
       await expect(systems).toBeHidden();
       await expect(page.getByRole('region', { name: 'structures' })).toBeHidden();
       // The structures are listed inside the body systems panel now, so there are two drawers, not three.
-      await expect(dock.getByRole('button', { name: 'structures', exact: true })).toHaveCount(0);
+      await expect(dock.getByRole('button', { name: 'Structures', exact: true })).toHaveCount(0);
       for (const name of ['controls', 'body systems']) {
         const button = dock.getByRole('button', { name, exact: true });
         const box = (await button.boundingBox())!;

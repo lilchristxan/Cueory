@@ -157,7 +157,7 @@ test.describe('/admin/flags wired to the database functions', () => {
     const reopened = rows.filter({ hasText: 'something else' });
     await reopened.getByRole('button', { name: /^reopen/ }).click();
     await expect(reopened).toContainText('not handled');
-    await expect(page.getByRole('status')).toContainText('reopened: something else');
+    await expect(page.getByRole('status')).toContainText('reopened: Something else');
     await page.getByRole('radio', { name: 'not handled' }).check();
     await expect(rows).toHaveCount(2);
     await axe(page);

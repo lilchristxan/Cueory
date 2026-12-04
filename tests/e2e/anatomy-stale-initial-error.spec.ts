@@ -66,7 +66,7 @@ test('ignores an initial model failure from the previous body system', async ({ 
 
     await expect(picker.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => pending.length, { timeout: 20_000 }).toBeGreaterThan(0);
-    await expect(page.getByText(/^loading /).first()).toBeVisible();
+    await expect(page.getByText(/^Loading /).first()).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'could not load' })).toHaveCount(0);
     expect(await page.evaluate(
       () => (window as typeof window & { __anatomySawStaleAlert?: boolean }).__anatomySawStaleAlert,
