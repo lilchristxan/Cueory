@@ -30,7 +30,6 @@ export default function MathCourseUpNext({ units }: { units: CourseUnit[] }) {
       <div className="mc-console-body">
         <p className="mc-label">{unit && skill ? 'Up next' : 'All done'}</p>
         <p className="mc-console-title">{unit && skill ? `${unit.name}, ${skill.label}` : 'Every skill mastered'}</p>
-        <p className="mc-console-sub">Course mastery {course.percent}%</p>
         {skill && next && (
           <div className="mc-console-actions">
             <a className="mc-solid" href={skill.href} data-next={skill.href}>{next.mode === 'start' ? 'Start' : 'Continue'}</a>

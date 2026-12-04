@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MATH_COURSE_ID, PRACTICE_LESSON } from '../../src/math/adaptive';
 import { RECORDED_ACTIVITIES } from '../../src/math/adaptive-items';
 import { courseUnits } from '../../src/math/course-units';
@@ -8,10 +8,53 @@ import samples from '../../content/samples/math-practice.json';
 import course from '../../content/samples/math-course/course.json';
 
 const DAY = 86_400_000;
-const answer = (correct: boolean, daysAgo = 0, order = 0): MasteryAnswer => {
+const NOW = Date.UTC(2026, 11, 2, 12);
+/** One answer; by default each call is a different item (pass `item` to repeat one). */
+const answer = (correct: boolean, daysAgo = 0, order = 0, item = `q-${daysAgo}-${order}`): MasteryAnswer => {
   const at = Date.UTC(2026, 11, 1, 12) - daysAgo * DAY + order;
-  return { correct, at, day: new Date(at).toISOString().slice(0, 10) };
+  return { correct, at, day: new Date(at).toISOString().slice(0, 10), item };
 };
+
+// The answers below are dated around 1 December 2026; pin the clock so they are never "in the future" on any machine.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
+afterAll(() => { vi.useRealTimers(); });
+
+describe('skillLevel: evidence rules', () => {
+  it('does not count the same item answered right three times as proficient', () => {
+    const repeats = [answer(true, 2, 0, 'same'), answer(true, 1, 0, 'same'), answer(true, 0, 0, 'same')];
+    expect(skillLevel(repeats, NOW)).toBe('familiar');
+  });
+  it('keeps each item\'s latest answer: a later wrong repeat undoes an earlier right one', () => {
+    expect(skillLevel([answer(true, 2, 0, 'same'), answer(false, 0, 0, 'same')], NOW)).toBe('attempted');
+    expect(skillLevel([answer(false, 3, 0, 'same'), answer(true, 0, 0, 'same')], NOW)).toBe('familiar');
+  });
+  it('needs three different items right: two items right three times each is still familiar', () => {
+    const list = [answer(true, 2, 0, 'a'), answer(true, 1, 0, 'b'), answer(true, 0, 0, 'a'), answer(true, 0, 1, 'b')];
+    expect(skillLevel(list, NOW)).toBe('familiar');
+  });
+  it('is the same whatever order tied timestamps arrive in, and a tie goes to the wrong answer', () => {
+    const right = { ...answer(true, 0, 0, 'tie'), at: NOW - 1000 };
+    const wrong = { ...right, correct: false };
+    expect(skillLevel([right, wrong], NOW)).toBe('attempted');
+    expect(skillLevel([wrong, right], NOW)).toBe('attempted');
+    const three = ['x', 'y', 'z'].map((item) => ({ ...answer(true, 0, 0, item), at: NOW - 1000 }));
+    expect(skillLevel(three, NOW)).toBe(skillLevel([...three].reverse(), NOW));
+    expect(skillLevel(three, NOW)).toBe('proficient');
+  });
+  it('counts days by the stored local day, so answers a minute apart across midnight are two days', () => {
+    const at = (h: number, m: number) => Date.UTC(2026, 11, 1, h, m);
+    const make = (item: string, when: number, day: string) => ({ correct: true, at: when, day, item });
+    const across = [make('a', at(5, 0), '2026-11-30'), make('b', at(6, 59), '2026-11-30'), make('c', at(7, 0), '2026-12-01')];
+    expect(skillLevel(across, NOW)).toBe('proficient');
+    const threeDays = [make('a', at(1, 0), '2026-11-29'), make('b', at(6, 59), '2026-11-30'), make('c', at(7, 0), '2026-12-01')];
+    expect(skillLevel(threeDays, NOW)).toBe('mastered');
+  });
+  it('ignores an answer dated in the future', () => {
+    const future = { ...answer(false, 0, 0, 'future'), at: NOW + 3 * DAY };
+    expect(skillLevel([future], NOW)).toBe('not-started');
+    expect(skillLevel([answer(true, 1), future], NOW)).toBe('familiar');
+  });
+});
 
 describe('skillLevel', () => {
   it('is not started with no answers', () => expect(skillLevel([])).toBe('not-started'));
@@ -43,7 +86,7 @@ describe('skillLevel', () => {
 });
 
 const event = (lesson: string, activity: string, a: MasteryAnswer, course = MASTERY_COURSE): AdaptiveEvent => ({
-  course, module: lesson.split('-')[0]!, lesson, concept: lesson, level: 'apply', item: `sample-${activity}-1`, activity, correct: a.correct, day: a.day, at: a.at,
+  course, module: lesson.split('-')[0]!, lesson, concept: lesson, level: 'apply', item: a.item, activity, correct: a.correct, day: a.day, at: a.at,
 });
 const record = (events: AdaptiveEvent[]): AdaptiveRecord => ({ ...emptyAdaptive(), events });
 const units: MasteryUnit[] = [
@@ -76,6 +119,19 @@ describe('courseMastery', () => {
     expect(mastery.percent).toBe(Math.round((100 * (3 + 2 + 1)) / 9));
   });
   it('has no skills and 0 percent for an empty course', () => expect(courseMastery([], emptyAdaptive()).percent).toBe(0));
+});
+
+describe('upNext and future-dated answers', () => {
+  it('does not let a future-dated answer pin up next', () => {
+    const future = { ...answer(false, 0, 0, 'f'), at: NOW + 5 * DAY, day: '2026-12-07' };
+    const mastery = courseMastery(units, record([
+      event('mm1-l01', 'step-builder', answer(false, 2)),
+      event('mm1-l02', 'step-builder', answer(false, 1)),
+      event('mm1-l01', 'quiz', future),
+    ]), NOW);
+    expect(mastery.units[0]!.levels).toEqual(['attempted', 'not-started']);
+    expect(upNext(mastery)).toEqual({ unit: 1, skill: 0, mode: 'continue' });
+  });
 });
 
 describe('upNext', () => {
