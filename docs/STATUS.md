@@ -41,6 +41,10 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Glove note tests give Safari more time (#1401).
 
 **In review**
+- CRM data layer (`task-crm/data-contract`, needs Christian: database policies): six owner-only statistics functions and
+  the sponsor kit with a 10-person floor, the JSON contract for the CRM screens (`docs/crm/CONTRACT.md`) and a plain
+  guide to the sponsor numbers (`docs/crm/SPONSOR-METRICS.md`). Not applied to any database. The Cloudflare and Kit daily
+  pulls are not built yet, so the numbers stay 0 until they are.
 - Anatomy lab desktop completeness (`task-anatomy/desktop-completeness`): index box removed everywhere; the selected structure's eight icon buttons in one row on desktop; "model only" is a round icon; desktop gets the same bone / learn / remote row across the top of the stage, and bone and remote open and close the two panels.
 - About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
   `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
