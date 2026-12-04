@@ -231,10 +231,17 @@ test.describe('anatomy lab shell: layout', () => {
     const systems = page.getByRole('region', { name: 'Body systems' });
     const dock = page.getByRole('group', { name: 'Panels' });
     if (sizeOf(info) === 'desktop') {
-      // Only the learn button stays on a wide screen: the panels sit beside the model, so bone and remote are not needed.
-      await expect(dock.getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
-      await expect(dock.getByRole('button', { name: 'Body systems', exact: true })).toBeHidden();
-      await expect(dock.getByRole('button', { name: 'Controls', exact: true })).toBeHidden();
+      // The same three round icons as on a phone run across the top of the stage; body systems start open.
+      for (const name of ['Body systems', 'Learn', 'Controls']) {
+        const box = (await dock.getByRole('button', { name, exact: true }).boundingBox())!;
+        expect(box.width, name).toBeGreaterThanOrEqual(44);
+        expect(box.height, name).toBeGreaterThanOrEqual(44);
+      }
+      await expect(dock.getByRole('button', { name: 'Body systems', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      // Body systems start open; the controls start closed, so the study panel has room, and the remote icon opens them.
+      await expect(dock.getByRole('button', { name: 'Controls', exact: true })).toHaveAttribute('aria-expanded', 'false');
+      await expect(orientation).toBeHidden();
+      await dock.getByRole('button', { name: 'Controls', exact: true }).click();
       await expect(orientation).toBeVisible();
       await expect(systems).toBeVisible();
       // The tree opens collapsed: only the organ systems show until one is tapped.
@@ -259,7 +266,7 @@ test.describe('anatomy lab shell: layout', () => {
       await expect(page.getByRole('region', { name: 'structures' })).toBeHidden();
       // The structures are listed inside the body systems panel now, so there are two drawers, not three.
       await expect(dock.getByRole('button', { name: 'Structures', exact: true })).toHaveCount(0);
-      for (const name of ['controls', 'body systems']) {
+      for (const name of ['Controls', 'Body systems']) {
         const button = dock.getByRole('button', { name, exact: true });
         const box = (await button.boundingBox())!;
         expect(box.height, name).toBeGreaterThanOrEqual(44);

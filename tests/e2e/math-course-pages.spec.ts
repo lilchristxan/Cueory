@@ -125,7 +125,14 @@ test('the jump list opens a unit, and on a phone it is a row of number chips wit
   const box = (await chip.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
-  await expect(chip.locator('.mc-jump-name')).not.toBeInViewport();
+  // The name is visually hidden (a 1 px box clipped to nothing) but still in the page for screen readers. Check that
+  // directly: toBeInViewport only measures the box, and WebKit and Firefox count a clipped 1 px box as in view.
+  const hidden = await chip.locator('.mc-jump-name').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { clip: cs.clipPath, width: parseFloat(cs.width), height: parseFloat(cs.height), position: cs.position };
+  });
+  expect(hidden).toEqual({ clip: 'inset(50%)', width: 1, height: 1, position: 'absolute' });
+  await expect(chip).toHaveAccessibleName(/Critical-care drips/i);
   await chip.click();
   await expect(page.locator('#unit-critical-care-drips')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

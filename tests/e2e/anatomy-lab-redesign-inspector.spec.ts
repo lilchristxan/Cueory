@@ -6,7 +6,7 @@ import { sizeOf } from './projects';
 
 /**
  * The anatomy lab's selected-structure inspector (Task 178, redesign part 2): the card (name, system, group, dataset,
- * source id), isolate / hide / flag or comment, the index of the selected structure's group, and the ring and leader
+ * source id), isolate / hide / flag or comment, and the ring and leader
  * line. Against the test fixture (?fixture), whose names are made up and are not anatomy.
  */
 
@@ -73,39 +73,12 @@ test.describe('anatomy lab inspector', () => {
     await expect(page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'show fixture cube B' })).toBeVisible();
   });
 
-  test('the index lists the selected structure\'s group with ids, and picking a row selects it', async ({ page }) => {
+  test('there is no index box under the card, with or without a selection', async ({ page }) => {
     await openLab(page);
     await expect(index(page)).toHaveCount(0);
     await select(page, 'fixture cube A');
-    await expect(index(page).getByRole('heading')).toHaveText('Index · fixture group one · 2 structures');
-    const rows = index(page).getByRole('button');
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText('fixture cube A');
-    await expect(rows.nth(0)).toContainText('FIX001');
-    await expect(rows.nth(0)).toHaveAttribute('aria-pressed', 'true');
-    await rows.nth(1).click();
-    await expect(rows.nth(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('anatomy-card-id')).toHaveText('FIX002');
-    // A structure with no group has no index.
-    await select(page, 'fixture slab E');
+    await expect(card(page)).toBeVisible();
     await expect(index(page)).toHaveCount(0);
-  });
-
-  test('the index is keyboard navigable: arrows and Home/End move focus, Enter selects', async ({ page }) => {
-    await openLab(page);
-    await select(page, 'fixture cube A');
-    const rows = index(page).getByRole('button');
-    await rows.nth(0).focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(rows.nth(1)).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(rows.nth(1)).toBeFocused();
-    await page.keyboard.press('Home');
-    await expect(rows.nth(0)).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(rows.nth(1)).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('anatomy-card-id')).toHaveText('FIX002');
   });
 
   test('a ring marks the selection, and on desktop a leader line runs from it to the card', async ({ page }, info) => {
@@ -159,14 +132,12 @@ test.describe('anatomy lab inspector', () => {
   test('the inspector fits the screen: 44 px buttons, no sideways scroll, no accessibility violations', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    for (const scope of [card(page), index(page)]) {
-      const buttons = scope.getByRole('button');
-      const count = await buttons.count();
-      for (let i = 0; i < count; i++) {
-        const box = (await buttons.nth(i).boundingBox())!;
-        expect(box.height, `button ${i} height`).toBeGreaterThanOrEqual(44);
-        expect(box.width, `button ${i} width`).toBeGreaterThanOrEqual(44);
-      }
+    const buttons = card(page).getByRole('button');
+    const count = await buttons.count();
+    for (let i = 0; i < count; i++) {
+      const box = (await buttons.nth(i).boundingBox())!;
+      expect(box.height, `button ${i} height`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `button ${i} width`).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);

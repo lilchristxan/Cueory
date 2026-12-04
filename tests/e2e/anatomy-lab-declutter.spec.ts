@@ -139,7 +139,7 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     await open(page);
     const dock = page.getByRole('group', { name: 'Panels' });
     const bone = dock.getByRole('button', { name: 'Body systems', exact: true });
-    if (await bone.isVisible()) await bone.click();
+    if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     await expandBodyForTest(page);
     await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     const row = page.getByRole('group', { name: 'Actions for the selected structure' });
@@ -168,7 +168,7 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     await page.reload();
     await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-    if (await bone.isVisible()) await bone.click();
+    if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     const entry = page.getByTestId('anatomy-bookmarked').getByRole('button').first();
     await expect(entry).toContainText('bookmarked (1)');
     await entry.click();
@@ -192,7 +192,7 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     });
     await open(page);
     const bone = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
-    if (await bone.isVisible()) await bone.click();
+    if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     await expandBodyForTest(page);
     await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     await page.getByRole('button', { name: 'Say it', exact: true }).click();

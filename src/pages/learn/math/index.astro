@@ -19,13 +19,16 @@ import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
 import practice from '../../../../content/samples/math-practice.json';
 import MathCourseUpNext from '../../../islands/MathCourseUpNext';
 import MathCourseUnits from '../../../islands/MathCourseUnits';
+import MathPretestCard from '../../../islands/MathPretestCard';
 import { mathSamplesShown } from '../../../math/gate';
+import { pretestQuestions } from '../../../math/pretest-build';
 
 const course = await loadCourse();
 // Unit cards: one per module, one skill square per practice activity that saves answers (levels come from this device, never the sample file).
 const units = courseUnits(course.modules, practice, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
 // Progress shows only where drafts may show, and only from this device's saved answers. The live build shows structure (titles) with no state.
 const shown = mathSamplesShown();
+const pretest = shown ? pretestQuestions(units) : [];
 ---
 <Layout title={course.title} description={`${course.title}: ${course.intro}`} variant="study" bareHeader wide noindex promo={false}>
 <MathTop slot="header" home account />
@@ -54,6 +57,8 @@ const shown = mathSamplesShown();
     </section>
     )}
   </section>
+
+  {shown && pretest.length > 0 && <MathPretestCard client:load units={units} count={pretest.length} />}
 
   {shown ? (
   <section aria-labelledby="mc-units-title" class="mc-modules">
