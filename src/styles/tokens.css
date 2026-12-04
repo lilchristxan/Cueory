@@ -2430,11 +2430,11 @@
   --text-support-button: 0.875rem;        /* 14 px */
   --text-support-button--line-height: 1.5;
   --text-support-accent-phone: 1.3125rem; /* 21 px */
-  --text-support-accent-phone--line-height: 1.4;
+  --text-support-accent-phone--line-height: 1.5;
   --text-support-thanks: 1.375rem;        /* 22 px */
-  --text-support-thanks--line-height: 1.4;
+  --text-support-thanks--line-height: 1.5;
   --text-support-thanks-phone: 1.1875rem; /* 19 px */
-  --text-support-thanks-phone--line-height: 1.4;
+  --text-support-thanks-phone--line-height: 1.5;
   --text-support-mission: 1.75rem;        /* 28 px */
   --text-support-mission--line-height: 1.38;
   --text-support-mission-phone: 1.3125rem; /* 21 px */
