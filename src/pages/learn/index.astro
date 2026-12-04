@@ -37,6 +37,9 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   };
 }));
 const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
+// The course-wide progress bar and continue button only appear once there are several open lessons to choose between.
+// With one, the lesson card above already shows the same progress and the same start button.
+const showCourseProgress = openLessons.filter((entry) => !entry.held).length > 1;
 const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
 ---
 
@@ -113,7 +116,7 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
       </section>
       </div>
 
-      {firstOpen && (
+      {firstOpen && showCourseProgress && (
         <div class="mt-8 flex items-center gap-3 text-left" data-course-progress>
           <div class="min-w-0 flex-1">
             <progress

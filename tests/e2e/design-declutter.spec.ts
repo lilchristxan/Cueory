@@ -10,7 +10,6 @@ import { isEveningProject, sizeOf } from './projects';
  *  - links set inside a sentence or list item (WCAG 2.5.8 inline exception);
  *  - the skip link, which is visually hidden until focused;
  *  - the sudoku grid cells and wordpill letter keys, whose size is set by the board and keyboard fitting a phone;
- *  - the home page logo link, which Christian approved from a rendering (header look is frozen).
  */
 const routes: Array<[string, string]> = [
   ['home', '/'],
@@ -44,7 +43,7 @@ async function undersizedControls(page: Page): Promise<string[]> {
     const found: string[] = [];
     const inline = 'p, li, dd, td, figcaption, label, summary > span';
     for (const el of document.querySelectorAll<HTMLElement>('a[href], button, [role="button"], input:not([type="hidden"]), select, textarea')) {
-      if (el.matches('.sudoku-cell, .vialo-key, .home-brand')) continue;
+      if (el.matches('.sudoku-cell, .vialo-key')) continue;
       if (el.matches('a.sr-only, a[href="#main"], a[href^="#"].sr-only')) continue;
       const style = getComputedStyle(el);
       if (style.visibility === 'hidden' || style.display === 'none') continue;
@@ -84,19 +83,16 @@ for (const [name, path] of routes) {
   });
 }
 
-test('support: the accent lines are plain upright Lato, never italic or serif (BRAND.md)', async ({ page }) => {
+test('support: the mission line is said once and the closing line is plain upright Lato (BRAND.md)', async ({ page }) => {
   await markPanelsSeen(page);
   await page.goto('/support');
-  const styles = await page.evaluate(() => {
-    const lines = [...document.querySelectorAll('main p')].filter((p) =>
-      /making nursing school simpler|thank you for helping/.test(p.textContent ?? ''));
-    return lines.map((p) => ({ style: getComputedStyle(p).fontStyle, family: getComputedStyle(p).fontFamily }));
-  });
-  expect(styles).toHaveLength(2);
-  for (const line of styles) {
-    expect(line.style).toBe('normal');
-    expect(line.family).toMatch(/lato/i);
-  }
+  await expect(page.getByText('making nursing school simpler for more nursing students.')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(1);
+  const thanks = page.getByText('thank you for helping nursing students.');
+  await expect(thanks).toBeVisible();
+  const look = await thanks.evaluate((el) => ({ style: getComputedStyle(el).fontStyle, family: getComputedStyle(el).fontFamily }));
+  expect(look.style).toBe('normal');
+  expect(look.family).toMatch(/lato/i);
 });
 
 test('account (signed out): the message lines up with the heading', async ({ page }) => {
@@ -105,4 +101,51 @@ test('account (signed out): the message lines up with the heading', async ({ pag
   const message = page.getByTestId('signin-unavailable');
   await expect(message).toBeVisible();
   expect(await message.evaluate((el) => getComputedStyle(el).textAlign)).toMatch(/^(start|left)$/);
+});
+
+test('learn: one lesson card carries the progress and the start button, with no second bar or play button', async ({ page }) => {
+  await markPanelsSeen(page);
+  await page.goto('/learn');
+  const open = page.locator('[data-open-lesson]');
+  const starts = page.locator('[data-lesson-start]');
+  if ((await starts.count()) === 1) {
+    await expect(page.locator('[data-course-progress]')).toHaveCount(0);
+    await expect(page.getByText('0% studied')).toHaveCount(0);
+  }
+  await expect(open.first().getByTestId('library-progress-bar')).toHaveCount(1);
+  await expect(starts.first()).toBeVisible();
+});
+
+test('play: the stats rows keep the stats and repeat no play buttons', async ({ page }) => {
+  await markPanelsSeen(page);
+  await page.goto('/play');
+  const stats = page.getByTestId('game-stats');
+  await expect(stats).toBeVisible();
+  await expect(stats.getByRole('link', { name: /^play / })).toHaveCount(0);
+  await expect(stats.getByRole('listitem').first()).toBeVisible();
+});
+
+test('unit page: the topics are listed once and each lesson keeps its practice questions link', async ({ page }) => {
+  await markPanelsSeen(page);
+  await page.goto('/learn/medsurg/m01');
+  await expect(page.getByTestId('unit-practice')).toHaveCount(0);
+  const firstTopic = await page.getByTestId('unit-plan-topics').getByRole('heading', { level: 2 }).first().innerText();
+  // The unit's own title can match its only topic, so count topic headings and links in the topics list.
+  await expect(page.getByTestId('unit-plan-topics').getByText(firstTopic, { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 2, name: 'practice questions', exact: true })).toHaveCount(0);
+  const link = page.getByTestId('unit-practice-link').first();
+  await expect(link).toHaveAttribute('href', /\/learn\/questions\?concept=/);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+});
+
+test('home: the logo link has a 44 px hit area and the logo has not moved', async ({ page }) => {
+  await markPanelsSeen(page);
+  await page.goto('/');
+  const link = page.locator('.home-board-header .home-brand');
+  const art = link.locator('img:visible').first();
+  const linkBox = (await link.boundingBox())!;
+  const artBox = (await art.boundingBox())!;
+  expect(linkBox.height).toBeGreaterThanOrEqual(43.9);
+  // The visible logo sits in the middle of the link: the added hit area is padding only.
+  expect(Math.abs(linkBox.y + linkBox.height / 2 - (artBox.y + artBox.height / 2))).toBeLessThanOrEqual(1);
 });
