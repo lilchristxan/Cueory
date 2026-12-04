@@ -39,7 +39,7 @@ export default function PracticeMoreMenu({ focus, toggleFocus, closeHref, closeL
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true); } }}
       onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}
     >
-      <button ref={buttonRef} type="button" className="mb-btn" aria-label="more" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)} data-testid="practice-more">
+      <button ref={buttonRef} type="button" className="mb-btn" aria-label="More" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)} data-testid="practice-more">
         <Icon name="more" />
       </button>
       {open ? (
@@ -47,7 +47,7 @@ export default function PracticeMoreMenu({ focus, toggleFocus, closeHref, closeL
           <li>
             <button type="button" className="mb-menu-item" onClick={() => { toggleFocus(); close(true); }} data-testid="practice-more-focus">
               <Icon name="eye" size={20} />
-              <span>{focus ? 'show the tools' : 'hide the tools'}</span>
+              <span>{focus ? 'Show the tools' : 'Hide the tools'}</span>
             </button>
           </li>
           <li>

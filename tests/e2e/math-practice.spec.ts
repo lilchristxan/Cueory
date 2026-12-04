@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { isEveningProject } from './projects';
+import { openMoreTools } from './board-tools';
 
 /**
  * Nursing math question pages (practice board). Every page here comes from content/samples/math-practice.json, so the
@@ -180,6 +181,7 @@ test.describe('after submitting', () => {
 test.describe('tools', () => {
   test('zoom out stops at 70 percent and the question box stays inside the window', async ({ page }) => {
     await open(page, FIRST('quiz'));
+    await openMoreTools(page);
     const out = page.getByRole('button', { name: /zoom out/i }).first();
     for (let i = 0; i < 5; i += 1) await out.click({ force: true });
     await expect(page.getByTestId('zoom-pct').first()).toHaveText('70%');

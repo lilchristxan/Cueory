@@ -29,10 +29,10 @@ const samples = {
   }],
 };
 
-const screens: Array<{ name: string; route: string; row: string; mock?: boolean }> = [
-  ...mathRoutes.map((route) => ({ name: route, route, row: '.mb-choicerow' })),
-  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', mock: true },
-  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..' },
+const screens: Array<{ name: string; route: string; row: string; action: string; mock?: boolean }> = [
+  ...mathRoutes.map((route) => ({ name: route, route, row: '.mb-choicerow', action: '[data-testid="primary-action"]' })),
+  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]', mock: true },
+  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]' },
 ];
 
 async function open(page: Page, screen: (typeof screens)[number]) {
@@ -51,7 +51,8 @@ async function open(page: Page, screen: (typeof screens)[number]) {
 }
 
 /** Visible, fixed-position board tools in window coordinates (the toolbar, the second row and the tachyyy button). */
-const TOOL_SELECTOR = '.mb-strip, .mb-more, .mb-dock-l, .mb-dock-tach-btn, .mb-palette';
+const TOOL_SELECTOR = '.mb-strip, .mb-more, .mb-dock-l, .mb-dock-tach-btn, .mb-palette, .mb-moretools-pop';
+const PHONE = 640;
 function toolRects(page: Page) {
   return page.evaluate((selector) => Array.from(document.querySelectorAll<HTMLElement>(selector))
     .map((el) => ({ name: el.className, r: el.getBoundingClientRect(), shown: el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' }))
@@ -100,6 +101,103 @@ for (const screen of screens) {
       expect(await coveredBy(page, rows.nth(count - 1)), 'the last choice, focused by keyboard, is under no board tool').toEqual([]);
     });
 
+    test('phone: at first view nothing but the solid dock sits over an answer; the dock is one row; the last answer and the check button clear it', async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= PHONE, 'the solid dock is the phone layout');
+      await open(page, screen);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const dock = page.locator('.mb-strip');
+      await expect(dock).toBeVisible();
+      const d = (await dock.boundingBox())!;
+      const view = page.viewportSize()!;
+      expect(d.x).toBeLessThanOrEqual(0.5);
+      expect(d.width).toBeGreaterThanOrEqual(view.width - 0.5);
+      expect(d.y + d.height).toBeGreaterThanOrEqual(view.height - 0.5);
+      const bg = await dock.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg, 'the dock is opaque').not.toMatch(/rgba\(.*,\s*0?\.\d+\)$/);
+      expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+      // One row of 44 px buttons, and the popover is closed.
+      const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, w: r.width, h: r.height, label: el.getAttribute('aria-label') }; }));
+      expect(buttons.length).toBeGreaterThanOrEqual(7);
+      expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top)), 'the dock is a single row').toBeLessThanOrEqual(1);
+      for (const b of buttons) { expect(b.w, b.label ?? '').toBeGreaterThanOrEqual(43.5); expect(b.h, b.label ?? '').toBeGreaterThanOrEqual(43.5); }
+      expect(buttons.map((b) => b.label)).toContain('More tools');
+      await expect(page.getByTestId('more-tools-pop')).toHaveCount(0);
+      // No other floating tool (the redo and zoom pill, the timer button) is drawn.
+      const others = (await toolRects(page)).filter((t) => !t.name.includes('mb-strip'));
+      expect(others).toEqual([]);
+      // Any answer that shows at first view is covered by nothing but the dock.
+      const rows = page.locator(screen.row);
+      for (let i = 0; i < (await rows.count()); i++) {
+        const box = (await rows.nth(i).boundingBox())!;
+        for (const t of others) expect(box.y + box.height <= t.top || box.y >= t.bottom || box.x + box.width <= t.left || box.x >= t.right).toBe(true);
+      }
+      // At the end of the page the last answer sits fully above the dock, and so does the check button.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const last = (await rows.nth((await rows.count()) - 1).boundingBox())!;
+      expect(last.y + last.height, 'the last answer is fully above the dock').toBeLessThanOrEqual(d.y + 0.5);
+      if (screen.action) {
+        const act = page.locator(screen.action).first();
+        await act.scrollIntoViewIfNeeded();
+        const a = (await act.boundingBox())!;
+        expect(a.y + a.height, 'the check button is fully above the dock').toBeLessThanOrEqual(d.y + 0.5);
+      }
+    });
+
+    test('phone: More tools opens by keyboard, holds redo, zoom and clear, Escape closes it and focus returns; a tap outside closes it', async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= PHONE, 'the solid dock is the phone layout');
+      await open(page, screen);
+      const more = page.getByTestId('more-tools');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+      await more.focus();
+      await page.keyboard.press('Enter');
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      const pop = page.getByTestId('more-tools-pop');
+      await expect(pop).toBeVisible();
+      for (const name of ['redo', 'zoom out: more room to write', 'zoom in', 'wipe the board clean']) {
+        const item = pop.getByRole('button', { name, exact: true });
+        await expect(item).toBeVisible();
+        const box = (await item.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(43.5);
+        expect(box.height).toBeGreaterThanOrEqual(43.5);
+      }
+      const dockTop = (await page.locator('.mb-strip').boundingBox())!.y;
+      const p = (await pop.boundingBox())!;
+      expect(p.y + p.height, 'the popover sits above the dock').toBeLessThanOrEqual(dockTop);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x + p.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      await page.keyboard.press('Tab');
+      await expect(pop.getByRole('button').first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(pop).toHaveCount(0);
+      await expect(more).toBeFocused();
+      await more.tap();
+      await expect(pop).toBeVisible();
+      await page.getByTestId('board-root').click({ position: { x: 5, y: 150 } });
+      await expect(pop).toHaveCount(0);
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('phone: the tools hide the whole dock, and a 360 px phone keeps one row with no sideways scroll', async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= PHONE, 'the solid dock is the phone layout');
+      await page.setViewportSize({ width: 360, height: 780 });
+      await open(page, screen);
+      const dock = page.locator('.mb-strip');
+      const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right }; }));
+      expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top))).toBeLessThanOrEqual(1);
+      expect(Math.min(...buttons.map((b) => b.left))).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...buttons.map((b) => b.right))).toBeLessThanOrEqual(360);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      // Hide the tools: the dock is gone (math pages: the menu's item; study pages: the eye).
+      if (screen.route.includes('/practice/')) {
+        await page.getByTestId('practice-more').tap();
+        await page.getByTestId('practice-more-list').getByRole('button', { name: 'Hide the tools' }).tap();
+      } else {
+        await page.getByTestId('focus').tap();
+      }
+      await expect(dock).toHaveCount(0);
+      await expect(page.getByTestId('more-tools')).toHaveCount(0);
+    });
+
     test('no sideways scroll, and axe passes', async ({ page }) => {
       await open(page, screen);
       const overflow = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth, body: document.body.scrollWidth }));
@@ -121,7 +219,7 @@ function headerControls(page: Page) {
 for (const route of mathRoutes) {
   test.describe(`${route}: the practice top bar`, () => {
     test.beforeEach(async ({ page }) => {
-      await open(page, { name: route, route, row: '.mb-choicerow' });
+      await open(page, { name: route, route, row: '.mb-choicerow', action: '' });
     });
 
     test('phone: at most three controls and the logo; tablet and desktop: the whole row, one line', async ({ page }, info) => {
@@ -153,8 +251,8 @@ for (const route of mathRoutes) {
       await expect(more).toHaveAttribute('aria-expanded', 'true');
       const menu = page.getByTestId('practice-more-list');
       await expect(menu).toBeVisible();
-      const hide = menu.getByRole('button', { name: 'hide the tools' });
-      const close = menu.getByRole('link', { name: 'close practice' });
+      const hide = menu.getByRole('button', { name: 'Hide the tools' });
+      const close = menu.getByRole('link', { name: 'Close practice' });
       await expect(hide).toBeVisible();
       await expect(close).toBeVisible();
       for (const item of [hide, close]) {
@@ -177,14 +275,14 @@ for (const route of mathRoutes) {
       const more = page.getByTestId('practice-more');
       await more.tap();
       await expect(more).toHaveAttribute('aria-expanded', 'true');
-      await page.getByTestId('practice-more-list').getByRole('button', { name: 'hide the tools' }).tap();
+      await page.getByTestId('practice-more-list').getByRole('button', { name: 'Hide the tools' }).tap();
       await expect(page.getByTestId('board-root')).toHaveAttribute('data-focus', 'true');
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await more.tap();
-      await page.getByTestId('practice-more-list').getByRole('button', { name: 'show the tools' }).tap();
+      await page.getByTestId('practice-more-list').getByRole('button', { name: 'Show the tools' }).tap();
       await expect(page.getByTestId('board-root')).toHaveAttribute('data-focus', 'false');
       await more.tap();
-      await expect(page.getByTestId('practice-more-list').getByRole('link', { name: 'close practice' })).toHaveAttribute('href', /\/learn\/math/);
+      await expect(page.getByTestId('practice-more-list').getByRole('link', { name: 'Close practice' })).toHaveAttribute('href', /\/learn\/math/);
       // A tap outside closes it.
       await page.getByTestId('board-root').click({ position: { x: 5, y: 400 } });
       await expect(more).toHaveAttribute('aria-expanded', 'false');

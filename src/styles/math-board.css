@@ -169,6 +169,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-dock-gap { display: block; width: calc(12 * var(--u)); }
 .mb-pct { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); color: var(--mb-mute); min-width: calc(34 * var(--u)); }
 .mb-more { display: none; }
+.mb-moretools { display: none; }
 .mb-dock-tach-btn { pointer-events: auto; }
 .mb-strip { display: none; }
 .mb-dock-tach { display: none; }
@@ -423,8 +424,21 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-top .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-top .mb-btn[data-phone-only="true"] { display: inline-flex; }
   .mb-top .mb-menu[data-phone-only="true"] { display: block; }
-  .mb-strip { left: calc(64 * var(--u)); }
-  .mb-dock-tach { display: flex; }
+  /* Phone: the tools are ONE solid dock along the bottom, in a single row (marker, highlighter, eraser, colour, paper, undo, More tools), so the page scrolls cleanly
+     beneath it instead of showing through floating pills. Redo, zoom, clear and the tachyyy timer are in the More tools popover. */
+  .mb-strip {
+    left: 0; right: 0; bottom: 0; height: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); padding: 0 calc(4 * var(--u)) env(safe-area-inset-bottom);
+    border: 0; border-top: calc(1 * var(--u)) solid var(--mb-line); border-radius: 0; background: var(--mb-panel); box-shadow: none; backdrop-filter: none;
+  }
+  .mb-strip .mb-btn[data-hide-phone="true"] { display: none; }
+  .mb-more, .mb-dock-tach { display: none; }
+  .mb-moretools { position: relative; display: flex; }
+  .mb-moretools-pop {
+    position: absolute; right: 0; bottom: calc(100% + 10 * var(--u)); z-index: 9; display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(4 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line2);
+  }
+  body:has(.mb-root) { padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
+  html:has(.mb-root) { scroll-padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
   .mb-head { display: none; }
   .mb-phone-prog { display: flex; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(-26 * var(--u)); height: calc(20 * var(--u)); align-items: center; justify-content: space-between; }
   .mb-segs .mb-seg { width: calc(24 * var(--u)); }
