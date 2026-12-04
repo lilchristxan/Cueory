@@ -385,16 +385,13 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-rounding-fallback { margin-top: var(--math-20); }
 
 /* ---------- course home: units (task-math/course-page-units) ---------- */
-/* The jump list and the legend notes are hidden from the eye but read by screen readers on narrow screens; wide screens bring them back.
-   The switches are tokens (--math-means-*, --math-jump-*), set at the breakpoints in tokens.css. */
+/* The jump list names are hidden from the eye but read by screen readers on narrow screens; wide screens bring them back.
+   The switches are tokens (--math-jump-*), set at the breakpoints in tokens.css. */
 .mc-vh { position: absolute; width: var(--math-1); height: var(--math-1); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mc-jump-name, .mc-jump-meta {
   position: var(--math-clip-pos); width: var(--math-clip-size); height: var(--math-clip-size); overflow: var(--math-clip-overflow); clip-path: var(--math-clip-path); white-space: var(--math-clip-ws);
 }
-.mc-legend-means {
-  display: block; font-size: var(--math-12-5);
-  position: var(--math-means-pos); width: var(--math-means-size); height: var(--math-means-size); overflow: var(--math-means-overflow); clip-path: var(--math-means-path); white-space: var(--math-means-ws);
-}
+.mc-legend-means { display: block; font-size: var(--math-12-5); line-height: 1.5; color: var(--math-mute); }
 .mc-course-body { display: grid; grid-template-columns: var(--math-course-cols); gap: var(--math-16) var(--math-28); align-items: start; }
 .mc-course-main { min-width: 0; }
 .mc-jump { position: var(--math-jump-pos); top: calc(var(--math-top-clear) + var(--math-16)); max-height: var(--math-jump-max); overflow-y: var(--math-jump-overflow); padding: var(--math-jump-pad); }
@@ -408,7 +405,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-jump-meta { flex: none; font-size: var(--math-12-5); color: var(--math-mute); }
 .mc-legend-block { padding-bottom: var(--math-4); }
 .mc-legend-block .mc-legend { margin-top: var(--math-6); gap: var(--math-4) var(--math-20); }
-.mc-legend li { align-items: var(--math-means-align); }
+.mc-legend li { align-items: flex-start; }
 .mc-legend strong { color: var(--math-ink); font-weight: 700; }
 .mc-units { display: flex; flex-direction: column; gap: var(--math-14); margin-top: var(--math-14); }
 .mc-unit {

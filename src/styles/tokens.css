@@ -2079,8 +2079,6 @@
   --math-skill-min: 9.5rem;
   /* course page: jump list (number chips) and legend notes, narrow screens */
   --math-clip-pos: absolute; --math-clip-size: 1px; --math-clip-overflow: hidden; --math-clip-path: inset(50%); --math-clip-ws: nowrap;
-  --math-means-pos: absolute; --math-means-size: 1px; --math-means-overflow: hidden; --math-means-path: inset(50%); --math-means-ws: nowrap;
-  --math-means-align: center;
   --math-jump-pos: static; --math-jump-max: none; --math-jump-overflow: visible; --math-jump-pad: 0px; --math-jump-dir: row; --math-jump-wrap: wrap;
   --math-jump-gap: 0.5rem; --math-jump-justify: center; --math-jump-w: auto; --math-jump-line: var(--math-line); --math-jump-bg: var(--math-panel);
 }
@@ -2100,8 +2098,6 @@
   :root {
     --math-gutter: 2.5rem;
     --math-cols-modules: 3;
-    --math-means-align: flex-start;
-    --math-means-pos: static; --math-means-size: auto; --math-means-overflow: visible; --math-means-path: none; --math-means-ws: normal;
     --math-tile-cols: 4;
     --math-title-xl: 4rem;
     --math-title-lg: 3.5rem;
