@@ -69,7 +69,7 @@ test('appears on a lesson page too', async ({ page }) => {
 
 test('never appears on a game page', async ({ page }) => {
   await openAt(page, '/play/wordpill');
-  await jump(page, 31);
+  await jump(page, 31, false);
   await page.waitForTimeout(1_500);
   await expect(note(page)).toHaveCount(0);
   await expect(page.getByTestId('glove-note-region')).toHaveCount(0);
@@ -78,7 +78,9 @@ test('never appears on a game page', async ({ page }) => {
 test('never appears on /privacy or /start', async ({ page }) => {
   for (const path of ['/privacy', '/start']) {
     await openAt(page, path);
-    await jump(page, 31);
+    // The note never shows here, so jump() would spend all of its real-time waits (about 12 s with the extra retry
+    // minute) on each page and pass the 30 s test budget. Skipping the retry minute keeps it to about 8 s a page.
+    await jump(page, 31, false);
     await page.waitForTimeout(1_000);
     await expect(note(page), path).toHaveCount(0);
   }
