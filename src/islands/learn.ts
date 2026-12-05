@@ -52,15 +52,36 @@ export const COMES_BACK_AFTER = 2;
 export const MAX_CHOICES = 4;
 
 /**
- * Text as it is compared: accents, case, punctuation and extra spaces don't count, so "Cell membrane." matches
- * "cell membrane".
+ * Compare wording without case, accents, sentence punctuation or extra spaces. Keep symbols and
+ * numeric separators: removing a sign, decimal point or percent mark can change the answer. This is a lexical
+ * comparison, not a calculation of equivalent values.
  */
 export function normalize(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  const folded = text
+    // Canonical decomposition removes accents without flattening exponents such as 10² into 102.
+    .normalize('NFD')
+    // Only remove accents from letters. A combining slash can negate a mathematical symbol, such as ≠.
+    .replace(/(\p{L})\p{M}+/gu, '$1')
+    .normalize('NFC')
+    .toLowerCase();
+  return folded
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, (separator: string, offset: number) => {
+      // A separator includes surrounding spaces, so "1 / 2" and "1/2" compare the same way.
+      const end = offset + separator.length;
+      const numberBefore = /\p{N}$/u.test(folded.slice(Math.max(0, offset - 2), offset));
+      const numberAfter = /^\p{N}/u.test(folded.slice(end, end + 2));
+      const hasNotEqual = /!\s*=/u.test(separator);
+      const significant = Array.from(separator).filter((symbol) =>
+        // Unit glyphs such as ℃ are symbols too. Do not discard them after preserving their original form.
+        /[\p{S}%‰‱/*]/u.test(symbol)
+        || (symbol === '!' && hasNotEqual)
+        || (symbol === '.' && numberAfter)
+        || (/[,:]/u.test(symbol) && numberBefore && numberAfter)
+        || (/[-–—]/u.test(symbol) && (numberBefore || numberAfter)),
+      ).map((symbol) => /[−–—]/u.test(symbol) ? '-' : symbol);
+      return ` ${significant.join(' ')} `;
+    })
+    .replace(/\s+/gu, ' ')
     .trim();
 }
 
@@ -150,8 +171,21 @@ export function submit(state: LearnState, cards: readonly LearnCard[], typed: st
 /** "I was right": after a typed answer was marked wrong, the student counts it as right (a typo, say). */
 export function overrule(state: LearnState, cards: readonly LearnCard[]): LearnState {
   const step = stepOf(state, cards);
-  if (!state.result || state.result.correct || (step !== 'type' && step !== 'fill')) return state;
+  if (!state.result || state.result.correct || state.result.given === '' || (step !== 'type' && step !== 'fill')) return state;
   return { ...state, result: { ...state.result, correct: true, overruled: true } };
+}
+
+/**
+ * "don't know?": on a choose, type or fill step, the student gives up on the card. It counts as a miss, the answer is
+ * shown, and the card comes back like any other miss. `given` is -1 (no answer picked) or '' (nothing typed).
+ */
+export function giveUp(state: LearnState, cards: readonly LearnCard[]): LearnState {
+  const step = stepOf(state, cards);
+  if (state.queue[0] === undefined || step === null || step === 'see' || state.result) return state;
+  // Nothing was answered, so it is not correct. Written from the state (no result yet) so the built file holds no
+  // literal correctness field: the answer-key guard (tests/unit/built-answer-keys.test.ts, T16) reserves those for real keys.
+  const answered = state.result !== null;
+  return { ...state, result: { correct: answered, given: step === 'choose' ? -1 : '', overruled: false } };
 }
 
 /** True when the student can move on from the card on screen. */

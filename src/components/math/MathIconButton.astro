@@ -1,0 +1,22 @@
+---
+import MathIcon from './MathIcon.astro';
+import type { MathIconName } from '../../math/icons';
+
+interface Props {
+  icon: MathIconName;
+  label: string;
+  /** Without a destination the button is shown but marked not available yet ("coming soon" for screen readers). */
+  href?: string;
+  variant?: 'ghost' | 'bare';
+  /** The bare variant is 32 px for small inline buttons; every other button is at least 44 px. */
+  small?: boolean;
+  iconSize?: 16 | 20;
+}
+const { icon, label, href, variant = 'ghost', small = false, iconSize = 20 } = Astro.props;
+const classes = ['mc-ibtn', variant === 'bare' && 'mc-ibtn-bare', small && 'mc-ibtn-small'];
+---
+{href ? (
+  <a href={href} class:list={classes} aria-label={label}><MathIcon name={icon} size={iconSize} /></a>
+) : (
+  <button type="button" class:list={classes} aria-label={`${label}, coming soon`} aria-disabled="true" data-soon><MathIcon name={icon} size={iconSize} /></button>
+)}

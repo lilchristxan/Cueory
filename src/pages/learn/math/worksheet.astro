@@ -1,0 +1,34 @@
+---
+/** The printable worksheet (approved board "worksheet", 2026-11-28). US Letter. Setups and answers are never in the page: each item loads its own when the student checks it, and the problems build only where drafts may show (D-pending, Christian 2026-11-29). */
+import Layout from '../../../layouts/Layout.astro';
+import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
+import MathSheet from '../../../components/math/MathSheet.astro';
+import MathIcon from '../../../components/math/MathIcon.astro';
+import WorksheetChecks from '../../../islands/WorksheetChecks';
+import { loadCourse } from '../../../math/course';
+import { draftsAllowed } from '../../../islands/anatomylab';
+import { draftBuildEnv } from '../../../lessons/draftgate';
+
+const course = await loadCourse();
+const sheet = course.worksheet;
+// The problems are labeled samples held for nurse review: they build only where drafts may show; the live build says coming soon.
+const shown = draftsAllowed(draftBuildEnv(process.env));
+---
+<Layout title="worksheet A · nursing math" description="printable nursing math worksheet A, ten mixed-review problems on US Letter. answers show only when you check an item." variant="study" bareHeader wide noindex promo={false}>
+<MathTop slot="header" crumbs={['nursing math', 'worksheet A']} />
+<MathFrame paper>
+  <div class="mc-sheet-tools" data-print-hidden>
+    <p class="mc-sheet-hint">use your browser's print command, or the button. type your answer and check each one to see its setup.</p>
+    <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>
+  </div>
+  <MathSheet testid="worksheet-page" sampleLabel={shown}>
+    <Fragment slot="top"><span>name ____________________</span><span>date __________</span></Fragment>
+    <div class="mc-sheet-title"><h1>{sheet.title}</h1>{shown && <span>{sheet.subtitle}</span>}</div>
+    {!shown && <p class="mc-sheet-intro" data-testid="worksheet-coming-soon">the worksheet is coming soon.</p>}
+    {shown && <p class="mc-sheet-intro">{sheet.instructions}</p>}
+    {shown && <WorksheetChecks client:load problems={sheet.problems.map(({ prompt, unit }) => ({ prompt, unit }))} bonus={{ prompt: `${sheet.bonus.title}: ${sheet.bonus.prompt}`, unit: sheet.bonus.unit }} />}
+  </MathSheet>
+</MathFrame>
+</Layout>
+<script>import '../../../scripts/math-print';</script>

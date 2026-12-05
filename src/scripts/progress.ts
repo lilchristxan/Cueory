@@ -8,6 +8,8 @@
  *
  * The review scheduler (Task 8) reads progress through `readProgress` and `deckProgress` only.
  */
+import { clearAdaptive, type AdaptiveRecord } from './adaptivestore';
+import { clearResume } from './resume';
 import type { KeyValueStorage } from './storage';
 
 export const PROGRESS_STORAGE_KEY = 'cueory-progress';
@@ -186,8 +188,9 @@ export function migrateLegacyStars(storage: KeyValueStorage | undefined): Progre
 }
 
 /**
- * Removes everything this store keeps on the device: the record and every pre-D-69 stars key, for any deck (the named
- * decks' keys too, for storage that can't be listed). The theme pick and the promo panel's date are not progress and
+ * Removes everything this store keeps on the device: the record, every pre-D-69 stars key, for any deck (the named
+ * decks' keys too, for storage that can't be listed), and the saved place in a study session (cueory-resume), which
+ * holds the same piles as answers (Codex on #221). The theme pick and the promo panel's date are not progress and
  * stay. False when the browser refused.
  */
 export function forgetProgress(storage: KeyValueStorage | undefined, deckIds: readonly string[]): boolean {
@@ -195,7 +198,9 @@ export function forgetProgress(storage: KeyValueStorage | undefined, deckIds: re
   try {
     storage.removeItem(PROGRESS_STORAGE_KEY);
     for (const key of new Set([...legacyStarKeys(storage), ...deckIds.map(legacyStarsKey)])) storage.removeItem(key);
-    return true;
+    // Both must be tried, so a failure to clear one never leaves the other behind.
+    const adaptive = clearAdaptive(storage);
+    return clearResume(storage) && adaptive;
   } catch {
     return false;
   }
@@ -295,12 +300,13 @@ export function saveSort(storage: KeyValueStorage | undefined, deckId: string, c
 }
 
 /** The file "download my progress" gives the student: readable JSON with a short note of what it is. */
-export function exportProgress(progress: Progress, today: string): string {
+export function exportProgress(progress: Progress, today: string, adaptive?: AdaptiveRecord): string {
   return `${JSON.stringify(
     {
       about: 'your cueory progress, saved in this browser only. nothing here was sent to cueory.',
       exportedOn: today,
       ...progress,
+      ...(adaptive && adaptive.events.length ? { adaptive } : {}),
     },
     null,
     2,

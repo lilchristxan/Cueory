@@ -1,0 +1,15 @@
+---
+/** A deck tile's glyph for a game without image art: the crossword's drawn grid or a text glyph, as config/gamelogos.ts says. */
+import { crosswordGridCells } from '../config/gamelogos';
+
+interface Props {
+  glyph?: { kind: 'grid' } | { kind: 'text'; text: string; italic: boolean };
+}
+const { glyph } = Astro.props;
+---
+{glyph?.kind === 'grid' && (
+  <span class="game-deck-grid" data-logo="grid">
+    {crosswordGridCells.map((filled) => <span class:list={['game-deck-grid-cell', filled && 'is-filled']}></span>)}
+  </span>
+)}
+{glyph?.kind === 'text' && <span class:list={['game-deck-glyph', glyph.italic && 'is-italic']}>{glyph.text}</span>}

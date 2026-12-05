@@ -1,0 +1,2 @@
+status: CRM Phase 1 schema migration, RLS/trigger retention guards, and pgTAP/unit authorization tests (waits for Christian's approval; nothing applied).
+decision: D-pending (CRM) Enforce 2-year audit_log retention inside crm.audit_no_change() (allowing DELETE only when OLD.at < now() - interval '2 years', blocking all UPDATE/TRUNCATE) instead of disabling triggers or adding a GUC bypass, paired with crm.prune_audit_log() for scheduled pruning once pg_cron is confirmed. Reason: keeps the append-only trigger always active with zero DDL locks or bypass knobs.
