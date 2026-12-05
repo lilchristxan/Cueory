@@ -1736,6 +1736,7 @@
   --play-hub-split: var(--play-hub-panel-width) 1fr; /* desktop: left panel, then the rows */
   --play-hub-cols-stacked: auto minmax(0, 1fr) auto; /* phone and tablet row: tile, wordmark, play button; a status or print button sits on the row beneath */
   --play-hub-cols: 4rem 12.5rem 1fr 13rem; /* desktop row: icon tile, wordmark, status, buttons (play and "print for a patient" stack) */
+  --play-hub-button-min: 2.8125rem;     /* play and print buttons (45 px): 1 px over the 44 px tap minimum, because the panel's 1.5-ratio text puts the rows at fractional heights and Firefox then reports a 44 px box as 43.9999 */
   --play-hub-tile: 4rem;                /* the game's icon tile (64 px) */
   --play-hub-tile-icon: 2.875rem;       /* the artwork inside the tile (46 px) */
   --play-hub-wordmark-height: 2.625rem; /* wordmark artwork (42 px) */

@@ -37,12 +37,12 @@ interface Props {
   games: readonly Row[];
 }
 
-const BUTTON = 'inline-flex min-h-11 min-w-20 items-center justify-center rounded-pill border-2 px-5 font-bold no-underline after:absolute after:inset-0';
+const BUTTON = 'inline-flex min-h-(--play-hub-button-min) min-w-20 items-center justify-center rounded-pill border-2 px-5 font-bold no-underline after:absolute after:inset-0';
 const PLAY = `${BUTTON} border-button bg-button text-on-button hover:border-button-hover hover:bg-button-hover`;
 /** A game played today is not replayed (Christian, 2026-11-25): its row offers its paper sheet instead. D-pending. */
 export const PRINT = 'print for a patient';
 /** The print button sits above the row's whole-row link so it stays its own target. */
-const PRINT_BUTTON = 'relative z-10 inline-flex min-h-11 min-w-24 items-center justify-center py-1 text-center leading-tight @4xl:whitespace-nowrap rounded-pill border-2 border-ink bg-transparent px-6 font-bold text-ink hover:bg-surface';
+const PRINT_BUTTON = 'relative z-10 inline-flex min-h-(--play-hub-button-min) min-w-24 items-center justify-center py-1 text-center leading-tight @4xl:whitespace-nowrap rounded-pill border-2 border-ink bg-transparent px-6 font-bold text-ink hover:bg-surface';
 
 /** The game's tile: its icon, or the glyph it draws for a game with none. */
 function Tile({ row }: { row: Row }) {
