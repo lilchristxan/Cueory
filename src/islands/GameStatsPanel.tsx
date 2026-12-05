@@ -245,8 +245,7 @@ export default function GameStatsPanel({ games: order }: Props) {
         your stats
       </h2>
       <p className="mt-2 text-ink-soft" data-testid="stats-note">
-        kept in this browser, on this device, and never sent to us. {order.includes('cueword') ? `${gameName('vialo')}, the crossword and word path` : `${gameName('vialo')} and word path`} also count your
-        streaks, and sudoku shows its own times and streak for each level. forget them below at any time.
+        kept in this browser, on this device, and never sent to us. forget them below at any time.
       </p>
       {blocked || !saved.on ? (
         <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">this browser won't keep them (private browsing or blocked site data).</p>

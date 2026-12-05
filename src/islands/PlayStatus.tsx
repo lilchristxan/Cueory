@@ -195,7 +195,6 @@ export default function PlayStatus({ games }: Props) {
               <span className="min-w-0 @4xl:col-span-1">
                 <Name row={row} />
               </span>
-              <p className="col-span-2 text-base text-ink @4xl:col-span-1">{row.line}</p>
               {/* Status on the left and the button on the right; they wrap under each other when text is enlarged. */}
               <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 @4xl:contents">
                 <p className="text-sm font-medium text-ink-soft" data-testid="play-status-words">
