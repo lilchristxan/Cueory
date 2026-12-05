@@ -122,7 +122,9 @@ test('play: the stats rows keep the stats and repeat no play buttons', async ({ 
   const stats = page.getByTestId('game-stats');
   await expect(stats).toBeVisible();
   await expect(stats.getByRole('link', { name: /^play / })).toHaveCount(0);
-  await expect(stats.getByRole('listitem').first()).toBeVisible();
+  // Nothing played: one empty-state line, not a "not played yet" row per game.
+  await expect(stats.getByRole('listitem')).toHaveCount(0);
+  await expect(stats.getByText('nothing yet.')).toBeVisible();
 });
 
 test('unit page: the topics are listed once and each lesson keeps its practice questions link', async ({ page }) => {

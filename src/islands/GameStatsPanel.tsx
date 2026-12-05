@@ -172,7 +172,8 @@ export default function GameStatsPanel({ games: order }: Props) {
     const target = focusNext.current;
     if (target === undefined) return;
     focusNext.current = undefined;
-    (target === 'switch' ? toggleButton.current : headings.current.get(target))?.focus();
+    // A game's row leaves with its data, so focus falls back to the panel heading.
+    ((target === 'switch' ? undefined : headings.current.get(target)) ?? toggleButton.current)?.focus();
   });
 
   useStatsPersistence(setSaved, setSaid, setBlocked);
@@ -245,19 +246,20 @@ export default function GameStatsPanel({ games: order }: Props) {
         your stats
       </h2>
       <p className="mt-2 text-ink-soft" data-testid="stats-note">
-        kept in this browser, on this device, and never sent to us. forget them below at any time.
+        kept on this device, never sent to us.
       </p>
       {blocked || !saved.on ? (
         <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">this browser won't keep them (private browsing or blocked site data).</p>
-      ) : saved.stats.length === 0 && (
-        <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">nothing kept yet. finish a game and it shows here.</p>
+      ) : saved.stats.length === 0 && !sudokuKept() && (
+        <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">nothing yet. finish a game and it shows here.</p>
       )}
 
       {saved.on && (
         <>
-          <ul className="mt-6 flex flex-col gap-5" aria-label="stats for each game">
+          <ul className="mt-6 flex flex-col gap-5 empty:hidden" aria-label="stats for each game">
             {games.map((game) => {
               const result = summary(saved.stats, game.id);
+              if (result.played === 0 && !(game.id === 'triage' && sudokuKept())) return null;
               const displayName = game.name;
               return (
                 <li key={game.id}>
@@ -272,7 +274,7 @@ export default function GameStatsPanel({ games: order }: Props) {
                   >
                     {displayName}
                   </h3>
-                  <p className="mt-1">{result.played === 0 ? 'not played yet.' : summaryInWords(result)}</p>
+                  {result.played > 0 && <p className="mt-1">{summaryInWords(result)}</p>}
                   </div>
                   {(result.played > 0 || (game.id === 'triage' && sudokuKept())) && (
                     <>
