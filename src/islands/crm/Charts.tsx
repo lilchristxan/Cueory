@@ -22,8 +22,8 @@ export function plot(points: readonly Point[]): Array<{ x: number; y: number }> 
 }
 
 /**
- * A line chart drawn as inline SVG in token colours. It is never the only way to read the numbers: the sentence under
- * it names the total and the busiest day, and "show the numbers" opens the same data as a table.
+ * A line chart drawn as inline SVG in token colours. It is never the only way to read the numbers: the chart's accessible
+ * description names the total and the busiest day, and "show the numbers" opens the same data as a table.
  */
 export function LineChart({ id, label, noun, points }: { id: string; label: string; noun: string; points: Point[] }) {
   const [showTable, setShowTable] = useState(false);
@@ -45,7 +45,6 @@ export function LineChart({ id, label, noun, points }: { id: string; label: stri
         <text x={W - PAD_R} y={H - 8} textAnchor="end" className="fill-ink-soft text-sm">{formatDay(points[points.length - 1].date)}</text>
         <text x={W - PAD_R} y={PAD_T - 2} textAnchor="end" className="fill-ink-soft text-sm">top {formatFull(max)}</text>
       </svg>
-      <figcaption className="mt-2 text-sm text-ink-soft">{summary}</figcaption>
       <details className="mt-2 print:hidden" onToggle={(e) => setShowTable(e.currentTarget.open)}>
         <summary className="flex min-h-11 cursor-pointer items-center text-ink underline underline-offset-4">show the numbers</summary>
         {showTable && <div role="region" aria-label={`${label}: daily numbers`} tabIndex={0} className="max-h-64 max-w-full overflow-auto">

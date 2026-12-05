@@ -15,46 +15,49 @@ const readHash = (): ScreenId => {
   return isScreenId(h) ? h : 'overview';
 };
 
-function Notes({ notes, className = '', testid = 'notes' }: { notes: ReadonlyArray<{ kind: string; text: string }>; className?: string; testid?: string }) {
-  if (notes.length === 0) return null;
+/** The counted dates are never shown (the period switch says it); with sample data the estimate note moves to the SAMPLE line. */
+function Notes({ notes, className = '', testid = 'notes', hideEstimated = false }: { notes: ReadonlyArray<{ kind: string; text: string }>; className?: string; testid?: string; hideEstimated?: boolean }) {
+  const shown = notes.filter((n) => n.kind !== 'range' && !(hideEstimated && n.kind === 'estimated'));
+  if (shown.length === 0) return null;
   return (
     <ul className={`m-0 list-none space-y-1 p-0 text-sm text-ink-soft ${className}`} data-testid={testid}>
-      {notes.map((n) => <li key={n.text} data-note={n.kind}>{n.text}</li>)}
+      {shown.map((n) => <li key={n.text} data-note={n.kind}>{n.text}</li>)}
     </ul>
   );
 }
 
-function Trend({ s, className = 'text-sm' }: { s: StatView; className?: string }) {
-  const hasCompare = s.trend.direction !== 'unknown';
+/** "up 12.5%" shows as "↑ 12.5%"; the full wording stays as screen-reader text. */
+const shortWords = (words: string) => words.replace(/^(up|down) /, '');
+
+function Trend({ s, days, className = 'text-sm' }: { s: StatView; days: number; className?: string }) {
+  const compared = s.trend.direction === 'up' || s.trend.direction === 'down';
   return (
     <p className={`${className} text-ink`} data-testid="stat-trend">
-      <span aria-hidden="true">{s.trend.arrow} </span>
-      <span>{s.trend.words}</span>
-      {hasCompare && s.trend.direction !== 'flat' && <span className="text-ink-soft"> vs the period before</span>}
+      <span aria-hidden="true">{s.trend.arrow} {shortWords(s.trend.words)}</span>
+      <span className="sr-only">{s.trend.words}{compared ? ` vs the previous ${days} days` : ''}</span>
     </p>
   );
 }
 
-/** The one number a screen is about: big, with its trend and the one-sentence reading. */
-function Focal({ s }: { s: StatView }) {
+/** The one number a screen is about: big, with its trend. */
+function Focal({ s, days }: { s: StatView; days: number }) {
   return (
     <section aria-labelledby={`stat-${s.id}`} className="min-w-0" data-testid="focal">
       <h2 id={`stat-${s.id}`} className="text-base text-ink-soft">{s.label}</h2>
       <p className="text-3xl text-ink" data-testid="stat-value">{s.value}</p>
-      <Trend s={s} className="text-base" />
-      <p className="mt-2 max-w-prose text-ink" data-testid="stat-reading">{s.reading}</p>
+      <Trend s={s} days={days} className="text-base" />
       <Notes notes={s.notes} className="mt-1" />
     </section>
   );
 }
 
 /** A small supporting number: label, value and trend. */
-function Tile({ s }: { s: StatView }) {
+function Tile({ s, days }: { s: StatView; days: number }) {
   return (
     <li className="min-w-0 rounded-md border border-line p-3" data-testid="stat">
       <p className="text-sm text-ink-soft">{s.label}</p>
       <p className="text-xl text-ink" data-testid="stat-value">{s.value}</p>
-      <Trend s={s} />
+      <Trend s={s} days={days} />
       <Notes notes={s.notes} className="mt-1" />
     </li>
   );
@@ -75,15 +78,15 @@ function Disclosure({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-function ScreenBody({ view, flagsHref }: { view: ScreenView; flagsHref: string }) {
+function ScreenBody({ view, flagsHref, days, sample }: { view: ScreenView; flagsHref: string; days: number; sample: boolean }) {
   return (
     <>
-      <Focal s={view.focal} />
+      <Focal s={view.focal} days={days} />
       {view.series && view.series.points.length > 0 && (
         <div className="mt-6"><LineChart id={`chart-${view.series.id}`} label={view.series.label} noun={view.series.noun} points={view.series.points} /></div>
       )}
       {view.supporting.length > 0 && (
-        <ul className="m-0 mt-6 grid list-none grid-cols-2 items-start gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">{view.supporting.map((s) => <Tile key={s.id} s={s} />)}</ul>
+        <ul className="m-0 mt-6 grid list-none grid-cols-2 items-start gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">{view.supporting.map((s) => <Tile key={s.id} s={s} days={days} />)}</ul>
       )}
       {view.id === 'messages' && (
         <p className="mt-6">
@@ -91,7 +94,7 @@ function ScreenBody({ view, flagsHref }: { view: ScreenView; flagsHref: string }
         </p>
       )}
       {view.tables.length > 0 && <div className="mt-8 grid gap-x-8 gap-y-8 lg:grid-cols-2">{view.tables.map((t) => <GroupTable key={t.id} view={t} />)}</div>}
-      <Notes notes={view.notes} className="mt-8" testid="screen-notes" />
+      <Notes notes={view.notes} className="mt-8" testid="screen-notes" hideEstimated={sample} />
     </>
   );
 }
@@ -129,7 +132,7 @@ function SponsorKit({ kit, sample }: { kit: KitView; sample: boolean }) {
           <div key={r.id} className="min-w-0 rounded-md border border-line p-3 print:border-0 print:border-b print:p-0 print:pb-1" data-testid="kit-row">
             <dt className="text-sm text-ink-soft print:text-black">{r.label}</dt>
             <dd className="m-0 text-xl text-ink print:text-base" data-testid="kit-value">{r.value}</dd>
-            {!r.withheld && <dd className="m-0 text-sm text-ink"><span aria-hidden="true">{r.arrow} </span>{r.trendWords}</dd>}
+            {!r.withheld && <dd className="m-0 text-sm text-ink"><span aria-hidden="true">{r.arrow} {shortWords(r.trendWords)}</span><span className="sr-only">{r.trendWords}{/^(up|down) /.test(r.trendWords) ? ` vs the previous ${kit.days} days` : ''}</span></dd>}
             {r.estimated && <dd className="m-0 text-sm text-ink-soft">estimated</dd>}
           </div>
         ))}
@@ -157,7 +160,7 @@ function SponsorKit({ kit, sample }: { kit: KitView; sample: boolean }) {
           </ul>
         )}
       </section>
-      <Notes notes={kit.notes} className="mt-6 print:mt-2 print:text-xs print:text-black" testid="screen-notes" />
+      <Notes notes={kit.notes} className="mt-6 print:mt-2 print:text-xs print:text-black" testid="screen-notes" hideEstimated={sample} />
     </article>
   );
 }
@@ -229,11 +232,13 @@ export default function CrmApp({ live = false }: { live?: boolean }) {
   const current = SCREENS.find((s) => s.id === screen) ?? SCREENS[0];
   const choices = daysFor(current.id);
   const shownDays = choices.includes(days) ? days : choices[0];
+  const shownNotes = loaded?.kind === 'kit' ? loaded.kit.notes : loaded?.kind === 'screen' ? loaded.view.notes : [];
+  const sampleNote = shownNotes.filter((n) => n.kind === 'estimated').map((n) => n.text).join(' ');
   return (
     <div className="text-ink">
       {source.sample && (
         <p className="mb-3 text-sm text-ink-soft print:hidden" data-testid="sample-banner">
-          <strong className="text-ink">SAMPLE</strong> · internal preview with made-up numbers. Nothing here is real.
+          <strong className="text-ink">SAMPLE</strong> · made-up numbers. Nothing here is real.{sampleNote && ` ${sampleNote}`}
         </p>
       )}
       <nav aria-label="CRM sections" className="print:hidden" data-testid="crm-nav">
@@ -278,7 +283,7 @@ export default function CrmApp({ live = false }: { live?: boolean }) {
         <>
           <h1 ref={heading} tabIndex={-1} className={`mt-6 text-2xl text-ink focus:outline-none print:mt-0 ${loaded.kind === 'kit' ? 'print:sr-only' : ''}`}>{loaded.kind === 'kit' ? loaded.kit.title : loaded.view.title}</h1>
           <div className="mt-1">
-            {loaded.kind === 'kit' ? <SponsorKit kit={loaded.kit} sample={source.sample} /> : <ScreenBody view={loaded.view} flagsHref={source.flagsHref} />}
+            {loaded.kind === 'kit' ? <SponsorKit kit={loaded.kit} sample={source.sample} /> : <ScreenBody view={loaded.view} flagsHref={source.flagsHref} days={shownDays} sample={source.sample} />}
           </div>
         </>
       )}

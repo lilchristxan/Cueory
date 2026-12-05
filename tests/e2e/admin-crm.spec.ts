@@ -40,7 +40,7 @@ test.describe('/admin, refused', () => {
 });
 
 test.describe('/preview/admin-crm', () => {
-  test('every screen renders with a focal number, a reading and a back button, with no sideways scroll', async ({ page }) => {
+  test('every screen renders with a focal number, its change and a back button, with no sideways scroll', async ({ page }) => {
     await page.goto('/preview/admin-crm');
     await expect(page.getByTestId('sample-banner')).toContainText('SAMPLE');
     await expect(page.getByTestId('back-plain').or(page.locator('[data-back-plain]'))).toBeVisible();
@@ -53,7 +53,8 @@ test.describe('/preview/admin-crm', () => {
         await expect(page.getByTestId('kit-row').first()).toBeVisible();
       } else {
         await expect(page.getByTestId('focal')).toHaveCount(1);
-        await expect(page.getByTestId('focal').getByTestId('stat-reading')).not.toBeEmpty();
+        await expect(page.getByTestId('focal').getByTestId('stat-value')).not.toBeEmpty();
+        await expect(page.getByTestId('focal').getByTestId('stat-reading')).toHaveCount(0);
         await expect(page.getByTestId('focal').getByTestId('stat-trend')).not.toBeEmpty();
       }
       await noSideways(page);
@@ -62,17 +63,18 @@ test.describe('/preview/admin-crm', () => {
 
   test('the period switch changes the window', async ({ page }) => {
     await page.goto('/preview/admin-crm#traffic');
-    await expect(page.getByTestId('screen-notes').first()).toContainText('(30 days)');
-    await page.getByRole('radio', { name: '7 days' }).check();
-    await expect(page.getByTestId('screen-notes').first()).toContainText('(7 days)');
+    await expect(page.locator('main')).not.toContainText('Counted');
+    await page.goto('/preview/admin-crm#sponsor-kit');
+    await expect(page.getByTestId('kit-range')).toContainText('last 30 days');
     await page.getByRole('radio', { name: '90 days' }).check();
-    await expect(page.getByTestId('screen-notes').first()).toContainText('(90 days)');
+    await expect(page.getByTestId('kit-range')).toContainText('last 90 days');
   });
 
   test('every chart has a text alternative and a table of its numbers', async ({ page }) => {
     await page.goto('/preview/admin-crm#traffic');
     await expect(page.locator('figure svg[role="img"]')).toHaveAttribute('aria-labelledby', /chart-visits-t chart-visits-d/);
-    await expect(page.locator('figure figcaption')).toContainText('visits over');
+    await expect(page.locator('figure figcaption')).toHaveCount(0);
+    await expect(page.locator('figure svg desc')).toContainText('visits over');
     await page.getByText('show the numbers').click();
     await expect(page.getByRole('region', { name: /daily numbers/ }).getByRole('row').nth(1)).toBeVisible();
   });
