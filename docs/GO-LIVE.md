@@ -1,12 +1,11 @@
-# Go-live runbook (Monday, November 23, 2026 — games and public pages only, accounts closed)
+# Go-live runbook (accounts open at launch, Christian's decision of 30 November 2026)
 
-Monday's launch is **games and public pages only; accounts remain closed**.
-Use the [Monday launch checklist](LAUNCH-2026-11-23.md) for its release gates.
-The production database remains untouched. The full-account setup, database
-migration and account-opening procedures below are **future reference, not
-steps for this games-only launch**; they need separate Christian approval and
-verified staging evidence before use.
-
+Accounts open at launch, so students can sign in and check answers on real med-surg questions. Opening is one pull
+request (`accountsOpen` in `src/config/site.ts`, see [ACCOUNTS-OPENING.md](ACCOUNTS-OPENING.md)); it must not merge to
+`main` until section 1 (production database, sign-in settings, Google client, email) and the steps in that pull
+request's "Christian's steps" are done. Without the two production build variables, the live site keeps showing "accounts
+open soon" even with the switch on. The earlier games-only checklist ([Monday launch checklist](LAUNCH-2026-11-23.md))
+is history.
 
 Every dashboard step below is for the future account launch and database go-live, not Monday's games-and-public-pages launch. One action per step. "You should see" says
 what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 17 November 2026; the dashboard instructions have not been reverified as of that inventory check.
@@ -239,11 +238,9 @@ cueory.app rather than cueory.app itself. [Resend domains] Those are email DNS r
 
 ---
 
-## 2. Future account launch day
+## 2. Account launch day
 
-For Monday, use the [games-only launch checklist](LAUNCH-2026-11-23.md): accounts stay closed and production SQL stays untouched. The full-account steps below remain future reference and require separate approval.
-
-For that future account launch, do these in order. After each step, check the live site as it says.
+Do these in order. After each step, check the live site as it says.
 
 1. **Check staging one last time.** Open the staging preview in a private window, sign in through Cloudflare, then
    sign in to Cueory with Google (and email, if you chose A).

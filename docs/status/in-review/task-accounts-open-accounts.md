@@ -1,0 +1,2 @@
+status: Open accounts on the live site: accountsOpen set to true, /privacy and /terms updated with the proposed account wording (softer alternatives where the proposal could not verify a claim), storage-key disclosures and tests updated. Needs Christian's approval.
+Update 2026-11-30: Christian decided accounts open at launch. Merged staging in; sign-in browser keys are now listed on /privacy with the other keys and described under "Having an account"; GO-LIVE.md and ACCOUNTS-OPENING.md updated. Needs Christian: the dashboard steps in the pull request body, then approval.

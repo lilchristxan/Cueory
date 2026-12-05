@@ -33,11 +33,11 @@ test.describe('GameFrame shared layout (Scope 1)', () => {
       const statsIsland = page.locator('astro-island[component-url*="GameFrameStats"]:not([ssr])');
       await expect(statsIsland).toHaveCount(1);
       await expect(stats).toHaveCount(0);
-      // In the stats' place a signed-out visitor gets the copper bar and its one line (2026-11-25).
+      // In the stats' place a signed-out visitor gets the copper bar and its one line (2026-11-25); accounts are open.
       const bar = page.getByTestId('game-frame-account-bar');
       await expect(bar).toBeVisible();
-      await expect(bar.getByRole('link', { name: 'join the launch list' })).toHaveAttribute('href', /^\/(#signup|signup)$/);
-      await expect(bar).toContainText('accounts open soon');
+      await expect(bar.getByRole('link', { name: 'create an account' })).toHaveAttribute('href', '/signup');
+      await expect(bar).toContainText('to save your daily game stats');
       expect((await bar.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
       // Date line

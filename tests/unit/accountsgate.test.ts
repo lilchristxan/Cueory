@@ -9,9 +9,9 @@ import SignIn, { type SignInAuth } from '../../src/islands/SignIn.tsx';
 const fakeAuth = {} as SignInAuth;
 
 describe('accounts gate', () => {
-  it('is closed today: accounts are not open to the public', () => {
-    expect(accountsOpen).toBe(false);
-    expect(accountsGateOpen(accountsOpen, {})).toBe(false);
+  it('is open: accounts are open to the public', () => {
+    expect(accountsOpen).toBe(true);
+    expect(accountsGateOpen(accountsOpen, {})).toBe(true);
   });
 
   it('never opens on the live site, whatever the variables say', () => {

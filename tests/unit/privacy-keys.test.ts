@@ -8,7 +8,6 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BREAK_STORAGE_MAX_AGE_MS } from '../../src/scripts/breakstore';
-import { GUEST_IMPORT_MARKER_PREFIX } from '../../src/islands/guestimportrun';
 import { KEEP_DAYS } from '../../src/islands/gameresults';
 import { afterDeletion, SESSION_KEYS_AFTER_DELETION } from '../../src/islands/deleteaccount';
 import { storageKeys } from '../../src/config/storage-keys';
@@ -48,36 +47,26 @@ function privacySections(html: string): Map<string, string> {
 
 describe.skipIf(!existsSync(privacyPath))('privacy page browser storage disclosures', () => {
   it.each(storageKeys.map((key) => [key.name, key] as const))('describes %s in plain words in its section', (_name, key) => {
-    if (key.disclosure === 'accounts-closed') {
-      // Only sign-in keys, and only while public accounts are closed: reopening accounts needs a privacy update.
-      expect(accountsOpen, `${key.name}: accounts are open, so /privacy must describe this key`).toBe(false);
-      expect(key.name.startsWith('cueory-auth') || key.name.startsWith(GUEST_IMPORT_MARKER_PREFIX), key.name).toBe(true);
-      return;
-    }
     const section = privacySections(privacyHtml()).get(key.disclosure.section);
     expect(section, `/privacy has no "${key.disclosure.section}" section`).toBeDefined();
     expect(section, `${key.name} is not described under "${key.disclosure.section}"`).toContain(key.disclosure.phrase);
   });
 
-  it('lists every key by its exact name under "Everything saved on your device", except sign-in keys while accounts are closed', () => {
+  it('lists every key by its exact name under "Everything saved on your device", sign-in keys included', () => {
     const html = privacyHtml();
     const section = privacySections(html).get('Everything saved on your device');
     expect(section, '/privacy has no "Everything saved on your device" section').toBeDefined();
     const listedNames = new Set([...html.matchAll(/<code>([^<]*)<\/code>/g)].map((match) => decodeEntities(match[1]!)));
     for (const key of storageKeys) {
-      if (key.disclosure === 'accounts-closed') {
-        expect(accountsOpen, key.name).toBe(false);
-        expect(listedNames.has(key.name), `${key.name} is for signed-in use and must not be listed while accounts are closed`).toBe(false);
-        continue;
-      }
       expect(listedNames.has(key.name), `${key.name} is missing from the list on /privacy`).toBe(true);
     }
     expect(listedNames.has('cueory-offline-<version>')).toBe(true);
   });
 
-  it('says public accounts are closed, which is only true while accountsOpen is false', () => {
-    expect(privacyHtml()).toContain('Public accounts are closed.');
-    expect(accountsOpen).toBe(false);
+  it('describes accounts, which is only true while accountsOpen is true', () => {
+    expect(accountsOpen).toBe(true);
+    expect(privacyHtml()).not.toContain('Public accounts are closed.');
+    expect(privacySections(privacyHtml()).get('Having an account')).toContain('An account is optional.');
   });
 
   it('states the same time limits the code uses', () => {

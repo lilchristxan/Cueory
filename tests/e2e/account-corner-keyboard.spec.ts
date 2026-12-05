@@ -15,8 +15,8 @@ test.describe('signed-out account corner keyboard path', () => {
 
     const create = menu.getByRole('link', { name: /create free account/ });
     const signIn = menu.getByRole('link', { name: /sign in/ });
-    await expect(create).toHaveAccessibleName(/create free account.*coming soon/i);
-    await expect(signIn).toHaveAccessibleName(/sign in.*coming soon/i);
+    await expect(create).toHaveAccessibleName('create free account');
+    await expect(signIn).toHaveAccessibleName('sign in');
 
     await page.keyboard.press('Tab');
     await expect(create).toBeFocused();

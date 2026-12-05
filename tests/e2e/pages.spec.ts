@@ -1151,7 +1151,7 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
-  test('the account corner offers "create free account" and "sign in", both coming soon', async ({ page }) => {
+  test('the account corner offers "create free account" and "sign in", both open', async ({ page }) => {
     await page.goto('/');
     const account = page.locator('[data-account-toggle]');
     const menu = page.getByTestId('account-menu');
@@ -1162,9 +1162,9 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     await expect(menu).toBeVisible();
     await expect(account).toHaveAttribute('aria-expanded', 'true');
     await expect(account).toHaveAttribute('aria-label', 'sign in, close account menu');
-    await expect(menu.getByRole('link', { name: /create free account/ })).toHaveAttribute('href', '/#signup');
-    await expect(menu.getByRole('link', { name: /sign in/ })).toHaveAttribute('href', '/#signup');
-    await expect(menu.getByText('coming soon')).toHaveCount(2);
+    await expect(menu.getByRole('link', { name: /create free account/ })).toHaveAttribute('href', '/signup');
+    await expect(menu.getByRole('link', { name: /sign in/ })).toHaveAttribute('href', '/signin');
+    await expect(menu.getByText('coming soon')).toHaveCount(0);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

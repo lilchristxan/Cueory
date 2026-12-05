@@ -59,11 +59,11 @@ export interface StorageKey {
   onDeletion: 'cleared' | 'sign-out';
   /**
    * Where /privacy describes it in plain words: the section heading and a phrase that must appear in that section.
-   * 'accounts-closed' only for keys written after sign-in, while public accounts are closed (site.accountsOpen false).
    */
-  disclosure: { section: string; phrase: string } | 'accounts-closed';
+  disclosure: { section: string; phrase: string };
 }
 
+const ACCT = 'Having an account';
 const STUDY = 'Studying on this device';
 const GAMES = 'Playing daily games';
 const SETTINGS = 'Settings and reminders';
@@ -93,11 +93,11 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'reminders', name: LAST_WELCOME_STORAGE_KEY, storage: 'local', holds: 'the previous welcome note', purpose: 'show a different one next visit', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'the last welcome note on this device' } },
   { group: 'reminders', name: NOTE_SOUND_STORAGE_KEY, storage: 'local', holds: 'whether glove-note sounds are on', purpose: 'remember the glove-note sound choice', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'your note-sound choice' } },
   ...SURVEY_STORAGE_KEYS.map((name) => ({ group: 'reminders' as const, name, storage: 'local' as const, holds: 'that you closed the survey prompt', purpose: 'keep the prompt closed', onDeletion: 'cleared' as const, disclosure: { section: SETTINGS, phrase: 'A survey prompt can remember that you dismissed it.' } })),
-  { group: 'signin', name: `${GUEST_IMPORT_MARKER_PREFIX}<id>`, prefix: GUEST_IMPORT_MARKER_PREFIX, storage: 'local', holds: "that this browser's progress was imported into an account, or that you said no", purpose: 'ask only once per account', onDeletion: 'cleared', disclosure: 'accounts-closed' },
-  { group: 'signin', name: AUTH_STORAGE_KEY, storage: 'local', holds: 'your sign-in session', purpose: 'keep you signed in', onDeletion: 'sign-out', disclosure: 'accounts-closed' },
-  { group: 'signin', name: PKCE_VERIFIER_STORAGE_KEY, storage: 'local', holds: 'a one-time sign-in check', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
-  { group: 'signin', name: PKCE_FLOW_LIST_STORAGE_KEY, storage: 'local', holds: 'the list of sign-ins in progress', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
-  { group: 'signin', name: pkceFlowStorageKey('<id>'), prefix: `${AUTH_STORAGE_KEY}-flow-`, storage: 'local', holds: 'a one-time sign-in check for one sign-in', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: 'accounts-closed' },
+  { group: 'signin', name: `${GUEST_IMPORT_MARKER_PREFIX}<id>`, prefix: GUEST_IMPORT_MARKER_PREFIX, storage: 'local', holds: "that this browser's progress was imported into an account, or that you said no", purpose: 'ask only once per account', onDeletion: 'cleared', disclosure: { section: ACCT, phrase: 'a note that records whether your progress on this device was imported into your account' } },
+  { group: 'signin', name: AUTH_STORAGE_KEY, storage: 'local', holds: 'your sign-in session', purpose: 'keep you signed in', onDeletion: 'sign-out', disclosure: { section: ACCT, phrase: 'your sign-in session' } },
+  { group: 'signin', name: PKCE_VERIFIER_STORAGE_KEY, storage: 'local', holds: 'a one-time sign-in check', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: { section: ACCT, phrase: 'the one-time checks used while you sign in' } },
+  { group: 'signin', name: PKCE_FLOW_LIST_STORAGE_KEY, storage: 'local', holds: 'the list of sign-ins in progress', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: { section: ACCT, phrase: 'the one-time checks used while you sign in' } },
+  { group: 'signin', name: pkceFlowStorageKey('<id>'), prefix: `${AUTH_STORAGE_KEY}-flow-`, storage: 'local', holds: 'a one-time sign-in check for one sign-in', purpose: 'finish a sign-in safely', onDeletion: 'cleared', disclosure: { section: ACCT, phrase: 'the one-time checks used while you sign in' } },
   { group: 'reminders', name: VISIT_STORAGE_KEY, storage: 'session', holds: 'which glove notes appeared during this visit, when the visit started, when the last message glove appeared and which gloves were used', purpose: 'show a message glove every 30 minutes without repeating one', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'glove notes remember which notes appeared in this tab' } },
   { group: 'reminders', name: BREAK_STORAGE_KEY, storage: 'session', holds: "your break timer's state, for up to two hours", purpose: 'keep the timer through a reload', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'The break timer can remember its state in this tab for up to two hours.' } },
 ] satisfies StorageKey[]);
