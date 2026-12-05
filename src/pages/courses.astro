@@ -7,9 +7,7 @@ import { courses } from '../config/courses';
   <div class="mx-auto max-w-3xl space-y-8 py-8">
     <div class="space-y-2">
       <h1 class="text-2xl text-ink">courses</h1>
-      <p class="text-sm text-ink-soft">
-        see what else is planned on our <a href="/coming-soon" class="underline">coming soon page</a>.
-      </p>
+      <a href="/coming-soon" class="inline-flex min-h-11 items-center underline">coming soon page</a>
     </div>
 
     <div class="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -32,10 +30,9 @@ import { courses } from '../config/courses';
                   </span>
                 )}
               </div>
-              <p class="text-sm text-ink-soft">{course.description}</p>
             </div>
 
-            <div class:list={[isAvailable || isPreview ? 'mt-4' : 'mt-4 max-sm:sr-only']}>
+            <div class:list={[isAvailable || isPreview ? 'mt-4' : 'sr-only']}>
               {isAvailable || isPreview ? (
                 <a
                   href={course.href}

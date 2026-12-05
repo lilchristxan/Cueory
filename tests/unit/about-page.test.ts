@@ -34,7 +34,7 @@ describe('about page shell', () => {
     expect(markup).not.toContain('data-placeholder');
     expect(markup).not.toContain('CHRISTIAN-TEXT');
     const paragraphs = [...markup.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)];
-    expect(paragraphs).toHaveLength(10);
+    expect(paragraphs).toHaveLength(9);
 
     const founder = markup.match(/<section\b[^>]*aria-labelledby="founder-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
     const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);
