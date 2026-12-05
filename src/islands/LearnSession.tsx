@@ -182,7 +182,6 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
           <p className="text-xl">
             You know all {total} {total === 1 ? 'card' : 'cards'}.
           </p>
-          <p className="mt-2 text-sm text-ink-soft">Each one was seen, chosen and recalled.</p>
           <p className="mt-stack text-sm text-ink-soft">
             recalled today: {total} · still learning: 0
           </p>

@@ -75,7 +75,6 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
             data-pretest-link
             class="inline-flex min-h-11 items-center justify-center rounded-pill bg-button px-6 py-3 text-on-button no-underline hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2"
           >take the pre-test</a>
-          <p class="mt-2 text-sm text-ink-soft" data-pretest-hint>a few questions from each lesson to find what you can skip.</p>
           <p class="mt-2 text-sm text-ink-soft" data-pretest-summary hidden></p>
         </section>
       )}
@@ -189,10 +188,9 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
     }
     const link = section.querySelector<HTMLAnchorElement>('[data-pretest-link]');
     if (link) link.textContent = 'retake the pre-test';
-    section.querySelector<HTMLElement>('[data-pretest-hint]')?.setAttribute('hidden', '');
     const summary = section.querySelector<HTMLElement>('[data-pretest-summary]');
     if (summary) {
-      summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip. skipped lessons still open if you want them.';
+      summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip.';
       summary.hidden = false;
     }
   }

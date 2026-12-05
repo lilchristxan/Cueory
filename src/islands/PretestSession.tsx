@@ -152,7 +152,6 @@ function Body({ data }: { data: Loaded }) {
         {bar}
         <section className="space-y-3 rounded-xl border border-line bg-surface p-5 sm:p-6" data-testid="pretest-entry">
           <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">Check what you already know</h2>
-          <p>Find out what you already know here, so you can skip it and spend your time on what is new.</p>
           <p className="text-sm text-ink-soft">{avail.questions} questions · no timer · stop and pick up later</p>
           <div className="flex flex-wrap gap-3">
             {resumable && seed ? (
