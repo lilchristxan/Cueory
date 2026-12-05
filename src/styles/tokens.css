@@ -1734,14 +1734,14 @@
   --play-hub-max: 90rem;                /* the hub's widest width (1440 px); wider screens keep it centred */
   --play-hub-panel-width: 25rem;        /* the left panel on desktop (400 px) */
   --play-hub-split: var(--play-hub-panel-width) 1fr; /* desktop: left panel, then the rows */
-  --play-hub-cols-stacked: auto minmax(0, 1fr); /* phone and tablet row: tile, then the wordmark; line and status row span both */
-  --play-hub-cols: 4rem 12.5rem 1fr 9rem 13rem; /* desktop row: icon tile, wordmark, line, status, buttons (play and "print for a patient" stack) */
+  --play-hub-cols-stacked: auto minmax(0, 1fr) auto; /* phone and tablet row: tile, wordmark, play button; a status or print button sits on the row beneath */
+  --play-hub-cols: 4rem 12.5rem 1fr 13rem; /* desktop row: icon tile, wordmark, status, buttons (play and "print for a patient" stack) */
   --play-hub-tile: 4rem;                /* the game's icon tile (64 px) */
   --play-hub-tile-icon: 2.875rem;       /* the artwork inside the tile (46 px) */
   --play-hub-wordmark-height: 2.625rem; /* wordmark artwork (42 px) */
   --play-hub-wordmark-height-phone: 2rem; /* the same artwork in the stacked row on phones and tablets */
   --play-hub-name-size: 2.125rem;       /* the serif name of a game with no artwork (34 px) */
-  --play-hub-name-size-phone: 1.75rem;
+  --play-hub-name-size-phone: 1.5rem;
   --play-hub-total-size: 1.75rem;       /* the four totals (28 px) */
   --play-hub-total-min: 4rem;           /* a total wraps to the next line below this width, never overflows */
   --play-hub-headline-size: 3rem;       /* the panel headline (48 px: "new every" has to fit the 400 px panel) */
