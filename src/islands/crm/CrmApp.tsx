@@ -48,7 +48,7 @@ function Focal({ s }: { s: StatView }) {
   );
 }
 
-/** A small supporting number: label, value and trend. What it means lives behind the screen's "What this means" button. */
+/** A small supporting number: label, value and trend. */
 function Tile({ s }: { s: StatView }) {
   return (
     <li className="min-w-0 rounded-md border border-line p-3" data-testid="stat">
@@ -75,37 +75,16 @@ function Disclosure({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-function Meanings({ items }: { items: ReadonlyArray<{ id: string; label: string; meaning: string; reading?: string }> }) {
-  return (
-    <dl className="m-0 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-      {items.map((i) => (
-        <div key={i.id} className="min-w-0">
-          <dt className="font-medium">{i.label}</dt>
-          <dd className="m-0 text-ink-soft">{i.meaning}</dd>
-          {i.reading && <dd className="m-0 text-sm text-ink-soft">{i.reading}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function ScreenBody({ view, flagsHref }: { view: ScreenView; flagsHref: string }) {
-  const all = [view.focal, ...view.supporting];
   return (
     <>
-      <p className="max-w-prose text-ink-soft">{view.intro}</p>
-      <div className="mt-6"><Focal s={view.focal} /></div>
+      <Focal s={view.focal} />
       {view.series && view.series.points.length > 0 && (
         <div className="mt-6"><LineChart id={`chart-${view.series.id}`} label={view.series.label} noun={view.series.noun} points={view.series.points} /></div>
       )}
       {view.supporting.length > 0 && (
         <ul className="m-0 mt-6 grid list-none grid-cols-2 items-start gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">{view.supporting.map((s) => <Tile key={s.id} s={s} />)}</ul>
       )}
-      <div className="mt-6" key={view.id}>
-        <Disclosure label="What this means">
-          <Meanings items={all.map((s) => ({ id: s.id, label: s.label, meaning: s.meaning, reading: s.id === view.focal.id ? undefined : s.reading }))} />
-        </Disclosure>
-      </div>
       {view.id === 'messages' && (
         <p className="mt-6">
           <a href={flagsHref} className={`${control} underline underline-offset-4`} data-testid="open-flags">review the reports</a>
@@ -156,10 +135,8 @@ function SponsorKit({ kit, sample }: { kit: KitView; sample: boolean }) {
         ))}
       </dl>
       <div className="mt-6 print:hidden" data-testid="kit-meanings">
-        <Disclosure label="What this means">
-          <Meanings items={kit.rows.map((r) => ({ id: r.id, label: r.label, meaning: r.meaning }))} />
-          <h2 className="mt-4 text-lg text-ink">What each word means</h2>
-          <dl className="m-0 mt-2 space-y-2">
+        <Disclosure label="What each word means">
+          <dl className="m-0 space-y-2">
             {kit.definitions.map((d) => <div key={d.term}><dt className="font-medium">{d.term}</dt><dd className="m-0 text-ink-soft">{d.text}</dd></div>)}
           </dl>
         </Disclosure>
@@ -179,7 +156,6 @@ function SponsorKit({ kit, sample }: { kit: KitView; sample: boolean }) {
             {kit.gameLine && <li className="border-b border-line pb-2">{kit.gameLine.label}: {kit.gameLine.value} <span className="text-ink-soft">(estimated)</span></li>}
           </ul>
         )}
-        <p className="mt-1 text-sm text-ink-soft print:hidden">Page views per day on the pages where a sponsor line could sit.</p>
       </section>
       <Notes notes={kit.notes} className="mt-6 print:mt-2 print:text-xs print:text-black" testid="screen-notes" />
     </article>

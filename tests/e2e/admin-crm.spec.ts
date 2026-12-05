@@ -178,15 +178,21 @@ test.describe('/preview/admin-crm', () => {
     }
   });
 
-  test('exactly one h1, one quiet sample line, and the meaning paragraphs start closed', async ({ page }) => {
+  test('exactly one h1, one quiet sample line, no intro paragraph, and the kit definitions start closed', async ({ page }) => {
     for (const id of SCREEN_IDS) {
       await page.goto(`/preview/admin-crm#${id}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('main h1')).toHaveCount(1);
       await expect(page.getByTestId('sample-banner')).toHaveCount(1);
-      const toggle = page.getByTestId('disclosure').getByRole('button').first();
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(page.locator('#' + (await toggle.getAttribute('aria-controls')))).toBeHidden();
+      if (id === 'sponsor-kit') {
+        const toggle = page.getByTestId('disclosure').getByRole('button').first();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#' + (await toggle.getAttribute('aria-controls')))).toBeHidden();
+      } else {
+        // Screens carry numbers, not paragraphs: no "What this means" disclosure and no intro line under the heading.
+        await expect(page.getByTestId('disclosure')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'What this means' })).toHaveCount(0);
+      }
     }
     await expect(page.locator('main')).not.toContainText('internal preview · not linked');
   });
@@ -231,13 +237,13 @@ test.describe('/preview/admin-crm', () => {
     }
   });
 
-  test('no sideways scroll at 390 and at 320, with every screen and the meanings open', async ({ page }) => {
+  test('no sideways scroll at 390 and at 320, with every screen and the kit definitions open', async ({ page }) => {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       for (const id of SCREEN_IDS) {
         await page.goto(`/preview/admin-crm#${id}`);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await page.getByTestId('disclosure').getByRole('button').first().click();
+        if (id === 'sponsor-kit') await page.getByTestId('disclosure').getByRole('button').first().click();
         await noSideways(page);
       }
     }
@@ -248,7 +254,7 @@ test.describe('/preview/admin-crm', () => {
       await page.emulateMedia({ colorScheme: 'dark' });
       await page.goto(`/preview/admin-crm#${id}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await page.getByTestId('disclosure').getByRole('button').first().click();
+      if (id === 'sponsor-kit') await page.getByTestId('disclosure').getByRole('button').first().click();
       await axe(page);
     });
   }
@@ -264,7 +270,9 @@ test.describe('/preview/admin-crm', () => {
     await page.getByRole('radio', { name: '30 days' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('radio', { name: '90 days' })).toBeChecked();
-    // Disclosure: a real button, operated with Enter, announced through aria-expanded.
+    // Disclosure (sponsor kit definitions): a real button, operated with Enter, announced through aria-expanded.
+    await page.goto('/preview/admin-crm#sponsor-kit');
+    await expect(page.getByTestId('sponsor-kit')).toBeVisible();
     const more = page.getByTestId('disclosure').getByRole('button').first();
     await more.focus();
     await page.keyboard.press('Enter');

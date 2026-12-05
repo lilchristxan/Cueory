@@ -172,7 +172,7 @@ export default function TwoFactor({ auth: supplied }: Props) {
           aria-invalid={problem ? true : undefined}
           aria-describedby={`${id}-code-hint${problem ? ` ${id}-code-error` : ''}`}
           className={authInput} />
-        <p id={`${id}-code-hint`} className="mt-2 text-sm text-ink-soft">6 digits. a new code appears in the app every 30 seconds.</p>
+        <p id={`${id}-code-hint`} className="mt-2 text-sm text-ink-soft">6 digits.</p>
         {problem && <p id={`${id}-code-error`} role="alert" className="mt-2 text-sm">{problem}</p>}
       </div>
       <button type="submit" className={primary} aria-disabled={pending}>{pending ? 'checking…' : submitLabel}</button>
@@ -195,16 +195,11 @@ export default function TwoFactor({ auth: supplied }: Props) {
 
     {screen.kind === 'signed-out' && <div>
       {heading('sign in first')}
-      <p className="mt-2">two-factor is a setting on your account, so you need to be signed in.</p>
       <a href={signInHref} className={`${primary} mt-6`}>sign in</a>
     </div>}
 
     {screen.kind === 'off' && <div>
       {heading('two-factor is off')}
-      <p className="mt-2">
-        with two-factor on, signing in also asks for a 6-digit code from an authenticator app on your phone. someone
-        who learns your password still can’t get in without your phone.
-      </p>
       <button type="button" className={`${primary} mt-6`} aria-disabled={pending} onClick={() => { void begin(); }}>
         {pending ? 'please wait…' : 'turn on two-factor'}
       </button>
@@ -233,13 +228,11 @@ export default function TwoFactor({ auth: supplied }: Props) {
 
     {screen.kind === 'needs-code' && <div>
       <h2 className="text-lg leading-relaxed">enter your two-factor code</h2>
-      <p className="mt-2">open your authenticator app and type the code it shows for cueory.</p>
       {codeForm('code from your app', 'continue')}
     </div>}
 
     {screen.kind === 'on' && <div>
       {heading('two-factor is on')}
-      <p className="mt-2">when you sign in, you’ll also enter a code from your authenticator app.</p>
       {next && <a href={next} className={`${primary} mt-6`}>continue</a>}
       <button type="button" className={`${secondary} mt-4`} aria-disabled={pending}
         onClick={() => { if (!busy.current) show({ kind: 'removing', factorId: screen.factorId }); }}>remove two-factor</button>
