@@ -145,12 +145,15 @@ test.describe('anatomy lab: full page', () => {
       page.getByTestId('open-anatomy-lab-from-privacy').click(),
     ]);
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-    expect(await page.evaluate(() => new URL(document.referrer).origin)).toBe(await page.evaluate(() => location.origin));
+    expect(await page.evaluate(() => new globalThis.URL(document.referrer).origin)).toBe(await page.evaluate(() => location.origin));
 
     // The layout skip link adds a same-document fragment entry. Leave must still
     // return to the original page rather than only undoing that fragment.
     const skip = page.getByRole('link', { name: 'skip to content' });
-    await page.keyboard.press('Tab');
+    // Wait until the lab has settled and focused its viewer, then use the skip link (its place first in the Tab order
+    // is asserted by a11y-sweep.spec.ts, so it is focused directly here; this test is about what Leave does next).
+    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await skip.focus();
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#main$/);
