@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from './DiagramIcons';
 import { TEMPLATES, type Template } from './diagramtemplates';
 
@@ -25,8 +25,32 @@ interface Props { parent: string; title: string; backHref: string; phone: boolea
 export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUse }: Props) {
   const [picked, setPicked] = useState<Template['id']>('blank');
   const chosen = TEMPLATES.find((t) => t.id === picked)!;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const initialFocusRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    initialFocusRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const keepTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusable = dialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])');
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
-    <div className="dg-chooser" role="dialog" aria-label="Start from a template">
+    <div ref={dialogRef} className="dg-chooser" role="dialog" aria-modal="true" aria-label="Start from a template" onKeyDown={keepTabFocus}>
       <header className="dg-bar">
         <a className="dg-btn" href={backHref} aria-label="Back to lesson"><Icon name="back" /></a>
         {phone ? <p className="dg-title">{title}</p> : (
@@ -38,7 +62,7 @@ export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUs
           <h2 className="dg-chooser-title">Start from a template</h2>
           <div className="dg-chooser-grid">
             {TEMPLATES.map((t) => (
-              <button key={t.id} type="button" className="dg-card" aria-pressed={picked === t.id} onClick={() => setPicked(t.id)}>
+              <button ref={t.id === 'blank' ? initialFocusRef : undefined} key={t.id} type="button" className="dg-card" aria-pressed={picked === t.id} onClick={() => setPicked(t.id)}>
                 <span className="dg-thumb">
                   <svg aria-hidden="true" focusable="false" width="100%" height="100%" viewBox="0 0 320 168" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <Thumb id={t.id} />
