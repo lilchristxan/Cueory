@@ -68,7 +68,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   /** A copy of the dialog's status line for sighted tests, hidden from screen readers (the dialog's own line is the live region). */
   const [result, setResult] = useState('');
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null);
-  const isOpen = useRef(false), opener = useRef<HTMLElement | null>(null);
+  const isOpen = useRef(false), downOnBackdrop = useRef(false), opener = useRef<HTMLElement | null>(null);
 
   // A modal <dialog>: the page behind it is inert and dimmed, Escape asks it to cancel, and focus starts in the textbox
   // (the form focuses it when it loads; the signed-out and checking states focus their first control here).
@@ -120,26 +120,22 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     return () => document.removeEventListener('click', openFromGame);
   }, [icon, show, close]);
 
-  // Keep Tab inside the dialog: from the last control it goes to the first, and Shift+Tab from the first goes to the last.
+  /** True when a pointer event landed on the dimmed area: the dialog itself is the target, but outside its box. */
+  const onBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+    return event.target === event.currentTarget && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
+  };
+
+  // Keep Tab inside the dialog: from the last stop it goes to the first, and Shift+Tab from the first goes to the last.
+  // A radio group is one stop: its checked radio, or its first when none is checked.
   const trapTab = (event: React.KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
-    const all = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    // A radio group is one stop: its checked radio, or its first when none is checked.
-    const stops = all.filter(element => {
-      const radio = element as HTMLInputElement;
-      if (radio.type !== 'radio' || !radio.name) return true;
-      const group = all.filter(other => (other as HTMLInputElement).type === 'radio' && (other as HTMLInputElement).name === radio.name) as HTMLInputElement[];
-      const checked = group.find(other => other.checked);
-      return checked ? radio === checked : radio === group[0];
-    });
-    const at = stops.indexOf(document.activeElement as HTMLElement);
-    const last = stops.length - 1;
-    const target = stops.length === 0 ? undefined
-      : at < 0 ? (event.shiftKey ? last : 0)
-      : event.shiftKey && at === 0 ? last
-      : !event.shiftKey && at === last ? 0
-      : undefined;
-    if (target === undefined) return;
+    const all = [...event.currentTarget.querySelectorAll<HTMLInputElement>(FOCUSABLE)];
+    const group = (el: HTMLInputElement) => all.filter(o => o.type === 'radio' && o.name === el.name);
+    const stops = all.filter(el => el.type !== 'radio' || (group(el).find(o => o.checked) ?? group(el)[0]) === el);
+    const last = stops.length - 1, at = stops.indexOf(document.activeElement as HTMLInputElement);
+    const target = event.shiftKey && at === 0 ? last : !event.shiftKey && at === last ? 0 : -1;
+    if (target < 0) return;
     event.preventDefault();
     stops[target]?.focus();
   };
@@ -159,6 +155,9 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     {open && <dialog ref={dialog} id={dialogId} aria-labelledby={titleId} data-testid="flag-dialog"
       className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift translate-y-(--flag-visible-top) backdrop:bg-(--flag-dim) sm:my-auto"
       onCancel={event => { event.preventDefault(); close(); }}
+      // A tap on the dimmed area closes it like the X, but only when the press and the release are both there (not a text selection dragged out of the box).
+      onPointerDown={event => { downOnBackdrop.current = onBackdrop(event); }}
+      onClick={event => { const both = downOnBackdrop.current && onBackdrop(event); downOnBackdrop.current = false; if (both) close(); }}
       onKeyDown={trapTab}>
       <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>
       <button type="button" aria-label="Close" onClick={close}

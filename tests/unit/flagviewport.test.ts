@@ -29,16 +29,16 @@ describe('fitToVisualViewport', () => {
     viewport.offsetTop = 96.6; fire('scroll');
     expect(values.get('--flag-visible-top')).toBe('97px');
   });
-  it('removes both listeners and both values on cleanup', () => {
+  it('removes both listeners on cleanup and writes nothing more', () => {
     const { viewport, fire, count } = fake(500, 10);
     const { values, element } = node();
     const stop = fitToVisualViewport(element, viewport);
     expect(count()).toBe(2);
     stop();
     expect(count()).toBe(0);
-    expect(values.size).toBe(0);
+    const before = values.get('--flag-visible-height');
     viewport.height = 100; fire('resize');
-    expect(values.size).toBe(0);
+    expect(values.get('--flag-visible-height')).toBe(before);
   });
   it('never writes a negative or not-a-number value', () => {
     const { viewport } = fake(Number.NaN, -20);

@@ -131,6 +131,29 @@ test.describe('the flag dialog', () => {
     expect(rpcCalls).toHaveLength(0);
   });
 
+  test('a tap on the dimmed area closes without sending, but a drag that starts inside the dialog does not', async ({ page }) => {
+    const { rpcCalls } = await fixture(page, { signedIn: true });
+    await flagButton(page).click();
+    await expect(dialog(page)).toBeVisible();
+    const box = (await dialog(page).boundingBox())!;
+    const view = page.viewportSize()!;
+    const outside = { x: box.x > 4 ? box.x / 2 : (box.x + box.width + view.width) / 2, y: view.height - 4 };
+    // Press inside the textbox, release on the dimmed area (a text selection dragged out): stays open.
+    const field = page.getByLabel('Your comment (optional)');
+    const fieldBox = (await field.boundingBox())!;
+    await page.mouse.move(fieldBox.x + 10, fieldBox.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(outside.x, outside.y);
+    await page.mouse.up();
+    await expect(dialog(page)).toBeVisible();
+    // A real tap outside closes it, and the focus goes back to the flag button.
+    await page.mouse.click(outside.x, outside.y);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(flagButton(page)).toBeFocused();
+    await expect(flagButton(page)).toHaveAttribute('aria-expanded', 'false');
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   test('Escape closes without sending and the focus goes back to the flag button', async ({ page }) => {
     const { rpcCalls } = await fixture(page, { signedIn: true });
     await flagButton(page).click();

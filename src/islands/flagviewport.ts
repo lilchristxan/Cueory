@@ -26,7 +26,5 @@ export function fitToVisualViewport(node: HTMLElement, viewport: VisualViewportL
   return () => {
     viewport.removeEventListener('resize', fit);
     viewport.removeEventListener('scroll', fit);
-    node.style.removeProperty('--flag-visible-height');
-    node.style.removeProperty('--flag-visible-top');
   };
 }
