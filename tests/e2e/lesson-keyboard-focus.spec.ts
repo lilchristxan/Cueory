@@ -85,7 +85,7 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
     case 'label-it': {
       const trigger = page.getByTestId('labelit').getByTestId('cover-1');
       return { trigger, verify: async () => {
-        await expect(trigger).toHaveAccessibleName('label 1: roof');
+        await expect(trigger).toHaveAccessibleName('Label 1 of 4: roof');
         await expect(trigger).toBeFocused();
       } };
     }

@@ -96,6 +96,11 @@
 
   .lab-topbar[data-search-open] {
     grid-template-columns: 1fr;
+    /* The results hang below the bar, over the stage. */
+    z-index: 40;
+  }
+  .lab-topbar-search {
+    position: relative;
   }
   .lab-topbar-start {
     display: flex;
@@ -226,6 +231,13 @@
     color: var(--lab-charcoal);
     font-weight: 700;
   }
+  /* A toggled-on round button also changes shape (heavier line) and gains an inner ring: never colour alone. */
+  .lab-round[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 calc(var(--lab-edge) * 2) var(--lab-charcoal);
+  }
+  .lab-round[aria-pressed='true'] svg {
+    stroke-width: 2.4;
+  }
   .lab-btn-primary:hover:not(:disabled) {
     background: var(--lab-copper-fill);
     filter: brightness(1.06);
@@ -300,6 +312,43 @@
     color: var(--lab-ivory);
   }
   .lab-field::placeholder {
+    color: var(--lab-sand);
+  }
+
+  /* The all-systems search results: a listbox under the search box. Each row is a 44 px target. */
+  .lab-results {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + var(--spacing) * 2);
+    margin: 0;
+    padding: calc(var(--spacing) * 1);
+    list-style: none;
+    max-height: min(calc(var(--spacing) * 96), 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--lab-radius-panel);
+    border: var(--lab-edge) solid var(--lab-ring);
+    background: var(--lab-panel-solid);
+    color: var(--lab-ivory);
+  }
+  .lab-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: calc(var(--spacing) * 1);
+    min-height: calc(var(--spacing) * 11);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    border-radius: var(--lab-radius-row);
+    border: var(--lab-edge) solid transparent;
+    font-size: var(--lab-row-size);
+    cursor: pointer;
+  }
+  .lab-result:hover,
+  .lab-result[aria-selected='true'] {
+    background: var(--lab-row-on);
+    border-color: var(--lab-ring);
+  }
+  .lab-result-meta {
     color: var(--lab-sand);
   }
 
@@ -464,6 +513,18 @@
         transparent var(--lab-edge) calc(var(--lab-scale-step) * 5)
       ) 0 0 / var(--lab-scale-tick-long) 100% no-repeat;
     border-left: var(--lab-edge) solid var(--lab-ring-soft);
+  }
+  /* The controls and every other button are never text: a firm click on a Mac must not open Look Up. */
+  [data-testid='anatomy-page'] button,
+  [data-testid='anatomy-page'] [role='slider'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-testid='anatomy-page'] button * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .lab-canvas {
     display: block;
