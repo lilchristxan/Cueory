@@ -34,8 +34,8 @@
   filter: var(--brk-pointer-glow);
 }
 .brk-spin {
-  position: absolute; z-index: 6; bottom: calc(var(--brk-spin-h) / -2); inset-inline: 0; margin-inline: auto; width: var(--brk-spin-w);
-  min-height: var(--brk-spin-h); min-width: var(--brk-spin-w); padding: 0 var(--brk-button-pad); border-radius: var(--brk-pill);
+  position: absolute; z-index: 6; bottom: calc(var(--brk-spin-h) / -2); inset-inline: 0; margin-inline: auto; width: min(var(--brk-spin-w), 100%);
+  min-height: var(--brk-spin-h); min-width: min(var(--brk-spin-w), 100%); max-inline-size: 100%; padding: 0 var(--brk-button-pad); border-radius: var(--brk-pill);
   background: var(--brk-spin-bg); color: var(--brk-spin-ink); font-size: var(--brk-spin-font); font-weight: 800; letter-spacing: var(--brk-spin-tracking);
   border: var(--brk-focus-width) solid var(--brk-metal-edge); box-shadow: var(--brk-spin-shadow);
 }
