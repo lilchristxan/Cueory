@@ -11,16 +11,20 @@ interface Props {
   onNewPage: () => void;
   onAddChild: (parentId: string) => void;
   onOpenTrash: () => void;
+  onImport: (file: File) => void;
+  onExportAll: () => void;
+  ioStatus?: string | null;
   rowMenu: (page: NotebookPage) => MenuItem[];
 }
 
 /** Courses as sections, one level of child pages under a page, Search and New page above, Trash below. */
-export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddChild, onOpenTrash, rowMenu }: Props) {
+export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddChild, onOpenTrash, onImport, onExportAll, ioStatus, rowMenu }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const results = searchPages(pages, query);
 
   const toggle = (id: string) =>
@@ -149,6 +153,27 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddC
       )}
 
       <div className="nb-side-bottom">
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".md,.markdown,.txt,.json"
+          className="sr-only"
+          aria-label="Import notebook file"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) onImport(file);
+          }}
+        />
+        <button type="button" className="nb-row nb-row-button" onClick={() => fileInput.current?.click()}>
+          <span className="nb-row-icon" aria-hidden="true"><Icon name="plus" size={18} /></span>
+          <span className="nb-row-label">Import</span>
+        </button>
+        <button type="button" className="nb-row nb-row-button" onClick={onExportAll}>
+          <span className="nb-row-icon" aria-hidden="true"><Icon name="page" size={18} /></span>
+          <span className="nb-row-label">Export all</span>
+        </button>
+        {ioStatus ? <p className="nb-side-empty" role="status">{ioStatus}</p> : null}
         <button type="button" className="nb-row nb-row-button" aria-pressed={trashOpen} data-current={trashOpen ? '' : undefined} onClick={onOpenTrash}>
           {trashOpen ? <span className="nb-marker" aria-hidden="true" /> : null}
           <span className="nb-row-icon" aria-hidden="true"><Icon name="trash" size={18} /></span>
