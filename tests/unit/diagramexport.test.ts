@@ -48,7 +48,7 @@ describe('diagramSvg', () => {
     const label = 'The student can still read every word in this narrow text shape';
     const d: Diagram = { shapes: [{ id: 'text', kind: 'text', x: 0, y: 0, w: 80, h: 48, text: label }], links: [] };
     const { svg } = diagramSvg(d, colours, measure);
-    const lines = [...svg.matchAll(/<tspan x="0" y="[^"]+">([^<]*)<\\/tspan>/g)].map((match) => match[1]!);
+    const lines = [...svg.matchAll(/<tspan x="0" y="[^"]+">([^<]*)<\/tspan>/g)].map((match) => match[1]!);
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.join(' ')).toBe(label);
     expect(lines.every((line) => measure(line) <= 80)).toBe(true);
