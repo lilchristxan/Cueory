@@ -52,11 +52,35 @@ test.describe('organizer templates', () => {
     await page.getByRole('button', { name: 'Flowchart' }).click();
     await expect(page.getByRole('button', { name: 'Flowchart' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: /Use template/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Start from a template' })).toHaveCount(0);
-    const outline = page.getByLabel('Diagram outline').getByRole('listitem');
-    await expect(outline).toHaveCount(4 + 3);
+    const dialog = page.getByRole('dialog', { name: 'Start from a template' });
+    await expect(dialog).toHaveCount(0);
+    const shapeCount = await page.locator('.dg-shape').count();
+    expect(shapeCount).toBe(4 + 3);
+
+    let openerName: string;
+    const more = page.getByRole('button', { name: 'More' });
+    if (await more.isVisible()) {
+      await more.click();
+      openerName = 'Templates';
+      await page.getByRole('button', { name: openerName }).click();
+    } else {
+      await page.getByRole('button', { name: 'Open format panel' }).click();
+      openerName = 'Start from a template';
+      await page.getByRole('button', { name: openerName }).click();
+    }
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('.dg-shape')).toHaveCount(shapeCount);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: openerName })).toBeFocused();
+    await expect(page.locator('.dg-shape')).toHaveCount(shapeCount);
+
+    if (openerName === 'Templates') await page.keyboard.press('Escape');
+    else await page.getByRole('button', { name: 'Close format panel' }).click();
     await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(outline).toHaveCount(0);
+    await expect(page.locator('.dg-shape')).toHaveCount(0);
   });
 
   test('the chooser can be reopened from the editor and keeps the current diagram when cancelled', async ({ page }) => {
