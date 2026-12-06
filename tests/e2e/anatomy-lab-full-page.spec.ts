@@ -10,11 +10,11 @@ import { sizeOf } from './projects';
  * button leaves the lab again. Against the test fixture (?fixture); nothing here depends on a structure's name.
  */
 
-const URL = '/preview/anatomy-lab?fixture';
+const LAB_FIXTURE_ROUTE = '/preview/anatomy-lab?fixture';
 
 async function openLab(page: Page) {
   await markPanelsSeen(page);
-  await page.goto(URL);
+  await page.goto(LAB_FIXTURE_ROUTE);
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   // The slider is on screen at every size and comes alive with the model (labels now sits in the controls box).
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
