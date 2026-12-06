@@ -214,7 +214,8 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     expect(lab).toContain('onClick={() => setSearchOpen(true)}');
-    expect(lab).toContain('onBlur={() => setSearchOpen(false)}');
+    // Blur closes it, except when focus moves to the search toggle button (that press closes it itself).
+    expect(lab).toContain('onBlur={(e) => { if (e.relatedTarget !== searchButtonRef.current) setSearchOpen(false); }}');
     expect(lab).toContain("e.key !== 'Escape'");
     expect(lab).toContain('searchButtonRef.current?.focus()');
     // While it is open, only the search field is drawn: no back button, logo, search button or gear.
