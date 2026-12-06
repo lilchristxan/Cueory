@@ -1,0 +1,1 @@
+status: Task 1468, calculator fixed-position browser test uses an actual cross-engine document scroll instead of an unsupported mobile WebKit mouse wheel, retains coordinate assertions and verifies at least 100px of movement.

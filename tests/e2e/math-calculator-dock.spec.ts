@@ -25,10 +25,24 @@ test('the calculator is fixed, stays in view when the page scrolls, and the note
   const panel = await openCalc(page);
   await expect(panel).toHaveCSS('position', 'fixed');
   await expect(panel).not.toContainText('your setup still counts');
+  // A tall viewport can fit the sample question and its blank writing area without scrolling.
+  // Extend only that existing test-page writing area when needed; do not change production layout.
+  await page.locator('.mb-root').evaluate((root: HTMLElement) => {
+    const scroller = document.scrollingElement ?? document.documentElement;
+    if (scroller.scrollHeight - scroller.clientHeight < 100) {
+      root.style.setProperty('--mb-write-room', `${window.innerHeight + 100}px`);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   const before = await box(page);
   expect(inside(before)).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.mouse.wheel(0, 400);
+  // Real document scroll, supported by both touch-only WebKit and desktop engines.
+  await page.evaluate(() => window.scrollTo({
+    top: (document.scrollingElement ?? document.documentElement).scrollHeight,
+    behavior: 'instant',
+  }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(100);
   const after = await box(page);
   expect(after.x).toBe(before.x);
   expect(after.y).toBe(before.y);
