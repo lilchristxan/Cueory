@@ -1,0 +1,79 @@
+/* The docked notes panel on study pages (tablet and up). Its width is the custom property --notes-width, set from script. */
+
+.notes-panel {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: var(--notes-z);
+  inline-size: var(--notes-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--study-page);
+  border-inline-start: var(--nb-px-1) solid var(--color-line);
+  color: var(--color-ink);
+}
+.notes-panel[hidden] { display: none; }
+.notes-panel:focus { outline: none; }
+.notes-panel-body { flex: 1; min-block-size: 0; min-inline-size: 0; }
+.notes-panel .nb-app { block-size: 100%; }
+
+.notes-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--tap-min) / -2);
+  inline-size: var(--tap-min);
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+}
+.notes-handle::before {
+  content: '';
+  inline-size: var(--nb-px-2);
+  block-size: 100%;
+  background: transparent;
+}
+.notes-handle:hover::before, .notes-handle:focus-visible::before, .notes-handle[data-dragging]::before { background: var(--color-focus); }
+.notes-handle:focus-visible { outline: var(--nb-px-2) solid var(--color-focus); outline-offset: calc(var(--nb-px-2) * -1); }
+
+.notes-close { position: absolute; inset-block-start: calc((var(--nb-bar-height) - var(--tap-min)) / 2); inset-inline-end: var(--nb-rem-500); z-index: 25; }
+
+/* A study page with no bar of its own gets the button in the corner instead. */
+.notes-fab {
+  position: fixed;
+  inset-block-start: var(--nb-rem-500);
+  inset-inline-end: var(--nb-rem-500);
+  z-index: calc(var(--notes-z) - 1);
+}
+.notes-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border: var(--nb-px-1) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.notes-button[aria-expanded='true'] { background: var(--color-surface); }
+.notes-button:focus-visible { outline: var(--nb-px-2) solid var(--color-focus); outline-offset: var(--nb-px-2); }
+.notes-slot { display: inline-flex; margin-inline-end: var(--nb-rem-500); }
+
+/* The page content reflows beside the panel: the body gives up the panel's width instead of sitting under it. */
+html[data-notes='open'] body { padding-inline-end: var(--notes-width); }
+
+@media (width < 48rem) {
+  html[data-notes='open'] body { padding-inline-end: 0; }
+  .notes-panel, .notes-fab, .notes-slot { display: none; }
+}
+
+/* The close button sits at the end of the notebook's own bar, so the bar leaves room for it. */
+.notes-panel .nb-bar { padding-inline-end: calc(var(--tap-min) + var(--nb-rem-1000)); }
+
+/* Compact writing column: less room is kept left of the text for the + and handle buttons, and the title is smaller. */
+.notes-panel .nb-app { --nb-gutter: calc(var(--nb-rem-3000) + var(--nb-rem-500)); }
+.notes-panel .nb-content { padding-top: var(--nb-rem-2000); padding-inline-end: var(--nb-rem-1500); }
+.notes-panel .nb-title { font-size: var(--nb-h2-size); }
