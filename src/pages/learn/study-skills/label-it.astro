@@ -2,25 +2,16 @@
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import InfoTip from '../../../components/InfoTip.astro';
 import { LabelItFromUrl } from '../../../islands/LabelItBoard';
 const hold = await lessonIsHeldBack('study-skills-01');
 ---
 
 {hold ? <LessonComingSoon /> : (
 <Layout title="Label it: Lesson 1" description="Uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study">
-  <div class="mx-auto max-w-prose py-section">
-    <div class="flex flex-wrap items-center gap-x-1">
-      <h1 class="text-2xl">Label it</h1>
-      <InfoTip
-        id="lesson-intro-info"
-        label="Label it"
-        text="The diagram labels are covered. Reveal them one at a time or all at once, then mark each one."
-      />
-    </div>
-    <p class="mt-3 text-sm text-ink-soft" data-testid="label-it-sample-note">Sample diagram</p>
+  <div class="mx-auto max-w-4xl pt-8">
+    <h1 class="mt-2 text-2xl">Label it</h1>
 
-    <div class="mt-6">
+    <div class="mt-8">
       {/* client:only, and only the file's address as a prop: the labels load after the page, never in its HTML. */}
       <LabelItFromUrl client:only="react" src="/learn/study-skills/label-it/study-skills-01.json" />
       <noscript>

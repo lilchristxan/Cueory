@@ -1,1 +1,1 @@
-status: Study Skills activity pages use sentence-case titles and labels, with redundant context removed and sample status kept concise.
+status: Study Skills activity headings, labels, and navigation use sentence case; the Questions page identifies its sample content clearly.

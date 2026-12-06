@@ -13,13 +13,15 @@ const samples = JSON.parse(readFileSync('content/samples/math-practice.json', 'u
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const RIGHT: Record<string, number> = { quiz: samples.problems.quiz.rightIndex, 'is-this-safe': samples.problems['is-this-safe'].rightIndex };
 
-async function ready(page: Page) {
-  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
+async function ready(page: Page, components: readonly string[]) {
+  await Promise.all(components.map((name) =>
+    expect(page.locator(`astro-island[component-url*="${name}"]:not([ssr])`)).toHaveCount(1, { timeout: 15_000 }),
+  ));
 }
 
 async function openTest(page: Page): Promise<number> {
   await page.goto('/learn/math/pretest');
-  await ready(page);
+  await ready(page, ['MathPretest']);
   const count = page.getByTestId('pretest-count');
   await expect(count).toHaveText(/^Question 1 of \d+$/);
   return Number(/of (\d+)/.exec((await count.textContent()) ?? '')![1]);
@@ -59,7 +61,7 @@ async function runTest(page: Page, total: number): Promise<number> {
 test.describe('the pre-test card on the course home', () => {
   test('is one clear card near the top with one button, and nothing sideways', async ({ page }) => {
     await page.goto('/learn/math');
-    await ready(page);
+    await ready(page, ['MathPretestCard', 'MathCourseUnits']);
     const card = page.getByTestId('pretest-card');
     await expect(card).toBeVisible();
     await expect(card.getByRole('heading', { level: 2, name: 'Pre-test' })).toBeVisible();
@@ -107,17 +109,17 @@ test.describe('taking the pre-test', () => {
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 2 of ${total}`);
     expect(await page.evaluate(() => localStorage.getItem('cueory-adaptive'))).toBeNull();
     await page.reload();
-    await ready(page);
+    await ready(page, ['MathPretest']);
     await expect(page.getByTestId('pretest-count')).toHaveText(`Question 1 of ${total}`);
   });
 
   test('start, answer or skip, results, then "Start with my first gap" opens that skill', async ({ page }) => {
     await page.goto('/learn/math');
-    await ready(page);
+    await ready(page, ['MathPretestCard']);
     await page.getByRole('link', { name: 'Start pre-test' }).click();
     // Wait for the new page before waiting for its islands, or a still-unhydrated button could take the first tap.
     await page.waitForURL('**/learn/math/pretest');
-    await ready(page);
+    await ready(page, ['MathPretest']);
     const total = Number(/of (\d+)/.exec((await page.getByTestId('pretest-count').textContent()) ?? '')![1]);
     const right = await runTest(page, total);
     expect(right).toBeGreaterThan(0);
@@ -158,12 +160,11 @@ test.describe('taking the pre-test', () => {
     await expect(button).toHaveAttribute('href', first!);
     await button.click();
     await expect(page).toHaveURL(new RegExp(`${first}$`));
-    await ready(page);
     await expect(page.getByTestId('board-root')).toBeVisible();
 
     // Back on the course page: "Can skip" on the known skills, Up next at the first gap, mastery untouched, card is one line + Retake.
     await page.goto('/learn/math');
-    await ready(page);
+    await ready(page, ['MathPretestCard', 'MathCourseUpNext', 'MathCourseUnits']);
     await expect(page.getByTestId('can-skip')).toHaveCount(right);
     await expect(page.getByTestId('can-skip').first()).toHaveText('Can skip');
     await expect(page.locator('.mc-skill-sq:has([data-testid="can-skip"])').first()).toHaveAccessibleName(/, can skip$/);
@@ -188,7 +189,7 @@ test.describe('taking the pre-test', () => {
     expect(await results.locator('[data-status="known"]').count()).toBe(0);
     expect(await results.locator('[data-status="gap"]').count()).toBe(total);
     await page.goto('/learn/math');
-    await ready(page);
+    await ready(page, ['MathCourseUnits']);
     await expect(page.getByTestId('can-skip')).toHaveCount(0);
   });
 
