@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
 import { Icon } from './icons';
+import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
@@ -61,6 +62,18 @@ function firstPage(): NotebookPage {
   return addPage([], { courseId: courses[0]!.id }).page;
 }
 
+function downloadText(filename: string, text: string, mime: string): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   const [access, setAccess] = useState<Access>('checking');
   const [phone, setPhone] = useState(false);
@@ -70,6 +83,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
   const [pageMenu, setPageMenu] = useState(false);
+  const [ioStatus, setIoStatus] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement | null>(null);
   const pageMenuButton = useRef<HTMLButtonElement>(null);
   const sidebarButton = useRef<HTMLButtonElement>(null);
@@ -224,7 +238,27 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
         },
       })),
     },
-    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: false, onSelect: () => trash(page.id) },
+    {
+      id: 'export-md',
+      label: 'Export Markdown',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'md'), exportPageMarkdown(latest), 'text/markdown;charset=utf-8');
+      },
+    },
+    {
+      id: 'export-json',
+      label: 'Export JSON',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'json'), exportPagesJson([latest]), 'application/json;charset=utf-8');
+      },
+    },
+    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: true, onSelect: () => trash(page.id) },
   ];
 
   const crumbs = useMemo(() => (current ? trail(pages, current.id) : []), [pages, current]);
@@ -249,6 +283,39 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
     );
   }
 
+  const handleImport = async (file: File) => {
+    setIoStatus(null);
+    try {
+      const text = await file.text();
+      const targetCourseId = current?.courseId ?? courses[0]!.id;
+      let nextPages = takePages();
+      let firstImportedId: string | null = null;
+      if (/\.json$/i.test(file.name)) {
+        const imported = importNotebookJson(text, targetCourseId);
+        for (const item of imported) {
+          const added = addPage(nextPages, item);
+          nextPages = added.pages;
+          firstImportedId ??= added.page.id;
+        }
+      } else {
+        const parsed = importMarkdown(text, file.name);
+        const added = addPage(nextPages, { courseId: targetCourseId, title: parsed.title, doc: parsed.doc });
+        nextPages = added.pages;
+        firstImportedId = added.page.id;
+      }
+      setPages(nextPages);
+      if (firstImportedId) open(firstImportedId);
+    } catch (error) {
+      setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
+    }
+  };
+
+  const handleExportAll = () => {
+    flush();
+    const all = takePages();
+    downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
+  };
+
   const sidebarShown = docked ? sidebarOpen : sidebarOpen;
   const sidebar = (
     <Sidebar
@@ -258,6 +325,9 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       onOpen={open}
       onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
       onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
+      onImport={handleImport}
+      onExportAll={handleExportAll}
+      ioStatus={ioStatus}
       onOpenTrash={() => {
         flush();
         setTrashOpen(true);
