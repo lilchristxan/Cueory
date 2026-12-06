@@ -2738,8 +2738,7 @@
   --nb-tool-size: 0.8125rem;          /* 13 px: labels under the phone's bottom bar icons */
   --nb-crumb-size: 0.9375rem;         /* 15 px */
   --nb-picture-width: 30rem;          /* 480 px */
-  --nb-logo-width: 8rem;              /* 128 px: the full logo in the top bar */
-  --nb-logo-emblem: 2rem;             /* 32 px: the emblem in the phone's top bar */
+  --nb-logo-emblem: 2.25rem;           /* 36 px: the emblem in the top bar */
   --nb-checkbox: 1.375rem;            /* 22 px */
   --nb-shadow: 0 0.5rem 1.5rem rgb(var(--shadow-tint) / 0.5);
   --nb-scrim: color-mix(in srgb, var(--color-page) 72%, transparent);

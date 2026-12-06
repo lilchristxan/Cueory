@@ -33,9 +33,9 @@
 .nb-app[data-phone] .nb-bar { gap: var(--nb-rem-125); padding: 0 var(--nb-rem-500); }
 .nb-spacer { flex: 1; }
 .nb-logo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; min-width: var(--nb-tap); min-height: var(--nb-tap); transform: translate(-50%, -50%); }
-.nb-logo .logo { display: block; width: var(--nb-logo-width); }
-.nb-logo[data-variant='emblem'] .logo { width: var(--nb-logo-emblem); }
-.nb-crumbs { min-width: 0; max-width: calc(50% - var(--nb-logo-width)); overflow: hidden; }
+.nb-logo .logo { display: block; width: var(--nb-logo-emblem); }
+
+.nb-crumbs { min-width: 0; max-width: calc(50% - var(--nb-logo-emblem)); overflow: hidden; }
 .nb-crumbs ol { overflow: hidden; }
 .nb-crumb-now { overflow: hidden; text-overflow: ellipsis; }
 .nb-bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; padding: 0 var(--nb-rem-500); }

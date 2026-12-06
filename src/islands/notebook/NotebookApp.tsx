@@ -22,18 +22,18 @@ type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
 
 /**
  * The cueory logo at the top middle: the same brand v1.0 artwork files and the same .logo classes as Wordmark.astro (global.css
- * shows the Espresso file by day and the Ivory file in the evening). Never retyped or restyled. Phones show the emblem.
+ * shows the Espresso file by day and the Ivory file in the evening). Never retyped or restyled. Every screen size shows the emblem.
  */
 // The editor engine (TipTap and ProseMirror) downloads only once a signed-in student has a page open.
 const NotebookEditor = lazy(() => import('./NotebookEditor').then((module) => ({ default: module.NotebookEditor })));
 
-function Logo({ phone }: { phone: boolean }) {
-  const name = phone ? 'emblem' : 'logo-full';
-  const widths = phone ? [96, 192, 384] : [480, 960, 1440];
+function Logo() {
+  const name = 'emblem';
+  const widths = [96, 192, 384];
   const set = (mode: 'light' | 'dark') => widths.map((w) => `/brand/v1/${name}-${mode}-${w}.png ${w}w`).join(', ');
-  const size = phone ? { width: 384, height: 428 } : { width: 960, height: 303 };
+  const size = { width: 384, height: 428 };
   return (
-    <a className="nb-logo" href="/" aria-label="cueory home" data-variant={phone ? 'emblem' : 'full'}>
+    <a className="nb-logo" href="/" aria-label="cueory home" data-variant="emblem">
       <span className="logo">
         {(['light', 'dark'] as const).map((mode) => (
           <img
@@ -41,7 +41,7 @@ function Logo({ phone }: { phone: boolean }) {
             className={mode === 'light' ? 'logo-day' : 'logo-evening'}
             src={`/brand/v1/${name}-${mode}-${widths[1]}.png`}
             srcSet={set(mode)}
-            sizes={phone ? '2rem' : '8rem'}
+            sizes="2.25rem"
             width={size.width}
             height={size.height}
             alt=""
@@ -238,7 +238,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
         <header className="nb-bar">
           <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
           <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
-          <Logo phone={phone} />
+          <Logo />
         </header>
         <div className="nb-signed-out">
           <h1 className="sr-only">Notebook</h1>
@@ -291,7 +291,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   const header = phone ? (
     <header className="nb-bar">
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
-      <Logo phone />
+      <Logo />
       <span className="nb-spacer" />
       {pageMenuButtonNode}
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
@@ -320,7 +320,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           ))}
         </ol>
       </nav>
-      <Logo phone={false} />
+      <Logo />
       <span className="nb-spacer" />
       {pageMenuButtonNode}
       <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>
