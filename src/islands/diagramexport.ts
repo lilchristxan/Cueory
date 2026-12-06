@@ -65,7 +65,7 @@ function textBlock(lines: string[], cx: number, cy: number, size: number, fill: 
   return `<text font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>`;
 }
 
-function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: number, weight: number) => number): string {
+function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: number, weight: number) => number, shapeIndex: number): string {
   const sw = swatchOf(s) ?? 'walnut';
   const fill = c.swatch[sw];
   const edge = c.swatch[EDGE_OF_SWATCH[sw]];
@@ -78,7 +78,7 @@ function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: numb
   const x = s.x, y = s.y, w = s.w, h = s.h;
   switch (s.kind) {
     case 'text':
-      return label(s.text, s.align === 'center' ? x + w / 2 : x, y + h / 2, Math.max(w, 400), s.soft ? c.soft : c.ink, s.align === 'center' ? 'middle' : 'start');
+      return label(s.text, s.align === 'center' ? x + w / 2 : x, y + h / 2, w, s.soft ? c.soft : c.ink, s.align === 'center' ? 'middle' : 'start');
     case 'diamond':
       return `<polygon points="${num(x + w / 2)},${y} ${x + w},${num(y + h / 2)} ${num(x + w / 2)},${y + h} ${x},${num(y + h / 2)}" fill="${fill}"/>`
         + label(s.text, x + w / 2, y + h / 2, w - 88, ink);
@@ -94,7 +94,10 @@ function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: numb
       (s.cells ?? []).forEach((text, i) => {
         if (!text) return;
         const col = i % cols, row = Math.floor(i / cols);
-        out += textBlock(wrapText(text, cw - 16, (t) => measure(t, 15, row === 0 ? 700 : 400)), x + col * cw + cw / 2, y + row * rh + rh / 2, 15, row === 0 ? ink : c.ink, row === 0 ? 700 : 400, 'middle', 22);
+        const cellX = x + col * cw, cellY = y + row * rh;
+        const clipId = `dg-export-table-${shapeIndex}-cell-${i}`;
+        out += `<defs><clipPath id="${clipId}"><rect x="${num(cellX)}" y="${num(cellY)}" width="${num(cw)}" height="${num(rh)}"/></clipPath></defs>`
+          + `<g clip-path="url(#${clipId})">${textBlock(wrapText(text, cw - 16, (t) => measure(t, 15, row === 0 ? 700 : 400)), cellX + cw / 2, cellY + rh / 2, 15, row === 0 ? ink : c.ink, row === 0 ? 700 : 400, 'middle', 22)}</g>`;
       });
       return out;
     }
@@ -119,7 +122,7 @@ export function diagramSvg(d: Diagram, colours: ExportColours, measure: (text: s
     const head = drawn.head ? `<path d="${drawn.head}" ${drawn.headFilled ? `fill="${colour}"` : `fill="none" stroke="${colour}" stroke-width="${LINK_WIDTH}" stroke-linecap="round" stroke-linejoin="round"`}/>` : '';
     return `<path d="${drawn.d}" fill="none" stroke="${colour}" stroke-width="${LINK_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${dash}/>${head}`;
   }).join('');
-  const shapes = d.shapes.map((s) => `<g><title>${esc(shapeName(s))}</title>${shapeSvg(s, colours, measure)}</g>`).join('');
+  const shapes = d.shapes.map((s, index) => `<g><title>${esc(shapeName(s))}</title>${shapeSvg(s, colours, measure, index)}</g>`).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${num(layout.w)}" height="${num(layout.h)}" viewBox="${num(layout.x)} ${num(layout.y)} ${num(layout.w)} ${num(layout.h)}">`
     + (fontCss ? `<style>${fontCss}</style>` : '')
     + `<rect x="${num(layout.x)}" y="${num(layout.y)}" width="${num(layout.w)}" height="${num(layout.h)}" fill="${colours.page}"/>${links}${shapes}</svg>`;
