@@ -12,7 +12,6 @@ const URL = '/preview/anatomy-lab?fixture';
 async function openLab(page: Page, panels = true) {
   await markPanelsSeen(page);
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   if (panels) await openLabPanels(page);
   else await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('canvas').first()).toBeVisible();
