@@ -33,7 +33,7 @@ test('matching has accessible cards, progress and a complete keyboard flow at th
     await page.goto('/learn/study-skills/matching');
     const terms = page.getByRole('region', { name: 'Terms' });
     const meanings = page.getByRole('region', { name: 'Meanings' });
-    const progress = page.getByRole('progressbar', { name: 'matching progress' });
+    const progress = page.getByRole('progressbar', { name: 'Matching progress' });
     await expect(progress).toHaveAttribute('aria-valuemin', '0');
     await expect(progress).toHaveAttribute('aria-valuemax', '3');
     await expect(progress).toHaveAttribute('aria-valuenow', '0');
@@ -74,7 +74,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await page.goto('/learn/study-skills/organizer');
     const board = page.getByTestId('organizer');
     const live = board.getByTestId('organizer-live');
-    const progress = board.getByRole('progressbar', { name: 'organizer progress' });
+    const progress = board.getByRole('progressbar', { name: 'Organizer progress' });
     const item = (text: string) => board.getByRole('button', { name: new RegExp(`^${text}(?:\\s|$)`) });
     const group = (text: string) => board.getByRole('button', { name: text, exact: true });
     await expect(progress).toHaveAttribute('aria-valuemax', '8');
@@ -106,13 +106,13 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await checkButton.focus();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('8 right, 0 back in the tray to try again.');
-    await expect(board.getByTestId('organizer-result')).toContainText('all 8 sorted in 1 try.');
+    await expect(board.getByTestId('organizer-result')).toContainText('All 8 sorted in 1 try.');
     await expect(board.getByTestId('organizer-result')).toBeFocused();
     await expect(progress).toHaveAttribute('aria-valuenow', '8');
     await expect(progress).toHaveAttribute('aria-valuetext', '8 of 8 sorted correctly');
     await expect(progress.locator('.progress-fill')).toHaveAttribute('style', /--progress: 1/);
     await checkAccessible(page);
-    const again = board.getByRole('button', { name: 'sort again' });
+    const again = board.getByRole('button', { name: 'Sort again' });
     await again.focus();
     await page.keyboard.press('Enter');
     await expect(progress).toHaveAttribute('aria-valuenow', '0');
@@ -155,13 +155,13 @@ async function correctFeedback(page: Page, mode: 'matching' | 'organizer') {
     await page.getByRole('region', { name: 'Terms' }).getByRole('button', { name: 'Placeholder card 1, front.' }).click();
     await page.getByRole('region', { name: 'Meanings' }).getByRole('button', { name: /^Placeholder card 1, back\./ }).click();
     await expect(page.getByText('Matched: Placeholder card 1, front.')).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'matching progress' })).toHaveAttribute('aria-valuenow', '1');
+    await expect(page.getByRole('progressbar', { name: 'Matching progress' })).toHaveAttribute('aria-valuenow', '1');
   } else {
     const board = page.getByTestId('organizer');
     await board.getByRole('button', { name: /^apple(?:\s|$)/ }).click();
     await board.getByRole('button', { name: '1. fruit', exact: true }).click();
-    await board.getByRole('button', { name: 'check', exact: true }).click();
-    await expect(board.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '1');
+    await board.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(board.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '1');
     await expect(board.getByTestId('organizer-live')).toContainText('1 right');
   }
 }

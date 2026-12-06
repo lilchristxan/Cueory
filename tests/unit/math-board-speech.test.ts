@@ -16,7 +16,7 @@ function fake() {
   return { r, spoken, synth };
 }
 
-describe('read aloud', () => {
+describe('Read aloud', () => {
   it('prefers a quality US English voice', () => {
     expect(bestVoice(voices)?.name).toBe('Samantha');
     expect(bestVoice([{ name: 'x', lang: 'de-DE' }])).toBeUndefined();
@@ -24,7 +24,7 @@ describe('read aloud', () => {
     expect(bestVoice([{ name: 'Aria Natural', lang: 'en-US', localService: false }])).toBeUndefined();
   });
   it('reads the question and numbered choices', () => {
-    expect(readScript({ text: 'How many tablets?', choices: ['1 tablet', '2 tablets'] })).toBe('How many tablets? choice 1. 1 tablet. choice 2. 2 tablets.');
+    expect(readScript({ text: 'How many tablets?', choices: ['1 tablet', '2 tablets'] })).toBe('How many tablets? Choice 1. 1 tablet. Choice 2. 2 tablets.');
   });
   it('shows a playing state, and a second tap stops', () => {
     const { r, spoken, synth } = fake();

@@ -12,10 +12,10 @@ async function openLab(page: Page) {
   await page.goto('/preview/anatomy-lab?fixture');
   // The lab now opens on page load; wait for its stage instead of the removed cover button.
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
-  const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
+  await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
   if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
-  await expect(page.getByRole('region', { name: 'controls' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Controls' })).toBeVisible();
   const canvas = page.getByRole('img', { name: /^3D model:/ });
   await expect(canvas).toHaveAttribute('data-model-extent', /.+/, { timeout: 20_000 });
   return canvas;
@@ -41,15 +41,15 @@ async function expectCentred(canvas: Locator) {
 test.describe('anatomy lab: turning about the centre', () => {
   test('turning left and tilting keep the whole model centred in view', async ({ page }) => {
     const canvas = await openLab(page);
-    const box = page.getByRole('region', { name: 'controls' });
+    const box = page.getByRole('region', { name: 'Controls' });
     await expectCentred(canvas);
     for (let i = 0; i < 6; i += 1) {
-      await box.getByRole('button', { name: 'turn left', exact: true }).click();
+      await box.getByRole('button', { name: 'Turn left', exact: true }).click();
       await page.waitForTimeout(80);
       await expectCentred(canvas);
     }
     for (let i = 0; i < 3; i += 1) {
-      await box.getByRole('button', { name: 'tilt up', exact: true }).click();
+      await box.getByRole('button', { name: 'Tilt up', exact: true }).click();
       await page.waitForTimeout(80);
       await expectCentred(canvas);
     }
@@ -57,7 +57,7 @@ test.describe('anatomy lab: turning about the centre', () => {
 
   test('holding tilt up then down stops short of the poles, stays centred and stops on release', async ({ page }) => {
     const canvas = await openLab(page);
-    const box = page.getByRole('region', { name: 'controls' });
+    const box = page.getByRole('region', { name: 'Controls' });
     const hold = async (name: string) => {
       const button = box.getByRole('button', { name, exact: true });
       await button.scrollIntoViewIfNeeded();
@@ -69,7 +69,7 @@ test.describe('anatomy lab: turning about the centre', () => {
       await page.mouse.up();
       return during;
     };
-    const during = await hold('tilt up');
+    const during = await hold('Tilt up');
     // Each button runs to one end of the range and stops there: never past the margin from straight above or below.
     expect(during.polar).toBeGreaterThanOrEqual(29);
     expect(during.polar).toBeLessThanOrEqual(151);
@@ -79,7 +79,7 @@ test.describe('anatomy lab: turning about the centre', () => {
     await page.waitForTimeout(500);
     expect(await read(canvas)).toEqual(still);
 
-    const down = await hold('tilt down');
+    const down = await hold('Tilt down');
     expect(down.polar).toBeGreaterThanOrEqual(29);
     expect(down.polar).toBeLessThanOrEqual(151);
     expect(Math.abs(down.polar - during.polar)).toBeGreaterThan(40); // it turned back, and did not jump past the end
@@ -91,8 +91,8 @@ test.describe('anatomy lab: turning about the centre', () => {
 
   test('the controls are not selectable text', async ({ page }) => {
     await openLab(page);
-    const box = page.getByRole('region', { name: 'controls' });
-    for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out']) {
+    const box = page.getByRole('region', { name: 'Controls' });
+    for (const name of ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out']) {
       const button = box.getByRole('button', { name, exact: true });
       const styles = await button.evaluate((el) => {
         const inner = el.querySelector('span, svg') ?? el;

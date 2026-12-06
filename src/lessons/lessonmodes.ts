@@ -12,13 +12,13 @@ export interface LessonModeTile {
 }
 
 const linkLabels = {
-  cards: 'practice this lesson with cards',
-  learn: "learn this lesson's cards in learn mode",
-  matching: "match this lesson's terms and meanings",
-  organizer: 'sort ideas into groups with the organizer',
-  'fill-in': 'recall the missing word with fill-in',
-  'label-it': "uncover a diagram's labels with label it",
-  questions: 'practice questions with rationales',
+  cards: 'Practice this lesson with cards',
+  learn: "Learn this lesson's cards in learn mode",
+  matching: "Match this lesson's terms and meanings",
+  organizer: 'Sort ideas into groups with the organizer',
+  'fill-in': 'Recall the missing word with fill-in',
+  'label-it': "Uncover a diagram's labels with label it",
+  questions: 'Practice questions with rationales',
 } as const satisfies Record<ModeId, string>;
 
 export function lessonModeTiles(

@@ -63,11 +63,11 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
     <div className="space-y-6">
       <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
         <div role="alert">
-          <h2 ref={headingRef} tabIndex={-1} className="text-lg text-ink">the anatomy lab could not open.</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="text-lg text-ink">The anatomy lab could not open.</h2>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => open(true)} className="min-h-11 rounded-md border border-control px-3 py-2 text-sm text-ink">try again</button>
-          <a href="/learn" className="inline-flex min-h-11 items-center text-sm underline">browse the lessons</a>
+          <button type="button" onClick={() => open(true)} className="min-h-11 rounded-md border border-control px-3 py-2 text-sm text-ink">Try again</button>
+          <a href="/learn" className="inline-flex min-h-11 items-center text-sm underline">Browse the lessons</a>
         </div>
       </div>
       <AnatomyTextRecall systems={textSystems} drafts={props.drafts} />

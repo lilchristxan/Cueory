@@ -15,8 +15,8 @@ for (const theme of ['light', 'dark'] as const) {
     }, theme);
     await page.goto('/');
     await page.evaluate((theme) => document.documentElement.setAttribute('data-theme', theme), theme);
-    const strip = page.getByRole('complementary', { name: 'continue studying' });
-    const progress = strip.getByRole('progressbar', { name: 'saved study progress' });
+    const strip = page.getByRole('complementary', { name: 'Continue studying' });
+    const progress = strip.getByRole('progressbar', { name: 'Saved study progress' });
     await expect(progress).toBeVisible();
     await expect(progress).toHaveAttribute('value', '2');
     await expect(progress).toHaveAttribute('max', '4');
@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
     }, fillPseudo);
     // An engine may discard an unsupported other-engine pseudo selector from CSSOM.
     expect(fillRules).toContain('var(--color-on-button)');
-    const result = await new AxeBuilder({ page }).include('aside[aria-label="continue studying"]')
+    const result = await new AxeBuilder({ page }).include('aside[aria-label="Continue studying"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
@@ -92,15 +92,15 @@ for (const width of [390, 820, 1440]) {
         const page = await context.newPage();
         const response = await page.goto('/');
         expect(response?.status()).toBe(200);
-        const bar = page.getByRole('complementary', { name: 'continue studying' });
+        const bar = page.getByRole('complementary', { name: 'Continue studying' });
         const link = bar.getByRole('link', { name: 'continue cards, question 2 of 4' });
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', '/learn/study-skills/cards');
-        await expect(bar.getByRole('progressbar', { name: 'saved study progress' })).toHaveAttribute('value', '2');
+        await expect(bar.getByRole('progressbar', { name: 'Saved study progress' })).toHaveAttribute('value', '2');
         const bounds = await link.boundingBox();
         expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(44);
         expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
-        const axe = await new AxeBuilder({ page }).include('aside[aria-label="continue studying"]')
+        const axe = await new AxeBuilder({ page }).include('aside[aria-label="Continue studying"]')
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
         expect(axe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

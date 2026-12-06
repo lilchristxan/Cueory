@@ -41,7 +41,7 @@ export default function ChoiceList({ choices, state, rightIndex, onPick, onStrik
               {mark === 'wrong' ? <span className="mb-choice-tail" data-tone="bad"><Icon name="close" size={18} sw={2.4} />not this one</span> : null}
               {right && v === 'wrong' ? <span className="mb-choice-tail" data-tone="good"><Icon name="check" size={18} sw={2.4} />right call</span> : null}
             </button>
-            <IconButton icon="strike" label={`cross out choice ${i + 1}`} variant="bare" isize={18} pressed={struck} onClick={() => onStrike(i)} testId={`strike-${i + 1}`} />
+            <IconButton icon="strike" label={`Cross out choice ${i + 1}`} variant="bare" isize={18} pressed={struck} onClick={() => onStrike(i)} testId={`strike-${i + 1}`} />
           </li>
         );
       })}

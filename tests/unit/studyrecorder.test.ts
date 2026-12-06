@@ -259,10 +259,10 @@ describe('Task 147: each server message, as amended by the lead', () => {
   const error = (message: string) => ({ data: null, error: { message, code: '22023' } });
 
   for (const message of [
-    'a study event names a question that was not found',
-    'a study event has the wrong shape',
-    'send between 1 and 50 study events',
-    'a study event time must be between 7 days ago and 5 minutes from now',
+    'A study event names a question that was not found',
+    'A study event has the wrong shape',
+    'Send between 1 and 50 study events',
+    'A study event time must be between 7 days ago and 5 minutes from now',
   ]) it(`drops the batch for "${message}" and never resends it`, async () => {
     const f = setup({ replies: [error(message)] });
     await f.recorder.ready;

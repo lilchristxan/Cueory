@@ -10,7 +10,7 @@ import { site } from '../../src/config/site';
 const kinds = [
   ['note', 'note'],
   ['remember', 'remember'],
-  ['try-it', 'try it'],
+  ['try-it', 'Try it'],
 ] as const;
 
 describe('lesson reading parts (Task 742)', () => {

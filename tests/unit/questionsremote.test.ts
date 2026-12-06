@@ -80,19 +80,19 @@ describe('remote question checking', () => {
   it.each([false, undefined, null, 1, 'true'])('refuses a non-true sign-in state without a request (%s)', async signedIn => {
     const { remote, rpc } = setup();
     remote.signedIn = signedIn as boolean;
-    await expect(remoteChecker(questions, remote)(itemId, ['a'])).rejects.toThrow('please sign in');
+    await expect(remoteChecker(questions, remote)(itemId, ['a'])).rejects.toThrow('Please sign in');
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it.each([[], ['a', 'b'], ['a', 'a'], ['e'], ['invalid']].map(picks => ({ picks })))('refuses invalid single-answer picks %# without a request', async ({ picks }) => {
     const { check, rpc } = setup();
-    await expect(check(itemId, picks as ChoiceId[])).rejects.toThrow('choose exactly one');
+    await expect(check(itemId, picks as ChoiceId[])).rejects.toThrow('Choose exactly one');
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it('does not request an unknown item', async () => {
     const { check, rpc } = setup();
-    await expect(check('unknown', ['a'])).rejects.toThrow('reload the page');
+    await expect(check('unknown', ['a'])).rejects.toThrow('Please reload the page');
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -126,7 +126,7 @@ describe('remote question checking', () => {
     rpc.mockRejectedValue(new Error('private provider failure'));
     const error = await remoteChecker(questions, remote)(itemId, ['a']).catch(error => error);
     expect(answerErrorMessage(error)).toBe(studentMessage('check_answer', undefined));
-    expect(answerErrorMessage(new Error('raw sample error'))).toBe("couldn't check that answer. try again.");
+    expect(answerErrorMessage(new Error('raw sample error'))).toBe("Couldn't check that answer. Try again.");
   });
 
   it.each([
@@ -167,7 +167,7 @@ describe('real QuestionsPlayer initial render', () => {
   it('requires sign-in and does not render questions or contact the server when signed out', () => {
     const { remote, rpc } = setup();
     const html = renderToStaticMarkup(createElement(QuestionsPlayer, { questions, remote: { ...remote, signedIn: false } }));
-    expect(html).toContain('a free account is needed for real questions.');
+    expect(html).toContain('A free account is needed for real questions.');
     expect(html).toContain('href="/signin"');
     expect(html).not.toContain('<fieldset');
     expect(html).not.toContain('sample circle');
@@ -180,7 +180,7 @@ describe('real QuestionsPlayer initial render', () => {
     expect(html).toContain('sample circle');
     expect(html).toContain('type="radio"');
     expect(html).not.toContain('sample feedback');
-    expect(html).not.toContain('right.');
+    expect(html).not.toContain('Right.');
     expect(rpc).not.toHaveBeenCalled();
   });
 

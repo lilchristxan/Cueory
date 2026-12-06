@@ -41,7 +41,7 @@ test('on a lesson page it opens and closes by keyboard and says whether it is op
   await page.keyboard.press('Enter');
   await expect(info).toHaveAttribute('aria-expanded', 'true');
   await expect(panel).toBeVisible();
-  await expect(panel).toHaveText('read each sentence and type the missing word. a hint shows its first letter.');
+  await expect(panel).toHaveText('Read each sentence and type the missing word. A hint shows its first letter.');
   const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
@@ -81,7 +81,7 @@ test('each tile on the lesson hub has its own ⓘ, and opening one leaves the ot
   const cards = page.getByRole('button', { name: 'more about cards' });
   const learn = page.getByRole('button', { name: 'more about learn' });
   await cards.click();
-  await expect(page.locator('#mode-tile-cards-info')).toHaveText('flip through the key ideas.');
+  await expect(page.locator('#mode-tile-cards-info')).toHaveText('Flip through the key ideas.');
   await expect(page.locator('#mode-tile-cards-info')).toBeVisible();
   await expect(learn).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#mode-tile-learn-info')).toBeHidden();

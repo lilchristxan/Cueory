@@ -118,8 +118,8 @@ function AdaptiveStudySessionBody({
   if (!session) {
     return (
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); start(); }}>
-        <label className="block" htmlFor="adaptive-preview-exam">exam date (optional)</label>
-        <p id="adaptive-preview-exam-format" className="text-sm text-ink-soft">enter a date as YYYY-MM-DD.</p>
+        <label className="block" htmlFor="adaptive-preview-exam">Exam date (optional)</label>
+        <p id="adaptive-preview-exam-format" className="text-sm text-ink-soft">Enter a date as YYYY-MM-DD.</p>
         <input id="adaptive-preview-exam" type="text" value={examDay}
           aria-describedby="adaptive-preview-exam-format"
           // Firefox checks validity on the input itself to dismiss a previous error.
@@ -137,7 +137,7 @@ function AdaptiveStudySessionBody({
           }}
           onChange={event => setExamDay(event.currentTarget.value)}
           className="block min-h-(--tap-min) max-w-full rounded-lg border border-control bg-page px-3 text-ink" />
-        <button ref={startButton} type="submit" className={primary}>start sample session</button>
+        <button ref={startButton} type="submit" className={primary}>Start sample session</button>
       </form>
     );
   }
@@ -159,18 +159,18 @@ function AdaptiveStudySessionBody({
     return (
       <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
         <h2 ref={heading} tabIndex={-1} className="text-xl">
-          {session.answered >= SESSION_LIMIT ? 'session limit reached' : 'nothing else due now'}
+          {session.answered >= SESSION_LIMIT ? 'session limit reached' : 'Nothing else due now'}
         </h2>
         <p>{session.answered} {session.answered === 1 ? 'card' : 'cards'} answered this session.</p>
         <p>{mastered} of {cards.length} cards meet the spaced mastery rule.</p>
-        {nextDue && <p>next scheduled review <time dateTime={nextDue}>{nextDue}</time></p>}
+        {nextDue && <p>Next scheduled review <time dateTime={nextDue}>{nextDue}</time></p>}
         <div className="flex flex-wrap gap-3">
           {allowPreviewAdvance && nextDue && nextDue > clock.day && (
             <button type="button" className={primary} onClick={() => practiceAgain(nextDue)}>
-              jump to that review day
+              Jump to that review day
             </button>
           )}
-          <button type="button" className={action} onClick={() => setSession(undefined)}>restart the sample</button>
+          <button type="button" className={action} onClick={() => setSession(undefined)}>Restart the sample</button>
         </div>
       </section></QuestionBoard>
     );
@@ -178,15 +178,15 @@ function AdaptiveStudySessionBody({
 
   return (
     <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
-      {session.simulated && <p className="text-sm text-ink-soft">sample day {session.clock.day}</p>}
+      {session.simulated && <p className="text-sm text-ink-soft">Sample day {session.clock.day}</p>}
       <p className="text-sm text-ink-soft">{session.current?.reason} · card {session.answered + 1}</p>
       <h2 ref={heading} tabIndex={-1} className="text-xl">{card.front}</h2>
       {revealed && <p ref={result} tabIndex={-1}>{card.back}</p>}
       <QuestionActions speech={questionSpeech(revealed ? `${card.front} ${card.back}` : card.front)}>
         {revealed ? (
           <>
-            <IconButton icon="thumb-down" label="i missed it" onClick={() => answer(false)} />
-            <IconButton primary icon="thumb-up" label="i knew it" onClick={() => answer(true)} />
+            <IconButton icon="thumb-down" label="I missed it" onClick={() => answer(false)} />
+            <IconButton primary icon="thumb-up" label="I knew it" onClick={() => answer(true)} />
           </>
         ) : (
           <IconButton primary icon="eye" label="show answer" onClick={() => setRevealed(true)} />

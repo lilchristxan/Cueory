@@ -43,11 +43,11 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   // Sample IDs happen to equal their label words. Only IDs and own marks, never label-content fields, are saved.
   expect(JSON.stringify(snapshot)).not.toMatch(/"text"|"image"|"credit"|"correct"|"rationale"|house\.svg/);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   expect(await page.getByTestId('labelit-session').evaluate(node => (node as HTMLElement).inert)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map(v => `${v.id}: ${v.help}`)).toEqual([]);
-  await page.getByRole('button', { name: 'continue question 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 3', exact: true }).click();
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof');
   await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2 of 4: chimney');
   await expect(page.getByTestId('cover-3')).toHaveAccessibleName('Label 3 of 4, hidden');
@@ -61,12 +61,12 @@ test('start over clears the save and lifecycle cannot put it back', async ({ pag
   await open(page);
   await markLabel(page, 1, 'Know it');
   await page.reload();
-  await page.getByRole('button', { name: 'start over', exact: true }).click();
+  await page.getByRole('button', { name: 'Start over', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('1 of 4');
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await saved(page)).toBeNull();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 test('later rounds preserve earlier know-it marks and current-round marks, then resume results', async ({ page }) => {
@@ -78,7 +78,7 @@ test('later rounds preserve earlier know-it marks and current-round marks, then 
   await board(page).getByRole('button', { name: 'Study the ones I missed', exact: true }).click();
   await markLabel(page, 2, 'Know it');
   await page.reload();
-  await page.getByRole('button', { name: 'continue question 4', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 4', exact: true }).click();
   await expect(page.getByTestId('labelit-status')).toHaveText('2 of 2');
   await expect(page.getByTestId('cover-4')).toHaveAttribute('aria-current', 'true');
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof, known');
@@ -87,7 +87,7 @@ test('later rounds preserve earlier know-it marks and current-round marks, then 
   await expect(page.getByTestId('labelit-result')).toContainText('4 of 4 known');
   expect((await saved(page)).phase).toBe('results');
   await page.reload();
-  await page.getByRole('button', { name: 'continue with results', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue with results', exact: true }).click();
   await expect(page.getByTestId('labelit-result')).toContainText('4 of 4 known');
   await board(page).getByRole('button', { name: 'Again', exact: true }).click();
   expect(await saved(page)).toBeNull();
@@ -99,7 +99,7 @@ test('a mask graded out of order is saved as that label and the first unmarked m
   await markLabel(page, 3, 'Know it');
   expect((await saved(page)).answers).toEqual({ window: { mark: 'know', round: 'current' } });
   await page.reload();
-  await page.getByRole('button', { name: 'continue question 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 1', exact: true }).click();
   await expect(page.getByTestId('cover-1')).toHaveAttribute('aria-current', 'true');
   await expect(page.getByTestId('cover-3')).toHaveAccessibleName('Label 3 of 4: window');
   await expect(page.getByTestId('labelit-status')).toHaveText('1 of 4');
@@ -146,7 +146,7 @@ test('unknown label IDs in a structurally valid snapshot safely restart without 
   }, { key, snapshot });
   await page.reload();
   expect((await saved(page)).answers).toEqual(snapshot.answers);
-  await page.getByRole('button', { name: 'continue question 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue question 2', exact: true }).click();
   await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
   expect(await saved(page)).toBeNull();
 });

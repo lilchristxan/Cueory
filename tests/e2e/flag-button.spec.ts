@@ -145,8 +145,8 @@ test.describe('Task 203: the flag link without JavaScript', () => {
     const link = page.locator('[data-footer-flag] a[aria-label="flag or comment"]');
     await expect(link).toBeVisible();
     await expect(page.getByTestId('flag-fallback-warning').first()).toBeVisible();
-    await expect(page.getByTestId('flag-fallback-warning').first()).toContainText("please don't include patient names, dates of birth, medical record numbers");
+    await expect(page.getByTestId('flag-fallback-warning').first()).toContainText("Please don't include patient names, dates of birth, medical record numbers");
     const href = (await link.getAttribute('href')) ?? '';
-    expect(decodeURIComponent(href.split('&body=')[1] ?? '')).toContain("please don't include patient names");
+    expect(decodeURIComponent(href.split('&body=')[1] ?? '')).toContain("Please don't include patient names");
   });
 });

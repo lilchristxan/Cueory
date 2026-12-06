@@ -18,7 +18,7 @@ const modes = [
     answers: { 'item-0': ['n:honey'] },
     async submit(page: Page) {
       const board = page.getByTestId('fill-in');
-      await board.getByRole('button', { name: 'type instead' }).click();
+      await board.getByRole('button', { name: 'Type instead' }).click();
       const input = board.getByRole('textbox', { name: 'the missing word' });
       await input.fill('honey');
       await input.press('Enter');
@@ -29,7 +29,7 @@ const modes = [
       await expect(board.getByText('round 1 · item 1 of 4')).toBeVisible();
       await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio')).toHaveCount(4);
       await expect(board.getByRole('radiogroup', { name: 'the missing word' }).getByRole('radio', { checked: true })).toHaveCount(0);
-      await expect(board.getByRole('region', { name: 'your submitted answers' })).toHaveCount(0);
+      await expect(board.getByRole('region', { name: 'Your submitted answers' })).toHaveCount(0);
     },
   },
   {
@@ -44,7 +44,7 @@ const modes = [
       await expect(page.getByText('Matched 1 of 3 · Misses: 0')).toBeVisible();
     },
     async expectEmpty(page: Page) {
-      await expect(page.getByRole('progressbar', { name: 'matching progress' }))
+      await expect(page.getByRole('progressbar', { name: 'Matching progress' }))
         .toHaveAttribute('aria-valuenow', '0');
     },
   },
@@ -55,12 +55,12 @@ const modes = [
     async submit(page: Page) {
       const board = page.getByTestId('organizer');
       await board.getByRole('button', { name: /^apple(?:\s|$)/ }).press('1');
-      await board.getByRole('button', { name: 'check', exact: true }).click();
-      await expect(page.getByRole('progressbar', { name: 'organizer progress' }))
+      await board.getByRole('button', { name: 'Check', exact: true }).click();
+      await expect(page.getByRole('progressbar', { name: 'Organizer progress' }))
         .toHaveAttribute('aria-valuenow', '1');
     },
     async expectEmpty(page: Page) {
-      await expect(page.getByRole('progressbar', { name: 'organizer progress' }))
+      await expect(page.getByRole('progressbar', { name: 'Organizer progress' }))
         .toHaveAttribute('aria-valuenow', '0');
       await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button'))
         .toHaveCount(8);
@@ -77,8 +77,8 @@ for (const mode of modes) {
     const progress = await context.newPage();
     await progress.goto('/progress');
     await progress.getByRole('button', { name: 'forget my progress on this device' }).click();
-    await progress.getByRole('button', { name: 'yes, forget it' }).click();
-    await expect(progress.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
+    await progress.getByRole('button', { name: 'Yes, forget it' }).click();
+    await expect(progress.getByText('Done. Your progress is no longer saved on this device.')).toBeVisible();
     expect(await saved(progress)).toBeNull();
 
     // Headless engines do not consistently hide background tabs. Exercise the
@@ -107,7 +107,7 @@ for (const mode of modes) {
     const fresh = await context.newPage();
     await fresh.goto(mode.path);
     await mode.expectEmpty(fresh);
-    await expect(fresh.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+    await expect(fresh.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
     expect(await saved(fresh)).toBeNull();
     await mode.submit(fresh);
     await expect.poll(() => saved(fresh)).toMatchObject({ tool: mode.tool, page: mode.path, answers: mode.answers });

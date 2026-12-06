@@ -65,12 +65,12 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       </header>
 
       {practice.length > 0 && (
-        <section class="mt-6" aria-label="pre-test" data-testid="unit-pretest" data-lesson-ids={lessonIds.join(',')}>
+        <section class="mt-6" aria-label="Pre-test" data-testid="unit-pretest" data-lesson-ids={lessonIds.join(',')}>
           <a
             href={pretestHref}
             data-pretest-link
             class="inline-flex min-h-11 items-center justify-center rounded-pill bg-button px-6 py-3 text-on-button no-underline hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2"
-          >take the pre-test</a>
+          >Take the pre-test</a>
           <p class="mt-2 text-sm text-ink-soft" data-pretest-summary hidden></p>
         </section>
       )}
@@ -110,7 +110,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
                             aria-label={`Practice questions for ${lesson.title}`}
                             data-testid="unit-practice-link"
                             class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-                          >Questions</a>
+                          >Practice questions</a>
                         </li>
                       )}
                     </ul>
@@ -171,12 +171,12 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       if (!badge) continue;
       const status = statuses.get(id);
       if (status === 'mastered') {
-        badge.textContent = 'skip — mastered in pre-test';
+        badge.textContent = 'Skip: mastered in the pre-test';
         badge.hidden = false;
         item.dataset.pretest = 'mastered';
         skipped += 1;
       } else if (id === first) {
-        badge.textContent = 'start here';
+        badge.textContent = 'Start here';
         badge.hidden = false;
         badge.classList.add('font-semibold');
         item.dataset.pretest = 'start';
@@ -185,7 +185,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       }
     }
     const link = section.querySelector<HTMLAnchorElement>('[data-pretest-link]');
-    if (link) link.textContent = 'retake the pre-test';
+    if (link) link.textContent = 'Retake the pre-test';
     const summary = section.querySelector<HTMLElement>('[data-pretest-summary]');
     if (summary) {
       summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip.';

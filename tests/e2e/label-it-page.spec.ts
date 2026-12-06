@@ -112,7 +112,7 @@ test.describe('Label it page', () => {
   });
 });
 
-test.describe('label it without JavaScript', () => {
+test.describe('Label it without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   test('keeps the lesson fallback available', async ({ page }) => {

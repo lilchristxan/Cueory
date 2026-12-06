@@ -598,8 +598,8 @@ describe('deleteOutcome', () => {
   });
 
   it('reports anything else in one plain sentence, deleting nothing on the page', () => {
-    expect(deleteOutcome({ code: '500', message: 'internal' })).toEqual({ kind: 'failed', message: 'something went wrong — please try again.' });
-    expect(deleteOutcome('weird')).toEqual({ kind: 'failed', message: 'something went wrong — please try again.' });
+    expect(deleteOutcome({ code: '500', message: 'internal' })).toEqual({ kind: 'failed', message: 'Something went wrong — please try again.' });
+    expect(deleteOutcome('weird')).toEqual({ kind: 'failed', message: 'Something went wrong — please try again.' });
   });
 });
 

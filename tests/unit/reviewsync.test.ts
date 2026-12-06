@@ -294,7 +294,7 @@ describe('createReviewSync failures', () => {
 
   it('every message is one plain sentence with no database words', () => {
     for (const message of Object.values(MESSAGES)) {
-      expect(message).toMatch(/^[a-z][^.]*\.$/);
+      expect(message).toMatch(/^[A-Z][^.]*\.$/);
       expect(message).not.toMatch(/review_state|42501|23514|sql|row-level/i);
     }
     expect(syncMessage(undefined)).toBe(MESSAGES.connection);

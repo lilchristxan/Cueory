@@ -42,12 +42,12 @@ function normalizePage(raw: string): string | null {
 
 export function flagArguments(report: CheckedReport, context: FlagContext): FlagArgumentsResult {
   if (!report.ok) {
-    return { ok: false, message: 'the report has errors that need fixing before it can be sent' };
+    return { ok: false, message: 'The report has errors that need fixing before it can be sent' };
   }
 
   const page = normalizePage(context.page);
   if (page === null) {
-    return { ok: false, message: 'the page address is not valid for this site' };
+    return { ok: false, message: 'The page address is not valid for this site' };
   }
 
   const { itemId, itemVersionId, reason, comment } = report.report;
@@ -55,10 +55,10 @@ export function flagArguments(report: CheckedReport, context: FlagContext): Flag
   // Re-check reason and comment even on a pre-validated report — a hand-built ok:true
   // report could carry an invalid reason or an overlong comment.
   if (!REASONS.includes(reason as typeof REASONS[number])) {
-    return { ok: false, message: 'the reason is not recognised' };
+    return { ok: false, message: 'The reason is not recognised' };
   }
   if ([...comment].length > 1_000) {
-    return { ok: false, message: 'the comment exceeds the 1,000-character limit' };
+    return { ok: false, message: 'The comment exceeds the 1,000-character limit' };
   }
 
   return {

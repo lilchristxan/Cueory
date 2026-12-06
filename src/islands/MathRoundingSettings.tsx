@@ -11,7 +11,7 @@ export default function MathRoundingSettings() {
   return (
     <section className="mc-panel mc-rounding" id="rounding" aria-labelledby="rounding-title" data-testid="math-rounding">
       <h2 className="mc-rounding-title" id="rounding-title">
-        <button type="button" className="mc-rounding-sum" aria-expanded={open} aria-controls="rounding-body" onClick={() => setOpen((v) => !v)}>rounding settings</button>
+        <button type="button" className="mc-rounding-sum" aria-expanded={open} aria-controls="rounding-body" onClick={() => setOpen((v) => !v)}>Rounding settings</button>
       </h2>
       {open ? (
         <div className="mc-rounding-body" id="rounding-body">

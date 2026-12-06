@@ -19,8 +19,8 @@ async function openLab(page: Page, url = URL) {
   await expect(page.locator('canvas').first()).toBeFocused();
 }
 
-const searchButton = (page: Page) => page.getByRole('button', { name: 'search', exact: true });
-const combo = (page: Page) => page.getByRole('combobox', { name: 'find a structure' });
+const searchButton = (page: Page) => page.getByRole('button', { name: 'Search', exact: true });
+const combo = (page: Page) => page.getByRole('combobox', { name: 'Find a structure' });
 
 test.describe('anatomy lab: search every body system', () => {
   test.setTimeout(90_000);
@@ -28,14 +28,14 @@ test.describe('anatomy lab: search every body system', () => {
     test.setTimeout(150_000);
     await openLab(page);
     await searchButton(page).click();
-    await expect(combo(page)).toHaveAttribute('placeholder', 'search all structures');
+    await expect(combo(page)).toHaveAttribute('placeholder', 'Search all structures');
     await combo(page).fill('pineal gland');
     const option = page.getByRole('option', { name: /pineal body \(pineal gland\).*brain and spinal cord/ });
     await expect(option).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText(/\d+ structures? found/);
     await option.click();
     // The nervous system loads, then the part is selected, as a list row would select it.
-    await expect(page.getByTestId('anatomy-announce')).toHaveText('selected pineal body', { timeout: 40_000 });
+    await expect(page.getByTestId('anatomy-announce')).toHaveText('Selected pineal body', { timeout: 40_000 });
     await expect(page.getByRole('region', { name: 'pineal body' })).toBeVisible();
     await expect(combo(page)).toHaveCount(0);
     await expect(searchButton(page)).toBeFocused();
@@ -49,7 +49,7 @@ test.describe('anatomy lab: search every body system', () => {
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await combo(page).fill('cube b');
     await page.getByRole('option', { name: /^fixture cube B/ }).click();
-    await expect(page.getByTestId('anatomy-announce')).toHaveText('selected fixture cube B');
+    await expect(page.getByTestId('anatomy-announce')).toHaveText('Selected fixture cube B');
     await expect(page.getByRole('region', { name: 'fixture cube B' })).toBeVisible();
   });
 
@@ -80,7 +80,7 @@ test.describe('anatomy lab: search every body system', () => {
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('cube a');
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('anatomy-announce')).toHaveText('selected fixture cube A');
+    await expect(page.getByTestId('anatomy-announce')).toHaveText('Selected fixture cube A');
     await expect(searchButton(page)).toBeFocused();
 
     // A related name of a part in another system, still by keyboard: Enter picks the first result and opens its system.
@@ -89,7 +89,7 @@ test.describe('anatomy lab: search every body system', () => {
     await page.keyboard.type('mesencephalon');
     await expect(page.getByRole('option', { name: /midbrain \(mesencephalon\).*brain and spinal cord/ })).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('anatomy-announce')).toHaveText('selected midbrain', { timeout: 90_000 });
+    await expect(page.getByTestId('anatomy-announce')).toHaveText('Selected midbrain', { timeout: 90_000 });
   });
 
   test('result rows are 44 px targets inside the screen, with no accessibility violations', async ({ page }) => {
@@ -111,7 +111,7 @@ test.describe('anatomy lab: search every body system', () => {
 
   test('the visible credits name Uberon and link its licence', async ({ page }) => {
     await openLab(page);
-    const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    const systems = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
     if ((await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
     const credits = page.getByTestId('anatomy-credits');
     await expect(credits).toBeVisible();

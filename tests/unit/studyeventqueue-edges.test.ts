@@ -115,7 +115,7 @@ describe('study event queue edges', () => {
   });
 
   it('treats a thrown string like an error message, and an unreadable thrown value as a plain retry', async () => {
-    const f = fixture(async () => { throw 'a study event has the wrong shape'; });
+    const f = fixture(async () => { throw 'A study event has the wrong shape'; });
     f.begin();
     f.queue.record('answered');
     expect(await f.queue.flush()).toMatchObject({ status: 'dropped', dropped: 1, pending: 0 });

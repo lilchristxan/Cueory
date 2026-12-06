@@ -19,7 +19,7 @@ interface Props { unitTitle: string; unitHref: string; lessons: PretestLesson[] 
  * what you can skip and where to start. The result is saved on this device in the adaptive record (adaptivestore.ts).
  * Wire with client:only="react".
  */
-export default function UnitPretest({ unitTitle, unitHref, lessons }: Props) {
+export default function UnitPretest({ unitHref, lessons }: Props) {
   const [view, setView] = useState<PretestView | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [accountChanged, setAccountChanged] = useState(false);
@@ -83,15 +83,15 @@ export default function UnitPretest({ unitTitle, unitHref, lessons }: Props) {
 
   const retake = () => { setResults(undefined); setSaved(undefined); setAttempt(count => count + 1); };
 
-  if (accountChanged) return <p role="status">your signed-in account changed. <a className={link} href={window.location.pathname}>reload the pre-test</a> to start again.</p>;
+  if (accountChanged) return <p role="status">Your signed-in account changed. <a className={link} href={window.location.pathname}>Reload the pre-test</a> to start again.</p>;
   if (results) return <Results unitHref={unitHref} lessons={lessons} results={results} saved={saved === true} heading={heading} onRetake={retake} />;
-  if (!view) return <p role="status" data-testid="pretest-loading" className="text-sm text-ink-soft">loading the pre-test…</p>;
-  if (view.view === 'off') return <p ref={settled} tabIndex={-1} role="status" data-testid="pretest-closed">real questions open soon. <a className={link} href={unitHref}>back to the unit</a></p>;
+  if (!view) return <p role="status" data-testid="pretest-loading" className="text-sm text-ink-soft">Loading the pre-test…</p>;
+  if (view.view === 'off') return <p ref={settled} tabIndex={-1} role="status" data-testid="pretest-closed">Real questions open soon. <a className={link} href={unitHref}>Back to the unit</a></p>;
   if (view.view === 'signed-out') {
     const next = encodeURIComponent(view.next);
     return (
       <p ref={settled} tabIndex={-1} role="status" data-testid="pretest-signed-out">
-        <a className={link} href={`/signin?next=${next}`}>sign in</a> to take the pre-test, or{' '}
+        <a className={link} href={`/signin?next=${next}`}>Sign in</a> to take the pre-test, or{' '}
         <a className={link} href={`/signup?next=${next}`}>create a free account</a>.
       </p>
     );
@@ -99,15 +99,15 @@ export default function UnitPretest({ unitTitle, unitHref, lessons }: Props) {
   if (view.view === 'empty') {
     return (
       <p ref={settled} tabIndex={-1} role="status" data-testid="pretest-empty">
-        there are not enough published questions for a pre-test of this unit yet. <a className={link} href={unitHref}>back to the unit</a>
+        There are not enough published questions for a pre-test of this unit yet. <a className={link} href={unitHref}>Back to the unit</a>
       </p>
     );
   }
   if (view.view === 'failed' || !ready || !remote) {
     return (
       <div>
-        <p role="alert" data-testid="pretest-failed">couldn't load the pre-test. please try again.</p>
-        <button type="button" className={`${button} mt-4`} onClick={retake}>try again</button>
+        <p role="alert" data-testid="pretest-failed">Couldn't load the pre-test. Please try again.</p>
+        <button type="button" className={`${button} mt-4`} onClick={retake}>Try again</button>
       </div>
     );
   }
@@ -115,7 +115,7 @@ export default function UnitPretest({ unitTitle, unitHref, lessons }: Props) {
   return (
     <div>
       <p ref={settled} tabIndex={-1} className="mb-6 text-sm font-medium text-ink-soft" data-testid="pretest-intro">
-        {ready.questions.length} questions from {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'} in {unitTitle}. answer what you can: it only decides where to start.
+        {ready.questions.length} questions from {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'}.
       </p>
       <BoxFlagContext.Provider value={false}>
         <QuestionsPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} onFinish={onFinish} hideRetry />
@@ -131,7 +131,7 @@ function Results({ unitHref, lessons, results, saved, heading, onRetake }: {
   const { skip, start } = splitResults(results);
   const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
   const word = (result: LessonResult) =>
-    result.status === 'not-tested' ? 'not tested' : `${result.right} of ${result.asked} right`;
+    result.status === 'not-tested' ? 'Not tested' : `${result.right} of ${result.asked} right`;
   const items = (list: LessonResult[], testId: string) => (
     <ul className="mt-3 space-y-2" data-testid={testId}>
       {list.map(result => {
@@ -148,21 +148,21 @@ function Results({ unitHref, lessons, results, saved, heading, onRetake }: {
   );
   return (
     <div data-testid="pretest-results">
-      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">your pre-test result</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">Your pre-test result</h2>
       <section className="mt-6" aria-labelledby="pretest-skip">
-        <h3 id="pretest-skip" className="font-medium">you can skip</h3>
-        {skip.length > 0 ? items(skip, 'pretest-skip') : <p className="mt-2 text-sm text-ink-soft" data-testid="pretest-skip-none">no lesson was fully right this time.</p>}
+        <h3 id="pretest-skip" className="font-medium">You can skip</h3>
+        {skip.length > 0 ? items(skip, 'pretest-skip') : <p className="mt-2 text-sm text-ink-soft" data-testid="pretest-skip-none">No lesson was fully right this time.</p>}
       </section>
       <section className="mt-6" aria-labelledby="pretest-start">
-        <h3 id="pretest-start" className="font-medium">start here</h3>
-        {start.length > 0 ? items(start, 'pretest-start') : <p className="mt-2 text-sm text-ink-soft" data-testid="pretest-start-none">nothing to start: every lesson was fully right.</p>}
+        <h3 id="pretest-start" className="font-medium">Start here</h3>
+        {start.length > 0 ? items(start, 'pretest-start') : <p className="mt-2 text-sm text-ink-soft" data-testid="pretest-start-none">Nothing to start: every lesson was fully right.</p>}
       </section>
       <p className="mt-6 text-sm text-ink-soft" role="status" data-testid="pretest-saved">
-        {saved ? 'saved on this device. the unit page now marks what you can skip.' : "couldn't save this result on this device, so the unit page won't show it."}
+        {saved ? 'Saved on this device.' : "Couldn't save this result on this device, so the unit page won't show it."}
       </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <button type="button" className={button} onClick={onRetake}>retake</button>
-        <a className={`${link} justify-center rounded-pill border border-control px-6`} href={unitHref}>back to the unit</a>
+        <button type="button" className={button} onClick={onRetake}>Retake</button>
+        <a className={`${link} justify-center rounded-pill border border-control px-6`} href={unitHref}>Back to the unit</a>
       </div>
     </div>
   );

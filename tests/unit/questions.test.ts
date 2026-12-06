@@ -47,7 +47,7 @@ describe('public questions', () => {
   it('handles an empty session and object-prototype names safely', async () => {
     const empty = startQuestions([]);
     expect(empty.finished).toBe(true);
-    expect(summary(empty)).toBe('right on 0 of 0.');
+    expect(summary(empty)).toBe('Right on 0 of 0.');
     let state = startQuestions([{ ...single, id: 'constructor' }]);
     expect(currentResult(state)).toBeUndefined();
     state = pick(state, 'a');
@@ -81,7 +81,7 @@ describe('picking and scoring', () => {
   });
   it('gives each mark its symbol and words beyond color', () => {
     expect(choiceMarks(['a', 'b'], ['a', 'c'])).toEqual({ a: 'right-pick', b: 'wrong-pick', c: 'missed', d: 'plain', e: 'plain' });
-    expect(MARKS['right-pick']).toEqual({ symbol: '✓', words: "you picked this, and it's right" });
+    expect(MARKS['right-pick']).toEqual({ symbol: '✓', words: "You picked this, and it's right" });
     expect(MARKS['wrong-pick'].symbol).toBe('✗');
     expect(MARKS.missed.symbol).toBe('○');
     expect(MARKS.plain).toEqual({ symbol: '', words: '' });
@@ -152,7 +152,7 @@ describe('question sessions', () => {
     state = recordResult(state, await checker('fruits', state.picked));
     state = next(state);
     expect(state.finished).toBe(true);
-    expect(summary(state)).toBe('right on 1 of 2.');
+    expect(summary(state)).toBe('Right on 1 of 2.');
     expect(Object.keys(state.results)).toHaveLength(2);
     expect(next(state)).toBe(state);
     state = retryMissed(state);
@@ -161,7 +161,7 @@ describe('question sessions', () => {
     expect(state.picked).toEqual([]);
     state = pick(state, 'a');
     state = next(recordResult(state, await checker('fruit', state.picked)));
-    expect(summary(state)).toBe('right on 1 of 1.');
+    expect(summary(state)).toBe('Right on 1 of 1.');
     expect(retryMissed(state).questions).toEqual([]);
   });
 });
@@ -179,9 +179,9 @@ describe('W20-2 sample load and progress states', () => {
   });
 
   it('describes loading and failed states without sharing a raw server error', () => {
-    expect(sampleQuestionsLoading(path)).toEqual({ status: 'loading', src: path, message: 'loading questions…' });
+    expect(sampleQuestionsLoading(path)).toEqual({ status: 'loading', src: path, message: 'Loading questions…' });
     expect(sampleQuestionsFailed(path)).toEqual({
-      status: 'failed', src: path, message: "couldn't load sample questions. please try again.",
+      status: 'failed', src: path, message: "Couldn't load sample questions. Please try again.",
     });
     expect(sampleQuestionsFromData(path, { status: 'unexpected', items: samples }).status).toBe('failed');
     expect(sampleQuestionsFromData(path, { status: 'sample', items: 'bad data' }).status).toBe('failed');
@@ -191,7 +191,7 @@ describe('W20-2 sample load and progress states', () => {
 
   it('distinguishes an empty sample set from a failed fetch', () => {
     expect(sampleQuestionsFromData(path, { status: 'sample', items: [] })).toEqual({
-      status: 'empty', src: path, message: 'no sample questions are available yet.',
+      status: 'empty', src: path, message: 'No sample questions are available yet.',
     });
   });
 
@@ -239,10 +239,10 @@ describe('W20-2 sample load and progress states', () => {
     expect(questionPhase(state)).toBe('answered');
     state = next(state);
     expect(questionPhase(state)).toBe('finished');
-    expect(questionSummary(state)).toEqual({ correct: 1, total: 1, incorrect: 0, message: 'right on 1 of 1.' });
-    expect(summary(state)).toBe('right on 1 of 1.');
+    expect(questionSummary(state)).toEqual({ correct: 1, total: 1, incorrect: 0, message: 'Right on 1 of 1.' });
+    expect(summary(state)).toBe('Right on 1 of 1.');
     expect(questionSummary(startQuestions([]))).toEqual({
-      correct: 0, total: 0, incorrect: 0, message: 'right on 0 of 0.',
+      correct: 0, total: 0, incorrect: 0, message: 'Right on 0 of 0.',
     });
   });
 
@@ -258,7 +258,7 @@ describe('W20-2 sample load and progress states', () => {
     // Even a partially correct SATA pick counts as wrong.
     allWrong = next(recordResult(pick(allWrong, 'a'), await check('fruits', ['a'])));
     expect(questionSummary(allWrong)).toMatchObject({ correct: 0, total: 2, incorrect: 2 });
-    expect(summary(allWrong)).toBe('right on 0 of 2.');
+    expect(summary(allWrong)).toBe('Right on 0 of 2.');
     expect(choiceMarks(['a'], ['a', 'c']).c).toBe('missed');
     expect(MARKS.missed.symbol).toBe('○');
   });

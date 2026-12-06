@@ -31,7 +31,7 @@ test('switching systems invalidates the previous PNG before React effects', asyn
   const fixture = page.getByRole('button', { name: 'fixture cube A', exact: true });
   await expect(fixture).toBeEnabled({ timeout: 20_000 });
 
-  const picker = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
+  const picker = page.getByRole('group', { name: 'Body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
   // This is a draft-enabled Anatomy Lab test. A missing second system is a regression,
   // not permission to skip the stale-export safety check on slow devices.
   await expect.poll(() => picker.count(), { timeout: 15_000 })
@@ -39,7 +39,7 @@ test('switching systems invalidates the previous PNG before React effects', asyn
 
   let downloads = 0;
   page.on('download', () => { downloads++; });
-  await page.getByRole('button', { name: 'square 1080×1080' }).click();
+  await page.getByRole('button', { name: 'Square 1080×1080' }).click();
   await expect.poll(
     () => page.evaluate(() => Boolean((window as typeof window & { __cueoryPngHeld?: boolean }).__cueoryPngHeld)),
   ).toBe(true);
@@ -63,7 +63,7 @@ test('switching systems during font preparation skips the obsolete PNG render', 
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
     .toBeEnabled({ timeout: 20_000 });
-  const picker = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
+  const picker = page.getByRole('group', { name: 'Body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
   await expect.poll(() => picker.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 
   await page.evaluate(() => {
@@ -106,7 +106,7 @@ test('switching systems during font preparation skips the obsolete PNG render', 
   let downloads = 0;
   page.on('download', () => { downloads++; });
   try {
-    await page.getByRole('button', { name: 'square 1080×1080' }).click();
+    await page.getByRole('button', { name: 'Square 1080×1080' }).click();
     await expect.poll(() =>
       page.evaluate(() => (window as typeof window & { __cueoryFontHolds?: number }).__cueoryFontHolds),
     ).toBe(2);

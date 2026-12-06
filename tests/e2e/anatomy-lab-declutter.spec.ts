@@ -18,13 +18,13 @@ test.describe('anatomy lab: top bar', () => {
   test('back chevron, logo in the middle, search and settings; search takes the whole bar', async ({ page }) => {
     await open(page);
     const bar = page.getByTestId('anatomy-topbar');
-    const back = page.getByRole('button', { name: 'leave the anatomy lab' });
+    const back = page.getByRole('button', { name: 'Leave the anatomy lab' });
     const logo = bar.getByRole('img', { name: 'cueory' });
-    const searchButton = page.getByRole('button', { name: 'search', exact: true });
-    const gear = page.getByRole('button', { name: 'settings', exact: true });
+    const searchButton = page.getByRole('button', { name: 'Search', exact: true });
+    const gear = page.getByRole('button', { name: 'Settings', exact: true });
     await expect(bar.getByText('anatomy lab', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Keys', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
     // The back control is a plain chevron: no border, no background.
     expect(await back.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopWidth, c.backgroundColor]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
     // Logo exactly in the middle of the bar; order back, logo, search, gear.
@@ -41,7 +41,7 @@ test.describe('anatomy lab: top bar', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width);
 
     await searchButton.click();
-    const search = page.getByRole('combobox', { name: 'find a structure' });
+    const search = page.getByRole('combobox', { name: 'Find a structure' });
     await expect(search).toBeFocused();
     await expect(bar).toHaveAttribute('data-search-open', 'true');
     for (const hidden of [back, logo, gear]) await expect(hidden).toBeHidden();
@@ -79,15 +79,15 @@ test.describe('anatomy lab: top bar', () => {
 test.describe('anatomy lab: body systems tree', () => {
   test('starts with subgroups folded, opens level by level and gives each level its own look', async ({ page }) => {
     await open(page);
-    const dock = page.getByRole('group', { name: 'panels' });
-    const systems = dock.getByRole('button', { name: 'body systems', exact: true });
+    const dock = page.getByRole('group', { name: 'Panels' });
+    const systems = dock.getByRole('button', { name: 'Body systems', exact: true });
     if ((await systems.isVisible()) && (await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
-    const region = page.getByRole('region', { name: 'body systems' });
+    const region = page.getByRole('region', { name: 'Body systems' });
     const rows = region.locator('.lab-level-1 > button');
     if ((await rows.count()) > 0) {
       const current = region.locator('.lab-level-1 > button[aria-pressed="true"]');
       await expect(current).toHaveAttribute('aria-expanded', 'false');
-      await expect(region.getByRole('region', { name: 'structures' })).toHaveCount(0);
+      await expect(region.getByRole('region', { name: 'Structures' })).toHaveCount(0);
       await current.click();
       await expect(current).toHaveAttribute('aria-expanded', 'true');
     }
@@ -149,12 +149,12 @@ test.describe('anatomy lab: two-finger pan', () => {
 test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
   test('the selected structure has one row of icon-only buttons with names, and no bookmark while signed out', async ({ page }) => {
     await open(page);
-    const dock = page.getByRole('group', { name: 'panels' });
-    const bone = dock.getByRole('button', { name: 'body systems', exact: true });
+    const dock = page.getByRole('group', { name: 'Panels' });
+    const bone = dock.getByRole('button', { name: 'Body systems', exact: true });
     if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     await expandBodyForTest(page);
-    await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    const row = page.getByRole('group', { name: 'actions for the selected structure' });
+    await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
+    const row = page.getByRole('group', { name: 'Actions for the selected structure' });
     await expect(row).toBeVisible();
     const buttons = row.locator('button, a');
     const count = await buttons.count();
@@ -186,11 +186,11 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
       });
     });
     await open(page);
-    const bone = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    const bone = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
     if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     await expandBodyForTest(page);
-    await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    await page.getByRole('button', { name: 'say it', exact: true }).click();
+    await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
+    await page.getByRole('button', { name: 'Say it', exact: true }).click();
     expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['fixture cube A']);
   });
 });
@@ -199,5 +199,5 @@ async function expandBodyForTest(page: Page) {
   const current = page.locator('.lab-level-1 button[aria-pressed="true"]').first();
   if ((await current.count()) > 0 && (await current.getAttribute('aria-expanded')) === 'false') await current.click();
   const openAll = page.getByTestId('anatomy-fold-all');
-  if ((await openAll.count()) > 0 && (await openAll.innerText()).includes('open all')) await openAll.dispatchEvent('click');
+  if ((await openAll.count()) > 0 && (await openAll.innerText()).includes('Open all')) await openAll.dispatchEvent('click');
 }
