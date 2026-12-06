@@ -29,7 +29,7 @@ import {
   backspace as roundBackspace, currentTarget, hintLetter, nextQuestion,
   roundFinished, setFirstLetters, setNearby, showAnswer, skipQuestion, startRound, typeLetter, type StudyRound,
 } from './anatomyround';
-import { StudyCells, StudyEntryPanel, StudyRoundSide, usesTouch, type StudyChoice } from './AnatomyStudyRound';
+import { StudyCells, StudyRoundSide, usesTouch, type StudyChoice } from './AnatomyStudyRound';
 import { site } from '../config/site';
 import { createAnatomyStudy, createReviewQueueRequestGuard, createSavedViewsRequestGuard, createStudyIdentityGuard, type AnatomyStudyClient, type ReviewQueueRow, type SavedViewRow, type StudyIdentitySnapshot } from './anatomystudy';
 import { getSupabase } from './supabaseclient';
@@ -454,9 +454,32 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const speechOn = useMemo(() => canSpeak(), []);
   // Bookmarks live only in this browser (anatomybookmarks.ts). They are read after mount, so the page's HTML never differs.
   const [bookmarks, setBookmarks] = useState<Bookmarks>(() => new Map());
-  useEffect(() => setBookmarks(loadBookmarks()), []);
+  // Bookmarks belong to signed-in students: signed out, none are read, shown or saved.
+  useEffect(() => setBookmarks(signedIn ? loadBookmarks() : new Map()), [signedIn]);
   // "learn" can be limited to the bookmarked parts of the open system.
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  // ── Toggle rule (every button that opens, shows, starts or changes something) ────────────────────────────────────
+  // A second press undoes exactly what the first did. Each toggle keeps what it needs to undo itself, and its "on" is
+  // derived from the live state, so nothing can go stale:
+  //  - isolate: on while the hidden set is exactly "everything but the selected part". Off restores the hidden set from
+  //    before it was turned on. Hiding or showing anything else in between makes it read off by itself; the snapshot is
+  //    only used while it is on, and a new press always takes a fresh one.
+  //  - show nearby: on while the revealed neighbours are still shown. Off hides again only those it revealed.
+  //  - focus / reset view: keep the camera from before; any other camera change (drag, wheel, keys, turn buttons, a
+  //    view, another selection) forgets it, so a second press only undoes when nothing else changed.
+  //  - say it: on while the name is being spoken; off stops speaking.
+  //  - hide, fade, bookmark, search, settings, remote: their own state flips.
+  const isolateBeforeRef = useRef<ReadonlySet<string> | null>(null);
+  const [nearbyMemory, setNearbyMemory] = useState<{ of: string; near: string[]; revealed: string[] } | null>(null);
+  const cameraMemoryRef = useRef<CameraState | null>(null);
+  const [cameraMemoryKind, setCameraMemoryKind] = useState<'focus' | 'reset' | null>(null);
+  const forgetCamera = () => {
+    if (cameraMemoryRef.current === null) return;
+    cameraMemoryRef.current = null;
+    setCameraMemoryKind(null);
+  };
+  const [saying, setSaying] = useState(false);
+  const sayTokenRef = useRef(0);
   const generation = useMemo(() => createGeneration(), []);
   // An account change aborts outgoing-user picture exports without cancelling
   // system downloads that are shared public geometry.
@@ -469,6 +492,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlsButtonRef = useRef<HTMLButtonElement>(null);
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
   const restoreAllButtonRef = useRef<HTMLButtonElement>(null);
   const confirmBulkButtonRef = useRef<HTMLButtonElement>(null);
@@ -1203,8 +1227,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   // ── Speech: a selection change or unmount stops a name still being said ──────────────────────────────────────────
   useEffect(() => {
     if (!speechOn) return;
-    return () => stopSpeaking();
+    return () => { sayTokenRef.current += 1; setSaying(false); stopSpeaking(); };
   }, [selected, speechOn]);
+  useEffect(() => forgetCamera(), [selected]);
 
   // ── Compare view (Task 178): a second scene with another system, following this camera; disposed on close ─────────
   const compareSystem = useMemo(
@@ -1449,6 +1474,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   );
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    forgetCamera();
     activePointers.current.add(e.pointerId);
     pointerRef.current =
       activePointers.current.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : null;
@@ -1556,6 +1582,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   };
   const showView = (requested: ViewPreset) => {
     stopSpin();
+    forgetCamera();
     // Pressing "lateral" again turns to the opposite side.
     const preset = requested === 'left' && orientation === 'left' ? 'right' : requested;
     sceneRef.current?.viewFrom(presetDirection(preset));
@@ -1592,9 +1619,20 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   };
   turnRef.current = turn;
   const resetToHome = () => {
+    const scene = sceneRef.current;
+    if (cameraMemoryKind === 'reset' && cameraMemoryRef.current && scene) {
+      stopSpin();
+      scene.applyCameraState(cameraMemoryRef.current);
+      forgetCamera();
+      setOrientation('free');
+      return;
+    }
+    const before = scene?.cameraState() ?? null;
     stopSpin();
-    sceneRef.current?.resetView();
+    scene?.resetView();
     setOrientation(posture === 'lying' ? null : 'front');
+    cameraMemoryRef.current = before;
+    setCameraMemoryKind(before ? 'reset' : null);
   };
   const changeSpread = (fraction: number) => {
     if (fraction > 0) stopSpin();
@@ -2021,15 +2059,25 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const showNearby = () => {
     const scene = sceneRef.current;
     if (!scene || !selected || !ready) return;
+    if (nearbyShown) {
+      const back = new Set(nearbyMemory!.revealed);
+      changeVisibility((v) => ({ hidden: new Set([...v.hidden, ...back]), faded: v.faded }));
+      setNearbyMemory(null);
+      setAnnounce('hid the nearby structures again.');
+      return;
+    }
     const boxes = boxesFromMeshes([...scene.boundsById()].map(([id, box]) => ({ id, box })));
     const near = nearbyStructures(boxes, selected, NEARBY_LIMIT).map((n) => n.id);
     if (near.length === 0) {
       setAnnounce('no other structures are loaded to show nearby.');
       return;
     }
+    const revealed = near.filter((id) => hidden.has(id));
     changeVisibility((v) => ({ hidden: expandNearby(v.hidden, near), faded: v.faded }));
+    setNearbyMemory({ of: selected, near, revealed });
     setAnnounce(`showed ${near.length} nearby structures.`);
   };
+  const nearbyShown = nearbyMemory !== null && nearbyMemory.of === selected && nearbyMemory.near.every((id) => !hidden.has(id));
 
   // Called straight from the tap, with nothing awaited first: iOS Safari only lets speech start inside the gesture.
   const sayIt = () => {
@@ -2038,10 +2086,39 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       setAnnounce('this browser cannot say names out loud.');
       return;
     }
-    if (!speak(selectedName, { lang: SPEECH_LANG })) setAnnounce('this browser could not say the name.');
+    if (saying) {
+      sayTokenRef.current += 1;
+      stopSpeaking();
+      setSaying(false);
+      return;
+    }
+    const token = ++sayTokenRef.current;
+    const started = speak(selectedName, { lang: SPEECH_LANG, onEnd: () => { if (sayTokenRef.current === token) setSaying(false); } });
+    if (started) setSaying(true);
+    else setAnnounce('this browser could not say the name.');
+  };
+  const allIds = useMemo(() => system.structures.map((s) => s.id), [system]);
+  const isolated = (() => {
+    if (!selected || hidden.has(selected)) return false;
+    const expected = onlyThis(allIds, selected);
+    return hidden.size === expected.size && [...expected].every((id) => hidden.has(id));
+  })();
+  const toggleIsolate = () => {
+    if (!selected) return;
+    if (isolated) {
+      const before = isolateBeforeRef.current;
+      isolateBeforeRef.current = null;
+      changeVisibility((v) => ({ hidden: new Set(before ?? []), faded: v.faded }));
+      setAnnounce('showing everything again.');
+      return;
+    }
+    isolateBeforeRef.current = hidden;
+    visibilityIntent.bump();
+    setHidden(onlyThis(allIds, selected));
+    setAnnounce(`${selectedName ?? selected} alone.`);
   };
   const toggleMark = () => {
-    if (!selected) return;
+    if (!selected || !signedIn) return;
     const marked = isBookmarked(bookmarks, system.key, selected);
     setBookmarks(toggleBookmark(bookmarks, system.key, selected));
     setAnnounce(`${marked ? 'removed the bookmark from' : 'bookmarked'} ${selectedName ?? selected}.`);
@@ -2339,7 +2416,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   setListLimit(STRUCTURE_PAGE_SIZE);
                   setQuery(e.target.value);
                 }}
-                onBlur={() => setSearchOpen(false)}
+                onBlur={(e) => { if (e.relatedTarget !== searchButtonRef.current) setSearchOpen(false); }}
                 onKeyDown={(e) => {
                   if (e.key !== 'Escape') return;
                   e.preventDefault();
@@ -2351,6 +2428,19 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 className="lab-field"
                 autoComplete="off"
               />
+              {/* The same button that opened the search: pressed again, it closes it. */}
+              <button
+                ref={searchButtonRef}
+                type="button"
+                className="lab-btn lab-round shrink-0"
+                aria-label="search"
+                aria-pressed="true"
+                aria-expanded="true"
+                aria-controls="anatomy-search"
+                onClick={() => { setSearchOpen(false); window.setTimeout(() => searchButtonRef.current?.focus(), 0); }}
+              >
+                <SearchIcon />
+              </button>
             </div>
           ) : (
             <>
@@ -2437,7 +2527,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerCancel}
-                  onKeyDown={onCanvasKey}
+                  onKeyDown={(e) => { forgetCamera(); onCanvasKey(e); }}
+                  onWheel={forgetCamera}
                   className="lab-canvas touch-none"
                 />
                 <LabelOverlay setterRef={setPlacedRef} onMount={updateLabels} />
@@ -2632,8 +2723,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className="lab-btn lab-round lg:pointer-events-auto"
+              ref={controlsButtonRef}
               aria-label="controls"
               aria-expanded={panels.orientation ? 'true' : 'false'}
+              aria-controls="lab-panel-orientation"
               aria-controls="lab-panel-orientation"
               onClick={() => setPanels((current) => ({ ...current, orientation: !current.orientation }))}
             >
@@ -2661,7 +2754,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               {/* The box's body is what scrolls (a scroller that ignores the pointer cannot be wheeled or dragged). */}
               <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1" hidden={treeShut} data-testid="anatomy-tree-body">
               {/* The first entry: the parts bookmarked in this body system. While it is open, learn asks only about them. */}
-              {bookmarkCount(bookmarks) > 0 && (
+              {signedIn && bookmarkCount(bookmarks) > 0 && (
                 <div className="space-y-1" data-testid="anatomy-bookmarked">
                   <h3 className="lab-level-1">
                     <button
@@ -2803,6 +2896,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             data-open={panels.orientation || recall ? true : undefined}
             aria-labelledby="lab-orientation-heading"
             data-testid="anatomy-remote"
+            onKeyDown={(e) => {
+              // Escape closes the remote panel and hands the focus back to the button that opened it.
+              if (e.key !== 'Escape' || recall || !panels.orientation) return;
+              e.preventDefault();
+              setPanels((current) => ({ ...current, orientation: false }));
+              controlsButtonRef.current?.focus();
+            }}
           >
             <div className="flex items-center justify-between gap-3">
               <h2 id="lab-orientation-heading" className={remoteShut ? 'sr-only' : 'lab-cap'}>controls</h2>
@@ -2810,6 +2910,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 type="button"
                 className="lab-btn lab-round shrink-0 lg:hidden"
                 aria-expanded={!remoteMin}
+                aria-controls="lab-remote-view"
                 onClick={() => setRemoteMin((min) => !min)}
                 data-testid="anatomy-remote-min"
               >
@@ -2818,7 +2919,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <span className="sr-only">{remoteMin ? 'show the controls' : 'hide the controls'}</span>
               </button>
             </div>
-            <div role="group" aria-label="view" hidden={remoteShut}>
+            <div id="lab-remote-view" role="group" aria-label="view" hidden={remoteShut}>
               <div className={`mt-3 justify-between gap-2 ${recall ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="preset views">
                 {ORIENTATIONS.map((o) => (
                   <button
@@ -2953,7 +3054,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               {/* Icon buttons only: each is named for screen readers (aria-label) and carries its name as a tooltip (title). */}
               <div className="lab-actions mt-3 max-md:grid max-md:grid-cols-4 max-md:gap-y-2 max-md:justify-items-center lg:flex-nowrap lg:justify-between" role="group" aria-label="actions for the selected structure">
                 {!round && (<>
-                <button type="button" className="lab-btn lab-round" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
+                <button type="button" className="lab-btn lab-round" aria-label="isolate" aria-pressed={isolated} onClick={toggleIsolate}>
                   <CardIcon name="isolate" />
                 </button>
                 <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'show' : 'hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
@@ -2982,11 +3083,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   <CardIcon name="fade" />
                 </button>
-                <button type="button" className="lab-btn lab-round" aria-label="show nearby" disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
+                <button type="button" className="lab-btn lab-round" aria-label="show nearby" aria-pressed={nearbyShown} disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
                   <CardIcon name="nearby" />
                 </button>
                 </>)}
-                <button type="button" className="lab-btn lab-round" aria-label="say it" onClick={sayIt}><CardIcon name="say" /></button>
+                <button type="button" className="lab-btn lab-round" aria-label="say it" aria-pressed={saying} onClick={sayIt}><CardIcon name="say" /></button>
+                {signedIn && (<>
                 {/* Filled when bookmarked, outline when not: the state is the shape, not the colour. */}
                 <button
                   type="button"
@@ -2999,6 +3101,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   <BookmarkIcon filled={isBookmarked(bookmarks, system.key, selected!)} />
                 </button>
+                </>)}
                 {!round && <button type="button" className="lab-btn lab-round" aria-label="clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
               </div>
             </section>
@@ -3016,18 +3119,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               viewWord={studyLocation?.word ?? null}
               dot={studyTarget ? (studyLocation?.marks.get(studyTarget) ?? null) : null}
             />
-          ) : (
-            selectedName && !namesHidden && selectedIndex && (
-              <StudyEntryPanel
-                choice={studyChoice}
-                onChoice={setStudyChoice}
-                count={groupIds.length}
-                disabled={!ready || groupIds.length === 0}
-                onBegin={beginStudy}
-                groupName={selectedIndex.group}
-              />
-            )
-          )}
+          ) : null}
             </div>
           </div>
         </div>
@@ -3161,6 +3253,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       onClick={() => {
                         // A chosen view stays put: the model stops turning by itself, as with the remote's views.
                         stopSpin();
+                        forgetCamera();
                         sceneRef.current?.viewPreset(preset);
                         setAnnounce(`view: ${VIEW_WORDS[preset]}.`);
                       }}
@@ -3172,15 +3265,28 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     type="button"
                     className="lab-btn lab-round lab-tip"
                     aria-label="focus on selected"
-                    disabled={!canFocus}
+                    aria-pressed={cameraMemoryKind === 'focus'}
+                    disabled={!canFocus && cameraMemoryKind !== 'focus'}
                     onClick={() => {
-                      if (!selected || !sceneRef.current?.focusOn(selected)) return;
+                      const scene = sceneRef.current;
+                      if (!scene) return;
+                      if (cameraMemoryKind === 'focus' && cameraMemoryRef.current) {
+                        scene.applyCameraState(cameraMemoryRef.current);
+                        forgetCamera();
+                        setAnnounce('back to the view before focusing.');
+                        return;
+                      }
+                      if (!selected) return;
+                      const before = scene.cameraState();
+                      if (!scene.focusOn(selected)) return;
+                      cameraMemoryRef.current = before;
+                      setCameraMemoryKind('focus');
                       setAnnounce(`focused on ${names.get(selected) ?? selected}.`);
                     }}
                   >
                     <CardIcon name="isolate" /><span className="lab-tip-text" aria-hidden="true">focus on selected</span>
                   </button>
-                  <button type="button" className="lab-btn lab-round lab-tip" aria-label="reset view" disabled={!ready} onClick={resetToHome}>
+                  <button type="button" className="lab-btn lab-round lab-tip" aria-label="reset view" aria-pressed={cameraMemoryKind === 'reset'} disabled={!ready} onClick={resetToHome}>
                     <CardIcon name="reset" /><span className="lab-tip-text" aria-hidden="true">reset view</span>
                   </button>
                 </div>

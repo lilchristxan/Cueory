@@ -1,0 +1,1 @@
+status: Anatomy lab, toggle buttons: isolate, nearby, say it, focus, reset view, search, flag and panels undo on a second press; bookmark for signed-in students only; study panel removed from the part card.

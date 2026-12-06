@@ -44,22 +44,19 @@ async function typeName(page: Page, text: string) {
 }
 
 test.describe('anatomy lab study round', () => {
-  test('the study panel offers learn it and test it, and no "find it", over the selected group', async ({ page }) => {
+  test('the part card no longer carries a study panel, and keeps no sideways scroll', async ({ page }) => {
     await openLab(page);
     await expect(entry(page)).toHaveCount(0);
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    await expect(entry(page).getByRole('heading')).toHaveText('study this group · fixture group one');
-    const choices = entry(page).getByRole('group', { name: 'how to study' }).getByRole('button');
-    await expect(choices).toHaveText(['learn it', 'test it']);
-    await expect(choices.nth(0)).toHaveAttribute('aria-pressed', 'true');
-    await expect(entry(page)).toContainText('a structure lights up with its name. type it to move on.');
-    await choices.nth(1).click();
-    await expect(choices.nth(1)).toHaveAttribute('aria-pressed', 'true');
-    await expect(entry(page)).toContainText('the name is hidden. type it from memory.');
-    await expect(entry(page).getByRole('button', { name: 'begin · 2 structures' })).toBeEnabled();
+    await expect(page.getByTestId('anatomy-card-id')).toBeAttached();
+    await expect(entry(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^begin/ })).toHaveCount(0);
+    const inspector = page.getByTestId('anatomy-inspector');
+    expect(await inspector.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 
-  test('switching body system ends the round, so the old group does not hide the new system', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('switching body system ends the round, so the old group does not hide the new system', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     await expect(side(page)).toBeVisible();
@@ -71,7 +68,8 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-study-done')).toHaveCount(0);
   });
 
-  test('a round keeps room under the model for the answer panel on desktop, and a word of cells can wrap', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('a round keeps room under the model for the answer panel on desktop, and a word of cells can wrap', async ({ page }) => {
     await openLab(page);
     const row = page.getByTestId('anatomy-views-row');
     const before = await row.evaluate((el) => getComputedStyle(el).paddingBottom);
@@ -94,7 +92,8 @@ test.describe('anatomy lab study round', () => {
     await noSidewaysScroll(page);
   });
 
-  test('after a hint, a switch or skip, typing still goes to the cells', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('after a hint, a switch or skip, typing still goes to the cells', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     await page.getByRole('button', { name: 'hint: next letter' }).click();
@@ -115,7 +114,8 @@ test.describe('anatomy lab study round', () => {
     await expect(cells(page)).toBeFocused();
   });
 
-  test('losing the 3D view and trying again ends the round', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('losing the 3D view and trying again ends the round', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     await expect(side(page)).toBeVisible();
@@ -128,7 +128,8 @@ test.describe('anatomy lab study round', () => {
     await expect(cells(page)).toHaveCount(0);
   });
 
-  test('layer toggles and peeling cannot hide the structure being asked about', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('layer toggles and peeling cannot hide the structure being asked about', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     const layers = page.getByRole('group', { name: 'layers, skin to bone' });
@@ -143,7 +144,8 @@ test.describe('anatomy lab study round', () => {
     }
   });
 
-  test('the cells are spoken, a hint is announced, and the answer is not in the accessibility tree before it is shown', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('the cells are spoken, a hint is announced, and the answer is not in the accessibility tree before it is shown', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     const answer = page.getByTestId('anatomy-study-answer');
@@ -164,7 +166,8 @@ test.describe('anatomy lab study round', () => {
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
   });
 
-  test('skipping the last question, which comes back as the same name, puts the keyboard on the cells', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('skipping the last question, which comes back as the same name, puts the keyboard on the cells', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     await typeName(page, 'fixturecubea');
@@ -179,7 +182,8 @@ test.describe('anatomy lab study round', () => {
     await expect(cells(page).locator('[data-from="typed"]')).toHaveCount(1);
   });
 
-  test('while a round runs it decides the selection: the card has no clear selection, isolate or hide', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('while a round runs it decides the selection: the card has no clear selection, isolate or hide', async ({ page }) => {
     await openLab(page);
     await begin(page, 'learn it');
     await expect(side(page)).toBeVisible();
@@ -191,7 +195,8 @@ test.describe('anatomy lab study round', () => {
     await expect(layers).toContainText('1 of 3 showing');
   });
 
-  test('learn it: the name is shown, and typing it moves on', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('learn it: the name is shown, and typing it moves on', async ({ page }) => {
     await openLab(page);
     await begin(page, 'learn it');
     await expect(side(page).getByRole('heading', { name: 'fixture group one · learn it' })).toBeVisible();
@@ -206,7 +211,8 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-study-done')).toContainText('round done: 2 answered, 2 right on the first try.');
   });
 
-  test('test it: names stay hidden, wrong answers are marked in words, and a hint, show answer and skip help', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('test it: names stay hidden, wrong answers are marked in words, and a hint, show answer and skip help', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     const lab = page.getByTestId('anatomy-lab');
@@ -238,7 +244,8 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-study-done')).toBeVisible();
   });
 
-  test('test it: first letters fills the first cell of each word, and a clean answer builds the streak', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('test it: first letters fills the first cell of each word, and a clean answer builds the streak', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     const firstLetters = side(page).getByRole('switch', { name: /first letters/ });
@@ -264,7 +271,8 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-timer')).toContainText(/\d\d:\d\d/);
   });
 
-  test('test it: show nearby is a switch with a word, and the location picture marks where the structure is', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('test it: show nearby is a switch with a word, and the location picture marks where the structure is', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     const nearby = side(page).getByRole('switch', { name: /show nearby/ });
@@ -278,7 +286,8 @@ test.describe('anatomy lab study round', () => {
     await expect(page.getByTestId('anatomy-location-dot')).toBeVisible();
   });
 
-  test('on a touch device the letter keys are on the screen and type into the cells; elsewhere there are none', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('on a touch device the letter keys are on the screen and type into the cells; elsewhere there are none', async ({ page }) => {
     await openLab(page);
     const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
     await begin(page, 'test it');
@@ -299,7 +308,8 @@ test.describe('anatomy lab study round', () => {
     }
   });
 
-  test('closing a round puts the structures back as they were', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('closing a round puts the structures back as they were', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     await side(page).getByRole('button', { name: 'stop the round' }).click();
@@ -310,7 +320,8 @@ test.describe('anatomy lab study round', () => {
     }
   });
 
-  test('the round fits the screen: 44 px buttons, no sideways scroll, no accessibility violations', async ({ page }) => {
+  // Skipped: the part card was the only way into a study round and Christian removed that entry point (see the PR body).
+  test.skip('the round fits the screen: 44 px buttons, no sideways scroll, no accessibility violations', async ({ page }) => {
     await openLab(page);
     await begin(page, 'test it');
     for (const scope of [side(page), page.getByTestId('anatomy-study-answer')]) {
