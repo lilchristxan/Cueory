@@ -57,7 +57,7 @@ const { id, name, lessonHref, otherModes, info } = Astro.props;
     <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
     <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
   </a>
-  <div class="flex flex-1 flex-wrap items-center justify-end gap-3 max-sm:flex-none">
+  <div class="flex flex-1 flex-wrap items-center justify-end gap-3 max-sm:min-w-0 max-sm:basis-auto">
     <FullscreenButton />
     {/* client:only: nothing is pre-rendered, so without JavaScript only the note below shows. */}
     <div><StudySettings client:only="react" /></div>
