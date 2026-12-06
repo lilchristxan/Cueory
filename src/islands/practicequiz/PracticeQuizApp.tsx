@@ -1,0 +1,362 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { getSupabase } from '../supabaseclient';
+import { Builder, type FocusRequest } from './Builder';
+import { quizToCsv } from './csv';
+import { Dialog } from './Dialog';
+import { Icon } from './icons';
+import { ImportDialog } from './ImportDialog';
+import { MoreMenu } from './MoreMenu';
+import { PrintSheet, defaultPrintOptions, type PrintOptions } from './PrintSheet';
+import { blankQuiz, isEmptyQuiz, LIMITS, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
+import { quizStore } from './quizstore';
+import { Taker } from './Taker';
+
+interface Props {
+  /** Where the Sign in to save link goes. */
+  signInHref: string;
+  /** Staging, previews and test builds only: ?preview=1 shows the signed-in bar without an account, for checking it. */
+  previewAllowed: boolean;
+}
+
+type Access = 'signedOut' | 'signedIn';
+type View = 'build' | 'take';
+type DialogName = 'import' | 'print' | 'shortcuts' | null;
+
+/** The cueory emblem at the top middle (the same brand v1.0 files and .logo classes as Wordmark.astro; never retyped). */
+function Logo() {
+  const widths = [96, 192, 384];
+  const set = (mode: 'light' | 'dark') => widths.map((w) => `/brand/v1/emblem-${mode}-${w}.png ${w}w`).join(', ');
+  return (
+    <a className="pq-logo" href="/" aria-label="cueory home" data-variant="emblem">
+      <span className="logo">
+        {(['light', 'dark'] as const).map((mode) => (
+          <img
+            key={mode}
+            className={mode === 'light' ? 'logo-day' : 'logo-evening'}
+            src={`/brand/v1/emblem-${mode}-192.png`}
+            srcSet={set(mode)}
+            sizes="2.25rem"
+            width={384}
+            height={428}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            data-image-priority="header"
+            decoding="async"
+            draggable={false}
+          />
+        ))}
+      </span>
+    </a>
+  );
+}
+
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    // The phone breakpoint is the shared token, so the CSS and this hook can never drift apart.
+    const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mathphone').trim();
+    if (!breakpoint) return;
+    const query = window.matchMedia(`(width < ${breakpoint})`);
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  return phone;
+}
+
+const slug = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'practice-quiz';
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const SHORTCUTS: [string, string][] = [
+  ['Alt + Up or Down', 'Move the question you are in'],
+  ['Enter in the last choice', 'Add a choice'],
+  ['1 to 9', 'Choose an answer'],
+  ['Enter', 'Check, then next question'],
+];
+
+export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
+  const phone = usePhone();
+  const [access, setAccess] = useState<Access>('signedOut');
+  const [quiz, setQuizState] = useState<Quiz>(blankQuiz);
+  const [view, setView] = useState<View>('build');
+  const [done, setDone] = useState(false);
+  const [round, setRound] = useState(0);
+  const [dialog, setDialog] = useState<DialogName>(null);
+  const [menu, setMenu] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
+  const [printOrder, setPrintOrder] = useState<string[] | null>(null);
+  const [live, setLive] = useState('');
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const keysButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (previewAllowed && new URLSearchParams(window.location.search).get('preview') === '1') {
+      setAccess('signedIn');
+      return;
+    }
+    getSupabase()
+      .then(async (client) => (client ? Boolean((await client.auth.getSession()).data.session) : false))
+      .catch(() => false)
+      .then((signedIn) => {
+        if (alive && signedIn) setAccess('signedIn');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [previewAllowed]);
+
+  // Nothing is kept, so closing the tab with a quiz in it asks first.
+  useEffect(() => {
+    if (quizStore.persists) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (isEmptyQuiz(quiz)) return;
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [quiz]);
+
+  const setQuiz = useCallback((update: (quiz: Quiz) => Quiz) => {
+    setQuizState(update);
+    setProblem(null);
+  }, []);
+
+  const used = useMemo(() => ready(quiz), [quiz]);
+  const sheetQuiz = useMemo(() => {
+    if (!printOrder) return used.quiz;
+    const byId = new Map(used.quiz.questions.map((question) => [question.id, question]));
+    const ordered = printOrder.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+    return ordered.length === used.quiz.questions.length ? { ...used.quiz, questions: ordered } : used.quiz;
+  }, [used, printOrder]);
+
+  /** Stops with a message when the quiz cannot be used yet. Returns true when it can. */
+  const check = (): boolean => {
+    const first = used.problems[0];
+    if (first) {
+      setProblem(first);
+      setView('build');
+      const question = quiz.questions[first.question]!;
+      setFocusRequest({ questionId: question.id, field: first.field });
+      return false;
+    }
+    if (used.quiz.questions.length === 0) {
+      setProblem({ question: 0, field: 'text', message: 'Add a question first.' });
+      setView('build');
+      const first = quiz.questions[0];
+      if (first) setFocusRequest({ questionId: first.id, field: 'text' });
+      return false;
+    }
+    return true;
+  };
+
+  const take = () => {
+    if (!check()) return;
+    setRound((value) => value + 1);
+    setDone(false);
+    setView('take');
+  };
+
+  const exportCsv = () => {
+    setMenu(false);
+    if (!check()) return;
+    download(`${slug(quiz.title)}.csv`, quizToCsv(used.quiz));
+  };
+
+  const openPrint = () => {
+    setMenu(false);
+    if (!check()) return;
+    setDialog('print');
+  };
+
+  const print = () => {
+    flushSync(() => {
+      setPrintOrder(options.shuffle ? shuffled(used.quiz.questions.map((question) => question.id)) : null);
+      setDialog(null);
+    });
+    window.print();
+  };
+
+  const importQuestions = (questions: Question[]) => {
+    setQuiz((current) => {
+      const blankOnly = current.questions.length === 1 && isEmptyQuiz({ ...current, title: '' });
+      const room = LIMITS.questions - (blankOnly ? 0 : current.questions.length);
+      return { ...current, questions: [...(blankOnly ? [] : current.questions), ...questions.slice(0, room)] };
+    });
+    setDialog(null);
+    setLive(`${questions.length} ${questions.length === 1 ? 'question' : 'questions'} imported.`);
+  };
+
+  const requestFocused = useCallback(() => setFocusRequest(null), []);
+  const onPhase = useCallback((value: boolean) => setDone(value), []);
+
+  const saveButtons = (
+    <>
+      {access === 'signedIn' ? (
+        <>
+          <button type="button" className="pq-button pq-button-quiet" disabled onClick={() => void quizStore.save(quiz)}>Save</button>
+          <button type="button" className="pq-button pq-button-primary" onClick={take}>Save and practice</button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="pq-button pq-button-quiet" onClick={take}>Take quiz</button>
+          <a className="pq-button pq-button-primary" href={signInHref}>Sign in to save</a>
+        </>
+      )}
+    </>
+  );
+
+  const menuItems = [
+    { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: exportCsv },
+    { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: openPrint, separatorBefore: true },
+  ];
+
+  const shortcutsButton = (
+    <button ref={keysButton} type="button" className="pq-icon-button" aria-label="Keyboard shortcuts" onClick={() => setDialog('shortcuts')}>
+      <Icon name="keyboard" />
+    </button>
+  );
+
+  const taking = view === 'take';
+  const crumb = taking ? quiz.title.trim() || 'New quiz' : 'New quiz';
+
+  return (
+    <div className="pq-app" data-phone={phone ? '' : undefined} data-view={view}>
+      <header className="pq-bar" data-study-bar>
+        {taking ? (
+          <button type="button" className="pq-icon-button" aria-label="Back to Practice quiz" onClick={() => setView('build')}><Icon name="left" /></button>
+        ) : (
+          <a className="pq-icon-button" href="/" aria-label="Back to Practice quiz"><Icon name="left" /></a>
+        )}
+        {phone ? null : (
+          <nav aria-label="Breadcrumb" className="pq-crumbs">
+            <span>Practice quiz</span>
+            <span aria-hidden="true">/</span>
+            <span className="pq-crumb-now" aria-current="page">{crumb}</span>
+          </nav>
+        )}
+        <span className="pq-spacer" />
+        {shortcutsButton}
+        {!phone && !taking ? saveButtons : null}
+        {!phone && taking && !done ? (
+          <button type="button" className="pq-button pq-button-quiet" onClick={() => setView('build')}>
+            <Icon name="edit" />
+            Edit quiz
+          </button>
+        ) : null}
+        {!taking ? (
+          <button ref={moreButton} type="button" className="pq-icon-button" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon name="dots" />
+          </button>
+        ) : null}
+        <Logo />
+        {menu && !taking ? (
+          <MoreMenu
+            label="More actions"
+            heading="Export"
+            items={menuItems}
+            opener={moreButton}
+            onClose={(returnFocus) => {
+              setMenu(false);
+              if (returnFocus) moreButton.current?.focus();
+            }}
+          />
+        ) : null}
+      </header>
+
+      <main className="pq-main" id="pq-main" data-view={view}>
+        {taking ? (
+          <Taker
+            key={round}
+            quiz={used.quiz}
+            onEdit={() => setView('build')}
+            onPrint={() => setDialog('print')}
+            onPhase={onPhase}
+          />
+        ) : (
+          <>
+            <h1 className="sr-only">Practice quiz</h1>
+            {problem ? <p className="pq-error pq-problem" role="alert" data-testid="pq-problem">{problem.message}</p> : null}
+            <Builder
+              quiz={quiz}
+              onQuiz={setQuiz}
+              onAnnounce={setLive}
+              onImport={() => setDialog('import')}
+              importRef={importButton}
+              problem={problem}
+              focusRequest={focusRequest}
+              onFocused={requestFocused}
+            />
+          </>
+        )}
+      </main>
+
+      {phone && !taking ? <div className="pq-bottom-bar">{saveButtons}</div> : null}
+
+      <p className="sr-only" role="status" aria-live="polite" data-testid="pq-live">{live}</p>
+
+      <PrintSheet quiz={sheetQuiz} options={options} />
+
+      {dialog === 'import' ? <ImportDialog onClose={() => setDialog(null)} onImport={importQuestions} /> : null}
+      {dialog === 'shortcuts' ? (
+        <Dialog title="Keyboard shortcuts" onClose={() => setDialog(null)}>
+          <dl className="pq-shortcuts">
+            {SHORTCUTS.map(([keys, what]) => (
+              <div key={keys} className="pq-shortcut">
+                <dt>{keys}</dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
+      ) : null}
+      {dialog === 'print' ? (
+        <Dialog
+          title="Print"
+          onClose={() => setDialog(null)}
+          footer={
+            <>
+              <button type="button" className="pq-button pq-button-quiet" onClick={() => setDialog(null)}>Cancel</button>
+              <button type="button" className="pq-button pq-button-primary" onClick={print}>
+                <Icon name="print" />
+                Print
+              </button>
+            </>
+          }
+        >
+          <div className="pq-options-list">
+            {(
+              [
+                ['answerKey', 'Answer key on the last page'],
+                ['shuffle', 'Shuffle questions'],
+                ['nameDate', 'Name and date lines'],
+              ] as const
+            ).map(([key, label]) => (
+              <button key={key} type="button" role="checkbox" aria-checked={options[key]} className="pq-print-option" onClick={() => setOptions({ ...options, [key]: !options[key] })}>
+                <span className="pq-box pq-box-small" data-on={options[key] ? '' : undefined}>{options[key] ? <Icon name="check" size={16} /> : null}</span>
+                {label}
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+

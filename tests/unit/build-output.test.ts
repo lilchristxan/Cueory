@@ -49,6 +49,8 @@ const requiredPages = [
 const initialJsBudget = {
   // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
   'notebook.html': 91673,
+  // The practice quiz builder (task-build/practice-quiz-1): the React island and its page shell, no editor engine. Measured 2026-12-06.
+  'practice-quiz.html': 96063,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -334,7 +336,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  const fullScreenPages = new Set(['notebook.html']);
+  // The practice quiz builder is the same: its own top bar, no building strip.
+  const fullScreenPages = new Set(['notebook.html', 'practice-quiz.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -554,7 +557,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 
-  it('home page: "video" comes first, "learn" is Learn mode, and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
+  it('home page: "video" comes first, the third vial is the practice quiz (it was Learn), and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
     // Home v3: the study methods are the vial platter's buttons (data-platter-vial, data-name, data-href).
     const vials = [...html.matchAll(/<button\b(?=[^>]*\bdata-platter-vial\b)[^>]*>/g)].map((m) => ({
@@ -571,7 +574,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(vials).toHaveLength(11);
     expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
-    expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
+    // Christian, 2026-12-06: the Learn vial became the practice quiz builder. Same bottle, new label and link; it links on every build.
+    expect(card('practice quiz')).toEqual({ name: 'practice quiz', href: '/practice-quiz' });
+    expect(vials.map((vial) => vial.name)).not.toContain('learn');
     expect(card('fill-in')).toEqual({ name: 'fill-in', href: sampleHref('fill-in') });
     expect(card('questions')).toEqual({ name: 'questions', href: sampleHref('questions') });
     expect(card('review')).toEqual({ name: 'review', href: undefined });
