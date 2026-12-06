@@ -10,7 +10,6 @@ const URL = '/preview/anatomy-lab?fixture';
 
 async function open(page: Page) {
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
 }

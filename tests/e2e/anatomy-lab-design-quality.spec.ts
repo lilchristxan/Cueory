@@ -14,7 +14,6 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await page.getByTestId('anatomy-stage').waitFor({ timeout: 20_000 });
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }

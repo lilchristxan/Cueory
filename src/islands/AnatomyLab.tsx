@@ -19,6 +19,7 @@ import { createAnatomyOpenGate } from './anatomyopen';
 import { buildSearchIndex, searchAllSystems, type SearchHit, type SearchIndex } from './anatomyallsearch';
 import '../styles/anatomy-lab.css';
 import AnatomyLabCover from './AnatomyLabCover';
+import AnatomyTextRecall from './AnatomyTextRecall';
 import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
@@ -308,6 +309,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // It is never duplicated in the unopened page's hydration data. Keep the fixture first.
     return systemsForView(baseSystems, phase === 'open' || phase === 'error', wantsFixture ? fixture : null);
   }, [baseSystems, fixture, phase]);
+  // The text "name it" practice offered when 3D cannot run: individual systems only, as the page's own list.
+  const recallSystems = useMemo(() => {
+    const wantsFixture = fixture && new URLSearchParams(window.location.search).has('fixture');
+    return systemsForView(baseSystems, false, wantsFixture ? fixture : null);
+  }, [baseSystems, fixture]);
   // A lesson can link straight to a system and structure: ?system=heart&structure=FMA7204 (src/islands/anatomyviews.ts).
   const focus = useMemo(() => focusFromSearch(window.location.search), []);
   const focusSystemDone = useRef(false);
@@ -496,6 +502,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const loaderRef = useRef<OnDemandLoader<LoadResult> | null>(null);
 
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusFallbackOnNextError = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlsButtonRef = useRef<HTMLButtonElement>(null);
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
@@ -722,11 +729,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   useEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
 
   // ── Open: load three.js and the scene module only now ─────────────────────────────────────────────────────────────
-  const open = useCallback(async () => {
+  const open = useCallback(async (focusError = true) => {
     // A double tap must not start two competing WebGL scenes. An unmount invalidates the
     // ticket before either the dynamic import or the next animation frame can finish.
     const attempt = openGate.begin();
     if (attempt === null) return;
+    focusFallbackOnNextError.current = focusError;
     setBulkPrompt(null);
     setPosture('standing');
     postureRef.current = 'standing';
@@ -1369,13 +1377,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
-    if (autoOpen) void openRef.current();
+    if (autoOpen) void openRef.current(false);
   }, [autoOpen]);
 
   useEffect(() => {
-    if (phase === 'open') canvasRef.current?.focus();
-    if (phase === 'error') fallbackHeadingRef.current?.focus();
-  }, [phase]);
+    // The lab opens by itself now: do not pull focus off the skip link (or anything else) a student already reached.
+    const resting = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+    if (phase === 'open') {
+      if (resting || !autoOpen) canvasRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+    // A passive startup failure is announced by role=alert; only move focus after the student explicitly retries.
+    if (phase === 'error' && focusFallbackOnNextError.current) {
+      fallbackHeadingRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+  }, [phase, autoOpen]);
 
   // The skin system is drawn as a glowing outline while anything else is showing (src/islands/anatomyscene.ts).
   const skinIds = useMemo(
@@ -1975,6 +1992,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </div>
           </fieldset>
         )}
+
+        <AnatomyTextRecall systems={recallSystems} drafts={drafts} />
 
         <section aria-labelledby="anatomy-text-fallback-heading" className="space-y-3">
           <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">structure names: {system.title}</h2>
@@ -3803,7 +3822,15 @@ function LabFullPage() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('lab-open');
-    return () => root.classList.remove('lab-open');
+    // The lab opens by itself and focuses the viewer. Its focus ring waits for the first key press, so a student who
+    // has not touched the keyboard sees no stray ring, and Tab or an arrow key shows it (anatomy-lab.css).
+    const onKey = () => { root.dataset.labKeys = ''; };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      root.classList.remove('lab-open');
+      delete root.dataset.labKeys;
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, []);
   return null;
 }
