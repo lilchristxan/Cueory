@@ -37,8 +37,8 @@ export function loadCuewordSave(puzzle: CuewordPuzzle, day: string, storage: Key
     checks: (checks as (CellMark | null)[]).map((mark) => mark ?? undefined),
     assists,
   };
-  // The square must belong to a word, or the board could not be drawn.
-  if (!words(state.puzzle).some((word) => word.cells.includes(cell))) return null;
+  // The square must belong to a word in the saved direction, or currentWord cannot draw the board.
+  if (!words(state.puzzle).some((word) => word.direction === direction && word.cells.includes(cell))) return null;
   return { state, elapsed };
 }
 

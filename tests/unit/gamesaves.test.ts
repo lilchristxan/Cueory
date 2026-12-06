@@ -140,6 +140,20 @@ describe('crossword autosave', () => {
     expect(back.state.cued).toEqual(cells);
     expect(back.state.entries).toEqual(full.entries);
   });
+  it('rejects a saved direction with no word at its square, but keeps valid single-direction and crossing squares', () => {
+    const storage = memory();
+    const state = enter(emptyState(puzzle), 's', DEFAULT_CROSSWORD_SETTINGS, false);
+    // The labeled sample has an across-only square at index 1, a down-only square at index 5,
+    // and a crossing at index 0. A valid direction is required for currentWord.
+    for (const [cell, direction] of [[1, 'across'], [5, 'down'], [0, 'across'], [0, 'down']] as const) {
+      saveCuewordProgress(puzzle, DAY, { state: { ...state, cell, direction }, elapsed: 1 }, storage);
+      expect(loadCuewordSave(puzzle, DAY, storage)?.state).toMatchObject({ cell, direction });
+    }
+    for (const [cell, direction] of [[1, 'down'], [5, 'across']] as const) {
+      saveCuewordProgress(puzzle, DAY, { state: { ...state, cell, direction }, elapsed: 1 }, storage);
+      expect(loadCuewordSave(puzzle, DAY, storage)).toBeNull();
+    }
+  });
   it('starts fresh on a new day, and rejects letters on blocked squares', () => {
     const storage = memory();
     const state = { ...emptyState(puzzle), entries: emptyState(puzzle).entries.map((_, i) => (i === 4 ? 'X' : '')) };
