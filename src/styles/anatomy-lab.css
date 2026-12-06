@@ -96,6 +96,11 @@
 
   .lab-topbar[data-search-open] {
     grid-template-columns: 1fr;
+    /* The results hang below the bar, over the stage. */
+    z-index: 40;
+  }
+  .lab-topbar-search {
+    position: relative;
   }
   .lab-topbar-start {
     display: flex;
@@ -307,6 +312,43 @@
     color: var(--lab-ivory);
   }
   .lab-field::placeholder {
+    color: var(--lab-sand);
+  }
+
+  /* The all-systems search results: a listbox under the search box. Each row is a 44 px target. */
+  .lab-results {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + var(--spacing) * 2);
+    margin: 0;
+    padding: calc(var(--spacing) * 1);
+    list-style: none;
+    max-height: min(calc(var(--spacing) * 96), 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--lab-radius-panel);
+    border: var(--lab-edge) solid var(--lab-ring);
+    background: var(--lab-panel-solid);
+    color: var(--lab-ivory);
+  }
+  .lab-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: calc(var(--spacing) * 1);
+    min-height: calc(var(--spacing) * 11);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    border-radius: var(--lab-radius-row);
+    border: var(--lab-edge) solid transparent;
+    font-size: var(--lab-row-size);
+    cursor: pointer;
+  }
+  .lab-result:hover,
+  .lab-result[aria-selected='true'] {
+    background: var(--lab-row-on);
+    border-color: var(--lab-ring);
+  }
+  .lab-result-meta {
     color: var(--lab-sand);
   }
 

@@ -166,6 +166,8 @@ const initialJsBudget = {
   'learn/study-skills/label-it.html': 150373,
   'learn/study-skills/learn-mode.html': 153947,
   'learn/study-skills/matching.html': 154728,
+  // organizer.html is the diagram editor (task organizer 1): React, the editor and its model, measured on this PR with no third-party code. It has no site header, so it loads less than the study pages.
+  'organizer.html': 95126,
   'learn/study-skills/organizer.html': 153555,
   'learn/study-skills/print-cards.html': 89731, // #46: measured on merge 3c918c0f with Node 24.22.1 and this scanner
   'learn/study-skills/questions.html': 151681,
@@ -474,7 +476,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !fullScreenPages.has(p!)))(
+  // The organizer editor (organizer 1) is a full-screen tool like the game frame: it owns the top of the screen, so it has no building strip.
+  const fullScreenTools = new Set(['organizer.html']);
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !fullScreenPages.has(p!) && !fullScreenTools.has(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');

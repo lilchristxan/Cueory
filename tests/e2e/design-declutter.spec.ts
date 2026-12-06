@@ -20,6 +20,7 @@ const routes: Array<[string, string]> = [
   ['questions', '/learn/questions'],
   ['courses', '/courses'],
   ['play', '/play'],
+  ['organizer', '/organizer'],
   ['pillo', '/play/pillo'],
   ['wordpill', '/play/wordpill'],
   ['piccline', '/play/piccline'],
