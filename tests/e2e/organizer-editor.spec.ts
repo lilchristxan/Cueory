@@ -13,6 +13,18 @@ async function open(page: Page, query = '') {
 }
 const shape = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first();
 
+async function addTable(page: Page) {
+  if (sizeOf(test.info()) === 'phone') {
+    await page.getByRole('button', { name: 'Add shape' }).click();
+    await page.getByRole('dialog', { name: 'Add a shape' }).getByRole('button', { name: 'Table', exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
+  }
+  const table = page.locator('[data-kind="table"]').first();
+  await expect(table).toBeVisible();
+  return table;
+}
+
 test.describe('organizer editor', () => {
   test('opens blank, with one h1, no sideways scroll and nothing written to the browser', async ({ page }) => {
     await open(page);
@@ -63,6 +75,41 @@ test.describe('organizer editor', () => {
     await page.keyboard.press('Delete');
     await expect(page.getByRole('button', { name: 'Start or end: Fill the jug' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^From Fill the jug/ })).toHaveCount(0);
+  });
+
+  test('keyboard: Tab advances through table cells without leaving edit mode', async ({ page }) => {
+    test.skip(sizeOf(test.info()) !== 'desktop', 'the desktop keyboard route uses the shape rail');
+    await open(page);
+    const table = await addTable(page);
+    await table.focus();
+    await page.keyboard.press('Enter');
+    const first = page.getByRole('textbox', { name: 'Cell 1' });
+    await expect(first).toBeFocused();
+    await page.keyboard.press('Tab');
+    const second = page.getByRole('textbox', { name: 'Cell 2' });
+    await expect(second).toBeFocused();
+    await second.fill('Header');
+    await page.keyboard.press('Enter');
+    await expect(table.locator('[data-cell="1"]')).toContainText('Header');
+  });
+
+  test('touch: editing a selected table starts in the tapped cell', async ({ page }) => {
+    test.skip(sizeOf(test.info()) !== 'phone', 'touch pointer capture is exercised on the phone project');
+    await open(page);
+    const table = await addTable(page);
+    const first = table.locator('[data-cell="0"]');
+    const target = table.locator('[data-cell="4"]');
+    const firstBox = await first.boundingBox();
+    const targetBox = await target.boundingBox();
+    expect(firstBox).not.toBeNull();
+    expect(targetBox).not.toBeNull();
+    await page.touchscreen.tap(firstBox!.x + firstBox!.width / 2, firstBox!.y + firstBox!.height / 2);
+    await page.touchscreen.tap(targetBox!.x + targetBox!.width / 2, targetBox!.y + targetBox!.height / 2);
+    const fifth = page.getByRole('textbox', { name: 'Cell 5' });
+    await expect(fifth).toBeFocused();
+    await fifth.fill('Tapped cell');
+    await page.keyboard.press('Enter');
+    await expect(table.locator('[data-cell="4"]')).toContainText('Tapped cell');
   });
 
   test('Connect mode links a source to a target without dragging, then undo removes the link', async ({ page }) => {

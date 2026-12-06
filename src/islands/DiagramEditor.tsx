@@ -26,7 +26,7 @@ export interface EditorProps {
 type Tool = 'select' | 'connect';
 type SheetName = 'none' | 'add' | 'colour' | 'more';
 type Gesture =
-  | { type: 'move'; id: string; start: Point; orig: Shape; moved: boolean; wasSelected: boolean }
+  | { type: 'move'; id: string; start: Point; orig: Shape; moved: boolean; wasSelected: boolean; cell?: number }
   | { type: 'resize'; id: string; handle: Handle; start: Point; orig: Shape }
   | { type: 'pan'; startX: number; startY: number; view: View }
   | { type: 'pinch'; dist: number; mid: Point; view: View }
@@ -199,13 +199,11 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     const cur = editing;
     setEditing(null);
     if (!cur) return;
-    focusAfter.current = cur.id;
+    const nextCell = end?.how === 'tab' && cur.cell !== undefined ? cur.cell + 1 : undefined;
+    const canAdvance = nextCell !== undefined && shapeById(histRef.current.present, cur.id)?.cells?.[nextCell] !== undefined;
+    if (!canAdvance) focusAfter.current = cur.id;
     if (end) apply((d) => setShapeText(d, cur.id, end.text, cur.cell));
-    if (end && end.how === 'tab' && cur.cell !== undefined) {
-      const t = shapeById(histRef.current.present, cur.id);
-      const next = cur.cell + 1;
-      if (t && t.cells && next < t.cells.length) setEditing({ id: cur.id, cell: next });
-    }
+    if (canAdvance && nextCell !== undefined) setEditing({ id: cur.id, cell: nextCell });
   };
   const startEdit = (id: string, cell?: number) => {
     const s = shapeById(histRef.current.present, id);
@@ -258,9 +256,10 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         return;
       }
       const wasSelected = selRef.current?.type === 'shape' && selRef.current.id === id;
+      const cellEl = target.closest<HTMLElement>('[data-cell]');
       select({ type: 'shape', id });
       shapeEl.focus({ preventScroll: true });
-      gesture.current = { type: 'move', id, start: w, orig, moved: false, wasSelected };
+      gesture.current = { type: 'move', id, start: w, orig, moved: false, wasSelected, ...(cellEl ? { cell: Number(cellEl.dataset.cell) } : {}) };
       return;
     }
     if (linkEl && tool === 'select') {
@@ -326,8 +325,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       setDraft(null);
       // A second tap on a shape that was already selected starts editing its text: the touch way to double-click.
       if (g.type === 'move' && !g.moved && g.wasSelected && e.pointerType === 'touch' && e.type === 'pointerup') {
-        const cellEl = (e.target as HTMLElement).closest<HTMLElement>('[data-cell]');
-        startEdit(g.id, cellEl ? Number(cellEl.dataset.cell) : undefined);
+        startEdit(g.id, g.cell);
       }
     } else if (g.type === 'connect') {
       const over = rubber?.over;
