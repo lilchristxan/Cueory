@@ -1,5 +1,6 @@
 import '../styles/vialo.css';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useRefreshOnStatsChange } from './finishstatsrefresh';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   cleanGuess,
   dayNumber,
@@ -32,13 +33,31 @@ import { dayLabel } from './daily';
 import { heldRounds, loadStats, localDay, reportProgress, reportRound } from './gameresults';
 import { dailyStats, recordResult, type DailyStats, type GameStats } from './gamestats';
 import { loadWordList } from './pillowords';
+import { useStatsVisible } from './gamestatsgate';
 import ResultBrandMark from './ResultBrandMark';
 import { useGameHelp } from './GameHelp';
 import GameHeader from './GameHeader';
 import { useSharedGameSettings } from './GameSettings.tsx';
+import { playGameCue } from './gamesound';
 import { browserStorage } from '../scripts/storage';
+import { FORFEIT_EVENT, rememberedForfeits } from './forfeitmemory';
+
+/** The event vialo heard before the shared one; still accepted, with just the day in its detail. */
+const VIALO_FORFEIT_EVENT = 'cueory:vialo-forfeited';
 import { VIALO_KEY_ROWS } from './vialokeys';
 import { loadVialoSave, saveVialoGuesses } from './vialosave';
+import { newTimer, pauseTimer, resumeTimer, startTimer, stopTimer, timerElapsed, type SolveTimer } from './vialotimer';
+import { site } from '../config/site';
+import { focusBack } from './focusback';
+
+// The share card and its canvas drawing code load only once a game has ended.
+const VialoShare = lazy(() => import('./VialoShare'));
+
+/** "0:42": whole seconds, rounded down. Kept here (not imported from the sticker module) so the first load stays small. */
+function clock(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
 
 interface Puzzle {
   word: string;
@@ -48,9 +67,10 @@ interface Puzzle {
 interface Props {
   /** Sample puzzles: the page picks one for the visitor's own date. */
   puzzles: Puzzle[];
+  /** The page's Frame owns the gear and the "?" (GameFrame, top right of the play area); this game keeps only the dialogs. */
+  framed?: boolean;
 }
 
-const primaryButton = 'rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 const columns = Array.from({ length: WORD_LENGTH }, (_, i) => i);
 
 type FinishStats = { on: false } | { on: true; stats: DailyStats; todayRow: number | undefined };
@@ -69,10 +89,10 @@ function VialoLegend() {
       {(['here', 'elsewhere', 'absent'] as const).map((mark) => (
         <li key={mark} className="vialo-legend-row">
           <span className={`vialo-pill vialo-${mark}`} aria-hidden="true">
-            <span className="vialo-mark">{MARK_SYMBOL[mark]}</span>
+            a
           </span>
           <span>
-            {MARK_SYMBOL[mark]} {mark === 'here' ? 'in its place' : mark === 'elsewhere' ? 'in the word, somewhere else' : 'not in the word'}
+            {mark === 'here' ? 'in its place' : mark === 'elsewhere' ? 'in the word, somewhere else' : 'not in the word'}
           </span>
         </li>
       ))}
@@ -120,14 +140,15 @@ function Pocket({ letter, mark, typed, next }: { letter?: string; mark?: Mark; t
   return (
     <span className="vialo-pocket">
       <span className={`vialo-pill${kind}`}>
-        {letter && <span className="vialo-letter">{letter.toUpperCase()}</span>}
-        {mark && <span className="vialo-mark">{MARK_SYMBOL[mark]}</span>}
+        {letter && <span className="vialo-letter">{letter}</span>}
       </span>
     </span>
   );
 }
 
-export default function VialoGame({ puzzles }: Props) {
+export default function VialoGame({ puzzles, framed = false }: Props) {
+  // The finish screen's played, win % and streak numbers are for signed-in players only; they are still recorded here.
+  const statsVisible = useStatsVisible();
   const today = useMemo(() => new Date(), []);
   const day = localDay(today);
   const puzzle = useMemo(() => puzzleForDay(playablePuzzles(puzzles), dayNumber(today)), [puzzles, today]);
@@ -144,23 +165,85 @@ export default function VialoGame({ puzzles }: Props) {
   const [problem, setProblem] = useState('');
   const howToPlay = useGameHelp('vialo');
   const [said, setSaid] = useState('');
-  const [copied, setCopied] = useState('');
-  const { settings: shared } = useSharedGameSettings();
+  const { settings: shared, soundAllowed, update: updateShared } = useSharedGameSettings();
   const contrast = shared.highContrast;
   const [keysOnly, setKeysOnly] = useState(false);
   const [finish, setFinish] = useState<FinishStats>({ on: false });
   const [wait, setWait] = useState('');
+  // The solve timer (Christian, 25 Nov 2026): starts at the first letter, stops at the final guess, pauses while the
+  // tab is hidden. In memory only. Ticking re-renders once a second and only while it runs and is shown.
+  const timer = useRef<SolveTimer>(newTimer());
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [, setTick] = useState(0);
+  const [solveMs, setSolveMs] = useState<number | undefined>(undefined);
+  const [shareReady, setShareReady] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
   // A game that reopens already finished was reported the day it was finished, so it is not reported again.
   const reported = useRef(restored !== null && restored.status !== 'playing');
   const words = useRef<ReadonlySet<string> | undefined>(undefined);
   const busy = useRef(false);
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
+
+  // The physical keyboard works from anywhere on the page, not only while the hidden guess field has focus: after a tap
+  // on an on-screen key focus sits on that button, where Backspace did nothing and Enter pressed the button again.
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKey.current(event);
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, []);
+
+  // "print anyway" on an unfinished game (src/islands/VialoPrint.tsx): today is already stored as not solved, so the game on
+  // screen ends as lost too and cannot then be won.
+  useEffect(() => {
+    const forfeit = (event: Event) => {
+      // Only the game of the day that was forfeited: a tab left open past midnight keeps its own day's round.
+      // The shared event names its game; the older vialo-only event (the share dialog's tests still send it) names only the day.
+      const detail = (event as CustomEvent<{ game?: string; day?: string }>).detail;
+      if ((event.type === FORFEIT_EVENT && detail?.game !== 'vialo') || detail?.day !== day) return;
+      setState((now) => (now.status === 'playing' ? { ...now, status: 'out' } : now));
+    };
+    // A forfeit confirmed before the game was listening is remembered on the page (printgate.ts).
+    if (rememberedForfeits('vialo', day).length > 0) setState((now) => (now.status === 'playing' ? { ...now, status: 'out' } : now));
+    window.addEventListener(FORFEIT_EVENT, forfeit);
+    window.addEventListener(VIALO_FORFEIT_EVENT, forfeit);
+    return () => {
+      window.removeEventListener(FORFEIT_EVENT, forfeit);
+      window.removeEventListener(VIALO_FORFEIT_EVENT, forfeit);
+    };
+  }, [day]);
 
   useEffect(() => {
     void loadWordList().then((list) => {
       words.current = list;
     });
   }, []);
+
+  // The share card opens as soon as the game is over: opening is state, not a timer or an animation event (a timer under
+  // a slow or faked clock, or an animationend that never fires, left it closed in Safari's engine). The short wait for
+  // the last pill to land is a CSS entrance delay on the card (sharedialog.css), which reduced motion removes.
+  useEffect(() => {
+    if (shareReady) setShareOpen(true);
+  }, [shareReady]);
+
+  useRefreshOnStatsChange(shareReady, () => setFinish(finishStats(localDay(new Date()))));
+
+  useEffect(() => {
+    const onVisibility = () => {
+      const now = Date.now();
+      timer.current = document.hidden ? pauseTimer(timer.current, now) : resumeTimer(timer.current, now);
+      setTick((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!timerRunning || !shared.showTimer) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, shared.showTimer]);
 
   useEffect(() => {
     if (state.status === 'playing') return;
@@ -172,6 +255,13 @@ export default function VialoGame({ puzzles }: Props) {
 
   useEffect(() => {
     if (state.status === 'playing') return;
+    // The one place the clock stops: every way out of "playing" lands here (a last guess, and "print anyway" through
+    // the forfeit event), so a finished board's time never keeps counting (Codex on #1229).
+    if (!timer.current.stopped) {
+      timer.current = stopTimer(timer.current, Date.now());
+      setTimerRunning(false);
+      if (state.status === 'solved' && timer.current.started) setSolveMs(timerElapsed(timer.current, Date.now()));
+    }
     if (reported.current) {
       // Reopened finished: show the saved stats, without a new result card.
       if (restored && state === restored) setFinish(finishStats(localDay(new Date())));
@@ -189,19 +279,9 @@ export default function VialoGame({ puzzles }: Props) {
       solved,
       tries,
       ...(offDay ? { offDay: true as const } : {}),
-      card: {
-        game: 'vialo',
-        name: gameName('vialo'),
-        date: dayLabel(today),
-        result: solved ? `${tries} / ${GUESSES}` : 'not solved',
-        shareResult: solved ? `${tries}/${GUESSES}` : `x/${GUESSES}`,
-        summary: solved ? "you found today's word." : "today's word is ready for another try tomorrow.",
-        stats: [{ label: 'guesses', value: `${tries}` }],
-        nextMessage: `next word in ${waitInWords(untilNextPuzzle(new Date()))}.`,
-        path: '/play/vialo',
-      },
     });
     setFinish(finishStats(localDay(new Date())));
+    setShareReady(true);
   }, [state.status]);
 
   if (!puzzle) return <p>no puzzle today.</p>;
@@ -222,11 +302,14 @@ export default function VialoGame({ puzzles }: Props) {
     if (why) {
       setProblem(why);
       setSaid(why);
+      playGameCue('invalid', soundAllowed());
       return;
     }
     const next = playGuess(state, word, list);
     setState(next);
     saveVialoGuesses(next, day);
+    // The row's marks are shown the moment it is accepted, so a cue for the reveal tells nothing new.
+    playGameCue(next.status === 'solved' ? 'solved' : next.status === 'out' ? 'invalid' : 'place', soundAllowed());
     if (state.guesses.length === 0) {
       rememberVialoHardMode(browserStorage(), day, Boolean(next.hard));
       reportProgress({ game: 'vialo', day });
@@ -239,23 +322,43 @@ export default function VialoGame({ puzzles }: Props) {
       next.status === 'solved'
         ? ' solved.'
         : next.status === 'out'
-          ? ` out of guesses. the word was ${next.answer}.`
+          ? ' out of guesses. the game is over.'
           : ` ${n} ${n === 1 ? 'guess' : 'guesses'} left.`;
     setSaid(`${guessInWords(last)}${end}`);
   };
 
   const type = (value: string) => {
-    setText(cleanGuess(value).slice(0, WORD_LENGTH));
+    const clean = cleanGuess(value).slice(0, WORD_LENGTH);
+    if (clean.length > 0 && !timer.current.started) {
+      timer.current = startTimer(timer.current, Date.now(), !document.hidden);
+      setTimerRunning(true);
+    }
+    if (clean.length !== text.length) playGameCue(clean.length > text.length ? 'place' : 'remove', soundAllowed());
+    setText(clean);
     setProblem('');
   };
 
-  const share = async () => {
-    const line = vialoShareText(state, dayLabel(today));
-    try {
-      await navigator.clipboard.writeText(line);
-      setCopied(`copied: ${line}`);
-    } catch {
-      setCopied(line);
+  // With "on-screen keyboard only" on, only the letter keys below type; Enter or Space on a focused key still activates it.
+  onKey.current = (event) => {
+    if (event.defaultPrevented || !playing || keysOnly || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (document.querySelector('dialog[open]') || target?.closest('dialog, [role="dialog"]')) return;
+    // The hidden guess field already types, backspaces and submits natively (only Delete is ours there); any other
+    // field is not ours.
+    const guessField = target?.id === 'vialo-guess';
+    if (target?.closest('input, textarea, select, [contenteditable]') && !(guessField && event.key === 'Delete')) return;
+    // Only from the page itself, the board or the on-screen keys: Enter on a header, settings or other button keeps its own job.
+    if (target && target !== document.body && target !== document.documentElement && !target.closest('.vialo-pack, .vialo-keys')) return;
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault();
+      type(text.slice(0, -1));
+    } else if (event.key === 'Enter') {
+      // Stops a focused key button from also activating, so Enter always means "submit the row".
+      event.preventDefault();
+      if (!event.repeat) void submit();
+    } else if (/^[a-z]$/i.test(event.key)) {
+      event.preventDefault();
+      type(text + event.key);
     }
   };
 
@@ -268,6 +371,7 @@ export default function VialoGame({ puzzles }: Props) {
   return (
     <div className={`vialo${contrast ? ' vialo-contrast' : ''}`} data-testid="vialo">
       <GameHeader
+        framed={framed}
         name={gameName('vialo')}
         help={howToPlay}
         helpExtra={<VialoLegend />}
@@ -287,6 +391,12 @@ export default function VialoGame({ puzzles }: Props) {
                 }
               />
               <Setting
+                label="show the timer"
+                on={shared.showTimer}
+                onChange={() => updateShared({ showTimer: !shared.showTimer })}
+                note="a quiet time line above the board. your solve time still goes on your sticker if you hide it."
+              />
+              <Setting
                 label="on-screen keyboard only"
                 on={keysOnly}
                 onChange={() => {
@@ -302,7 +412,13 @@ export default function VialoGame({ puzzles }: Props) {
       />
       <p className="sr-only" data-testid="vialo-status">guess the {WORD_LENGTH}-letter word · {leftWords}</p>
 
-      <div className="vialo-pack mt-4">
+      <p className="vialo-time" data-testid="vialo-time">
+        {shared.showTimer && <span>time: {clock(timerElapsed(timer.current, Date.now()))}</span>}
+      </p>
+
+      <div className="vialo-pack-stage">
+      <div className="vialo-pack-wrap" aria-hidden="true" />
+      <div className="vialo-pack">
         <ol className="vialo-board" aria-label="your guesses">
           {state.guesses.map((guess, row) => (
             <li key={row} className={rowClass(row)} aria-label={`guess ${row + 1}: ${guess.word}. ${guessInWords(guess)}`}>
@@ -357,6 +473,7 @@ export default function VialoGame({ puzzles }: Props) {
             </div>
           );
         })}
+      </div>
       </div>
 
       <p id="vialo-hint" className="sr-only">
@@ -415,15 +532,47 @@ export default function VialoGame({ puzzles }: Props) {
       ) : (
         <div ref={result} tabIndex={-1} className="vialo-result mt-6" data-testid="vialo-result">
           <p className="text-lg font-medium">
-            {state.status === 'solved' ? 'solved.' : `the word was ${state.answer}.`}
+            {state.status === 'solved' ? 'solved.' : 'out of guesses. the game is over.'}
           </p>
           <p className="mt-1 text-ink-soft">{vialoShareText(state, dayLabel(today))}</p>
-          <button type="button" className={`${primaryButton} mt-4`} onClick={share}>
-            copy my result
-          </button>
-          {copied && <p className="mt-2 text-sm text-ink-soft">{copied}</p>}
+          {solveMs !== undefined && (
+            <p className="mt-1 text-ink-soft" data-testid="vialo-solve-time">
+              solve time {clock(solveMs)}.
+            </p>
+          )}
+          {shareReady && (
+            <>
+              <button
+                ref={shareButton}
+                type="button"
+                className="mt-4 min-h-(--tap-min) rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover"
+                onClick={() => setShareOpen(true)}
+                data-testid="vialo-share-open"
+              >
+                share
+              </button>
+              <Suspense fallback={null}>
+                <VialoShare
+                  open={shareOpen}
+                  onClose={() => {
+                    setShareOpen(false);
+                    focusBack(() => shareButton.current);
+                  }}
+                  rows={state.guesses.map((guess) => guess.marks)}
+                  solved={state.status === 'solved'}
+                  tries={GUESSES - guessesLeft(state)}
+                  maxTries={GUESSES}
+                  solveMs={solveMs}
+                  date={today}
+                  account={statsVisible && finish.on ? { winPercent: finish.stats.winPercent, streak: finish.stats.currentStreak } : undefined}
+                  resultLine={vialoShareText(state, dayLabel(today))}
+                  siteUrl={site.url}
+                />
+              </Suspense>
+            </>
+          )}
 
-          <section className="vialo-stats mt-6" aria-labelledby="vialo-stats-heading" data-testid="vialo-stats">
+          {statsVisible && <section className="vialo-stats mt-6" aria-labelledby="vialo-stats-heading" data-testid="vialo-stats">
             <h3 id="vialo-stats-heading" className="font-semibold">
               your {gameName('vialo')} stats
             </h3>
@@ -476,10 +625,9 @@ export default function VialoGame({ puzzles }: Props) {
                 and the guesses each game took can't be shown.
               </p>
             )}
-          </section>
+          </section>}
 
-          <p className="mt-4 text-sm text-ink-soft">a new word comes tomorrow.</p>
-          <p className="mt-1 text-sm text-ink-soft" data-testid="vialo-next">
+          <p className="mt-4 text-sm text-ink-soft" data-testid="vialo-next">
             next word in {wait}.
           </p>
           <ResultBrandMark path="/play" />

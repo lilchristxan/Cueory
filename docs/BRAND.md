@@ -94,7 +94,7 @@ Text on copper is Charcoal `#1C1917`: 4.65:1 on Copper Deep, 7.15:1 on Copper, 1
 Shine. Ivory and Espresso fail 4.5:1 on the deeper stops, so they are not used on copper.
 
 ## Game accents
-Added 20 Nov 2026 by Christian's decision for the daily games rebrand. Teal is for piccline only. Dim is for the unlit board cells on vialo's dark icon.
+Added 20 Nov 2026 by Christian's decision for the daily games rebrand. Teal is for piccline only. Dim is for the unlit board cells on the old vialo dark icon (the game is now called wordpill; its ids and CSS keep the name vialo).
 
 | Role | Name | Daytime HEX | Evening HEX | Notes |
 | --- | --- | --- | --- | --- |
@@ -154,6 +154,20 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
+## Writing on study screens (Christian, 2026-11-29)
+The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
+- **Plain and professional:** proper grammar and punctuation, in simple, human words.
+- **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
+  headings, list items and accessible names (aria-labels).
+- **Full sentences:** a capital first letter and a period.
+- **Still lowercase:** marketing pages (home, support, legal, 404) and the "cueory" logo keep the D-47 voice.
+- **Sub-topic numbers:** numbering like 1.1, 1.2 shows as bullet points. The order stays in the data; only the visible
+  label changes.
+- **Cut what explains the obvious:** no sentence that restates a label, a button or what the screen already shows.
+- **Icons over text buttons** where the meaning is clear (start, continue, back, expand). Every icon button keeps an
+  accessible name.
+- **Interface wording only.** Lesson, clinical and unit titles stay exactly as the content has them.
+
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.
   Use them only for fills, borders and highlights. `tests/unit/tokens.test.ts` enforces text contrast for both
@@ -164,3 +178,23 @@ Christian's decision (2026-10-31), to match how younger students write.
   motion removes everything nonessential.
 - **Light / Dark / Follow device:** a switch in every page footer. Follow device is the default; a Light or Dark pick
   overrides the device and is remembered in the browser. Colors change; layout never does.
+
+## piccline's page sky, 27 Nov 2026
+
+Christian sent a picture of a soft sky and asked for its palette as the background of piccline's game page. These colors
+are for that page only (`/play/piccline`, and `/play/word-path`, the same game): never on other pages, never for text.
+Evening is the same sky at dusk. Text that sits straight on the sky is the main ink (Espresso in Daytime, Ivory in
+Evening), which measures at least 4.5:1 on every color below; the teal cue line is ink on this page for that reason.
+
+| Role | Daytime HEX | Evening HEX |
+| --- | --- | --- |
+| Sky blue | `#9FC3DF` | `#2F4F6B` |
+| Mist | `#CFE0EC` | `#263A4C` |
+| Cream | `#FDF3D6` | `#2E2F33` |
+| Sun | `#FBE6A8` | `#5A4D2E` |
+| Blush | `#F8D9C2` | `#4A3028` |
+| Peach | `#F5B98F` | `#6B4638` |
+
+## wordpill (formerly vialo), 26 Nov 2026
+
+Christian renamed vialo to wordpill and approved its artwork: wordmark B (a horizontal capsule, "word" in white on game green, "pill" in bold oxblood on ivory), icon L1 (the capsule shortened to "w | p" on an ivory tile) and, in Evening, the same art with a thin ivory rim (E1). The letters are outlines taken from Liberation Serif (SIL OFL), drawn by `scripts/generate-wordpill-art.py` into `public/design/games-v2/assets/`.

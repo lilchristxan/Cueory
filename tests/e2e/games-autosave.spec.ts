@@ -27,8 +27,29 @@ test.describe('vialo autosave', () => {
     await page.getByRole('button', { name: 'enter', exact: true }).click();
   };
 
+  test('a print forfeit ends a restored board, and replaying the saved guesses does not undo it', async ({ page }) => {
+    await open(page, '/play/wordpill');
+    await expect(page.getByTestId('vialo')).toBeVisible();
+    await guess(page, 'crane');
+    await guess(page, 'pilot');
+    await page.reload();
+    await expect(page.getByRole('list', { name: 'your guesses' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByRole('textbox', { name: 'your guess' })).toBeVisible();
+    // "print anyway" on an unfinished game (printgate.ts) sends this event: the restored board ends as lost, with no result card for a win.
+    await page.evaluate((day) => window.dispatchEvent(new CustomEvent('cueory:game-forfeited', { detail: { game: 'vialo', day } })), DAY);
+    await expect(page.getByTestId('vialo-result')).toBeVisible();
+    await expect(page.getByTestId('vialo-result')).not.toContainText('solved.');
+    await expect(page.getByRole('textbox', { name: 'your guess' })).toHaveCount(0);
+    // The saved guesses were only the two played; they are not replayed over the ended board, and no guess can be added.
+    await expect(page.getByRole('list', { name: 'your guesses' }).getByRole('listitem')).toHaveCount(2);
+    await page.keyboard.type('grace');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('vialo-result')).not.toContainText('solved.');
+    expect(await page.evaluate(() => localStorage.getItem('cueory-vialo-save') ?? '')).not.toContain('grace');
+  });
+
   test('a reload mid-game keeps the guesses, and a finished game stays finished with the same result', async ({ page }) => {
-    await open(page, '/play/vialo');
+    await open(page, '/play/wordpill');
     await expect(page.getByTestId('vialo')).toBeVisible();
     await guess(page, 'crane');
     await guess(page, 'pilot');
@@ -51,7 +72,7 @@ test.describe('vialo autosave', () => {
     // Only the words are kept, and only for the day.
     expect(await page.evaluate(() => localStorage.getItem('cueory-vialo-save'))).toContain('"day":"2026-11-01"');
 
-    await open(page, '/play/vialo', '2026-11-02');
+    await open(page, '/play/wordpill', '2026-11-02');
     await expect(page.getByRole('textbox', { name: 'your guess' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'your guesses' }).getByRole('listitem')).toHaveCount(0);
   });
@@ -142,7 +163,7 @@ test.describe('crossword autosave', () => {
 // write it back.
 test.describe('forgetting stats forgets the saved board', () => {
   test('vialo: another tab forgets, and the reload starts a fresh board', async ({ page, context }) => {
-    await open(page, '/play/vialo');
+    await open(page, '/play/wordpill');
     await page.getByRole('textbox', { name: 'your guess' }).fill('crane');
     await page.getByRole('button', { name: 'enter', exact: true }).click();
     await expect(page.getByRole('list', { name: 'your guesses' }).getByRole('listitem')).toHaveCount(1);
@@ -184,7 +205,7 @@ test.describe('forgetting stats forgets the saved board', () => {
     await page.keyboard.type('d');
     await expect(square(2, 1)).toHaveAttribute('aria-label', /letter D$/);
     const other = await context.newPage();
-    await other.goto('/play/vialo');
+    await other.goto('/play/wordpill');
     await other.evaluate(() => localStorage.removeItem('cueory-crossword-save'));
     await other.close();
     await page.reload();
@@ -230,7 +251,7 @@ test.describe('untouched tabs never write or delete a save', () => {
       expect(observed.journal, `${stage}: all documents including pagehide`).toEqual([]);
     };
     const games = [
-      { path: '/play/vialo', root: 'vialo' },
+      { path: '/play/wordpill', root: 'vialo' },
       { path: '/play/sudoku', root: 'sudoku' },
       { path: '/play/crossword', root: 'cueword' },
     ];

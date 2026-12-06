@@ -17,6 +17,7 @@ import ThemePicker from './ThemePicker.astro';
 import Wordmark from './Wordmark.astro';
 import { footerLinks, site } from '../config/site';
 import { visibleFooterLinks } from '../config/legalfooter';
+import { ABOUT_HREF, aboutShown } from '../lessons/draftgate';
 import FlagMount from '../islands/FlagMount';
 import { PATIENT_INFO_WARNING } from '../islands/flag';
 import { flagItemContext } from '../islands/flagconnect';
@@ -35,7 +36,8 @@ const { hideFlag = false, flagItem, accountsOff = false } = Astro.props;
 // Fails the build for a sample slug or half a pair: submit_flag only takes real ids.
 const item = flagItemContext(flagItem);
 // #747: a legal page that isn't approved yet gets no footer link (Privacy always shows).
-const visible = visibleFooterLinks(footerLinks);
+// The live build has no /about page yet (aboutShown), so it gets no link either.
+const visible = visibleFooterLinks(footerLinks).filter((link) => aboutShown() || link.href !== ABOUT_HREF);
 // The boards' row: about us, privacy, terms, disclaimer, contact. The other pages stay one tap away behind the chevron
 // (the extras panel); they are all in the site menu too, except "coming soon".
 const rowHrefs = ['/about', '/privacy', '/terms', '/disclaimer', '/message'];
@@ -164,7 +166,6 @@ const barButton =
         )
       }
       <div class="flex flex-col items-center gap-2">
-        <p class="font-bold text-ink">{site.tagline}</p>
         <SocialLinks />
         {
           site.contactEmail && (
@@ -190,6 +191,20 @@ const barButton =
     grid-template-columns: var(--tap-min) minmax(0, 1fr) var(--tap-min);
     align-items: center;
     padding-block: var(--footer-pad-top) var(--footer-pad-bottom);
+  }
+
+  /* The page's last strip. The inset covers a device with a home-indicator area (it is 0 until the page opts into
+     viewport-fit=cover, which this site does not). iPhone Safari's floating bottom toolbar overlays the page end and
+     reports no inset, so on iOS only (-webkit-touch-callout exists nowhere else) the footer keeps extra room under the
+     row; scrolled to the bottom the links then sit above the toolbar. */
+  .footer-shell {
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .footer-shell {
+      padding-block-end: max(env(safe-area-inset-bottom), var(--footer-ios-toolbar-clearance));
+    }
   }
 
   .footer-flag {

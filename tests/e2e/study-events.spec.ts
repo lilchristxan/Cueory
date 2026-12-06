@@ -1,6 +1,9 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 // Task 147: the real-questions player sends study events through the shared Supabase client.
 // Browser-only fixture: it is intercepted by Playwright, never written into dist or shipped. It bundles the real
@@ -52,6 +55,7 @@ test.beforeAll(async () => {
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.env.PUBLIC_BUILD_ID': '"fixture"',
       'import.meta.env.PUBLIC_SUPABASE_URL': 'location.origin',
       'import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(FAKE_KEY),
     },

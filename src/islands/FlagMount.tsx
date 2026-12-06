@@ -9,6 +9,7 @@ interface Props {
   itemId?: string;
   itemVersionId?: string;
   variant?: 'text' | 'icon';
+  opens?: 'up' | 'down';
   /** The page's accounts gate is closed (/signin, /signup): stay signed out and never load the Supabase client. */
   accountsOff?: boolean;
 }
@@ -23,7 +24,7 @@ const loadNone: LoadFlagClient = () => Promise.resolve(null);
  * browser is idle (like the account corner) and again every time the student opens the form. Once the client has
  * loaded, a sign-in or sign-out in this tab or another one updates the form too, so it is never stuck on the first answer.
  */
-export default function FlagMount({ page, itemId, itemVersionId, variant, accountsOff = false }: Props) {
+export default function FlagMount({ page, itemId, itemVersionId, variant, opens, accountsOff = false }: Props) {
   const load = accountsOff ? loadNone : loadShared;
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   // Pages whose items load in the browser (the real questions) publish the current one; it wins over the fixed props.
@@ -60,6 +61,7 @@ export default function FlagMount({ page, itemId, itemVersionId, variant, accoun
       send={send}
       onOpen={check}
       variant={variant}
+      {...(opens ? { opens } : {})}
     />
   );
 }

@@ -235,7 +235,7 @@ test.describe('daily games: pillo settings and finish screen (Task 719)', () => 
 
   test('hard mode switches only before the first guess, and then holds shown letters', async ({ page }) => {
     // pillo's settings open from the gear at the top left (Christian's brief), in a dialog that holds the shared ones too.
-    const gear = page.getByTestId('pulse').getByRole('button', { name: 'pillo settings' });
+    const gear = page.getByRole('button', { name: 'pillo settings' });
     const settings = page.getByRole('dialog', { name: 'pillo settings' });
     const hard = settings.getByRole('switch', { name: /hard mode/ });
     await gear.click();
@@ -257,7 +257,7 @@ test.describe('daily games: pillo settings and finish screen (Task 719)', () => 
   });
 
   test('on-screen keyboard only removes the typing field, and high contrast still passes axe', async ({ page }) => {
-    await page.getByTestId('pulse').getByRole('button', { name: 'pillo settings' }).click();
+    await page.getByRole('button', { name: 'pillo settings' }).click();
     const settings = page.getByRole('dialog', { name: 'pillo settings' });
     await settings.getByRole('switch', { name: /on-screen keyboard only/ }).click();
     await expect(field(page)).toHaveCount(0);
@@ -293,27 +293,26 @@ test.describe('daily games: pillo settings and finish screen (Task 719)', () => 
     const result = page.getByTestId('pulse-result');
     await expect(result).toContainText('solved.');
     await expect(result).toContainText('cueory pillo, sun 1 nov: solved in 2 of 6');
-    const stats = page.getByTestId('pulse-stats');
-    for (const [label, value] of [['played', '2'], ['win %', '100'], ['current streak', '2'], ['longest streak', '2']]) {
-      await expect(stats.locator('.pillo-stat').filter({ hasText: label })).toContainText(value);
-    }
-    await expect(stats.getByRole('list', { name: 'guesses it took' }).getByRole('listitem')).toHaveCount(6);
-    await expect(page.getByTestId('pulse-today-row')).toContainText('2');
-    await expect(page.getByTestId('pulse-today-row')).toContainText('today');
+    // Stats numbers are for signed-in players only (2026-11-25): a signed-out finish screen keeps the result, share and
+    // countdown but no stats block. The round is still recorded on this device (checked in the next test).
+    await expect(page.getByTestId('pulse-stats')).toHaveCount(0);
+    await expect(page.getByTestId('pulse-today-row')).toHaveCount(0);
     await expect(page.getByTestId('pulse-next')).toHaveText('next word in 9 h.');
     const results = await axe(page);
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  test('stats are always kept: the finish screen shows them without turning anything on', async ({ page }) => {
+  test('stats are always kept on the device, and the signed-out finish screen does not show them', async ({ page }) => {
     // 2026-11-17: there is no "keep my stats" switch any more.
     await expect(page.getByTestId('game-stats').getByRole('switch')).toHaveCount(0);
     await field(page).fill('grace');
     await field(page).press('Enter');
     await close(page);
-    await expect(page.getByTestId('pulse-stats')).not.toContainText('stats are off');
-    await expect(page.getByTestId('pulse-stats')).toContainText('played');
-    await expect(page.getByTestId('pulse-today-row')).toContainText('today');
+    await expect(page.getByTestId('pulse-result')).toBeVisible();
+    await expect(page.getByTestId('pulse-stats')).toHaveCount(0);
+    await expect(page.getByTestId('pulse-today-row')).toHaveCount(0);
+    const stored = JSON.parse((await page.evaluate(() => localStorage.getItem('cueory-game-stats')))!);
+    expect(stored.results).toHaveLength(1);
   });
 });
 
@@ -327,7 +326,7 @@ test.describe('the /play hub (each game on its own page, 2026-11-17)', () => {
     await expect(page.getByTestId('play-date')).toHaveText('sun 1 nov');
     await expect(page.getByTestId('play-date')).toHaveAttribute('datetime', '2026-11-01');
     // Option B (2026-11-23): one row per open game, its button the row's one link; a closed game has no link.
-    for (const [name, path, testId] of [['vialo', '/play/vialo', 'pulse'], ['sudoku', '/play/sudoku', 'triage'], ['piccline', '/play/piccline', 'suture']]) {
+    for (const [name, path, testId] of [['wordpill', '/play/wordpill', 'pulse'], ['sudoku', '/play/sudoku', 'triage'], ['piccline', '/play/piccline', 'suture']]) {
       const card = page.getByTestId(`play-status-${testId}`).getByRole('link');
       await expect(card).toHaveText('play');
       await expect(card).toHaveAttribute('href', path);
@@ -349,9 +348,9 @@ test.describe('daily games on the home page (D-61)', () => {
     const section = page.locator('#daily-games');
     await expect(section.locator('[data-game-card]')).toHaveCount(6);
     const vialoLink = section.locator('[data-game-card="vialo"]');
-    await expect(vialoLink).toHaveAttribute('href', '/play/vialo');
+    await expect(vialoLink).toHaveAttribute('href', '/play/wordpill');
     await vialoLink.click();
-    await expect(page).toHaveURL(/\/play\/vialo$/);
+    await expect(page).toHaveURL(/\/play\/wordpill$/);
   });
 });
 
@@ -527,19 +526,18 @@ test.describe('daily games: sudoku (Task 625)', () => {
     const editable = grid(page).locator('[data-given="false"]').first();
     await editable.click();
     await page.keyboard.press('1');
+    // Print now asks the page's own two-page sheet (sudoku-print.spec.ts): an unfinished level warns first, and "print anyway"
+    // prints a sheet that holds only the given numbers and cueory.app on page 1, with everything else on the page left out.
     await page.evaluate(() => { window.print = () => {}; });
-    await game(page).getByRole('button', { name: 'print this puzzle' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-print-game', 'sudoku');
+    await page.getByTestId('game-frame-print').click();
+    await page.getByRole('dialog', { name: 'print before you finish?' }).getByRole('button', { name: 'print anyway' }).click();
     await page.emulateMedia({ media: 'print' });
     await expect(page.getByTestId('pulse')).toBeHidden();
-    await expect(game(page).locator('.sudoku-title-row')).toBeHidden();
-    await expect(editable.locator('> *')).toBeHidden();
-    await expect(grid(page).locator('[data-given="true"]').first()).toBeVisible();
-    await expect(game(page).locator('.sudoku-print-footer')).toHaveText('cueory.app');
-    await expect(game(page).locator('.sudoku-print-footer')).toBeVisible();
-
-    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
-    await expect(page.locator('html')).not.toHaveAttribute('data-print-game', /.+/);
+    await expect(game(page)).toBeHidden();
+    const sheetGrid = page.getByTestId('sheet-sudoku');
+    await expect(sheetGrid).toBeVisible();
+    await expect(sheetGrid.locator('.sheet-given')).toHaveCount(40);
+    await expect(page.getByTestId('sheet-page-1')).toContainText('cueory.app');
   });
 
   test('solves the puzzle, focuses the result and emits the Worker 2 result hook', async ({ page }) => {
@@ -556,11 +554,11 @@ test.describe('daily games: sudoku (Task 625)', () => {
       await cells(page).nth(index).click();
       await page.keyboard.press(String(daily.solution[index]));
     }
-    const resultDialog = page.getByTestId('game-result-dialog');
-    await expect(resultDialog.getByRole('button', { name: 'close results' })).toBeFocused();
-    await resultDialog.getByRole('button', { name: 'close results' }).click();
+    // The share card opens over the board; closing it hands focus to the result's share button.
+    await expect(page.getByTestId('share-dialog')).toBeFocused();
+    await page.getByTestId('share-dialog-close').click();
     const result = page.getByTestId('sudoku-result');
-    await expect(result).toBeFocused();
+    await expect(page.getByTestId('sudoku-share-open')).toBeFocused();
     await expect(result).toContainText('solved.');
     await expect(result).toContainText('0 errors');
     for (const copy of await result.locator('p').all()) {
@@ -685,7 +683,7 @@ test.describe('daily games: crossword levels (Task 627)', () => {
     await board(page).getByRole('button', { name: '1, row 1, column 2, 1 across, empty' }).click();
     await page.keyboard.type('a');
     await page.evaluate(() => { window.print = () => undefined; });
-    await board(page).getByRole('button', { name: 'print this puzzle' }).click();
+    await page.getByTestId('game-frame-print').click();
     await expect(page.locator('html')).toHaveAttribute('data-print-game', 'crossword');
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('#pulse-heading')).toBeHidden();
@@ -812,7 +810,7 @@ test.describe('daily games: crossword levels (Task 627)', () => {
   test('printing a hard board removes scroll containment', async ({ page }) => {
     await page.getByTestId('crossword-levels').getByRole('button', { name: 'large, 15 by 15' }).click();
     await page.evaluate(() => { window.print = () => undefined; });
-    await board(page).getByRole('button', { name: 'print this puzzle' }).click();
+    await page.getByTestId('game-frame-print').click();
     await page.emulateMedia({ media: 'print' });
     const region = board(page).getByRole('region', { name: 'crossword board scroll area' });
     await expect(region).toHaveCSS('overflow-x', 'visible');
@@ -844,18 +842,17 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
   const panel = (page: Page) => page.getByTestId('game-stats');
   const kept = (page: Page) => page.evaluate(() => localStorage.getItem('cueory-game-stats'));
   const vialoStats = (page: Page) =>
-    panel(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'vialo', exact: true }) });
+    panel(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'wordpill', exact: true }) });
   // Today's word on 1 November is "grace", so one guess solves it.
   const solveVialo = async (page: Page) => {
     await field(page).fill('grace');
     await field(page).press('Enter');
     await expect(page.getByTestId('vialo-result')).toContainText('solved.');
-    const resultDialog = page.getByTestId('game-result-dialog');
-    await expect(resultDialog.getByRole('button', { name: 'close results' })).toBeFocused();
-    await resultDialog.getByRole('button', { name: 'close results' }).click();
-    // The dialog hands focus back to the result on the next frame (requestAnimationFrame). Wait for it: focusing a
-    // control before then loses that focus to the late return, and a key press then goes nowhere (CI on #836).
-    await expect(page.getByTestId('vialo-result')).toBeFocused();
+    // Vialo's own share card opens over the board (Christian, 25 Nov 2026); closing it returns focus to its "share" button.
+    const card = page.getByTestId('share-dialog');
+    await expect(card).toBeFocused();
+    await card.getByRole('button', { name: 'close', exact: true }).click();
+    await expect(page.getByTestId('vialo-share-open')).toBeFocused();
   };
   const holdPanel = async (page: Page) => {
     let release = () => {};
@@ -884,8 +881,9 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await expect(panel(page).getByRole('heading', { name: 'your stats' })).toBeVisible();
   };
   const solveOnItsPage = async (page: Page) => {
-    await page.goto('/play/vialo');
+    await page.goto('/play/wordpill');
     await expect(page.getByTestId('vialo')).toBeVisible();
+    await expect(page.locator('astro-island[component-url*="VialoGame"]:not([ssr])')).toHaveCount(1); // hydrated before the first guess
     await solveVialo(page);
   };
   test.beforeEach(async ({ page }) => {
@@ -895,8 +893,9 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
 
   test('there is no switch, nothing is saved before a game is finished, and the panel says stats are kept', async ({ page }) => {
     await expect(panel(page).getByRole('switch')).toHaveCount(0);
-    await expect(panel(page).getByTestId('stats-note')).toContainText('kept in this browser, on this device, and never sent to us');
-    await expect(panel(page)).toContainText('nothing kept yet.');
+    await expect(panel(page).getByTestId('stats-note')).toContainText('kept on this device, never sent to us');
+    await expect(panel(page)).toContainText('nothing yet.');
+    await expect(panel(page).getByRole('listitem')).toHaveCount(0);
     expect(await kept(page)).toBeNull();
     await page.reload();
     expect(await kept(page)).toBeNull();
@@ -920,8 +919,8 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     // board gone first; this setup step does that, and nothing below it changed.
     await page.evaluate(() => localStorage.removeItem('cueory-vialo-save'));
     await solveOnItsPage(page);
-    // A game page has no stats panel, so the frame's status line tells a screen-reader user.
-    await expect(page.getByTestId('game-frame-stats-status')).toHaveText("vialo: today's first game is already in your stats.");
+    // A signed-out game page shows no stats panel and so announces nothing about stats (2026-11-25).
+    await expect(page.getByTestId('game-frame-stats-status')).toHaveCount(0);
     await openHub(page);
     await expect(vialoStats(page)).toContainText('played 1 day, solved 1.');
     expect(JSON.parse((await kept(page))!).results).toHaveLength(1);
@@ -933,11 +932,11 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await openHub(page);
     await expect(vialoStats(page)).toContainText('played 1 day, solved 1.');
 
-    await panel(page).getByRole('button', { name: 'forget vialo' }).focus();
+    await panel(page).getByRole('button', { name: 'forget wordpill' }).focus();
     const before = await state(page);
     await page.keyboard.press('Enter');
-    await expect(vialoStats(page), `before Enter: ${before}`).toContainText('not played yet.');
-    await expect(panel(page).getByRole('heading', { name: 'vialo', exact: true })).toBeFocused();
+    await expect(vialoStats(page), `before Enter: ${before}`).toHaveCount(0);
+    await expect(panel(page).getByRole('heading', { name: 'your stats' })).toBeFocused();
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
 
@@ -946,7 +945,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await expect(vialoStats(page)).toContainText('played 1 day, solved 1.');
     await panel(page).getByRole('button', { name: 'forget all my stats' }).focus();
     await page.keyboard.press('Enter');
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     await expect(panel(page).getByRole('heading', { name: 'your stats' })).toBeFocused();
     await expect(page.getByTestId('stats-live')).toHaveText('all your stats are forgotten. new games are kept from now on.');
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
@@ -963,7 +962,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
 
     await other.getByRole('button', { name: 'forget all my stats' }).click();
     // This tab shows it at once.
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
     await other.close();
@@ -974,7 +973,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
   test('a round waiting for the stats panel to load is dropped when another tab forgets stats', async ({ page, context }) => {
     const release = await holdPanel(page);
     // The held script must not hold up the page's load event (WebKit waits for it); the page's own checks below wait.
-    await page.goto('/play/vialo', { waitUntil: 'domcontentloaded' });
+    await page.goto('/play/wordpill', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('vialo')).toBeVisible();
     await solveVialo(page);
     // Held: nothing is in storage yet.
@@ -986,12 +985,12 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await page.evaluate(() => localStorage.removeItem('cueory-vialo-save'));
     const other = await context.newPage();
     await fixClock(other, new Date('2026-11-01T15:00:00'));
-    await other.goto('/play/vialo');
+    await other.goto('/play/wordpill');
     await solveVialo(other);
     await other.goto('/play');
     await expect(vialoStats(other)).toContainText('played 1 day, solved 1.');
     await other.getByRole('button', { name: 'forget all my stats' }).click();
-    await expect(vialoStats(other)).toContainText('not played yet.');
+    await expect(vialoStats(other)).toHaveCount(0);
     await other.close();
 
     // The chunk loads, and the forgotten round doesn't come back.
@@ -1003,22 +1002,22 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
     await openHub(page);
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
   });
 
   test('a round finished before the stats panel has loaded still counts', async ({ page }) => {
     const release = await holdPanel(page);
-    await page.goto('/play/vialo', { waitUntil: 'domcontentloaded' });
+    await page.goto('/play/wordpill', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('vialo')).toBeVisible();
     await solveVialo(page);
     expect(await kept(page)).toBeNull();
 
     release();
-    // The round is kept as soon as the chunk has loaded, and the frame says so to a screen reader.
+    // The round is kept as soon as the chunk has loaded. A signed-out page says nothing about stats.
     await expect.poll(async () => JSON.parse((await kept(page)) ?? '{"results":[]}').results).toEqual([
       { game: 'vialo', day: '2026-11-01', solved: true, tries: 1 },
     ]);
-    await expect(page.getByTestId('game-frame-stats-status')).toHaveText('vialo added to your stats.');
+    await expect(page.getByTestId('game-frame-stats-status')).toHaveCount(0);
     await openHub(page);
     await expect(vialoStats(page)).toContainText('played 1 day, solved 1.');
   });
@@ -1026,7 +1025,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
   test('a page back from the back/forward cache drops a round it was holding', async ({ page }) => {
     const release = await holdPanel(page);
     // The held stats script must not hold up the page's load event (WebKit waits for it); the page's own checks below wait.
-    await page.goto('/play/vialo', { waitUntil: 'domcontentloaded' });
+    await page.goto('/play/wordpill', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('vialo')).toBeVisible();
     await solveVialo(page);
     // As if another tab forgot the stats while this page was away: a cached page hears no one's storage changes.
@@ -1036,7 +1035,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     });
     release();
     await openHub(page);
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     expect(JSON.parse((await kept(page))!).results).toEqual([]);
   });
 
@@ -1062,8 +1061,8 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await page.reload();
     await expect(panel(page)).toContainText("this browser won't keep them (private browsing or blocked site data).");
     await solveOnItsPage(page);
-    await expect(page.getByTestId('game-frame-stats-status')).toHaveText("this browser won't keep stats, so this game wasn't kept.");
-    await expect(page.getByTestId('vialo-stats')).toContainText("this browser won't keep stats");
+    await expect(page.getByTestId('game-frame-stats-status')).toHaveCount(0);
+    await expect(page.getByTestId('vialo-stats')).toHaveCount(0);
   });
 
   test('anything older than 400 days is deleted when daily games open', async ({ page }) => {
@@ -1074,7 +1073,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     );
     // The hub's stats list every game.
     await page.goto('/play');
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     await expect(
       // #720 (D-pending): triage results show under sudoku, the game that now keeps them.
       panel(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'sudoku', exact: true }) }),
@@ -1111,8 +1110,8 @@ test.describe('daily games without JavaScript', () => {
     ]);
     await expect(page.getByTestId('sample-note')).toBeVisible();
     // The rows are rendered on the server, so every open game is a plain link here.
-    for (const path of ['/play/vialo', '/play/sudoku', '/play/piccline']) await expect(page.getByTestId('play-status').locator(`a[href="${path}"]`)).toHaveText('play');
-    for (const [path, name] of [['/play/vialo', 'vialo'], ['/play/sudoku', 'sudoku'], ['/play/crossword', 'crossword'], ['/play/piccline', 'piccline']]) {
+    for (const path of ['/play/wordpill', '/play/sudoku', '/play/piccline']) await expect(page.getByTestId('play-status').locator(`a[href="${path}"]`)).toHaveText('play');
+    for (const [path, name] of [['/play/wordpill', 'wordpill'], ['/play/sudoku', 'sudoku'], ['/play/crossword', 'crossword'], ['/play/piccline', 'piccline']]) {
       await page.goto(path);
       // Every game opens the shared settings from its own gear (sudoku too, #823), so no page has a separate button.
       await expect(page.locator('noscript p').filter({ hasText: `${name} needs JavaScript.` })).toHaveText(`${name} needs JavaScript.`);

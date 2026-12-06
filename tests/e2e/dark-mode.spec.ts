@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { builtPages } from './built-pages';
 import { isEveningProject, sizeOf } from './projects';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 /**
  * Task 94: audit the Evening palette on EVERY built page.
@@ -81,18 +84,24 @@ test.describe('Task 94: full-site Evening palette audit', () => {
           // promo cover the page while this color-contrast audit runs.
           localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now()));
           // First verify the DEVICE-dark palette before explicitly choosing
-          // the footer's "dark" option.
-          localStorage.removeItem('cueory-theme');
+          // the footer's "dark" option. The immersive lab case chooses on a
+          // normal route, then navigates there with that saved choice intact.
+          if (window.location.pathname !== '/preview/anatomy-lab') localStorage.removeItem('cueory-theme');
         } catch {
           // Device-dark mode must still work without localStorage.
         }
       });
 
       const findings: string[] = [];
-      const response = await page.goto(route);
-      const expectedStatus = route === missingPage ? 404 : 200;
+      const immersiveAnatomy = route === '/preview/anatomy-lab';
+      // The open anatomy lab intentionally hides site chrome, including the footer theme control. Verify
+      // device-dark mode and choose the persisted Dark option on an ordinary page, then carry that real
+      // preference into the immersive route below.
+      const setupRoute = immersiveAnatomy ? '/privacy' : route;
+      const response = await page.goto(setupRoute);
+      const expectedStatus = setupRoute === missingPage ? 404 : 200;
       if (response?.status() !== expectedStatus) {
-        findings.push('HTTP status: expected ' + expectedStatus + ', got ' + (response?.status() ?? 'none'));
+        findings.push(setupRoute + ': HTTP status: expected ' + expectedStatus + ', got ' + (response?.status() ?? 'none'));
       }
 
       const deviceMode = await page.evaluate(() => ({
@@ -115,6 +124,17 @@ test.describe('Task 94: full-site Evening palette audit', () => {
         if (!(await darkChoice.isChecked())) findings.push('footer: Dark choice did not remain checked');
       }
 
+      if (immersiveAnatomy) {
+        const labResponse = await page.goto(route);
+        if (labResponse?.status() !== 200) {
+          findings.push(route + ': HTTP status after persisted Dark navigation: expected 200, got ' + (labResponse?.status() ?? 'none'));
+        }
+        await expect(
+          page.locator('html.lab-open'),
+          'the anatomy lab must reach its immersive state before the palette audit',
+        ).toHaveCount(1);
+      }
+
       const selected = await page.evaluate(() => ({
         choice: document.documentElement.dataset.theme,
         stored: (() => {
@@ -127,7 +147,9 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       }));
 
       if (selected.choice !== 'dark') findings.push('html[data-theme]: expected dark, got ' + selected.choice);
-      if (selected.stored !== 'dark') findings.push('footer Dark choice was not saved on this device');
+      if (selected.stored !== 'dark') {
+        findings.push(immersiveAnatomy ? 'persisted Dark choice was not saved on this device' : 'footer Dark choice was not saved on this device');
+      }
       if (selected.page !== '#1c1917') findings.push('Evening page is not Charcoal: ' + selected.page);
       if (selected.surface !== '#3a2d24') findings.push('Evening surface is not Walnut: ' + selected.surface);
       if (selected.ink !== '#f9f5ef') findings.push('Evening ink is not Ivory: ' + selected.ink);

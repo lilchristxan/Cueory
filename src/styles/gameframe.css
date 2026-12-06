@@ -154,17 +154,17 @@
 }
 
 .game-frame-emblem-9 {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--game-frame-emblem-9-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
 .game-frame-emblem-hi {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--game-frame-emblem-hi-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
@@ -219,6 +219,35 @@
 }
 
 /* ---------------- Stats in Left Panel ---------------- */
+/* A signed-out player sees this in the slot the stats take (Christian, 2026-11-25): the site's copper button and one
+   line of plain text under it. It sits in the same sidebar position as the stats on every layout. */
+.game-frame-account-bar {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+/* One slim line (Christian, 2026-11-25): the label never wraps, so the bar stays a bar in the narrow desktop sidebar. */
+.game-frame-account-bar .copper-button {
+  white-space: nowrap;
+  padding-block: var(--game-frame-account-button-pad-y);
+  padding-inline: var(--game-frame-account-button-pad-x);
+  font-size: var(--game-frame-account-button-text);
+  line-height: 1.5;
+}
+
+.game-frame-account-note {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: var(--game-frame-stat-label-compact);
+  line-height: 1.5;
+}
+
 .game-frame-stats {
   display: flex;
   flex-direction: column;
@@ -328,12 +357,21 @@
   flex-direction: column;
   align-items: center;
   inline-size: 100%;
-  padding-block-start: var(--game-frame-main-pt);
+  /* The date line shares a centre line with the corner buttons, so the head starts at the corner's inset. */
+  padding-block-start: var(--game-frame-corner-inset);
   box-sizing: border-box;
 }
 
 .game-frame-dateline {
   margin: 0 0 calc(var(--spacing) * 6);
+  /* One line with the corner buttons: as tall as they are, centred on them, and kept clear of them on both sides so the
+     text stays centred on the board and never runs under a button. It wraps rather than overlap. */
+  min-block-size: var(--game-frame-btn-size);
+  padding-inline: min(var(--game-frame-corner-clear), 30%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: var(--game-frame-dateline-size);
   line-height: var(--game-frame-dateline-lh);
   color: var(--color-ink-soft);
@@ -352,17 +390,43 @@
   text-align: center;
 }
 
-/* ---------------- Controls Row above Board ---------------- */
+/* ---------------- Corner buttons (top right of the play area) ----------------
+   The gear and the "?" are one pair, the same on every game: side by side in the top right corner of the play area (the
+   column right of the sidebar, or the whole width where there is no sidebar), gear on the left, "?" on the right, one
+   centre line, one size. They are lifted out of the column so neither the board's width nor the deck decides where they
+   are. The Frame's head keeps the room (its date line is as tall as they are), so nothing lies under them. */
+.game-frame-main {
+  --game-frame-corner-inset-now: var(--game-frame-corner-inset);
+  --game-frame-corner-clear: calc(var(--game-frame-corner-inset-now) + var(--game-frame-btn-size) * var(--game-frame-corner-buttons) + var(--game-frame-corner-gap) * (var(--game-frame-corner-buttons) - 1));
+}
+/* A game that can print has a third button, the printer, between the gear and the "?". */
+.game-frame-main:has(.game-frame-print) {
+  --game-frame-corner-buttons: 3;
+}
+.game-frame-corner {
+  position: absolute;
+  inset-block-start: var(--game-frame-corner-inset-now);
+  inset-inline-end: var(--game-frame-corner-inset-now);
+  display: flex;
+  align-items: center;
+  gap: var(--game-frame-corner-gap);
+  z-index: 15;
+}
+
+/* The row for a game's own controls (the sudoku difficulty menu), centred above the board. Empty on most games. */
 .game-frame-controls-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   width: 100%;
   max-width: var(--game-frame-max-board);
-  gap: calc(var(--spacing) * 4);
   margin-bottom: calc(var(--spacing) * 4);
   position: relative;
   z-index: 15;
+}
+
+.game-frame-controls-row:has(> .game-frame-controls-middle:empty) {
+  display: none;
 }
 
 .game-frame-controls-row.is-wide {
@@ -402,9 +466,103 @@
   height: var(--game-frame-gear-size);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: var(--game-frame-gear-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The printer is drawn like the gear: an outline in currentColor, the same weight. */
+.game-frame-print-icon {
+  width: var(--game-frame-gear-size);
+  height: var(--game-frame-gear-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--game-frame-gear-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------------- "print a copy for your patients!" bubble ----------------
+   Hangs under the printer button, right edge level with the button pair, tail up at the printer. A light speech bubble
+   with a thin ink outline and a solid offset shadow (the comic look Christian drew). */
+.game-frame-hint {
+  position: absolute;
+  inset-block-start: calc(100% + var(--game-frame-hint-gap));
+  inset-inline-end: 0;
+  inline-size: var(--game-frame-hint-width);
+  box-sizing: border-box;
+  padding: calc(var(--spacing) * 2.5) calc(var(--game-frame-btn-size) + var(--spacing)) calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+  background: var(--color-page);
+  color: var(--color-ink);
+  border: var(--game-frame-hint-line) solid var(--color-ink);
+  border-radius: var(--game-frame-hint-radius);
+  box-shadow: var(--game-frame-hint-offset) var(--game-frame-hint-offset) 0 var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: start;
+  /* The clearance is read back from here (PrintHint.tsx) so layout and collision checks share one value. */
+  scroll-margin: var(--print-hint-clearance);
+  opacity: 1;
+  transition: opacity var(--game-frame-hint-fade) ease;
+  z-index: 20;
+}
+.game-frame-hint[data-phase="fading"] {
+  opacity: 0;
+}
+.game-frame-hint::before,
+.game-frame-hint::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(var(--game-frame-btn-size) * 1.5 + var(--game-frame-corner-gap) - var(--game-frame-hint-tail));
+  inline-size: 0;
+  block-size: 0;
+  border-inline: var(--game-frame-hint-tail) solid transparent;
+}
+.game-frame-hint::before {
+  inset-block-start: calc(-2 * var(--game-frame-hint-tail) - var(--game-frame-hint-line));
+  border-block-end: calc(2 * var(--game-frame-hint-tail)) solid var(--color-ink);
+}
+.game-frame-hint::after {
+  inset-block-start: calc(-2 * var(--game-frame-hint-tail) + var(--game-frame-hint-line) * 0.5);
+  border-block-end: calc(2 * var(--game-frame-hint-tail)) solid var(--color-page);
+}
+.game-frame-hint-text {
+  display: block;
+}
+/* The x is a 44 px target at the bubble's top right corner; its drawing is small. */
+.game-frame-hint-close {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: var(--game-frame-btn-size);
+  block-size: var(--game-frame-btn-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.game-frame-hint-close:focus-visible {
+  outline: var(--focus-width) solid var(--color-copper-deep);
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+.game-frame-hint-x {
+  inline-size: calc(var(--spacing) * 4);
+  block-size: calc(var(--spacing) * 4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--game-frame-gear-stroke);
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-frame-hint {
+    transition: none;
+  }
 }
 
 .game-frame-controls-middle {
@@ -548,7 +706,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: var(--game-frame-pill-font-size);
   color: var(--game-frame-pill-text-color);
@@ -699,6 +857,20 @@
 .game-deck-glyph.is-italic {
   font-style: italic;
 }
+.game-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--game-deck-grid-cell));
+  gap: var(--game-deck-grid-gap);
+}
+.game-deck-grid-cell {
+  block-size: var(--game-deck-grid-cell);
+  box-sizing: border-box;
+  border: var(--game-frame-line) solid var(--color-line);
+}
+.game-deck-grid-cell.is-filled {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
 .game-deck-top-name {
   position: absolute;
   inset-inline-start: var(--game-deck-name-left);
@@ -729,6 +901,10 @@
 .game-deck-wordmark {
   inline-size: auto;
   max-inline-size: none;
+}
+.game-deck-wordmark[src$="piccline-wordmark-light.svg"],
+.game-deck-wordmark[src$="piccline-wordmark-dark.svg"] {
+  scale: var(--piccline-wordmark-scale-deck);
 }
 .game-deck-wordmark-top {
   block-size: var(--game-deck-logo-top);
@@ -779,8 +955,25 @@
    never sits under a card. The usual padding is back by --game-deck-reserve-until. */
 @variant deck {
   .game-frame-main {
-    --game-frame-main-pl: round(nearest, clamp(var(--game-deck-reserve-start), calc(var(--game-deck-reserve-start) + (100vw - var(--breakpoint-deck)) * var(--game-deck-reserve-start-slope)), calc(var(--spacing) * 6)), var(--game-frame-grid-line));
-    --game-frame-main-pr: round(nearest, clamp(calc(var(--spacing) * 6), calc(calc(var(--spacing) * 6) + (var(--game-deck-reserve-until) - 100vw) * var(--game-deck-reserve-slope)), var(--game-deck-reserve-end)), var(--game-frame-grid-line));
+    /* Christian, 2026-11-27: the board sits midway between the side panel and the fanned cards, so the empty space on
+       its left equals the space between it and the cards. The play area gives up the cards' reach on its right at
+       every deck width and keeps the usual padding on its left; the backdrop's centre lines follow the content box. */
+    --game-frame-main-pr: calc(var(--spacing) * 6 + var(--game-deck-reach));
+    --game-frame-main-pl: calc(var(--spacing) * 6);
+  }
+  /* The wide crossword grid and the 720 px showcase boards must keep their full width (the plain row below 1120 px does),
+     so they give up the cards' reach on the right only as far as the window has room for it: nothing on a narrow
+     desktop, all of it on a wide one, where they too sit midway between the side panel and the cards (Christian,
+     2026-11-27). The room is the window less the side panel, the board, the usual padding on both sides and a margin
+     for a scrollbar. Where there is no room their box still reaches under the fanned cards, but the drawn game does not
+     (game-deck.spec.ts checks the real outlines). */
+  .game-frame-main:has(.game-frame-board.is-wide, .game-frame-board.is-showcase) {
+    --game-frame-wide-board: var(--game-frame-max-board-showcase);
+    --game-frame-main-pl: calc(var(--spacing) * 6);
+    --game-frame-main-pr: calc(var(--spacing) * 6 + clamp(var(--game-deck-reserve-start), 100vw - var(--game-frame-sidebar-width) - var(--game-frame-wide-board) - var(--spacing) * 16, var(--game-deck-reach)));
+  }
+  .game-frame-main:has(.game-frame-board.is-wide) {
+    --game-frame-wide-board: var(--game-frame-max-board-wide);
   }
 }
 
@@ -840,9 +1033,11 @@
     translate: none;
     align-items: center;
     padding-inline: var(--spacing);
-    font-size: var(--game-frame-how-font-size);
+    font-size: var(--text-sm);
     white-space: normal;
-    overflow-wrap: anywhere;
+    /* Break a long name at a syllable ("cross-word"), never in the middle of a short one ("sudok / u"). */
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .game-deck-wordmark-mid {
     max-inline-size: 100%;
@@ -1027,16 +1222,53 @@
   .game-frame-dateline {
     margin-block-end: calc(var(--spacing) * 2);
   }
-  .game-frame-stats {
+  .game-frame-stats,
+  .game-frame-account-bar {
     order: 4;
     inline-size: 100%;
     box-sizing: border-box;
     margin-block-end: calc(var(--spacing) * 6);
     padding-inline: calc(var(--spacing) * 3);
   }
+  /* The copper button's soft shadow reaches a few pixels above it. Here the bar sits directly under the play area, so
+     this gap keeps the shadow off the play area's paper (its grid must stay untouched, edge to edge). */
+  .game-frame-account-bar {
+    margin-block-start: calc(var(--spacing) * 5);
+  }
+}
+
+/* Narrow screens (640 px and under): the date line and the buttons cannot share a line without the date wrapping, so the
+   pair has its own row at the top and the date line, on one line, sits under it. */
+@variant max-sm {
+  .game-frame-main {
+    --game-frame-corner-clear: calc(var(--spacing) * 0);
+  }
+  .game-frame-head {
+    padding-block-start: calc(var(--game-frame-corner-inset-now) + var(--game-frame-btn-size) + var(--game-frame-corner-gap));
+  }
+  .game-frame-dateline {
+    min-block-size: 0;
+  }
+  /* A game with its own control (the sudoku difficulty menu) puts it on that same top row, left of the buttons, so the
+     row is no taller than the buttons alone: the head keeps only the corner's inset above it. */
+  .game-frame-head:has(.game-frame-controls-middle:not(:empty)) {
+    padding-block-start: var(--game-frame-corner-inset-now);
+  }
+  .game-frame-controls-row {
+    order: -1;
+    align-self: flex-start;
+    justify-content: flex-start;
+    inline-size: calc(100% - var(--game-frame-corner-inset-now) - var(--game-frame-btn-size) * var(--game-frame-corner-buttons) - var(--game-frame-corner-gap) * var(--game-frame-corner-buttons));
+    min-block-size: var(--game-frame-btn-size);
+    margin-block-end: var(--game-frame-corner-gap);
+  }
 }
 
 @media (width < 30rem) {
+  .game-frame-main {
+    --game-frame-corner-inset-now: var(--game-frame-corner-inset-phone);
+  }
+
   .game-frame-sidebar {
     padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
     gap: calc(var(--spacing) * 2);
@@ -1154,6 +1386,13 @@
   }
 }
 
+/* Piccline's wordmark is drawn larger than its box (global.css); in the sidebar it sits close under the game icon, so it
+   grows less here and its tall letters stay clear of the icon. */
+.game-frame-wordmark-img[src$="piccline-wordmark-light.svg"],
+.game-frame-wordmark-img[src$="piccline-wordmark-dark.svg"] {
+  scale: var(--piccline-wordmark-scale-sidebar);
+}
+
 /* Artwork that has a Daytime and an Evening file (the cueory logo and the game wordmarks) follows the site's chosen
    theme, never the device alone: the same rules as .logo-day and .logo-evening in global.css. Follow device
    (no data-theme) uses the device setting; with no JavaScript there is no pick, so it also follows the device. */
@@ -1188,4 +1427,74 @@
   .game-frame-evening-art {
     display: none !important;
   }
+}
+
+/* wordpill's own Daytime page (Christian's "S6", 2026-11-27): its pale sky fills the whole frame, and the side panel
+   lets it show through. Evening has its own dark sky: tokens.css swaps the sky's colours there. */
+.game-frame[data-game-look="wordpill"] {
+  background: var(--wordpill-sky);
+  /* Secondary text (the date, the timer, the line under the copper bar) sits straight on the sky here, so it takes the
+     main ink colour: the soft ink measured under 4.5:1 on the mint in Daytime and on the bronze in Evening. */
+  --color-ink-soft: var(--color-ink);
+}
+
+.game-frame[data-game-look="wordpill"] .game-frame-sidebar {
+  background-color: transparent;
+}
+
+/* piccline's own page (Christian, 2026-11-27): a soft sky of blue, cream and peach fills the whole frame, in Light and
+   (as dusk) in Evening, and the side panel lets it show through. */
+.game-frame[data-game-look="piccline"] {
+  background: var(--piccline-sky);
+  /* Secondary text sits straight on the sky, so it takes the main ink colour, as on wordpill's sky. */
+  --color-ink-soft: var(--color-ink);
+}
+
+.game-frame[data-game-look="piccline"] .game-frame-sidebar {
+  background-color: transparent;
+}
+
+/* The cue line above the board is teal elsewhere; teal on the sky's blue measured under 4.5:1, so here it is ink. */
+.game-frame[data-game-look="piccline"] .wordpath-cue {
+  color: var(--color-ink);
+}
+
+/* The copper "join the launch list" bar sits at the middle of the screen's height in the desktop side panel
+   (Christian, 2026-11-27), whatever the height of the badge above it: the button's own centre is on the midline and its
+   one line of text hangs under it. tokens.css switches these values on only for a desktop window tall enough for the bar
+   to clear the tagline; everywhere else the fallbacks keep the bar in the flow, as on tablets and phones. */
+.game-frame-sidebar .game-frame-account-bar {
+  position: var(--game-frame-account-position, static);
+  inset-inline: 0;
+  top: var(--game-frame-account-top, auto);
+  translate: 0 var(--game-frame-account-shift, 0);
+  padding-inline: var(--game-frame-account-pad, 0);
+  box-sizing: border-box;
+}
+
+/* Phone portrait (Christian, 2026-11-27): the round buttons (gear, printer, "?") sit in the middle of the screen's
+   width, not at its right edge. A game with its own control on that row (the sudoku difficulty menu) keeps them on the
+   right, because the menu takes the left of the row. */
+@media (width < 30rem) {
+  .game-frame-main:not(:has(.game-frame-controls-middle:not(:empty))) .game-frame-corner {
+    inset-inline-end: 50%;
+    translate: 50% 0;
+  }
+  /* The "how to play" popover hangs from the middle of the centred row, not from the "?" button's right edge, so it
+     stays on the screen. */
+  .game-frame-main:not(:has(.game-frame-controls-middle:not(:empty))) .game-frame-corner .game-frame-how-wrap {
+    position: static;
+  }
+  .game-frame-main:not(:has(.game-frame-controls-middle:not(:empty))) .game-frame-corner .game-frame-popover {
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
+/* wordpill's logo is a capsule with its own outline, so its deck card shows it with no tile behind it
+   (Christian, 2026-11-27). */
+.game-deck-item[data-game="pulse"] .game-deck-tile {
+  background: none;
+  border-color: transparent;
 }

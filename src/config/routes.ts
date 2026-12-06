@@ -6,7 +6,7 @@ import { crosswordOpen } from './site';
  * crossword, the crosswordOpen switch (site.ts) is on. Coming-soon games stay out, so the sitemap follows that config.
  */
 const gamePageById: readonly { id: DailyGame['id']; path: string; open: boolean }[] = [
-  { id: 'vialo', path: '/play/vialo', open: true },
+  { id: 'vialo', path: '/play/wordpill', open: true },
   { id: 'cueword', path: '/play/crossword', open: crosswordOpen },
   { id: 'triage', path: '/play/sudoku', open: true },
   { id: 'suture', path: '/play/piccline', open: true },
@@ -27,9 +27,11 @@ export const indexablePages = [
   '/courses',
   '/learn',
   '/play',
+  '/organizer',
   // Playable games (vialo, sudoku, piccline; the crossword once crosswordOpen is on) come from games.ts.
   ...playableGamePages,
   '/support',
+  '/about',
   // Final legal text (Christian, 2026-11-17).
   '/terms',
   '/disclaimer',

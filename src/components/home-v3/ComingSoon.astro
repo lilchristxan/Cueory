@@ -40,7 +40,6 @@ const landingUrl = kitLandingUrl(newsletter.landingUrl);
             maxlength="254"
             autocomplete="email"
             inputmode="email"
-            aria-describedby="soon-help"
             placeholder="your email"
             class="soon-input"
           />
@@ -62,18 +61,6 @@ const landingUrl = kitLandingUrl(newsletter.landingUrl);
       )
     }
   </div>
-  {
-    ready ? (
-      <p id="soon-help" class="soon-help" data-testid="soon-help">
-        a few emails about new lessons and the launch. unsubscribe any time. emails are sent by {newsletter.provider}; see
-        our <a href="/privacy">privacy page</a>.
-      </p>
-    ) : state === 'landing' ? (
-      <p class="soon-help" data-testid="soon-help">
-        you sign up on {newsletter.provider}'s page; see our <a href="/privacy">privacy page</a>.
-      </p>
-    ) : null
-  }
 </section>
 
 <style>
@@ -128,6 +115,9 @@ const landingUrl = kitLandingUrl(newsletter.landingUrl);
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: var(--soon-input-height);
+    /* Tabbing here scrolls the page just enough to show the box; a margin keeps it clear of the window's edge
+       instead of landing flush (or a fraction of a pixel past it) on it. */
+    scroll-margin-block: calc(var(--spacing) * 4);
     padding-inline: calc(var(--spacing) * 4);
     border: var(--border-soon-input) solid var(--color-control);
     border-radius: var(--radius-pill);

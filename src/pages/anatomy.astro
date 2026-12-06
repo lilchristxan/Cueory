@@ -1,0 +1,55 @@
+---
+/**
+ * Founder-held public address for the Anatomy Lab (Task 178 package 8).
+ * Drafts cannot appear here even on staging or in draft-enabled test builds:
+ * both this page and the site menu use the production manifest gate.
+ * /preview/anatomy-lab remains independent and unchanged.
+ */
+import Layout from '../layouts/Layout.astro';
+import AnatomyPublicText from '../components/AnatomyPublicText.astro';
+import AnatomyLabOpen from '../islands/AnatomyLabOpen.tsx';
+import { encodeAnatomySystem } from '../islands/anatomy-island-data';
+import { modelBytesFor } from '../islands/anatomymodelsize';
+import SupportLine from '../components/SupportLine.astro';
+import { publicAnatomySystems } from '../islands/anatomypublic';
+import { withSynonyms } from '../islands/anatomysynonyms';
+import synonymFile from '../../content/anatomy-synonyms/uberon-fma-synonyms.json';
+
+const files = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
+const gated = publicAnatomySystems(files);
+// Related names for search (Uberon, CC BY 3.0): attached only to systems this build already shows.
+const systems = withSynonyms(gated, synonymFile);
+const ready = systems.length > 0;
+// Model download size shown on the cover without loading any GLBs.
+const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.url));
+---
+
+<Layout title="anatomy lab" description="Learn body structures by name in a 3D anatomy lab, with a plain text list for devices that cannot run 3D or JavaScript." variant="study" noindex={!ready}>
+  <div class="mx-auto max-w-page space-y-8 pt-8 pb-section">
+    <h1 class="sr-only">anatomy lab</h1>
+    {
+      ready ? (
+        <>
+          <AnatomyLabOpen
+            client:only="react"
+            systems={systems.map(encodeAnatomySystem)}
+            fixture={null}
+            drafts={false}
+            modelBytes={modelBytes}
+          />
+          <noscript>
+            <div class="space-y-4 rounded-lg border border-line p-4 text-ink">
+              <p>the 3D anatomy lab needs JavaScript. You can study every approved structure in words below.</p>
+              <AnatomyPublicText systems={systems} />
+            </div>
+          </noscript>
+        </>
+      ) : (
+        <div class="rounded-lg border border-line p-4 text-ink">
+          <p>the anatomy lab is coming soon.</p>
+          <SupportLine class="mt-2" />
+        </div>
+      )
+    }
+  </div>
+</Layout>

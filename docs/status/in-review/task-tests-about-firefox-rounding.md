@@ -1,0 +1,1 @@
+status: /about target-size check allows Firefox's 0.01 px rounding (as learn-library.spec.ts does); learn-course-top's tap-outside test now waits for the menu to finish sliding in before measuring it.

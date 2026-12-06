@@ -1,7 +1,9 @@
 ---
 import '../styles/gameframe.css';
+import BackButton from './BackButton.astro';
 import GameFrameControls from '../islands/GameFrameControls';
 import GameFrameStats from '../islands/GameFrameStats';
+import { statsCta } from '../config/statscta';
 import GameDeck from './GameDeck.astro';
 import { formatGameDateLine } from '../scripts/gamedateline';
 
@@ -17,8 +19,6 @@ interface Props {
   framed?: boolean;
   /** True only where a framed island receives the Frame's named control events. */
   bridge?: boolean;
-  /** Renders the standard no-score rows without a stats island for a route that persists no game history. */
-  staticNoScoreStats?: boolean;
   /** Shows the four stats in the panel even where the page keeps its own controls (framed off). Default: with framed. */
   stats?: boolean;
 }
@@ -32,7 +32,6 @@ const {
   showcase = false,
   framed = true,
   bridge = false,
-  staticNoScoreStats = false,
   stats: showStats,
 } = Astro.props;
 
@@ -56,13 +55,13 @@ const configs: Record<string, GameConfig> = {
   pulse: {
     id: 'pulse',
     name: 'pillo',
-    brandName: 'vialo',
-    defaultTagline: "Find today's word",
+    brandName: 'wordpill',
+    defaultTagline: "find today's word",
     iconType: 'img',
-    iconSrc: '/design/games-v2/assets/vialo-icon-silver-oxblood.svg',
+    iconSrc: '/design/games-v2/assets/wordpill-icon-l1.svg',
     wordmarkType: 'img',
-    wordmarkSrc: '/design/games-v2/assets/vialo-wordmark-oxblood-v3.svg',
-    wordmarkEveningSrc: '/brand/games/vialo-wordmark-dark.svg',
+    wordmarkSrc: '/design/games-v2/assets/wordpill-wordmark-light.svg',
+    wordmarkEveningSrc: '/design/games-v2/assets/wordpill-wordmark-dark.svg',
     defaultSteps: [
       'Type a five-letter word.',
       'Each pill shows if a letter is in place, elsewhere or not in the word.',
@@ -74,7 +73,7 @@ const configs: Record<string, GameConfig> = {
     id: 'stat',
     name: 'tachyyy',
     brandName: 'tachyyy',
-    defaultTagline: 'Beat the clock',
+    defaultTagline: 'beat the clock',
     iconType: 'tachyyy',
     wordmarkType: 'img',
     wordmarkSrc: '/brand/games/tachyyy-wordmark-light.svg',
@@ -90,7 +89,7 @@ const configs: Record<string, GameConfig> = {
     id: 'suture',
     name: 'word path',
     brandName: 'piccline',
-    defaultTagline: "Picc today's words",
+    defaultTagline: "picc today's words",
     iconType: 'img',
     iconSrc: '/brand/games/piccline-dark.svg',
     wordmarkType: 'img',
@@ -167,6 +166,14 @@ const key =
               : game;
 
 const currentConfig: GameConfig = configs[key] ?? configs.pulse!;
+// The corner buttons are named for the page's own game, the name the game island uses for its dialogs: vialo's page is
+// "vialo" although it shares pillo's art, and word path's page is "piccline".
+const controlName = game === 'vialo' ? currentConfig.brandName : key === 'suture' ? 'piccline' : currentConfig.name;
+
+// The games that can print from their own page get the Frame's printer button (it announces cueory:print with this id).
+// Vialo and piccline print their own two-page sheets (their print islands answer); sudoku and crossword print what they printed before,
+// and so does the older word path route.
+const printId = game === 'vialo' ? 'vialo' : key === 'triage' ? 'sudoku' : key === 'cueword' ? 'crossword' : key === 'suture' ? 'suture' : undefined;
 
 const activeTagline = propTagline ?? currentConfig.defaultTagline;
 const activeSteps = propHowSteps ?? currentConfig.defaultSteps;
@@ -175,14 +182,12 @@ const activeSteps = propHowSteps ?? currentConfig.defaultSteps;
 const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
 ---
 
-<div class="game-frame">
+<div class="game-frame" data-game-look={game === 'vialo' ? 'wordpill' : key === 'suture' ? 'piccline' : undefined}>
   <div class="game-frame-layout">
     <!-- Left panel (full height above footer) -->
     <aside class="game-frame-sidebar" aria-label="Game details and stats">
       <div class="game-frame-sidebar-top">
-        <a href="/play" class="game-frame-back" aria-label="all games" data-testid="all-games-link">
-          <span aria-hidden="true">‹</span>&nbsp;games
-        </a>
+        <BackButton href="/play" label="all games" class="game-frame-back" testid="all-games-link" />
         <div class="game-frame-flag-slot"><slot name="flag" /></div>
         <a href="/" class="game-frame-logo-wrap" aria-label="cueory home">
           <img
@@ -215,8 +220,8 @@ const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
           )}
           {currentConfig.iconType === 'tachyyy' && (
             <span class="logo game-frame-icon-img">
-              <img class="logo-day" src="/brand/games/tachyyy-light.svg" alt="" width="72" height="72" loading="lazy" decoding="async" />
-              <img class="logo-evening" src="/brand/games/tachyyy-dark.svg" alt="" width="72" height="72" loading="lazy" decoding="async" />
+              <img class="logo-day" src="/brand/games/tachyyy-light.svg" alt="" aria-hidden="true" width="72" height="72" loading="lazy" decoding="async" />
+              <img class="logo-evening" src="/brand/games/tachyyy-dark.svg" alt="" aria-hidden="true" width="72" height="72" loading="lazy" decoding="async" />
             </span>
           )}
           {currentConfig.iconType === 'grid' && (
@@ -279,27 +284,9 @@ const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
         <p class="game-frame-tagline">{activeTagline}</p>
       </div>
 
-      <!-- Most framed routes hydrate their saved history; no-score callers keep the same sidebar rows as static markup. -->
-      {(showStats ?? framed) && <div class="game-frame-stats" data-testid="game-frame-stats" aria-label="your stats">
-        {staticNoScoreStats ? <>
-          <div class="game-frame-stat">
-            <span class="game-frame-stat-value">0</span>
-            <span class="game-frame-stat-label">questions asked</span>
-          </div>
-          <div class="game-frame-stat">
-            <span class="game-frame-stat-value">0</span>
-            <span class="game-frame-stat-label">current streak</span>
-          </div>
-          <div class="game-frame-stat">
-            <span class="game-frame-stat-value">0</span>
-            <span class="game-frame-stat-label">best streak</span>
-          </div>
-          <div class="game-frame-stat">
-            <span class="game-frame-stat-value">0</span>
-            <span class="game-frame-stat-label">played</span>
-          </div>
-        </> : <GameFrameStats client:load game={currentConfig.id} />}
-      </div>}
+      <!-- The four stats are drawn by the island itself, and only for a signed-in visitor (nothing is rendered, and no gap
+           kept, for anyone else). They are still recorded in this browser either way. -->
+      {(showStats ?? framed) && <GameFrameStats client:load game={currentConfig.id} cta={statsCta} />}
     </aside>
 
     <!-- Center area -->
@@ -315,7 +302,7 @@ const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
 
       <!-- Row above the board: Settings gear (top-left), middle slot for game-specific controls, ? popover (top-right) -->
       {framed && (
-        <GameFrameControls client:load gameName={currentConfig.name} steps={activeSteps} hasPillLegend={currentConfig.hasPillLegend} bridge={bridge} wide={wide}>
+        <GameFrameControls client:load gameName={controlName} printId={printId} steps={activeSteps} hasPillLegend={currentConfig.hasPillLegend} bridge={bridge} wide={wide}>
           <slot name="controls" />
         </GameFrameControls>
       )}

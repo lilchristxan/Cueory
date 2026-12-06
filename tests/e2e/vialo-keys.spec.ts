@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
       // If storage is unavailable, the game still provides its visible help control.
     }
   });
-  await page.goto('/play/vialo');
+  await page.goto('/play/wordpill');
   await expect(page.getByTestId('vialo')).toBeVisible();
 });
 
@@ -105,7 +105,7 @@ test('vialo keys keep their size on narrower phones without sideways scrolling',
   }
 });
 
-// A key's mark shows without colour: "in place" is a solid cap, "elsewhere" carries a ring inside its edge, and a
+// A key's mark shows without colour: "in place" is a solid cap, "elsewhere" carries a small dot under its letter, and a
 // letter that is not in the word is struck through and sits down flat. Each key's name says the mark in words.
 test('vialo keys show each mark by finish and by name, never by colour alone', async ({ page }) => {
   const vialo = page.getByTestId('vialo');
@@ -123,7 +123,7 @@ test('vialo keys show each mark by finish and by name, never by colour alone', a
         name: key.getAttribute('aria-label')!,
         kind: ['here', 'elsewhere', 'absent'].find((mark) => key.classList.contains(`vialo-${mark}`))!,
         struck: style.textDecorationLine.includes('line-through'),
-        ringed: ring.content !== 'none' && Number.parseFloat(ring.borderTopWidth) >= 2,
+        ringed: ring.content !== 'none' && Number.parseFloat(ring.width) >= 3 && ring.borderTopLeftRadius === '50%',
         lifted: style.boxShadow !== 'none',
       };
     }),
@@ -140,3 +140,36 @@ test('vialo keys show each mark by finish and by name, never by colour alone', a
   const scan = await new AxeBuilder({ page }).include('.vialo-keys').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+// Christian saw the blister pack against the left edge of the game column while the keyboard sat in the middle
+// (about 812 px wide). The pack and the keyboard must share one centre line at every width.
+for (const width of [390, 700, 812, 1024, 1440]) {
+  test(`vialo board and keyboard share a centre line at ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const pack = page.locator('.vialo-pack');
+    const keyRow = page.locator('.vialo-keys .vialo-key-row').first();
+    await expect(keyRow).toBeVisible();
+    const centres = await page.evaluate(() => {
+      const centre = (node: Element) => {
+        const box = node.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      const packNode = document.querySelector('.vialo-pack')!;
+      // The pack is clipped to the foil card (the artwork's uneven ivory mat is hidden), so the centre that matters
+      // is the visible card's: the box's centre moved by half the difference of the left and right clip insets.
+      const [, right, , left] = [...getComputedStyle(packNode).clipPath.matchAll(/(-?\d+(?:\.\d+)?)%/g)].map((m) => Number(m[1]) / 100);
+      const visible = (node: Element) => {
+        const box = node.getBoundingClientRect();
+        return box.left + box.width * (left + (1 - right)) / 2;
+      };
+      return {
+        pack: visible(packNode),
+        keys: centre(document.querySelector('.vialo-keys .vialo-key-row')!),
+        column: centre(packNode.parentElement!),
+      };
+    });
+    expect(Math.abs(centres.pack - centres.keys)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centres.pack - centres.column)).toBeLessThanOrEqual(1);
+    await expect(pack).toBeVisible();
+  });
+}

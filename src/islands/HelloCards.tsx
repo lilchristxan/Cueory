@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { dayLabel } from './daily';
 import { showFocusRing } from './focusring';
+import { playGameCue } from './gamesound';
+import { useSharedGameSettings } from './GameSettings';
 import { helloResultCard, showResultCard } from './gameresults';
 import {
   HELLO_CATEGORY_LABELS,
@@ -33,6 +35,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = useState('');
   const [ready, setReady] = useState(false);
+  const { soundAllowed } = useSharedGameSettings();
   const cardRef = useRef<HTMLButtonElement>(null);
   const [today, setToday] = useState(() => new Date());
   const dayRef = useRef(dayIndex(today));
@@ -107,6 +110,9 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
     if (!current) return;
     const next = !flipped;
     setFlipped(next);
+    // The finish tone is for the fifth new card of the day, the moment the "congrats" panel appears.
+    const finishes = next && !revealedToday.has(current.id) && flipsToday === 4;
+    playGameCue(finishes ? 'solved' : next ? 'place' : 'remove', soundAllowed());
     if (next && !revealedToday.has(current.id)) {
       setRevealedToday((previous) => new Set(previous).add(current.id));
       setFlipsToday((previous) => Math.min(5, previous + 1));
@@ -231,7 +237,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
           <section className="mx-auto mt-4 max-w-md rounded-xl border-2 border-control bg-surface p-6 text-center shadow-card" aria-labelledby="hello-complete-heading" data-testid="hello-complete">
             <h2 id="hello-complete-heading" className="text-3xl font-bold">congrats!</h2>
             <p className="mt-2">You made the world friendlier today.</p>
-            <p className="mt-3 text-sm font-bold uppercase tracking-wide text-ink-soft">5 of 5 cards flipped</p>
+            <p className="mt-3 text-sm font-bold text-ink-soft">5 of 5 cards flipped</p>
             <button type="button" className="press mt-5 min-h-(--tap-min) rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover" onClick={keepGoing}>
               Keep going
             </button>
@@ -241,7 +247,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
       <p id="hello-card-question" className="sr-only order-2">
         {flipped && current ? `${isReflective(current.category) ? 'ask yourself' : 'try asking'}: ${current.text}` : ''}
       </p>
-      <p id="hello-card-hint" className="order-2 mt-2 text-center text-sm text-ink-soft">
+      <p id="hello-card-hint" className="sr-only order-2">
         {flipped ? 'press the card again to turn it face down.' : 'press the card to turn it over.'}
       </p>
 

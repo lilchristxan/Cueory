@@ -1,0 +1,16 @@
+status: Adaptive progress tables (database only, collection stays off): `adaptive_block_progress`, `adaptive_objective_progress` and `adaptive_study_days` keyed to curriculum draft 4 ids, with own-rows RLS, opt-in MFA rule, export-my-data and delete-my-account coverage. Nothing is applied to any hosted project; no page writes to these tables yet.
+decision: D-pending (progress storage) adaptive progress tables keyed to draft 4 ids, own-rows RLS, kept until reset or account delete; needs Christian's approval before merge.
+
+Details for review (not part of the two lines above):
+
+- Tables (migration `20261129120000_adaptive_progress.sql`), each with `user_id` referencing `auth.users` on delete cascade:
+  - `adaptive_block_progress`: block id like `M05-L02`, module id (worked out from the block), stage (the `Stage` type in module-path.ts), `wants_deeper`, last activity time. One row per student and block.
+  - `adaptive_objective_progress`: objective id like `M05-L02-O01`, block id (worked out), right and wrong counts, whether the last answer was right, last activity time. One row per student and objective.
+  - `adaptive_study_days`: the days studied, which is all `streak()` and `dailyGoalSets()` in momentum.ts need.
+- Not stored: question text, answers, rationales, typed responses, email, names, device ids, navigation history. Sets, "moments" and break suggestions in momentum.ts are per session and not stored.
+- Access: a student reads, adds, changes (progress columns only, never owner or id) and deletes only their own rows; anon has no grants; the service role is for export/admin only (no admin policy, no admin screen reads these). The same opt-in MFA restrictive policy as other student tables.
+- Retention and reset (agreed default): kept until the student resets it (deletes their own rows, allowed by RLS) or deletes the account (cascade from `delete_my_account`).
+- Export: `exportload.ts`, `exportdata.ts` and `exportreadme.ts` read all three tables (`adaptiveBlocks.csv`, `adaptiveObjectives.csv`, `adaptiveDays.csv`); the existing export-complete test enforces this. The delete-account confirmation lists them.
+- Open choices (sensible defaults used; edit later): objective rows are per objective only, not per thinking level (module-path.ts tracks concept x level; the draft 4 objective-to-concept mapping is not decided). Reset is three deletes from the client, not one atomic function (a new website function would need Christian's approval and a change to the locked-by-default allow list).
+- Not done on purpose: the privacy page (`/privacy`) is unchanged because public accounts are closed and nothing writes to these tables yet. Draft wording for when collection is enabled: "If you are signed in, Cueory saves your adaptive study progress in your account: which lesson stages you have reached, how many answers you got right and wrong on each learning objective, and which days you studied. It holds ids, counts and dates only, never your answers or typed words. It is kept until you reset it or delete your account, and it is included in the data you can download."
+- Backups: the design doc asks to verify actual backup retention before enabling collection. Not verified here.

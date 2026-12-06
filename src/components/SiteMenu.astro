@@ -9,6 +9,8 @@ import { drawerPrimaryLinks } from '../config/sitenav';
 import SocialLinks from './SocialLinks.astro';
 import { currentHref } from '../scripts/menu';
 import { draftsAllowed } from '../islands/anatomylab';
+import { ABOUT_HREF, aboutShown } from '../lessons/draftgate';
+import { publicAnatomySystems } from '../islands/anatomypublic';
 
 interface Props {
   /** Study screens: the same button, without the frosted circle. */
@@ -16,13 +18,22 @@ interface Props {
 }
 
 const { quiet = false } = Astro.props;
-// Drafts (the anatomy lab, the resources page) show only where this build may show drafts (staging, previews, local).
+// Drafts (the anatomy lab preview, the resources page) show only where this build may show drafts (staging, previews, local).
 const drafts = draftsAllowed({
   WORKERS_CI: process.env.WORKERS_CI,
   WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
   CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
 });
-const primary = drawerPrimaryLinks.filter((link) => link.draft !== true || drafts);
+// Public navigation reads the SAME source/build gate as /anatomy. Preview opt-in
+// never makes an unapproved model eligible for a public menu link: the public
+// "anatomy lab" row appears only once the founder has approved a system.
+const anatomyFiles = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
+const anatomyPublic = publicAnatomySystems(anatomyFiles).length > 0;
+const primary = drawerPrimaryLinks
+  .map((link) => (anatomyPublic && link.label === 'anatomy lab' ? { href: '/anatomy', label: link.label } : link))
+  .filter((link) => ('draft' in link && link.draft === true ? drafts : true))
+  // The live build has no /about page yet (aboutShown), so the menu leaves its row out too.
+  .filter((link) => aboutShown() || link.href !== ABOUT_HREF);
 const current = currentHref(
   Astro.url.pathname,
   primary.map((link) => link.href),
@@ -37,8 +48,8 @@ const current = currentHref(
   aria-controls="site-menu"
   data-menu-open
 >
-  <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
-    <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+  <svg viewBox="0 0 24 24" class="menu-open-icon" aria-hidden="true" focusable="false">
+    <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
   </svg>
 </button>
 
@@ -100,6 +111,16 @@ const current = currentHref(
 </dialog>
 
 <style>
+  /* The round 44 px three-line button of the approved rendering (2026-11-30): a 20 px drawing, and on study screens a
+     page-coloured fill inside its hairline border. Home sets its own sizes in SiteHeader.astro. */
+  .menu-open-icon {
+    inline-size: var(--menu-button-icon);
+    block-size: var(--menu-button-icon);
+  }
+  :global(.corner-button-quiet[data-menu-open]) {
+    background-color: var(--color-page);
+  }
+
   .menu-section-heading {
     color: var(--color-panel-ink-soft);
     font-size: var(--text-sm);

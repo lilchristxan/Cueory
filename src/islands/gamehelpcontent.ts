@@ -50,7 +50,8 @@ export const GAME_HELP: Readonly<Record<HelpTopic, GameHelpContent>> = Object.fr
     play: [
       `guess the ${WORD_LENGTH}-letter word in ${GUESSES} guesses. there's one word a day.`,
       'type a word and press enter, or tap the letters below the board.',
-      `after each guess every letter gets a mark: ${MARK_SYMBOL.here} in its place, ${MARK_SYMBOL.elsewhere} in the word but somewhere else, ${MARK_SYMBOL.absent} not in the word. the letter keys show the same marks.`,
+      'after each guess every letter is shown on its pill. in the standard look, light green is in its place, pink with a small dot under the letter is in the word but somewhere else, and plain white is not in the word. the letter keys show the same colours.',
+      `with high contrast on, in its place stays solid, in the word but somewhere else gets a thick solid outline, and not in the word gets a dashed outline, and each letter key also shows ${MARK_SYMBOL.here}, ${MARK_SYMBOL.elsewhere} or ${MARK_SYMBOL.absent}. forced colours on your device show them as solid, double and dashed outlines.`,
       'a letter you use twice is marked twice only if the word has it twice.',
       "a word that isn't in the word list doesn't use up a guess.",
       'when you finish you see your result, a one-line share and the time until the next word.',
@@ -127,9 +128,10 @@ export const GAME_HELP: Readonly<Record<HelpTopic, GameHelpContent>> = Object.fr
     play: [
       'find every answer on the board. each letter belongs to exactly one answer.',
       'answers run through touching letters, up, down, sideways or diagonally, and can turn. a path never uses the same letter twice.',
-      'one answer, the thread, names the theme and runs from one side of the board to the other. found theme words get a dot, and the thread gets a diamond.',
-      'drag across the letters, or tap them one by one and press submit. tapping the last letter again also submits, and clear starts over.',
-      'on a keyboard, arrows move, enter or space adds a letter, enter on the last letter submits, backspace takes one back and escape clears.',
+      'one answer, the thread, names the theme and runs from one side of the board to the other. once found, the thread turns teal and its chip under the board gets a diamond.',
+      'drag across the letters and let go to check the word, or tap them one by one and tap the last letter again to check it. a teal line joins the letters you are tracing. lines never cross: a diagonal step that would cross another line is not allowed.',
+      'the row of question marks under the board has one for each answer, and each one fills in as you find its word.',
+      'on a keyboard, arrows move, space adds a letter, enter adds a letter or, on the last letter, checks the word, backspace takes one back and escape clears.',
       `every ${WORDS_PER_HINT} other words of ${MIN_WORD} letters or more earn a cue. a cue marks the letters of one answer, and a second cue on it numbers them in order. there's no limit on guesses.`,
     ],
     settingsIntro: `${gameName('suture')} has no settings of its own; its gear at the top left holds the shared ones.`,

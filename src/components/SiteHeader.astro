@@ -27,11 +27,15 @@ const bar = !quiet;
     'z-20 w-full',
     !overlay && 'flex items-center gap-(--header-corner-gap) px-(--header-inline-gutter) py-4',
     // With enlarged text the pill can be wider than the screen: let the bar wrap onto a second row, never scroll sideways.
-    !overlay && bar && 'lg:flex-wrap',
+    // From xl the bar is a three-column grid (menu + logo | pill | account) with equal outer columns, so the pill's own
+    // centre sits on the page's centre; the search button hangs off the pill's right edge (SiteNav.astro).
+    !overlay && bar && 'lg:flex-wrap xl:grid xl:flex-nowrap xl:grid-cols-(--header-centered-columns)',
     overlay ? 'home-board-header absolute inset-x-0 top-0' : 'sticky top-0 site-header-sticky',
   ]}
 >
   <!-- ☰ in the top-left corner, the account in the top-right (D-46). Home (boards of 2026-11-24) is one row: ☰, logo, search + sign in; its links are in the side bar. -->
+  {/* Below lg this wrapper is display: contents, so the phone header is exactly as before. */}
+  <div class:list={['contents', !overlay && bar && 'xl:flex xl:min-w-0 xl:items-center xl:gap-(--header-corner-gap)']}>
   <div class:list={['flex flex-1 justify-start', overlay && 'home-menu', !overlay && bar && 'lg:flex-none']}>
     <SiteMenu quiet={quiet} />
   </div>
@@ -62,6 +66,7 @@ const bar = !quiet;
       </a>
     )
   }
+  </div>
   {
     overlay ? (
       <div class="home-utilities">
@@ -71,11 +76,11 @@ const bar = !quiet;
     ) : (
       <>
         {bar && (
-          <div class="hidden min-w-0 lg:flex lg:flex-1 lg:justify-center">
+          <div class="hidden min-w-0 lg:flex lg:flex-1 lg:justify-center xl:flex-none">
             <SiteNav />
           </div>
         )}
-        <div class:list={['flex flex-1 justify-end', bar && 'lg:flex-none']}>
+        <div class:list={['flex flex-1 justify-end', bar && 'lg:flex-none xl:justify-self-end']}>
           <AccountCorner quiet={quiet} accountsOff={accountsOff} />
         </div>
       </>
@@ -93,7 +98,8 @@ const bar = !quiet;
     padding-inline: var(--home-header-gutter);
     padding-block-start: var(--home-header-pad-top);
   }
-  .home-brand { grid-area: 1 / 2; width: var(--home-header-brand-width); max-width: 100%; }
+  /* The logo is drawn under 44 px tall on a phone; the link around it keeps a full tap height (the art stays centred). */
+  .home-brand { grid-area: 1 / 2; width: var(--home-header-brand-width); max-width: 100%; min-block-size: var(--tap-min); display: flex; align-items: center; }
   .home-brand :global(.home-brand-art) { display: block; width: 100%; }
   .home-menu { grid-area: 1 / 1; }
   .home-utilities {
@@ -164,6 +170,11 @@ const bar = !quiet;
     box-shadow: var(--shadow-soft);
     /* Task 77 supplies these motion tokens; use its documented values until it merges. */
     transition: transform var(--duration-base, 240ms) var(--ease-soft, ease);
+  }
+
+  /* The open anatomy lab lifts the hidden header clear at once (anatomy-lab.css), without the slide. */
+  :global(html.lab-open) header.site-header-sticky {
+    transition: none;
   }
 
   header.site-header-sticky.is-tucked {

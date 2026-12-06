@@ -23,8 +23,13 @@ export const site = {
    * The notice's words: "we're still building. please support our development. more coming soon!" The middle word is a
    * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
    */
+  /**
+   * The "still building" strip. On phones only `before` and the link show ("we're still building. support"), so the
+   * strip stays on one line; `please` and `after` join them from 40 rem up (Christian, 1 Dec 2026: declutter phones).
+   */
   buildingNotice: {
-    before: "we're still building. please ",
+    before: "we're still building. ",
+    please: 'please ',
     link: 'support',
     after: ' our development. more coming soon!',
   },
@@ -114,6 +119,7 @@ export const footerLinks = [
   { href: '/disclaimer', label: 'disclaimer' },
   { href: '/support', label: 'support cueory' },
   { href: '/message', label: 'contact' },
+  { href: '/support#advertise', label: 'advertise with us' },
 ] as const;
 
 /**
@@ -178,8 +184,12 @@ export const menuSmallLinks = [
  * sign-up; until then it goes to the launch-updates signup (`accountHref`).
  */
 export const promo = {
-  /** Set to false to turn the panel off on every page. */
-  show: true,
+  /**
+   * Set to false to turn the panel off on every page. It is off (Christian, 2026-11-25): the green launch-updates
+   * pop-up (SignupPopup.astro, D-156) is the only marketing pop-up. Set it back to true to bring the panel back; the
+   * green pop-up then stays away on a page where the panel is due, as before.
+   */
+  show: false,
   delaySeconds: 5,
   rememberDays: 30,
   heading: 'welcome to cueory.',

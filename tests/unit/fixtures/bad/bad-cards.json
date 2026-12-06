@@ -1,0 +1,16 @@
+{
+  "lesson": "sample-house",
+  "title": "",
+  "status": "approved",
+  "cards": [
+    {
+      "id": "card-one",
+      "front": "What covers the top of a house?",
+      "back": "The roof keeps rain and sun out."
+    },
+    {
+      "id": "card-two",
+      "front": "What lets daylight into a room?"
+    }
+  ]
+}

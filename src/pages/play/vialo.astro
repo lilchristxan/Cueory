@@ -1,20 +1,52 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import GamePage from '../../components/GamePage.astro';
-import VialoTitle from '../../components/VialoTitle.astro';
-import VialoGame from '../../islands/VialoGame';
-import { dailyGames, gamePagesBareHeader } from '../../config/games';
-import { pilloSamples } from '../../config/gamesamples';
+/**
+ * The old address of wordpill (the game was called vialo until 26 Nov 2026). Real visitors never load this page: the
+ * Cloudflare edge sends /play/vialo to /play/wordpill (public/_redirects). It stays as the fallback for hosts that ignore
+ * _redirects (Astro preview, which the tests use). Christian approved 2026-11-29 (option a): this one page is standalone,
+ * with no Layout, so it links no site CSS or script bundle. Firefox and Safari fetch those speculatively before the head
+ * script below can leave, which made the page fail in those engines.
+ * The page keeps what the build checks on every page: Astro adds the site's Content-Security-Policy <meta> to its head, and the
+ * theme script is the same one every page carries (the built-page tests look for both). It is noindex, canonical to the new
+ * address, and has a plain link for anyone without JavaScript. The redirect script is src/scripts/oldvialoaddress.ts.
+ */
+import { gameName } from '../../config/games';
+import { WORDPILL_PATH } from '../../scripts/oldvialoaddress';
+import { themeHeadScript } from '../../scripts/theme';
+import { socialImageMeta } from '../../config/socialimages';
+import { site } from '../../config/site';
 
-const game = dailyGames.find((item) => item.id === 'vialo')!;
-const samples = await pilloSamples();
+const name = gameName('vialo');
+const canonical = new URL(WORDPILL_PATH, Astro.site ?? 'https://cueory.app').href;
+const imagePath = '/share/games-scene.png';
+const image = socialImageMeta(imagePath);
+if (!image) throw new Error(`${imagePath} is not a share card listed in src/config/socialimages.ts`);
+const imageUrl = new URL(imagePath, site.url).href;
 ---
-<Layout title={game.name} description="a daily vial of words: guess the five-letter word in six tries. each guess marks every letter." socialImage="/share/games-scene.png" bareHeader={gamePagesBareHeader}>
-<GamePage game={game}>
-  <h1 slot="title" id="vialo-heading" class="display mt-4 text-center text-title wrap-anywhere sm:text-title-lg"><VialoTitle name={game.name} /></h1>
-  <section class="mt-6" aria-labelledby="vialo-heading">
-    <VialoGame client:only="react" puzzles={samples} />
-    <noscript><p>{game.name} needs JavaScript.</p></noscript>
-  </section>
-</GamePage>
-</Layout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <script is:inline src="/old-vialo-address.js"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name} has moved · cueory</title>
+    <meta name="description" content={`${name} has a new address, ${WORDPILL_PATH}. this page sends you there, and has a link if it does not.`} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content="cueory" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content={image.type} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={image.alt} />
+    <script is:inline set:html={themeHeadScript} />
+  </head>
+  <body>
+    <main id="main">
+      <h1 data-testid="old-vialo-address">{name} has moved</h1>
+      <p>{name} has a new address. <a href={WORDPILL_PATH} data-testid="old-vialo-link">go to {name}</a>.</p>
+    </main>
+  </body>
+</html>

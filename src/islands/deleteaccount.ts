@@ -8,6 +8,7 @@ import type { Progress } from '../scripts/progress';
 import type { KeyValueStorage } from '../scripts/storage';
 import type { ExportData } from './exportdata';
 import { isPkceVerifierKey } from './supabaseclient';
+import { DELETE_RETURN_PATH, reauthHref } from './deletereauth';
 import { DELETE_REAUTH, DELETE_REAUTH_CODE, DELETE_SIGNED_OUT, studentMessage } from './rpcerrors';
 
 // Keep the download and confirmation contracts together, including the actual saved Progress record.
@@ -72,6 +73,8 @@ export function deletionSummary(data: ExportData): string[] {
   if (data.attempts?.length) lines.push(`${data.attempts.length} question attempt${data.attempts.length === 1 ? '' : 's'}`);
   if (data.examPlans?.length) lines.push(`${data.examPlans.length} exam date${data.examPlans.length === 1 ? '' : 's'}`);
   if (data.reviewRows?.length) lines.push(`${data.reviewRows.length} account review schedule${data.reviewRows.length === 1 ? '' : 's'}`);
+  const adaptiveRows = (data.adaptiveBlocks?.length ?? 0) + (data.adaptiveObjectives?.length ?? 0) + (data.adaptiveDays?.length ?? 0);
+  if (adaptiveRows) lines.push(`${adaptiveRows} adaptive progress record${adaptiveRows === 1 ? '' : 's'}`);
   if (data.reports?.length) lines.push(`${data.reports.length} report${data.reports.length === 1 ? '' : 's'}`);
   if (data.sessions?.length) lines.push(`${data.sessions.length} sign-in session${data.sessions.length === 1 ? '' : 's'}`);
   // loadExport supplies the history as pages, which know their count; a short list can also be passed as rows.
@@ -131,11 +134,7 @@ export function afterDeletion(storage: KeyValueStorage | undefined): DeletionSto
 
 /** The server enforces ten minutes since a genuine authentication event in the signed AMR claim, not JWT iat. */
 export const DELETE_MAX_SIGN_IN_AGE_SECONDS = 600;
-export const DELETE_RETURN_PATH = '/account#delete';
-
-export function reauthHref(returnTo: string = DELETE_RETURN_PATH): string {
-  return '/signin?next=' + encodeURIComponent(returnTo);
-}
+export { DELETE_RETURN_PATH, reauthHref };
 
 /** Client-side display hint only. The database verifies the Supabase-signed claims independently. */
 function tokenPayload(accessToken: unknown): Record<string, unknown> | undefined {

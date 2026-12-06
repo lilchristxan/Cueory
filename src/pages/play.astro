@@ -11,6 +11,7 @@ import GameStatsPanel from '../islands/GameStatsPanel';
 import HomeScreenTip from '../islands/HomeScreenTip';
 import PlayStatus from '../islands/PlayStatus.tsx';
 import PlayTotals from '../islands/PlayTotals';
+import { statsCta } from '../config/statscta';
 import { dailyGames, helloCardsGame, helloCardsIndexWhenApproved } from '../config/games';
 import { hubHeadline } from '../islands/playhub';
 import { hubLines } from '../config/homegames';
@@ -40,16 +41,15 @@ const showStat = draftsAllowed(helloEnv);
 const game = (id: 'vialo' | 'cueword' | 'triage' | 'suture') => dailyGames.find((entry) => entry.id === id)!;
 const showCrossword = crosswordShown(helloEnv);
 const hubGames = [
-  { id: 'vialo' as const, testId: 'pulse', name: game('vialo').name, line: hubLines.vialo, href: gamePages.vialo, open: true, art: 'vialo' as const },
+  { id: 'vialo' as const, testId: 'pulse', name: game('vialo').name, line: hubLines.vialo, href: gamePages.vialo, open: true, art: 'vialo' as const, printGame: 'vialo' as const },
   { id: 'tachyyy' as const, testId: 'tachyyy', name: tachyyyGame.name, line: hubLines.tachyyy, href: tachyyyGame.href, open: showStat, art: 'tachyyy' as const, linkTestId: 'tachyyy-link' },
-  { id: 'suture' as const, testId: 'suture', name: game('suture').name, line: hubLines.piccline, href: gamePages.suture, open: true, art: 'piccline' as const },
-  { id: 'cueword' as const, testId: 'cueword', name: game('cueword').name, line: hubLines.crossword, href: gamePages.cueword, open: showCrossword },
-  { id: 'triage' as const, testId: 'triage', name: game('triage').name, line: hubLines.sudoku, href: gamePages.triage, open: true },
-  { id: 'hello-cards' as const, testId: 'hello-cards', name: helloCardsGame.name, line: hubLines.helloCards, href: helloCardsGame.href, open: showHello, cards: showHello ? helloPage.starters.length : undefined, linkTestId: 'hello-cards-link' },
+  { id: 'suture' as const, testId: 'suture', name: game('suture').name, line: hubLines.piccline, href: gamePages.suture, open: true, art: 'piccline' as const, printGame: 'piccline' as const },
+  { id: 'cueword' as const, testId: 'cueword', name: game('cueword').name, line: hubLines.crossword, href: gamePages.cueword, open: showCrossword, art: 'crossword' as const },
+  { id: 'triage' as const, testId: 'triage', name: game('triage').name, line: hubLines.sudoku, href: gamePages.triage, open: true, art: 'sudoku' as const, printGame: 'triage' as const },
+  { id: 'hello-cards' as const, testId: 'hello-cards', name: helloCardsGame.name, line: hubLines.helloCards, href: helloCardsGame.href, open: showHello, art: 'helloCards' as const, cards: showHello ? helloPage.starters.length : undefined, linkTestId: 'hello-cards-link' },
 ];
 // The stats list leaves the crossword out while it is closed, like the rows' "coming soon" (site.ts crosswordOpen).
 const statsGames = (['vialo', 'cueword', 'triage', 'suture'] as const).filter((id) => showCrossword || id !== 'cueword');
-const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]));
 ---
 
 <Layout
@@ -69,9 +69,8 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
     <div class="grid gap-6 px-gutter py-4 sm:py-6 @5xl:grid-cols-(--play-hub-split) @5xl:gap-0 @5xl:p-0">
       <section class="flex min-w-0 flex-col gap-5 rounded-xl bg-surface p-6 @5xl:rounded-none @5xl:p-12" aria-labelledby="play-hub-heading">
         {/* "daily games · [date]": today's date from the visitor's clock (src/scripts/playdate.ts). */}
-        <p class="flex flex-wrap items-center gap-1.5 text-sm font-medium tracking-label text-ink-soft">
-          <span>daily games</span>
-          <span data-play-date hidden><span aria-hidden="true">·</span> <time data-testid="play-date"></time></span>
+        <p class="text-sm font-medium tracking-label text-ink-soft" data-play-date hidden>
+          <time data-testid="play-date"></time>
         </p>
         <h1 id="play-hub-heading" class="display text-wrap wrap-anywhere text-(length:--play-hub-headline-size-phone) leading-tight font-medium text-ink @5xl:mt-6 @5xl:text-(length:--play-hub-headline-size)">
           {hubHeadline(hubGames.length)}
@@ -80,7 +79,7 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
         <p class="text-base text-ink-soft" data-testid="sample-note">
           for now these are sample puzzles with everyday words.
         </p>
-        <PlayTotals client:load />
+        <PlayTotals client:load cta={statsCta} />
       </section>
 
       <div class="@container min-w-0 @5xl:bg-page @5xl:px-16 @5xl:py-14">
@@ -88,7 +87,7 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
 
         {/* Private stats (D-76): kept only in this browser, with "forget" buttons. */}
         <div class="play-hub-island play-hub-stats">
-          <GameStatsPanel client:only="react" games={statsGames} playLinks={statsLinks} />
+          <GameStatsPanel client:only="react" games={statsGames} />
         </div>
       </div>
     </div>

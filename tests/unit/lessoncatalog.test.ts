@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { MapUnit } from '../../src/islands/lessonmap';
 import {
-  buildCatalog, contentEntryId, countInWords, generatedRoutes, pathsFor, statusNotice, visibility,
+  buildCatalog, contentEntryId, normalizeLessonId, countInWords, generatedRoutes, pathsFor, statusNotice, visibility,
   type CatalogInput, type CompanionFile, type LessonFile,
 } from '../../src/lessons/catalog';
+import { buildUnitPlan } from '../../src/lessons/unitplan';
 import { contentCatalog, lessonRoutes } from '../lessonroutes';
 
 // Made-up outline and files: shapes only, no nursing content.
@@ -215,5 +216,106 @@ describe('what /content builds today', () => {
       expect(entry.labeled).toBe(true);
       for (const part of [entry.cards, entry.fillIn, entry.organizer]) if (part) expect(part.labeled).toBe(true);
     }
+  });
+});
+
+// Curriculum draft 4 ids (made-up fixture blocks: ids and titles only).
+describe('buildCatalog with curriculum draft 4 ids', () => {
+  const block = (id: string, title: string, pointer = false) => ({ id, title, scope: '', wave: 1, pointer, objectives: [] });
+  const v4 = {
+    modules: [{ id: 'M05', title: 'module five', blocks: [block('M05-L01', 'first block'), block('M05-L02', 'second block'), block('M05-L03', 'goes elsewhere', true)] }],
+    retired: ['M05-L09'],
+  };
+  const v4Units: MapUnit[] = [{ id: 'M05', title: 'module five', topics: [{ id: 'M05-T01', title: 'module five', lessons: [
+    { lesson_id: 'M05-L01', title: 'first block', row: 1 }, { lesson_id: 'M05-L02', title: 'second block', row: 2 },
+  ] }] }];
+
+  it('builds a draft 4 lesson at its lowercase id, with its companions named M05-L02', () => {
+    const { lessons, problems } = buildCatalog(input({
+      v4, lessons: [lesson('m05-l02', 'published', 'my lesson')], cards: [companion('deck', 'M05-L02', 'published')],
+    }));
+    expect(problems).toEqual([]);
+    expect(lessons[0]).toMatchObject({
+      id: 'm05-l02', href: '/learn/m05-l02', curriculumId: 'M05-L02', unitId: 'M05', name: 'my lesson', context: 'module five',
+    });
+    expect(lessons[0]!.modes.map((mode) => mode.href)).toContain('/learn/m05-l02/cards');
+  });
+
+  it('links a built draft 4 lesson, with its study modes, from its module card and leaves the others coming soon', () => {
+    const { lessons } = buildCatalog(input({
+      v4, lessons: [lesson('m05-l02', 'published')], cards: [companion('deck', 'M05-L02', 'sample')],
+    }));
+    const plan = buildUnitPlan(v4Units[0]!, lessons);
+    const [first, second] = plan.topics[0]!.lessons;
+    expect(first).toMatchObject({ open: false, modes: [] });
+    expect(second).toMatchObject({ open: true, href: '/learn/m05-l02' });
+    expect(second!.modes.map((mode) => mode.href)).toContain('/learn/m05-l02/cards');
+    expect(plan.openCount).toBe(1);
+  });
+
+  it('still builds a legacy lesson next to a draft 4 one', () => {
+    const { lessons, problems } = buildCatalog(input({ v4, lessons: [lesson('u00-t01-l01', 'published'), lesson('m05-l01', 'published')] }));
+    expect(problems).toEqual([]);
+    expect(lessons.map((entry) => entry.id).sort()).toEqual(['m05-l01', 'u00-t01-l01']);
+  });
+
+  it('rejects an unknown id and suggests the closest one', () => {
+    const { lessons, problems } = buildCatalog(input({ v4, lessons: [lesson('m05-l12', 'published')] }));
+    expect(lessons).toEqual([]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/M05-L12 is not a block in content\/curriculum\/blocks-v4\.csv/);
+    expect(problems[0]).toMatch(/closest id is m05-l0[12]\.json/);
+  });
+
+  it('rejects a retired id and a pointer row', () => {
+    const { problems } = buildCatalog(input({ v4, lessons: [lesson('m05-l09', 'published'), lesson('m05-l03', 'published')] }));
+    expect(problems.some((problem) => /M05-L09 is retired/.test(problem))).toBe(true);
+    expect(problems.some((problem) => /M05-L03 only points to another course/.test(problem))).toBe(true);
+  });
+
+  it('rejects a draft 4 id when no draft 4 data was given', () => {
+    expect(buildCatalog(input({ lessons: [lesson('m05-l01', 'published')] })).problems[0]).toMatch(/was not loaded/);
+  });
+
+  it('never builds a draft or in_review draft 4 lesson, nor its companions', () => {
+    for (const status of ['draft', 'in_review']) {
+      const { lessons, problems } = buildCatalog(input({
+        v4, lessons: [lesson('m05-l01', status)], cards: [companion('deck', 'M05-L01', 'published')],
+      }));
+      expect(problems).toEqual([]);
+      expect(lessons).toEqual([]);
+    }
+  });
+});
+
+describe('draft 4 lesson references resolve in either case', () => {
+  const v4 = { modules: [{ id: 'M05', title: 'module five', blocks: [{ id: 'M05-L02', title: 'second', scope: '', wave: 1, pointer: false, objectives: [] }] }], retired: [] };
+
+  it('normalizes draft 4 ids to the lowercase file id and leaves legacy ids alone', () => {
+    expect(normalizeLessonId('M05-L02')).toBe('m05-l02');
+    expect(normalizeLessonId('m05-l02')).toBe('m05-l02');
+    expect(normalizeLessonId('u00-t01-l01')).toBe('u00-t01-l01');
+    expect(normalizeLessonId('study-skills-01')).toBe('study-skills-01');
+    expect(normalizeLessonId(undefined)).toBe('');
+  });
+
+  it.each(['M05-L02', 'm05-l02'])('attaches cards, fill-in and organizer written as %s', (written) => {
+    const { lessons, problems } = buildCatalog(input({
+      v4,
+      lessons: [lesson('m05-l02', 'published')],
+      cards: [companion('c', written, 'published')],
+      fillIn: [companion('f', written, 'published')],
+      organizer: [companion('o', written, 'published')],
+    }));
+    expect(problems).toEqual([]);
+    expect(lessons[0]).toMatchObject({ cards: { id: 'c' }, fillIn: { id: 'f' }, organizer: { id: 'o' } });
+  });
+
+  it('keeps legacy references working', () => {
+    const { lessons, problems } = buildCatalog(input({
+      lessons: [lesson('u00-t01-l01', 'published')], cards: [companion('c', 'u00-t01-l01', 'published')],
+    }));
+    expect(problems).toEqual([]);
+    expect(lessons[0]!.cards?.id).toBe('c');
   });
 });

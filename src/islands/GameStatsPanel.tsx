@@ -59,8 +59,6 @@ const hasRecord = (): boolean => {
 interface Props {
   /** The games in the order the page shows them. */
   games: readonly GameId[];
-  /** On the games hub: a "play" link beside each game that has no results yet, keyed by game id. */
-  playLinks?: Readonly<Record<string, string>>;
 }
 
 type SetSaved = Dispatch<SetStateAction<SavedStats>>;
@@ -159,7 +157,7 @@ function vialoLine(stats: GameStats): string {
   return `won ${value.winPercent}%. current streak ${days(value.currentStreak)}, longest ${days(value.longestStreak)}.`;
 }
 
-export default function GameStatsPanel({ games: order, playLinks }: Props) {
+export default function GameStatsPanel({ games: order }: Props) {
   const [saved, setSaved] = useState(latest);
   const [said, setSaid] = useState('');
   const [blocked, setBlocked] = useState(false);
@@ -175,7 +173,8 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
     const target = focusNext.current;
     if (target === undefined) return;
     focusNext.current = undefined;
-    (target === 'switch' ? toggleButton.current : headings.current.get(target))?.focus();
+    // A game's row leaves with its data, so focus falls back to the panel heading.
+    ((target === 'switch' ? undefined : headings.current.get(target)) ?? toggleButton.current)?.focus();
   });
 
   useStatsPersistence(setSaved, setSaid, setBlocked);
@@ -251,23 +250,23 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
         your stats
       </h2>
       <p className="mt-2 text-ink-soft" data-testid="stats-note">
-        kept in this browser, on this device, and never sent to us. {order.includes('cueword') ? `${gameName('vialo')}, the crossword and word path` : `${gameName('vialo')} and word path`} also count your
-        streaks, and sudoku shows its own times and streak for each level. forget them below at any time.
+        kept on this device, never sent to us.
       </p>
       {blocked || !saved.on ? (
         <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">this browser won't keep them (private browsing or blocked site data).</p>
-      ) : saved.stats.length === 0 && (
-        <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">nothing kept yet. finish a game and it shows here.</p>
+      ) : saved.stats.length === 0 && !sudokuKept() && (
+        <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">nothing yet. finish a game and it shows here.</p>
       )}
 
       {saved.on && (
         <>
-          <ul className="mt-6 flex flex-col gap-5" aria-label="stats for each game">
+          <ul className="mt-6 flex flex-col gap-5 empty:hidden" aria-label="stats for each game">
             {games.map((game) => {
               const result = summary(saved.stats, game.id);
+              if (result.played === 0 && !(game.id === 'triage' && sudokuKept())) return null;
               const displayName = game.name;
               return (
-                <li key={game.id} className={result.played === 0 && playLinks?.[game.id] ? 'flex items-center justify-between gap-4' : undefined}>
+                <li key={game.id}>
                   <div className="min-w-0">
                   <h3
                     ref={(node) => {
@@ -279,7 +278,7 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
                   >
                     {displayName}
                   </h3>
-                  <p className="mt-1">{result.played === 0 ? 'not played yet.' : summaryInWords(result)}</p>
+                  {result.played > 0 && <p className="mt-1">{summaryInWords(result)}</p>}
                   </div>
                   {(result.played > 0 || (game.id === 'triage' && sudokuKept())) && (
                     <>
@@ -298,11 +297,6 @@ export default function GameStatsPanel({ games: order, playLinks }: Props) {
                         forget {displayName}
                       </button>
                     </>
-                  )}
-                  {result.played === 0 && playLinks?.[game.id] && (
-                    <a href={playLinks[game.id]} className={`${button} inline-flex shrink-0 items-center`} aria-label={`play ${displayName}`}>
-                      play
-                    </a>
                   )}
                 </li>
               );

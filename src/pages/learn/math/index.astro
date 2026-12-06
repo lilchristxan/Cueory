@@ -1,0 +1,108 @@
+---
+/**
+ * Nursing math, course home (approved board "Main", 2026-11-28): the hero, the continue console with the progress
+ * ring, the 10 module cards and the "every module ends with" strip. All names, counts and progress come from the
+ * labeled sample file content/samples/math-course/course.json; the progress is a sample until accounts track it.
+ */
+import Layout from '../../../layouts/Layout.astro';
+import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
+import MathIcon from '../../../components/math/MathIcon.astro';
+import MathTach from '../../../components/math/MathTach.astro';
+import type { MathIconName } from '../../../math/icons';
+import MathRoundingSettings from '../../../islands/MathRoundingSettings';
+import { loadCourse, moduleHref } from '../../../math/course';
+import { courseUnits } from '../../../math/course-units';
+import { PRACTICE_LESSON } from '../../../math/adaptive';
+import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
+import practice from '../../../../content/samples/math-practice.json';
+import MathCourseUpNext from '../../../islands/MathCourseUpNext';
+import MathCourseUnits from '../../../islands/MathCourseUnits';
+import MathPretestCard from '../../../islands/MathPretestCard';
+import { mathSamplesShown } from '../../../math/gate';
+import { pretestQuestions } from '../../../math/pretest-build';
+
+const course = await loadCourse();
+const courseTitle = course.title.charAt(0).toUpperCase() + course.title.slice(1);
+// Unit cards: one per module, one skill square per practice activity that saves answers (levels come from this device, never the sample file).
+const units = courseUnits(course.modules, practice, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
+// Progress shows only where drafts may show, and only from this device's saved answers. The live build shows structure (titles) with no state.
+const shown = mathSamplesShown();
+const pretest = shown ? pretestQuestions(units) : [];
+---
+<Layout title={courseTitle} description={`${courseTitle}: ${course.intro}`} variant="study" bareHeader wide noindex promo={false}>
+<MathTop slot="header" home account />
+<MathFrame>
+  <section class="mc-hero" aria-labelledby="mc-home-title">
+    <div>
+      <h1 id="mc-home-title" class="mc-title mc-title-xl">{courseTitle}</h1>
+      {!shown && <p class="mc-preview-note" data-testid="math-preview-note">Practice is coming soon in this course preview.</p>}
+    </div>
+    {shown ? (
+    <MathCourseUpNext client:load units={units} />
+    ) : (
+    <section class="mc-panel mc-console" aria-label="Course status" data-testid="math-continue-soon">
+      <div class="mc-console-body">
+        <p class="mc-label">Lessons coming soon</p>
+        <div class="mc-console-actions">
+          <button type="button" class="mc-solid mc-solid-soon" aria-disabled="true" data-soon>Continue<span class="mc-soon-tag">Coming soon</span></button>
+        </div>
+      </div>
+    </section>
+    )}
+  </section>
+
+  {shown && pretest.length > 0 && <MathPretestCard client:load units={units} count={pretest.length} />}
+
+  {shown ? (
+  <section aria-labelledby="mc-units-title" class="mc-modules">
+    <h2 id="mc-units-title" class="mc-vh">The 10 modules</h2>
+    <MathCourseUnits client:load units={units} />
+  </section>
+  ) : (
+  <section aria-labelledby="mc-modules-title" class="mc-modules">
+    <h2 id="mc-modules-title" class="sr-only">the 10 modules</h2>
+    <ol class="mc-cards" data-testid="math-modules">
+      {course.modules.map((module) => {
+        const total = module.lessons.length;
+        const meta = [`${total} lessons`, module.note ?? null].filter(Boolean).join(' · ');
+        return (
+          <li class="mc-card-item">
+            <a class="mc-modcard" href={moduleHref(module.id)} data-module={module.id}>
+              <span class="mc-modcard-head">
+                <span class="mc-num">{module.number}</span>
+              </span>
+              <h3 class="mc-modcard-name">{module.name}</h3>
+              <span class="mc-modcard-blurb">{module.blurb}</span>
+              <span class="mc-modcard-foot">
+                <span class="mc-modcard-meta">{meta}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+  )}
+
+  <section class="mc-panel mc-strip" aria-label="Each module ends with">
+    <p class="mc-label">Each module ends with</p>
+    <ul class="mc-strip-list">
+      {course.moduleEnds.map((item) => (
+        <li>
+          {item.icon === 'tachyyy' ? <MathTach size="small" /> : <MathIcon name={item.icon as MathIconName} size={18} />}
+          {item.label}
+        </li>
+      ))}
+    </ul>
+    <p class="mc-strip-final">Course final: <strong>{course.finalExam}</strong></p>
+  </section>
+
+  {shown && (
+    <>
+      <MathRoundingSettings client:only="react" />
+      <noscript><p class="mc-rounding-fallback" data-testid="math-rounding-soon">Rounding settings need JavaScript. Without it, every answer uses the course defaults.</p></noscript>
+    </>
+  )}
+</MathFrame>
+</Layout>

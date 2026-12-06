@@ -2,6 +2,8 @@
 import Layout from '../../layouts/Layout.astro';
 import GamePage from '../../components/GamePage.astro';
 import SudokuGame from '../../islands/SudokuGame';
+import SudokuSheet from '../../components/SudokuSheet.astro';
+import SudokuPrint from '../../islands/SudokuPrint';
 import { dailyGames, gamePagesBareHeader } from '../../config/games';
 
 const game = dailyGames.find((item) => item.id === 'triage')!;
@@ -23,6 +25,9 @@ const game = dailyGames.find((item) => item.id === 'triage')!;
     </div>
   </section>
 </GamePage>
+<SudokuSheet />
+<SudokuPrint client:only="react" />
+<noscript><p>printing the {game.name} sheet needs JavaScript.</p></noscript>
 </Layout>
 
 <script>
@@ -280,6 +285,15 @@ const game = dailyGames.find((item) => item.id === 'triage')!;
     color: var(--color-ink);
     font-size: var(--sudoku-pill-text);
     font-weight: 700;
+  }
+
+  /* A digit with all nine on the board: a dashed outline and a line through it (not colour alone), the same size, still
+   * focusable (aria-disabled), and the soft ink colour, which keeps the contrast of the other disabled controls. */
+  :global(:root .sudoku-pad-wrap .sudoku-number-row button.is-done) {
+    border: var(--sudoku-line) dashed var(--color-ink-soft);
+    color: var(--color-ink-soft);
+    text-decoration: line-through;
+    cursor: not-allowed;
   }
 
   :global(:root .sudoku-pad-wrap .sudoku-tool-button:disabled) {

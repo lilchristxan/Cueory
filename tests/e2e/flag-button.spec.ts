@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { lessonRoutes } from '../lessonroutes';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -39,7 +42,7 @@ for (const { name, url } of pages) {
     // Signed out: the panel opens above the footer bar and offers the email fallback (Task 63).
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     const panel = page.getByTestId('flag-form');
-    await expect(panel).toContainText('email us at');
+    await expect(panel).toContainText('Email us at');
     await expect(panel.getByRole('link', { name: 'hello@cueory.app' })).toBeVisible();
 
     // Escape closes it and returns focus to the flag.
@@ -87,6 +90,7 @@ for (const game of [
 test('a first-visit promo waits while a game report is open', async ({ page }) => {
   // The suite suppresses the promo on the page fixture. A new page starts without that init script.
   const fresh = await page.context().newPage();
+  await markGameRulesSeen(fresh);
   await fresh.goto('/play/pillo');
   const opener = fresh.locator('a[data-game-flag]');
   const footer = fresh.locator('#footer-flag');
@@ -112,7 +116,7 @@ test('the open report panel fits a 320px screen at 32px text', async ({ page }) 
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
   await page.locator('a[data-game-flag]').click();
-  const panel = page.locator('#footer-flag [role], #footer-flag div[tabindex="-1"]').first();
+  const panel = page.getByTestId('flag-dialog');
   await expect(panel).toBeVisible();
   const m = await panel.evaluate(el => ({ c: el.clientWidth, s: el.scrollWidth, r: el.getBoundingClientRect().right, b: el.getBoundingClientRect().bottom, w: document.documentElement.scrollWidth, v: window.innerWidth, h: window.innerHeight }));
   expect(m.c).toBeGreaterThan(200);

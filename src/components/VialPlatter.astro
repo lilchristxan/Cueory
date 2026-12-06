@@ -26,7 +26,7 @@ import { platterSpots } from '../scripts/platter';
 
 // The live build holds the sample lesson back: no mode links to it there (the vials say "coming soon" instead).
 const sampleShown = sampleLessonShown();
-const linkOf = (mode: (typeof studyModes)[number]) => (sampleShown ? mode.link : undefined);
+const linkOf = (mode: (typeof studyModes)[number]) => (sampleShown || mode.alwaysOpen ? mode.link : undefined);
 
 const modes = studyModes;
 
@@ -44,7 +44,6 @@ const phone = platterSpots(count, 0, 'phone');
 >
   <div class="platter-intro mx-auto max-w-page text-center">
     <h2 id="platter-heading" class="display platter-heading wrap-anywhere"><span class="block">one lesson,</span> <span class="block">multiple ways to study</span></h2>
-    <p class="platter-sub text-ink-soft">pick the method that fits your brain today.</p>
   </div>
 
   <div class="platter-stage mx-auto" role="group" aria-roledescription="carousel" aria-label="study methods" data-platter-stage>
@@ -169,7 +168,7 @@ const phone = platterSpots(count, 0, 'phone');
       const scale = sideways && kind === 'wide' ? Math.min(fitted, SIDEWAYS_SCALE) : fitted;
       root.style.setProperty('--platter-scale', String(scale));
       root.style.setProperty('--platter-head', String(stageHeadroom(scale, kind)));
-      root.style.setProperty('--platter-arrow-x', String(Math.max(ARROW_X * scale, ARROW_X_MIN)));
+      root.style.setProperty('--platter-arrow-x', String(Math.round(Math.max(ARROW_X * scale, ARROW_X_MIN))));
       root.dataset.mode = kind;
     };
 
