@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import LabelItBoard, { coverAxis, LabelItFromUrl } from '../../src/islands/LabelItBoard';
 import {
   coverAll,
+  firstUnmarked,
+  nextActive,
+  resultWords,
+  showsText,
   coverWords,
   isCovered,
   isDone,
@@ -94,14 +98,14 @@ describe('reading order', () => {
 describe('words for a cover', () => {
   it('never give away a covered label', () => {
     for (const label of house().labels) {
-      const words = coverWords(2, label, false);
-      expect(words).toBe('label 2, covered');
+      const words = coverWords(2, 4, label, false);
+      expect(words).toBe('Label 2 of 4, hidden');
       expect(words).not.toContain(label.text);
     }
   });
 
   it('say the label once it is uncovered', () => {
-    expect(coverWords(1, { text: 'roof' }, true)).toBe('label 1: roof');
+    expect(coverWords(1, 4, { text: 'roof' }, true)).toBe('Label 1 of 4: roof');
   });
 });
 
@@ -188,19 +192,19 @@ describe('board markup', () => {
 
   it('a fully covered board has no label text anywhere in its HTML', () => {
     const html = renderToString(createElement(LabelItBoard, { set: house() }));
-    expect(html).toContain('label 1, covered');
+    expect(html).toContain('Label 1 of 3, hidden');
     expect(html.replace('a drawing of a house', '')).not.toMatch(secrets);
   });
 
   it('the loader starts with only the file address: no label text, no board yet', () => {
     const html = renderToString(createElement(LabelItFromUrl, { src: '/learn/study-skills/label-it/house.json' }));
-    expect(html).toContain('loading the diagram');
+    expect(html).toContain('Loading the diagram');
     expect(html).not.toMatch(secrets);
   });
 
   it('an unreadable set shows a plain message instead of a board', () => {
     const html = renderToString(createElement(LabelItBoard, { set: { id: 'x' } as unknown as LabelSet }));
-    expect(html).toContain('this diagram could not be loaded');
+    expect(html).toContain('This diagram could not be loaded');
   });
 });
 
@@ -234,5 +238,42 @@ describe('label ids that match built-in object names', () => {
     expect(next.round).toEqual(['constructor', '__proto__']);
     expect(next.known).toEqual(['toString']);
     expect(isRoundOver(next)).toBe(false);
+  });
+});
+
+describe('active mask, modes and result', () => {
+  // Reading order here is roof, window, door.
+  const marked = (marks: Record<string, 'know' | 'learning'>) => {
+    let state = start(house());
+    for (const [id, value] of Object.entries(marks)) state = mark(reveal(state, id), id, value);
+    return state;
+  };
+
+  it('asks the first unmarked label, then the next one after it, wrapping round', () => {
+    expect(firstUnmarked(start(house()))).toBe('roof');
+    expect(firstUnmarked(marked({ roof: 'know' }))).toBe('window');
+    expect(nextActive(marked({ roof: 'know' }), 'roof')).toBe('window');
+    expect(nextActive(marked({ door: 'know' }), 'door')).toBe('roof');
+    expect(nextActive(marked({ roof: 'know', window: 'know', door: 'know' }), 'door')).toBeUndefined();
+  });
+
+  it('hide all keeps every unrevealed label hidden; hide one shows all but the asked one', () => {
+    const state = start(house());
+    for (const id of ['roof', 'window', 'door']) expect(showsText(state, 'all', 'roof', id)).toBe(false);
+    expect(showsText(state, 'one', 'roof', 'roof')).toBe(false);
+    expect(showsText(state, 'one', 'roof', 'window')).toBe(true);
+    expect(showsText(reveal(state, 'roof'), 'one', 'roof', 'roof')).toBe(true);
+  });
+
+  it('known labels from earlier rounds stay shown in both modes', () => {
+    const second = nextRound(marked({ roof: 'know', window: 'learning', door: 'learning' }));
+    expect(showsText(second, 'all', 'window', 'roof')).toBe(true);
+    expect(showsText(second, 'all', 'window', 'window')).toBe(false);
+  });
+
+  it('words the result over the whole set', () => {
+    expect(resultWords(marked({ roof: 'know', window: 'know', door: 'learning' }), 3)).toBe('2 of 3 known');
+    const second = nextRound(marked({ roof: 'know', window: 'learning', door: 'learning' }));
+    expect(resultWords(second, 3)).toBe('1 of 3 known');
   });
 });
