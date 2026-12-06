@@ -3,6 +3,7 @@ import { attachResumeLifecycle, clearResume, readResume, saveResume, type Resume
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
+import TachyyyMode from './TachyyyMode';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
 interface Props { set: OrganizerSet; page?: string }
@@ -244,6 +245,14 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
     <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
+    <div className="mt-3 flex justify-end">
+      <TachyyyMode
+        questionKey={`organizer-${state.tries}-${state.locked.length}`}
+        guessing={!done && state.locked.length < set.items.length}
+        onTimeUp={() => { if (!done) checkAndSave(); }}
+        icon="/brand/games/tachyyy-light.svg"
+      />
+    </div>
     <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
     <div
       role="progressbar" aria-label="organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
