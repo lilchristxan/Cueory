@@ -383,7 +383,7 @@ test.describe('anatomy lab', () => {
     await expect(page.getByTestId('anatomy-credits').getByText('draft · labels waiting for review')).toBeVisible();
     await expect(page.getByTestId('anatomy-credits').getByText('test shapes made in code for automated tests: not anatomy, not from BodyParts3D')).toBeVisible();
     await expect(page.getByTestId('anatomy-credits').getByText('model release: fixture 1 (made in code)')).toBeVisible();
-    await expect(page.locator('canvas')).toBeFocused();
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true');
     for (const name of NAMES) await expect(list(page).getByRole('button', { name, exact: true })).toBeVisible();
     expect(glb).toEqual(['/preview/anatomy-fixture/fixture.glb']);
     // WebKit's native <select> report is set aside, narrowly (csp-allow.ts, #862).
@@ -447,7 +447,7 @@ test.describe('anatomy lab', () => {
   test('switching body systems clears a stale search but reselecting the same system does not', async ({ page }) => {
     await openLab(page);
     // The picker is composed after the canvas finishes opening, not when it first appears.
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const search = searchField(page);
     const picker = page.getByRole('group', { name: 'body system' });
     const whole = picker.getByRole('button', { name: 'whole body', exact: true });
@@ -723,7 +723,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
     // A visible canvas can still be in the opening phase. Wait for 3D startup
     // before treating an absent whole-body picker option as missing draft data.
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
@@ -774,7 +774,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     test.skip((page.viewportSize()?.width ?? 1024) >= 768, 'phone-width safety check');
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body', exact: true });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
@@ -813,7 +813,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
     // The 3D canvas can be visible before the full system picker is assembled.
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' })
       .getByRole('button', { name: 'whole body', exact: true });
     // Draft preview is enabled here, so a missing whole-body picker is a regression.
@@ -872,7 +872,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     test.skip(!isDesktopOfEachEngine(info), 'one progressive-load check per browser engine');
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     // This browser fixture has draft models enabled. If the whole-body picker
     // disappears, that is a regression, not a reason to skip the assertion.
@@ -936,7 +936,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await openLabPanels(page);
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
     // The canvas exists during "opening" too. Focus is set only after the viewer reaches "open".
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const picker = page.getByRole('group', { name: 'body system' });
     await expect(picker.getByRole('button', { name: 'whole body' })).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState('networkidle');
@@ -961,7 +961,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(whole).toBeVisible({ timeout: 15_000 });
     await whole.click();
@@ -1000,7 +1000,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const wholeBody = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(wholeBody).toBeVisible({ timeout: 15_000 });
     await wholeBody.click();
@@ -1026,7 +1026,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await openLabPanels(page);
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
     // Do not treat an unfinished WebGL startup as evidence that the combined system is absent.
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const wholeBody = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
     await expect(wholeBody).toBeVisible({ timeout: 15_000 });
     await wholeBody.click();
@@ -1073,7 +1073,7 @@ test.describe('anatomy whole-body initial file count', () => {
     test.skip(!isDesktopOfEachEngine(info), 'one initial-file check per browser engine');
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const whole = page.getByRole('group', { name: 'body system' })
       .getByRole('button', { name: 'whole body', exact: true });
     // This preview has draft models enabled. Missing whole-body is a test failure.
@@ -1116,7 +1116,7 @@ test.describe('anatomy lab system switch', () => {
     test.skip(!isDesktopOfEachEngine(info), 'one old-layer-state regression per browser engine');
     await page.goto('/preview/anatomy-lab');
     await openLabPanels(page);
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     const picker = page.getByRole('group', { name: 'body system' });
     const whole = picker.getByRole('button', { name: 'whole body', exact: true });
     await expect(whole).toBeVisible({ timeout: 15_000 });
@@ -1164,7 +1164,7 @@ test.describe('anatomy lab system switch', () => {
       await openLabPanels(page);
       // The picker includes the client-composed whole-body option only after
       // the viewer reaches its open phase, not merely when canvas is visible.
-      await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+      await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
       const picker = page.getByRole('group', { name: 'body system' });
       const buttons = picker.locator('.lab-level-1 > button');
       // Drafts are enabled for this test build: absence is a real regression,

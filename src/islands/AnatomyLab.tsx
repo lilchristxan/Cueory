@@ -1381,10 +1381,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }, [autoOpen]);
 
   useEffect(() => {
-    // The lab opens by itself now: do not pull focus off the skip link (or anything else) a student already reached.
-    const resting = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+    // A lab that opens by itself on page load never moves focus: keyboard students start at the skip link. Only an open
+    // the student asked for (the cover button) hands focus to the 3D view.
     if (phase === 'open') {
-      if (resting || !autoOpen) canvasRef.current?.focus();
+      if (!autoOpen) canvasRef.current?.focus();
       focusFallbackOnNextError.current = false;
     }
     // A passive startup failure is announced by role=alert; only move focus after the student explicitly retries.
@@ -2658,7 +2658,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
         </div>
 
-        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage">
+        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage" data-ready={phase === 'open' ? 'true' : 'false'}>
           <div ref={ringRef} className="lab-selring" aria-hidden="true" data-testid="anatomy-selection-ring" />
           <svg className="lab-leader hidden lg:block" aria-hidden="true" data-testid="anatomy-leader"><line ref={leaderRef} /></svg>
           <div className={`relative ${recall ? 'h-(--lab-nameit-view-height)' : 'h-(--lab-stage-height-small)'} lg:absolute lg:inset-0 lg:h-auto`}>
