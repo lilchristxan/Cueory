@@ -24,14 +24,15 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
   const [state, setState] = useState<'loading' | 'error'>('loading');
   const loading = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusErrorAfterRetry = useRef(false);
 
-  const open = useCallback(() => {
+  const open = useCallback((focusError = false) => {
     if (loading.current) return;
     loading.current = true;
     setState('loading');
     import('./AnatomyLab.tsx').then(
       (module) => { loading.current = false; setLab(() => module.default); },
-      () => { loading.current = false; setState('error'); },
+      () => { loading.current = false; focusErrorAfterRetry.current = focusError; setState('error'); },
     );
   }, []);
 
@@ -42,8 +43,13 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
     window.location.assign(sameOriginReferrerOrHome(document.referrer, window.location.origin));
   }, []);
 
-  useEffect(() => { open(); }, [open]);
-  useEffect(() => { if (state === 'error') headingRef.current?.focus(); }, [state]);
+  useEffect(() => { open(false); }, [open]);
+  useEffect(() => {
+    if (state === 'error' && focusErrorAfterRetry.current) {
+      headingRef.current?.focus();
+      focusErrorAfterRetry.current = false;
+    }
+  }, [state]);
 
   if (Lab) return <Lab {...props} systems={systems} fixture={fixture} autoOpen onExit={leave} />;
 
@@ -60,7 +66,7 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
           <h2 ref={headingRef} tabIndex={-1} className="text-lg text-ink">the anatomy lab could not open.</h2>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={open} className="min-h-11 rounded-md border border-control px-3 py-2 text-sm text-ink">try again</button>
+          <button type="button" onClick={() => open(true)} className="min-h-11 rounded-md border border-control px-3 py-2 text-sm text-ink">try again</button>
           <a href="/learn" className="inline-flex min-h-11 items-center text-sm underline">browse the lessons</a>
         </div>
       </div>

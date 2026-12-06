@@ -113,6 +113,39 @@ test.describe('anatomy lab', () => {
     expect(consumed).toBe(false);
   });
 
+  test('keeps skip-link focus when automatic WebGL startup fails', async ({ page }, info) => {
+    test.skip(!isDesktopOfEachEngine(info), 'one focus-preservation regression per browser engine');
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        configurable: true,
+        value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+          if (typeof args[0] === 'string' && args[0].startsWith('webgl')) return null;
+          return Reflect.apply(original, this, args);
+        },
+      });
+    });
+    let releaseScene!: () => void;
+    const sceneRequestHeld = new Promise<void>((resolve) => { releaseScene = resolve; });
+    let sceneRequested = false;
+    await page.route('**/*anatomyscene*', async (route) => {
+      sceneRequested = true;
+      await sceneRequestHeld;
+      await route.continue();
+    });
+    const skipLink = page.locator('a[href="#main"]').first();
+    try {
+      await page.goto(URL);
+      await expect.poll(() => sceneRequested, { timeout: 20_000 }).toBe(true);
+      await skipLink.focus();
+      await expect(skipLink).toBeFocused();
+    } finally {
+      releaseScene();
+    }
+    await expect(page.getByRole('alert')).toContainText('the 3D anatomy lab could not open.', { timeout: 20_000 });
+    await expect(skipLink).toBeFocused();
+  });
+
   test('keeps a searchable, keyboard-accessible text catalog if WebGL is unavailable', async ({ page }) => {
     // Simulate a device whose canvas can render text but cannot create a 3D context.
     await page.addInitScript(() => {
@@ -133,8 +166,12 @@ test.describe('anatomy lab', () => {
     await page.goto(URL);
     const error = page.getByRole('alert');
     await expect(error).toContainText('the 3D anatomy lab could not open.');
-    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeFocused();
+    const fallbackHeading = page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' });
+    await expect(fallbackHeading).not.toBeFocused();
     await expect(page.getByRole('button', { name: 'try 3D again' })).toBeVisible();
+    // Automatic failure leaves focus alone; an explicit retry may move it to the newly shown error.
+    await page.getByRole('button', { name: 'try 3D again' }).click();
+    await expect(fallbackHeading).toBeFocused();
     await expect(page.getByRole('link', { name: 'browse the lessons' })).toHaveAttribute('href', '/learn');
     const catalog = page.getByRole('region', { name: 'structure names: test shapes (fixture)' });
     await expect(catalog).toBeVisible();

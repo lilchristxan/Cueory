@@ -502,6 +502,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const loaderRef = useRef<OnDemandLoader<LoadResult> | null>(null);
 
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusFallbackOnNextError = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlsButtonRef = useRef<HTMLButtonElement>(null);
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
@@ -728,11 +729,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   useEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
 
   // ── Open: load three.js and the scene module only now ─────────────────────────────────────────────────────────────
-  const open = useCallback(async () => {
+  const open = useCallback(async (focusError = true) => {
     // A double tap must not start two competing WebGL scenes. An unmount invalidates the
     // ticket before either the dynamic import or the next animation frame can finish.
     const attempt = openGate.begin();
     if (attempt === null) return;
+    focusFallbackOnNextError.current = focusError;
     setBulkPrompt(null);
     setPosture('standing');
     postureRef.current = 'standing';
@@ -1375,15 +1377,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
-    if (autoOpen) void openRef.current();
+    if (autoOpen) void openRef.current(false);
   }, [autoOpen]);
 
   useEffect(() => {
     // The lab opens by itself now: do not pull focus off the skip link (or anything else) a student already reached.
     const resting = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
-    if (phase === 'open' && (resting || !autoOpen)) canvasRef.current?.focus();
-    if (phase === 'error') fallbackHeadingRef.current?.focus();
-  }, [phase]);
+    if (phase === 'open') {
+      if (resting || !autoOpen) canvasRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+    // A passive startup failure is announced by role=alert; only move focus after the student explicitly retries.
+    if (phase === 'error' && focusFallbackOnNextError.current) {
+      fallbackHeadingRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+  }, [phase, autoOpen]);
 
   // The skin system is drawn as a glowing outline while anything else is showing (src/islands/anatomyscene.ts).
   const skinIds = useMemo(
