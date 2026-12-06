@@ -1,3 +1,4 @@
+import type { Clip } from '../islands/notebook/clips';
 import { clampWidth, defaultWidth } from '../islands/notebook/panelmath';
 
 /**
@@ -41,6 +42,9 @@ export interface NotesHost {
   setWidth(width: number): void;
   close(): void;
   onWidth(listener: () => void): void;
+  /** The clip waiting in the picker, and a way to clear it once saved or cancelled. */
+  getClip(): { clip: Clip; path: string } | null;
+  clearClip(): void;
 }
 
 export interface NotesApi {
@@ -74,6 +78,7 @@ export async function startNotesDock(): Promise<void> {
   let width = 0;
   let listener: (() => void) | null = null;
   let loading = false;
+  let pending: { clip: Clip; path: string } | null = null;
 
   const setWidth = (next: number) => {
     width = clampWidth(next, window.innerWidth);
@@ -95,12 +100,24 @@ export async function startNotesDock(): Promise<void> {
     button.setAttribute('aria-expanded', 'true');
     if (!loading) {
       loading = true;
-      const host: NotesHost = { panel, getWidth: () => width, setWidth, close, onWidth: (fn) => { listener = fn; } };
+      const host: NotesHost = {
+        panel, getWidth: () => width, setWidth, close, onWidth: (fn) => { listener = fn; },
+        getClip: () => pending,
+        clearClip: () => { pending = null; listener?.(); },
+      };
       void import('../islands/notesmount').then((module) => module.mountNotes(host));
     }
-    panel.focus();
+    if (!pending) panel.focus();
   };
   button.addEventListener('click', () => (open ? close() : show()));
+  // The right-click menu and selection button load after the page is idle; they open the panel when a clip is saved.
+  const startClips = () => void import('./notesclips').then((module) => module.startNotesClips((clip, path) => {
+    pending = { clip, path };
+    if (open) listener?.();
+    else show();
+  }));
+  if ('requestIdleCallback' in window) window.requestIdleCallback(startClips);
+  else globalThis.setTimeout(startClips, 200);
   window.addEventListener('resize', () => {
     if (open) setWidth(width);
   });
