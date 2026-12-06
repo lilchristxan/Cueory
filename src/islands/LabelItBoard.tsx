@@ -439,6 +439,6 @@ export function LabelItFromUrl({ src }: { src: string }) {
   }, [src]);
 
   if (loaded === 'failed') return <p role="alert">This diagram could not be loaded. Please try again later.</p>;
-  if (!loaded || loaded.src !== src) return <p className="text-sm text-ink-soft">Loading the diagram…</p>;
+  if (!loaded || loaded.src !== src) return <p role="status" className="text-sm text-ink-soft">Loading the diagram…</p>;
   return <LabelItBoard set={loaded.set} />;
 }

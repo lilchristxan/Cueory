@@ -1508,7 +1508,7 @@ test.describe('label it at 320 px', () => {
 
     // The drawing loads, with its credit, and nothing in the board names a hidden label.
     await expect.poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(board).toContainText('Drawing: Cueory');
+    await expect(board).toContainText('drawing: cueory');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
     await expect(status).toHaveText('1 of 4');
     await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');

@@ -4,10 +4,10 @@
   "status": "sample",
   "image": {
     "src": "/learn/study-skills/label-it/house.svg",
-    "alt": "A simple drawing of a house with four labels",
+    "alt": "a simple drawing of a house with four labels",
     "width": 800,
     "height": 600,
-    "credit": "Drawing: Cueory, an everyday sample made for this page"
+    "credit": "drawing: cueory, an everyday sample made for this page"
   },
   "labels": [
     { "id": "roof", "text": "roof", "x": 42, "y": 5, "w": 16, "h": 7.5 },

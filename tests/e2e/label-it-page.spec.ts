@@ -12,8 +12,8 @@ test.describe('label it page', () => {
   test('shows the heading, the drawing with its credit, and the lesson link, with no helper copy', async ({ page }) => {
     await expect(page).toHaveTitle('Label it: lesson 1 · cueory');
     await expect(page.locator('main h1')).toHaveText('Label it');
-    await expect(page.getByRole('img', { name: 'A simple drawing of a house with four labels' })).toBeVisible();
-    await expect(page.getByText('Drawing: Cueory, an everyday sample made for this page')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'a simple drawing of a house with four labels' })).toBeVisible();
+    await expect(page.getByText('drawing: cueory, an everyday sample made for this page')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to the lesson' })).toHaveAttribute('href', '/learn/study-skills');
     await expect(page.getByTestId('label-it-sample-note')).toHaveCount(0);
     await expect(page.locator('main [data-testid="info-tip"], main button[aria-label="Label it"]')).toHaveCount(0);
