@@ -2908,6 +2908,73 @@
   --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
 }
 
+/* ---------- Label it (/learn/study-skills/label-it): sizes copied from Christian's approved rendering (6 Dec 2026). ----------
+   Colours are the existing tokens. Pixel values are noted beside the rem. */
+:root {
+  --li-aspect: 1.3333;              /* the picture's width over its height; the page sets it when a picture loads */
+  --li-zoom: 1;                     /* the editor's zoom; the page sets it */
+  --li-logo-width: 7.92rem;         /* the logo is 40 px tall in the rendering; its artwork is 960 by 303 */
+  --li-logo-width-phone: 6.34rem;   /* 32 px tall */
+  --li-bar-side: 2rem;              /* 32 px: the top bar's side padding */
+  --li-bar-side-phone: 1rem;
+  --li-work-side: 3.5rem;           /* 56 px */
+  --li-work-width: 83rem;           /* the editor's widest row: toolbar, picture and panel */
+  --li-round: 2.75rem;              /* 44 px: a round button */
+  --li-round-small: 2.5rem;         /* 40 px: a zoom button */
+  --li-toolbar: 4.5rem;             /* 72 px */
+  --li-toolbar-radius: 2.25rem;
+  --li-rule: 1.75rem;               /* 28 px: the line between tool groups */
+  --li-panel: 20rem;                /* 320 px */
+  --li-option: 3.5rem;              /* 56 px: a mode choice */
+  --li-option-radius: 0.875rem;
+  --li-field: 3rem;                 /* 48 px */
+  --li-note: 6rem;                  /* 96 px: the back extra box */
+  --li-field-radius: 0.75rem;
+  --li-pill: 3rem;                  /* 48 px: Show answer, Save */
+  --li-pill-low: 2.75rem;           /* 44 px: Toggle masks */
+  --li-pill-tall: 3.25rem;          /* 52 px: Again, Hard, Good, Easy */
+  --li-review-width: 53.75rem;      /* 860 px */
+  --li-fit-edit: 30rem;             /* the tallest the picture grows in the editor */
+  --li-fit-review: 33rem;
+  --li-fit-phone: 28rem;
+  --li-title: 1.25rem;              /* 20 px */
+  --li-title-phone: 1.125rem;
+  --li-small: 0.9375rem;            /* 15 px */
+  --li-label: 0.875rem;             /* 14 px */
+  --li-body: 1rem;
+  --li-leading: 1.5;                /* the least line height body text may have */
+  --li-px: 1.5px;                   /* the hairline on buttons and fields */
+  --li-stroke: 2px;                 /* a mask's edge */
+  --li-stroke-bold: 3px;            /* the revealed mask's outline */
+  --li-ring: 8px;                  /* the asked mask's dashed ring is the outer half of this */
+  --li-dash: 5px 4px;
+  --li-dash-select: 7px 5px;
+  --li-select-pad: 0.5rem;          /* 8 px: space between a mask and its selection frame */
+  --li-handle: 0.625rem;            /* 10 px */
+  --li-badge: 1.25rem;              /* 20 px: the Group badge */
+  --li-badge-size: 0.75rem;         /* 12 px */
+    --li-text-size: 0.9375rem;
+  --li-disabled: 0.4;
+  --li-radius-stage: 0.625rem;
+  --li-gap-1: 0.25rem;
+  --li-gap-2: 0.5rem;
+  --li-gap-3: 0.75rem;
+  --li-gap-4: 1rem;
+  --li-gap-5: 1.25rem;
+  --li-gap-7: 1.75rem;
+  --li-gap-8: 2rem;
+  --li-pad-field: 0.875rem;
+  --li-pad-pill: 1.75rem;
+  --li-popover: 22rem;
+  --li-rate-min: 4.5rem;
+  --li-pill-radius: 999px;
+  --li-zoom-value: 3.5rem;
+  --li-text-input: 10rem;
+  --li-empty: 28rem;
+  --li-mask-fill: var(--color-line);
+  --li-mask-edge: var(--color-ink-soft);
+}
+
 /* ---------- Flashcards builder (/cards): sizes copied from Christian's approved boards (Evening palette, 6 Dec 2026). ----------
    Colours are the existing tokens; spacing steps reuse the --nb-rem-* and --nb-px-* steps above. Pixel values are noted beside the rem. */
 :root {
