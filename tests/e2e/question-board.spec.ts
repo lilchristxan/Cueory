@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openMoreTools } from './board-tools';
+import { openMoreTools, toggleRace, toggleTools } from './board-tools';
 
 /**
  * The scratch board around the question box on the ordinary study pages (28 Nov 2026): the background outside the box is a
@@ -247,10 +247,10 @@ for (const theme of ['light', 'dark'] as const) {
     test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {
       await open(page, questionsRoute, theme);
       await page.getByRole('button', { name: 'highlighter' }).first().click();
-      await page.getByTestId('focus').click();
+      await toggleTools(page);
       await page.getByRole('radio').first().click({ timeout: 5000 });
       await expect(page.getByRole('radio').first()).toBeChecked();
-      await page.getByTestId('focus').click();
+      await toggleTools(page);
       await expect(page.getByRole('button', { name: 'highlighter' }).first()).toHaveAttribute('aria-pressed', 'true');
     });
 
@@ -258,17 +258,18 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, learnRoute, theme);
       const eye = page.getByTestId('focus');
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
-      await eye.click();
-      await expect(eye).toHaveAttribute('aria-pressed', 'true');
+      await toggleTools(page);
+      // The eye's own button is hidden on a phone, where the same function is the More menu's item.
+      if (await eye.isVisible()) await expect(eye).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByRole('button', { name: 'marker' })).toHaveCount(0);
       await expect(page.locator('[data-testid="zoom-out"]:visible')).toHaveCount(0);
-      await eye.click();
+      await toggleTools(page);
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
       const tach = page.getByTestId('tachyyy-button');
       await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
-      await tach.click();
+      await toggleRace(page);
       await expect(page.getByTestId('race-clock')).toHaveText(/^0:0\d$/);
-      await tach.click();
+      await toggleRace(page);
       await expect(page.getByTestId('race-clock')).toHaveCount(0);
     });
 

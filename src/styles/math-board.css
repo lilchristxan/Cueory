@@ -439,6 +439,14 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   }
   body:has(.mb-root) { padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
   html:has(.mb-root) { scroll-padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
+  /* With the tools hidden there is no dock, so no empty strip is kept for it. */
+  body:has(.mb-root[data-focus="true"]) { padding-bottom: 0; }
+  html:has(.mb-root[data-focus="true"]) { scroll-padding-bottom: 0; }
+  /* While a text field has focus the on-screen keyboard takes the bottom of the screen: the dock steps aside and returns when focus leaves the field.
+     Tab moves on to the next control as usual, and the dock is back as soon as focus is out of the field. */
+  body:has(:is(input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"], [type="range"], [type="file"]), textarea):focus) .mb-strip { display: none; }
+  .mb-menu-tile { display: inline-flex; width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+  .mb-menu-tile .mb-tachimg { width: 100%; height: 100%; }
   .mb-head { display: none; }
   .mb-phone-prog { display: flex; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(-26 * var(--u)); height: calc(20 * var(--u)); align-items: center; justify-content: space-between; }
   .mb-segs .mb-seg { width: calc(24 * var(--u)); }
