@@ -9,7 +9,7 @@ verified staging evidence before use.
 
 
 Every dashboard step below is for the future account launch and database go-live, not Monday's games-and-public-pages launch. One action per step. "You should see" says
-what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 17 November 2026; the dashboard instructions have not been reverified as of that inventory check.
+what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 6 December 2026; the dashboard instructions have not been reverified as of that inventory check.
 Where those pages don't confirm a menu path, the step says **find** and describes what the setting does. If a
 screen doesn't match, stop and tell Claude what you see. Don't guess.
 
@@ -20,7 +20,7 @@ Golden rules (the same as [SETUP.md](SETUP.md)):
 - Don't add, change or delete any email DNS record (MX, SPF, DKIM, DMARC, or TXT records for email) until you've
   said yes to the email question in 1.9.
 
-Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 17 November 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
+Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 6 December 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
 
 ---
 
@@ -93,7 +93,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 25 repository migration files as of 5 December 2026; all 25 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 25 repository migration files as of 6 December 2026; all 25 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Use exactly the steps of SETUP Part L, with three changes:
 5. If a file shows an error or a box asks you to confirm something: stop, don't run it again, don't run the next
    one, and send Claude the error text and the file's number (SETUP Part L explains why).
 6. Run the check query from SETUP Part L, step 10.
-   Only after all 22 migrations have passed on staging and received production approval, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
+   Only after all 25 migrations have passed on staging, received production approval, and are verified as successfully applied to production, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
 7. Tell Claude "prod database done through file N".
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
