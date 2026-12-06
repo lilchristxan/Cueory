@@ -15,7 +15,7 @@ test.describe('Task 95: modern sample questions page', () => {
   test('shows the sample heading and centered practice surface', async ({ page }) => {
     await expect(page).toHaveTitle(/Questions: Lesson 1/);
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample questions' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
     await expect(page.getByTestId('questions-lesson-name')).toHaveCount(0);
     await expect(page.getByTestId('questions-sample-note')).toHaveCount(0);
     await expect(page.getByText('everyday answers')).toHaveCount(0);
@@ -49,16 +49,22 @@ test.describe('Task 95: modern sample questions page', () => {
     await board.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(board.getByRole('button', { name: 'next question' })).toBeVisible();
 
-    const nav = page.getByRole('navigation', { name: 'More ways to study' });
-    await expect(nav.getByRole('link', { name: 'Back to the lesson' })).toHaveAttribute('href', '/learn/study-skills');
-    const learn = nav.getByRole('link', { name: 'Try learn mode' });
+    const bar = page.getByTestId('questions-bar');
+    const back = bar.getByRole('link', { name: 'Back to the lesson' });
+    const close = bar.getByRole('link', { name: 'Close questions' });
+    await expect(back).toHaveAttribute('href', '/learn/study-skills');
+    await expect(close).toHaveAttribute('href', '/learn/study-skills');
+    for (const control of [back, close]) {
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await bar.locator('summary').click();
+    const learn = bar.getByRole('link', { name: 'Learn', exact: true });
     await expect(learn).toHaveAttribute('href', '/learn/study-skills/learn-mode');
-
-    const targetHeights = await nav.getByRole('link').evaluateAll((links) =>
-      links.map((link) => link.getBoundingClientRect().height),
-    );
-    expect(targetHeights).toHaveLength(2);
-    expect(targetHeights.every((height) => height >= 44)).toBe(true);
+    const learnBox = (await learn.boundingBox())!;
+    expect(learnBox.width).toBeGreaterThanOrEqual(44);
+    expect(learnBox.height).toBeGreaterThanOrEqual(44);
 
     await learn.click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/learn-mode$/);

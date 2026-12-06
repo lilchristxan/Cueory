@@ -5,10 +5,11 @@ import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
 import CardDeck from '../../../islands/CardDeck';
-import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
+import { HIDDEN_MODES, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { studyModes } from '../../../config/modes';
 import { modeLabel } from '../../../lib/sentence-case';
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Wordmark from '../../../components/Wordmark.astro';
 import { site } from '../../../config/site';
 
@@ -25,7 +26,7 @@ const cardsNotice = statusNotice(status, 'cards');
 const page = `${lesson.href}/cards`;
 // The other ways to study this lesson, for the menu beside "cards" (Christian, 2026-11-26).
 const otherModes = lesson.modes
-  .filter((mode) => mode.id !== 'cards')
+  .filter((mode) => mode.id !== 'cards' && !HIDDEN_MODES.has(mode.id))
   .map((mode) => ({ href: mode.href, name: studyModes.find((known) => known.id === mode.id)?.name ?? mode.id }));
 ---
 
@@ -55,7 +56,8 @@ const otherModes = lesson.modes
       <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
       <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
     </a>
-    <div class="flex flex-1 justify-end">
+    <div class="flex flex-1 items-center justify-end gap-3">
+    <FullscreenButton />
     <a
       href={lesson.href}
       aria-label="Close cards"

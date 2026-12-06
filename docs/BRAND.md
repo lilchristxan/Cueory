@@ -114,6 +114,8 @@ Fonts: Sacramento (SIL Open Font License) is used for the piccline wordmark outl
 **Retired (guide §4.3):** Espresso `#3F2E24`, Charcoal `#1B1715` and Evening Ivory `#EFE6DA` from the earlier board. A
 test fails if they come back.
 
+Headings and sub-headings are centred, except inside reading text, editors, tables and dense grids.
+
 ## Marketing look (D-41)
 This covers the marketing pages only: home, support, the legal pages and 404. Study screens stay plain.
 - **Mood:** quiet luxury, editorial, calm (guide §6.1). Wide margins, one focal element per section, few simultaneous

@@ -4,7 +4,7 @@
 -- output. Run by `supabase test db` on a throwaway local database.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(121);
+select plan(124);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000b1', 'stats-admin@example.com'),
@@ -354,6 +354,25 @@ select is(
 select is(
   public.crm_stats_engagement(30) -> 'patterns', 'null'::jsonb,
   'time-of-day and weekday patterns are withheld while under 10 learners'
+);
+
+-- OS labels may contain ordinary spaces, but control characters still fail at the RPC boundary.
+set local role service_role;
+set local "request.jwt.claims" to '{"role": "service_role"}';
+select lives_ok(
+  $$ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac OS X', 1, 1) $$,
+  'the traffic ingest RPC accepts and stores an operating-system label containing spaces'
+);
+select throws_ok(
+  $$ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac' || chr(9) || 'OS', 1, 1) $$,
+  '22023', 'invalid dimension value', 'the traffic ingest RPC still rejects control characters'
+);
+reset role;
+select is(
+  (select count(*)::int from crm.traffic_dim_daily
+   where day = (now() at time zone 'UTC')::date and kind = 'os' and dim = 'Mac OS X'),
+  1,
+  'the accepted operating-system label is persisted unchanged'
 );
 
 -- Stage 2 (as the database owner): twelve more learners on topic A and three on topic B.

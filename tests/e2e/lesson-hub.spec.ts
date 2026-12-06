@@ -2,20 +2,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { studyModes } from '../../src/config/modes';
 import { contentCatalog } from '../lessonroutes';
-import { HUB_ORDER } from '../../src/lessons/catalog';
+import { SHOWN_HUB_ORDER } from '../../src/lessons/catalog';
 
-const modeOrder = ['cards', 'learn', 'matching', 'organizer', 'fill-in', 'label-it', 'questions'] as const;
+const modeOrder = ['cards', 'learn', 'organizer', 'fill-in', 'label-it', 'questions'] as const;
 const oldLinkLabels: Record<(typeof modeOrder)[number], string> = {
   cards: 'Practice this lesson with cards',
   learn: "Learn this lesson's cards in learn mode",
-  matching: "Match this lesson's terms and meanings",
   organizer: 'Sort ideas into groups with the organizer',
   'fill-in': 'Recall the missing word with fill-in',
   'label-it': "Uncover a diagram's labels with label it",
   questions: 'Practice questions with rationales',
 };
 
-test('the hub uses seven canonical modes and preserves every existing destination', async ({ page }) => {
+test('the hub uses six canonical modes and preserves every existing destination', async ({ page }) => {
   const response = await page.goto('/learn/study-skills');
   expect(response?.status()).toBe(200);
   await expect(page.locator('main header p').first()).toHaveText('how to study for nursing school · lesson 1');
@@ -55,7 +54,7 @@ test('the on-screen sentence reader is gone while it is redesigned; the printed 
   await expect(page.locator('main iframe')).toHaveCount(0);
 });
 
-test('keyboard navigation follows the visual order of the seven modes', async ({ page }) => {
+test('keyboard navigation follows the visual order of the six modes', async ({ page }) => {
   await page.goto('/learn/study-skills');
   const links = page.getByTestId('mode-grid').getByRole('link');
   await expect(links).toHaveCount(modeOrder.length);
@@ -130,8 +129,8 @@ for (const lesson of contentCatalog().lessons) {
     const response = await page.goto(lesson.href);
     expect(response?.status()).toBe(200);
     const tiles = page.getByTestId('mode-grid').locator('[data-mode-tile]');
-    await expect(tiles).toHaveCount(HUB_ORDER.length);
-    for (const id of HUB_ORDER) {
+    await expect(tiles).toHaveCount(SHOWN_HUB_ORDER.length);
+    for (const id of SHOWN_HUB_ORDER) {
       const tile = page.getByTestId('mode-grid').locator('[data-mode-tile="' + id + '"]');
       const available = lesson.modes.find((mode) => mode.id === id);
       if (available) {
@@ -162,7 +161,7 @@ for (const theme of ['light', 'dark'] as const) {
     for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
       await page.setViewportSize({ width, height });
       await page.goto('/learn/study-skills');
-      await expect(page.getByTestId('mode-grid').locator('[data-mode-tile]')).toHaveCount(HUB_ORDER.length);
+      await expect(page.getByTestId('mode-grid').locator('[data-mode-tile]')).toHaveCount(SHOWN_HUB_ORDER.length);
       expect(await page.evaluate(() =>
         document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       const results = await new AxeBuilder({ page })
