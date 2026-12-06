@@ -6,9 +6,9 @@ const fixed = (value: number) => (array: Uint32Array) => { array[0] = value; ret
 describe('break drum math', () => {
   it('picks within range and rejects the biased tail', () => {
     expect(pickIndex(20, fixed(0))).toBe(0);
-    expect(pickIndex(20, fixed(39))).toBe(19);
+    expect(pickIndex(20, fixed(19 * Math.floor(0x100000000 / 20)))).toBe(19);
     let calls = 0;
-    const biased = (array: Uint32Array) => { array[0] = calls++ === 0 ? 0xffffffff : 7; return array; };
+    const biased = (array: Uint32Array) => { array[0] = calls++ === 0 ? 0xffffffff : Math.floor(0x100000000 / 3) + 7; return array; };
     expect(pickIndex(3, biased)).toBe(1);
     expect(pickIndex(0)).toBe(-1);
   });

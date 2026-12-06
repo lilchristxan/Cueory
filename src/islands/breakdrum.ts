@@ -5,10 +5,12 @@ export type RandomValues = (array: Uint32Array) => Uint32Array;
 /** Uniform pick in [0, count) from crypto-style random values, without modulo bias. */
 export function pickIndex(count: number, random: RandomValues = array => crypto.getRandomValues(array)): number {
   if (!Number.isInteger(count) || count < 1) return -1;
-  const limit = 0x100000000 - (0x100000000 % count);
+  // Rejection sampling by bucket: each index owns an equal-sized range of 32-bit values.
+  const bucket = Math.floor(0x100000000 / count);
+  const limit = bucket * count;
   for (let tries = 0; tries < 32; tries++) {
     const value = random(new Uint32Array(1))[0]!;
-    if (value < limit) return value % count;
+    if (value < limit) return Math.floor(value / bucket);
   }
   return 0;
 }
