@@ -221,6 +221,31 @@ describe('syntheticHistory', () => {
     );
   });
 
+  it.each([
+    { level: 2, last_reviewed: '0001-01-01' },
+    { level: 3, last_reviewed: '0001-01-01' },
+    { level: 3, last_reviewed: '0001-01-02' },
+  ] as const)('rejects a level $level history crossing year zero from $last_reviewed', overrides => {
+    expect(() => syntheticHistory(row('a', { ...overrides, next_review: '0001-01-20' })))
+      .toThrow('Review history would precede the supported calendar.');
+  });
+
+  it.each([
+    { level: 0, last_reviewed: '0001-01-01', days: ['0001-01-01'], due: '0001-01-02' },
+    { level: 1, last_reviewed: '0001-01-01', days: ['0001-01-01'], due: '0001-01-04' },
+    { level: 2, last_reviewed: '0001-01-02', days: ['0001-01-01', '0001-01-02'], due: '0001-01-09' },
+    { level: 3, last_reviewed: '0001-01-03', days: ['0001-01-01', '0001-01-02', '0001-01-03'], due: '0001-01-17' },
+  ] as const)('preserves the earliest supported level $level history', ({ level, last_reviewed, days, due }) => {
+    const history = syntheticHistory(row('a', { level, last_reviewed, next_review: due }));
+    expect(history.map(review => review.day)).toEqual(days);
+    expect(nextReview(history)).toBe(due);
+  });
+
+  it('leaves due selection based on the stored schedule even at the calendar boundary', () => {
+    const boundary = row('a', { level: 3, last_reviewed: '0001-01-02', next_review: '0001-01-03' });
+    expect(dueItems([boundary], '0001-01-03')).toEqual(['a']);
+  });
+
   it('rejects an invalid month through the same row validation path', () => {
     expect(() => syntheticHistory(row('a', { last_reviewed: '2026-13-01' })))
       .toThrow('Row 0: last_reviewed must be a real calendar day YYYY-MM-DD.');
