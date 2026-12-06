@@ -77,3 +77,55 @@ html[data-notes='open'] body { padding-inline-end: var(--notes-width); }
 .notes-panel .nb-app { --nb-gutter: calc(var(--nb-rem-3000) + var(--nb-rem-500)); }
 .notes-panel .nb-content { padding-top: var(--nb-rem-2000); padding-inline-end: var(--nb-rem-1500); }
 .notes-panel .nb-title { font-size: var(--nb-h2-size); }
+
+/* Save to notes: the right-click menu, the selection button and the picker. */
+.notes-menu, .notes-selbtn {
+  position: fixed;
+  inset-block-start: var(--notes-y, 0);
+  inset-inline-start: var(--notes-x, 0);
+  z-index: calc(var(--notes-z) + 1);
+}
+.notes-menu {
+  min-inline-size: var(--nb-menu-width);
+  padding: var(--nb-rem-250);
+  background: var(--color-surface);
+  border: var(--nb-px-1) solid var(--color-line);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-ink);
+}
+.notes-menu-item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: 0 var(--nb-rem-750);
+  border: 0;
+  border-radius: var(--nb-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.notes-menu-item:hover { background: var(--study-page); }
+.notes-menu-item:focus-visible, .notes-selbtn:focus-visible { outline: var(--nb-px-2) solid var(--color-focus); outline-offset: calc(var(--nb-px-2) * -1); }
+.notes-menu-hint { margin: 0; padding: var(--nb-rem-250) var(--nb-rem-750); color: var(--color-ink-soft); font-size: var(--nb-rem-750); }
+.notes-selbtn {
+  min-block-size: var(--tap-min);
+  padding: 0 var(--nb-rem-1000);
+  border: var(--nb-px-1) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-picker { display: grid; gap: var(--nb-rem-750); padding: var(--nb-rem-1000); border-block-end: var(--nb-px-1) solid var(--color-line); background: var(--color-surface); }
+.notes-picker-preview { margin: 0; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+.notes-picker-note { margin: 0; }
+.notes-picker-field { display: grid; gap: var(--nb-rem-250); font-weight: 600; }
+.notes-picker-field select { min-block-size: var(--tap-min); font: inherit; color: inherit; background: var(--study-page); border: var(--nb-px-1) solid var(--color-line); border-radius: var(--nb-radius); padding: 0 var(--nb-rem-500); }
+.notes-picker-actions { display: flex; gap: var(--nb-rem-500); justify-content: flex-end; }
