@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as Rea
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
+import { ReadAloudButton } from './QuestionParts';
 import {
   coverWords,
   firstUnmarked,
@@ -282,6 +283,7 @@ function Board({ set }: Props) {
           <p className="text-sm text-ink-soft" data-testid="labelit-status">
             {`${roundOver ? state.round.length : state.round.indexOf(active!) + 1} of ${state.round.length}`}
           </p>
+          <ReadAloudButton text={activeLabel ? `${activeLabel.text}. ${activeShown ? 'choose whether you know it or are still learning.' : 'show the label.'}` : 'label it practice'} />
         </div>
 
         <figure className="mt-stack">
