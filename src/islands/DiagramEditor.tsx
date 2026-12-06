@@ -503,7 +503,9 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     : [{ label: 'Delete', icon: 'delete', onClick: remove }];
 
   const signIn = action === 'sign-in' ? (
-    <a className="dg-action" href={SIGN_IN_HREF}><Icon name="arrow" size={20} />Sign in to save</a>
+    <a className="dg-action" href={SIGN_IN_HREF} aria-label="Sign in to save">
+      <Icon name="arrow" size={20} /><span className="dg-action-full">Sign in to save</span><span className="dg-action-compact" aria-hidden="true">Sign in</span>
+    </a>
   ) : null;
 
   return (
@@ -534,7 +536,9 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             </div>
             <div className="dg-bar-side" data-end>
               {signIn}
-              <button type="button" className="dg-action" disabled={diagram.shapes.length === 0} onClick={exportPng}><Icon name="download" />Export PNG</button>
+              <button type="button" className="dg-action" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}>
+                <Icon name="download" /><span className="dg-action-full">Export PNG</span><span className="dg-action-compact" aria-hidden="true">PNG</span>
+              </button>
             </div>
           </>
         )}
