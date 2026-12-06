@@ -65,7 +65,7 @@ function tableToMarkdown(node: JSONContent): string {
       (cell.content ?? [])
         .map((c) => inlineToMarkdown(c.content))
         .join(' ')
-        .replace(/\|/g, '\\|')
+        .replace(/[\\|]/g, '\\$&')
         .trim(),
     ),
   );
