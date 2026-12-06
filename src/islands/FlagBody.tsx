@@ -65,11 +65,9 @@ export default function FlagBody({ idBase, page, itemId, itemVersionId, send, bu
   const submit = async () => {
     if (busy.current) return;
     const now = await read();
-    // An address that is not this report's own page (it never is on a real page) is left out rather than refused.
-    const { pageUrlMatchesPage } = await import('./flagpageurl');
     const checked = checkReport({
       page, itemId, itemVersionId, reason, comment,
-      ...(now.url && pageUrlMatchesPage(now.url, page) ? { pageUrl: now.url } : {}), context: now.context,
+      ...(now.url ? { pageUrl: now.url } : {}), context: now.context,
     });
     if (!checked.ok) { setProblems(checked.problems); return; }
     setProblems([]); setAnnouncement(''); busy.current = true; setPending(true);
