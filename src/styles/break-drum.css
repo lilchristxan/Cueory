@@ -30,5 +30,3 @@
 .brk-spin:disabled { opacity: 0.6; }
 .brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk-panel[data-landed="true"] { font-weight: 700; border-block: var(--brk-focus-width) solid var(--color-ink); }
-@media (prefers-reduced-motion: reduce) { .brk-panel[data-landed="true"] { animation: brk-fade var(--brk-fade) var(--ease-soft); } }
-@keyframes brk-fade { from { opacity: 0; } to { opacity: 1; } }

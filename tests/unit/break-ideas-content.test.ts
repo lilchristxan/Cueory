@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import data from '../../content/breaks/ideas.json';
 import BreakIdeasList from '../../src/islands/BreakIdeasList';
+import BreakDrum from '../../src/islands/BreakDrum';
 import { MAX_IDEA_CHARACTERS, parseIdeas } from '../../src/islands/breakideas';
 
 describe('held break-idea sample content', () => {
@@ -29,7 +30,8 @@ describe('held break-idea sample content', () => {
     const html = renderToStaticMarkup(createElement(BreakIdeasList, { ideas: parseIdeas({ ideas: data.ideas }) }));
     for (const idea of data.ideas) expect(html).toContain(idea.text);
     expect(html.match(/<li\b/g)).toHaveLength(20);
-    expect(html.match(/<button[^>]*\bdisabled=""/g)).toHaveLength(2);
+    const drum = renderToStaticMarkup(createElement(BreakDrum, { ideas: parseIdeas({ ideas: data.ideas }) }));
+    expect(drum.match(/<button[^>]*\bdisabled=""/g)).toHaveLength(1);
     expect(html).not.toContain('data-testid="picked-break-idea"');
   });
 

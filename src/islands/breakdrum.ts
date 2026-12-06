@@ -1,18 +1,9 @@
 /** Pure math for the break-idea drum. Randomness is passed in so it can be tested. */
 
-export type RandomValues = (array: Uint32Array) => Uint32Array;
-
-/** Uniform pick in [0, count) from crypto-style random values, without modulo bias. */
-export function pickIndex(count: number, random: RandomValues = array => crypto.getRandomValues(array as Uint32Array<ArrayBuffer>)): number {
+/** A random panel in [0, count). Not security-sensitive, so plain Math.random is enough. */
+export function pickIndex(count: number, random: () => number = Math.random): number {
   if (!Number.isInteger(count) || count < 1) return -1;
-  // Rejection sampling by bucket: each index owns an equal-sized range of 32-bit values.
-  const bucket = Math.floor(0x100000000 / count);
-  const limit = bucket * count;
-  for (let tries = 0; tries < 32; tries++) {
-    const value = random(new Uint32Array(1))[0]!;
-    if (value < limit) return Math.floor(value / bucket);
-  }
-  return 0;
+  return Math.min(count - 1, Math.floor(random() * count));
 }
 
 /** Degrees between neighbouring panels. */
