@@ -1,4 +1,5 @@
 ---
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
@@ -9,6 +10,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
 {hold ? <LessonComingSoon /> : (
 <Layout title="Label it: Lesson 1" description="Uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study">
   <div class="mx-auto max-w-4xl pt-8">
+    <div class="flex justify-end"><FullscreenButton /></div>
     <h1 class="mt-2 text-2xl">Label it</h1>
 
     <div class="mt-8">
