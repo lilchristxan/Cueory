@@ -297,7 +297,7 @@ test.describe('anatomy lab', () => {
         else heldFallback?.();
       };
       const retry = [...document.querySelectorAll('button')]
-        .find((button) => button.textContent?.trim() === 'try 3D again');
+        .find((button) => button.textContent?.trim() === 'Try 3D again');
       if (!retry) throw new Error('No 3D retry button is available');
       // Native click avoids Playwright actionability waits needing the held RAF.
       retry.click();
@@ -358,7 +358,7 @@ test.describe('anatomy lab', () => {
     await expect(page.getByRole('alert')).toContainText('The 3D anatomy lab could not open.');
     await page.waitForTimeout(100);
     expect(downloads).toEqual([]);
-    await expect(page.getByText(/^saved cueory-fixture-square/)).toHaveCount(0);
+    await expect(page.getByText(/^Saved cueory-fixture-square/)).toHaveCount(0);
   });
 
   test('without ?fixture the preview shows no fixture', async ({ page }) => {
@@ -673,7 +673,7 @@ test.describe('anatomy lab', () => {
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
     expect(bytes.readUInt32BE(16)).toBe(1080);
     expect(bytes.readUInt32BE(20)).toBe(1920);
-    await expect(page.getByText('saved cueory-fixture-fixture-cube-a-phone.png.')).toBeVisible();
+    await expect(page.getByText('Saved cueory-fixture-fixture-cube-a-phone.png.')).toBeVisible();
 
     // With labels on, a wide picture labels all five shapes: the note names none as left out.
     await page.getByRole('button', { name: 'Clear selection' }).click();
@@ -681,7 +681,7 @@ test.describe('anatomy lab', () => {
     const wide = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Wide 1920×1080' }).click();
     expect((await wide).suggestedFilename()).toBe('cueory-fixture-wide.png');
-    await expect(page.getByText(/^saved cueory-fixture-wide\.png\.$/)).toBeVisible();
+    await expect(page.getByText(/^Saved cueory-fixture-wide\.png\.$/)).toBeVisible();
   });
 
   test('a hidden selection is not named in an exported picture', async ({ page }, info) => {
@@ -695,7 +695,7 @@ test.describe('anatomy lab', () => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Square 1080×1080' }).click();
     expect((await download).suggestedFilename()).toBe('cueory-fixture-square.png');
-    await expect(page.getByText('saved cueory-fixture-square.png.')).toBeVisible();
+    await expect(page.getByText('Saved cueory-fixture-square.png.')).toBeVisible();
   });
 
   test('fits a 320 px screen without sideways scrolling', async ({ page }) => {
@@ -894,7 +894,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     await layers.getByRole('button', { name: /^vessels \(/ }).click();
     await expect.poll(() => held.length, { timeout: 20_000 }).toBe(1);
     try {
-      await expect(files).toContainText('model files loaded: 2 of 11', { timeout: 20_000 });
+      await expect(files).toContainText('Model files loaded: 2 of 11', { timeout: 20_000 });
       await expect(list(page).getByRole('button', { name: 'heart (hidden)', exact: true }))
         .toBeEnabled({ timeout: 20_000 });
     } finally {
@@ -902,7 +902,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
       // pending into browser teardown or hold up unrelated tests.
       held.splice(0).forEach((release) => release());
     }
-    await expect(files).toContainText('model files loaded: 3 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 3 of 11', { timeout: 20_000 });
   });
 
 
@@ -973,17 +973,17 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
 
     const layerControls = page.getByRole('group', { name: 'Layers, skin to bone' });
     await layerControls.getByRole('button', { name: /^vessels \(/ }).press('Enter');
-    await expect(files).toContainText('model files loaded: 3 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 3 of 11', { timeout: 20_000 });
 
     // heart.glb is already loaded through the vessels layer, even though
     // other files that supply the organs layer are still absent.
     await searchField(page).fill('heart');
     await expect(list(page).getByRole('button', { name: 'heart (hidden)', exact: true })).toBeEnabled();
     await list(page).getByRole('button', { name: 'heart (hidden)', exact: true }).click();
-    await list(page).getByRole('button', { name: 'show heart', exact: true }).click();
+    await list(page).getByRole('button', { name: 'Show heart', exact: true }).click();
     await page.getByRole('region', { name: 'heart' }).getByRole('button', { name: 'isolate' }).click();
 
-    await list(page).getByRole('button', { name: 'hide heart', exact: true }).click();
+    await list(page).getByRole('button', { name: 'Hide heart', exact: true }).click();
     await expect(list(page).getByRole('button', { name: 'heart (hidden)', exact: true })).toBeVisible();
 
     const extraRequests: string[] = [];
@@ -991,9 +991,9 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
       if (/\.glb(?:\?|$)/.test(request.url())) extraRequests.push(request.url());
     });
     // Showing an already loaded structure again fetches nothing.
-    await list(page).getByRole('button', { name: 'show heart', exact: true }).click();
+    await list(page).getByRole('button', { name: 'Show heart', exact: true }).click();
     await expect(list(page).getByRole('button', { name: /^heart/ }).first()).not.toContainText('(hidden)');
-    await expect(files).toContainText('model files loaded: 3 of 11');
+    await expect(files).toContainText('Model files loaded: 3 of 11');
     expect(extraRequests).toEqual([]);
   });
 
@@ -1015,7 +1015,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     // Peeling downloads muscle but retains skin in memory: their sum is not
     // a per-file budget failure.
     await page.getByRole('button', { name: /^Peel a layer/ }).press('Enter');
-    await expect(files).toContainText('model files loaded: 2 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 2 of 11', { timeout: 20_000 });
     const note = page.getByTestId('anatomy-credits').getByTestId('anatomy-budget-note'); // the settings repeat the credits
     await expect(note).toContainText('loaded triangles across 2 model files');
     await expect(note).toContainText('phone budget applies to each file, not their combined total');
@@ -1045,14 +1045,14 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     const layers = page.getByRole('group', { name: 'Layers, skin to bone' });
     await layers.getByRole('button', { name: /^vessels \(/ }).press('Enter');
     // The vessels layer needs heart.glb as well as vessels.glb.
-    await expect(files).toContainText('model files loaded: 3 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 3 of 11', { timeout: 20_000 });
     // IDs present in other GLBs must not be reported missing during progressive loads.
     await expect(page.getByTestId('anatomy-missing-count')).toHaveCount(0);
     // Once heart.glb arrived via vessels, the name is present and its list
     // button is enabled (though it stays hidden until chosen).
     await expect(list(page).getByRole('button', { name: 'heart (hidden)', exact: true })).toBeEnabled();
 
-    const showHeart = list(page).getByRole('button', { name: 'show heart', exact: true });
+    const showHeart = list(page).getByRole('button', { name: 'Show heart', exact: true });
     await expect(showHeart).toBeVisible();
     await showHeart.press('Enter');
     const organs = layers.getByRole('button', { name: /^organs \(/ });
@@ -1061,11 +1061,11 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     // Heart being visible does NOT mean the lungs, kidneys and digestive
     // models are loaded. The organs button must fetch them, not hide heart.
     await organs.press('Enter');
-    await expect(files).toContainText('model files loaded: 6 of 11', { timeout: 20_000 });
+    await expect(files).toContainText('Model files loaded: 6 of 11', { timeout: 20_000 });
     // The models contain all listed owner IDs, so no false missing count appears.
     await expect(page.getByTestId('anatomy-missing-count')).toHaveCount(0);
     await expect(organs).toHaveAttribute('aria-pressed', 'true');
-    await expect(list(page).getByRole('button', { name: 'hide heart', exact: true })).toBeVisible();
+    await expect(list(page).getByRole('button', { name: 'Hide heart', exact: true })).toBeVisible();
   });
 
 });
@@ -1097,11 +1097,11 @@ test.describe('anatomy whole-body initial file count', () => {
       await expandBodySystem(page);
       await expect.poll(() => releases.length, { timeout: 20_000 }).toBe(1);
       const files = page.getByTestId('anatomy-files');
-      await expect(files).toContainText('model files loaded: 0 of 11');
+      await expect(files).toContainText('Model files loaded: 0 of 11');
       releases.splice(0).forEach((release) => release());
       await expect(page.getByRole('alert').filter({ hasText: 'Could not load whole body.' }))
         .toBeVisible({ timeout: 20_000 });
-      await expect(files).toContainText('model files loaded: 0 of 11');
+      await expect(files).toContainText('Model files loaded: 0 of 11');
 
       await page.getByRole('button', { name: 'Try loading again' }).click();
       await expect(files).toContainText('Model files loaded: 1 of 11', { timeout: 20_000 });
