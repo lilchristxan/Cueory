@@ -134,7 +134,7 @@ test.describe('anatomy lab toggles', () => {
     await openLab(page, false);
     const search = page.getByRole('button', { name: 'search', exact: true });
     await search.click();
-    const field = page.getByRole('searchbox');
+    const field = page.getByRole('combobox', { name: 'find a structure' });
     await expect(field).toBeVisible();
     await expect(search).toHaveAttribute('aria-pressed', 'true');
     await search.click();
@@ -142,11 +142,11 @@ test.describe('anatomy lab toggles', () => {
     await expect(page.getByRole('button', { name: 'search', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'search', exact: true }).click();
     // Focus leaving the search bar closes it too.
-    await page.getByRole('searchbox').blur();
-    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'find a structure' }).blur();
+    await expect(page.getByRole('combobox', { name: 'find a structure' })).toHaveCount(0);
     await page.getByRole('button', { name: 'search', exact: true }).click();
-    await page.getByRole('searchbox').press('Escape');
-    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'find a structure' }).press('Escape');
+    await expect(page.getByRole('combobox', { name: 'find a structure' })).toHaveCount(0);
 
     const settings = page.getByRole('button', { name: 'settings', exact: true });
     await expect(settings).toHaveAttribute('aria-expanded', 'false');

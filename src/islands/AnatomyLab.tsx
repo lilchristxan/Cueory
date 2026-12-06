@@ -16,6 +16,7 @@ import { createHoldRepeat } from './holdrepeat';
 import { createGeneration, createOnDemandLoader, publishAnatomyFile, knownMissingStructureIds, filesForLayer, idsForFiles, initialLayerPlan, firstLayer, layerNeedsReveal, visibilityAfterLayerDownload, lazyPeel, lazyRestore, needsBulkLayerConfirmation, needsSavedViewConsent, showAllPlan, structureLoadNote, type OnDemandLoader } from './anatomylazy';
 import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscene';
 import { createAnatomyOpenGate } from './anatomyopen';
+import { buildSearchIndex, searchAllSystems, type SearchHit, type SearchIndex } from './anatomyallsearch';
 import '../styles/anatomy-lab.css';
 import AnatomyLabCover from './AnatomyLabCover';
 import AnatomyTextRecall from './AnatomyTextRecall';
@@ -213,8 +214,6 @@ const MORE_PEEK_PX = 160;
 const STEP = Math.PI / 24; // 7.5° a press
 const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
 const ZOOM_IN = 0.85;
-/** "name it" frames the asked structure from this many times a tight fit's distance. */
-const NAMEIT_PULL_BACK = 2.5;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
 /** The lab's spoken names are English (the source file's names). */
@@ -354,9 +353,15 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [searchOpen, setSearchOpenState] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  // One search over every body system (Christian, 2026-12-05). The index holds names only and is built the first time
+  // the search is opened. A pick from another system loads it first; `pendingFocus` selects the part once it is ready.
+  const [searchUsed, setSearchUsed] = useState(false);
+  const [activeResult, setActiveResult] = useState(0);
+  const [pendingFocus, setPendingFocus] = useState<{ system: string; id: string } | null>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const setSearchOpen = (open: boolean) => {
     setSearchOpenState(open);
+    if (open) setSearchUsed(true);
     if (open) window.setTimeout(() => searchInputRef.current?.focus(), 0);
   };
   const [listLimit, setListLimit] = useState(STRUCTURE_PAGE_SIZE);
@@ -557,6 +562,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [systemKeyForFolds]);
   const searching = query.trim() !== '';
+  const searchIndex = useMemo<SearchIndex | null>(
+    () => (searchUsed ? buildSearchIndex(systems.filter((s) => s.key !== WHOLE_BODY_KEY)) : null),
+    [searchUsed, systems],
+  );
+  const searchHits = useMemo<SearchHit[]>(
+    () => (searchIndex && searching ? searchAllSystems(searchIndex, query, { currentSystemKey: system?.key }) : []),
+    [searchIndex, searching, query, system?.key],
+  );
   const openGroups = useMemo(
     () => groups.filter((group) => searching || group.group === null || !foldedGroups.has(group.group)),
     [groups, foldedGroups, searching],
@@ -1025,12 +1038,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
   }, [recallTarget, alone, system, hidden]);
-  // Each question brings the camera to the asked structure, far enough back that what is around it shows too
-  // (Christian's reference pictures, 2026-11-28). The model goes on turning about it.
+  // Name it opens on the whole model from the front, fitted to the stage (Christian, 2026-12-05): the asked structure is
+  // already picked out in colour, and turning the model goes about the model's own centre, not about one structure.
+  const recallActive = recallTarget !== null;
   useEffect(() => {
-    if (!recallTarget) return;
-    sceneRef.current?.focusOn(recallTarget, NAMEIT_PULL_BACK);
-  }, [recallTarget]);
+    if (recallActive) sceneRef.current?.resetView();
+  }, [recallActive]);
 
   // Reduced motion follows the device setting while the lab is open: no drag inertia when it is on.
   useEffect(() => {
@@ -1609,16 +1622,28 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     const hold = holdRef.current;
     return () => hold.stop();
   }, []);
-  const holdToTurn = (yaw: number, pitch: number) => ({
-    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (event.button !== 0 || !ready) return;
-      holdRef.current.start(() => turnRef.current(yaw, pitch));
-    },
-    onPointerUp: () => holdRef.current.stop(),
-    onPointerLeave: () => holdRef.current.stop(),
-    onPointerCancel: () => holdRef.current.stop(),
-    onBlur: () => holdRef.current.stop(),
-  });
+  // One hold at a time. Only the arrow that started it may end it: pressing a second arrow moves focus, and the blur
+  // of the first arrow used to stop the new hold before it began (the view then sat still, or jumped on release).
+  const heldArrow = useRef<string | null>(null);
+  const holdToTurn = (yaw: number, pitch: number) => {
+    const key = `${yaw}:${pitch}`;
+    const release = () => {
+      if (heldArrow.current !== key) return;
+      heldArrow.current = null;
+      holdRef.current.stop();
+    };
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+        if (event.button !== 0 || !ready) return;
+        heldArrow.current = key;
+        holdRef.current.start(() => turnRef.current(yaw, pitch));
+      },
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
+      onBlur: release,
+    };
+  };
   const turnRef = useRef<(yaw: number, pitch: number) => void>(() => {});
   const turn = (yaw: number, pitch: number) => {
     stopSpin();
@@ -1691,6 +1716,48 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setSavedViews([]);
     setSystemKey(key);
   };
+
+  /**
+   * Picks a result of the all-systems search. A part of the system on screen is chosen the way a list row is. A part of
+   * another system opens that system (its usual loading state) and is selected once its model is ready.
+   */
+  const chooseSearchHit = (hit: SearchHit) => {
+    setQuery('');
+    setActiveResult(0);
+    setSearchOpenState(false);
+    window.setTimeout(() => searchButtonRef.current?.focus(), 0);
+    if (hit.systemKey === system.key) {
+      setHidden((current) => {
+        if (!current.has(hit.id)) return current;
+        const next = new Set(current);
+        next.delete(hit.id);
+        return next;
+      });
+      pickStructure(hit.id);
+      return;
+    }
+    setPendingFocus({ system: hit.systemKey, id: hit.id });
+    setAnnounce(`opening ${systems.find((s) => s.key === hit.systemKey)?.title ?? hit.systemKey}`);
+    pickSystem(hit.systemKey);
+  };
+  useEffect(() => {
+    if (!pendingFocus) return;
+    if (load.state === 'error' || (load.state !== 'loading' && system?.key !== pendingFocus.system)) {
+      setPendingFocus(null);
+      return;
+    }
+    if (load.state !== 'ready' || load.systemKey !== pendingFocus.system || system?.key !== pendingFocus.system) return;
+    setPendingFocus(null);
+    if (!load.result.found.includes(pendingFocus.id)) return;
+    setHidden((current) => {
+      if (!current.has(pendingFocus.id)) return current;
+      const next = new Set(current);
+      next.delete(pendingFocus.id);
+      return next;
+    });
+    setSelected(pendingFocus.id);
+    setAnnounce(`selected ${names.get(pendingFocus.id) ?? pendingFocus.id}`);
+  }, [pendingFocus, load, system, names]);
 
   // While a round runs, the round is the single source of truth for what is selected and what is showing: the asked
   // structure is selected and visible, and only its group (plus "show nearby") is showing. Anything else that changes
@@ -1941,6 +2008,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               )}
             </p>
             <p>{releaseNoteFor(system)}</p>
+            {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
             {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
@@ -2288,6 +2363,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </p>
             <p>{releaseNoteFor(system)}</p>
             {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
+            {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
               </p>
@@ -2420,15 +2503,37 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 id="anatomy-search"
                 ref={searchInputRef}
                 type="search"
+                role="combobox"
+                aria-expanded={searching && searchHits.length > 0}
+                aria-controls="anatomy-search-results"
+                aria-autocomplete="list"
+                aria-activedescendant={searching && searchHits.length > 0 ? `anatomy-search-result-${activeResult}` : undefined}
                 value={query}
-                placeholder={`search ${system.structures.length} structures`}
+                placeholder="search all structures"
                 onChange={(e) => {
                   nextListFocusId.current = null;
                   setListLimit(STRUCTURE_PAGE_SIZE);
+                  setActiveResult(0);
                   setQuery(e.target.value);
                 }}
-                onBlur={(e) => { if (e.relatedTarget !== searchButtonRef.current) setSearchOpen(false); }}
+                onBlur={(e) => {
+                  // Tapping a result moves the focus to it, inside the list: the search stays open for the pick.
+                  if (e.relatedTarget instanceof Element && e.relatedTarget.closest('#anatomy-search-results')) return;
+                  // Focus moving to the search toggle: that press closes the search itself.
+                  if (e.relatedTarget !== searchButtonRef.current) setSearchOpen(false);
+                }}
                 onKeyDown={(e) => {
+                  const count = searching ? searchHits.length : 0;
+                  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && count > 0) {
+                    e.preventDefault();
+                    setActiveResult((at) => (e.key === 'ArrowDown' ? (at + 1) % count : (at - 1 + count) % count));
+                    return;
+                  }
+                  if (e.key === 'Enter' && count > 0) {
+                    e.preventDefault();
+                    chooseSearchHit(searchHits[Math.min(activeResult, count - 1)]!);
+                    return;
+                  }
                   if (e.key !== 'Escape') return;
                   e.preventDefault();
                   e.stopPropagation();
@@ -2439,6 +2544,32 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 className="lab-field min-w-0 flex-1"
                 autoComplete="off"
               />
+              <p role="status" className="sr-only">
+                {searching ? (searchHits.length === 0 ? 'no structures found' : `${searchHits.length} ${searchHits.length === 1 ? 'structure' : 'structures'} found`) : ''}
+              </p>
+              {searching && searchHits.length > 0 && (
+                <ul id="anatomy-search-results" role="listbox" aria-label="structures in every body system" className="lab-results">
+                  {searchHits.map((hit, i) => (
+                    <li
+                      key={hit.id}
+                      id={`anatomy-search-result-${i}`}
+                      role="option"
+                      aria-selected={i === activeResult}
+                      className="lab-result"
+                      tabIndex={-1}
+                      onClick={() => chooseSearchHit(hit)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        chooseSearchHit(hit);
+                      }}
+                    >
+                      <span className="lab-result-name">{hit.matchedAlias ? `${hit.name} (${hit.matchedAlias})` : hit.name}</span>
+                      <span className="lab-result-meta"> · {hit.systemTitle}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {/* The same button that opened the search: pressed again, it closes it. */}
               <button
                 ref={searchButtonRef}

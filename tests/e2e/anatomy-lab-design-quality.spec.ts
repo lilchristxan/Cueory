@@ -128,7 +128,7 @@ test.describe('anatomy lab design quality', () => {
     if (!wide) await closePanel(page, 'controls');
 
     await page.getByRole('button', { name: 'search', exact: true }).click();
-    await expect(page.getByRole('searchbox', { name: 'find a structure' })).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'find a structure' })).toBeFocused();
     // Search takes the whole top bar; the pressed toggle remains beside the field.
     const searchGroup = (await page.locator('.lab-topbar-search').boundingBox())!;
     expect(searchGroup.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);

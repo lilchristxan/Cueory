@@ -163,12 +163,12 @@ describe('node scripts/check-content.mjs', () => {
   it('validates positional good fixtures folder and repo seed files cleanly', () => {
     const goodFolder = run(['tests/unit/fixtures/good']);
     expect(goodFolder.code).toBe(0);
-    expect(goodFolder.out).toContain('checked 8 files in tests/unit/fixtures/good');
+    expect(goodFolder.out).toContain('checked 9 files in tests/unit/fixtures/good');
     expect(goodFolder.out).toContain('no problems found');
 
     const repoContent = run(['content']);
     expect(repoContent.code).toBe(0);
-    expect(repoContent.out).toContain('checked 81 files in content');
+    expect(repoContent.out).toContain('checked 82 files in content');
     expect(repoContent.out).toContain('no problems found');
 
     for (const seedPath of [
@@ -215,6 +215,15 @@ describe('node scripts/check-content.mjs', () => {
     const badLessonJson = run(['tests/unit/fixtures/bad/bad-lesson.json']);
     expect(badLessonJson.code).toBe(1);
     expect(badLessonJson.out).toContain('tests/unit/fixtures/bad/bad-lesson.json: the file needs at least 1 sentence');
+
+    const badSynonyms = run(['tests/unit/fixtures/bad/anatomy-synonyms.json']);
+    expect(badSynonyms.code).toBe(1);
+    expect(badSynonyms.out).toContain('"status" must be "draft" or "approved"');
+    expect(badSynonyms.out).toContain('"_source.licenceUrl" is missing or empty');
+    expect(badSynonyms.out).toContain('"_source.url" must be an https address');
+    expect(badSynonyms.out).toContain(`"7204" isn't a structure id like FMA7204`);
+    expect(badSynonyms.out).toContain('FMA2 needs a non-empty list of names');
+    expect(badSynonyms.out).toContain('FMA3 lists the same name twice');
 
     const malformedJson = run(['tests/unit/fixtures/bad/malformed.json']);
     expect(malformedJson.code).toBe(1);
