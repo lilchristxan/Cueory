@@ -103,6 +103,12 @@ test.describe('organizer editor', () => {
     const targetBox = await target.boundingBox();
     expect(firstBox).not.toBeNull();
     expect(targetBox).not.toBeNull();
+    expect(targetBox!.y).toBeGreaterThan(firstBox!.y);
+    const hitCell = await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cell]');
+      return hit?.dataset.cell ?? null;
+    }, { x: targetBox!.x + targetBox!.width / 2, y: targetBox!.y + targetBox!.height / 2 });
+    expect(hitCell, 'the second tap location lands on the fifth cell').toBe('4');
     await page.touchscreen.tap(firstBox!.x + firstBox!.width / 2, firstBox!.y + firstBox!.height / 2);
     await page.touchscreen.tap(targetBox!.x + targetBox!.width / 2, targetBox!.y + targetBox!.height / 2);
     const fifth = page.getByRole('textbox', { name: 'Cell 5' });
