@@ -27,7 +27,8 @@ const faceClass =
 export default function HelloCards({ starters }: { starters: readonly HelloStarter[] }) {
   const [depth, setDepth] = useState<HelloDepth>('small');
   const [current, setCurrent] = useState<HelloStarter | null>(null);
-  const [seen, setSeen] = useState<string[]>([]);
+  // Keep one shuffle pass per depth, in memory only, even when the visitor switches decks.
+  const seen = useRef<Record<HelloDepth, string[]>>({ small: [], deep: [] });
   const [flipped, setFlipped] = useState(false);
   const [flipsToday, setFlipsToday] = useState(0);
   const [revealedToday, setRevealedToday] = useState<ReadonlySet<string>>(() => new Set());
@@ -45,7 +46,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
   useEffect(() => {
     const first = nextStarter(starters, 'all', 'small', [], null);
     setCurrent(first.starter);
-    setSeen(first.seen);
+    seen.current = { small: first.seen, deep: [] };
     setReady(true);
   }, [starters]);
 
@@ -91,10 +92,11 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
     setNotice('a new day, with five new cards to flip.');
   }, [today]);
 
-  const draw = (nextDepth: HelloDepth, history: string[], last: string | null) => {
-    const result = nextStarter(starters, 'all', nextDepth, history, last);
+  const draw = (nextDepth: HelloDepth) => {
+    const history = seen.current[nextDepth];
+    const result = nextStarter(starters, 'all', nextDepth, history, history.at(-1) ?? null);
     setCurrent(result.starter);
-    setSeen(result.seen);
+    seen.current[nextDepth] = result.seen;
     setFlipped(false);
     return result.starter;
   };
@@ -102,7 +104,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
   const chooseDepth = (next: HelloDepth) => {
     if (next === depth) return;
     setDepth(next);
-    draw(next, [], null);
+    draw(next);
     setNotice(`${HELLO_DEPTH_LABELS[next]} chosen. a new card is face down.`);
   };
 
@@ -123,7 +125,7 @@ export default function HelloCards({ starters }: { starters: readonly HelloStart
   };
 
   const another = () => {
-    draw(depth, seen, current?.id ?? null);
+    draw(depth);
     setNotice('a new card is face down.');
     cardRef.current?.focus();
   };

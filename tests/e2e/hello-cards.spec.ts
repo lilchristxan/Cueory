@@ -60,6 +60,26 @@ test('five daily flips fill the indicators, announce the exact encouragement, an
   await expect(card(page)).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('switching depths preserves each shuffle pass and can complete five unique flips', async ({ page }) => {
+  // A constant draw made the old depth switch return the first card in each pile every time.
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await page.reload();
+  await expect(card(page)).toBeEnabled();
+  const progress = page.getByTestId('hello-flip-progress');
+  const shown = new Set<string>();
+  for (let count = 1; count <= 5; count++) {
+    if (count > 1) await depthSwitch(page).click();
+    await expect(card(page)).toHaveAttribute('aria-pressed', 'false');
+    await card(page).click();
+    const value = (await text(page).textContent())!.trim();
+    expect(textsFor(count % 2 === 1 ? 'small' : 'deep')).toContain(value);
+    expect(shown.has(value)).toBe(false);
+    shown.add(value);
+    await expect(progress).toHaveAccessibleName(`${count} of 5 cards flipped today`);
+  }
+  await expect(page.getByTestId('hello-complete')).toBeVisible();
+});
+
 // Engine run 44460645965 (E8): a mouse click alone never forces the ring; a keyboard press after it shows it.
 test('a click turns the card without a focus ring; Enter after it shows the ring', async ({ page }) => {
   await card(page).click();
