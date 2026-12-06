@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { Clip } from './notebook/clips';
 import NotebookApp from './notebook/NotebookApp';
 import { Icon } from './notebook/icons';
 import { percent, limits, widthFromKey, widthFromPointer } from './notebook/panelmath';
@@ -11,10 +12,12 @@ interface Props {
   signInHref: string;
   onWidth: (width: number) => void;
   onClose: () => void;
+  clip: { clip: Clip; path: string } | null;
+  onClipDone: () => void;
 }
 
 /** The panel's contents: the resize handle, the close button and the Notebook in compact mode. */
-export default function NotesPanel({ width, viewport, signInHref, onWidth, onClose }: Props) {
+export default function NotesPanel({ width, viewport, signInHref, onWidth, onClose, clip, onClipDone }: Props) {
   const dragging = useRef(false);
   const handle = useRef<HTMLDivElement>(null);
   const { min, max } = limits(viewport);
@@ -63,7 +66,7 @@ export default function NotesPanel({ width, viewport, signInHref, onWidth, onClo
         <Icon name="close" />
       </button>
       <div className="notes-panel-body">
-        <NotebookApp compact signInHref={signInHref} previewAllowed={false} />
+        <NotebookApp compact signInHref={signInHref} previewAllowed={false} clip={clip} onClipDone={onClipDone} />
       </div>
     </>
   );

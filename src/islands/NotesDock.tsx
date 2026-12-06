@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { NotesClips } from './NotesClips';
+import type { Clip } from './notebook/clips';
 import { Icon } from './notebook/icons';
 import { clampWidth, defaultWidth } from './notebook/panelmath';
 
@@ -32,6 +34,7 @@ export default function NotesDock({ signInHref }: Props) {
   const [width, setWidth] = useState(0);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [fallback, setFallback] = useState(false);
+  const [clip, setClip] = useState<{ clip: Clip; path: string } | null>(null);
   const panel = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -77,8 +80,8 @@ export default function NotesDock({ signInHref }: Props) {
   };
 
   useEffect(() => {
-    if (open) panel.current?.focus();
-  }, [open]);
+    if (open && !clip) panel.current?.focus();
+  }, [open, clip]);
 
   const trigger = (
     <button
@@ -96,11 +99,12 @@ export default function NotesDock({ signInHref }: Props) {
 
   return (
     <>
+      <NotesClips onSave={(next, path) => { setClip({ clip: next, path }); if (!open) show(); }} />
       {slot ? createPortal(trigger, slot) : fallback ? <div className="notes-fab">{trigger}</div> : null}
       <aside id="notes-panel" ref={panel} className="notes-panel" aria-label="Notes" tabIndex={-1} hidden={!open}>
         {everOpened ? (
           <Suspense fallback={null}>
-            <NotesPanel width={width} viewport={typeof window === 'undefined' ? 0 : window.innerWidth} signInHref={signInHref} onWidth={apply} onClose={close} />
+            <NotesPanel width={width} viewport={typeof window === 'undefined' ? 0 : window.innerWidth} signInHref={signInHref} onWidth={apply} onClose={close} clip={clip} onClipDone={() => setClip(null)} />
           </Suspense>
         ) : null}
       </aside>
