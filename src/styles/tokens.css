@@ -2925,6 +2925,7 @@
   --li-toolbar-radius: 2.25rem;
   --li-rule: 1.75rem;               /* 28 px: the line between tool groups */
   --li-panel: 20rem;                /* 320 px */
+  --li-canvas-min: 18rem;           /* 288 px: the picture wraps the panel below it before it gets narrower */
   --li-option: 3.5rem;              /* 56 px: a mode choice */
   --li-option-radius: 0.875rem;
   --li-field: 3rem;                 /* 48 px */
