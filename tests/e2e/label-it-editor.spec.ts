@@ -122,7 +122,7 @@ test('a selected cover can be moved and resized by tapping, with no drag and no 
   expect(after!.height).toBeGreaterThan(before!.height);
 });
 
-test('an edited set never touches the saved place of cueory\'s own drawing', async ({ page }) => {
+test('an edited set does not create a saved place when none exists', async ({ page }) => {
   await page.goto('/learn/study-skills/label-it');
   await page.getByTestId('label-it-edit').click();
   await page.getByRole('button', { name: 'add a cover' }).click();
@@ -135,6 +135,53 @@ test('an edited set never touches the saved place of cueory\'s own drawing', asy
   await expect(session.getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name: 'know it', exact: true })).toHaveAttribute('aria-pressed', 'true');
   // Marking the original drawing saves a place; marking an edited set must leave storage empty.
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('label-it');
+});
+
+test('an edited set preserves an existing original-board checkpoint byte for byte', async ({ page }) => {
+  const key = 'cueory-resume';
+  const readRaw = () => page.evaluate(key => localStorage.getItem(key), key);
+  await page.goto(URL);
+  const session = page.getByTestId('labelit-session');
+  // Create a real four-cover checkpoint through the same study actions a student uses.
+  const markFirst = (name: 'know it' | 'still learning') =>
+    session.getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name, exact: true });
+  await session.getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  await markFirst('still learning').click();
+  await expect.poll(async () => JSON.parse((await readRaw()) ?? 'null')).toMatchObject({
+    tool: 'label-it', page: URL, module: 'study-skills-01', totalItems: 4,
+    itemIndex: 1, phase: 'working',
+    answers: { roof: { mark: 'learning', round: 'current' } },
+  });
+  const original = await readRaw();
+  expect(original).not.toBeNull();
+
+  await page.getByTestId('label-it-edit').click();
+  await expect(page.getByTestId('label-editor')).toBeVisible();
+  await page.getByRole('button', { name: 'add a cover' }).click();
+  await page.getByRole('textbox').fill('my own words');
+  await page.getByRole('button', { name: 'start studying' }).click();
+  await expect(page.getByTestId('label-editor')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: "back to cueory's drawing" })).toBeVisible();
+  expect(await readRaw()).toBe(original);
+
+  // A different mark in a five-cover memory-only set must not overwrite or clear that checkpoint.
+  await session.getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  await markFirst('know it').click();
+  await page.getByTestId('cover-1').click();
+  await expect(markFirst('know it')).toHaveAttribute('aria-pressed', 'true');
+  expect(await readRaw()).toBe(original);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await readRaw()).toBe(original);
+
+  // Reload also exercises the real page-exit path. The original four-cover checkpoint must still resume.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  expect(await readRaw()).toBe(original);
+  await page.getByRole('button', { name: 'continue question 2', exact: true }).click();
+  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
+  await page.getByTestId('cover-1').click();
+  await expect(markFirst('still learning')).toHaveAttribute('aria-pressed', 'true');
+  await expect(markFirst('know it')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('cancelling the editor keeps the marks already made on the board', async ({ page }) => {
