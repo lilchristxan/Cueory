@@ -231,6 +231,13 @@
     color: var(--lab-charcoal);
     font-weight: 700;
   }
+  /* A toggled-on round button also changes shape (heavier line) and gains an inner ring: never colour alone. */
+  .lab-round[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 calc(var(--lab-edge) * 2) var(--lab-charcoal);
+  }
+  .lab-round[aria-pressed='true'] svg {
+    stroke-width: 2.4;
+  }
   .lab-btn-primary:hover:not(:disabled) {
     background: var(--lab-copper-fill);
     filter: brightness(1.06);

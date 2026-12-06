@@ -214,7 +214,9 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     expect(lab).toContain('onClick={() => setSearchOpen(true)}');
-    expect(lab).toContain('onBlur={(e) => {'); // a tap on a search result keeps it open (focus moves inside the list)
+    // Blur closes it, except when focus moves into the results or to the search toggle button.
+    expect(lab).toContain('onBlur={(e) => {');
+    expect(lab).toContain('e.relatedTarget !== searchButtonRef.current');
     expect(lab).toContain('setSearchOpen(false);');
     expect(lab).toContain("e.key !== 'Escape'");
     expect(lab).toContain('searchButtonRef.current?.focus()');
