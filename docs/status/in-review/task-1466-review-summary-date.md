@@ -1,0 +1,1 @@
+status: Task 1466 (Worker 4): review summary and due queue share the same scheduled-date lookup; focused type checks and regression probes pass, full verification and independent review remain pending.

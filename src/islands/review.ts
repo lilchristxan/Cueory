@@ -70,11 +70,29 @@ export function nextReview(
   const reference = today === undefined ? last : dayNumber(today);
   if (last === undefined) return undefined;
   if (reference! < last) throw new Error('Today cannot be before the last review.');
+  return reviewDay(last, level, exam, reference!);
+}
+
+function reviewDay(last: number, level: number, exam: number | undefined, reference: number): string {
   let due = last + STEPS[level]!;
-  if (exam !== undefined && exam >= reference! && due > exam - 1) {
-    due = Math.max(exam - 1, reference! + 1);
+  if (exam !== undefined && exam >= reference && due > exam - 1) {
+    due = Math.max(exam - 1, reference + 1);
   }
   return calendarDay(due);
+}
+
+function scheduledFromHistory(history: readonly Review[], now: number, exam?: number): string | undefined {
+  const { last, level } = readHistory(history);
+  if (last === undefined) return undefined;
+  if (last > now) throw new Error('Today cannot be before the last review.');
+  // A lookup must preserve the interval scheduled from the last review.
+  // Today determines only whether the exam is still active.
+  return reviewDay(last, level, exam !== undefined && exam >= now ? exam : undefined, last);
+}
+
+/** Look up an existing schedule without restarting its minimum interval today. */
+export function scheduledReview(history: readonly Review[], today: string, examDay?: string): string | undefined {
+  return scheduledFromHistory(history, dayNumber(today), examDay === undefined ? undefined : dayNumber(examDay));
 }
 
 /** Due cards, oldest due day first, then by id in deterministic text order. */
@@ -89,12 +107,7 @@ export function dueOn(cards: readonly ReviewCard[], today: string, examDay?: str
       throw new Error('Each card needs a different, nonempty id.');
     }
     ids.add(card.id);
-    const { last } = readHistory(card.history);
-    if (last !== undefined && last > now) throw new Error('Today cannot be before the last review.');
-    // A due-list lookup must preserve the interval scheduled from the last review.
-    // Today's date decides whether the exam is still active; it must not move the
-    // minimum interval forward again on every lookup.
-    const scheduled = nextReview(card.history, exam !== undefined && exam >= now ? examDay : undefined);
+    const scheduled = scheduledFromHistory(card.history, now, exam);
     if (scheduled !== undefined) {
       const day = dayNumber(scheduled);
       if (day <= now) due.push({ id: card.id, day });

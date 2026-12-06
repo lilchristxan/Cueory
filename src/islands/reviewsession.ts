@@ -1,5 +1,5 @@
 /** A session snapshots its inputs: due cards first, then a limited number of new cards. No clock or storage. */
-import { dueOn, nextReview, whenInWords, type Review } from './review';
+import { dueOn, scheduledReview, whenInWords, type Review } from './review';
 
 export interface ReviewSessionCard { id: string; front: string; back: string }
 export type SessionHistories = Record<string, Review[]>;
@@ -77,7 +77,7 @@ export function summaryInWords(state: ReviewSessionState, examDay = state.examDa
   const missed = count - knew;
   const words = state.queue.length === 0 ? 'nothing to review today.' :
     `you reviewed ${count} ${count === 1 ? 'card' : 'cards'}: ${knew} you knew, ${missed} ${missed === 1 ? 'comes' : 'come'} back tomorrow.`;
-  const soonest = state.cards.map((card) => nextReview(state.histories[card.id]!, examDay, state.today))
+  const soonest = state.cards.map((card) => scheduledReview(state.histories[card.id]!, state.today, examDay))
     .filter((day): day is string => day !== undefined).sort()[0];
   return words + (soonest === undefined ? '' : ` next review: ${whenInWords(soonest, state.today)}.`);
 }
