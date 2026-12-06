@@ -93,6 +93,21 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     if (isOpen.current) return;
     setResult(''); isOpen.current = true; setOpen(true); onOpen?.();
   }, [onOpen]);
+  /** X, Escape and the thank-you timer all end here. Closing never sends. */
+  const close = useCallback(() => {
+    isOpen.current = false;
+    try { dialog.current?.close(); } catch { /* already closed */ }
+    setOpen(false);
+    (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
+  }, []);
+  // The page's own flag links (data-game-flag) report whether the form is open.
+  useEffect(() => {
+    if (!icon) return;
+    for (const link of document.querySelectorAll('a[data-game-flag]')) {
+      link.setAttribute('aria-expanded', open ? 'true' : 'false');
+      link.setAttribute('aria-controls', dialogId);
+    }
+  }, [icon, open, dialogId]);
   useEffect(() => {
     if (!icon) return;
     const openFromGame = (event: MouseEvent) => {
@@ -100,19 +115,12 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-game-flag]') : null;
       if (!link) return;
       event.preventDefault();
-      show(link);
+      // A second press on the same flag closes the form without sending anything.
+      if (isOpen.current) close(); else show(link);
     };
     document.addEventListener('click', openFromGame);
     return () => document.removeEventListener('click', openFromGame);
-  }, [icon, show]);
-
-  /** X, Escape and the thank-you timer all end here. Closing never sends. */
-  const close = () => {
-    isOpen.current = false;
-    try { dialog.current?.close(); } catch { /* already closed */ }
-    setOpen(false);
-    (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
-  };
+  }, [icon, show, close]);
 
   // Keep Tab inside the dialog: from the last control it goes to the first, and Shift+Tab from the first goes to the last.
   const trapTab = (event: React.KeyboardEvent<HTMLDialogElement>) => {
