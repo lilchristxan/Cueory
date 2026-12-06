@@ -10,10 +10,7 @@ test('every module has a plan page with its real topic and lesson titles', async
   const response = await page.goto('/learn/medsurg/' + first.id.toLowerCase());
   expect(response?.status()).toBe(200);
   await expect(page.locator('main h1')).toHaveText(first.title);
-  const lessonCount = first.topics.reduce((sum, topic) => sum + topic.lessons.length, 0);
-  await expect(page.getByTestId('unit-plan-summary')).toContainText(
-    first.topics.length + (first.topics.length === 1 ? ' topic · ' : ' topics · ') + lessonCount + ' lessons');
-  await expect(page.getByTestId('unit-plan-summary')).not.toContainText('coming soon');
+  await expect(page.getByTestId('unit-plan-summary')).toHaveCount(0);
   const topics = page.getByTestId('unit-plan-topics').locator('> li');
   await expect(topics).toHaveCount(first.topics.length);
   for (const [index, topic] of first.topics.entries()) {

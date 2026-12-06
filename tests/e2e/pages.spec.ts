@@ -1182,7 +1182,8 @@ test.describe('☰ side panel and account corner (D-46)', () => {
       const link = menu.getByRole('link', { name });
       await link.hover();
       expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-      expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      // Firefox applies :hover a frame after the pointer move resolves, so read the style until it settles.
+      await expect.poll(() => link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
     }
     await account.focus();
 

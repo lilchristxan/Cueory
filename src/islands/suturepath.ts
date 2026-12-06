@@ -80,6 +80,33 @@ export function touching(a: Cell, b: Cell): boolean {
   return !same(a, b) && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
 }
 
+/**
+ * Whether two steps (each a pair of touching cells) are diagonals that cross: both go corner to corner of the same 2 by 2
+ * block of letters, one down-right and the other down-left, so the lines would draw an X (Christian, 2026-12-01).
+ */
+export function linksCross(a: readonly [Cell, Cell], b: readonly [Cell, Cell]): boolean {
+  const diagonal = (link: readonly [Cell, Cell]) => Math.abs(link[0][0] - link[1][0]) === 1 && Math.abs(link[0][1] - link[1][1]) === 1;
+  if (!diagonal(a) || !diagonal(b)) return false;
+  const top = (link: readonly [Cell, Cell]) => Math.min(link[0][0], link[1][0]);
+  const left = (link: readonly [Cell, Cell]) => Math.min(link[0][1], link[1][1]);
+  if (top(a) !== top(b) || left(a) !== left(b)) return false;
+  // Same block: both diagonals are there, and they are the two different ones exactly when their slopes differ.
+  const slope = (link: readonly [Cell, Cell]) => Math.sign((link[1][0] - link[0][0]) * (link[1][1] - link[0][1]));
+  return slope(a) !== slope(b);
+}
+
+/** The steps of a path, each a pair of consecutive cells. */
+export function linksOf(path: readonly Cell[]): [Cell, Cell][] {
+  return path.slice(1).map((cell, i) => [path[i]!, cell] as [Cell, Cell]);
+}
+
+/** Whether any diagonal step of one list of paths crosses a diagonal step of another (or, with one list, of itself/each other). */
+export function pathsCross(paths: readonly (readonly Cell[])[]): boolean {
+  const links = paths.flatMap((path) => linksOf(path));
+  for (let i = 0; i < links.length; i++) for (let j = i + 1; j < links.length; j++) if (linksCross(links[i]!, links[j]!)) return true;
+  return false;
+}
+
 /** Why a path breaks the rules, or null when it is fine: in the board, each step touching the last, no cell twice. */
 export function pathProblem(path: readonly Cell[], rows = PATH_ROWS, cols = PATH_COLS): string | null {
   const seen = new Set<string>();
@@ -167,6 +194,7 @@ export function parsePathPuzzle(data: unknown): SuturePathPuzzle {
     if (path.map(([row, col]) => rows[row]![col]).join('') !== item.answer) throw new Error('a path does not spell its answer.');
     answers.push({ answer: item.answer, path, special: item.special === true });
   }
+  if (pathsCross(answers.map((answer) => answer.path))) throw new Error('two diagonal steps cross each other: no two paths may cross.');
   if (occupied.size !== PATH_ROWS * PATH_COLS) throw new Error('every letter on the board must belong to an answer.');
   const specials = answers.filter((answer) => answer.special);
   if (specials.length !== 1) throw new Error('the board needs exactly one special answer.');
@@ -247,6 +275,12 @@ export function extend(state: PathState, puzzle: SuturePathPuzzle, cell: Cell): 
   const { picked } = state;
   if (picked.length >= 2 && same(picked[picked.length - 2]!, at)) return { state: { ...state, picked: picked.slice(0, -1) }, outcome: 'removed' };
   if (picked.some((part) => same(part, at))) return { state, outcome: 'ignored' };
+  if (picked.length > 0 && touching(picked.at(-1)!, at)) {
+    // A diagonal step that would cross a line already on the board (a found word's, or this word's own) is not allowed.
+    const link: [Cell, Cell] = [picked.at(-1)!, at];
+    const drawn = [...state.found.flatMap((i) => linksOf(puzzle.words[i]!.path)), ...linksOf(picked)];
+    if (drawn.some((other) => linksCross(link, other))) return { state, outcome: 'ignored' };
+  }
   if (picked.length > 0 && touching(picked.at(-1)!, at)) return { state: { ...state, picked: [...picked, at] }, outcome: 'added' };
   return { state: { ...state, picked: [at] }, outcome: 'started' };
 }

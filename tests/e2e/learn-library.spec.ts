@@ -223,7 +223,7 @@ test.describe('Med-Surg units list', () => {
   test('units are plain sentence-case links with no boxes, numbers, chevrons or plan links', async ({ page }) => {
     await page.goto('/learn');
     const list = page.getByTestId('unit-list');
-    await expect(list.getByRole('link', { name: 'Body basics and nursing language', exact: true })).toHaveAttribute('href', '/learn/medsurg/m00');
+    await expect(list.getByRole('link', { name: 'Body Basics and Nursing Language', exact: true })).toHaveAttribute('href', '/learn/medsurg/m00');
     await expect(list.getByText('See the full unit plan')).toHaveCount(0);
     await expect(page.getByText('See the full unit plan')).toHaveCount(0);
     await expect(list.locator('svg, button')).toHaveCount(0);
@@ -301,7 +301,7 @@ test.describe('Med-Surg units list', () => {
     const unit = page.locator('[data-unit-id="M00"]');
     const lessons = source.units[0]!.topics.flatMap((topic) => topic.lessons).length;
     const expected = Math.floor(100 / lessons);
-    await expect(unit.getByRole('progressbar')).toHaveAccessibleName(`Mastery of Body basics and nursing language: ${expected}%`);
+    await expect(unit.getByRole('progressbar')).toHaveAccessibleName(`Mastery of Body Basics and Nursing Language: ${expected}%`);
     await expect(unit).not.toContainText('%');
   });
 });

@@ -31,12 +31,11 @@ const credits = creditsFor(shownVisuals);
 <Layout title={`Print cards · ${title}`} description={`Printable cards for ${lesson.about}.`} variant="study" noindex promo={false}>
   <article data-print-cards class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
     <header>
-      <p class="text-sm text-ink-soft">{lesson.context} · printable cards</p>
+      <p class="text-sm text-ink-soft">{lesson.context}</p>
       <h1 class="mt-3 text-2xl">{title}</h1>
       {notice && <p class="mt-3 text-sm text-ink-soft">{notice}</p>}
       <div data-print-hidden class="mt-4 space-y-3">
-        <p class="text-sm text-ink-soft">use your browser's print command to print the fronts and backs side by side.</p>
-        <a href={`${lesson.href}/cards`} class="inline-flex min-h-(--tap-min) items-center underline underline-offset-4">back to cards</a>
+        <a href={`${lesson.href}/cards`} class="inline-flex min-h-(--tap-min) items-center underline underline-offset-4">Back to cards</a>
       </div>
     </header>
 
@@ -44,11 +43,11 @@ const credits = creditsFor(shownVisuals);
       {cards.map((card, index) => (
         <li data-print-card class="grid min-w-0 break-inside-avoid gap-4 rounded-md border border-line p-4 sm:grid-cols-2" aria-label={`card ${index + 1}`}>
           <section data-card-side="front" class="min-w-0">
-            <h2 class="text-sm font-semibold">front {index + 1}</h2>
+            <h2 class="text-sm font-semibold">Front {index + 1}</h2>
             <p class="mt-2 wrap-anywhere">{card.front}</p>
           </section>
           <section data-card-side="back" class="min-w-0">
-            <h2 class="text-sm font-semibold">back {index + 1}</h2>
+            <h2 class="text-sm font-semibold">Back {index + 1}</h2>
             <p class="mt-2 wrap-anywhere">{card.back}</p>
           </section>
         </li>

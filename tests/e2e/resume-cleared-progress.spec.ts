@@ -18,7 +18,7 @@ const modes = [
     answers: { 'item-0': ['n:honey'] },
     async submit(page: Page) {
       const board = page.getByTestId('fill-in');
-      await board.getByRole('button', { name: 'type instead' }).click();
+      await board.getByRole('button', { name: 'Type instead' }).click();
       const input = board.getByRole('textbox', { name: 'the missing word' });
       await input.fill('honey');
       await input.press('Enter');

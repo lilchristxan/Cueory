@@ -13,6 +13,7 @@ test('piccline on 24 November 2026 shows the 6 by 8 board with submit and cue co
   await expect(game).toHaveAttribute('data-format', 'path');
   await expect(game.getByRole('row')).toHaveCount(8);
   await expect(game.getByRole('gridcell')).toHaveCount(48);
-  for (const name of ['submit', 'clear', 'cue']) await expect(game.getByRole('button', { name })).toBeVisible();
+  await expect(game.getByRole('button', { name: 'cue' })).toBeVisible();
+  for (const name of ['submit', 'clear']) await expect(game.getByRole('button', { name })).toHaveCount(0);
   await expect(page.getByTestId('suture-count')).toHaveText(/^0 of \d+ words found · teal line: the word you are tracing$/);
 });

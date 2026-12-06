@@ -28,12 +28,12 @@ for (const size of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, {
   test.describe(`at ${size.width} × ${size.height}`, () => {
     test.use({ viewport: size });
 
-    test('open games say "new today" with a 44 px play button, and nothing scrolls sideways', async ({ page }) => {
+    test('open games show a 44 px play button and no status words, and nothing scrolls sideways', async ({ page }) => {
       await page.goto('/play');
       await expect(list(page).getByRole('heading', { name: 'today' })).toBeAttached();
       for (const [game, name, href] of [['pulse', 'wordpill', '/play/wordpill'], ['triage', 'sudoku', '/play/sudoku'], ['suture', 'piccline', '/play/piccline']]) {
         await expect(row(page, game)).toHaveAttribute('data-status', 'not-started');
-        await expect(words(page, game)).toHaveText('new today');
+        await expect(words(page, game)).toHaveCount(0);
         const link = row(page, game).getByRole('link');
         await expect(link).toHaveText('play');
         await expect(link).toHaveAttribute('href', href);
@@ -68,7 +68,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, {
       await expect(words(page, 'triage')).toHaveText('not solved');
       await expect(row(page, 'triage').getByRole('link')).toHaveCount(0);
       await expect(page.getByText('play again')).toHaveCount(0);
-      await expect(words(page, 'suture')).toHaveText('new today');
+      await expect(words(page, 'suture')).toHaveCount(0);
       await expect(row(page, 'suture').getByRole('link')).toHaveText('play');
     });
 
@@ -82,7 +82,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, {
       await expect(link).toBeVisible();
       await expect(link).toHaveClass(/copper-button/);
       await expect(link).toHaveAttribute('href', /^\/(#signup|signup)$/);
-      await expect(bar.locator('#play-account-note')).toHaveText('accounts open soon');
+      await expect(bar.locator('#play-account-note')).toHaveCount(0);
       await expect(page.getByTestId('play-totals')).toHaveCount(0);
       await expect(page.getByTestId('play-total-played')).toHaveCount(0);
       const box = (await link.boundingBox())!;
@@ -131,7 +131,7 @@ test('a browser that cannot save shows no totals and every open game as play', a
   });
   await page.goto('/play');
   await expect(page.getByTestId('play-total-played')).toHaveCount(0);
-  await expect(words(page, 'pulse')).toHaveText('new today');
+  await expect(words(page, 'pulse')).toHaveCount(0);
   await expect(row(page, 'pulse').getByRole('link')).toHaveText('play');
   await expect(page.getByTestId('play-status-note')).toBeVisible();
 });
@@ -163,7 +163,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/play');
     await expect(page.getByRole('heading', { level: 1, name: 'six games, new every day.' })).toBeVisible();
     await expect(list(page)).toHaveCount(1);
-    await expect(words(page, 'pulse')).toHaveText('–');
+    await expect(words(page, 'pulse')).toHaveCount(0);
     for (const path of ['/play/wordpill', '/play/sudoku', '/play/piccline']) {
       const link = list(page).locator(`a[href="${path}"]`);
       await expect(link).toHaveText('play');

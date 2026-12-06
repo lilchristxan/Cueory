@@ -26,14 +26,24 @@ async function openAt(page: Page, path: string) {
 }
 
 /** Moves the page clock on, then lets its once-a-second check run a few times (loading the list, then showing). */
-async function jump(page: Page, minutes: number) {
+async function jump(page: Page, minutes: number, patient = minutes >= 30) {
   await page.clock.fastForward(minutes * MINUTE);
   // Safari on a busy test machine can take a few real seconds to load the glove list, so allow up to about 8 s of
   // real time (and 16 s of page time, far below the 30-minute steps these tests measure).
   for (let step = 0; step < 16; step += 1) {
     await page.clock.runFor(1_000);
-    if (await note(page).count()) break;
+    if (await note(page).count()) return;
     await page.waitForTimeout(500);
+  }
+  // A note that is due but has not shown: the page waits a minute of ITS time after a list or a photo fails to load
+  // (glovenote.ts retryAfter), and Safari under load sometimes fails once. Move the page's clock on past that minute so
+  // the second try can happen. Only when the jump reaches the 30 minutes (so the "not yet" checks keep their margin), and never by the tests that
+  // break the list or the photo on purpose (they pass false and measure the wait themselves).
+  if (!patient) return;
+  for (let step = 0; step < 16; step += 1) {
+    await page.clock.runFor(5_000);
+    if (await note(page).count()) return;
+    await page.waitForTimeout(250);
   }
 }
 
@@ -59,7 +69,7 @@ test('appears on a lesson page too', async ({ page }) => {
 
 test('never appears on a game page', async ({ page }) => {
   await openAt(page, '/play/wordpill');
-  await jump(page, 31);
+  await jump(page, 31, false);
   await page.waitForTimeout(1_500);
   await expect(note(page)).toHaveCount(0);
   await expect(page.getByTestId('glove-note-region')).toHaveCount(0);
@@ -68,7 +78,9 @@ test('never appears on a game page', async ({ page }) => {
 test('never appears on /privacy or /start', async ({ page }) => {
   for (const path of ['/privacy', '/start']) {
     await openAt(page, path);
-    await jump(page, 31);
+    // The note never shows here, so jump() would spend all of its real-time waits (about 12 s with the extra retry
+    // minute) on each page and pass the 30 s test budget. Skipping the retry minute keeps it to about 8 s a page.
+    await jump(page, 31, false);
     await page.waitForTimeout(1_000);
     await expect(note(page), path).toHaveCount(0);
   }
@@ -245,7 +257,7 @@ test('a slow photo starts only one selection and requests one glove image', asyn
     await route.continue();
   });
   await openAt(page, '/');
-  await jump(page, 31);
+  await jump(page, 31, false);
   // Ten more once-a-second checks while the first photo is still loading.
   await page.clock.runFor(10_000);
   await page.waitForTimeout(500);
@@ -267,7 +279,7 @@ test('a photo that fails to load is not shown or recorded, and a later try shows
     else await route.continue();
   });
   await openAt(page, '/');
-  await jump(page, 31);
+  await jump(page, 31, false);
   // Keep the once-a-second check running until the list has loaded and the first photo has been asked for.
   for (let step = 0; step < 20 && calls === 0; step += 1) {
     await page.clock.runFor(1_000);
@@ -294,7 +306,7 @@ test('a visitor who starts scrolling or moving while the photo loads gets the no
     await route.continue();
   });
   await openAt(page, '/');
-  await jump(page, 31);
+  await jump(page, 31, false);
   await page.mouse.move(200, 200);
   await page.mouse.move(260, 240);
   release();

@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { markPanelsSeen } from './clock';
 
 // The home page's anatomy lab section (Christian's approved rendering, 2026-11-28). It is built wherever the lab's
 // drafts are (staging, previews, and the drafts build these browser tests run on); the live build leaves it out.
 test.describe('home: the anatomy lab teaser', () => {
+  // The launch-updates pop-up opens ten seconds after load and takes focus into itself. Safari loads the 37 pictures
+  // slowly enough that these tests were still typing on the slider when it opened, and the keys went to the pop-up.
+  test.beforeEach(async ({ page }) => {
+    await markPanelsSeen(page);
+  });
+
   test('the slider moves by itself until someone uses it, then it is theirs', async ({ page }) => {
     await page.goto('/');
     const section = page.locator('[data-labtease]');

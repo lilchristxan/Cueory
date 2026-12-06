@@ -89,7 +89,7 @@ export default function PublishedQuestions() {
   if (display.status === 'empty') {
     return (
       <p ref={settledRef} tabIndex={-1} role="status" data-testid="questions-not-found">
-        {display.message} <a className={link} href="/learn">back to the course library</a>
+        {display.message} <a className={link} href="/learn">Back to the course library</a>
       </p>
     );
   }

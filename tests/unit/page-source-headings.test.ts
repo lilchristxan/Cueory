@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const PAGES_ROOT = resolve('src/pages');
 const ADMIN_FLAGS_PATH = resolve('src/islands/AdminFlags.tsx');
+const CRM_APP_PATH = resolve('src/islands/crm/CrmApp.tsx');
 
 function astroPages(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -26,6 +27,12 @@ const h1Count = (markup: string) => (markup.match(/<h1\b/g) ?? []).length;
 function componentHeadingCount(file: string, source: string): number {
   const markup = strip(source);
   const count = h1Count(markup);
+  if (file === CRM_APP_PATH) {
+    // CrmApp returns one view at a time: refused, first load failed, a screen that failed, or the screen itself.
+    // Each of the four returns holds exactly one h1 (the kit's title and every other screen's title share the last).
+    if (count !== 4) throw new Error('CrmApp heading branches changed: check the refused, failed and screen views');
+    return 1;
+  }
   if (file !== ADMIN_FLAGS_PATH) return count;
 
   // AdminFlags returns separate refusal, failure and reports views. The transient loading view has no h1.

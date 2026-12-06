@@ -429,8 +429,13 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
       await page.clock.runFor(500);
       expect(await boxes()).toEqual(before);
       await page.clock.runFor(10_000);
-      await page.clock.runFor(1000);
-      await expect(hint(page)).toHaveCount(0);
+      // The bubble's fade and its 400 ms removal are timers that React sets up in real time AFTER the clock moved, so on a
+      // slow Safari run the last step of the clock can pass before the removal timer exists, and a stopped clock never fires
+      // it. Keep moving the page's clock in small steps until the bubble has gone (it still has to go).
+      await expect(async () => {
+        await page.clock.runFor(500);
+        await expect(hint(page)).toHaveCount(0, { timeout: 500 });
+      }).toPass({ timeout: 15_000 });
       expect(await boxes()).toEqual(before);
     });
   }

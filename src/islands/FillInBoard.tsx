@@ -376,7 +376,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
                     if (!answered) setFocusInput((req) => req + 1);
                   }}
                 >
-                  {inputMode === 'dropdown' ? 'type instead' : 'Choose from options'}
+                  {inputMode === 'dropdown' ? 'Type instead' : 'Choose from options'}
                 </button>
               </div>
 
@@ -475,7 +475,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
             <h2 id={`${id}-submitted`} className="text-sm font-medium">Your submitted answers</h2>
             <ol className="mt-2 space-y-1 text-sm text-ink-soft">
               {previous.map(({ key, position, word }) => (
-                <li key={key}>Item {position}: {word}</li>
+                <li key={key} className="wrap-anywhere">Item {position}: {word}</li>
               ))}
             </ol>
           </section>

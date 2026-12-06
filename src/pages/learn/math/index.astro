@@ -40,7 +40,6 @@ const pretest = shown ? pretestQuestions(units) : [];
         <MathIconButton icon="info" label="More about this course" variant="bare" small iconSize={16} />
       </div>
       <h1 id="mc-home-title" class="mc-title mc-title-xl">{course.title}</h1>
-      <p class="mc-lede">{course.intro}</p>
       {!shown && <p class="mc-preview-note" data-testid="math-preview-note">This is a preview of the course. Practice is coming soon.</p>}
     </div>
     {shown ? (
@@ -49,7 +48,6 @@ const pretest = shown ? pretestQuestions(units) : [];
     <section class="mc-panel mc-console" aria-label="Course status" data-testid="math-continue-soon">
       <div class="mc-console-body">
         <p class="mc-label">Lessons coming soon</p>
-        <p class="mc-console-sub">The modules below show what the course will cover.</p>
         <div class="mc-console-actions">
           <button type="button" class="mc-solid mc-solid-soon" aria-disabled="true" data-soon>Continue<span class="mc-soon-tag">Coming soon</span></button>
         </div>

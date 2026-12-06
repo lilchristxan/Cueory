@@ -17,11 +17,8 @@ const shown = mathSamplesShown();
 <MathTop slot="header" crumbs={['Nursing Math', 'Credits & sources']} />
 <MathFrame>
   <section class="mc-credits-head">
-    {shown && <p class="mc-label mc-label-accent">One page for the whole course</p>}
     <h1 class="mc-title mc-title-md">Credits &amp; sources</h1>
-    {shown
-      ? <p class="mc-lede mc-lede-sm">Every borrowed thing in the Nursing Math course is listed here, and only here. Everything else is cueory's own work.</p>
-      : <p class="mc-lede mc-lede-sm" data-testid="credits-coming-soon">Credits and sources are coming soon.</p>}
+    {!shown && <p class="mc-lede mc-lede-sm" data-testid="credits-coming-soon">Credits and sources are coming soon.</p>}
   </section>
   {shown && (<>
   <div class="mc-credits-grid">

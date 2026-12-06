@@ -625,6 +625,8 @@
   --sheet-icon-small: 0.45in;   /* the logo on page 2 */
   --sheet-wordmark-small: 0.4in;
   --sheet-logo-gap: 0.18in;
+  --sheet-wordmark-piccline-large: 0.84in; /* piccline's thin script is drawn 1.5 times larger on screen; on paper it gets the size, not a scale */
+  --sheet-wordmark-piccline-small: 0.6in;
   --sheet-gap: 0.14in;
   --sheet-pack-width: 6.7in;    /* the pack: 89% of Letter's 7.5 in printable width, 92% of A4's 7.27 in; the height budget of Letter (10 in) is what binds */
   --sheet-pack-pad: 0.16in;
@@ -1732,14 +1734,15 @@
   --play-hub-max: 90rem;                /* the hub's widest width (1440 px); wider screens keep it centred */
   --play-hub-panel-width: 25rem;        /* the left panel on desktop (400 px) */
   --play-hub-split: var(--play-hub-panel-width) 1fr; /* desktop: left panel, then the rows */
-  --play-hub-cols-stacked: auto minmax(0, 1fr); /* phone and tablet row: tile, then the wordmark; line and status row span both */
-  --play-hub-cols: 4rem 12.5rem 1fr 9rem 13rem; /* desktop row: icon tile, wordmark, line, status, buttons (play and "print for a patient" stack) */
+  --play-hub-cols-stacked: auto minmax(0, 1fr) auto; /* phone and tablet row: tile, wordmark, play button; a status or print button sits on the row beneath */
+  --play-hub-cols: 4rem 12.5rem 1fr 13rem; /* desktop row: icon tile, wordmark, status, buttons (play and "print for a patient" stack) */
+  --play-hub-button-min: 2.8125rem;     /* play and print buttons (45 px): 1 px over the 44 px tap minimum, because the panel's 1.5-ratio text puts the rows at fractional heights and Firefox then reports a 44 px box as 43.9999 */
   --play-hub-tile: 4rem;                /* the game's icon tile (64 px) */
   --play-hub-tile-icon: 2.875rem;       /* the artwork inside the tile (46 px) */
   --play-hub-wordmark-height: 2.625rem; /* wordmark artwork (42 px) */
   --play-hub-wordmark-height-phone: 2rem; /* the same artwork in the stacked row on phones and tablets */
   --play-hub-name-size: 2.125rem;       /* the serif name of a game with no artwork (34 px) */
-  --play-hub-name-size-phone: 1.75rem;
+  --play-hub-name-size-phone: 1.5rem;
   --play-hub-total-size: 1.75rem;       /* the four totals (28 px) */
   --play-hub-total-min: 4rem;           /* a total wraps to the next line below this width, never overflows */
   --play-hub-headline-size: 3rem;       /* the panel headline (48 px: "new every" has to fit the 400 px panel) */
@@ -2209,6 +2212,9 @@
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
+  --mb-toolbar-clear: calc(84 * var(--mb-px)); /* room the bottom dock takes on a wide screen: scrolling and focus keep a choice this far above the window's bottom edge */
+  --mb-dock-h: calc(56 * var(--mb-px)); /* the phone's solid bottom tools dock: one row of 44 px buttons with room around them (the safe-area inset is added where it is used) */
+  --mb-toolbar-clear-small: calc(124 * var(--mb-px)); /* the floating tools below 60rem and above the phone: two rows (strip, and the redo/zoom row) */
   --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
   --mb-edge: rgba(0, 0, 0, 0.12);

@@ -5,6 +5,7 @@
 
 import type { MapUnit } from '../lessonmap';
 import type { StudyClock } from './calendar';
+import type { EngineSettingsInput } from './engine-settings';
 import {
   levelAssessment, stageOf, summarizeCourse, THINKING_LEVELS,
   type CourseSummary, type ModuleProgress, type ModuleShape, type Stage,
@@ -61,10 +62,10 @@ const STAGE_WORDS: Readonly<Record<Stage, string>> = {
   complete: 'review',
 };
 
-function overdueCards(lesson: StartedLesson, today: StudyClock): number {
+function overdueCards(lesson: StartedLesson, today: StudyClock, settings?: EngineSettingsInput): number {
   let total = 0;
   for (const levels of lesson.progress.concepts.values()) {
-    for (const level of THINKING_LEVELS) total += levelAssessment(levels[level], today).overdue;
+    for (const level of THINKING_LEVELS) total += levelAssessment(levels[level], today, settings, level).overdue;
   }
   return total;
 }
@@ -74,6 +75,7 @@ export function courseGuide(
   open: ReadonlySet<string>,
   started: ReadonlyMap<string, StartedLesson>,
   today: StudyClock,
+  settings?: EngineSettingsInput,
 ): CourseGuide {
   const lessons: LessonGuide[] = [];
   const startedModules: { id: string; shape: ModuleShape; progress: ModuleProgress }[] = [];
@@ -87,8 +89,8 @@ export function courseGuide(
         let reviewDue = false;
         if (open.has(lesson.lesson_id)) {
           if (progress) {
-            state = stageOf(progress.shape, progress.progress, today);
-            reviewDue = overdueCards(progress, today) > 0;
+            state = stageOf(progress.shape, progress.progress, today, settings);
+            reviewDue = overdueCards(progress, today, settings) > 0;
             startedModules.push({ id: lesson.lesson_id, ...progress });
           } else state = 'not started';
         }
@@ -126,5 +128,5 @@ export function courseGuide(
     recommended = { lesson: finishing.id, title: finishing.title, kind: 'practice test', reason: `You have shown enough here to move on; next, ${STAGE_WORDS[finishing.state]}.` };
   }
 
-  return { units: unitGuides, ...(recommended ? { recommended } : {}), alsoOpen, summary: summarizeCourse(startedModules, today) };
+  return { units: unitGuides, ...(recommended ? { recommended } : {}), alsoOpen, summary: summarizeCourse(startedModules, today, settings) };
 }

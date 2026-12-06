@@ -8,8 +8,18 @@
 // Design: docs/design/module-mastery-path.md.
 
 import { dayNumber, type StudyClock } from './calendar';
+import {
+  DEFAULT_ENGINE_SETTINGS,
+  hasScopedOverride,
+  resolveScopedParams,
+  type AnswerSource,
+  type EngineSettingsInput,
+  type SettingsScope,
+} from './engine-settings';
 import { recordAnswer, predictedRecall, type CardMemory } from './memory';
 import { reviewDue } from './scheduler';
+
+export type { AnswerSource };
 
 // Defined in module-tags.ts (no imports, so the batch scripts can load it under plain Node); re-exported here.
 import { THINKING_LEVELS, TECHNIQUES, type ThinkingLevel, type Technique } from './module-tags';
@@ -35,6 +45,8 @@ export interface AnswerRecord {
   day?: number;
   /** A single miss right after a strong run of right answers (see SLIP_RUN). It counts for less. */
   slip: boolean;
+  /** Optional per-item slip weight multiplier captured when an item overrides slips.missShare. */
+  slipShare?: number;
   /** True for an answer the student gave here. False for credit transferred down from a higher level (see TRANSFER_SHARE). */
   direct: boolean;
   /** The answer carried an item id. Answers without one are kept as history but never count toward the gate. */
@@ -104,58 +116,48 @@ export interface ModuleShape {
 }
 
 /** A level can reach "sufficient" only when the last this-many direct answers there are all right. */
-export const SHOWN_AFTER = 2;
+export const SHOWN_AFTER = DEFAULT_ENGINE_SETTINGS.evidence.shownAfter;
 /** How many recent records status is judged on (UNVERIFIED; the brief does not fix a window, so old misses can fade). */
-export const RECENT_WINDOW = 20;
+export const RECENT_WINDOW = DEFAULT_ENGINE_SETTINGS.evidence.recentWindow;
 /** Brief #1281 section 2: "sufficient" needs the 10th percentile of the posterior to be at least this. */
-export const SUFFICIENT_LOWER_BOUND = 0.7;
+export const SUFFICIENT_LOWER_BOUND = DEFAULT_ENGINE_SETTINGS.evidence.sufficientLowerBound;
 /** The lower-bound percentile the brief uses: 10th. */
-export const LOWER_BOUND_PERCENTILE = 0.1;
+export const LOWER_BOUND_PERCENTILE = DEFAULT_ENGINE_SETTINGS.evidence.lowerBoundPercentile;
 /** Brief #1281 section 2: "sufficient" needs at least this much direct weighted evidence. */
-export const SUFFICIENT_EVIDENCE = 3;
+export const SUFFICIENT_EVIDENCE = DEFAULT_ENGINE_SETTINGS.evidence.sufficientEvidence;
 /** "strong" needs the same lower bound to reach this. UNVERIFIED (the brief names the word, not the number). */
-export const STRONG_LOWER_BOUND = 0.8;
+export const STRONG_LOWER_BOUND = DEFAULT_ENGINE_SETTINGS.evidence.strongLowerBound;
 /** Below this posterior mean an unsufficient level is a "gap" rather than "developing". UNVERIFIED. */
-export const GAP_BELOW_MEAN = 0.5;
+export const GAP_BELOW_MEAN = DEFAULT_ENGINE_SETTINGS.evidence.gapBelowMean;
 /** Brief #1281 section 2: a higher-tier right answer gives each lower tier this share of its own weight as credit. */
-export const TRANSFER_SHARE = 0.5;
+export const TRANSFER_SHARE = DEFAULT_ENGINE_SETTINGS.evidence.transferShare;
 /** Brief #1281 section 2: using a cue halves the credit of a right answer. */
-export const CUE_SHARE = 0.5;
+export const CUE_SHARE = DEFAULT_ENGINE_SETTINGS.weights.cueShare;
 /** How many transferred-credit records are kept per level, apart from the direct ones, so credit cannot crowd out direct evidence. UNVERIFIED. */
-export const TRANSFER_WINDOW = 6;
+export const TRANSFER_WINDOW = DEFAULT_ENGINE_SETTINGS.evidence.transferWindow;
 /** Share of a level's cards that must be overdue before the level drops one status. UNVERIFIED (see the sweep in the design doc). */
-export const FADE_SHARE = 1;
+export const FADE_SHARE = DEFAULT_ENGINE_SETTINGS.fading.fadeShare;
 /** Days past the scheduler's review day before a card counts as overdue. UNVERIFIED. */
-export const OVERDUE_GRACE_DAYS = 0;
-/** Weights are fractions, so sums are compared with this much tolerance. */
-const WEIGHT_TOLERANCE = 1e-9;
+export const OVERDUE_GRACE_DAYS = DEFAULT_ENGINE_SETTINGS.fading.overdueGraceDays;
 
 /**
  * How much one answer shows, by technique. Flashcard flips and matching 0.5, label it and fill in the blank 0.75,
  * learning questions 1.0 are the defaults of brief #1281 section 2 (themselves "unverified, tune by simulation").
  * Case questions at 1.25 is UNVERIFIED: the brief has no case technique, so it takes the practice exam item value.
  */
-export const EVIDENCE_WEIGHT: Readonly<Record<Technique, number>> = {
-  flashcards: 0.5, // brief
-  'label it': 0.75, // brief
-  'fill in the blank': 0.75, // brief
-  matching: 0.5, // brief
-  'learning questions': 1, // brief
-  'case questions': 1.25, // UNVERIFIED
-};
+export const EVIDENCE_WEIGHT: Readonly<Record<Technique, number>> = DEFAULT_ENGINE_SETTINGS.weights.byTechnique;
 /** Where an answer came from, when that changes what it shows (brief: diagnostic items 1.0, practice exam items 1.25). */
-export const SOURCE_WEIGHT = { diagnostic: 1, 'practice exam': 1.25 } as const;
-export type AnswerSource = keyof typeof SOURCE_WEIGHT;
+export const SOURCE_WEIGHT = DEFAULT_ENGINE_SETTINGS.weights.bySource;
 /** Weight of an answer whose technique is not given. UNVERIFIED. */
-export const DEFAULT_EVIDENCE_WEIGHT = 1;
+export const DEFAULT_EVIDENCE_WEIGHT = DEFAULT_ENGINE_SETTINGS.weights.defaultWeight;
 /** Techniques where the answer is chosen from options shown, so a right answer can be a guess. */
 export const RECOGNITION_TECHNIQUES: readonly Technique[] = ['matching', 'learning questions'];
 /** Options assumed on a recognition item when the item does not say. UNVERIFIED. */
-export const DEFAULT_OPTIONS = 4;
+export const DEFAULT_OPTIONS = DEFAULT_ENGINE_SETTINGS.guess.defaultOptions;
 /** Run of right answers just before a miss that makes the miss a "slip". UNVERIFIED. */
-export const SLIP_RUN = 4;
+export const SLIP_RUN = DEFAULT_ENGINE_SETTINGS.slips.runLength;
 /** A slip counts as this share of a normal miss, so recovery is quick. UNVERIFIED. */
-export const SLIP_MISS_SHARE = 0.5;
+export const SLIP_MISS_SHARE = DEFAULT_ENGINE_SETTINGS.slips.missShare;
 /** The levels practised adaptively by default end here: remember is practised and shown but is not part of the gate. */
 export const PRACTICE_LEVELS: readonly ThinkingLevel[] = ['remember', 'understand', 'apply'];
 /** The levels a student must show on every concept before the practice test is recommended (brief #1281 section 3.5). */
@@ -191,13 +193,25 @@ export interface AnswerDetail {
  * default four options the factor is 1; with two options it is two thirds; more than four never counts extra.
  * A cue halves a right answer. A miss always counts at full weight.
  */
-export function evidenceWeight(correct: boolean, detail: AnswerDetail = {}): number {
-  const base = detail.source ? SOURCE_WEIGHT[detail.source] : detail.technique ? EVIDENCE_WEIGHT[detail.technique] : DEFAULT_EVIDENCE_WEIGHT;
+export function evidenceWeight(
+  correct: boolean,
+  detail: AnswerDetail = {},
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): number {
+  const s = resolveScopedParams(settings, level, detail.itemId);
+  const base = detail.source
+    ? s.weights.bySource[detail.source]
+    : detail.technique
+      ? s.weights.byTechnique[detail.technique]
+      : s.weights.defaultWeight;
   if (!correct) return base;
-  let weight = detail.cued ? base * CUE_SHARE : base;
+  let weight = detail.cued ? base * s.weights.cueShare : base;
   if (detail.technique && RECOGNITION_TECHNIQUES.includes(detail.technique)) {
-    const options = Math.max(2, Math.floor(detail.options ?? DEFAULT_OPTIONS));
-    weight *= Math.min(1, (1 - 1 / options) / (1 - 1 / DEFAULT_OPTIONS));
+    const options = Math.max(s.guess.minOptions, Math.floor(detail.options ?? s.guess.defaultOptions));
+    const reference = 1 - 1 / s.guess.referenceOptions;
+    const scale = reference > 0 ? (1 - 1 / options) / reference : s.guess.maxMultiplier;
+    weight *= Math.min(s.guess.maxMultiplier, scale);
   }
   return weight;
 }
@@ -210,17 +224,43 @@ const isDirect = (record: AnswerRecord): boolean => record.direct;
  *   stays overdue until a later success (so a wrong review cannot restore a faded level);
  * - an event older than the card's newest answer (a device clock that went backward) is ignored for retention.
  */
-function recordCard(previous: CardMemory | undefined, ok: boolean, clock: StudyClock, newestEvent: number | undefined): CardMemory | undefined {
+function recordCard(
+  previous: CardMemory | undefined,
+  ok: boolean,
+  clock: StudyClock,
+  newestEvent: number | undefined,
+  settings?: EngineSettingsInput,
+  scope?: SettingsScope,
+): CardMemory | undefined {
   if (!Number.isFinite(clock.now)) return previous;
   // Event order is tracked apart from the last successful review: after a failure the card's clock stays at its last
   // success, so an older success arriving late must be compared with the failure's time, not with that clock.
   if (newestEvent !== undefined && clock.now < newestEvent) return previous;
   if (previous && (clock.now < previous.lastAt || dayNumber(clock.day) < dayNumber(previous.lastDay))) return previous;
-  if (previous && !ok) return { ...previous, lastCorrect: false, halfLifeDays: Math.max(1, previous.halfLifeDays / 2), spacedSuccesses: 0 };
-  return recordAnswer(previous, ok, clock);
+  if (previous && !ok) {
+    const m = resolveScopedParams(settings, scope?.level, scope?.itemId).memory;
+    return {
+      ...previous,
+      lastCorrect: false,
+      halfLifeDays: Math.max(m.minHalfLifeDays, previous.halfLifeDays * m.missHalfLifeFactor),
+      spacedSuccesses: 0,
+    };
+  }
+  return recordAnswer(previous, ok, clock, settings, scope);
 }
 
-export function recordLevelAnswer(previous: LevelEvidence | undefined, answered: boolean, detail: AnswerDetail = {}): LevelEvidence {
+export function recordLevelAnswer(
+  previous: LevelEvidence | undefined,
+  answered: boolean,
+  detail: AnswerDetail = {},
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): LevelEvidence {
+  const scope = settings !== undefined && (level !== undefined || detail.itemId !== undefined)
+    ? { level, itemId: detail.itemId }
+    : undefined;
+  const itemSettings = resolveScopedParams(settings, level, detail.itemId);
+  const levelSettings = level !== undefined ? resolveScopedParams(settings, level) : itemSettings;
   const correct = answered && !detail.timedOut;
   const before = previous?.recent ?? [];
   const identified = detail.itemId !== undefined;
@@ -232,11 +272,14 @@ export function recordLevelAnswer(previous: LevelEvidence | undefined, answered:
   // A clock that moves backward cannot make the newest evidence older: the record takes the newest day seen so far.
   const newestDay = direct.filter((record) => record.day !== undefined).at(-1)?.day;
   const day = detail.clock ? Math.max(dayNumber(detail.clock.day), newestDay ?? Number.NEGATIVE_INFINITY) : undefined;
+  const slip = !correct && streak >= itemSettings.slips.runLength;
+  const slipShareOverride = slip && hasScopedOverride(settings, 'byItem', detail.itemId, 'slips', 'missShare');
   const record: AnswerRecord = {
     correct,
-    weight: repeat ? 0 : evidenceWeight(correct, detail),
+    weight: repeat ? 0 : evidenceWeight(correct, detail, settings, level),
     ...(day !== undefined ? { day } : {}),
-    slip: !correct && streak >= SLIP_RUN,
+    slip,
+    ...(slipShareOverride ? { slipShare: itemSettings.slips.missShare } : {}),
     direct: true,
     identified,
     // Only an identified item can be shown to be unseen: an event without an item id is never a first-try success.
@@ -251,7 +294,7 @@ export function recordLevelAnswer(previous: LevelEvidence | undefined, answered:
   const events = { ...(previous?.lastEventAt ?? {}) };
   if (identified && detail.clock) {
     // Cued or timed-out right answers do not strengthen memory.
-    const card = recordCard(cards[detail.itemId!], correct && !cued, detail.clock, events[detail.itemId!]);
+    const card = recordCard(cards[detail.itemId!], correct && !cued, detail.clock, events[detail.itemId!], settings, scope);
     if (card) cards[detail.itemId!] = card;
     if (Number.isFinite(detail.clock.now)) events[detail.itemId!] = Math.max(events[detail.itemId!] ?? Number.NEGATIVE_INFINITY, detail.clock.now);
   }
@@ -262,7 +305,9 @@ export function recordLevelAnswer(previous: LevelEvidence | undefined, answered:
     // item's memory, which is how forgetting an item shows (see levelAssessment).
     // Answers without an item id are history (the right and wrong totals) only: they take no slot, so they can never
     // push identified evidence out of the window.
-    recent: repeat || !identified ? before : trimmed([...before, record]),
+    recent: repeat || !identified
+      ? before
+      : trimmed([...before, record], levelSettings.evidence.recentWindow, levelSettings.evidence.transferWindow),
     seen: identified && !repeat ? [...(previous?.seen ?? []), detail.itemId!] : previous?.seen ?? [],
     cards,
     lastEventAt: events,
@@ -270,16 +315,28 @@ export function recordLevelAnswer(previous: LevelEvidence | undefined, answered:
 }
 
 /** Keeps the latest RECENT_WINDOW direct records and the latest TRANSFER_WINDOW transferred ones, in order. */
-function trimmed(records: readonly AnswerRecord[]): readonly AnswerRecord[] {
-  const directCut = records.filter(isDirect).length - RECENT_WINDOW;
-  const transferCut = records.filter((record) => !record.direct).length - TRANSFER_WINDOW;
+function trimmed(
+  records: readonly AnswerRecord[],
+  recentWindow = RECENT_WINDOW,
+  transferWindow = TRANSFER_WINDOW,
+): readonly AnswerRecord[] {
+  const directCut = records.filter(isDirect).length - recentWindow;
+  const transferCut = records.filter((record) => !record.direct).length - transferWindow;
   let direct = 0;
   let transfer = 0;
   return records.filter((record) => (record.direct ? direct++ >= directCut : transfer++ >= transferCut));
 }
 
 /** Credit passed down from a right answer at a higher level. It is kept apart from direct evidence (see levelAssessment). */
-function addTransfer(previous: LevelEvidence | undefined, weight: number, day: number | undefined, correct: boolean): LevelEvidence {
+function addTransfer(
+  previous: LevelEvidence | undefined,
+  weight: number,
+  day: number | undefined,
+  correct: boolean,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): LevelEvidence {
+  const { evidence } = resolveScopedParams(settings, level);
   // `correct` is passed in (always true: only a right answer transfers) so no fixed right-answer record is written into the shipped script.
   const record: AnswerRecord = {
     correct, weight, ...(day !== undefined ? { day } : {}), slip: false,
@@ -288,7 +345,7 @@ function addTransfer(previous: LevelEvidence | undefined, weight: number, day: n
   return {
     right: previous?.right ?? 0,
     wrong: previous?.wrong ?? 0,
-    recent: trimmed([...(previous?.recent ?? []), record]),
+    recent: trimmed([...(previous?.recent ?? []), record], evidence.recentWindow, evidence.transferWindow),
     seen: previous?.seen ?? [],
     cards: previous?.cards ?? {},
     lastEventAt: previous?.lastEventAt ?? {},
@@ -300,15 +357,30 @@ function addTransfer(previous: LevelEvidence | undefined, weight: number, day: n
  * answer also gives every lower level of the same concept TRANSFER_SHARE of its weight as transferred credit; a miss
  * gives nothing downward.
  */
-export function recordModuleAnswer(progress: ModuleProgress, concept: string, level: ThinkingLevel, correct: boolean, detail: AnswerDetail = {}): ModuleProgress {
+export function recordModuleAnswer(
+  progress: ModuleProgress,
+  concept: string,
+  level: ThinkingLevel,
+  correct: boolean,
+  detail: AnswerDetail = {},
+  settings?: EngineSettingsInput,
+): ModuleProgress {
   const concepts = new Map(progress.concepts);
   const levels = { ...(concepts.get(concept) ?? {}) };
   const previousLast = levels[level]?.recent.at(-1);
-  levels[level] = recordLevelAnswer(levels[level], correct, detail);
+  levels[level] = recordLevelAnswer(levels[level], correct, detail, settings, level);
   const record = levels[level]!.recent.at(-1);
   if (record && record !== previousLast && record.correct && record.weight > 0 && !record.repeat && record.identified) {
+    const sourceSettings = resolveScopedParams(settings, level, detail.itemId);
+    const useSourceShare =
+      settings !== undefined &&
+      (hasScopedOverride(settings, 'byItem', detail.itemId, 'evidence', 'transferShare') ||
+        hasScopedOverride(settings, 'byLevel', level, 'evidence', 'transferShare'));
     for (const lower of THINKING_LEVELS.slice(0, THINKING_LEVELS.indexOf(level))) {
-      levels[lower] = addTransfer(levels[lower], record.weight * TRANSFER_SHARE, record.day, record.correct);
+      const share = useSourceShare
+        ? sourceSettings.evidence.transferShare
+        : resolveScopedParams(settings, lower).evidence.transferShare;
+      levels[lower] = addTransfer(levels[lower], record.weight * share, record.day, record.correct, settings, lower);
     }
   }
   concepts.set(concept, levels);
@@ -375,7 +447,12 @@ export interface Posterior {
   lastRight: boolean;
 }
 
-export function posterior(evidence: LevelEvidence | undefined): Posterior {
+export function posterior(
+  evidence: LevelEvidence | undefined,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): Posterior {
+  const s = resolveScopedParams(settings, level);
   let right = 0;
   let missed = 0;
   let directWeight = 0;
@@ -384,24 +461,34 @@ export function posterior(evidence: LevelEvidence | undefined): Posterior {
     // Answers without an item id are history only: replays cannot be told from new evidence, so they count for nothing.
     if (!record.identified) continue;
     if (record.correct) right += record.weight;
-    else missed += record.weight * (record.slip ? SLIP_MISS_SHARE : 1);
+    else missed += record.weight * (record.slip ? (record.slipShare ?? s.slips.missShare) : 1);
     if (record.direct) directWeight += record.weight;
     if (record.fresh) hasFresh = true;
   }
   const direct = (evidence?.recent ?? []).filter((record) => record.direct && record.identified);
+  const shownAfter = s.evidence.shownAfter;
   return {
-    alpha: 1 + right, beta: 1 + missed, directWeight, hasFresh,
-    lastRight: direct.length >= SHOWN_AFTER && direct.slice(-SHOWN_AFTER).every((record) => record.correct),
+    alpha: s.evidence.priorAlpha + right,
+    beta: s.evidence.priorBeta + missed,
+    directWeight,
+    hasFresh,
+    lastRight: shownAfter <= 0 ? true : direct.length >= shownAfter && direct.slice(-shownAfter).every((record) => record.correct),
   };
 }
 
 /** The 10th percentile of the belief (brief #1281). Internal and for tests: never shown to a student as a percentage. */
-export function credibleLowerBound(alpha: number, beta: number): number {
+export function credibleLowerBound(
+  alpha: number,
+  beta: number,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): number {
+  const percentile = resolveScopedParams(settings, level).evidence.lowerBoundPercentile;
   let low = 0;
   let high = 1;
   for (let i = 0; i < 40; i++) {
     const mid = (low + high) / 2;
-    if (betaCdf(mid, alpha, beta) > LOWER_BOUND_PERCENTILE) high = mid; else low = mid;
+    if (betaCdf(mid, alpha, beta) > percentile) high = mid; else low = mid;
   }
   return low;
 }
@@ -424,25 +511,51 @@ export interface LevelAssessment {
  * level studied yesterday from being revoked today (a first right answer has a 3-day half-life, 79.4% recall after
  * 24 hours, one hair under the line).
  */
-export function cardOverdue(memory: CardMemory, today: StudyClock): boolean {
+export function cardOverdue(
+  memory: CardMemory,
+  today: StudyClock,
+  settings?: EngineSettingsInput,
+  scope?: SettingsScope,
+): boolean {
   // A card whose last response failed stays overdue until a later success.
   if (!memory.lastCorrect) return true;
   if (dayNumber(today.day) < dayNumber(memory.lastDay)) return false;
-  return dayNumber(today.day) > dayNumber(reviewDue(memory, today)) + OVERDUE_GRACE_DAYS;
+  const graceDays = resolveScopedParams(settings, scope?.level, scope?.itemId).fading.overdueGraceDays;
+  return dayNumber(today.day) > dayNumber(reviewDue(memory, today, undefined, settings, scope)) + graceDays;
 }
 
 /** Cards of a level, newest evidence first, that are overdue for review at `today`. */
-export function overdueCards(evidence: LevelEvidence, today: StudyClock): string[] {
-  return Object.entries(evidence.cards).filter(([, memory]) => cardOverdue(memory, today)).map(([id]) => id);
+export function overdueCards(
+  evidence: LevelEvidence,
+  today: StudyClock,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): string[] {
+  return Object.entries(evidence.cards)
+    .filter(([id, memory]) =>
+      cardOverdue(
+        memory,
+        today,
+        settings,
+        settings !== undefined ? (level !== undefined ? { level, itemId: id } : { itemId: id }) : undefined,
+      ),
+    )
+    .map(([id]) => id);
 }
 
 /**
  * True when a level's cards have faded: at least FADE_SHARE of its cards are overdue (brief: "below 80% recall").
  * Judged on the scheduler's overdue test, not on raw recall, so studying across days does not revoke a level.
  */
-function faded(evidence: LevelEvidence, overdue: number): boolean {
+function faded(
+  evidence: LevelEvidence,
+  overdue: number,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): boolean {
+  const fadeShare = resolveScopedParams(settings, level).fading.fadeShare;
   const total = Object.keys(evidence.cards).length;
-  return total > 0 && overdue / total >= FADE_SHARE;
+  return overdue > 0 && total > 0 && overdue / total >= fadeShare;
 }
 
 /**
@@ -456,55 +569,86 @@ function faded(evidence: LevelEvidence, overdue: number): boolean {
  */
 const assessmentCache = new WeakMap<LevelEvidence, Map<string, LevelAssessment>>();
 
-export function levelAssessment(evidence: LevelEvidence | undefined, today?: StudyClock): LevelAssessment {
-  // Evidence is never changed once built, so an assessment depends only on it and on the day. Cached because the
-  // next-step picker asks about every level many times.
-  if (!evidence) return assess(evidence, today);
+export function levelAssessment(
+  evidence: LevelEvidence | undefined,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): LevelAssessment {
+  // Evidence is never changed once built, so an assessment depends only on it and on the day. Cached when using
+  // defaults because the next-step picker asks about every level many times.
+  if (!evidence || settings !== undefined) return assess(evidence, today, settings, level);
   const key = today?.day ?? '';
   let byDay = assessmentCache.get(evidence);
   if (!byDay) assessmentCache.set(evidence, (byDay = new Map()));
   let result = byDay.get(key);
-  if (!result) byDay.set(key, (result = assess(evidence, today)));
+  if (!result) byDay.set(key, (result = assess(evidence, today, undefined, level)));
   return result;
 }
 
-function assess(evidence: LevelEvidence | undefined, today?: StudyClock): LevelAssessment {
+function assess(
+  evidence: LevelEvidence | undefined,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): LevelAssessment {
   if (!evidence || (evidence.right + evidence.wrong === 0 && evidence.recent.length === 0)) {
     return { earned: 'not started', status: 'not started', due: false, overdue: 0 };
   }
-  const p = posterior(evidence);
+  const s = resolveScopedParams(settings, level);
+  const p = posterior(evidence, settings, level);
   let earned: LevelStatus;
   if (
-    p.directWeight + WEIGHT_TOLERANCE >= SUFFICIENT_EVIDENCE && p.hasFresh && p.lastRight &&
-    betaCdf(SUFFICIENT_LOWER_BOUND, p.alpha, p.beta) <= LOWER_BOUND_PERCENTILE + WEIGHT_TOLERANCE
+    p.directWeight + s.evidence.weightTolerance >= s.evidence.sufficientEvidence && p.hasFresh && p.lastRight &&
+    betaCdf(s.evidence.sufficientLowerBound, p.alpha, p.beta) <= s.evidence.lowerBoundPercentile + s.evidence.weightTolerance
   ) {
-    earned = betaCdf(STRONG_LOWER_BOUND, p.alpha, p.beta) <= LOWER_BOUND_PERCENTILE + WEIGHT_TOLERANCE ? 'strong' : 'sufficient';
+    earned = betaCdf(s.evidence.strongLowerBound, p.alpha, p.beta) <= s.evidence.lowerBoundPercentile + s.evidence.weightTolerance
+      ? 'strong'
+      : 'sufficient';
   } else {
-    earned = p.alpha / (p.alpha + p.beta) < GAP_BELOW_MEAN ? 'gap' : 'developing';
+    earned = p.alpha / (p.alpha + p.beta) < s.evidence.gapBelowMean ? 'gap' : 'developing';
   }
-  const overdue = today ? overdueCards(evidence, today).length : 0;
-  if (!today || !faded(evidence, overdue)) return { earned, status: earned, due: false, overdue };
-  const lowered = LEVEL_STATUSES[Math.max(1, LEVEL_STATUSES.indexOf(earned) - 1)]!;
+  const overdue = today ? overdueCards(evidence, today, settings, level).length : 0;
+  if (!today || !faded(evidence, overdue, settings, level)) return { earned, status: earned, due: false, overdue };
+  const drop = Math.max(0, Math.floor(s.fading.dropStatuses));
+  const lowered = LEVEL_STATUSES[Math.max(1, LEVEL_STATUSES.indexOf(earned) - drop)]!;
   return { earned, status: lowered, due: lowered !== earned, overdue };
 }
 
-export function levelStatus(evidence: LevelEvidence | undefined, today?: StudyClock): LevelStatus {
-  return levelAssessment(evidence, today).status;
+export function levelStatus(
+  evidence: LevelEvidence | undefined,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+  level?: ThinkingLevel,
+): LevelStatus {
+  return levelAssessment(evidence, today, settings, level).status;
 }
 
 /** The highest level a student has shown on a concept with every level under it shown too; undefined if none. */
-export function shownThrough(levels: ConceptLevels | undefined, today?: StudyClock): ThinkingLevel | undefined {
+export function shownThrough(
+  levels: ConceptLevels | undefined,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): ThinkingLevel | undefined {
   let top: ThinkingLevel | undefined;
   for (const level of THINKING_LEVELS) {
-    if (!isShown(levelStatus(levels?.[level], today))) break;
+    if (!isShown(levelStatus(levels?.[level], today, settings, level))) break;
     top = level;
   }
   return top;
 }
 
-function allShown(shape: ModuleShape, progress: ModuleProgress, levels: readonly ThinkingLevel[], today?: StudyClock): boolean {
+function allShown(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  levels: readonly ThinkingLevel[],
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): boolean {
   return shape.concepts.length > 0 &&
-    shape.concepts.every((concept) => levels.every((level) => isShown(levelStatus(progress.concepts.get(concept)?.[level], today))));
+    shape.concepts.every((concept) =>
+      levels.every((level) => isShown(levelStatus(progress.concepts.get(concept)?.[level], today, settings, level))),
+    );
 }
 
 /**
@@ -514,25 +658,35 @@ function allShown(shape: ModuleShape, progress: ModuleProgress, levels: readonly
  * concept, both gate levels have a first-try right answer from the diagnostic, no direct miss, and nothing overdue,
  * the practice test is recommended without adaptive practice. The practice exam is never locked either way.
  */
-export function diagnosticFastTrack(shape: ModuleShape, progress: ModuleProgress, today?: StudyClock): boolean {
+export function diagnosticFastTrack(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): boolean {
   if (!shape.diagnosticFastTrack || !progress.diagnosed || shape.concepts.length === 0) return false;
   return shape.concepts.every((concept) => GATE_LEVELS.every((level) => {
     const evidence = progress.concepts.get(concept)?.[level];
     const direct = evidence?.recent.filter(isDirect) ?? [];
     return direct.some((record) => record.source === 'diagnostic' && record.fresh) && direct.every((record) => record.correct) &&
-      levelAssessment(evidence, today).overdue === 0;
+      levelAssessment(evidence, today, settings, level).overdue === 0;
   }));
 }
 
 /** Where the student is in the module, from what they have done so far. Stages are suggestions, never locks. */
-export function stageOf(shape: ModuleShape, progress: ModuleProgress, today?: StudyClock): Stage {
+export function stageOf(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): Stage {
   if (progress.examDone) return 'complete';
   if (!progress.watched || !progress.read) return 'input';
   if (!progress.diagnosed) {
     return shape.practiceTechniques.every((technique) => progress.practised.includes(technique)) ? 'diagnostic' : 'practice';
   }
-  if (!allShown(shape, progress, GATE_LEVELS, today) && !diagnosticFastTrack(shape, progress, today)) return 'adaptive';
-  if (progress.wantsDeeper && !allShown(shape, progress, DEEPER_LEVELS, today)) return 'deeper';
+  if (!allShown(shape, progress, GATE_LEVELS, today, settings) && !diagnosticFastTrack(shape, progress, today, settings)) return 'adaptive';
+  if (progress.wantsDeeper && !allShown(shape, progress, DEEPER_LEVELS, today, settings)) return 'deeper';
   return progress.wantsDeeper ? 'exam' : 'ready';
 }
 
@@ -540,11 +694,17 @@ export function stageOf(shape: ModuleShape, progress: ModuleProgress, today?: St
  * Where adaptive practice starts for each concept after the diagnostic quiz: the lowest level not yet shown.
  * A concept the quiz never reached starts at "remember".
  */
-export function calibrate(shape: ModuleShape, progress: ModuleProgress, upTo: readonly ThinkingLevel[] = GATE_LEVELS, today?: StudyClock): Map<string, ThinkingLevel | undefined> {
+export function calibrate(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  upTo: readonly ThinkingLevel[] = GATE_LEVELS,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): Map<string, ThinkingLevel | undefined> {
   const start = new Map<string, ThinkingLevel | undefined>();
   for (const concept of shape.concepts) {
     const levels = progress.concepts.get(concept);
-    start.set(concept, upTo.find((level) => !isShown(levelStatus(levels?.[level], today))));
+    start.set(concept, upTo.find((level) => !isShown(levelStatus(levels?.[level], today, settings, level))));
   }
   return start;
 }
@@ -580,9 +740,9 @@ export interface StepHistory {
 }
 
 /** Brief #1281 section 3: no more than this many items from the same concept in a row, while another concept needs work. */
-export const SAME_CONCEPT_RUN = 2;
+export const SAME_CONCEPT_RUN = DEFAULT_ENGINE_SETTINGS.sequencing.sameConceptRun;
 /** No technique is offered more than this many times in a row when another one fits. */
-export const SAME_TECHNIQUE_RUN = 2;
+export const SAME_TECHNIQUE_RUN = DEFAULT_ENGINE_SETTINGS.sequencing.sameTechniqueRun;
 
 /**
  * Picks the next adaptive step: the concept with the most ground to cover first (a recent miss ahead of ties),
@@ -597,22 +757,23 @@ export function nextStep(
   random: () => number,
   upTo: readonly ThinkingLevel[] = GATE_LEVELS,
   today?: StudyClock,
+  settings?: EngineSettingsInput,
 ): NextResult {
   // A perfect diagnostic that has not lapsed needs no adaptive practice (opt-in departure, see diagnosticFastTrack).
   // Compared by content, never by array identity.
-  if (sameLevels(upTo, GATE_LEVELS) && diagnosticFastTrack(shape, progress, today)) return { kind: 'done' };
-  const context: PickContext = { items, lastId: history.usedIds.at(-1), history, random, upTo, today };
-  const start = calibrate(shape, progress, upTo, today);
+  if (sameLevels(upTo, GATE_LEVELS) && diagnosticFastTrack(shape, progress, today, settings)) return { kind: 'done' };
+  const context: PickContext = { items, lastId: history.usedIds.at(-1), history, random, upTo, today, settings };
+  const start = calibrate(shape, progress, upTo, today, settings);
 
   // Phase 1: completion is decided from the calibrated unfinished levels only.
   const complete = isComplete(shape, start);
   // Phase 2: eligible due cards (answered, overdue, in the pool) on levels whose tier was lowered.
-  const due = orderCandidates(dueCandidates(shape, progress, upTo, today), history);
+  const due = orderCandidates(dueCandidates(shape, progress, upTo, today, settings), history, settings);
   // Phase 3: new material for the calibrated levels (a level's own overdue cards come at its turn).
-  const calibrated = orderCandidates(calibratedCandidates(shape, progress, start, today), history);
+  const calibrated = orderCandidates(calibratedCandidates(shape, progress, start, today), history, settings);
   // Phase 4: due cards first, then new material, with the concept-run limit applied across both groups: a concept
   // that has just had two steps in a row waits behind every other concept that has something usable, due or new.
-  const streak = streakConcept(history);
+  const streak = streakConcept(history, settings);
   const others = (list: readonly Candidate[]): Candidate[] => list.filter((entry) => entry.concept !== streak);
   const streaked = (list: readonly Candidate[]): Candidate[] => list.filter((entry) => entry.concept === streak);
   const exhausted: { concept: string; level: ThinkingLevel }[] = [];
@@ -623,7 +784,7 @@ export function nextStep(
   if (chosen) return chosen;
   // Overdue cards on other levels come back when the remaining work has nothing to offer, but only while work remains.
   if (!complete) {
-    const optional = optionalReviewCandidates(shape, progress, start, due, upTo, today);
+    const optional = optionalReviewCandidates(shape, progress, start, due, upTo, today, settings);
     const optionalStep = firstDueCard(others(optional), context) ?? firstDueCard(streaked(optional), context);
     if (optionalStep) return optionalStep;
   }
@@ -632,7 +793,7 @@ export function nextStep(
   if (complete) {
     const reviewDue = today ? shape.concepts.flatMap((concept) => upTo.flatMap((level) => {
       const evidence = progress.concepts.get(concept)?.[level];
-      const cards = evidence ? overdueCards(evidence, today) : [];
+      const cards = evidence ? overdueCards(evidence, today, settings, level) : [];
       return cards.length > 0 ? [{ concept, level, cards }] : [];
     })) : [];
     return reviewDue.length > 0 ? { kind: 'done', reviewDue } : { kind: 'done' };
@@ -653,6 +814,7 @@ interface PickContext {
   random: () => number;
   upTo: readonly ThinkingLevel[];
   today: StudyClock | undefined;
+  settings: EngineSettingsInput | undefined;
 }
 
 /** A concept at a level that might be offered, with what ranks it. */
@@ -680,10 +842,16 @@ function candidate(progress: ModuleProgress, shape: ModuleShape, concept: string
 }
 
 /** Every (concept, level) whose tier was lowered by fading, so a due card at any of them is found, not only the lowest. */
-function dueCandidates(shape: ModuleShape, progress: ModuleProgress, upTo: readonly ThinkingLevel[], today: StudyClock | undefined): Candidate[] {
+function dueCandidates(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  upTo: readonly ThinkingLevel[],
+  today: StudyClock | undefined,
+  settings?: EngineSettingsInput,
+): Candidate[] {
   if (!today) return [];
   return shape.concepts.flatMap((concept) => upTo
-    .filter((level) => levelAssessment(progress.concepts.get(concept)?.[level], today).due)
+    .filter((level) => levelAssessment(progress.concepts.get(concept)?.[level], today, settings, level).due)
     .map((level) => candidate(progress, shape, concept, level)));
 }
 
@@ -699,29 +867,31 @@ function calibratedCandidates(shape: ModuleShape, progress: ModuleProgress, star
 /** Levels holding overdue cards that are neither lowered nor the calibrated one: reviewed only when nothing else is usable. */
 function optionalReviewCandidates(
   shape: ModuleShape, progress: ModuleProgress, start: ReadonlyMap<string, ThinkingLevel | undefined>,
-  due: readonly Candidate[], upTo: readonly ThinkingLevel[], today: StudyClock | undefined,
+  due: readonly Candidate[], upTo: readonly ThinkingLevel[], today: StudyClock | undefined, settings?: EngineSettingsInput,
 ): Candidate[] {
   if (!today) return [];
   return shape.concepts.flatMap((concept) => upTo.flatMap((level) => {
     const evidence = progress.concepts.get(concept)?.[level];
     const taken = level === start.get(concept) || due.some((entry) => entry.concept === concept && entry.level === level);
-    return evidence && !taken && levelAssessment(evidence, today).overdue > 0 ? [candidate(progress, shape, concept, level)] : [];
+    return evidence && !taken && levelAssessment(evidence, today, settings, level).overdue > 0 ? [candidate(progress, shape, concept, level)] : [];
   }));
 }
 
 /** Foundations first, a recent miss first within a level, then module order; then the interleave rule. */
-function orderCandidates(candidates: readonly Candidate[], history: StepHistory): Candidate[] {
+function orderCandidates(candidates: readonly Candidate[], history: StepHistory, settings?: EngineSettingsInput): Candidate[] {
   const sorted = [...candidates].sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]);
   // Interleave (brief #1281): a concept that has just had two steps in a row waits behind the others that need work.
-  const streak = streakConcept(history);
+  const streak = streakConcept(history, settings);
   if (streak === undefined || !sorted.some((entry) => entry.concept !== streak)) return sorted;
   return [...sorted.filter((entry) => entry.concept !== streak), ...sorted.filter((entry) => entry.concept === streak)];
 }
 
 /** The concept that has had the last SAME_CONCEPT_RUN steps in a row, if any. */
-function streakConcept(history: StepHistory): string | undefined {
-  const run = (history.recentConcepts ?? []).slice(-SAME_CONCEPT_RUN);
-  return run.length === SAME_CONCEPT_RUN && run.every((c) => c === run[0]) ? run[0] : undefined;
+function streakConcept(history: StepHistory, settings?: EngineSettingsInput): string | undefined {
+  const runLimit = resolveScopedParams(settings).sequencing.sameConceptRun;
+  if (runLimit <= 0) return undefined;
+  const run = (history.recentConcepts ?? []).slice(-runLimit);
+  return run.length === runLimit && run.every((c) => c === run[0]) ? run[0] : undefined;
 }
 
 /** Items of a level that fit its techniques, other than the one just shown. */
@@ -732,10 +902,13 @@ function levelPool(entry: Candidate, context: PickContext): ModuleItem[] {
 
 /** A review step from the level's answered, overdue cards present in the pool, the most faded first. */
 function reviewStep(entry: Candidate, context: PickContext): NextStep | undefined {
-  const { today } = context;
+  const { today, settings } = context;
   const cards = entry.evidence?.cards;
   if (!today || !cards) return undefined;
-  const eligible = levelPool(entry, context).filter((item) => cards[item.id] !== undefined && cardOverdue(cards[item.id]!, today));
+  const eligible = levelPool(entry, context).filter((item) =>
+    cards[item.id] !== undefined &&
+    cardOverdue(cards[item.id]!, today, settings, settings !== undefined ? { level: entry.level, itemId: item.id } : undefined),
+  );
   if (eligible.length === 0) return undefined;
   const weakest = eligible.reduce((a, b) => (predictedRecall(cards[a.id]!, today) <= predictedRecall(cards[b.id]!, today) ? a : b));
   return { id: weakest.id, concept: entry.concept, level: entry.level, technique: weakest.technique, reason: 'due for review' };
@@ -756,12 +929,13 @@ function firstDueCard(candidates: readonly Candidate[], context: PickContext): (
  * Levels that have items but none unseen are recorded in `exhausted`.
  */
 function firstNewMaterial(candidates: readonly Candidate[], context: PickContext, exhausted: { concept: string; level: ThinkingLevel }[]): ({ kind: 'step' } & NextStep) | undefined {
-  const { history, random, upTo } = context;
-  const run = history.recentTechniques.slice(-SAME_TECHNIQUE_RUN);
-  const tired = run.length === SAME_TECHNIQUE_RUN && run.every((technique) => technique === run[0]) ? run[0] : undefined;
+  const { history, random, upTo, settings } = context;
   for (const entry of candidates) {
     const review = reviewStep(entry, context);
     if (review) return { kind: 'step', ...review };
+    const runLimit = resolveScopedParams(settings, entry.level).sequencing.sameTechniqueRun;
+    const run = runLimit > 0 ? history.recentTechniques.slice(-runLimit) : [];
+    const tired = runLimit > 0 && run.length === runLimit && run.every((technique) => technique === run[0]) ? run[0] : undefined;
     const all = levelPool(entry, context);
     const answered = new Set(entry.evidence?.seen ?? []);
     const pool = all.filter((item) => !answered.has(item.id));
@@ -799,16 +973,21 @@ export interface ModuleSummary {
   toStrengthen: readonly string[];
 }
 
-export function summarize(shape: ModuleShape, progress: ModuleProgress, today?: StudyClock): ModuleSummary {
+export function summarize(
+  shape: ModuleShape,
+  progress: ModuleProgress,
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): ModuleSummary {
   const levels = Object.fromEntries(THINKING_LEVELS.map((level) => [level, { 'not started': 0, gap: 0, developing: 0, sufficient: 0, strong: 0 }])) as
     Record<ThinkingLevel, Record<LevelStatus, number>>;
   const toStrengthen: string[] = [];
   for (const concept of shape.concepts) {
     const evidence = progress.concepts.get(concept);
-    for (const level of THINKING_LEVELS) levels[level][levelStatus(evidence?.[level], today)] += 1;
-    if (!GATE_LEVELS.every((level) => isShown(levelStatus(evidence?.[level], today)))) toStrengthen.push(concept);
+    for (const level of THINKING_LEVELS) levels[level][levelStatus(evidence?.[level], today, settings, level)] += 1;
+    if (!GATE_LEVELS.every((level) => isShown(levelStatus(evidence?.[level], today, settings, level)))) toStrengthen.push(concept);
   }
-  return { stage: stageOf(shape, progress, today), levels, toStrengthen };
+  return { stage: stageOf(shape, progress, today, settings), levels, toStrengthen };
 }
 
 export interface CourseSummary {
@@ -822,12 +1001,16 @@ export interface CourseSummary {
 }
 
 /** Rolls every module up into the course picture. Counts only: no score, no prediction (D-36). */
-export function summarizeCourse(modules: readonly { id: string; shape: ModuleShape; progress: ModuleProgress }[], today?: StudyClock): CourseSummary {
+export function summarizeCourse(
+  modules: readonly { id: string; shape: ModuleShape; progress: ModuleProgress }[],
+  today?: StudyClock,
+  settings?: EngineSettingsInput,
+): CourseSummary {
   const stages = { input: 0, practice: 0, diagnostic: 0, adaptive: 0, ready: 0, deeper: 0, exam: 0, complete: 0 } as Record<Stage, number>;
   const levels = Object.fromEntries(THINKING_LEVELS.map((level) => [level, { shown: 0, of: 0 }])) as Record<ThinkingLevel, { shown: number; of: number }>;
   let next: string | undefined;
   for (const module of modules) {
-    const summary = summarize(module.shape, module.progress, today);
+    const summary = summarize(module.shape, module.progress, today, settings);
     stages[summary.stage] += 1;
     if (!next && summary.stage !== 'complete') next = module.id;
     for (const level of THINKING_LEVELS) {

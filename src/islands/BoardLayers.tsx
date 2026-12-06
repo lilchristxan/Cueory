@@ -16,6 +16,7 @@ import { TwoFingerScroll } from '../lib/math-board/twofinger';
 import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
 import { setVars } from './BoardFrame';
 import { IconButton, Icon, TachyyyTile, type IconName } from './ScratchBoardParts';
+import BoardMoreTools from './BoardMoreTools';
 
 
 /** What the parts a page puts on the board (top bar, panels) may read and do. */
@@ -267,12 +268,18 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
             </div>
             <section className="mb-strip" aria-label="Writing tools">
               <Tog label="Marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
-              <Tog label={toolName('hi', 'highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
-              <Tog label={toolName('eraser', 'eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
+              <Tog label={toolName('hi', 'Highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
+              <Tog label={toolName('eraser', 'Eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
               <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="Undo" variant="bare" onClick={act(() => m.undo())} />
-              <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+              <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} hidePhone />
+              <BoardMoreTools>
+                {layout === 'math' ? <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace}><TachyyyTile /></IconButton> : null}
+                <IconButton icon="redo" label="Redo" variant="bare" onClick={act(() => m.redo())} />
+                {zoomCtl}
+                <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} />
+              </BoardMoreTools>
             </section>
             <div className="mb-more" aria-label="More board controls" role="group">
               <IconButton icon="redo" label="Redo" variant="bare" onClick={act(() => m.redo())} />

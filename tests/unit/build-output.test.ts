@@ -194,11 +194,14 @@ const initialJsBudget = {
   'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
   'preview/adaptive-learning.html': 94539,
   'preview/admin-flags.html': 92161,
+  'preview/admin-crm.html': 103780, // measured from a local build: the CRM screens, charts and sample answers
+  'admin.html': 103780, // the same screens with the live database source
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/pre-test.html': 100468, // measured from a local build; React island that loads a labeled sample file after the page opens
   'preview/module-path.html': 89805, // measured from a local build; the page ships rendered screens, not the engine
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
   'preview/email.html': 146752,

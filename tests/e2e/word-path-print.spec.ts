@@ -199,7 +199,7 @@ test.describe('printing an unfinished board', () => {
     await expect(keeper(page)).toHaveAttribute('data-keeper', 'ready');
     await expect(game(page).getByTestId('suture-forfeit-note')).toHaveText('you printed before finishing, so today counts as not solved.');
     await expect(game(page).locator('button[data-cell]').first()).toBeDisabled();
-    await expect(game(page).getByTestId('suture-submit')).toBeDisabled();
+    await expect(game(page).getByTestId('suture-submit')).toHaveCount(0);
   });
 
   test('"finish the game first" just closes the dialog; the board stays playable', async ({ page }) => {

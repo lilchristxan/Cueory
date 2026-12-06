@@ -27,7 +27,7 @@ test('fill-in: checking an empty answer explains the problem, marks the field, a
   await expect(board).toBeVisible();
 
   // Switch to typed mode
-  const toggle = board.getByRole('button', { name: 'type instead' });
+  const toggle = board.getByRole('button', { name: 'Type instead' });
   await toggle.click();
 
   const field = board.getByRole('textbox', { name: 'the missing word' });
