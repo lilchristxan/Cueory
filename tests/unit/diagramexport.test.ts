@@ -36,7 +36,8 @@ describe('diagramSvg', () => {
     const { svg, layout } = diagramSvg(teaDiagram(), colours, measure);
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
     expect(svg).toContain('fill="PAGE"');
-    expect((svg.match(/<polygon/g) ?? []).length).toBe(1);
+    // Diamond clipping adds a geometry-only polygon; count the one visible filled shape.
+    expect((svg.match(/<polygon[^>]*fill=/g) ?? []).length).toBe(1);
     expect((svg.match(/<g><title>/g) ?? []).length).toBe(13);
     // One line per link plus its arrowhead path.
     expect((svg.match(/stroke="SOFT" stroke-width="2"/g) ?? []).length).toBe(9);
@@ -81,6 +82,17 @@ describe('diagramSvg', () => {
     expect(svg).toContain('<clipPath id="dg-export-shape-3" clipPathUnits="userSpaceOnUse"><ellipse cx="648" cy="48" rx="48" ry="48"/></clipPath>');
     expect(svg).toContain('<clipPath id="dg-export-shape-4" clipPathUnits="userSpaceOnUse"><polygon points="820,0 920,68 820,136 720,68"/></clipPath>');
     expect((svg.match(/<g clip-path="url\(#dg-export-shape-/g) ?? []).length).toBe(5);
+  });
+
+  it('includes vertically overflowing sticky-note text in the PNG viewport', () => {
+    const d: Diagram = { shapes: [{
+      id: 'note', kind: 'note', x: 10, y: 20, w: 120, h: 48, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix',
+    }], links: [] };
+    const { svg, layout } = diagramSvg(d, colours, measure);
+    const lineYs = [...svg.matchAll(/<tspan x="24" y="(-?[\\d.]+)">([^<]*)<\\/tspan>/g)].map((match) => Number(match[1]));
+    expect(lineYs).toHaveLength(6);
+    expect(Math.min(...lineYs) - 12).toBeGreaterThanOrEqual(layout.y);
+    expect(Math.max(...lineYs) + 12).toBeLessThanOrEqual(layout.y + layout.h);
   });
 
   it('clips every exported table label to its own cell bounds', () => {
