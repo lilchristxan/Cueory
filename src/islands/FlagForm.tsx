@@ -1,10 +1,8 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { FlagContext } from './flagcontext';
-import { tabStops, trappedFocusIndex } from './gamesettings';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { site } from '../config/site';
 import { flagMailto } from '../scripts/footer';
 import type { SendResult } from './flagsend';
-import { charactersLeft, checkReport, PATIENT_INFO_WARNING, REASONS, reasonInWords, type FlagProblem, type FlagReport, type Reason } from './flag';
+import { PATIENT_INFO_WARNING, type FlagReport, type Reason } from './flag';
 
 interface Props {
   page: string;
@@ -24,8 +22,9 @@ interface Props {
 }
 const control = 'min-h-11 min-w-11 rounded-md border border-control px-4 py-2 text-ink disabled:opacity-50';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-/** How long "Thanks, we got it." stays up before the dialog closes. */
-const THANKS_MS = 1_200;
+/** The report form itself loads the first time the dialog opens (or the button is hovered, focused or pressed), so the button on every page stays small. */
+const loadBody = () => import('./FlagBody');
+const FlagBody = lazy(loadBody);
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
@@ -61,45 +60,38 @@ export function SignedOutReportHelp({ page = '/' }: { page?: string }) {
 function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, variant = 'text', buildId }: Props) {
   const icon = variant === 'icon';
   const id = useId();
-  const dialogId = `${id}-dialog`, titleId = `${id}-title`, commentId = `${id}-comment`, countId = `${id}-count`, warningId = `${id}-patient-warning`;
+  const dialogId = `${id}-dialog`, titleId = `${id}-title`;
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<Reason | undefined>();
   const [comment, setComment] = useState('');
-  const [problems, setProblems] = useState<FlagProblem[]>([]);
-  const [pending, setPending] = useState(false);
-  const [thanks, setThanks] = useState(false);
-  /** The refusal or failure line shown inside the dialog (and announced), kept until the next send. */
-  const [announcement, setAnnouncement] = useState('');
-  const [preview, setPreview] = useState<{ url: string | null; context: FlagContext; rows: Array<{ label: string; value: string }> } | null>(null);
+  /** A copy of the dialog's status line for sighted tests, hidden from screen readers (the dialog's own line is the live region). */
+  const [result, setResult] = useState('');
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null);
-  const commentBox = useRef<HTMLTextAreaElement>(null);
-  const busy = useRef(false), isOpen = useRef(false), mounted = useRef(false), closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const buildFor = buildId ?? import.meta.env.PUBLIC_BUILD_ID as string | undefined;
+  const isOpen = useRef(false), opener = useRef<HTMLElement | null>(null);
 
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (closeTimer.current) clearTimeout(closeTimer.current); }; }, []);
-
-  /** Reads what a report would carry right now. Local only: nothing is stored or sent until the student sends. */
-  const read = useCallback(async () => {
-    // Loaded only now, so the footer's flag costs nothing until a student opens it.
-    const [{ buildFlagContext, describeFlagContext, readFlagEnvironment }, { flagPageUrl }] = await Promise.all([import('./flagcontext'), import('./flagpageurl')]);
-    const context = buildFlagContext(readFlagEnvironment(window, signedIn === true, buildFor));
-    return { url: flagPageUrl(window.location.href), context, rows: describeFlagContext(context) };
-  }, [signedIn, buildFor]);
-
-  // A modal <dialog>: the page behind it is inert and dimmed, Escape asks it to cancel, and focus starts in the textbox.
+  // A modal <dialog>: the page behind it is inert and dimmed, Escape asks it to cancel, and focus starts in the textbox
+  // (the form focuses it when it loads; the signed-out and checking states focus their first control here).
   useEffect(() => {
     const node = dialog.current;
     if (!open || !node) return;
     if (!node.open) node.showModal();
-    void read().then(value => { if (mounted.current) setPreview(value); });
-    (signedIn ? commentBox.current : node.querySelector<HTMLElement>('a[href], button'))?.focus();
-  }, [open, signedIn, read]);
+    if (signedIn !== true) node.querySelector<HTMLElement>('a[href], button')?.focus();
+  }, [open, signedIn]);
+
+  // A phone keyboard that overlays the page shrinks the visual viewport, not the layout one: keep the whole dialog (send icon included) inside what is visible.
+  useEffect(() => {
+    const node = dialog.current, viewport = window.visualViewport;
+    if (!open || !node || !viewport) return;
+    const fit = () => node.style.setProperty('--flag-visible-height', `${Math.round(viewport.height)}px`);
+    fit();
+    viewport.addEventListener('resize', fit);
+    return () => viewport.removeEventListener('resize', fit);
+  }, [open, signedIn]);
 
   const show = useCallback((source: HTMLElement) => {
     opener.current = source;
     if (isOpen.current) return;
-    setAnnouncement(''); setProblems([]); setThanks(false); isOpen.current = true; setOpen(true); onOpen?.();
+    setResult(''); isOpen.current = true; setOpen(true); onOpen?.();
   }, [onOpen]);
   useEffect(() => {
     if (!icon) return;
@@ -116,60 +108,41 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
 
   /** X, Escape and the thank-you timer all end here. Closing never sends. */
   const close = () => {
-    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
     isOpen.current = false;
     try { dialog.current?.close(); } catch { /* already closed */ }
-    setOpen(false); setThanks(false);
+    setOpen(false);
     (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
   };
-  const error = (field: FlagProblem['field']) => problems.find(problem => problem.field === field);
-  const errorId = (field: FlagProblem['field']) => `${id}-${field}-error`;
-  const problemText = (field: FlagProblem['field']) => error(field) && <p id={errorId(field)} className="mt-2 text-sm text-ink">{sentence(error(field)!.message)}</p>;
 
-  const ready = signedIn === true && reason !== undefined && (reason !== 'other' || comment.trim() !== '') && !pending && !thanks;
-
-  const submit = async () => {
-    if (busy.current || !signedIn) return;
-    const now = await read();
-    const checked = checkReport({
-      page, itemId, itemVersionId, reason, comment,
-      ...(now.url ? { pageUrl: now.url } : {}), context: now.context,
-    });
-    if (!checked.ok) { setProblems(checked.problems); return; }
-    setProblems([]); setAnnouncement(''); busy.current = true; setPending(true);
-    let result: SendResult;
-    try { result = await send(checked.report); } catch { result = 'failed'; }
-    if (!mounted.current) return;
-    busy.current = false; setPending(false);
-    if (result === 'sent' || result === 'sent-basic') {
-      setReason(undefined); setComment(''); setProblems([]);
-      setThanks(true);
-      // The details are only claimed as saved when they were: a report that went through plain submit_flag has none.
-      setAnnouncement(result === 'sent' ? 'Thanks, we got it.' : "Thanks, we got it. Details weren't saved.");
-      closeTimer.current = setTimeout(() => { closeTimer.current = null; if (isOpen.current) close(); }, THANKS_MS);
-    } else if (typeof result === 'object') setAnnouncement(sentence(result.message));
-    else setAnnouncement(result === 'too-many' ? "You've sent a few reports this hour. Please try again later." : "It didn't send. Please try again.");
-  };
-
+  // Keep Tab inside the dialog: from the last control it goes to the first, and Shift+Tab from the first goes to the last.
   const trapTab = (event: React.KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
-    const all = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)].map(element => ({
-      element, type: (element as HTMLInputElement).type, name: (element as HTMLInputElement).name, checked: (element as HTMLInputElement).checked,
-    }));
-    const stops = tabStops(all).map(stop => stop.element);
-    const target = trappedFocusIndex(stops.length, stops.indexOf(document.activeElement as HTMLElement), event.shiftKey);
+    const all = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    // A radio group is one stop: its checked radio, or its first when none is checked.
+    const stops = all.filter(element => {
+      const radio = element as HTMLInputElement;
+      if (radio.type !== 'radio' || !radio.name) return true;
+      const group = all.filter(other => (other as HTMLInputElement).type === 'radio' && (other as HTMLInputElement).name === radio.name) as HTMLInputElement[];
+      const checked = group.find(other => other.checked);
+      return checked ? radio === checked : radio === group[0];
+    });
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    const last = stops.length - 1;
+    const target = stops.length === 0 ? undefined
+      : at < 0 ? (event.shiftKey ? last : 0)
+      : event.shiftKey && at === 0 ? last
+      : !event.shiftKey && at === last ? 0
+      : undefined;
     if (target === undefined) return;
     event.preventDefault();
     stops[target]?.focus();
   };
 
-  const summary = preview?.rows ?? [];
-  const failed = announcement !== '' && !thanks;
-
   return <div className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form">
     <button ref={trigger} type="button" aria-expanded={open} aria-controls={dialogId}
       className={icon ? 'inline-flex size-12 items-center justify-center rounded-pill text-ink hover:bg-surface' : control}
       aria-label={icon ? 'flag or comment' : undefined}
+      onPointerEnter={() => void loadBody()} onFocus={() => void loadBody()}
       onClick={event => open ? close() : show(event.currentTarget)}>
       {icon
         ? <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
@@ -188,57 +161,12 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </button>
-      {signedIn === null ? <p className="px-4 pb-4 text-ink">Checking your account…</p> : !signedIn ? <div className="overflow-y-auto px-4 pb-4"><SignedOutReportHelp page={page} /></div> : <form noValidate className="flex min-h-0 flex-1 flex-col"
-        onSubmit={event => { event.preventDefault(); if (ready) void submit(); }}>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
-          <label htmlFor={commentId} className="block">Your comment ({reason === 'other' ? 'required' : 'optional'})</label>
-          <p id={warningId} className="mt-1 text-sm text-ink" data-testid="flag-patient-warning">{sentence(PATIENT_INFO_WARNING)}</p>
-          <textarea ref={commentBox} id={commentId} value={comment} onChange={event => setComment(event.target.value)} required={reason === 'other'}
-            readOnly={pending} maxLength={1_000} rows={4}
-            aria-invalid={error('comment') ? true : undefined} aria-describedby={[warningId, countId, error('comment') ? errorId('comment') : ''].filter(Boolean).join(' ')}
-            className="mt-2 block min-h-11 w-full max-w-full rounded-md border border-control bg-page p-3 text-ink" />
-          <p id={countId} className="mt-2 text-sm text-ink-soft">{charactersLeft(comment).toLocaleString('en-US')} characters left</p>
-          {problemText('comment')}
-          <fieldset disabled={pending || thanks} className="mt-4" aria-describedby={error('reason') ? errorId('reason') : undefined}>
-            <legend className="font-medium">What's wrong?</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {REASONS.map(value => <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border border-control px-3 py-2">
-                <input type="radio" name={`${id}-reason`} value={value} checked={reason === value}
-                  onChange={() => setReason(value)} aria-invalid={error('reason') ? true : undefined} className="size-5 shrink-0 accent-ink" />
-                <span>{sentence(reasonInWords(value))}</span>
-              </label>)}
-            </div>
-            {problemText('reason')}
-          </fieldset>
-          <details className="mt-4 text-sm" onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) void read().then(setPreview); }}>
-            <summary className="list-item min-h-11 cursor-pointer list-inside py-2.5 font-medium">What we send</summary>
-            <div data-testid="flag-what-we-send" className="wrap-anywhere pb-2">
-              <p className="text-ink-soft">Saved with your report, to fix problems.</p>
-              <dl className="mt-2 grid grid-cols-(--flag-dl-columns) gap-x-3 gap-y-1">
-                <dt className="font-medium">Page address</dt><dd data-testid="flag-page-url" className="break-all">{preview?.url ?? 'Not available'}</dd>
-                {itemId !== undefined && <><dt className="font-medium">Item</dt><dd className="break-all">{itemId}</dd></>}
-                {itemVersionId !== undefined && <><dt className="font-medium">Item version</dt><dd className="break-all">{itemVersionId}</dd></>}
-                {summary.map(row => <Fragment key={row.label}><dt className="font-medium">{row.label}</dt><dd>{row.value}</dd></Fragment>)}
-              </dl>
-              <p className="mt-2 text-ink-soft">Nothing else: no location, page text or email.</p>
-            </div>
-          </details>
-          {problemText('pageUrl')}{problemText('context')}{problemText('page')}{problemText('itemId')}{problemText('itemVersionId')}
-        </div>
-        <div className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-2">
-          {failed
-            ? <p role="alert" data-testid="flag-visible-result" className="min-w-0 flex-1 text-sm text-ink">{announcement}</p>
-            : <p role="status" data-testid="flag-visible-result" className="min-w-0 flex-1 text-sm text-ink">{announcement}</p>}
-          <button type="submit" aria-label="Send" disabled={!ready}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover disabled:opacity-50">
-            <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
-              <path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
-      </form>}
+      {signedIn === null ? <p className="px-4 pb-4 text-ink">Checking your account…</p> : !signedIn ? <div className="overflow-y-auto px-4 pb-4"><SignedOutReportHelp page={page} /></div>
+        : <Suspense fallback={null}>
+            <FlagBody idBase={id} page={page} itemId={itemId} itemVersionId={itemVersionId} send={send} buildId={buildId}
+              reason={reason} setReason={setReason} comment={comment} setComment={setComment} onDone={close} onAnnounce={setResult} />
+          </Suspense>}
     </dialog>}
-    {/* The status line inside the dialog is the one live region; this copy is for sighted tests and is hidden from screen readers. */}
-    <p aria-hidden="true" data-testid="flag-result" className="sr-only">{announcement}</p>
+    <p aria-hidden="true" data-testid="flag-result" className="sr-only">{result}</p>
   </div>;
 }
