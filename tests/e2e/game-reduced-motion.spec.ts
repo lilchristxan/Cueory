@@ -69,9 +69,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       };
     });
     // The older word search sample (sample-06), whose wrong pick takes two taps.
-    await page.clock.setFixedTime(new Date('2026-11-06T15:00:00'));
     await markPanelsSeen(page);
-    await page.goto('/play/word-path');
+    await page.goto('/preview/word-search');
     const game = page.getByTestId('suture');
     await game.locator('[data-cell="0,0"]').click();
     await game.locator('[data-cell="0,2"]').click();
@@ -95,9 +94,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       };
     });
     // The older word search sample (sample-06), whose wrong pick takes two taps.
-    await page.clock.setFixedTime(new Date('2026-11-06T15:00:00'));
     await markPanelsSeen(page);
-    await page.goto('/play/word-path');
+    await page.goto('/preview/word-search');
     const game = page.getByTestId('suture');
     const board = game.locator('.wordpath-board');
     await game.locator('[data-cell="0,0"]').click();

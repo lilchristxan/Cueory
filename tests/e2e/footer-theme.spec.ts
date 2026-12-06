@@ -116,7 +116,7 @@ test.describe('footer bar', () => {
       if (approved.has(href)) await expect(link).toBeVisible();
       else await expect(link).toHaveCount(0);
     }
-    await expect(footer.getByText('by nursing students, for nursing students.', { exact: true })).toBeVisible();
+    await expect(footer.getByText('by nursing students, for nursing students.')).toHaveCount(0);
     await expect(footer.getByText(/^© \d{4} cueory\. study help, not medical advice\.$/)).toBeVisible();
     await expect(footer.getByRole('group', { name: 'Theme' })).toBeVisible();
 
