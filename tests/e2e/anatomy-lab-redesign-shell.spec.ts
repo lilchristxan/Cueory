@@ -289,7 +289,7 @@ test.describe('anatomy lab shell: layout', () => {
     }
     await noSidewaysScroll(page);
     // The corner buttons in the top bar are 44 px or larger.
-    for (const name of ['settings', 'search', 'leave the anatomy lab']) {
+    for (const name of ['Settings', 'Search', 'Leave the anatomy lab']) {
       const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
       expect(box.width, name).toBeGreaterThanOrEqual(44);
       expect(box.height, name).toBeGreaterThanOrEqual(44);

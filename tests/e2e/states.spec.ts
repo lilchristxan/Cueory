@@ -33,7 +33,7 @@ test.describe('Task 91: loading and empty states', () => {
     for (const group of await groups.all()) {
       await expect(group).toHaveAttribute('role', 'status');
       await expect(group.locator('.sr-only')).toHaveCount(1);
-      await expect(group.locator('.sr-only')).toHaveText('loading');
+      await expect(group.locator('.sr-only')).toHaveText('Loading');
       await expect(group.locator('[aria-hidden="true"]')).toHaveCount(1);
     }
   });

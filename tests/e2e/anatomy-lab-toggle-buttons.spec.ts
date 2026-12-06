@@ -18,70 +18,70 @@ async function openLab(page: Page, panels = true) {
 }
 
 async function select(page: Page, name: string) {
-  await page.getByRole('region', { name: 'structures' }).getByRole('button', { name, exact: true }).click();
+  await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name, exact: true }).click();
 }
 
-const actions = (page: Page) => page.getByRole('group', { name: 'actions for the selected structure' });
+const actions = (page: Page) => page.getByRole('group', { name: 'Actions for the selected structure' });
 const button = (page: Page, name: string) => actions(page).getByRole('button', { name, exact: true });
 
 test.describe('anatomy lab toggles', () => {
   test('isolate: second press brings the others back', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    const isolate = button(page, 'isolate');
+    const isolate = button(page, 'Isolate');
     await expect(isolate).toHaveAttribute('aria-pressed', 'false');
     await isolate.click();
     await expect(isolate).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'show fixture cube B', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show fixture cube B', exact: true })).toBeVisible();
     await isolate.click();
     await expect(isolate).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('button', { name: 'hide fixture cube B', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide fixture cube B', exact: true })).toBeVisible();
   });
 
   test('isolate restores what was hidden before it, and hiding the part meanwhile leaves no stale state', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'hide fixture cube B', exact: true }).click();
+    await page.getByRole('button', { name: 'Hide fixture cube B', exact: true }).click();
     await select(page, 'fixture cube A');
-    const isolate = button(page, 'isolate');
+    const isolate = button(page, 'Isolate');
     await isolate.click();
     await expect(isolate).toHaveAttribute('aria-pressed', 'true');
     // Hiding the isolated part leaves nothing isolated.
-    await button(page, 'hide').click();
+    await button(page, 'Hide').click();
     await expect(isolate).toHaveAttribute('aria-pressed', 'false');
-    await button(page, 'show').click();
+    await button(page, 'Show').click();
     await expect(isolate).toHaveAttribute('aria-pressed', 'true');
     await isolate.click();
-    await expect(page.getByRole('button', { name: 'show fixture cube B', exact: true })).toBeVisible();
-    await expect(button(page, 'hide')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show fixture cube B', exact: true })).toBeVisible();
+    await expect(button(page, 'Hide')).toBeVisible();
   });
 
   test('hide and fade flip back on the second press', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    await button(page, 'hide').click();
-    await expect(button(page, 'show')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'show fixture cube A', exact: true })).toBeVisible();
-    await button(page, 'show').click();
-    await expect(page.getByRole('button', { name: 'hide fixture cube A', exact: true })).toBeVisible();
-    const fade = button(page, 'fade this');
+    await button(page, 'Hide').click();
+    await expect(button(page, 'Show')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show fixture cube A', exact: true })).toBeVisible();
+    await button(page, 'Show').click();
+    await expect(page.getByRole('button', { name: 'Hide fixture cube A', exact: true })).toBeVisible();
+    const fade = button(page, 'Fade this');
     await fade.click();
-    await expect(button(page, 'unfade')).toHaveAttribute('aria-pressed', 'true');
-    await button(page, 'unfade').click();
-    await expect(button(page, 'fade this')).toHaveAttribute('aria-pressed', 'false');
+    await expect(button(page, 'Unfade')).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Unfade').click();
+    await expect(button(page, 'Fade this')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('show nearby collapses back on the second press', async ({ page }) => {
     await openLab(page);
-    await page.getByRole('button', { name: 'hide fixture cube B', exact: true }).click();
+    await page.getByRole('button', { name: 'Hide fixture cube B', exact: true }).click();
     await select(page, 'fixture cube A');
-    const nearby = button(page, 'show nearby');
+    const nearby = button(page, 'Show nearby');
     await expect(nearby).toHaveAttribute('aria-pressed', 'false');
     await nearby.click();
     await expect(nearby).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'hide fixture cube B', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide fixture cube B', exact: true })).toBeVisible();
     await nearby.click();
     await expect(nearby).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('button', { name: 'show fixture cube B', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show fixture cube B', exact: true })).toBeVisible();
   });
 
   test('say it stops speaking on the second press', async ({ page }) => {
@@ -96,7 +96,7 @@ test.describe('anatomy lab toggles', () => {
     });
     await openLab(page);
     await select(page, 'fixture cube A');
-    const say = button(page, 'say it');
+    const say = button(page, 'Say it');
     await expect(say).toHaveAttribute('aria-pressed', 'false');
     await say.click();
     await expect(say).toHaveAttribute('aria-pressed', 'true');
@@ -110,13 +110,13 @@ test.describe('anatomy lab toggles', () => {
   test('focus on selected and reset view return to the view before', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    const focus = page.getByRole('button', { name: 'focus on selected', exact: true });
+    const focus = page.getByRole('button', { name: 'Focus on selected', exact: true });
     await expect(focus).toHaveAttribute('aria-pressed', 'false');
     await focus.click();
     await expect(focus).toHaveAttribute('aria-pressed', 'true');
     await focus.click();
     await expect(focus).toHaveAttribute('aria-pressed', 'false');
-    const reset = page.getByRole('button', { name: 'reset view', exact: true });
+    const reset = page.getByRole('button', { name: 'Reset view', exact: true });
     await reset.click();
     await expect(reset).toHaveAttribute('aria-pressed', 'true');
     await reset.click();
@@ -124,7 +124,7 @@ test.describe('anatomy lab toggles', () => {
     // Any other camera change forgets the memory.
     await focus.click();
     await expect(focus).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'zoom in', exact: true }).click();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await page.locator('canvas').first().focus();
     await page.keyboard.press('ArrowLeft');
     await expect(focus).toHaveAttribute('aria-pressed', 'false');
@@ -132,23 +132,23 @@ test.describe('anatomy lab toggles', () => {
 
   test('search and settings close when pressed again, and Escape closes them', async ({ page }) => {
     await openLab(page, false);
-    const search = page.getByRole('button', { name: 'search', exact: true });
+    const search = page.getByRole('button', { name: 'Search', exact: true });
     await search.click();
-    const field = page.getByRole('combobox', { name: 'find a structure' });
+    const field = page.getByRole('combobox', { name: 'Find a structure' });
     await expect(field).toBeVisible();
     await expect(search).toHaveAttribute('aria-pressed', 'true');
     await search.click();
     await expect(field).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'search', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await page.getByRole('button', { name: 'search', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     // Focus leaving the search bar closes it too.
-    await page.getByRole('combobox', { name: 'find a structure' }).blur();
-    await expect(page.getByRole('combobox', { name: 'find a structure' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'search', exact: true }).click();
-    await page.getByRole('combobox', { name: 'find a structure' }).press('Escape');
-    await expect(page.getByRole('combobox', { name: 'find a structure' })).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Find a structure' }).blur();
+    await expect(page.getByRole('combobox', { name: 'Find a structure' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Find a structure' }).press('Escape');
+    await expect(page.getByRole('combobox', { name: 'Find a structure' })).toHaveCount(0);
 
-    const settings = page.getByRole('button', { name: 'settings', exact: true });
+    const settings = page.getByRole('button', { name: 'Settings', exact: true });
     await expect(settings).toHaveAttribute('aria-expanded', 'false');
     await settings.click();
     await expect(settings).toHaveAttribute('aria-expanded', 'true');
@@ -156,7 +156,7 @@ test.describe('anatomy lab toggles', () => {
     await settings.click();
     await expect(settings).toHaveAttribute('aria-expanded', 'false');
     await settings.click();
-    await page.getByTestId('anatomy-more').getByRole('button', { name: 'close settings' }).focus();
+    await page.getByTestId('anatomy-more').getByRole('button', { name: 'Close settings' }).focus();
     await page.keyboard.press('Escape');
     await expect(settings).toHaveAttribute('aria-expanded', 'false');
     await expect(settings).toBeFocused();
@@ -164,8 +164,8 @@ test.describe('anatomy lab toggles', () => {
 
   test('the controls panel (remote) closes when its button is pressed again, and on Escape', async ({ page }) => {
     await openLab(page, false);
-    const dock = page.getByRole('group', { name: 'panels' });
-    const controls = dock.getByRole('button', { name: 'controls', exact: true });
+    const dock = page.getByRole('group', { name: 'Panels' });
+    const controls = dock.getByRole('button', { name: 'Controls', exact: true });
     test.skip(!(await controls.isVisible()), 'the controls button lives in the dock');
     const state = await controls.getAttribute('aria-expanded');
     if (state === 'false') await controls.click();
@@ -173,7 +173,7 @@ test.describe('anatomy lab toggles', () => {
     await controls.click();
     await expect(controls).toHaveAttribute('aria-expanded', 'false');
     await controls.click();
-    await page.getByRole('button', { name: 'tilt up', exact: true }).focus();
+    await page.getByRole('button', { name: 'Tilt up', exact: true }).focus();
     await page.keyboard.press('Escape');
     await expect(controls).toHaveAttribute('aria-expanded', 'false');
     await expect(controls).toBeFocused();
@@ -181,8 +181,8 @@ test.describe('anatomy lab toggles', () => {
 
   test('the remote minimise button flips and keeps focus', async ({ page }) => {
     await openLab(page, false);
-    const dock = page.getByRole('group', { name: 'panels' });
-    const controls = dock.getByRole('button', { name: 'controls', exact: true });
+    const dock = page.getByRole('group', { name: 'Panels' });
+    const controls = dock.getByRole('button', { name: 'Controls', exact: true });
     if ((await controls.isVisible()) && (await controls.getAttribute('aria-expanded')) === 'false') await controls.click();
     const min = page.getByTestId('anatomy-remote-min');
     test.skip(!(await min.isVisible()), 'the minimise button is for narrow screens');
@@ -208,7 +208,7 @@ test.describe('anatomy lab toggles', () => {
   test('Space and Enter toggle, and focus stays on the button', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    const isolate = button(page, 'isolate');
+    const isolate = button(page, 'Isolate');
     await isolate.focus();
     await page.keyboard.press('Space');
     await expect(isolate).toHaveAttribute('aria-pressed', 'true');
@@ -216,7 +216,7 @@ test.describe('anatomy lab toggles', () => {
     await page.keyboard.press('Enter');
     await expect(isolate).toHaveAttribute('aria-pressed', 'false');
     await expect(isolate).toBeFocused();
-    const nearby = button(page, 'show nearby');
+    const nearby = button(page, 'Show nearby');
     await nearby.focus();
     await page.keyboard.press('Enter');
     await expect(nearby).toHaveAttribute('aria-pressed', 'true');

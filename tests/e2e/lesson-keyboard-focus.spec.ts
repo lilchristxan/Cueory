@@ -50,7 +50,7 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
     }
     case 'fill-in': {
       const board = page.getByTestId('fill-in');
-      const trigger = board.getByRole('button', { name: 'type instead', exact: true });
+      const trigger = board.getByRole('button', { name: 'Type instead', exact: true });
       return { trigger, verify: async () => {
         await expect(board.getByRole('button', { name: 'Choose from options', exact: true })).toBeVisible();
         await expect(board.getByRole('textbox', { name: 'The missing word', exact: true })).toBeFocused();

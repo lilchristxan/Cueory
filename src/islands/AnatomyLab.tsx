@@ -1746,7 +1746,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return;
     }
     setPendingFocus({ system: hit.systemKey, id: hit.id });
-    setAnnounce(`opening ${systems.find((s) => s.key === hit.systemKey)?.title ?? hit.systemKey}`);
+    setAnnounce(`Opening ${systems.find((s) => s.key === hit.systemKey)?.title ?? hit.systemKey}`);
     pickSystem(hit.systemKey);
   };
   useEffect(() => {
@@ -1765,7 +1765,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
     setSelected(pendingFocus.id);
-    setAnnounce(`selected ${names.get(pendingFocus.id) ?? pendingFocus.id}`);
+    setAnnounce(`Selected ${names.get(pendingFocus.id) ?? pendingFocus.id}`);
   }, [pendingFocus, load, system, names]);
 
   // While a round runs, the round is the single source of truth for what is selected and what is showing: the asked
@@ -2157,7 +2157,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       const back = new Set(nearbyMemory!.revealed);
       changeVisibility((v) => ({ hidden: new Set([...v.hidden, ...back]), faded: v.faded }));
       setNearbyMemory(null);
-      setAnnounce('hid the nearby structures again.');
+      setAnnounce('Hid the nearby structures again.');
       return;
     }
     const boxes = boxesFromMeshes([...scene.boundsById()].map(([id, box]) => ({ id, box })));
@@ -2470,7 +2470,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                           className="lab-row min-w-0 flex-1"
                         >
                           {item.text}
-                          {selected === item.id && <span className="lab-state" aria-hidden="true">selected</span>}
+                          {selected === item.id && <span className="lab-state" aria-hidden="true">Selected</span>}
                           {isHidden && inModel && <span> (hidden)</span>}
                           {isFaded && inModel && <span> {FADED_MARK}</span>}
                           {ready && !inModel && loadNote && <span> ({loadNote})</span>}
@@ -2557,7 +2557,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 {searching ? (searchHits.length === 0 ? 'no structures found' : `${searchHits.length} ${searchHits.length === 1 ? 'structure' : 'structures'} found`) : ''}
               </p>
               {searching && searchHits.length > 0 && (
-                <ul id="anatomy-search-results" role="listbox" aria-label="structures in every body system" className="lab-results">
+                <ul id="anatomy-search-results" role="listbox" aria-label="Structures in every body system" className="lab-results">
                   {searchHits.map((hit, i) => (
                     <li
                       key={hit.id}
@@ -2584,7 +2584,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 ref={searchButtonRef}
                 type="button"
                 className="lab-btn lab-round shrink-0"
-                aria-label="search"
+                aria-label="Search"
                 aria-pressed="true"
                 aria-expanded="true"
                 aria-controls="anatomy-search"
@@ -3289,7 +3289,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           }}
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 className="lab-cap">settings</h2>
+            <h2 className="lab-cap">Settings</h2>
             <button type="button" className="lab-btn lab-round" aria-label="Close settings" onClick={() => { setMoreOpen(false); settingsButtonRef.current?.focus(); }} data-testid="anatomy-more-close">
               <CardIcon name="clear" />
             </button>
@@ -3459,7 +3459,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     ))}
                   </select>
                   {compareSystem && (
-                    <button type="button" className="lab-btn lab-round lab-tip" aria-label="Close comparison" onClick={() => { setCompareKey(''); setAnnounce('closed the comparison.'); }}>
+                    <button type="button" className="lab-btn lab-round lab-tip" aria-label="Close comparison" onClick={() => { setCompareKey(''); setAnnounce('Closed the comparison.'); }}>
                       <CardIcon name="clear" /><span className="lab-tip-text" aria-hidden="true">Close comparison</span>
                     </button>
                   )}
@@ -3501,10 +3501,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                         {currentSavedViews.map((view) => (
                           <li key={view.id} className="flex flex-wrap items-center gap-2 text-sm text-ink">
                             <span className="min-w-0 flex-1 break-words">{view.name}</span>
-                            <button type="button" className={secondaryButton} disabled={!ready} onClick={() => openView(view)} aria-label={`open the view ${view.name}`}>
+                            <button type="button" className={secondaryButton} disabled={!ready} onClick={() => openView(view)} aria-label={`Open the view ${view.name}`}>
                               Open
                             </button>
-                            <button type="button" className={secondaryButton} onClick={() => deleteView(view)} aria-label={`delete the view ${view.name}`}>
+                            <button type="button" className={secondaryButton} onClick={() => deleteView(view)} aria-label={`Delete the view ${view.name}`}>
                               Delete
                             </button>
                           </li>
@@ -3532,7 +3532,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     {queued.map((id) => (
                       <li key={id} className="flex flex-wrap items-center gap-2 text-sm text-ink">
                         <span className="min-w-0 flex-1 break-words">{names.get(id) ?? id}</span>
-                        <button type="button" className={secondaryButton} onClick={() => clearMiss(id)} aria-label={`got it: ${names.get(id) ?? id}`}>
+                        <button type="button" className={secondaryButton} onClick={() => clearMiss(id)} aria-label={`Got it: ${names.get(id) ?? id}`}>
                           Got it
                         </button>
                       </li>
@@ -3585,7 +3585,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </p>
           </section>
           <details ref={keysSectionRef} open className="lab-more-group border-t border-line pt-1" data-testid="anatomy-keys-section">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">keys and credits</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">Keys and credits</summary>
             <section id="anatomy-keys" aria-label="Keys for the 3D view" className="space-y-3 pb-3 text-sm text-ink">
               <p className="text-ink-soft">Select the 3D view first (tap it, or press Tab until it is outlined), then:</p>
               <dl className="lab-keys">

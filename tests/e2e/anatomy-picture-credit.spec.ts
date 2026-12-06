@@ -97,7 +97,7 @@ test('exported anatomy picture credit is complete, visible and model-specific', 
     const anatomyText = anatomyMarks.map((mark) => mark.value).join(' ');
     expect(anatomyText, size.label).toContain('BodyParts3D');
     expect(anatomyText, size.label).toContain('© The Database Center for Life Science');
-    expect(anatomyText, size.label).toContain('draft model, built from BodyParts3D 4.0');
+    expect(anatomyText, size.label).toContain('Draft model, built from BodyParts3D 4.0');
     expect(anatomyText, size.label).toContain("Male's Anatomy (BodyParts3D reference model, adult human male)");
     expect(anatomyText, size.label).not.toContain('Test shapes made in code');
 

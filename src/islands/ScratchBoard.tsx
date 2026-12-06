@@ -74,7 +74,7 @@ export default function ScratchBoard(props: BoardProps) {
         <header className="mb-top">
           {/* The board's own top bar is the page's top region (a real header element). A practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts). */}
           <div className="mb-top-l">
-            <IconButton icon="back" label={pretest ? 'back to the course' : 'back to the module'} href={backHref} variant="bare" />
+            <IconButton icon="back" label={pretest ? 'Back to the course' : 'Back to the module'} href={backHref} variant="bare" />
             <ol className="mb-crumbs" aria-label="You are here">
               {crumbs.map((c, i) => (<li key={c} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</li>))}
             </ol>

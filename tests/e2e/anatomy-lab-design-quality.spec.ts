@@ -15,7 +15,7 @@ async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
   await page.getByTestId('anatomy-stage').waitFor({ timeout: 20_000 });
-  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
 
 /** Opens a panel by its round icon (the bone or the remote) if it is not open yet. */
@@ -127,8 +127,8 @@ test.describe('anatomy lab design quality', () => {
     await check(page, 'controls open');
     if (!wide) await closePanel(page, 'Controls');
 
-    await page.getByRole('button', { name: 'search', exact: true }).click();
-    await expect(page.getByRole('combobox', { name: 'find a structure' })).toBeFocused();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'Find a structure' })).toBeFocused();
     // Search takes the whole top bar; the pressed toggle remains beside the field.
     const searchGroup = (await page.locator('.lab-topbar-search').boundingBox())!;
     expect(searchGroup.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);

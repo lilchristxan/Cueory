@@ -158,7 +158,7 @@ test.describe('anatomy lab: full page', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#main$/);
 
-    await page.getByRole('button', { name: 'leave the anatomy lab' }).click();
+    await page.getByRole('button', { name: 'Leave the anatomy lab' }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.locator('[data-site-footer]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.classList.contains('lab-open'))).toBe(false);
@@ -260,8 +260,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     // The undo arrow is turned a quarter clockwise and the redo arrow a quarter the other way (Christian, 2026-11-28).
     const turned = (name: string) =>
       box.getByRole('button', { name, exact: true }).locator('span').evaluate((el) => getComputedStyle(el).rotate);
-    expect(await turned('undo')).toBe('90deg');
-    expect(await turned('redo')).toBe('-90deg');
+    expect(await turned('Undo')).toBe('90deg');
+    expect(await turned('Redo')).toBe('-90deg');
 
     // The window as it is, never scrolled: scrolling would slide the arrow out from under the pointer and end the hold.
     // Only the 3D view is looked at: a whole-window look also catches the arrow itself repainting its hover or focus
@@ -310,7 +310,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     const box = page.getByRole('region', { name: 'Controls' });
     await expect(box).toBeVisible();
     await expect(page.getByTestId('anatomy-lab')).not.toContainText('orientation');
-    const names = ['undo', 'tilt up', 'redo', 'turn left', 'Turn the model by itself', 'turn right', 'zoom out', 'tilt down', 'zoom in'];
+    const names = ['Undo', 'Tilt up', 'Redo', 'Turn left', 'Turn the model by itself', 'Turn right', 'Zoom out', 'Tilt down', 'Zoom in'];
     const spots: { x: number; y: number }[] = [];
     for (const name of names) {
       const button = box.getByRole('button', { name, exact: true });
@@ -327,7 +327,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
       }
     }
     await expect(box.getByRole('button', { name: 'Labels', exact: true })).toBeVisible();
-    await expect(box.getByRole('button', { name: 'reset view' })).toHaveCount(0);
+    await expect(box.getByRole('button', { name: 'Reset view' })).toHaveCount(0);
     // The box closes and opens again: with the remote icon (desktop's top row, or the bottom row on a phone).
     await drawer.click();
     await expect(box.getByRole('button', { name: 'Tilt up' })).toBeHidden();
@@ -341,7 +341,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     const systems = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Body systems', exact: true });
     if ((await systems.isVisible()) && (await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
     await expandBodySystem(page);
-    const list = page.getByRole('region', { name: 'structures' });
+    const list = page.getByRole('region', { name: 'Structures' });
     const heading = list.getByRole('heading', { level: 4 }).first().getByRole('button');
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
     const rows = await list.locator('li').count();
@@ -422,8 +422,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.goto('/preview/anatomy-lab?fixture');
     await openLabPanels(page);
     await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
-    await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    const row = page.getByRole('group', { name: 'actions for the selected structure' });
+    await page.getByRole('region', { name: 'Structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
+    const row = page.getByRole('group', { name: 'Actions for the selected structure' });
     const boxes = await row.locator('button, a').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { y: Math.round(r.y), w: r.width, h: r.height, right: r.right }; }));
     expect(boxes).toHaveLength(7);
     expect(new Set(boxes.map((box) => box.y)).size).toBe(1);

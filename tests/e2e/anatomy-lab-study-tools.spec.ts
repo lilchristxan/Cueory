@@ -170,7 +170,7 @@ test.describe('anatomy lab study tools', () => {
     await list(page).getByRole('button', { name: 'fixture cube B', exact: true }).click();
     await expect(focus).toBeEnabled();
     await focus.click();
-    await expect(live(page)).toHaveText('focused on fixture cube B.');
+    await expect(live(page)).toHaveText('Focused on fixture cube B.');
     // Hiding the selected structure leaves nothing to focus on.
     await page.getByRole('button', { name: 'hide fixture cube B' }).click();
     await expect(focus).toBeDisabled();

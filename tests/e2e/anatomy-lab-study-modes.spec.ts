@@ -14,7 +14,7 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 const URL = '/preview/anatomy-lab?fixture';
 const NAMES = ['fixture cube A', 'fixture cube B', 'fixture block C', 'fixture point D', 'fixture slab E'];
-const FIXTURE_CREDIT = 'test shapes made in code for automated tests: not anatomy, not from BodyParts3D';
+const FIXTURE_CREDIT = 'Test shapes made in code for automated tests: not anatomy, not from BodyParts3D';
 
 async function watchErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
@@ -245,7 +245,7 @@ test.describe('anatomy lab: name it', () => {
         break;
       }
       wrongSeen++;
-      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText(`✗ not this one: you picked ${name}.`);
+      await expect(question(page).locator('[data-feedback="wrong"]')).toContainText(`✗ Not this one: You picked ${name}.`);
       await expect(question(page).locator('[data-feedback="wrong"]')).toContainText('Try again, or choose show me.');
       await expect(choices.filter({ hasText: name })).toContainText('(not this one)');
     }
@@ -331,9 +331,9 @@ test.describe('anatomy lab: name it', () => {
     // Every structure has been asked once: the round ends and can start again.
     await question(page).getByRole('button', { name: 'Next', exact: true }).click();
     await expect(question(page).getByText('Round done: every structure in this round has been asked.')).toBeVisible();
-    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 5 / 5');
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('Name it · 5 / 5');
     await question(page).getByRole('button', { name: 'Start again' }).click();
-    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 5');
+    await expect(question(page).getByTestId('anatomy-nameit-count')).toHaveText('Name it · 1 / 5');
     await noSidewaysScroll(page);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
   });
@@ -365,7 +365,7 @@ test.describe('anatomy lab: name it', () => {
     const answer = (await question(page).boundingBox())!;
     const overlap = at.x < answer.x + answer.width && at.x + at.width > answer.x && at.y < answer.y + answer.height && at.y + at.height > answer.y;
     expect(overlap).toBe(false);
-    for (const name of ['undo', 'tilt up', 'turn left', 'turn the model by itself', 'turn right', 'tilt down', 'zoom out', 'zoom in']) {
+    for (const name of ['Undo', 'Tilt up', 'Turn left', 'Turn the model by itself', 'Turn right', 'Tilt down', 'Zoom out', 'Zoom in']) {
       const box = (await remote(page).getByRole('button', { name, exact: true }).boundingBox())!;
       expect(box.width, name).toBeGreaterThanOrEqual(44);
       expect(box.height, name).toBeGreaterThanOrEqual(44);

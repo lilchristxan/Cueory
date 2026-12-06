@@ -61,7 +61,7 @@ export default function AnatomyTextRecall({ systems, drafts }: { systems: readon
               {round.target ? <>what is the official name for source ID <span data-text-recall-id>{round.target}</span>?</>
                 : 'Round done: every source ID in this round has been asked.'}
             </p>
-            {round.feedback?.kind === 'wrong' && <p data-text-feedback="wrong">✗ not this one: {round.feedback.answer}. try again, or show the name.</p>}
+            {round.feedback?.kind === 'wrong' && <p data-text-feedback="wrong">✗ Not this one: {round.feedback.answer}. Try again, or show the name.</p>}
             {round.feedback?.kind === 'right' && <p data-text-feedback="right">✓ right: {targetName}.</p>}
             {round.feedback?.kind === 'shown' && <p data-text-feedback="shown">The name is: {targetName}.</p>}
           </div>

@@ -33,9 +33,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await withoutWebGL(page);
     await page.goto('/preview/anatomy-lab?fixture');
     // The lab opens on its own; the text practice appears only because 3D could not start (Christian, 2026-12-05).
-    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeVisible();
-    const region = page.getByRole('region', { name: 'source ID practice', exact: true });
-    const start = region.getByRole('button', { name: 'start text name it', exact: true });
+    await expect(page.getByRole('heading', { name: 'The 3D anatomy lab could not open.' })).toBeVisible();
+    const region = page.getByRole('region', { name: 'Source ID practice', exact: true });
+    const start = region.getByRole('button', { name: 'Start text name it', exact: true });
     await tabTo(page, start);
     await expect(start).toBeFocused();
     const size = await start.boundingBox();
@@ -54,7 +54,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       if (index === 0) {
         await page.keyboard.type('not the name');
         await page.keyboard.press('Enter');
-        await expect(region.locator('[data-text-feedback="wrong"]')).toContainText('✗ not this one');
+        await expect(region.locator('[data-text-feedback="wrong"]')).toContainText('✗ Not this one');
         await expect(input).toBeFocused();
         await page.keyboard.press('ControlOrMeta+A');
       }
@@ -87,9 +87,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await withoutWebGL(page);
     await page.goto('/preview/anatomy-lab?fixture');
-    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeVisible();
-    const region = page.getByRole('region', { name: 'source ID practice', exact: true });
-    const start = region.getByRole('button', { name: 'start text name it', exact: true });
+    await expect(page.getByRole('heading', { name: 'The 3D anatomy lab could not open.' })).toBeVisible();
+    const region = page.getByRole('region', { name: 'Source ID practice', exact: true });
+    const start = region.getByRole('button', { name: 'Start text name it', exact: true });
     await activate(start);
     const id = (await region.locator('[data-text-recall-id]').textContent())!;
     await activate(region.getByRole('button', { name: names[id]!, exact: true }));
@@ -114,6 +114,6 @@ test('the normal page opens the lab on its own and shows no cover, note or text 
   await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
   await expect(page.getByTestId('anatomy-text-practice')).toHaveCount(0);
   await expect(page.getByText('practise names without the 3D view')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'source ID practice' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Source ID practice' })).toHaveCount(0);
   await expect(page.locator('h1')).toHaveCount(1);
 });

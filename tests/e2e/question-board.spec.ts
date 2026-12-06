@@ -205,7 +205,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByText('question 1 of 1')).toBeVisible();
       // Reading order: the check button is reached before any writing tool.
       const order = await page.evaluate(() => {
-        const check = document.querySelector('[data-testid="question-actions"] button[aria-label="check"]')!;
+        const check = document.querySelector('[data-testid="question-actions"] button[aria-label="Check"]')!;
         const tool = document.querySelector('[data-testid="tool-pen"]')!;
         return check.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING ? 'question first' : 'tools first';
       });
@@ -314,7 +314,7 @@ test('palm rejection and pen pressure carry over from the practice board', async
       send('pointermove', { pointerId: id, pointerType, pressure, clientX: x + 80, clientY: y + dy });
       send('pointerup', { pointerId: id, pointerType, pressure: 0, clientX: x + 80, clientY: y + dy });
     };
-    (document.querySelector('[aria-label="pencil"]') as HTMLButtonElement).click();
+    (document.querySelector('[aria-label="Pencil"]') as HTMLButtonElement).click();
     await new Promise((res) => setTimeout(res, 50));
     stroke('pen', 0.1, 11, 0);
     stroke('pen', 0.95, 12, 60);

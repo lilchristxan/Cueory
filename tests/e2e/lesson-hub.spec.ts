@@ -6,13 +6,13 @@ import { HUB_ORDER } from '../../src/lessons/catalog';
 
 const modeOrder = ['cards', 'learn', 'matching', 'organizer', 'fill-in', 'label-it', 'questions'] as const;
 const oldLinkLabels: Record<(typeof modeOrder)[number], string> = {
-  cards: 'practice this lesson with cards',
-  learn: "learn this lesson's cards in learn mode",
-  matching: "match this lesson's terms and meanings",
-  organizer: 'sort ideas into groups with the organizer',
-  'fill-in': 'recall the missing word with fill-in',
-  'label-it': "uncover a diagram's labels with label it",
-  questions: 'practice questions with rationales',
+  cards: 'Practice this lesson with cards',
+  learn: "Learn this lesson's cards in learn mode",
+  matching: "Match this lesson's terms and meanings",
+  organizer: 'Sort ideas into groups with the organizer',
+  'fill-in': 'Recall the missing word with fill-in',
+  'label-it': "Uncover a diagram's labels with label it",
+  questions: 'Practice questions with rationales',
 };
 
 test('the hub uses seven canonical modes and preserves every existing destination', async ({ page }) => {

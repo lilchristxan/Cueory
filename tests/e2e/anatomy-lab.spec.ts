@@ -69,7 +69,7 @@ test.describe('anatomy lab', () => {
     await openLabPanels(page);
     await expect.poll(() => releases.length, { timeout: 20_000 }).toBe(1);
     const view = page.getByRole('group', { name: 'View' });
-    const controls = ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view'];
+    const controls = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out', 'Reset view'];
     try {
       for (const name of controls) await expect(view.getByRole('button', { name, exact: true })).toBeDisabled();
       const consumed = await page.locator('canvas').evaluate((canvas) => {
@@ -102,7 +102,7 @@ test.describe('anatomy lab', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Could not load test shapes (fixture).' }))
       .toBeVisible({ timeout: 20_000 });
     const view = page.getByRole('group', { name: 'View' });
-    for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
+    for (const name of ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out', 'Reset view']) {
       await expect(view.getByRole('button', { name, exact: true })).toBeDisabled();
     }
     const consumed = await page.locator('canvas').evaluate((canvas) => {
@@ -142,7 +142,7 @@ test.describe('anatomy lab', () => {
     } finally {
       releaseScene();
     }
-    await expect(page.getByRole('alert')).toContainText('the 3D anatomy lab could not open.', { timeout: 20_000 });
+    await expect(page.getByRole('alert')).toContainText('The 3D anatomy lab could not open.', { timeout: 20_000 });
     await expect(skipLink).toBeFocused();
   });
 
@@ -165,12 +165,12 @@ test.describe('anatomy lab', () => {
 
     await page.goto(URL);
     const error = page.getByRole('alert');
-    await expect(error).toContainText('the 3D anatomy lab could not open.');
-    const fallbackHeading = page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' });
+    await expect(error).toContainText('The 3D anatomy lab could not open.');
+    const fallbackHeading = page.getByRole('heading', { name: 'The 3D anatomy lab could not open.' });
     await expect(fallbackHeading).not.toBeFocused();
-    await expect(page.getByRole('button', { name: 'try 3D again' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try 3D again' })).toBeVisible();
     // Automatic failure leaves focus alone; an explicit retry may move it to the newly shown error.
-    await page.getByRole('button', { name: 'try 3D again' }).click();
+    await page.getByRole('button', { name: 'Try 3D again' }).click();
     await expect(fallbackHeading).toBeFocused();
     await expect(page.getByRole('link', { name: 'browse the lessons' })).toHaveAttribute('href', '/learn');
     const catalog = page.getByRole('region', { name: 'structure names: test shapes (fixture)' });
@@ -204,7 +204,7 @@ test.describe('anatomy lab', () => {
     await expect(wholeCatalog.getByRole('status')).toContainText('matching structures');
     const bodyCredit = wholeCatalog.getByTestId('anatomy-fallback-attribution');
     await expect(bodyCredit).toContainText('3D model: Cueory, adapted from BodyParts3D');
-    await expect(bodyCredit).toContainText('draft model, built from BodyParts3D 4.0');
+    await expect(bodyCredit).toContainText('Draft model, built from BodyParts3D 4.0');
     await expect(bodyCredit).toContainText("Male's Anatomy (BodyParts3D reference model, adult human male)");
     await expect(bodyCredit.getByRole('link', { name: 'source details' })).toHaveAttribute(
       'href', 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html',
@@ -365,7 +365,7 @@ test.describe('anatomy lab', () => {
     await page.goto('/preview/anatomy-lab');
     // With no real systems in the build there is nothing to open; with some, the lab opens by itself and the fixture isn't among them.
     const canvas = page.locator('canvas');
-    await expect(canvas.or(page.getByText('no body systems yet.'))).toBeVisible({ timeout: 20_000 });
+    await expect(canvas.or(page.getByText('No body systems yet.'))).toBeVisible({ timeout: 20_000 });
     if (await canvas.isVisible()) {
       await expect(canvas).toBeVisible({ timeout: 15_000 });
       await expect(page.getByText('test shapes (fixture)')).toHaveCount(0);
@@ -645,7 +645,7 @@ test.describe('anatomy lab', () => {
     await expect(peelButton).toBeDisabled();
     await expect(list(page).getByRole('button', { name: /\(hidden\)/ })).toHaveCount(3);
     const back = layers.getByRole('button', { name: /^Put a layer back/ });
-    await expect(back).toHaveText('put a layer back: organs');
+    await expect(back).toHaveText('Put a layer back: organs');
     await back.press('Enter');
     await back.press('Enter');
     await expect(back).toBeDisabled();
@@ -920,7 +920,7 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     expect(html, 'draft-enabled Playwright builds must include this source structure').toContain(sourceId);
     expect(html.split(sourceId).length - 1).toBe(1);
 
-    await expect(page.getByRole('button', { name: 'whole body', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Whole body', exact: true })).toHaveCount(0);
     await openLabPanels(page);
     await expect(
       page.getByRole('group', { name: 'Body system' }).getByRole('button', { name: 'Whole body', exact: true }),
@@ -1183,7 +1183,7 @@ test.describe('anatomy lab system switch', () => {
       await picker.locator('.lab-level-1 > button[aria-pressed="false"]').first().click();
       await expect(page.getByText(/^Loading /).first()).toBeVisible();
       const cameraControls = page.getByRole('group', { name: 'View' });
-      for (const name of ['turn left', 'turn right', 'tilt up', 'tilt down', 'zoom in', 'zoom out', 'reset view']) {
+      for (const name of ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out', 'Reset view']) {
         await expect(cameraControls.getByRole('button', { name, exact: true })).toBeDisabled();
       }
       await expect(page.getByRole('button', { name: 'Square 1080×1080' })).toBeDisabled();

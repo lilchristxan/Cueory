@@ -41,7 +41,7 @@ test.describe('anatomy lab: top bar', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width);
 
     await searchButton.click();
-    const search = page.getByRole('combobox', { name: 'find a structure' });
+    const search = page.getByRole('combobox', { name: 'Find a structure' });
     await expect(search).toBeFocused();
     await expect(bar).toHaveAttribute('data-search-open', 'true');
     for (const hidden of [back, logo, gear]) await expect(hidden).toBeHidden();

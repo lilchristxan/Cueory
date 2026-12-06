@@ -39,13 +39,13 @@ test.describe('anatomy lab inspector', () => {
       els.map((el) => [el.querySelector('dt')?.textContent, el.querySelector('dd')?.textContent]));
     expect(rows).toEqual([['system', 'organs']]);
     // Every action is an icon-only button: no visible text, and a name for screen readers (no hover-only tooltip: touch-affordances).
-    for (const name of ['isolate', 'hide', 'fade this', 'show nearby', 'say it', 'clear selection']) {
+    for (const name of ['Isolate', 'Hide', 'Fade this', 'Show nearby', 'Say it', 'Clear selection']) {
       const button = card(page).getByRole('button', { name, exact: true });
       await expect(button.locator('svg')).toBeVisible();
       expect((await button.innerText()).trim()).toBe('');
     }
     // Signed out (every visitor today), nothing can be bookmarked.
-    await expect(card(page).getByRole('button', { name: 'bookmark', exact: true })).toHaveCount(0);
+    await expect(card(page).getByRole('button', { name: 'Bookmark', exact: true })).toHaveCount(0);
   });
 
   test('the card shows the structure\'s function with a link to its source', async ({ page }) => {

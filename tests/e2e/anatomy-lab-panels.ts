@@ -38,7 +38,7 @@ export async function expandBodySystem(page: Page): Promise<void> {
  * that fill, focus and press open the search first, the way a student would.
  */
 export function searchField(page: Page) {
-  const field = page.getByRole('combobox', { name: 'find a structure' });
+  const field = page.getByRole('combobox', { name: 'Find a structure' });
   const open = async () => {
     if (!(await field.isVisible())) await page.getByRole('button', { name: 'Search', exact: true }).click();
   };

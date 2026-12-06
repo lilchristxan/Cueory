@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
       const row = box.getByTestId('question-actions');
       await expect(row).toBeVisible();
       await expect(row.getByRole('button', { name: 'check' })).toBeVisible();
-      await expect(row.getByRole('button', { name: 'read aloud' })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Read aloud' })).toBeVisible();
       // Exactly one flag on the page: the footer's. The question box adds none (BoxFlagContext).
       await expect(row.getByRole('button', { name: 'flag or comment' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'flag or comment' })).toHaveCount(1);
@@ -137,7 +137,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(spoken[0]).toContain('C: [sample choice C]');
       await speaker.click();
       await expect(speaker).toHaveAttribute('aria-pressed', 'false');
-      await expect(speaker).toHaveAccessibleName('read aloud');
+      await expect(speaker).toHaveAccessibleName('Read aloud');
     });
 
     test('check then next stay in the box, and the page has no disclaimer or credits', async ({ page }) => {
