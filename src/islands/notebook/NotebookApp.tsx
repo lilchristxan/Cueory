@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
+import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
@@ -239,6 +240,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
           <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
           <Logo />
+          <FullscreenButton className="nb-icon-button" />
         </header>
         <div className="nb-signed-out">
           <h1 className="sr-only">Notebook</h1>
@@ -293,6 +295,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
       <Logo />
       <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
       {pageMenuButtonNode}
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="search" />
@@ -322,6 +325,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       </nav>
       <Logo />
       <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
       {pageMenuButtonNode}
       <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>
       {pageMenuNode}
