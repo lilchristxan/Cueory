@@ -87,7 +87,7 @@ test.describe('footer bar', () => {
       await expect(footerOf(page).getByRole('button', { name: 'flag or comment', exact: true })).toBeVisible();
       await flags.click();
       await expect(flags).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.getByTestId('flag-form')).toContainText('email us at');
+      await expect(page.getByTestId('flag-form')).toContainText('Email us at');
     }
   });
 

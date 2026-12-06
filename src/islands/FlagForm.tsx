@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { site } from '../config/site';
 import { flagMailto } from '../scripts/footer';
 import type { SendResult } from './flagsend';
-import { charactersLeft, checkReport, PATIENT_INFO_WARNING, REASONS, reasonInWords, type FlagProblem, type FlagReport, type Reason } from './flag';
+import { PATIENT_INFO_WARNING, type FlagReport, type Reason } from './flag';
 
 interface Props {
   page: string;
@@ -15,10 +15,19 @@ interface Props {
   onOpen?: () => void;
   /** 'icon': the footer's flag icon opens the form in a panel above the bar (Task 115). */
   variant?: 'text' | 'icon';
-  /** Where the icon variant's panel opens: above the button (the footer) or below it (a question box near the top of the page). */
+  /** Kept for the callers that pass it; the form is now a centred dialog, so it no longer decides where a panel opens. */
   opens?: 'up' | 'down';
+  /** The build the page came from (shown to the student and sent with the report). */
+  buildId?: string;
 }
 const control = 'min-h-11 min-w-11 rounded-md border border-control px-4 py-2 text-ink disabled:opacity-50';
+/** The report form itself loads the first time the dialog opens (or the button is hovered, focused or pressed), so the button on every page stays small. */
+const loadBody = () => import('./FlagBody');
+/** Event helpers (backdrop tap, Tab trap, keyboard-aware fit): fetched when the dialog opens, used once they have arrived. */
+const loadTools = () => import('./flagdialog');
+type Tools = Awaited<ReturnType<typeof loadTools>>;
+const FlagBody = lazy(loadBody);
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * A changed page, item or account starts a fresh form before it can render another report's draft. The first session
@@ -37,51 +46,63 @@ export default function FlagForm(props: Props) {
 
 /** A signed-out student can still report a problem by email while accounts are being set up. The email names this page. */
 export function SignedOutReportHelp({ page = '/' }: { page?: string }) {
+  const [address, setAddress] = useState<string | null>(null);
+  useEffect(() => { void import('./flagpageurl').then(({ flagPageUrl }) => setAddress(flagPageUrl(window.location.href))); }, []);
   return <div className="wrap-anywhere">
     <p className="text-ink">
-    email us at{' '}
-    <a href={flagMailto(site.contactEmail, page)} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+    Email us at{' '}
+    <a href={flagMailto(site.contactEmail, page, address ?? undefined)} className="underline underline-offset-4">
       {site.contactEmail}
-    </a> and we'll read it.
+    </a> and we'll read it. Your message will name the page you were on.
     </p>
-    <p className="mt-2 text-sm text-ink" data-testid="flag-patient-warning">{PATIENT_INFO_WARNING}</p>
+    <p className="mt-2 text-sm text-ink" data-testid="flag-patient-warning">{sentence(PATIENT_INFO_WARNING)}</p>
   </div>;
 }
 
-function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, variant = 'text', opens = 'up' }: Props) {
+function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, variant = 'text', buildId }: Props) {
   const icon = variant === 'icon';
   const id = useId();
-  const panelId = `${id}-panel`, commentId = `${id}-comment`, countId = `${id}-count`, warningId = `${id}-patient-warning`;
+  const dialogId = `${id}-dialog`, titleId = `${id}-title`;
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<Reason | undefined>();
   const [comment, setComment] = useState('');
-  const [problems, setProblems] = useState<FlagProblem[]>([]);
-  const [pending, setPending] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
-  const trigger = useRef<HTMLButtonElement>(null), firstReason = useRef<HTMLInputElement>(null);
-  const panel = useRef<HTMLDivElement>(null), context = useRef<HTMLParagraphElement>(null), commentBox = useRef<HTMLTextAreaElement>(null);
-  const busy = useRef(false), isOpen = useRef(false), mounted = useRef(false);
+  /** A copy of the dialog's status line for sighted tests, hidden from screen readers (the dialog's own line is the live region). */
+  const [result, setResult] = useState('');
+  const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null);
+  const tools = useRef<Tools | null>(null);
+  const isOpen = useRef(false), downOnBackdrop = useRef(false), opener = useRef<HTMLElement | null>(null);
 
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // A modal <dialog>: the page behind it is inert and dimmed, Escape asks it to cancel, and focus starts in the textbox
+  // (the form focuses it when it loads; the signed-out and checking states focus their first control here).
   useEffect(() => {
-    if (open) (signedIn && !busy.current ? firstReason.current : panel.current)?.focus();
+    const node = dialog.current;
+    if (!open || !node) return;
+    if (!node.open) node.showModal();
+    if (signedIn !== true) node.querySelector<HTMLElement>('a[href], button')?.focus();
   }, [open, signedIn]);
-  useEffect(() => {
-    const field = problems[0]?.field;
-    if (field) (field === 'reason' ? firstReason.current : field === 'comment' ? commentBox.current : context.current)?.focus();
-  }, [problems]);
 
-  const opener = useRef<HTMLElement | null>(null);
+  // A phone keyboard that overlays the page shrinks the visual viewport, not the layout one: keep the whole dialog (send icon included) inside what is visible.
+  useEffect(() => {
+    const node = dialog.current, viewport = window.visualViewport;
+    if (!open || !node) return;
+    let stop: (() => void) | undefined, gone = false;
+    void loadTools().then(loaded => {
+      tools.current = loaded;
+      if (viewport && !gone) stop = loaded.fitToVisualViewport(node, viewport);
+    });
+    return () => { gone = true; stop?.(); };
+  }, [open, signedIn]);
+
   const show = useCallback((source: HTMLElement) => {
     opener.current = source;
-    if (isOpen.current) {
-      panel.current?.focus();
-      return;
-    }
-    setAnnouncement(''); setProblems([]); isOpen.current = true; setOpen(true); onOpen?.();
+    if (isOpen.current) return;
+    setResult(''); isOpen.current = true; setOpen(true); onOpen?.();
   }, [onOpen]);
+  /** X, Escape and the thank-you timer all end here. Closing never sends. */
   const close = useCallback(() => {
-    isOpen.current = false; setOpen(false);
+    isOpen.current = false;
+    dialog.current?.close();
+    setOpen(false);
     (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
   }, []);
   // The page's own flag links (data-game-flag) report whether the form is open.
@@ -89,9 +110,9 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     if (!icon) return;
     for (const link of document.querySelectorAll('a[data-game-flag]')) {
       link.setAttribute('aria-expanded', open ? 'true' : 'false');
-      link.setAttribute('aria-controls', panelId);
+      link.setAttribute('aria-controls', dialogId);
     }
-  }, [icon, open, panelId]);
+  }, [icon, open, dialogId]);
   useEffect(() => {
     if (!icon) return;
     const openFromGame = (event: MouseEvent) => {
@@ -105,31 +126,12 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     document.addEventListener('click', openFromGame);
     return () => document.removeEventListener('click', openFromGame);
   }, [icon, show, close]);
-  const error = (field: FlagProblem['field']) => problems.find(problem => problem.field === field);
-  const errorId = (field: FlagProblem['field']) => `${id}-${field}-error`;
-  const problemText = (field: FlagProblem['field']) => error(field) && <p id={errorId(field)} className="mt-2 text-sm text-ink">{error(field)!.message}</p>;
-
-  const submit = async () => {
-    if (busy.current || !signedIn) return;
-    const checked = checkReport({ page, itemId, itemVersionId, reason, comment });
-    if (!checked.ok) { setProblems(checked.problems); return; }
-    setProblems([]); setAnnouncement(''); busy.current = true; setPending(true);
-    let result: SendResult;
-    try { result = await send(checked.report); } catch { result = 'failed'; }
-    if (!mounted.current) return;
-    busy.current = false; setPending(false);
-    if (result === 'sent') {
-      setReason(undefined); setComment(''); setProblems([]);
-      setAnnouncement('thank you. your report is in.');
-      if (isOpen.current) close();
-    } else if (typeof result === 'object') setAnnouncement(result.message);
-    else setAnnouncement(result === 'too-many' ? "you've sent a few reports this hour. please try again later." : "it didn't send. please try again.");
-  };
 
   return <div className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form">
-    <button ref={trigger} type="button" aria-expanded={open} aria-controls={panelId}
+    <button ref={trigger} type="button" aria-expanded={open} aria-controls={dialogId}
       className={icon ? 'inline-flex size-12 items-center justify-center rounded-pill text-ink hover:bg-surface' : control}
       aria-label={icon ? 'flag or comment' : undefined}
+      onPointerEnter={loadBody} onFocus={loadBody}
       onClick={event => open ? close() : show(event.currentTarget)}>
       {icon
         ? <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
@@ -137,44 +139,26 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
           </svg>
         : 'flag or comment'}
     </button>
-    {open && <div ref={panel} id={panelId} tabIndex={-1}
-      className={icon
-        ? opens === 'down'
-          ? 'absolute left-0 top-full z-10 mt-2 max-h-(--height-flag-panel) w-full max-w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
-          : 'absolute bottom-full left-0 z-10 mb-2 max-h-(--height-flag-panel) w-flag-panel overflow-y-auto wrap-anywhere rounded-md border border-line bg-page p-4 shadow-lift'
-        : 'mt-3 rounded-md border border-line bg-page p-4'}
-      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
-      {signedIn === null ? <p className="text-ink">checking your account…</p> : !signedIn ? <SignedOutReportHelp page={page} /> : <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <fieldset disabled={pending} aria-describedby={error('reason') ? errorId('reason') : undefined}>
-          <legend className="font-medium">what's wrong?</legend>
-          <div className="mt-2 grid gap-2">
-            {REASONS.map((value, index) => <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-control px-3 py-2">
-              <input ref={index === 0 ? firstReason : undefined} type="radio" name={`${id}-reason`} value={value} checked={reason === value}
-                onChange={() => setReason(value)} aria-invalid={error('reason') ? true : undefined} className="size-5 shrink-0 accent-ink" />
-              <span>{reasonInWords(value)}</span>
-            </label>)}
-          </div>
-          {problemText('reason')}
-        </fieldset>
-        <label htmlFor={commentId} className="mt-4 block">anything to add? ({reason === 'other' ? 'required' : 'optional'})</label>
-        <p id={warningId} className="mt-1 text-sm text-ink" data-testid="flag-patient-warning">{PATIENT_INFO_WARNING}</p>
-        <textarea ref={commentBox} id={commentId} value={comment} onChange={event => setComment(event.target.value)} required={reason === 'other'} readOnly={pending}
-          aria-invalid={error('comment') ? true : undefined} aria-describedby={[warningId, countId, error('comment') ? errorId('comment') : ''].filter(Boolean).join(' ')}
-          rows={4} className="mt-2 block min-h-11 w-full max-w-full rounded-md border border-control bg-page p-3 text-ink" />
-        <p id={countId} className="mt-2 text-sm text-ink-soft">{charactersLeft(comment).toLocaleString('en-US')} characters left</p>
-        {problemText('comment')}
-        <p ref={context} tabIndex={-1} className="mt-4 break-all text-sm text-ink-soft"
-          aria-describedby={(['page', 'itemId', 'itemVersionId'] as const).filter(field => error(field)).map(errorId).join(' ') || undefined}>
-          this report includes this page's address ({page}){itemId !== undefined ? `, item ${itemId}` : ''}{itemVersionId !== undefined ? `, version ${itemVersionId}` : ''}.
-        </p>
-        {problemText('page')}{problemText('itemId')}{problemText('itemVersionId')}
-        {/* The footer's live line is screen-reader only while its panel is open, so a refusal is also shown here. */}
-        {icon && announcement && <p aria-hidden="true" className="mt-4 text-sm text-ink" data-testid="flag-visible-result">{announcement}</p>}
-        <button type="submit" aria-disabled={pending} className={`${control} mt-4 bg-button text-on-button aria-disabled:opacity-50`}>{pending ? 'sending…' : 'send'}</button>
-      </form>}
-      <button type="button" className={`${control} mt-3`} onClick={close}>close</button>
-    </div>}
-    <p aria-live="polite" aria-atomic="true" data-testid="flag-result"
-      className={!icon ? 'mt-2 text-sm' : announcement && !open ? (opens === 'down' ? 'absolute left-0 top-full mt-2 w-full max-w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm' : 'absolute bottom-full left-0 mb-2 w-flag-panel rounded-md border border-line bg-page px-3 py-2 text-sm') : 'sr-only'}>{announcement}</p>
+    {open && <dialog ref={dialog} id={dialogId} aria-labelledby={titleId} data-testid="flag-dialog"
+      className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift translate-y-(--flag-visible-top) backdrop:bg-(--flag-dim) sm:my-auto"
+      onCancel={event => { event.preventDefault(); close(); }}
+      // A tap on the dimmed area closes it like the X, but only when the press and the release are both there (not a text selection dragged out of the box).
+      onPointerDown={event => { downOnBackdrop.current = tools.current?.onBackdrop(event) ?? false; }}
+      onClick={event => { const both = downOnBackdrop.current && tools.current?.onBackdrop(event); downOnBackdrop.current = false; if (both) close(); }}
+      onKeyDown={event => tools.current?.trapTab(event)}>
+      <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>
+      <button type="button" aria-label="Close" onClick={close}
+        className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface">
+        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      </button>
+      {signedIn === null ? <p className="px-4 pb-4 text-ink">Checking your account…</p> : !signedIn ? <div className="overflow-y-auto px-4 pb-4"><SignedOutReportHelp page={page} /></div>
+        : <Suspense fallback={null}>
+            <FlagBody idBase={id} page={page} itemId={itemId} itemVersionId={itemVersionId} send={send} buildId={buildId}
+              reason={reason} setReason={setReason} comment={comment} setComment={setComment} onDone={close} onAnnounce={setResult} />
+          </Suspense>}
+    </dialog>}
+    <p aria-hidden="true" data-testid="flag-result" className="sr-only">{result}</p>
   </div>;
 }
