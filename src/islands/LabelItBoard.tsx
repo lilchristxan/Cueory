@@ -1,26 +1,29 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
 import {
-  coverAll,
   coverWords,
+  firstUnmarked,
   isCovered,
   isDone,
   isRoundOver,
   mark,
   markOf,
+  nextActive,
   nextRound,
   parseSet,
   readingOrder,
+  resultWords,
   reveal,
-  revealAll,
+  showsText,
   start,
   summary,
   type Label,
   type LabelItState,
   type LabelSet,
   type Mark,
+  type Mode,
 } from './labelit';
 
 interface Props {
@@ -30,7 +33,7 @@ interface Props {
 const primaryButton = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 const secondaryButton = 'min-h-11 rounded-pill border border-control px-5 py-2.5 text-ink';
 
-const markWords: Record<Mark, string> = { know: 'know it', learning: 'still learning' };
+const markWords: Record<Mark, string> = { know: 'Know it', learning: 'Still learning' };
 const LABEL_PAGE = '/learn/study-skills/label-it';
 
 /** Only submitted marks survive a reload. Round metadata distinguishes earlier know-it marks from this round's. */
@@ -76,7 +79,7 @@ function restoreLabels(snapshot: ResumeSnapshot, set: LabelSet): LabelItState | 
   return draft.itemIndex === snapshot.itemIndex && draft.itemId === snapshot.itemId && draft.phase === snapshot.phase ? state : null;
 }
 
-/** A tick, so "know it" never depends on color alone. */
+/** A tick, so a selected choice never depends on color alone. */
 function TickIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5}>
@@ -109,32 +112,49 @@ function coverPlace(label: Label) {
   return { left: x.offset, top: y.offset, width: x.size, height: y.size };
 }
 
+
+const MODES: { value: Mode; name: string }[] = [
+  { value: 'all', name: 'Hide all, guess one' },
+  { value: 'one', name: 'Hide one, guess one' },
+];
+
 function Board({ set }: Props) {
   const ordered = readingOrder(set.labels);
+  const total = ordered.length;
   const numberOf = new Map(ordered.map((l, i) => [l.id, i + 1]));
   const [state, setState] = useState<LabelItState>(() => start(set));
+  const [mode, setMode] = useState<Mode>('all');
+  const [picked, setPicked] = useState<string | undefined>(undefined);
   const [resumePending, setResumePending] = useState(() => readResume(browserStorage())?.page === LABEL_PAGE);
   const latestDraft = useRef<ResumeDraft | null>(null);
   useEffect(() => attachResumeLifecycle(browserStorage(), () => latestDraft.current), []);
   const [said, setSaid] = useState('');
   const [focusRequest, setFocusRequest] = useState(0);
   const statusRef = useRef<HTMLDivElement>(null);
-  const knowButtons = useRef(new Map<string, HTMLButtonElement>());
-  // After "uncover" in the list, that button is gone, so focus moves to the label's "know it" button.
-  const focusKnow = useRef<string | undefined>(undefined);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const firstMark = useRef<HTMLButtonElement>(null);
+  const showButton = useRef<HTMLButtonElement>(null);
+  const masks = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<'mark' | 'show' | 'result' | undefined>(undefined);
+
+  // The asked mask: the one the student jumped to, else the first one without a mark.
+  const roundOver = isRoundOver(state);
+  const active = roundOver ? undefined : picked && state.round.includes(picked) ? picked : firstUnmarked(state);
+  const activeLabel = ordered.find(l => l.id === active);
+  const activeShown = active !== undefined && !isCovered(state, active);
 
   useLayoutEffect(() => {
-    if (focusKnow.current) knowButtons.current.get(focusKnow.current)?.focus();
-    focusKnow.current = undefined;
+    const target = pendingFocus.current;
+    pendingFocus.current = undefined;
+    if (target === 'mark') firstMark.current?.focus();
+    else if (target === 'show') showButton.current?.focus();
+    else if (target === 'result') resultRef.current?.focus();
   });
 
-  // A new round moves keyboard focus to the top of the board; uncovering and marking leave focus where it is.
+  // A new round moves keyboard focus to the top of the board; revealing and marking leave focus where it is.
   useEffect(() => {
     if (focusRequest > 0) statusRef.current?.focus();
   }, [focusRequest]);
-
-  const uncovered = (id: string) => !isCovered(state, id);
-  const inRound = (id: string) => state.round.includes(id);
 
   const saveState = (next: LabelItState) => {
     const draft = labelDraft(next, set);
@@ -143,26 +163,40 @@ function Board({ set }: Props) {
     setState(next);
   };
 
-  const doReveal = (label: Label) => {
+  const doReveal = (label: Label, viaShow: boolean) => {
     if (!isCovered(state, label.id)) return;
     // Revealing alone is not an answer and must not create a saved session.
     setState(reveal(state, label.id));
-    setSaid(`${coverWords(numberOf.get(label.id)!, label, true)}.`);
+    if (viaShow) pendingFocus.current = 'mark';
+    setSaid(`${coverWords(numberOf.get(label.id)!, total, label, true)}.`);
   };
 
-  const doMark = (label: Label, value: Mark) => {
-    const next = mark(state, label.id, value);
+  const doMark = (value: Mark) => {
+    if (!activeLabel || !activeShown) return;
+    const next = mark(state, activeLabel.id, value);
     saveState(next);
-    const tally = summary(next);
-    setSaid(
-      isRoundOver(next)
-        ? `${label.text}: ${markWords[value]}. round ${next.roundNumber} done.`
-        : `${label.text}: ${markWords[value]}. ${tally.unmarked} left to mark.`,
-    );
+    const upcoming = nextActive(next, activeLabel.id);
+    setPicked(upcoming);
+    if (isRoundOver(next)) {
+      pendingFocus.current = 'result';
+      setSaid(`${activeLabel.text}: ${markWords[value]}. ${resultWords(next, total)}.`);
+    } else {
+      pendingFocus.current = 'show';
+      setSaid(`${activeLabel.text}: ${markWords[value]}. Next: label ${numberOf.get(upcoming!)} of ${total}.`);
+    }
+  };
+
+  const onMask = (label: Label) => {
+    if (!state.round.includes(label.id)) return;
+    if (label.id !== active) {
+      setPicked(label.id);
+      setSaid(`Label ${numberOf.get(label.id)} of ${total} is next.`);
+    } else doReveal(label, false);
   };
 
   const newRound = (next: LabelItState, words: string) => {
     saveState(next);
+    setPicked(undefined);
     setSaid(words);
     setFocusRequest((n) => n + 1);
   };
@@ -172,7 +206,8 @@ function Board({ set }: Props) {
     clearResume(browserStorage());
     setResumePending(false);
     setState(start(set));
-    setSaid('every label covered. starting over.');
+    setPicked(undefined);
+    setSaid('Starting over. Every label is hidden.');
     setFocusRequest(n => n + 1);
   };
 
@@ -180,27 +215,76 @@ function Board({ set }: Props) {
     const restored = restoreLabels(snapshot, set);
     if (!restored) { restart(); return; }
     setResumePending(false);
-    newRound(restored, 'your marked labels are back.');
+    newRound(restored, 'Your marked labels are back.');
+  };
+
+  // Space or Enter shows the asked mask; 1 and 2 mark it. Only when no button or link has focus, so they keep their own.
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
+  onKey.current = (event) => {
+    if (resumePending || event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((event.target as HTMLElement | null)?.closest?.('button, a, input, select, textarea, [role="dialog"]')) return;
+    if (!activeLabel) return;
+    if ((event.key === ' ' || event.key === 'Enter') && !activeShown) {
+      event.preventDefault();
+      doReveal(activeLabel, true);
+    } else if (activeShown && (event.key === '1' || event.key === '2')) {
+      event.preventDefault();
+      doMark(event.key === '1' ? 'learning' : 'know');
+    }
+  };
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => onKey.current(event);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // Number keys on a focused mask or the Show / mark buttons are not caught above, so handle 1 and 2 on the board too.
+  const onBoardKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (activeLabel && activeShown && (event.key === '1' || event.key === '2') && target.closest('button')) {
+      event.preventDefault();
+      doMark(event.key === '1' ? 'learning' : 'know');
+      return;
+    }
+    const arrows: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(event.key in arrows) || !target.hasAttribute('data-mask')) return;
+    const ids = ordered.map(l => l.id).filter(id => masks.current.has(id));
+    const at = Number(target.getAttribute('data-mask')) - 1;
+    if (!(at >= 0 && at < ids.length)) return;
+    event.preventDefault();
+    masks.current.get(ids[(at + arrows[event.key] + ids.length) % ids.length])?.focus();
   };
 
   const tally = summary(state);
-  const roundOver = isRoundOver(state);
   const done = isDone(state);
-  const round = state.roundNumber > 1 ? `round ${state.roundNumber} · ` : '';
 
   return (
     <div data-testid="labelit">
       <ResumePrompt page={LABEL_PAGE} onContinue={continueSaved} onStartOver={restart} />
-      <div inert={resumePending} data-testid="labelit-session">
-      <div ref={statusRef} tabIndex={-1}>
-        <p className="text-sm text-ink-soft" data-testid="labelit-status">
-          {round}
-          {tally.covered} covered · know it: {tally.know + tally.knownBefore} · still learning: {tally.learning}
-        </p>
-      </div>
+      <div inert={resumePending} data-testid="labelit-session" onKeyDown={onBoardKey}>
+        <div ref={statusRef} tabIndex={-1} className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Mode" className="flex flex-wrap gap-2">
+            {MODES.map(({ value, name }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+                className={`flex min-h-11 items-center gap-1.5 rounded-pill border px-4 py-2 text-sm ${
+                  mode === value ? 'border-ink bg-surface font-medium text-ink' : 'border-control text-ink'
+                }`}
+              >
+                {mode === value && <TickIcon />}
+                {name}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-ink-soft" data-testid="labelit-status">
+            {`${roundOver ? state.round.length : state.round.indexOf(active!) + 1} of ${state.round.length}`}
+          </p>
+        </div>
 
-      <div className="mt-stack grid gap-stack md:grid-cols-2 md:items-start">
-        <figure>
+        <figure className="mt-stack">
           <div className="relative">
             <img
               src={set.image.src}
@@ -209,36 +293,42 @@ function Board({ set }: Props) {
               height={set.image.height}
               className="block h-auto w-full rounded-md"
             />
-            <ul aria-label="labels on the image">
+            <ul aria-label="Labels on the image">
               {ordered.map((label) => {
                 const number = numberOf.get(label.id)!;
-                const open = uncovered(label.id);
+                const shown = roundOver || showsText(state, mode, active, label.id);
+                const asked = label.id === active;
+                const inRound = state.round.includes(label.id);
                 return (
                   <li key={label.id}>
                     <button
                       type="button"
+                      ref={(element) => {
+                        if (element) masks.current.set(label.id, element);
+                        else masks.current.delete(label.id);
+                      }}
+                      data-mask={number}
                       style={coverPlace(label)}
-                      onClick={() => doReveal(label)}
-                      // aria-disabled rather than disabled: an uncovered cover keeps keyboard focus.
-                      aria-disabled={open || undefined}
-                      aria-label={coverWords(number, label, open)}
+                      onClick={() => onMask(label)}
+                      // aria-disabled rather than disabled: a mask keeps keyboard focus.
+                      aria-disabled={!inRound || undefined}
+                      aria-current={asked || undefined}
+                      aria-label={
+                        inRound
+                          ? coverWords(number, total, label, shown)
+                          : `${coverWords(number, total, label, true)}, known`
+                      }
                       data-testid={`cover-${number}`}
-                      // Uncovered: a dashed frame with a page-colored ring around it, so it shows on light and dark
-                      // diagrams alike, and the number moves outside the frame so it never hides the label.
-                      className={`absolute rounded-sm text-sm ${
-                        open
-                          ? 'border-2 border-dashed border-ink bg-transparent ring-2 ring-page'
-                          : 'flex items-center justify-center border border-control bg-surface font-medium text-ink'
-                      }`}
+                      data-state={shown ? 'shown' : asked ? 'asked' : 'hidden'}
+                      className={`absolute flex items-center justify-center overflow-hidden rounded-sm text-xs font-medium sm:text-sm md:text-base ${
+                        shown
+                          ? 'border-2 border-control bg-surface text-ink'
+                          : asked
+                            ? 'border-4 border-page bg-button text-lg text-on-button outline outline-4 outline-ink'
+                            : 'border border-page bg-button text-on-button'
+                      } ${asked && shown ? 'outline outline-4 outline-ink' : ''}`}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={
-                          open ? 'absolute -left-3 -top-3 rounded-pill bg-button px-1.5 text-on-button' : undefined
-                        }
-                      >
-                        {number}
-                      </span>
+                      {shown ? label.text : asked ? <span aria-hidden="true">?</span> : null}
                     </button>
                   </li>
                 );
@@ -248,122 +338,48 @@ function Board({ set }: Props) {
           <figcaption className="mt-2 text-sm text-ink-soft">{set.image.credit}</figcaption>
         </figure>
 
-        <section aria-labelledby="labelit-list-heading">
-          <h2 id="labelit-list-heading" className="text-sm text-ink-soft">
-            labels
-          </h2>
-          <ol className="mt-2 space-y-3" data-testid="labelit-list">
-            {ordered.map((label) => {
-              const number = numberOf.get(label.id)!;
-              const open = uncovered(label.id);
-              const current = markOf(state, label.id);
-              const knownBefore = state.known.includes(label.id);
-              return (
-                <li key={label.id} className="rounded-md border border-line px-4 py-3">
-                  <p className="flex flex-wrap items-center gap-x-2">
-                    <span>{open ? `${number}. ${label.text}` : `${number}. covered`}</span>
-                    {(knownBefore || current) && (
-                      <span className="flex items-center gap-1 text-sm text-ink-soft">
-                        {(knownBefore || current === 'know') && <TickIcon />}
-                        {knownBefore ? 'know it' : markWords[current!]}
-                      </span>
-                    )}
-                  </p>
-                  {!open && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        focusKnow.current = label.id;
-                        doReveal(label);
-                      }}
-                      aria-label={`uncover label ${number}`}
-                      className={`${secondaryButton} mt-2`}
-                    >
-                      uncover
-                    </button>
-                  )}
-                  {open && inRound(label.id) && (
-                    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`mark label ${number}`}>
-                      {(['know', 'learning'] as const).map((value) => (
-                        <button
-                          key={value}
-                          ref={(element) => {
-                            if (value !== 'know') return;
-                            if (element) knowButtons.current.set(label.id, element);
-                            else knowButtons.current.delete(label.id);
-                          }}
-                          type="button"
-                          aria-pressed={current === value}
-                          onClick={() => doMark(label, value)}
-                          className={`${secondaryButton} ${current === value ? 'border-ink bg-surface font-medium' : ''}`}
-                        >
-                          {markWords[value]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      </div>
+        {!roundOver && activeLabel && (
+          <div className="mt-stack flex flex-wrap gap-3" data-testid="labelit-actions">
+            {!activeShown ? (
+              <button ref={showButton} type="button" onClick={() => doReveal(activeLabel, true)} className={primaryButton}>
+                Show
+              </button>
+            ) : (
+              <>
+                <button ref={firstMark} type="button" onClick={() => doMark('learning')} aria-keyshortcuts="1" className={secondaryButton}>
+                  Still learning <kbd aria-hidden="true" className="ml-1 text-ink-soft">1</kbd>
+                </button>
+                <button type="button" onClick={() => doMark('know')} aria-keyshortcuts="2" className={primaryButton}>
+                  Know it <kbd aria-hidden="true" className="ml-1 opacity-80">2</kbd>
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
-      <div className="mt-stack flex flex-wrap gap-3">
-        {!roundOver && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setState(revealAll(state));
-                setSaid('every label uncovered.');
-              }}
-              disabled={tally.covered === 0}
-              className={`${secondaryButton} disabled:opacity-50`}
-            >
-              reveal all
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = coverAll(state);
-                // A cover-all after marking must replace the old save, or those marks would reappear.
-                if (latestDraft.current) saveState(next);
-                else setState(next);
-                setSaid('every label covered again.');
-              }}
-              disabled={tally.covered === tally.total}
-              className={`${secondaryButton} disabled:opacity-50`}
-            >
-              cover all
-            </button>
-          </>
-        )}
-        {roundOver && !done && (
-          <button
-            type="button"
-            onClick={() => newRound(nextRound(state), `round ${state.roundNumber + 1}: ${tally.learning} covered again.`)}
-            className={primaryButton}
-          >
-            study the {tally.learning} still learning
-          </button>
-        )}
         {roundOver && (
-          <button
-            type="button"
-            onClick={restart}
-            className={done ? primaryButton : secondaryButton}
-          >
-            start over
-          </button>
+          <div ref={resultRef} tabIndex={-1} className="mt-stack" data-testid="labelit-result">
+            <p className="text-lg">{resultWords(state, total)}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {!done && (
+                <button
+                  type="button"
+                  onClick={() => newRound(nextRound(state), `Round ${state.roundNumber + 1}: ${tally.learning} to study.`)}
+                  className={primaryButton}
+                >
+                  Study the ones I missed
+                </button>
+              )}
+              <button type="button" onClick={restart} className={done ? primaryButton : secondaryButton}>
+                Again
+              </button>
+            </div>
+          </div>
         )}
-      </div>
 
-      {done && <p className="mt-stack text-lg">that's every label for now.</p>}
-
-      <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="labelit-live">
-        {said}
-      </p>
+        <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="labelit-live">
+          {said}
+        </p>
       </div>
     </div>
   );
@@ -373,9 +389,9 @@ function Board({ set }: Props) {
 const setKey = (set: LabelSet) => JSON.stringify(set);
 
 /**
- * Label it (ROADMAP Task 4c): the labels on a diagram are covered. Uncover them one at a time by tapping a numbered
- * cover (or with the keyboard), or all at once, then mark each one "know it" or "still learning". The next round
- * covers only the "still learning" ones. A covered label's text is never in the page, not even for screen readers.
+ * Label it (ROADMAP Task 4c), image occlusion: solid masks cover the labels on a diagram. One mask is asked at a time.
+ * The student reveals it, then marks it "Know it" or "Still learning"; the next round asks only the missed ones.
+ * A hidden label's text is never in the page, not even for screen readers.
  *
  * A different set remounts the board (via `key`) before it renders, so a new set always starts fully covered.
  * Pages should use LabelItFromUrl below rather than passing `set` as an Astro prop: Astro writes island props into the
@@ -386,7 +402,7 @@ export default function LabelItBoard({ set }: Props) {
   try {
     parsed = parseSet(set);
   } catch {
-    return <p role="alert">this diagram could not be loaded. please try again later.</p>;
+    return <p role="alert">This diagram could not be loaded. Please try again later.</p>;
   }
   return <Board key={setKey(parsed)} set={parsed} />;
 }
@@ -422,7 +438,7 @@ export function LabelItFromUrl({ src }: { src: string }) {
     };
   }, [src]);
 
-  if (loaded === 'failed') return <p role="alert">this diagram could not be loaded. please try again later.</p>;
-  if (!loaded || loaded.src !== src) return <p className="text-sm text-ink-soft">loading the diagram…</p>;
+  if (loaded === 'failed') return <p role="alert">This diagram could not be loaded. Please try again later.</p>;
+  if (!loaded || loaded.src !== src) return <p className="text-sm text-ink-soft">Loading the diagram…</p>;
   return <LabelItBoard set={loaded.set} />;
 }
