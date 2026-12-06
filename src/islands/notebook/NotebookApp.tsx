@@ -1,0 +1,397 @@
+import type { JSONContent } from '@tiptap/core';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { watchMedia } from './floating';
+import { Icon } from './icons';
+import { Menu, type MenuItem } from './Menu';
+import { notebookStore } from './notebookstore';
+import {
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, restorePage, setDoc, trail, trashPage, trashed, untitled,
+  type NotebookPage,
+} from './pages';
+import { Sidebar } from './Sidebar';
+import { getSupabase } from '../supabaseclient';
+
+interface Props {
+  /** Where the Sign in button goes. */
+  signInHref: string;
+  /** Staging, previews and test builds only: ?preview=1 opens the editor without an account, for checking it. */
+  previewAllowed: boolean;
+}
+
+type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
+
+/**
+ * The cueory logo at the top middle: the same brand v1.0 artwork files and the same .logo classes as Wordmark.astro (global.css
+ * shows the Espresso file by day and the Ivory file in the evening). Never retyped or restyled. Phones show the emblem.
+ */
+// The editor engine (TipTap and ProseMirror) downloads only once a signed-in student has a page open.
+const NotebookEditor = lazy(() => import('./NotebookEditor').then((module) => ({ default: module.NotebookEditor })));
+
+function Logo({ phone }: { phone: boolean }) {
+  const name = phone ? 'emblem' : 'logo-full';
+  const widths = phone ? [96, 192, 384] : [480, 960, 1440];
+  const set = (mode: 'light' | 'dark') => widths.map((w) => `/brand/v1/${name}-${mode}-${w}.png ${w}w`).join(', ');
+  const size = phone ? { width: 384, height: 428 } : { width: 960, height: 303 };
+  return (
+    <a className="nb-logo" href="/" aria-label="cueory home" data-variant={phone ? 'emblem' : 'full'}>
+      <span className="logo">
+        {(['light', 'dark'] as const).map((mode) => (
+          <img
+            key={mode}
+            className={mode === 'light' ? 'logo-day' : 'logo-evening'}
+            src={`/brand/v1/${name}-${mode}-${widths[1]}.png`}
+            srcSet={set(mode)}
+            sizes={phone ? '2rem' : '8rem'}
+            width={size.width}
+            height={size.height}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            data-image-priority="header"
+            decoding="async"
+            draggable={false}
+          />
+        ))}
+      </span>
+    </a>
+  );
+}
+
+function firstPage(): NotebookPage {
+  return addPage([], { courseId: courses[0]!.id }).page;
+}
+
+export default function NotebookApp({ signInHref, previewAllowed }: Props) {
+  const [access, setAccess] = useState<Access>('checking');
+  const [phone, setPhone] = useState(false);
+  const [docked, setDocked] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [pages, setPages] = useState<NotebookPage[]>(() => [firstPage()]);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [pageMenu, setPageMenu] = useState(false);
+  const titleRef = useRef<HTMLInputElement | null>(null);
+  const pageMenuButton = useRef<HTMLButtonElement>(null);
+  const sidebarButton = useRef<HTMLButtonElement>(null);
+  const focusTitle = useRef(false);
+  const docTimer = useRef<number | undefined>(undefined);
+  const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
+
+  useEffect(() => {
+    const stops = [
+      watchMedia('(max-width: 39.99rem)', setPhone),
+      watchMedia('(min-width: 64rem)', (matches) => {
+        setDocked(matches);
+        setSidebarOpen(matches);
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    if (previewAllowed && new URLSearchParams(window.location.search).get('preview') === '1') {
+      setAccess('preview');
+      return;
+    }
+    getSupabase()
+      .then(async (client) => {
+        if (!client) return false;
+        const { data } = await client.auth.getSession();
+        return Boolean(data.session);
+      })
+      .catch(() => false)
+      .then((signedIn) => {
+        if (live) setAccess(signedIn ? 'signedIn' : 'signedOut');
+      });
+    return () => {
+      live = false;
+    };
+  }, [previewAllowed]);
+
+  const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
+
+  // The editor reports its text a moment after typing stops, and at once when it closes.
+  const flush = useCallback(() => {
+    window.clearTimeout(docTimer.current);
+    const next = pending.current;
+    if (!next) return;
+    pending.current = null;
+    setPages((previous) => {
+      const updated = setDoc(previous, next.id, next.doc);
+      const saved = updated.find((page) => page.id === next.id);
+      if (saved && access === 'signedIn') void notebookStore.savePage(saved);
+      return updated;
+    });
+  }, [access]);
+
+  const onDoc = useCallback(
+    (id: string, doc: JSONContent, now: boolean) => {
+      pending.current = { id, doc };
+      window.clearTimeout(docTimer.current);
+      if (now) flush();
+      else docTimer.current = window.setTimeout(flush, 300);
+    },
+    [flush],
+  );
+
+  // Nothing is kept yet, so leaving a page with writing on it asks first.
+  useEffect(() => {
+    if (notebookStore.persists) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!pages.some(hasContent) && !pending.current) return;
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pages]);
+
+  useEffect(() => {
+    if (focusTitle.current && titleRef.current) {
+      focusTitle.current = false;
+      titleRef.current.focus();
+      titleRef.current.select();
+    }
+  });
+
+  /** The pages with the text typed in the last moments included, for actions that read a page's text. */
+  const takePages = () => {
+    const next = pending.current;
+    flush();
+    return next ? setDoc(pages, next.id, next.doc) : pages;
+  };
+
+  const open = (id: string) => {
+    flush();
+    setTrashOpen(false);
+    setCurrentId(id);
+    if (!docked) setSidebarOpen(false);
+  };
+
+  const create = (input: { courseId: string; parentId?: string | null }) => {
+    const made = addPage(takePages(), input);
+    setPages(made.pages);
+    focusTitle.current = true;
+    open(made.page.id);
+  };
+
+  const trash = (id: string) => {
+    const base = takePages();
+    const after = trashPage(base, id);
+    if (!after.some((page) => !page.trashed)) {
+      const made = addPage(after, { courseId: findPage(base, id)?.courseId ?? courses[0]!.id });
+      setPages(made.pages);
+      setCurrentId(made.page.id);
+      return;
+    }
+    setPages(after);
+    if (current && (current.id === id || current.parentId === id)) setCurrentId(nextAfterTrash(base, id)?.id ?? null);
+  };
+
+  const menuItemsFor = (page: NotebookPage): MenuItem[] => [
+    {
+      id: 'rename',
+      label: 'Rename',
+      icon: <Icon name="rename" />,
+      onSelect: () => {
+        focusTitle.current = true;
+        open(page.id);
+      },
+    },
+    {
+      id: 'duplicate',
+      label: 'Duplicate',
+      icon: <Icon name="duplicate" />,
+      onSelect: () => {
+        const copy = duplicatePage(takePages(), page.id);
+        if (copy) {
+          setPages(copy.pages);
+          open(copy.page.id);
+        }
+      },
+    },
+    {
+      id: 'move',
+      label: 'Move to',
+      icon: <Icon name="folder" />,
+      children: courses.map((course) => ({
+        id: course.id,
+        label: course.name,
+        current: course.id === page.courseId && page.parentId === null,
+        onSelect: () => {
+          flush();
+          setPages((previous) => movePage(previous, page.id, course.id));
+        },
+      })),
+    },
+    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: false, onSelect: () => trash(page.id) },
+  ];
+
+  const crumbs = useMemo(() => (current ? trail(pages, current.id) : []), [pages, current]);
+  const accountHref = access === 'signedIn' ? '/account' : signInHref;
+
+  if (access === 'checking') return <div className="nb-app" data-phone={phone ? '' : undefined} aria-busy="true" />;
+
+  if (access === 'signedOut') {
+    return (
+      <div className="nb-app" data-phone={phone ? '' : undefined}>
+        <header className="nb-bar">
+          <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
+          <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
+          <Logo phone={phone} />
+        </header>
+        <div className="nb-signed-out">
+          <h1 className="sr-only">Notebook</h1>
+          <span className="nb-signed-out-icon" aria-hidden="true"><Icon name="notebook" size={40} /></span>
+          <a className="nb-button" href={signInHref}>Sign in</a>
+        </div>
+      </div>
+    );
+  }
+
+  const sidebarShown = docked ? sidebarOpen : sidebarOpen;
+  const sidebar = (
+    <Sidebar
+      pages={pages}
+      currentId={current?.id ?? null}
+      trashOpen={trashOpen}
+      onOpen={open}
+      onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
+      onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
+      onOpenTrash={() => {
+        flush();
+        setTrashOpen(true);
+        if (!docked) setSidebarOpen(false);
+      }}
+      rowMenu={menuItemsFor}
+    />
+  );
+
+  const pageMenuNode =
+    pageMenu && current ? (
+      <div className="nb-page-menu">
+        <Menu
+          label="Page menu"
+          items={menuItemsFor(current)}
+          ignore={pageMenuButton}
+          onClose={(reason) => {
+            setPageMenu(false);
+            if (reason === 'escape') pageMenuButton.current?.focus();
+          }}
+        />
+      </div>
+    ) : null;
+
+  const pageMenuButtonNode = !trashOpen && current ? (
+    <button ref={pageMenuButton} type="button" className="nb-icon-button" aria-label="Page menu" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}>
+      <Icon name="dots" />
+    </button>
+  ) : null;
+
+  const header = phone ? (
+    <header className="nb-bar">
+      <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
+      <Logo phone />
+      <span className="nb-spacer" />
+      {pageMenuButtonNode}
+      <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <Icon name="search" />
+      </button>
+      {pageMenuNode}
+    </header>
+  ) : (
+    <header className="nb-bar">
+      <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <Icon name="sidebar" />
+      </button>
+      <nav aria-label="Breadcrumb" className="nb-crumbs">
+        <ol>
+          {(trashOpen ? [{ label: 'Trash', pageId: null }] : crumbs).map((crumb, index, all) => (
+            <li key={`${crumb.label}-${index}`} aria-current={index === all.length - 1 ? 'page' : undefined}>
+              {index > 0 ? <Icon name="right" size={14} /> : null}
+              {index === all.length - 1 ? (
+                <span className="nb-crumb-now">{crumb.label}</span>
+              ) : crumb.pageId ? (
+                <button type="button" className="nb-crumb-link" onClick={() => open(crumb.pageId!)}>{crumb.label}</button>
+              ) : (
+                <span>{crumb.label}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <Logo phone={false} />
+      <span className="nb-spacer" />
+      {pageMenuButtonNode}
+      <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>
+      {pageMenuNode}
+    </header>
+  );
+
+  return (
+    <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
+      {header}
+      <div className="nb-body">
+        {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
+        <aside
+          className="nb-sidebar"
+          hidden={!sidebarShown}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !docked) {
+              setSidebarOpen(false);
+              sidebarButton.current?.focus();
+            }
+          }}
+        >
+          {sidebar}
+        </aside>
+        <div className="nb-content">
+          {trashOpen ? (
+            <TrashList
+              pages={trashed(pages)}
+              onRestore={(id) => {
+                setPages((previous) => restorePage(previous, id));
+              }}
+            />
+          ) : current ? (
+            <Suspense fallback={null}>
+              <NotebookEditor
+                key={current.id}
+                page={current}
+                phone={phone}
+                titleRef={titleRef}
+                onTitle={(title) => setPages((previous) => renamePage(previous, current.id, title))}
+                onDoc={onDoc}
+              />
+            </Suspense>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The Trash screen's own page heading (one heading per screen: the signed-out screen and the editor have theirs). */
+const TrashTitle = 'h1';
+
+function TrashList({ pages, onRestore }: { pages: NotebookPage[]; onRestore: (id: string) => void }) {
+  return (
+    <div className="nb-column">
+      <TrashTitle className="nb-trash-title">Trash</TrashTitle>
+      {pages.length === 0 ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      <ul className="nb-trash-list">
+        {pages.map((page) => (
+          <li key={page.id} className="nb-trash-row">
+            <span className="nb-trash-name">
+              {page.title || untitled}
+              <span className="sr-only">, {courseName(page.courseId)}</span>
+            </span>
+            <button type="button" className="nb-button nb-button-quiet" onClick={() => onRestore(page.id)}>
+              Restore<span className="sr-only"> {page.title || untitled}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

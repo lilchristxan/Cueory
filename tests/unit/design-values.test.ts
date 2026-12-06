@@ -49,6 +49,12 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
+    path: 'islands/notebook/NotebookApp.tsx',
+    matches: text => /^watchMedia\('\((?:max-width: 39\.99rem|min-width: 64rem)\)'/.test(text),
+    reason: 'the notebook\'s phone and sidebar breakpoints are media-query boundaries (they match tokens.css mathphone and deck)',
+  },
+  {
+    kind: 'size',
     path: 'islands/AnatomyLab.tsx',
     matches: text => /^const narrow = typeof window\.matchMedia === 'function' && window\.matchMedia\('\(max-width: 767px\)'\)\.matches;$/.test(text.trim()),
     reason: 'the phone-only anatomy bulk-download confirmation uses a specific viewport breakpoint, not a design size',

@@ -29,6 +29,7 @@ const routes: Array<[string, string]> = [
   ['med math', '/learn/math'],
   ['math module', '/learn/math/oral-meds'],
   ['sign in', '/signin'],
+  ['notebook', '/notebook'],
   ['account', '/account'],
   ['support', '/support'],
   ['privacy', '/privacy'],
