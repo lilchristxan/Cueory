@@ -700,29 +700,61 @@
   --ease-emphasis: cubic-bezier(0.2, 0, 0, 1);   /* snappier entrances */
   --duration-fast: 150ms;                         /* micro-interactions */
   /* Break-idea drum (/breaks). Tones follow the palette, so Evening switches with it. */
-  --brk-width: 30rem;
-  --brk-view-h: 17rem;
-  --brk-panel-h: 3.25rem;
+  --brk-width: 36rem;
+  --brk-frame-h: calc(100dvh - 2 * var(--brk-margin) - var(--brk-spin-h) / 2);
+  --brk-margin: 2.5dvh;
+  --brk-view-h: calc(var(--brk-frame-h) - 2 * var(--brk-frame-pad));
+  --brk-panel-h: calc(var(--brk-view-h) / 5);
   --brk-panel-pad: 1rem;
-  --brk-panel-font: 0.9375rem;
-  --brk-perspective: 36rem;
+  --brk-panel-font: clamp(0.9375rem, min(5.5dvh, 4.2vw), 4rem);
+  --brk-perspective: calc(var(--brk-view-h) * 2.2);
   --brk-radius-box: 0.75rem;
   --brk-gap: 1rem;
   --brk-rim-h: 0.75rem;
-  --brk-shade: color-mix(in srgb, var(--color-ink) 38%, transparent);
-  --brk-shade-mid: color-mix(in srgb, var(--color-ink) 10%, transparent);
-  --brk-pointer-size: 0.75rem;
-  --brk-tap: 2.75rem;
+  --brk-pointer-size: 2.25rem;
   --brk-button-pad: 1.75rem;
   --brk-spin-duration: 3.6s;
   --brk-spin-ease: cubic-bezier(0.12, 0.7, 0.1, 1);
-  --brk-fade: 300ms;
   --brk-border: 1px;
   --brk-pill: 9999px;
   --brk-focus-width: 3px;
   --brk-focus-offset: 3px;
-  --brk-tone-a: var(--color-surface);
-  --brk-tone-b: color-mix(in srgb, var(--color-surface) 45%, var(--color-page));
+  --brk-mint: color-mix(in srgb, var(--color-copper-shine) 70%, var(--game-dark-green-light));
+  --brk-glass-a: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 34%, transparent), color-mix(in srgb, var(--brk-mint) 18%, transparent));
+  --brk-glass-b: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 26%, transparent), color-mix(in srgb, var(--brk-mint) 12%, transparent));
+  --brk-glass-picked: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 94%, transparent), color-mix(in srgb, var(--brk-mint) 80%, transparent));
+  --brk-glass-edge: color-mix(in srgb, var(--brk-mint) 45%, transparent);
+  --brk-glass-shine: inset 0 0.125rem 0.0625rem color-mix(in srgb, var(--brk-mint) 55%, transparent), inset 0 -0.0625rem 0.0625rem color-mix(in srgb, var(--brk-mint) 25%, transparent);
+  --brk-glass-sheen: linear-gradient(to bottom, color-mix(in srgb, var(--color-copper-shine) 22%, transparent), transparent 14%);
+  --brk-glass-text: var(--color-copper-shine);
+  --brk-glass-ink: var(--popup-green-deep);
+  /* Marquee frame, glows and the glossy button: all mixed from the brand coppers and espresso. */
+  --brk-frame-pad: 2.25rem;
+  --brk-pointer-inset: 0.25rem;
+  --brk-frame-radius: 1.25rem;
+  --brk-neon-width: 0.1875rem;
+  --brk-neon-glow: 0 0 0.375rem var(--color-copper-shine), 0 0 1.25rem var(--color-copper-glow), 0 0 3rem color-mix(in srgb, var(--color-copper) 50%, transparent), inset 0 0 0.375rem var(--color-copper-shine), inset 0 0 1.25rem color-mix(in srgb, var(--color-copper-glow) 55%, transparent);
+  --brk-fade: linear-gradient(to bottom, var(--brk-night) 0%, color-mix(in srgb, var(--brk-night) 60%, transparent) 18%, transparent 38%, transparent 62%, color-mix(in srgb, var(--brk-night) 60%, transparent) 82%, var(--brk-night) 100%);
+  --brk-picked-glow: 0 0 1.5rem 0.25rem color-mix(in srgb, var(--color-copper-glow) 55%, transparent);
+  --brk-metal: linear-gradient(135deg, var(--game-dark-green-light) 0%, var(--game-dark-green) 22%, var(--game-dark-green-deep) 50%, var(--game-dark-green) 76%, var(--game-dark-green-light) 100%);
+  --brk-sheen: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--color-copper-shine) 28%, transparent) 46%, transparent 62%);
+  --brk-night: var(--popup-green-deep);
+  --brk-metal-edge: var(--popup-green-deep);
+  --brk-spot: radial-gradient(ellipse 62% 64% at 50% 50%, var(--popup-green-light) 0%, var(--popup-green) 45%, var(--brk-night) 85%);
+  --brk-glow: color-mix(in srgb, var(--color-copper) 65%, transparent);
+  --brk-frame-shadow: 0 0 3rem 0.5rem color-mix(in srgb, var(--game-dark-green-light) 40%, transparent), 0 1.5rem 3rem color-mix(in srgb, var(--brk-night) 70%, transparent);
+  --brk-pointer-fill: linear-gradient(135deg, var(--color-copper-shine), var(--color-copper-glow) 45%, var(--color-copper-deep));
+  --brk-spin-bg: linear-gradient(to bottom, var(--color-copper-shine) 0%, var(--color-copper-glow) 30%, var(--color-copper) 100%);
+  --brk-spin-ink: var(--sheet-ink);
+  --brk-spin-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--color-copper-glow) 40%, transparent), 0 0.25rem 0 var(--color-copper-deep), inset 0 0.125rem 0.125rem var(--color-copper-shine);
+  --brk-spin-h: 4.5rem;
+  --brk-spin-w: 15rem;
+  --brk-spin-font: 2rem;
+  --brk-spin-tracking: 0.06em;
+  --brk-pointer-glow: drop-shadow(0 0 0.375rem color-mix(in srgb, var(--color-copper-glow) 70%, transparent));
+  --brk-hover-lift: brightness(1.08);
+  --brk-back-size: 2.75rem;
+  --brk-back-inset: 1rem;
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
 

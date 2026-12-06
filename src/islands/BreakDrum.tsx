@@ -4,7 +4,6 @@ import { landingAngle, panelStep, pickIndex, radiusInPanels } from './breakdrum'
 import { setVars } from './BoardFrame';
 
 const SPIN_MS = 3600;
-
 /** Public sample text only. The drum picks at random; nothing is saved or sent. */
 export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
   const count = ideas.length;
@@ -19,7 +18,7 @@ export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
 
   useEffect(() => {
     setReady(true);
-    setVars(drum.current, { '--brk-step': panelStep(count), '--brk-radius': radiusInPanels(count), '--brk-angle': 0 });
+        setVars(drum.current, { '--brk-step': panelStep(count), '--brk-radius': radiusInPanels(count), '--brk-angle': 0 });
     panels.current.forEach((el, i) => setVars(el, { '--brk-i': i }));
     return () => window.clearTimeout(timer.current);
   }, [count]);
@@ -45,13 +44,11 @@ export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
     timer.current = window.setTimeout(() => finish(idea), SPIN_MS + 200);
   };
 
-  return <section className="brk" aria-labelledby="break-drum-heading">
+  return <section className="brk" aria-labelledby="break-drum-heading" data-spinning={spinning ? 'true' : 'false'}>
     <h2 id="break-drum-heading" className="sr-only">Spin for a break idea</h2>
-    <div className="brk-stage">
+    <div className="brk-frame">
       <span className="brk-pointer" aria-hidden="true" />
       <div className="brk-viewport" aria-hidden="true">
-        <span className="brk-rim brk-rim-top" />
-        <span className="brk-rim brk-rim-bottom" />
         <div className="brk-drum" ref={drum} data-spinning={spinning ? 'true' : 'false'} data-testid="break-drum">
           <ul className="brk-panels">
             {ideas.map((idea, i) => <li key={idea.id} className="brk-panel" data-landed={result?.id === idea.id ? 'true' : 'false'} ref={el => { panels.current[i] = el; }}>

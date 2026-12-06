@@ -333,8 +333,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
+  // breaks.html is a full-screen page (Christian, 6 Dec 2026): header, building strip and footer are all left out, like the game pages (D-207).
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  const fullScreenPages = new Set(['notebook.html']);
+  const fullScreenPages = new Set(['notebook.html', 'breaks.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;

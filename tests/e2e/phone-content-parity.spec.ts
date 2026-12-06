@@ -62,15 +62,6 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/breaks: ideas read as static text rows, not buttons', async ({ page }) => {
-    await open(page, '/breaks');
-    const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
-    const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
-    expect(bg).toBe('rgba(0, 0, 0, 0)');
-    await expect(page.getByText('sharing your own idea is not open yet')).toHaveCount(0);
-    await noSidewaysScroll(page);
-  });
-
   test('/learn/video-sample: the placeholder caption is readable', async ({ page }) => {
     await open(page, '/learn/video-sample');
     const caption = page.getByText('Placeholder — real video coming soon');

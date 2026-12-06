@@ -1,32 +1,43 @@
-/* The break-idea drum (/breaks). Every value comes from tokens.css. */
-.brk { display: flex; flex-direction: column; align-items: center; color: var(--color-ink); }
-.brk-stage { position: relative; display: flex; align-items: center; width: 100%; max-width: var(--brk-width); }
-.brk-viewport { flex: 1; height: var(--brk-view-h); overflow: hidden; perspective: var(--brk-perspective); display: flex; align-items: center; justify-content: center; border-radius: 0 var(--brk-radius-box) var(--brk-radius-box) 0; position: relative; border: var(--brk-border) solid var(--color-line); }
-.brk-viewport::before, .brk-viewport::after { content: ''; position: absolute; inset-inline: 0; height: 40%; z-index: 2; pointer-events: none; }
-.brk-viewport::before { top: 0; background: linear-gradient(to bottom, var(--brk-shade), var(--brk-shade-mid) 60%, transparent); }
-.brk-viewport::after { bottom: 0; background: linear-gradient(to top, var(--brk-shade), var(--brk-shade-mid) 60%, transparent); }
-.brk-rim { position: absolute; inset-inline: 0; height: var(--brk-rim-h); z-index: 3; background: var(--color-ink); opacity: 0.85; }
-.brk-rim-top { top: 0; } .brk-rim-bottom { bottom: 0; }
+/* The break-idea drum (/breaks), a full-screen page. Every value comes from tokens.css. */
+.brk-screen { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--brk-margin); background: var(--brk-spot); }
+.brk-screen { background-color: var(--brk-night); }
+.brk-back {
+  position: absolute; top: var(--brk-back-inset); inset-inline-start: var(--brk-back-inset); z-index: 5;
+  width: var(--brk-back-size); height: var(--brk-back-size); display: grid; place-items: center; border-radius: var(--brk-pill);
+  background: var(--color-page); color: var(--color-ink); border: var(--brk-border) solid var(--color-control);
+}
+.brk-back:focus-visible, .brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
+.brk { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--color-ink); width: 100%; }
+.brk-frame {
+  position: relative; width: 100%; height: var(--brk-frame-h); padding: var(--brk-frame-pad); box-sizing: border-box;
+  border: var(--brk-neon-width) solid var(--color-copper-shine); border-radius: var(--brk-frame-radius); box-shadow: var(--brk-neon-glow);
+}
+.brk-viewport { height: var(--brk-view-h); overflow: hidden; perspective: var(--brk-perspective); display: flex; align-items: center; justify-content: center; border-radius: var(--brk-radius-box); position: relative; border: var(--brk-border) solid var(--color-copper-glow); background: var(--brk-night); }
+.brk-viewport::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--brk-glass-sheen); }
+.brk-viewport::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--brk-fade); }
 .brk-drum { position: relative; width: 100%; height: var(--brk-panel-h); transform-style: preserve-3d; transform: translateZ(calc(var(--brk-radius, 1) * var(--brk-panel-h) * -1)) rotateX(calc(var(--brk-angle, 0) * -1deg)); }
 .brk-drum[data-spinning="true"] { transition: transform var(--brk-spin-duration) var(--brk-spin-ease); }
 .brk-panels { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transform-style: preserve-3d; }
 .brk-panel {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 var(--brk-panel-pad);
   height: var(--brk-panel-h); text-align: center; font-size: var(--brk-panel-font); line-height: 1.25; overflow: hidden;
-  background: var(--brk-tone-a); color: var(--color-ink); border: var(--brk-border) solid var(--color-line); box-sizing: border-box;
+  background: var(--brk-glass-a); color: var(--brk-glass-text); border: var(--brk-border) solid var(--brk-glass-edge); box-shadow: var(--brk-glass-shine); box-sizing: border-box;
   backface-visibility: hidden;
   transform: rotateX(calc(var(--brk-i, 0) * var(--brk-step, 0) * 1deg)) translateZ(calc(var(--brk-radius, 1) * var(--brk-panel-h)));
 }
-.brk-panel:nth-child(even) { background: var(--brk-tone-b); }
+.brk-panel:nth-child(even) { background: var(--brk-glass-b); }
+.brk-panel[data-landed="true"] { background: var(--brk-glass-picked); color: var(--brk-glass-ink); font-weight: 700; box-shadow: var(--brk-glass-shine), var(--brk-picked-glow); }
 .brk-pointer {
-  width: 0; height: 0; flex: none; border-block: var(--brk-pointer-size) solid transparent;
-  border-inline-start: calc(var(--brk-pointer-size) * 1.4) solid var(--color-ink);
+  position: absolute; z-index: 4; top: 50%; inset-inline-start: var(--brk-pointer-inset); transform: translateY(-50%);
+  width: calc(var(--brk-frame-pad) - var(--brk-pointer-inset) + var(--brk-neon-width)); height: calc(var(--brk-pointer-size) * 2);
+  background: var(--brk-pointer-fill); clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: var(--brk-pointer-glow);
 }
 .brk-spin {
-  margin-top: var(--brk-gap); min-height: var(--brk-tap); min-width: var(--brk-tap); padding: 0 var(--brk-button-pad);
-  border-radius: var(--brk-pill); background: var(--color-button); color: var(--color-on-button, var(--color-page)); font-weight: 700;
+  position: absolute; z-index: 6; bottom: calc(var(--brk-spin-h) / -2); inset-inline: 0; margin-inline: auto; width: var(--brk-spin-w);
+  min-height: var(--brk-spin-h); min-width: var(--brk-spin-w); padding: 0 var(--brk-button-pad); border-radius: var(--brk-pill);
+  background: var(--brk-spin-bg); color: var(--brk-spin-ink); font-size: var(--brk-spin-font); font-weight: 800; letter-spacing: var(--brk-spin-tracking);
+  border: var(--brk-focus-width) solid var(--brk-metal-edge); box-shadow: var(--brk-spin-shadow);
 }
-.brk-spin:hover:not(:disabled) { background: var(--color-button-hover); }
-.brk-spin:disabled { opacity: 0.6; }
-.brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
-.brk-panel[data-landed="true"] { font-weight: 700; border-block: var(--brk-focus-width) solid var(--color-ink); }
+.brk-spin:hover:not(:disabled) { filter: var(--brk-hover-lift); }
+.brk-spin:disabled { opacity: 0.9; }

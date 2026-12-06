@@ -2,7 +2,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import data from '../../content/breaks/ideas.json';
-import BreakIdeasList from '../../src/islands/BreakIdeasList';
 import BreakDrum from '../../src/islands/BreakDrum';
 import { MAX_IDEA_CHARACTERS, parseIdeas } from '../../src/islands/breakideas';
 
@@ -26,18 +25,15 @@ describe('held break-idea sample content', () => {
     expect(parseIdeas({ ideas: [idea] })).toEqual([idea]);
   });
 
-  it('renders every idea before JavaScript and disables the unhydrated controls', () => {
-    const html = renderToStaticMarkup(createElement(BreakIdeasList, { ideas: parseIdeas({ ideas: data.ideas }) }));
+  it('renders every idea before JavaScript and disables the unhydrated Spin button', () => {
+    const html = renderToStaticMarkup(createElement(BreakDrum, { ideas: parseIdeas({ ideas: data.ideas }) }));
     for (const idea of data.ideas) expect(html).toContain(idea.text);
     expect(html.match(/<li\b/g)).toHaveLength(20);
-    const drum = renderToStaticMarkup(createElement(BreakDrum, { ideas: parseIdeas({ ideas: data.ideas }) }));
-    expect(drum.match(/<button[^>]*\bdisabled=""/g)).toHaveLength(1);
-    expect(html).not.toContain('data-testid="picked-break-idea"');
+    expect(html.match(/<button[^>]*\bdisabled=""/g)).toHaveLength(1);
   });
 
-  it('renders an empty list honestly without inventing an idea', () => {
-    const html = renderToStaticMarkup(createElement(BreakIdeasList, { ideas: [] }));
-    expect(html).toContain('there are no break ideas here yet.');
+  it('renders an empty drum honestly without inventing an idea', () => {
+    const html = renderToStaticMarkup(createElement(BreakDrum, { ideas: [] }));
     expect(html).not.toContain('<li');
   });
 });
