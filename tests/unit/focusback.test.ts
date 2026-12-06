@@ -37,6 +37,39 @@ describe('focusBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not take focus moved before the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1);
+    focusBack(() => page.el, 6, page.doc);
+    page.other();
+    const other = page.doc.activeElement;
+    while (raf.run());
+    expect(page.attempts()).toBe(0);
+    expect(page.doc.activeElement).toBe(other);
+    vi.unstubAllGlobals();
+  });
+
+  it('still restores focus from the closing dialog when focus has not moved', () => {
+    const raf = frames();
+    const page = fakePage(1);
+    page.other();
+    focusBack(() => page.el, 6, page.doc);
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
+
+  it('does not refocus a target that already has focus before the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1);
+    focusBack(() => page.el, 6, page.doc);
+    page.el.focus();
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
   it('gives up after the frames it was given', () => {
     const raf = frames();
     const page = fakePage(99);
