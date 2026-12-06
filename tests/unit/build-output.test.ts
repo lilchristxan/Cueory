@@ -335,7 +335,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  const fullScreenPages = new Set(['notebook.html']);
+  // focused study screen (approved #1331 design) owns the top of the screen
+  const fullScreenPages = new Set(['notebook.html', 'learn/study-skills/questions.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -534,7 +535,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
     // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
+      // The study bar's settings island has no props.
+      ...(heldBack ? [] : ['{}', '{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
       footerFlag,
     ]);
     expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
@@ -569,7 +571,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     };
     // The live (drafts-closed) build holds the sample lesson back, so its vials say coming soon instead of linking to it.
     const sampleHref = (mode: string) => (draftsAllowed(draftBuildEnv(process.env)) ? `/learn/study-skills/${mode}` : undefined);
-    expect(vials).toHaveLength(11);
+    expect(vials).toHaveLength(10);
     expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
     expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
