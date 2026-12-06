@@ -63,8 +63,8 @@
 .li-error { margin: 0; color: var(--color-ink); font-size: var(--li-label); font-weight: 600; }
 
 /* ---- editor ---- */
-.li-work { display: flex; gap: var(--li-gap-8); width: 100%; max-width: var(--li-work-width); margin: 0 auto; box-sizing: border-box; padding: var(--li-gap-7) var(--li-work-side) 0; }
-.li-app[data-phone] .li-work { flex-direction: column; gap: var(--li-gap-4); padding: var(--li-gap-4) var(--li-bar-side-phone) 0; }
+.li-work { display: flex; flex-wrap: wrap; gap: var(--li-gap-8); width: 100%; max-width: var(--li-work-width); margin: 0 auto; box-sizing: border-box; padding: var(--li-gap-7) var(--li-work-side) 0; }
+.li-app[data-phone] .li-work { flex-wrap: nowrap; flex-direction: column; gap: var(--li-gap-4); padding: var(--li-gap-4) var(--li-bar-side-phone) 0; }
 .li-toolbar {
   display: flex; flex-direction: column; align-items: center; gap: var(--li-gap-3); flex: none; align-self: flex-start; box-sizing: border-box;
   width: var(--li-toolbar); padding: var(--li-gap-3) 0; border: var(--li-px) solid var(--color-line); border-radius: var(--li-toolbar-radius);
@@ -73,14 +73,14 @@
 .li-rule { flex: none; width: var(--li-rule); height: var(--li-px); background: var(--color-line); }
 .li-app[data-phone] .li-rule { display: none; }
 
-.li-canvas-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--li-gap-4); }
+.li-canvas-col { flex: 1 1 var(--li-canvas-min); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--li-gap-4); }
 .li-scroll { width: 100%; max-height: calc(var(--li-fit-edit) + var(--li-gap-8)); overflow: auto; display: flex; }
 .li-canvas { display: flex; width: 100%; outline-offset: var(--li-gap-1); }
 .li-canvas .li-stage { margin: 0 auto; }
 .li-zoom { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--li-gap-2); }
 .li-zoom-value { min-width: var(--li-zoom-value); text-align: center; font-size: var(--li-small); font-weight: 500; }
 
-.li-panel { flex: none; width: var(--li-panel); display: flex; flex-direction: column; gap: var(--li-gap-5); }
+.li-panel { flex: none; width: var(--li-panel); max-width: 100%; display: flex; flex-direction: column; gap: var(--li-gap-5); }
 .li-app[data-phone] .li-panel { width: auto; }
 .li-modes { display: flex; flex-direction: column; gap: var(--li-gap-2); }
 .li-option {
