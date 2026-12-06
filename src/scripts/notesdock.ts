@@ -117,7 +117,7 @@ export async function startNotesDock(): Promise<void> {
     else show();
   }));
   if ('requestIdleCallback' in window) window.requestIdleCallback(startClips);
-  else window.setTimeout(startClips, 200);
+  else globalThis.setTimeout(startClips, 200);
   window.addEventListener('resize', () => {
     if (open) setWidth(width);
   });
