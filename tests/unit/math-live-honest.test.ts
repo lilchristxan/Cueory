@@ -46,7 +46,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     for (const pattern of [/mc-unit/, /mc-skill-sq/, /mc-sq\b/, /mc-jump/, /data-testid="math-units"/, /data-testid="math-legend"/, /Skill levels/, /Course mastery/i, /MathCourse(?:Units|UpNext)/, /\/practice\//])
       expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
     expect(html).toContain('data-testid="math-continue-soon"');
-    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
+    expect(html).toContain('Practice is coming soon in this course preview.');
   });
 
   it('renders no Next for you island and no sample item ids on the math pages', () => {
