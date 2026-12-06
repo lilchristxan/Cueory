@@ -25,6 +25,11 @@ async function button(page: Page) {
 for (const url of PAGES) {
   test(`full screen button on ${url}`, async ({ page }) => {
     await page.goto(url);
+    if (url.includes('/practice/') && page.viewportSize()!.width < 640) {
+      // The phone practice bar keeps at most three controls (practice-declutter.spec.ts), so full screen is wide screens only there.
+      await expect(page.getByTestId('fullscreen-toggle')).toBeHidden();
+      return;
+    }
     const b = await button(page);
     await expect(b).toHaveAttribute('aria-pressed', 'false');
     await expect(b).toHaveText('');

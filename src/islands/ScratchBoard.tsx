@@ -91,7 +91,7 @@ export default function ScratchBoard(props: BoardProps) {
             {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
-            <FullscreenButton className="mb-btn" extra={{ 'data-v': 'ghost' }} />
+            <FullscreenButton className="mb-btn" extra={{ 'data-v': 'ghost', 'data-hide-phone': 'true' }} />
             <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} hidePhone />
             <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
           </div>
