@@ -5,7 +5,8 @@
  * reads values that are already in the browser (no request, no storage, no third party), buildFlagContext() turns
  * them into the small record that is sent, and describeFlagContext() lists exactly that record in words for the
  * student. The list below is the whole set: no IP address (we never read it), no location, no page content, no
- * email, no account id. Keep it in step with the privacy page and with flag_context_keys in
+ * email, no account id. Keep it in step with the privacy page, with FLAG_CONTEXT_KEYS in
+ * flagshape.ts and with the key list in the table CHECK and submit_flag_with_context of
  * 20261205090000_flag_page_context.sql.
  */
 

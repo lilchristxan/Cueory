@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN, flagPageUrl, safeAnchor } from '../../src/islands/flagpageurl';
+import { FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN, flagPageUrl, pageUrlMatchesPage, safeAnchor } from '../../src/islands/flagpageurl';
 
 describe('flagPageUrl: the exact page, without anything private', () => {
   it('keeps origin, path and a plain section anchor', () => {
@@ -60,5 +60,18 @@ describe('flagPageUrl: the exact page, without anything private', () => {
       expect(result).toMatch(FLAG_PAGE_URL_PATTERN);
       expect(result).not.toMatch(/[?=]/);
     }
+  });
+});
+
+describe('pageUrlMatchesPage: the address is this report\'s own page (the database checks the same)', () => {
+  it('accepts the same path, with or without an anchor, a trailing slash or .html', () => {
+    expect(pageUrlMatchesPage('https://cueory.app/learn/x#top', '/learn/x')).toBe(true);
+    expect(pageUrlMatchesPage('https://cueory.app/learn/x', '/learn/x/')).toBe(true);
+    expect(pageUrlMatchesPage('https://cueory.app/a', '/a.html')).toBe(true);
+    expect(pageUrlMatchesPage('http://localhost:4321/', '/')).toBe(true);
+  });
+  it('refuses a different path, whatever the host', () => {
+    expect(pageUrlMatchesPage('https://evil.example/other', '/learn/x')).toBe(false);
+    expect(pageUrlMatchesPage('https://cueory.app/learn/y', '/learn/x')).toBe(false);
   });
 });

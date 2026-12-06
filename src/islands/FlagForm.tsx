@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { fitToVisualViewport } from './flagviewport';
 import { site } from '../config/site';
 import { flagMailto } from '../scripts/footer';
 import type { SendResult } from './flagsend';
@@ -82,10 +83,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   useEffect(() => {
     const node = dialog.current, viewport = window.visualViewport;
     if (!open || !node || !viewport) return;
-    const fit = () => node.style.setProperty('--flag-visible-height', `${Math.round(viewport.height)}px`);
-    fit();
-    viewport.addEventListener('resize', fit);
-    return () => viewport.removeEventListener('resize', fit);
+    return fitToVisualViewport(node, viewport);
   }, [open, signedIn]);
 
   const show = useCallback((source: HTMLElement) => {
@@ -159,7 +157,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
         : 'flag or comment'}
     </button>
     {open && <dialog ref={dialog} id={dialogId} aria-labelledby={titleId} data-testid="flag-dialog"
-      className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift backdrop:bg-(--flag-dim) sm:my-auto"
+      className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift translate-y-(--flag-visible-top) backdrop:bg-(--flag-dim) sm:my-auto"
       onCancel={event => { event.preventDefault(); close(); }}
       onKeyDown={trapTab}>
       <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>

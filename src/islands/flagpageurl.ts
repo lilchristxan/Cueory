@@ -24,6 +24,15 @@ export function safeAnchor(hash: string): string {
   return hash;
 }
 
+/** A path with one trailing slash or ".html" ignored: the database compares the address's path with the report's page the same way. */
+const plainPath = (path: string) => path.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+
+/** True when the address's path (before any #anchor) is `page`. The database refuses an address that fails this. */
+export function pageUrlMatchesPage(pageUrl: string, page: string): boolean {
+  const path = /^https?:\/\/[^/]+(\/[^#]*)/.exec(pageUrl)?.[1] ?? '';
+  return plainPath(path) === plainPath(page);
+}
+
 /**
  * origin + pathname + plain anchor for `href`, or null when it is not an http(s) address we can record.
  * Drops: the query string, user:password@, a fragment that is not a plain anchor.

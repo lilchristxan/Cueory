@@ -77,6 +77,9 @@ export function checkReport(input: unknown): CheckedReport {
 }
 
 /** Exactly the listed keys, each a short string, number or boolean (the database checks the same). */
+/** Control characters, C0 and C1 (U+0000 to U+001F, U+007F to U+009F): never in a device detail (the database refuses them too). */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+
 export function isFlagContext(value: unknown): value is FlagContext {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
@@ -84,6 +87,6 @@ export function isFlagContext(value: unknown): value is FlagContext {
   if (keys.length !== FLAG_CONTEXT_KEYS.length || !FLAG_CONTEXT_KEYS.every(key => key in record)) return false;
   return FLAG_CONTEXT_KEYS.every(key => {
     const item = record[key];
-    return typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)) || (typeof item === 'string' && item.length <= 80);
+    return typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item)) || (typeof item === 'string' && item.length <= 80 && !CONTROL.test(item));
   });
 }

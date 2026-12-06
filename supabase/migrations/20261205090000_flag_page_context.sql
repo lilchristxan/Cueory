@@ -10,6 +10,20 @@
 -- or the student's own export. This file adds, and does not change, the existing submit_flag, my_flags and
 -- admin_list_flags, so their tests and contracts stay as they are.
 --
+-- Where each rule is enforced: the table CHECKs below hold the page address's shape, size and path, and the device
+-- details' keys, size and values (flat; every value a string of at most 80 characters with no control character, a
+-- number or true/false), so a writer that skips the function is held to them too (and no website role can write the
+-- table at all: see the table_privs checks in supabase/tests/database/flag_context_test.sql). The address's path must
+-- also be the report's own `page` (flags_page_url_matches_page), so a caller cannot file a report under another page or
+-- another site's path. The function checks the same things first, to give a clear refusal.
+--
+-- To undo (the columns are new and nothing else uses them; this discards every stored page address and device detail):
+--   drop function public.admin_flag_details(uuid[]);
+--   drop function public.my_flag_details();
+--   drop function public.submit_flag_with_context(text, uuid, uuid, text, text, text, jsonb);
+--   alter table public.flags drop column context, drop column page_url;
+-- Run once only: re-running this file fails at `add column` (the columns already exist).
+--
 -- NOT applied by the agent that wrote it: Christian approves anything touching database policies and the privacy rule.
 -- Apply it to staging first, before the page that calls submit_flag_with_context goes live (until then the page falls
 -- back to plain submit_flag and the extra details are simply not stored).
@@ -21,14 +35,23 @@ alter table public.flags
     constraint flags_page_url_shape
       check (char_length(page_url) <= 400
              and page_url ~ '^https?://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%:-]*(#[A-Za-z0-9][A-Za-z0-9_.:-]{0,79})?$'),
-  -- A flat object of short values under these keys only (the page's list in flagcontext.ts). Values are checked in
-  -- submit_flag_with_context; the table itself holds the shape and the size.
+  -- A flat object of short values under these keys only (the page's list: FLAG_CONTEXT_KEYS in flagshape.ts).
   add column context jsonb
     constraint flags_context_shape
       check (jsonb_typeof(context) = 'object'
              and octet_length(context::text) <= 1200
              and context - array['app', 'sent_at', 'browser', 'os', 'device', 'viewport', 'screen', 'dpr', 'theme',
-                                 'reduced_motion', 'root_font_px', 'language', 'online', 'signed_in']::text[] = '{}'::jsonb);
+                                 'reduced_motion', 'root_font_px', 'language', 'online', 'signed_in']::text[] = '{}'::jsonb
+             -- Flat and short: no nesting, no null; strings of at most 80 characters with no control character (U+0000 to
+             -- U+001F, U+007F to U+009F). `strict` stops an array being read as its elements.
+             and not jsonb_path_exists(context, 'strict $.* ? (@.type() == "object" || @.type() == "array" || @.type() == "null" || (@.type() == "string" && (@ like_regex "^.{81,}$" || @ like_regex "[\\u0000-\\u001f\\u007f-\\u009f]")))'));
+
+-- The address is this report's own page: its path (before any #anchor) is `page`, ignoring one trailing slash or ".html".
+alter table public.flags
+  add constraint flags_page_url_matches_page
+    check (page_url is null
+           or regexp_replace(regexp_replace(coalesce(substring(page_url from '^https?://[^/]+(/[^#]*)'), ''), '\.html$', ''), '(.)/$', '\1')
+              = regexp_replace(regexp_replace(page, '\.html$', ''), '(.)/$', '\1'));
 
 comment on column public.flags.page_url is
   'The exact page the report was sent from: origin, path and a plain anchor; never a query string or sign-in data.';
@@ -77,15 +100,19 @@ begin
        or octet_length(submit_flag_with_context.context::text) > 1200
        or submit_flag_with_context.context - array['app', 'sent_at', 'browser', 'os', 'device', 'viewport', 'screen', 'dpr',
             'theme', 'reduced_motion', 'root_font_px', 'language', 'online', 'signed_in']::text[] <> '{}'::jsonb
-       -- Flat and short: only strings (80 characters, no control characters), numbers and true/false.
-       or exists (
-         select 1 from jsonb_each(submit_flag_with_context.context) e
-         where jsonb_typeof(e.value) not in ('string', 'number', 'boolean')
-            or (jsonb_typeof(e.value) = 'string'
-                and (char_length(e.value #>> '{}') > 80 or (e.value #>> '{}') ~ '[\x01-\x1f\x7f]'))
-       )
+       -- Flat and short: the same rule as the table's CHECK (see above).
+       or jsonb_path_exists(submit_flag_with_context.context, 'strict $.* ? (@.type() == "object" || @.type() == "array" || @.type() == "null" || (@.type() == "string" && (@ like_regex "^.{81,}$" || @ like_regex "[\\u0000-\\u001f\\u007f-\\u009f]")))')
      ) then
     raise exception 'the device details could not be read' using errcode = '22023';
+  end if;
+
+  -- The address must be this report's own page: its path (before any #anchor) is `page`, ignoring one trailing slash or
+  -- ".html", so a caller cannot file a report under a different page or another site's path.
+  if submit_flag_with_context.page_url is not null and
+     regexp_replace(regexp_replace(coalesce(substring(submit_flag_with_context.page_url from '^https?://[^/]+(/[^#]*)'), ''), '\.html$', ''), '(.)/$', '\1')
+       is distinct from
+     regexp_replace(regexp_replace(coalesce(submit_flag_with_context.page, ''), '\.html$', ''), '(.)/$', '\1') then
+    raise exception 'the page address does not match the page' using errcode = '22023';
   end if;
 
   -- All of submit_flag's checks and limits; it raises its own refusals and counts this report toward the limits.

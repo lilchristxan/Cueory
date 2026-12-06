@@ -121,3 +121,14 @@ describe('describeFlagContext', () => {
     expect(rows.find(row => row.label === 'Theme')?.value).toBe('Evening (chosen)');
   });
 });
+
+describe('isFlagContext refuses control characters, C0 and C1 (the database does too)', () => {
+  for (const [name, bad] of [['a line break', 'a\nb'], ['a tab', 'a\tb'], ['DEL', 'a\u007fb'], ['NEL (C1)', 'a\u0085b'], ['U+009F (C1)', 'a\u009fb']] as const) {
+    it(`refuses ${name} in a value`, () => {
+      expect(isFlagContext({ ...buildFlagContext(env()), browser: bad })).toBe(false);
+    });
+  }
+  it('still accepts ordinary text with accents and spaces', () => {
+    expect(isFlagContext({ ...buildFlagContext(env()), language: 'es-ES', browser: 'Chrome 139 é' })).toBe(true);
+  });
+});

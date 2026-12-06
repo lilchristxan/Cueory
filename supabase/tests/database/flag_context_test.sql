@@ -5,7 +5,7 @@
 -- and rows below exist only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(51);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000000d1', 'admin@example.com', now()),
@@ -64,7 +64,7 @@ select lives_ok(
        '{"app": "abc123def456", "sent_at": "2026-12-01T02:22:05-07:00", "browser": "Chrome 139", "os": "Windows NT 10.0",
          "device": "phone", "viewport": "390x844", "screen": "390x844", "dpr": 3, "theme": "light (device)",
          "reduced_motion": false, "root_font_px": 16, "language": "en-US", "online": true, "signed_in": true}'::jsonb) $$,
-  'a student can send a report with its page address and all the listed details'
+  'a student can send a report with its page address (its own page, with a #anchor) and all the listed details'
 );
 select lives_ok(
   $$ select public.submit_flag_with_context('/privacy', null, null, 'other', 'no details', null, null) $$,
@@ -101,6 +101,18 @@ select throws_ok(
 select throws_ok(
   $$ select public.submit_flag_with_context('/p', null, null, 'typo', 'x', 'https://cueory.app/' || repeat('a', 400), null) $$,
   '22023', 'the page address could not be read', 'an address over 400 characters is refused'
+);
+select throws_ok(
+  $$ select public.submit_flag_with_context('/p', null, null, 'typo', 'x', 'https://cueory.app/other', null) $$,
+  '22023', 'the page address does not match the page', 'an address whose path is not the report''s own page is refused'
+);
+select throws_ok(
+  $$ select public.submit_flag_with_context('/p', null, null, 'typo', 'x', 'https://elsewhere.example/other/page#top', null) $$,
+  '22023', 'the page address does not match the page', 'another site''s page is refused'
+);
+select throws_ok(
+  $$ select public.submit_flag_with_context('/p', null, null, 'typo', 'x', null, jsonb_build_object('app', 'a' || chr(133) || 'b')) $$,
+  '22023', 'the device details could not be read', 'a C1 control character (U+0085) in a value is refused'
 );
 select throws_ok(
   $$ select public.submit_flag_with_context('/p', null, null, 'typo', 'x', null, '{"email": "a@example.com"}'::jsonb) $$,
@@ -162,6 +174,23 @@ select throws_ok(
   $$ update public.flags set page_url = 'https://cueory.app/p?x=1' where page = '/privacy' $$, '23514', null,
   'the table refuses a page address with a query string'
 );
+select throws_ok(
+  $$ update public.flags set page_url = 'https://cueory.app/zzz' where page = '/privacy' $$, '23514', null,
+  'the table refuses an address whose path is not the report''s own page'
+);
+select throws_ok(
+  $$ update public.flags set context = '{"app": {"n": 1}}'::jsonb where page = '/privacy' $$, '23514', null,
+  'the table refuses a nested value'
+);
+select throws_ok(
+  $$ update public.flags set context = jsonb_build_object('app', 'a' || chr(133) || 'b') where page = '/privacy' $$, '23514', null,
+  'the table refuses a control character in a value'
+);
+select throws_ok(
+  $$ update public.flags set context = jsonb_build_object('app', repeat('a', 81)) where page = '/privacy' $$, '23514', null,
+  'the table refuses a value over 80 characters'
+);
+-- No website role can write the table at all: see the two table_privs_are checks near the top (anon and authenticated hold no privilege).
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub": "00000000-0000-4000-8000-0000000000d2", "role": "authenticated", "aal": "aal1"}';
 set local "request.jwt.claim.sub" to '00000000-0000-4000-8000-0000000000d2';
@@ -205,6 +234,18 @@ select results_eq(
 select throws_ok(
   $$ select * from public.admin_flag_details(array(select gen_random_uuid() from generate_series(1, 201))) $$, '22023', null,
   'the admin may ask for at most 200 reports'
+);
+
+-- Deleting the account deletes the reports, page address and details included (flags.user_id cascades from auth.users).
+reset role;
+delete from auth.users where id = '00000000-0000-4000-8000-0000000000d2';
+select results_eq(
+  $$ select count(*)::int from public.flags where user_id = '00000000-0000-4000-8000-0000000000d2' $$,
+  $$ values (0) $$, 'deleting the account removes the student''s reports'
+);
+select is_empty(
+  $$ select 1 from public.flags where page_url = 'https://cueory.app/learn/study-skills#top' or context ->> 'viewport' = '390x844' $$,
+  'and with them the stored page address and device details'
 );
 
 select * from finish();
