@@ -67,7 +67,8 @@ test.describe('vialo autosave', () => {
     await page.reload();
     await expect(page.getByTestId('vialo-result')).toContainText('solved.');
     await expect(page.getByTestId('vialo-result')).toContainText('3/6');
-    await expect(page.getByTestId('vialo-today-row')).toBeVisible();
+    // Signed out there is no stats panel, so no distribution row either (D-76); the result itself is what comes back.
+    await expect(page.getByTestId('vialo-stats')).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: 'your guess' })).toHaveCount(0);
     // Only the words are kept, and only for the day.
     expect(await page.evaluate(() => localStorage.getItem('cueory-vialo-save'))).toContain('"day":"2026-11-01"');
@@ -106,7 +107,10 @@ test.describe('sudoku autosave', () => {
       await page.keyboard.press(String(daily.solution[index]));
     }
     await expect(page.getByTestId('sudoku-result')).toBeVisible();
-    await page.getByTestId('game-result-dialog').getByRole('button', { name: 'close results' }).click();
+    // A solve opens the share card (sudoku-share.spec.ts); Escape closes it.
+    await expect(page.getByTestId('share-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('share-dialog')).toBeHidden();
     await page.reload();
     await expect(cells(page)).toHaveCount(81);
     await expect(page.getByTestId('sudoku-result')).toBeVisible();
@@ -288,7 +292,10 @@ test.describe('untouched tabs never write or delete a save', () => {
     await expect(page.getByTestId('sudoku-result')).toBeVisible();
     await second.reload();
     await second.close();
-    await page.getByTestId('game-result-dialog').getByRole('button', { name: 'close results' }).click();
+    // A solve opens the share card (sudoku-share.spec.ts); Escape closes it.
+    await expect(page.getByTestId('share-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('share-dialog')).toBeHidden();
     await page.reload();
     await expect(cellsOf(page)).toHaveCount(81);
     await expect(page.getByTestId('sudoku-result')).toBeVisible();
