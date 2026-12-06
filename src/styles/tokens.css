@@ -699,6 +699,30 @@
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);     /* gentle UI transitions */
   --ease-emphasis: cubic-bezier(0.2, 0, 0, 1);   /* snappier entrances */
   --duration-fast: 150ms;                         /* micro-interactions */
+  /* Break-idea drum (/breaks). Tones follow the palette, so Evening switches with it. */
+  --brk-width: 30rem;
+  --brk-view-h: 17rem;
+  --brk-panel-h: 3.25rem;
+  --brk-panel-pad: 1rem;
+  --brk-panel-font: 0.9375rem;
+  --brk-perspective: 36rem;
+  --brk-radius-box: 0.75rem;
+  --brk-gap: 1rem;
+  --brk-rim-h: 0.75rem;
+  --brk-shade: color-mix(in srgb, var(--color-ink) 38%, transparent);
+  --brk-shade-mid: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --brk-pointer-size: 0.75rem;
+  --brk-tap: 2.75rem;
+  --brk-button-pad: 1.75rem;
+  --brk-spin-duration: 3.6s;
+  --brk-spin-ease: cubic-bezier(0.12, 0.7, 0.1, 1);
+  --brk-fade: 300ms;
+  --brk-border: 1px;
+  --brk-pill: 9999px;
+  --brk-focus-width: 3px;
+  --brk-focus-offset: 3px;
+  --brk-tone-a: var(--color-surface);
+  --brk-tone-b: color-mix(in srgb, var(--color-surface) 45%, var(--color-page));
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
 

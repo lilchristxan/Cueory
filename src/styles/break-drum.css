@@ -1,0 +1,34 @@
+/* The break-idea drum (/breaks). Every value comes from tokens.css. */
+.brk { display: flex; flex-direction: column; align-items: center; color: var(--color-ink); }
+.brk-stage { position: relative; display: flex; align-items: center; width: 100%; max-width: var(--brk-width); }
+.brk-viewport { flex: 1; height: var(--brk-view-h); overflow: hidden; perspective: var(--brk-perspective); display: flex; align-items: center; justify-content: center; border-radius: 0 var(--brk-radius-box) var(--brk-radius-box) 0; position: relative; border: var(--brk-border) solid var(--color-line); }
+.brk-viewport::before, .brk-viewport::after { content: ''; position: absolute; inset-inline: 0; height: 40%; z-index: 2; pointer-events: none; }
+.brk-viewport::before { top: 0; background: linear-gradient(to bottom, var(--brk-shade), var(--brk-shade-mid) 60%, transparent); }
+.brk-viewport::after { bottom: 0; background: linear-gradient(to top, var(--brk-shade), var(--brk-shade-mid) 60%, transparent); }
+.brk-rim { position: absolute; inset-inline: 0; height: var(--brk-rim-h); z-index: 3; background: var(--color-ink); opacity: 0.85; }
+.brk-rim-top { top: 0; } .brk-rim-bottom { bottom: 0; }
+.brk-drum { position: relative; width: 100%; height: var(--brk-panel-h); transform-style: preserve-3d; transform: translateZ(calc(var(--brk-radius, 1) * var(--brk-panel-h) * -1)) rotateX(calc(var(--brk-angle, 0) * -1deg)); }
+.brk-drum[data-spinning="true"] { transition: transform var(--brk-spin-duration) var(--brk-spin-ease); }
+.brk-panels { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transform-style: preserve-3d; }
+.brk-panel {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 var(--brk-panel-pad);
+  height: var(--brk-panel-h); text-align: center; font-size: var(--brk-panel-font); line-height: 1.25; overflow: hidden;
+  background: var(--brk-tone-a); color: var(--color-ink); border: var(--brk-border) solid var(--color-line); box-sizing: border-box;
+  backface-visibility: hidden;
+  transform: rotateX(calc(var(--brk-i, 0) * var(--brk-step, 0) * 1deg)) translateZ(calc(var(--brk-radius, 1) * var(--brk-panel-h)));
+}
+.brk-panel:nth-child(even) { background: var(--brk-tone-b); }
+.brk-pointer {
+  width: 0; height: 0; flex: none; border-block: var(--brk-pointer-size) solid transparent;
+  border-inline-start: calc(var(--brk-pointer-size) * 1.4) solid var(--color-ink);
+}
+.brk-spin {
+  margin-top: var(--brk-gap); min-height: var(--brk-tap); min-width: var(--brk-tap); padding: 0 var(--brk-button-pad);
+  border-radius: var(--brk-pill); background: var(--color-button); color: var(--color-on-button, var(--color-page)); font-weight: 700;
+}
+.brk-spin:hover:not(:disabled) { background: var(--color-button-hover); }
+.brk-spin:disabled { opacity: 0.6; }
+.brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
+.brk-panel[data-landed="true"] { font-weight: 700; border-block: var(--brk-focus-width) solid var(--color-ink); }
+@media (prefers-reduced-motion: reduce) { .brk-panel[data-landed="true"] { animation: brk-fade var(--brk-fade) var(--ease-soft); } }
+@keyframes brk-fade { from { opacity: 0; } to { opacity: 1; } }
