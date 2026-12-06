@@ -1,0 +1,1 @@
+status: Content checker CLI: added npm run check-content <path> to validate CSV and JSON content files or folders against src/content.config.ts Zod schemas and /content seed formats with plain-English row and field errors, fixture tests under tests/unit/fixtures/, and the non-developer guide docs/content/checking-content.md.
