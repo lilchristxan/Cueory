@@ -100,8 +100,10 @@ test.describe('Task 270: sticky header overlap', () => {
       // Preserve its back path while leaving the sticky-header requirement in force for ordinary pages.
       if (route === '/organizer') {
         await expect(header, 'the Organizer uses editor chrome, not the site header').toHaveCount(0);
-        await expect(page.locator('header.dg-bar')).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
+        const editorBar = page.locator('.dg-app > header.dg-bar');
+        await expect(editorBar).toHaveCount(1);
+        await expect(editorBar).toBeVisible();
+        await expect(editorBar.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
         return;
       }
       // Math practice pages (/learn/math/<module>/practice/<activity>) are full-screen focused study screens in the same
