@@ -13,6 +13,8 @@ import AnatomyLabOpen from '../../islands/AnatomyLabOpen.tsx';
 import { encodeAnatomySystem } from '../../islands/anatomy-island-data';
 import { modelBytesFor } from '../../islands/anatomymodelsize';
 import { labDataForBuild } from '../../islands/anatomylab';
+import { withSynonyms } from '../../islands/anatomysynonyms';
+import synonymFile from '../../../content/anatomy-synonyms/uberon-fma-synonyms.json';
 import fixtureJson from '../../../tests/fixtures/anatomy-fixture.json';
 
 // One file per body system (the data contract with Task 177): content/visuals/anatomy-<system>.json.
@@ -24,6 +26,8 @@ const lab = labDataForBuild(files, fixtureJson, {
 });
 // Pass only individual systems to React. The combined whole-body view is derived after opening,
 // avoiding a duplicate copy of every structure in the initial serialized page.
+// Related names for search (Uberon, CC BY 3.0): attached only to systems this build already shows.
+const searchSystems = withSynonyms(lab.systems, synonymFile);
 const hasSystems = lab.systems.length > 0 || lab.fixture !== null;
 // Model download size shown on the cover without loading any GLBs.
 const modelBytes = modelBytesFor(lab.systems, new URL('../../../public/', import.meta.url));
@@ -39,7 +43,7 @@ const modelBytes = modelBytesFor(lab.systems, new URL('../../../public/', import
         <>
           <AnatomyLabOpen
             client:only="react"
-            systems={lab.systems.map(encodeAnatomySystem)}
+            systems={searchSystems.map(encodeAnatomySystem)}
             fixture={lab.fixture && encodeAnatomySystem(lab.fixture)}
             drafts={lab.drafts}
             modelBytes={modelBytes}
