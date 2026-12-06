@@ -38,7 +38,8 @@ const cell = (page: Page, [row, col]: Cell) => game(page).locator(`button[data-c
 const meter = (page: Page) => page.getByTestId('suture-hint-meter');
 const play = async (page: Page, path: Cell[]) => {
   for (const at of path) await cell(page, at).click();
-  await game(page).getByRole('button', { name: 'submit' }).click();
+  // Tapping the last letter again checks the word: cue is the only game button.
+  await cell(page, path.at(-1)!).click();
 };
 const open = async (page: Page, day: string) => {
   await page.clock.setFixedTime(new Date(`${day}T15:00:00`));
@@ -104,7 +105,7 @@ test.describe('piccline: autosave and cue meter', () => {
     await expect(page.getByTestId('suture-result')).toBeVisible();
     await expect(page.getByTestId('suture-count')).toHaveText(`${total} of ${total} words found · teal line: the word you are tracing`);
     await expect(cell(page, [0, 0])).toBeDisabled();
-    await expect(game(page).getByRole('button', { name: 'submit' })).toBeDisabled();
+    await expect(game(page).getByRole('button', { name: 'submit' })).toHaveCount(0);
     await expect(game(page).getByRole('button', { name: /^cue/ })).toBeDisabled();
     // Nothing leaves the device: the record is in this browser's storage and holds no answer text.
     const saved = await page.evaluate(() => localStorage.getItem('cueory-piccline-save'));

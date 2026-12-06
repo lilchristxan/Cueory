@@ -25,6 +25,8 @@
   --mb-inv: calc(1 / var(--mb-zoom));
   --calc-x: calc(8 * var(--u)); /* the floating calculator's corner; the island sets both as it is dragged */
   --calc-y: calc(8 * var(--u));
+  /* Blank board scrolled into view under the question, so there is always room to write (also clears the bottom toolbar). */
+  --mb-write-room: calc(560 * var(--u));
 }
 .mb-root *, .mb-root *::before, .mb-root *::after { box-sizing: border-box; }
 .mb-root :where(button, a, input, select) { font: inherit; }
@@ -33,6 +35,11 @@
 .mb-root :focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(3 * var(--u)); }
 .mb-root svg { display: block; }
 
+.mb-root, .mb-surface { overscroll-behavior: none; }
+/* The floating tools never hide an answer: scrolling an answer into view, or focusing it, stops short of the toolbar (the page also has room under the box, see .mb-stage). */
+html:has(.mb-root) { scroll-padding-bottom: var(--mb-toolbar-clear); }
+/* On a math page the browser's own overscroll (pull to refresh, and on some browsers the back/forward swipe) never starts from the board. */
+html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { overscroll-behavior: none; }
 .mb-surface {
   position: relative;
   flex: 1;
@@ -70,6 +77,7 @@
 /* ---------- writing surface ---------- */
 .mb-pad {
   position: absolute; inset: 0; z-index: 1;
+  overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   touch-action: none; cursor: crosshair;
 }
@@ -81,21 +89,6 @@
 .mb-ink-1 { stroke: var(--mb-ink-1); }
 .mb-ink-2 { stroke: var(--mb-ink-2); }
 .mb-marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
-
-.mb-seed { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.mb-seed-line {
-  position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
-  font-family: var(--mb-font-hand); font-size: calc(var(--size) * 0.76 * var(--u)); line-height: 1; white-space: nowrap;
-  color: var(--mb-hand); opacity: var(--mb-hand-op); transform: rotate(-2deg); transform-origin: left center;
-}
-.mb-seed-line[data-c="1"] { color: var(--mb-hand2); }
-.mb-seed-loop { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transform: rotate(-3deg); overflow: visible; }
-.mb-seed-loop path { fill: none; stroke: var(--mb-hand2); stroke-width: 2.6; stroke-linecap: round; opacity: var(--mb-hand-op); }
-@variant max-mathpal {
-  /* Narrow screens: the sample handwriting sits in the board space under the question box, not beside it. */
-  .mb-seed-line { left: calc(var(--px) * var(--u)); top: calc((var(--mb-seed-top, 650) + var(--py)) * var(--u)); font-size: calc(var(--psize) * 0.76 * var(--u)); }
-  .mb-seed-loop { left: calc(var(--px) * var(--u)); top: calc((var(--mb-seed-top, 650) + var(--py)) * var(--u)); }
-}
 
 /* ---------- buttons ---------- */
 .mb-btn {
@@ -137,6 +130,16 @@
 
 /* The eye sits on the right on a wide screen; on a phone it moves next to the back button. */
 .mb-top .mb-btn[data-phone-only="true"] { display: none; }
+.mb-menu { display: none; position: relative; }
+.mb-menu-list {
+  position: absolute; right: 0; top: calc(100% + 6 * var(--u)); z-index: 10; margin: 0; padding: calc(6 * var(--u)); list-style: none; min-width: calc(200 * var(--u));
+  border-radius: calc(16 * var(--u)); background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line2); box-shadow: var(--mb-shadow);
+}
+.mb-menu-item {
+  display: flex; align-items: center; gap: calc(10 * var(--u)); width: 100%; min-height: var(--mb-target); padding: 0 calc(12 * var(--u)); border: 0; border-radius: calc(12 * var(--u));
+  background: transparent; color: var(--mb-ink); font-size: calc(15 * var(--u)); text-align: start; text-decoration: none; cursor: pointer;
+}
+.mb-menu-item:hover { background: var(--mb-sel); }
 
 /* ---------- palette ---------- */
 .mb-palette {
@@ -167,15 +170,14 @@
 .mb-dock-l { display: flex; align-items: center; gap: calc(2 * var(--u)); pointer-events: auto; }
 .mb-dock-gap { display: block; width: calc(12 * var(--u)); }
 .mb-pct { font-family: var(--mb-font-mono); font-size: calc(12 * var(--u)); color: var(--mb-mute); min-width: calc(34 * var(--u)); }
-.mb-hint { position: absolute; left: 50%; bottom: calc(26 * var(--u)); transform: translateX(-50%); z-index: 7; padding: calc(6 * var(--u)) calc(14 * var(--u)); border-radius: calc(16 * var(--u)); background: var(--mb-ink); color: var(--mb-panel); font-size: calc(13.5 * var(--u)); pointer-events: none; }
 .mb-more { display: none; }
-.mb-hint-phone { display: none; }
+.mb-moretools { display: none; }
 .mb-dock-tach-btn { pointer-events: auto; }
 .mb-strip { display: none; }
 .mb-dock-tach { display: none; }
 
 /* ---------- the question box ---------- */
-.mb-stage { position: relative; z-index: 4; padding: calc(86 * var(--u)) 0 calc(96 * var(--u)) calc(142 * var(--u)); pointer-events: none; }
+.mb-stage { position: relative; z-index: 4; padding: calc(86 * var(--u)) 0 calc(96 * var(--u) + var(--mb-write-room)) calc(142 * var(--u)); pointer-events: none; }
 .mb-box { width: min(var(--mb-box-w, calc(800 * var(--u))), 100%); transform: scale(var(--mb-zoom)); transform-origin: top center; pointer-events: auto; position: relative; }
 .mb-card { background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(20 * var(--u)); box-shadow: var(--mb-shadow); padding: calc(22 * var(--u)) calc(28 * var(--u)); }
 .mb-root[data-activity="step-builder"] { --mb-box-w: calc(800 * var(--u)); }
@@ -199,7 +201,7 @@
 }
 .mb-phone-prog { display: none; }
 
-/* ---------- floating panels: calculator, rounding ---------- */
+/* ---------- floating panel: calculator (the rounding settings are on the course page) ---------- */
 .mb-panel {
   position: absolute; right: calc(18 * var(--u)); bottom: calc(92 * var(--u)); z-index: 7; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
@@ -212,7 +214,6 @@
 .mb-grip { flex: none; fill: var(--mb-mute); }
 .mb-calc-toggle { flex: none; min-width: var(--mb-target); height: var(--mb-target); padding: 0 calc(8 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-atext); font-size: calc(13.5 * var(--u)); font-weight: 700; cursor: pointer; }
 .mb-calc-body[hidden] { display: none; }
-.mb-panel[data-p="set"] { width: calc(272 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); }
 .mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
 .mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
 .mb-calc-top { display: block; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); line-height: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--mb-mute); }
@@ -222,9 +223,6 @@
 .mb-key[data-op="true"] { background: var(--mb-sunk); color: var(--mb-atext); }
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
 .mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
-.mb-set-row { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); min-height: var(--mb-target); }
-.mb-set-row > span { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--mb-ink); line-height: 1.5; }
-.mb-select { height: calc(36 * var(--u)); padding: 0 calc(6 * var(--u)); font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(9 * var(--u)); background: var(--mb-panel); color: var(--mb-ink); max-width: 100%; }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
 .mb-order { display: flex; gap: calc(16 * var(--u)); align-items: stretch; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }
@@ -268,6 +266,8 @@
 .mb-tag-ok { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 700; color: var(--mb-goodink); }
 
 /* ---------- step builder ---------- */
+.mb-bench[data-oneline="true"] { flex-wrap: nowrap; }
+.mb-bench[data-oneline="true"] > .mb-tile, .mb-bench[data-oneline="true"] > .mb-unitsel { min-width: 0; flex: 0 1 auto; }
 .mb-bench { display: flex; align-items: center; gap: calc(14 * var(--u)); flex-wrap: wrap; margin-top: calc(16 * var(--u)); }
 .mb-tile { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: calc(108 * var(--u)); height: calc(84 * var(--u)); padding: 0 calc(12 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line2); border-radius: calc(14 * var(--u)); background: var(--mb-panel); font-family: var(--mb-font-mono); font-size: calc(19 * var(--u)); font-weight: 500; color: var(--mb-ink); flex: none; }
 .mb-tile[data-placed="true"] { border: calc(1.5 * var(--u)) solid var(--mb-accent); background: var(--mb-sel); }
@@ -403,7 +403,7 @@
 
 /* ---------- below 60rem: tools along the bottom, box across the width ---------- */
 @variant max-mathpal {
-  .mb-stage { padding: calc(86 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
+  .mb-stage { padding: calc(86 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u) + var(--mb-write-room)); }
   .mb-box { margin-inline: auto; width: min(calc(720 * var(--u)), 100%); }
   .mb-palette { display: none; }
   .mb-strip {
@@ -414,15 +414,12 @@
   /* The tools (math board and study-page board alike) are fixed to the bottom of the screen on a phone or tablet, so at the end of the page they would sit on top
      of the site footer's links button and block taps on it. Room under the footer lets it scroll up clear of them. */
   body:has(.mb-root) { padding-bottom: calc(var(--tap-min) * 2); }
+  html:has(.mb-root) { scroll-padding-bottom: var(--mb-toolbar-clear-small); }
   /* Keyboard focus scrolls a text field clear of the fixed tools strip below and the top bar above (the same room the stage's padding leaves). */
   .mb-root :is(input, select, textarea) { scroll-margin-block: calc(86 * var(--u)) calc(150 * var(--u)); }
   .mb-dock-l { display: none; }
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
-  .mb-panel { position: fixed; bottom: calc(142 * var(--u)); right: calc(12 * var(--u)); max-width: calc(100vw - 24 * var(--u)); z-index: 9; }
-  .mb-hint { bottom: calc(76 * var(--u)); }
-  .mb-hint-wide { display: none; }
-  .mb-hint-phone { display: inline; }
   .mb-two, .mb-safe { grid-template-columns: minmax(0, 1fr); }
   .mb-card { padding: calc(14 * var(--u)); }
   .mb-methods div { grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
@@ -434,8 +431,22 @@
   .mb-crumbs { position: absolute; width: calc(1 * var(--u)); height: calc(1 * var(--u)); padding: 0; margin: calc(-1 * var(--u)); overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
   .mb-top .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-top .mb-btn[data-phone-only="true"] { display: inline-flex; }
-  .mb-strip { left: calc(64 * var(--u)); }
-  .mb-dock-tach { display: flex; }
+  .mb-top .mb-menu[data-phone-only="true"] { display: block; }
+  /* Phone: the tools are ONE solid dock along the bottom, in a single row (marker, highlighter, eraser, colour, paper, undo, More tools), so the page scrolls cleanly
+     beneath it instead of showing through floating pills. Redo, zoom, clear and the tachyyy timer are in the More tools popover. */
+  .mb-strip {
+    left: 0; right: 0; bottom: 0; height: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); padding: 0 calc(4 * var(--u)) env(safe-area-inset-bottom);
+    border: 0; border-top: calc(1 * var(--u)) solid var(--mb-line); border-radius: 0; background: var(--mb-panel); box-shadow: none; backdrop-filter: none;
+  }
+  .mb-strip .mb-btn[data-hide-phone="true"] { display: none; }
+  .mb-more, .mb-dock-tach { display: none; }
+  .mb-moretools { position: relative; display: flex; }
+  .mb-moretools-pop {
+    position: absolute; right: 0; bottom: calc(100% + 10 * var(--u)); z-index: 9; display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(4 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--mb-panel); border: calc(1 * var(--u)) solid var(--mb-line2);
+  }
+  body:has(.mb-root) { padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
+  html:has(.mb-root) { scroll-padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
   .mb-head { display: none; }
   .mb-phone-prog { display: flex; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(-26 * var(--u)); height: calc(20 * var(--u)); align-items: center; justify-content: space-between; }
   .mb-segs .mb-seg { width: calc(24 * var(--u)); }
@@ -482,8 +493,6 @@
 .mb-choice-tail[data-tone="bad"] { color: var(--mb-badink); }
 
 /* Where the sample handwriting goes: the island sets these on each line or loop as it measures the box. */
-.mb-seed-line, .mb-seed-loop { --x: 0; --y: 0; --size: 36; --w: 0; --h: 0; --px: 0; --py: 0; --psize: 30; }
-.mb-root { --mb-seed-top: 650; }
 
 /* ===================================================================================================================
    The board on the ordinary study pages (src/islands/QuestionBoard.tsx, data-shell="page"). The page keeps its own header,
@@ -510,9 +519,6 @@
 @variant max-mathpal {
   .mb-root[data-shell="page"] .mb-stage { padding: calc(64 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
   .mb-root[data-shell="page"] .mb-box { width: min(calc(720 * var(--u)), 100%); }
-}
-@variant mathpal {
-  .mb-root[data-shell="page"] .mb-panel { top: calc(64 * var(--u)); bottom: auto; }
 }
 
 .mb-marks-slot { display: contents; }

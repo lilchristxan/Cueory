@@ -34,8 +34,8 @@
     justify-content: center;
     background: var(--play-hub-pip-bg);
     color: var(--play-hub-pip-ink);
-    font-family: var(--font-display);
-    line-height: 1;
+    font-family: var(--font-body);
+    line-height: 1.5;
   }
 
   /* Evening: the card's own alias (tokens.css, #daily-games), by the same two rules as the palettes. */

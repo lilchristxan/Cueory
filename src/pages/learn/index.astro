@@ -37,6 +37,9 @@ const openLessons = await Promise.all(catalog.lessons.map(async (lesson) => {
   };
 }));
 const firstOpen = openLessons.find((entry) => !entry.held)?.lesson;
+// The course-wide progress bar and continue button only appear once there are several open lessons to choose between.
+// With one, the lesson card above already shows the same progress and the same start button.
+const showCourseProgress = openLessons.filter((entry) => !entry.held).length > 1;
 const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 : entry.cardIds.length), 0);
 ---
 
@@ -113,7 +116,7 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
       </section>
       </div>
 
-      {firstOpen && (
+      {firstOpen && showCourseProgress && (
         <div class="mt-8 flex items-center gap-3 text-left" data-course-progress>
           <div class="min-w-0 flex-1">
             <progress
@@ -160,14 +163,12 @@ const totalOpenCards = openLessons.reduce((sum, entry) => sum + (entry.held ? 0 
       <section class="mt-8" aria-labelledby="mission-title">
         <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
           <h2 id="mission-title" class="text-lg font-semibold">Our mission</h2>
-          <p class="mt-1 text-sm text-ink-soft">Our goal is to make nursing school simpler for more nursing students.</p>
           <a href="/support" class="copper-button mt-4 font-medium">Support our mission</a>
         </div>
       </section>
 
       <p class="mt-8 text-center text-sm text-ink-soft">
-        Still developing · Not medical advice · Every lesson will cite its sources<br />
-        By nursing students, for nursing students
+        Still developing · Not medical advice · Every lesson will cite its sources
       </p>
     </div>
   </div>

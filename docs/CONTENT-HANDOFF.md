@@ -95,10 +95,10 @@ One file per board. Use the board format (`"format": "path"`):
   "status": "sample",
   "format": "path",
   "clue": "a calm study break",
-  "grid": ["UNIGHB", "SLCTSR", "TERIEU", "AHBKAM", "EZTEDP", "ZILCOF", "UDMASR", "PENEIT"],
+  "grid": ["BNEIRE", "URDFHA", "MSEATE", "LEICKR", "UZTSTB", "PZOAMI", "HPDCES", "TGILNU"],
   "words": [
-    { "answer": "BREAKTIME", "path": [[0,5],[1,5],[2,4],[3,4],[3,3],[4,2],[5,1],[6,2],[7,1]], "special": true },
-    { "answer": "MUSIC", "path": [[3,5],[2,5],[1,4],[2,3],[1,2]] }
+    { "answer": "BREAKTIME", "path": [[0,0],[1,1],[2,2],[2,3],[3,4],[4,4],[5,5],[5,4],[6,4]], "special": true },
+    { "answer": "MUSIC", "path": [[2,0],[1,0],[2,1],[3,2],[3,3]] }
   ],
   "extras": ["CALM", "REST"]
 }
@@ -111,6 +111,7 @@ One file per board. Use the board format (`"format": "path"`):
 - `words`: 3 to 12 answers. Each `answer` is 4 capital letters or more, and its `path` lists one `[row, column]` per
   letter, counting from 0 at the top left. Each step touches the one before (up, down, sideways or diagonally), and a
   path never uses a square twice.
+- No two diagonal steps may cross: two paths (or one path) must never go corner to corner through the same 2 by 2 block of letters in both directions, because the lines would draw an X. The checker rejects a board that does this, and the player cannot trace such a step.
 - Every letter on the board belongs to exactly one answer.
 - Exactly one answer has `"special": true`: it names the theme and touches two opposite edges (the top and bottom
   rows, or the left and right columns).

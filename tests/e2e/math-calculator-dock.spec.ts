@@ -94,7 +94,7 @@ test('hide keys leaves the header and display, show keys brings them back, and t
   const full = await box(page);
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await toggle.click();
-  await expect(toggle).toHaveText('show keys');
+  await expect(toggle).toHaveText('Show keys');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByTestId('calc-body')).toBeHidden();
   await expect(page.getByTestId('calc-main')).toBeVisible();
@@ -136,7 +136,7 @@ test('the position and the hidden keys are kept for the session, and the handle 
   const again = await box(page);
   expect(Math.abs(again.x - kept.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(again.y - kept.y)).toBeLessThanOrEqual(1);
-  await expect(page.getByTestId('calc-keys-toggle')).toHaveText('show keys');
+  await expect(page.getByTestId('calc-keys-toggle')).toHaveText('Show keys');
   await expect(page.getByTestId('calc-body')).toBeHidden();
 });
 

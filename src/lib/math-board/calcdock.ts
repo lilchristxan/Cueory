@@ -2,6 +2,9 @@
 
 export interface Pos { x: number; y: number }
 export interface Size { w: number; h: number }
+/** Room the panel must leave free: the phone's header above it and the solid tools dock below it (both 0 where nothing is fixed there). */
+export interface Inset { top: number; bottom: number }
+export const NO_INSET: Inset = { top: 0, bottom: 0 };
 
 /** Gap kept between the panel and the window's edge. */
 export const DOCK_MARGIN = 8;
@@ -11,24 +14,25 @@ export const POS_KEY = 'cueory.calc.pos';
 export const KEYS_KEY = 'cueory.calc.keys';
 
 /** Keeps the whole panel inside the window. A panel bigger than the window sticks to the top-left margin. */
-export function clampPos(pos: Pos, size: Size, vp: Size, margin = DOCK_MARGIN): Pos {
+export function clampPos(pos: Pos, size: Size, vp: Size, margin = DOCK_MARGIN, inset: Inset = NO_INSET): Pos {
+  const minY = margin + inset.top;
   const maxX = Math.max(margin, vp.w - size.w - margin);
-  const maxY = Math.max(margin, vp.h - size.h - margin);
-  const c = (v: number, hi: number) => Math.round(Math.min(Math.max(v, margin), hi));
-  return { x: c(pos.x, maxX), y: c(pos.y, maxY) };
+  const maxY = Math.max(minY, vp.h - size.h - margin - inset.bottom);
+  const c = (v: number, lo: number, hi: number) => Math.round(Math.min(Math.max(v, lo), hi));
+  return { x: c(pos.x, margin, maxX), y: c(pos.y, minY, maxY) };
 }
 
 /** The arrow keys move the panel by a step (Shift: a bigger one). Anything else returns null. */
-export function moveByKey(pos: Pos, key: string, shift: boolean, size: Size, vp: Size): Pos | null {
+export function moveByKey(pos: Pos, key: string, shift: boolean, size: Size, vp: Size, inset: Inset = NO_INSET): Pos | null {
   const s = shift ? STEP_BIG : STEP;
   const d = key === 'ArrowLeft' ? [-s, 0] : key === 'ArrowRight' ? [s, 0] : key === 'ArrowUp' ? [0, -s] : key === 'ArrowDown' ? [0, s] : null;
-  return d ? clampPos({ x: pos.x + d[0], y: pos.y + d[1] }, size, vp) : null;
+  return d ? clampPos({ x: pos.x + d[0], y: pos.y + d[1] }, size, vp, DOCK_MARGIN, inset) : null;
 }
 
-/** First spot: lower right, above the phone's tools strip (bottom 142) or the desktop's dock row (bottom 92), clear of the edges. */
-export function defaultPos(size: Size, vp: Size): Pos {
-  const bottom = vp.w < 960 ? 142 : 92;
-  return clampPos({ x: vp.w - size.w - 12, y: vp.h - size.h - bottom }, size, vp);
+/** First spot: lower right. With a fixed tools dock under it (phone) it sits just above the dock; on a tablet it clears the tools strip (bottom 142), on a desktop the dock row (bottom 92). */
+export function defaultPos(size: Size, vp: Size, inset: Inset = NO_INSET): Pos {
+  const bottom = inset.bottom > 0 ? inset.bottom + DOCK_MARGIN : vp.w < 960 ? 142 : 92;
+  return clampPos({ x: vp.w - size.w - 12, y: vp.h - size.h - bottom }, size, vp, DOCK_MARGIN, inset);
 }
 
 function store(): Storage | null {

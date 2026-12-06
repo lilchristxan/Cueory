@@ -1,14 +1,12 @@
-/** The calculator and the rounding settings: floating panels over the board, used by the math pages and by any question page that asks for them. */
+/** The calculator: a floating panel over the board, used by the math pages and by any question page that asks for it (the rounding settings live on the course page, /learn/math). */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { clampPos, defaultPos, moveByKey, readKeysHidden, readPos, writeKeysHidden, writePos, type Pos } from '../lib/math-board/calcdock';
+import { clampPos, defaultPos, DOCK_MARGIN, moveByKey, NO_INSET, readKeysHidden, readPos, writeKeysHidden, writePos, type Inset, type Pos } from '../lib/math-board/calcdock';
 import { CALC_KEYS, CALC_START, calcDisplay, calcKey, keyboardToCalc, type CalcState } from '../lib/math-board/calculator';
-import { ROUNDING_ROWS, type RoundMode, type RoundUnit } from '../lib/math-board/rounding';
-import type { RoundingApi } from './mathrounding';
 import { IconButton, Icon, Lab } from './ScratchBoardParts';
 
-export type Panel = 'calc' | 'set' | null;
+export type Panel = 'calc' | null;
 
-/** The open panel, which of the two the top buttons toggle, and the calculator's own state. */
+/** The open panel, which one the top button toggles, and the calculator's own state. */
 export function usePanels(startCalc?: CalcState) {
   const [panel, setPanel] = useState<Panel>(startCalc ? 'calc' : null);
   const [calc, setCalc] = useState<CalcState>(startCalc ?? CALC_START);
@@ -28,12 +26,22 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   const keysId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const posRef = useRef<Pos | null>(null);
+  /** False until the student moves it (or a spot from this session is remembered): until then it sits at the default spot, so showing or hiding the keys keeps it resting on the dock. */
+  const movedRef = useRef(readPos() !== null);
   const drag = useRef<{ id: number; sx: number; sy: number; from: Pos } | null>(null);
   const [keysHidden, setKeysHidden] = useState(readKeysHidden);
 
+  /** On a phone the header is above the board and a solid tools dock is fixed along the bottom: the panel stays between them. Elsewhere nothing is reserved. */
+  const insets = (): Inset => {
+    if (!window.matchMedia('(max-width: 39.99rem)').matches) return NO_INSET;
+    const root = panelRef.current?.closest('.mb-root');
+    const dock = root?.querySelector<HTMLElement>('.mb-strip')?.getBoundingClientRect();
+    const head = root?.querySelector<HTMLElement>('.mb-top');
+    return { top: head?.offsetHeight ?? 0, bottom: dock ? Math.max(0, window.innerHeight - dock.top) : 0 };
+  };
   const measure = () => {
     const r = panelRef.current?.getBoundingClientRect();
-    return { size: { w: r?.width ?? 0, h: r?.height ?? 0 }, vp: { w: window.innerWidth, h: window.innerHeight } };
+    return { size: { w: r?.width ?? 0, h: r?.height ?? 0 }, vp: { w: window.innerWidth, h: window.innerHeight }, inset: insets() };
   };
   const place = useCallback((p: Pos) => {
     posRef.current = p;
@@ -42,9 +50,9 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   }, []);
   /** Keeps the panel whole inside the window: after it opens, when the window turns or resizes, and when the keys are hidden or shown. */
   const fit = useCallback(() => {
-    const { size, vp } = measure();
-    const cur = posRef.current ?? readPos();
-    place(cur ? clampPos(cur, size, vp) : defaultPos(size, vp));
+    const { size, vp, inset } = measure();
+    const cur = movedRef.current ? (posRef.current ?? readPos()) : null;
+    place(cur ? clampPos(cur, size, vp, DOCK_MARGIN, inset) : defaultPos(size, vp, inset));
   }, [place]);
   useLayoutEffect(() => { fit(); }, [fit, keysHidden]);
   useEffect(() => {
@@ -62,8 +70,9 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   const onGrabMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    const { size, vp } = measure();
-    place(clampPos({ x: d.from.x + e.clientX - d.sx, y: d.from.y + e.clientY - d.sy }, size, vp));
+    const { size, vp, inset } = measure();
+    movedRef.current = true;
+    place(clampPos({ x: d.from.x + e.clientX - d.sx, y: d.from.y + e.clientY - d.sy }, size, vp, DOCK_MARGIN, inset));
   };
   const onGrabEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (drag.current?.id !== e.pointerId) return;
@@ -72,9 +81,10 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   };
   const onGrabKey = (e: React.KeyboardEvent) => {
     if (!posRef.current) return;
-    const { size, vp } = measure();
-    const next = moveByKey(posRef.current, e.key, e.shiftKey, size, vp);
+    const { size, vp, inset } = measure();
+    const next = moveByKey(posRef.current, e.key, e.shiftKey, size, vp, inset);
     if (!next) return;
+    movedRef.current = true;
     e.preventDefault();
     e.stopPropagation();
     place(next);
@@ -89,9 +99,9 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
           <svg className="mb-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
             <circle cx="4" cy="3" r="1.3" /><circle cx="10" cy="3" r="1.3" /><circle cx="4" cy="7" r="1.3" /><circle cx="10" cy="7" r="1.3" /><circle cx="4" cy="11" r="1.3" /><circle cx="10" cy="11" r="1.3" />
           </svg>
-          <Lab>calculator</Lab>
+          <Lab>Calculator</Lab>
         </button>
-        <button type="button" className="mb-calc-toggle" aria-expanded={!keysHidden} aria-controls={keysId} onClick={toggleKeys} data-testid="calc-keys-toggle">{keysHidden ? 'show keys' : 'hide keys'}</button>
+        <button type="button" className="mb-calc-toggle" aria-expanded={!keysHidden} aria-controls={keysId} onClick={toggleKeys} data-testid="calc-keys-toggle">{keysHidden ? 'Show keys' : 'Hide keys'}</button>
         <IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={onClose} />
       </div>
       <output className="mb-calc-screen" aria-live="polite">
@@ -111,23 +121,6 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
         </div>
         <button type="button" className="mb-key-eq" aria-label="equals" onClick={() => setCalc((c) => calcKey(c, '='))}>=</button>
       </div>
-    </section>
-  );
-}
-
-export function RoundingPanel({ rounding, onClose }: { rounding: RoundingApi; onClose: () => void }) {
-  return (
-    <section className="mb-panel" data-p="set" aria-label="rounding settings" data-testid="rounding-panel">
-      <div className="mb-panel-head"><Lab>rounding</Lab><IconButton icon="close" label="close rounding settings" variant="bare" isize={18} onClick={onClose} /></div>
-      {ROUNDING_ROWS.map((row) => (
-        <label className="mb-set-row" key={row.unit}>
-          <span>{row.label}</span>
-          <select className="mb-select" value={rounding.settings[row.unit]} onChange={(e) => rounding.set(row.unit as RoundUnit, e.target.value as RoundMode)} data-testid={`round-${row.unit}`}>
-            {row.options.map((o) => (<option key={o.mode} value={o.mode}>{o.label}</option>))}
-          </select>
-        </label>
-      ))}
-      <p className="mb-note">set to this course&apos;s defaults. your instructor&apos;s rule wins.</p>
     </section>
   );
 }

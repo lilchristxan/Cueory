@@ -93,6 +93,7 @@ const initialJsBudget = {
   'learn/math/oral-meds.html': 94789,
   'learn/math/orders-labels.html': 94789,
   'learn/math/piggybacks-iv-push.html': 94789,
+  'learn/math/pretest.html': 88250,
   'learn/math/units-conversions.html': 94789,
   'learn/math/weight-based-dosing.html': 94789,
   'learn/math/worksheet.html': 84404,
@@ -139,6 +140,25 @@ const initialJsBudget = {
   'learn/math/critical-care-drips/practice/is-this-safe.html': 88244,
   'learn/math/critical-care-drips/practice/quiz.html': 88244,
   'learn/questions.html': 97613,
+  // Unit pre-test (task-medsurg/unit-pretest): the questions island plus the pre-test rules, measured 2026-12-03 (study budget is 110592).
+  'learn/pretest/m00.html': 108576,
+  'learn/pretest/m01.html': 108576,
+  'learn/pretest/m02.html': 108576,
+  'learn/pretest/m03.html': 108576,
+  'learn/pretest/m04.html': 108576,
+  'learn/pretest/m05.html': 108576,
+  'learn/pretest/m06.html': 108576,
+  'learn/pretest/m07.html': 108576,
+  'learn/pretest/m08.html': 108576,
+  'learn/pretest/m09.html': 108576,
+  'learn/pretest/m10.html': 108576,
+  'learn/pretest/m11.html': 108576,
+  'learn/pretest/m12.html': 108576,
+  'learn/pretest/m13.html': 108576,
+  'learn/pretest/m14.html': 108576,
+  'learn/pretest/m15.html': 108576,
+  'learn/pretest/m16.html': 108576,
+  'learn/pretest/m17.html': 108576,
   'learn/study-skills/cards.html': 156387,
   'learn/study-skills/fill-in.html': 153132,
   'learn/study-skills/label-it.html': 150373,
@@ -174,11 +194,14 @@ const initialJsBudget = {
   'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
   'preview/adaptive-learning.html': 94539,
   'preview/admin-flags.html': 92161,
+  'preview/admin-crm.html': 103780, // measured from a local build: the CRM screens, charts and sample answers
+  'admin.html': 103780, // the same screens with the live database source
   'preview/anatomy-text.html': 89104,
   'preview/anatomy-lab.html': 89027,
   'preview/body-viewer.html': 151504,
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/pre-test.html': 100468, // measured from a local build; React island that loads a labeled sample file after the page opens
   'preview/module-path.html': 89805, // measured from a local build; the page ships rendered screens, not the engine
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
   'preview/email.html': 146752,

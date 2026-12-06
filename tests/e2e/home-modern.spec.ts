@@ -37,16 +37,14 @@ for (const size of [
 
       // The redesigned hero (P5): motto, headline, a closed call to action, three value points, the Ko-fi card.
       await expect(page.locator('main h1')).toHaveText('nursing school made simpler.');
-      await expect(page.getByText('by nursing students, for nursing students').first()).toBeVisible();
+      await expect(page.getByText('by nursing students, for nursing students')).toHaveCount(0);
       const start = page.getByTestId('hero-start');
       await expect(start).toHaveText(/start studying for free/);
       // The browser-test build may show drafts, so the button is a link to the open sample lesson (the live build's
       // closed button is checked in tests/unit/home-sections.test.ts).
       await expect(start).toHaveAttribute('href', '/learn/study-skills');
       await expect(page.getByTestId('hero-join')).toHaveCount(0);
-      await expect(page.locator('.scene-hero').getByText('adhd friendly')).toBeVisible();
-      await expect(page.locator('.scene-hero .stage-points li').last()).toHaveText('adhd friendly');
-      await expect(page.getByRole('list', { name: 'what you get' }).getByRole('listitem')).toHaveCount(3);
+      await expect(page.locator('.scene-hero .stage-points')).toHaveCount(0);
       await expect(page.getByTestId('hero-support')).toHaveAttribute('href', site.tipPageUrl);
       // No line under the button restates it (Christian, 2026-11-02).
       await expect(page.getByText('save your progress and pick up where you left off.')).toHaveCount(0);
@@ -89,9 +87,9 @@ for (const size of [
         const tip = box('.stage-tip');
         return {
           middle: document.documentElement.clientWidth / 2,
-          centers: ['.hero-eyebrow', '#hero-heading', '.stage-actions', '.stage-points', '.stage-photo'].map(mid),
+          centers: ['#hero-heading', '.stage-actions', '.stage-photo'].map(mid),
           underlineOffset: Math.abs(mid('.stage-underline') - mid('.stage-word')),
-          pointsBeforeStage: box('.stage-points').bottom <= stage.top,
+          buttonBeforeStage: box('.stage-actions').bottom <= stage.top,
           tipLeft: tip.left - stage.left,
           tipRight: stage.right - tip.right,
           tipBottom: stage.bottom - tip.bottom,
@@ -100,7 +98,7 @@ for (const size of [
       });
       for (const position of measured.centers) expect(Math.abs(position - measured.middle)).toBeLessThanOrEqual(2);
       expect(measured.underlineOffset).toBeLessThanOrEqual(2);
-      expect(measured.pointsBeforeStage).toBe(true);
+      expect(measured.buttonBeforeStage).toBe(true);
       expect(measured.tipLeft).toBeGreaterThanOrEqual(0);
       expect(measured.tipRight).toBeGreaterThanOrEqual(0);
       expect(measured.tipBottom).toBeGreaterThanOrEqual(0);
@@ -182,7 +180,7 @@ test.describe('home hero in landscape on a phone', () => {
   test('keeps the explore dock a normal block under the points, with no overlap (docs/design/home-v3 landscape board)', async ({ page }) => {
     await page.goto('/');
     const gap = await page.evaluate(() => {
-      const points = document.querySelector('.stage-points')!.getBoundingClientRect();
+      const points = document.querySelector('.stage-actions')!.getBoundingClientRect();
       const dock = document.querySelector('nav[aria-labelledby="explore-heading"]')!.getBoundingClientRect();
       return dock.top - points.bottom;
     });

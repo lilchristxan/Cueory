@@ -1,7 +1,15 @@
 import { dayNumber, type StudyClock } from './calendar';
-import { RECALL_TARGET, type ConceptEvidence } from './memory';
+import { DEFAULT_ENGINE_SETTINGS, resolveScopedParams, type EngineSettingsInput } from './engine-settings';
+import type { ConceptEvidence } from './memory';
+import type { ThinkingLevel } from './module-tags';
 
-export const SESSION_LIMIT = 20;
+export const SESSION_LIMIT = DEFAULT_ENGINE_SETTINGS.selector.sessionLimit;
+
+const PRACTICE_LEVEL_NAME: Record<PracticeItem['level'], ThinkingLevel> = {
+  1: 'remember',
+  2: 'understand',
+  3: 'apply',
+};
 
 export interface PracticeItem {
   id: string;
@@ -36,8 +44,10 @@ export function selectPractice(
   session: PracticeSession,
   clock: StudyClock,
   random: () => number,
+  settings?: EngineSettingsInput,
 ): PracticeSelection | undefined {
-  if (session.selections >= SESSION_LIMIT) return;
+  const baseSelector = resolveScopedParams(settings).selector;
+  if (session.selections >= baseSelector.sessionLimit) return;
   const today = dayNumber(clock.day);
   let best: { choices: PracticeSelection[]; rank: number[] } | undefined;
 
@@ -46,11 +56,15 @@ export function selectPractice(
     const due = item.dueDay === undefined ? undefined : dayNumber(item.dueDay);
     if (due !== undefined && due > today) continue;
 
+    const itemParams = resolveScopedParams(settings, PRACTICE_LEVEL_NAME[item.level], item.id);
     const evidence = session.evidence.get(item.concept);
     // A prior of one right and one wrong keeps small samples from ranking as certainties.
-    const success = evidence && (evidence.right + 1) / (evidence.right + evidence.wrong + 2);
-    const weak = success !== undefined && success < RECALL_TARGET;
-    const preferred = session.preferredLevels.get(item.concept) ?? 2;
+    const success =
+      evidence &&
+      (evidence.right + itemParams.selector.weakPriorRight) /
+        (evidence.right + evidence.wrong + itemParams.selector.weakPriorRight + itemParams.selector.weakPriorWrong);
+    const weak = success !== undefined && success < itemParams.memory.recallTarget;
+    const preferred = session.preferredLevels.get(item.concept) ?? itemParams.selector.defaultPreferredLevel;
     const reason = due !== undefined ? 'due review' : weak ? 'weak concept' : 'new material';
     const rank = [
       due !== undefined ? 0 : weak ? 1 : 2,

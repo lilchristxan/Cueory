@@ -14,6 +14,7 @@ import {
   recordAdaptiveEvent, type AdaptiveEvent, type AdaptiveLevel, type AdaptiveRecord, type AdaptiveTechnique,
 } from '../scripts/adaptivestore';
 import type { KeyValueStorage } from '../scripts/storage';
+import { isPretestActivity } from './pretest-mark';
 
 export const MATH_COURSE_ID = 'med-math';
 export const MATH_HOME = '/learn/math';
@@ -103,7 +104,8 @@ const shapeOf = (lesson: string): ModuleShape => ({ concepts: [lesson], practice
 /** Every lesson with stored answers, rebuilt through the engine in the order the answers were given. */
 export function startedLessons(record: AdaptiveRecord): Map<string, StartedLesson> {
   const started = new Map<string, StartedLesson>();
-  const events = record.events.filter((event) => event.course === MATH_COURSE_ID).sort((a, b) => a.at - b.at);
+  // A pre-test answer (src/math/pretest.ts) is a check of what the student already knows, not practice, so the engine skips it.
+  const events = record.events.filter((event) => event.course === MATH_COURSE_ID && !isPretestActivity(event.activity)).sort((a, b) => a.at - b.at);
   for (const event of events) {
     try {
       dayNumber(event.day);
