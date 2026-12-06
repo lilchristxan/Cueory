@@ -1,0 +1,1 @@
+status: in review. The keyboard-only "play today's" button on the home games pager no longer sits on top of the dots: while it has keyboard focus the dots fade out of its way and return when focus moves on. Nothing changes at rest: the approved board, dots and spacing are identical.
