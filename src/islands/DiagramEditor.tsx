@@ -9,6 +9,7 @@ import { canRedo, canUndo, commit, redo, startHistory, undo, type History } from
 import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shapeAt, snap, toWorld, zoomAt, type Point, type View } from './diagramgeometry';
 import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
+import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
 import type { SessionState } from './supabaseclient';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
 import { Icon } from './DiagramIcons';
@@ -64,6 +65,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Point>());
   const focusAfter = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const diagram = draft ?? hist.present;
   const viewRef = useRef(view); viewRef.current = view;
@@ -451,6 +453,35 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     <a className="dg-action" href={SIGN_IN_HREF}><Icon name="arrow" size={20} />Sign in to save</a>
   ) : null;
 
+  const exportDrawio = () => {
+    const xml = toDrawioXml(diagram);
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'organizer.drawio';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    say('Exported organizer.drawio.');
+  };
+
+  const importDrawio = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const result = parseDrawioXml(text);
+    if ('error' in result) {
+      say(result.error);
+      return;
+    }
+    apply(() => result.diagram);
+    setSelection(null);
+    setEditing(null);
+    setView(fitView(result.diagram, sizeRef.current));
+    say(`Imported ${result.diagram.shapes.length} shapes.`);
+  };
+
   return (
     <div ref={rootRef} className="dg-root" data-layout={phone ? 'phone' : 'desktop'} onKeyDown={onKeyDown}>
       <header className="dg-bar">
@@ -475,7 +506,11 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Zoom in" disabled={view.zoom >= 2} onClick={() => stepZoom(1)}><Icon name="plus" /></button>
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
-            <div className="dg-bar-side" data-end>{signIn}</div>
+            <div className="dg-bar-side" data-end>
+              <button type="button" className="dg-action" onClick={() => fileInputRef.current?.click()}><Icon name="upload" size={20} />Import .drawio</button>
+              <button type="button" className="dg-action" onClick={exportDrawio}><Icon name="download" size={20} />Export .drawio</button>
+              {signIn}
+            </div>
           </>
         )}
       </header>
@@ -519,6 +554,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             { label: 'Redo', icon: 'redo', onClick: () => { doRedo(); setSheet('none'); }, disabled: !canRedo(hist) },
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
+            { label: 'Import .drawio', icon: 'upload', onClick: () => { fileInputRef.current?.click(); setSheet('none'); } },
+            { label: 'Export .drawio', icon: 'download', onClick: () => { exportDrawio(); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
           ]} />
         )}
@@ -555,6 +592,18 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         />
       )}
       {!panel && <OutlineText diagram={diagram} />}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".drawio,.xml,application/xml,text/xml"
+        className="dg-sr"
+        aria-label="Import .drawio file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          void importDrawio(file);
+        }}
+      />
       <div className="dg-sr" role="status" aria-live="polite">{said}</div>
     </div>
   );
