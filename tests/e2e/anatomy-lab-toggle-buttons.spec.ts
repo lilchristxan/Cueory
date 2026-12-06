@@ -142,6 +142,10 @@ test.describe('anatomy lab toggles', () => {
     await expect(field).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'search', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'search', exact: true }).click();
+    // Focus leaving the search bar closes it too.
+    await page.getByRole('searchbox').blur();
+    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await page.getByRole('button', { name: 'search', exact: true }).click();
     await page.getByRole('searchbox').press('Escape');
     await expect(page.getByRole('searchbox')).toHaveCount(0);
 
