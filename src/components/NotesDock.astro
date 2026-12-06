@@ -12,6 +12,6 @@ const { signInHref } = Astro.props;
 <aside id="notes-panel" class="notes-panel" aria-label="Notes" tabindex="-1" hidden data-sign-in={signInHref}></aside>
 
 <script>
-  import { startNotesDock } from '../scripts/notesdock';
-  startNotesDock();
+  // The button's code is a separate download, so study pages carry only these few lines up front.
+  if (document.getElementById('notes-panel')) void import('../scripts/notesdock').then((module) => module.startNotesDock());
 </script>
