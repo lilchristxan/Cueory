@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampPos, defaultPos, DOCK_MARGIN, moveByKey, STEP, STEP_BIG } from '../../src/lib/math-board/calcdock';
+import { clampPos, defaultPos, freeHeight, DOCK_MARGIN, moveByKey, STEP, STEP_BIG } from '../../src/lib/math-board/calcdock';
 
 const vp = { w: 390, h: 844 };
 const size = { w: 252, h: 400 };
@@ -25,11 +25,15 @@ describe('calculator dock', () => {
     expect(moveByKey({ x: 130, y: 436 }, 'ArrowDown', true, size, vp)).toEqual({ x: 130, y: 436 });
     expect(moveByKey({ x: 1, y: 1 }, 'a', false, size, vp)).toBeNull();
   });
-  it('opens in the lower right, inside the window, above the phone tools strip', () => {
-    const d = defaultPos(size, vp);
+  it('opens in the lower right, inside the window, resting on the tools measured under it', () => {
+    const d = defaultPos(size, vp, { top: 0, bottom: 62 });
     expect(d.x).toBe(390 - 252 - 12);
-    expect(d.y + size.h).toBeLessThanOrEqual(844 - 142);
-    expect(defaultPos(size, { w: 1440, h: 900 })).toEqual({ x: 1440 - 252 - 12, y: 900 - 400 - 92 });
+    expect(d.y + size.h).toBe(844 - 62 - DOCK_MARGIN);
+    expect(defaultPos(size, { w: 1440, h: 900 })).toEqual({ x: 1440 - 252 - 12, y: 900 - 400 - DOCK_MARGIN });
+  });
+  it('knows how much height is free between the header and the tools', () => {
+    expect(freeHeight({ w: 844, h: 390 }, { top: 56, bottom: 56 })).toBe(390 - 56 - 56 - 2 * DOCK_MARGIN);
+    expect(freeHeight({ w: 100, h: 50 }, { top: 40, bottom: 40 })).toBe(0);
   });
   it('on a phone it rests just above the bottom dock and stays between the header and the dock', () => {
     const inset = { top: 56, bottom: 56 };

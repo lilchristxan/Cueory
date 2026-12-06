@@ -1,6 +1,6 @@
 /** The calculator: a floating panel over the board, used by the math pages and by any question page that asks for it (the rounding settings live on the course page, /learn/math). */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { clampPos, defaultPos, DOCK_MARGIN, moveByKey, NO_INSET, readKeysHidden, readPos, writeKeysHidden, writePos, type Inset, type Pos } from '../lib/math-board/calcdock';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { clampPos, defaultPos, DOCK_MARGIN, freeHeight, moveByKey, NO_INSET, readKeysHidden, readPos, writeKeysHidden, writePos, type Inset, type Pos } from '../lib/math-board/calcdock';
 import { CALC_KEYS, CALC_START, calcDisplay, calcKey, keyboardToCalc, type CalcState } from '../lib/math-board/calculator';
 import { IconButton, Icon, Lab } from './ScratchBoardParts';
 
@@ -16,6 +16,7 @@ export function usePanels(startCalc?: CalcState) {
 
 export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; setCalc: (fn: (c: CalcState) => CalcState) => void; onClose: () => void }) {
   const onCalcKeys = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     const k = keyboardToCalc(e.key);
     if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.target as HTMLElement).tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
@@ -23,33 +24,38 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
     setCalc((c) => calcKey(c, k));
   };
   const disp = calcDisplay(calc);
-  const keysId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const posRef = useRef<Pos | null>(null);
   /** False until the student moves it (or a spot from this session is remembered): until then it sits at the default spot, so showing or hiding the keys keeps it resting on the dock. */
   const movedRef = useRef(readPos() !== null);
-  const drag = useRef<{ id: number; sx: number; sy: number; from: Pos } | null>(null);
+  const drag = useRef<{ id: number; sx: number; sy: number; from: Pos; moved: boolean } | null>(null);
   const [keysHidden, setKeysHidden] = useState(readKeysHidden);
 
-  /** On a phone the header is above the board and a solid tools dock is fixed along the bottom: the panel stays between them. Elsewhere nothing is reserved. */
+  /** The panel stays clear of the header above the board and of the writing tools fixed along the bottom (the phone's solid dock, the tablet's strip and More pill, the desktop's tools row): whatever of them is on screen is measured, not assumed from the window width. */
   const insets = (): Inset => {
-    const phoneFrom = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mathphone').trim();
-    if (!phoneFrom || !window.matchMedia(`(width < ${phoneFrom})`).matches) return NO_INSET;
     const root = panelRef.current?.closest('.mb-root');
-    const dock = root?.querySelector<HTMLElement>('.mb-strip')?.getBoundingClientRect();
-    const head = root?.querySelector<HTMLElement>('.mb-top');
-    return { top: head ? Math.max(0, Math.round(head.getBoundingClientRect().bottom + window.scrollY - DOCK_MARGIN)) : 0, bottom: dock ? Math.max(0, window.innerHeight - dock.top) : 0 };
+    const shown = (sel: string) => Array.from(root?.querySelectorAll<HTMLElement>(sel) ?? [])
+      .filter((el) => getComputedStyle(el).display !== 'none')
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    const head = shown('.mb-top')[0];
+    const tools = shown('.mb-strip, .mb-more, .mb-dock-l').filter((r) => r.top < window.innerHeight && r.bottom > 0);
+    const dockTop = tools.length ? Math.min(...tools.map((r) => r.top)) : window.innerHeight;
+    return { top: head ? Math.max(0, Math.round(head.bottom - DOCK_MARGIN)) : 0, bottom: Math.max(0, Math.round(window.innerHeight - dockTop)) };
   };
   const measure = () => {
+    const vp = { w: window.innerWidth, h: window.innerHeight };
+    const inset = insets();
+    panelRef.current?.style.setProperty('--calc-max-h', `${freeHeight(vp, inset)}px`);
     const r = panelRef.current?.getBoundingClientRect();
-    return { size: { w: r?.width ?? 0, h: r?.height ?? 0 }, vp: { w: window.innerWidth, h: window.innerHeight }, inset: insets() };
+    return { size: { w: r?.width ?? 0, h: r?.height ?? 0 }, vp, inset };
   };
   const place = useCallback((p: Pos) => {
     posRef.current = p;
     panelRef.current?.style.setProperty('--calc-x', `${p.x}px`);
     panelRef.current?.style.setProperty('--calc-y', `${p.y}px`);
   }, []);
-  /** Keeps the panel whole inside the window: after it opens, when the window turns or resizes, and when the keys are hidden or shown. */
+  /** Keeps the panel whole inside the free space: after it opens, whenever the window, the tools or the header change size or place, and when the keys are hidden or shown. */
   const fit = useCallback(() => {
     const { size, vp, inset } = measure();
     const cur = movedRef.current ? (posRef.current ?? readPos()) : null;
@@ -57,37 +63,56 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   }, [place]);
   useLayoutEffect(() => { fit(); }, [fit, keysHidden]);
   useEffect(() => {
+    const root = panelRef.current?.closest('.mb-root');
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit());
+    if (ro && panelRef.current) ro.observe(panelRef.current);
+    root?.querySelectorAll('.mb-top, .mb-strip, .mb-more, .mb-dock-l').forEach((el) => ro?.observe(el));
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+    };
   }, [fit]);
+
+  /** Closing returns focus to the calculator button so a keyboard student is not dropped at the top of the page. */
+  const close = () => {
+    onClose();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="calc-button"]')?.focus());
+  };
 
   const toggleKeys = () => { const next = !keysHidden; writeKeysHidden(next); setKeysHidden(next); };
   const onGrabDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button > 0 || !posRef.current) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, from: posRef.current };
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, from: posRef.current, moved: false };
   };
   const onGrabMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     const { size, vp, inset } = measure();
+    if (!d.moved && Math.abs(e.clientX - d.sx) < 1 && Math.abs(e.clientY - d.sy) < 1) return;
+    d.moved = true;
     movedRef.current = true;
     place(clampPos({ x: d.from.x + e.clientX - d.sx, y: d.from.y + e.clientY - d.sy }, size, vp, DOCK_MARGIN, inset));
   };
   const onGrabEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (drag.current?.id !== e.pointerId) return;
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
     drag.current = null;
-    if (posRef.current) writePos(posRef.current);
+    if (d.moved && posRef.current) writePos(posRef.current);
   };
   const onGrabKey = (e: React.KeyboardEvent) => {
     if (!posRef.current) return;
     const { size, vp, inset } = measure();
     const next = moveByKey(posRef.current, e.key, e.shiftKey, size, vp, inset);
     if (!next) return;
-    movedRef.current = true;
     e.preventDefault();
     e.stopPropagation();
+    if (next.x === posRef.current.x && next.y === posRef.current.y) return;
+    movedRef.current = true;
     place(next);
     writePos(next);
   };
@@ -102,14 +127,14 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
           </svg>
           <Lab>Calculator</Lab>
         </button>
-        <button type="button" className="mb-calc-toggle" aria-expanded={!keysHidden} aria-controls={keysId} onClick={toggleKeys} data-testid="calc-keys-toggle">{keysHidden ? 'Show keys' : 'Hide keys'}</button>
-        <IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={onClose} />
+        <button type="button" className="mb-calc-toggle" onClick={toggleKeys} data-testid="calc-keys-toggle">{keysHidden ? 'Show keys' : 'Hide keys'}</button>
+        <IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={close} />
       </div>
       <output className="mb-calc-screen" aria-live="polite">
         <span className="mb-calc-top">{disp.top}</span>
         <span className="mb-calc-main" data-testid="calc-main">{disp.main}</span>
       </output>
-      <div id={keysId} className="mb-calc-body" hidden={keysHidden} data-testid="calc-body">
+      <div className="mb-calc-body" hidden={keysHidden} data-testid="calc-body">
         <div className="mb-calc-keys">
           {CALC_KEYS.map(([id, face, name]) => {
             const op = ['div', 'mul', 'sub', 'add', 'C', 'bk', 'lp', 'rp', 'pct'].includes(id);

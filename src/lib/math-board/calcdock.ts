@@ -29,10 +29,14 @@ export function moveByKey(pos: Pos, key: string, shift: boolean, size: Size, vp:
   return d ? clampPos({ x: pos.x + d[0], y: pos.y + d[1] }, size, vp, DOCK_MARGIN, inset) : null;
 }
 
-/** First spot: lower right. With a fixed tools dock under it (phone) it sits just above the dock; on a tablet it clears the tools strip (bottom 142), on a desktop the dock row (bottom 92). */
+/** First spot: lower right, resting just above whatever tools are fixed along the bottom (the inset), clear of the edges. */
 export function defaultPos(size: Size, vp: Size, inset: Inset = NO_INSET): Pos {
-  const bottom = inset.bottom > 0 ? inset.bottom + DOCK_MARGIN : vp.w < 960 ? 142 : 92;
-  return clampPos({ x: vp.w - size.w - 12, y: vp.h - size.h - bottom }, size, vp, DOCK_MARGIN, inset);
+  return clampPos({ x: vp.w - size.w - 12, y: vp.h - size.h - DOCK_MARGIN - inset.bottom }, size, vp, DOCK_MARGIN, inset);
+}
+
+/** Height the panel may use: the window less the reserved bands and the margins. */
+export function freeHeight(vp: Size, inset: Inset = NO_INSET, margin = DOCK_MARGIN): number {
+  return Math.max(0, Math.floor(vp.h - inset.top - inset.bottom - margin * 2));
 }
 
 function store(): Storage | null {

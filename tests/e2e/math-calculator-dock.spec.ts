@@ -92,10 +92,10 @@ test('hide keys leaves the header and display, show keys brings them back, and t
   await openCalc(page);
   const toggle = page.getByTestId('calc-keys-toggle');
   const full = await box(page);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveText('Hide keys');
+  await expect(toggle).not.toHaveAttribute('aria-expanded');
   await toggle.click();
   await expect(toggle).toHaveText('Show keys');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByTestId('calc-body')).toBeHidden();
   await expect(page.getByTestId('calc-main')).toBeVisible();
   expect((await box(page)).height).toBeLessThan(full.height - 150);
@@ -174,4 +174,96 @@ test('on a phone the calculator rests just above the bottom dock, never over it 
   await page.mouse.move(h.x + 20, -400, { steps: 4 });
   await page.mouse.up();
   expect((await box(page)).y).toBeGreaterThanOrEqual(head.y + head.height);
+});
+
+test('Escape closes the calculator and returns focus to its button; the close button does too', async ({ page }) => {
+  await openCalc(page);
+  await page.getByTestId('calc-keys-toggle').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('calc-panel')).toHaveCount(0);
+  await expect(page.getByTestId('calc-button')).toBeFocused();
+  await page.getByTestId('calc-button').click();
+  await page.getByRole('button', { name: 'close the calculator' }).click();
+  await expect(page.getByTestId('calc-panel')).toHaveCount(0);
+  await expect(page.getByTestId('calc-button')).toBeFocused();
+});
+
+test('a tap on the handle without dragging stores nothing, and the calculator keeps following the tools', async ({ page }) => {
+  await openCalc(page);
+  const h = (await page.getByTestId('calc-grab').boundingBox())!;
+  await page.mouse.move(h.x + 20, h.y + 20);
+  await page.mouse.down();
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.sessionStorage.getItem('cueory.calc.pos'))).toBeNull();
+  await page.getByTestId('calc-keys-toggle').click();
+  expect(await page.evaluate(() => window.sessionStorage.getItem('cueory.calc.pos'))).toBeNull();
+  const h2 = (await page.getByTestId('calc-grab').boundingBox())!;
+  await page.mouse.move(h2.x + 20, h2.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(h2.x - 10, h2.y - 10, { steps: 3 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.sessionStorage.getItem('cueory.calc.pos'))).not.toBeNull();
+});
+
+/** The fixed tools along the bottom (phone dock, tablet strip and More pill, desktop tools row) that are on screen. */
+async function toolRects(page: Page) {
+  return page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('.mb-strip, .mb-more, .mb-dock-l'))
+    .filter((el) => getComputedStyle(el).display !== 'none')
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0)
+    .map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })));
+}
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test('dragged to every corner, the calculator never covers the writing tools or the header', async ({ page }) => {
+  await openCalc(page);
+  const tools = await toolRects(page);
+  const head = (await page.locator('.mb-top').boundingBox())!;
+  expect(tools.length).toBeGreaterThan(0);
+  for (const [tx, ty] of [[-2000, 2000], [2000, 2000], [-2000, -2000], [2000, -2000]]) {
+    const h = (await page.getByTestId('calc-grab').boundingBox())!;
+    await page.mouse.move(h.x + 20, h.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(h.x + 20 + tx, h.y + 20 + ty, { steps: 4 });
+    await page.mouse.up();
+    const b = await box(page);
+    expect(inside(b)).toBe(true);
+    for (const t of tools) expect(overlaps(b, t), `over a tool at ${JSON.stringify(t)} with ${JSON.stringify(b)}`).toBe(false);
+    expect(b.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
+  }
+});
+
+test('at 360 px wide the calculator fits above the dock', async ({ page }) => {
+  test.skip(vw >= 640, 'the narrow phone case');
+  await page.setViewportSize({ width: 360, height: 740 });
+  vw = 360; vh = 740;
+  await openCalc(page);
+  const dock = (await page.locator('.mb-strip').boundingBox())!;
+  const b = await box(page);
+  expect(inside(b, 360, 740)).toBe(true);
+  expect(b.y + b.height).toBeLessThanOrEqual(dock.y + 0.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('in a short window at 32 px root text the keys scroll inside the panel and every key stays reachable', async ({ page }) => {
+  test.skip(vw >= 640, 'the short phone case');
+  await page.setViewportSize({ width: 844, height: 390 });
+  vw = 844; vh = 390;
+  await page.addInitScript(() => { document.documentElement.style.fontSize = '32px'; });
+  await openCalc(page);
+  const b = await box(page);
+  expect(inside(b, 844, 390)).toBe(true);
+  const dock = await page.locator('.mb-strip').boundingBox();
+  if (dock) expect(b.y + b.height).toBeLessThanOrEqual(dock.y + 0.5);
+  const body = page.getByTestId('calc-body');
+  expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+  const equals = page.getByRole('button', { name: 'equals' });
+  await equals.scrollIntoViewIfNeeded();
+  await expect(equals).toBeVisible();
+  const eq = (await equals.boundingBox())!;
+  const pb = await box(page);
+  expect(eq.y + eq.height).toBeLessThanOrEqual(pb.y + pb.height + 0.5);
+  await expect(page.getByTestId('calc-main')).toBeVisible();
+  await page.getByRole('button', { name: '7', exact: true }).click();
+  await expect(page.getByTestId('calc-main')).toHaveText('7');
 });
