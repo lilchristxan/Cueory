@@ -2404,7 +2404,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       <div ref={labRef} className="anatomy-lab" data-testid="anatomy-lab">
         <div className="lab-topbar lab-bar" data-search-open={searchOpen ? true : undefined} data-testid="anatomy-topbar">
           {searchOpen ? (
-            <div className="lab-topbar-search min-w-0 flex-1">
+            <div className="lab-topbar-search flex min-w-0 flex-1 items-center gap-2">
               <label htmlFor="anatomy-search" className="sr-only">find a structure by name or source ID</label>
               <input
                 id="anatomy-search"
@@ -2426,7 +2426,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   setSearchOpen(false);
                   window.setTimeout(() => searchButtonRef.current?.focus(), 0);
                 }}
-                className="lab-field"
+                className="lab-field min-w-0 flex-1"
                 autoComplete="off"
               />
               {/* The same button that opened the search: pressed again, it closes it. */}
