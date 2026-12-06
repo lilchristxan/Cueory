@@ -3103,7 +3103,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   >
                     <span aria-hidden="true" className="inline-block rotate-90">↶</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="tilt up" disabled={!ready} {...holdToTurn(0, -HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, -STEP); }}>↑</button>
+                  <button type="button" className={iconButton} aria-label="tilt up" disabled={!ready} {...holdToTurn(0, -HOLD_STEP)} onClick={(event) => { if (holdRef.current.acceptsClick(event.detail)) turn(0, -STEP); }}>↑</button>
                   <button
                     type="button"
                     className={`${iconButton} aria-disabled:opacity-60`}
@@ -3114,7 +3114,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   >
                     <span aria-hidden="true" className="inline-block -rotate-90">↷</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn left" disabled={!ready} {...holdToTurn(-HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(-STEP, 0); }}>←</button>
+                  <button type="button" className={iconButton} aria-label="turn left" disabled={!ready} {...holdToTurn(-HOLD_STEP, 0)} onClick={(event) => { if (holdRef.current.acceptsClick(event.detail)) turn(-STEP, 0); }}>←</button>
                   <button
                     type="button"
                     className={`${iconButton} w-11 px-0`}
@@ -3126,9 +3126,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     <span aria-hidden="true">{spinning ? '❙❙' : '▶\uFE0E'}</span>
                     <span className="sr-only">turn the model by itself</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn right" disabled={!ready} {...holdToTurn(HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(STEP, 0); }}>→</button>
+                  <button type="button" className={iconButton} aria-label="turn right" disabled={!ready} {...holdToTurn(HOLD_STEP, 0)} onClick={(event) => { if (holdRef.current.acceptsClick(event.detail)) turn(STEP, 0); }}>→</button>
                   <button type="button" className={iconButton} aria-label="zoom out" disabled={!ready} onClick={() => sceneRef.current?.zoom(1 / ZOOM_IN)}>−</button>
-                  <button type="button" className={iconButton} aria-label="tilt down" disabled={!ready} {...holdToTurn(0, HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, STEP); }}>↓</button>
+                  <button type="button" className={iconButton} aria-label="tilt down" disabled={!ready} {...holdToTurn(0, HOLD_STEP)} onClick={(event) => { if (holdRef.current.acceptsClick(event.detail)) turn(0, STEP); }}>↓</button>
                   <button type="button" className={iconButton} aria-label="zoom in" disabled={!ready} onClick={() => sceneRef.current?.zoom(ZOOM_IN)}>+</button>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">

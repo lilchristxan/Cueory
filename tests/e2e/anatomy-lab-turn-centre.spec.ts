@@ -89,6 +89,34 @@ test.describe('anatomy lab: turning about the centre', () => {
     expect(await read(canvas)).toEqual(rest);
   });
 
+  test('keyboard activation still turns the model after a repeated pointer hold', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const canvas = await openLab(page);
+    const box = page.getByRole('region', { name: 'controls' });
+    const up = box.getByRole('button', { name: 'tilt up', exact: true });
+    const down = box.getByRole('button', { name: 'tilt down', exact: true });
+    const start = await read(canvas);
+    await up.scrollIntoViewIfNeeded();
+    const at = (await up.boundingBox())!;
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    try {
+      // Observed movement must exceed a single 7.5-degree click before release.
+      await expect.poll(async () => Math.abs((await read(canvas)).polar - start.polar), { timeout: 15_000 }).toBeGreaterThan(10);
+    } finally {
+      await page.mouse.up();
+    }
+    // Reset through a different control, not a rotation pointer press (which would clear held()).
+    await box.getByRole('button', { name: 'anterior view', exact: true }).click();
+    await expect.poll(async () => (await read(canvas)).polar).toBe(start.polar);
+    await up.press('Enter');
+    await expect.poll(async () => Math.abs((await read(canvas)).polar - start.polar)).toBe(7.5);
+    await expectCentred(canvas);
+    await down.press('Space');
+    await expect.poll(async () => (await read(canvas)).polar).toBe(start.polar);
+    await expectCentred(canvas);
+  });
+
   test('the controls are not selectable text', async ({ page }) => {
     await openLab(page);
     const box = page.getByRole('region', { name: 'controls' });

@@ -1,0 +1,1 @@
+status: Task 1471, anatomy rotation buttons accept keyboard and assistive-technology clicks after a pointer hold without adding the trailing pointer click; unit and browser regressions cover the input-mode switch.

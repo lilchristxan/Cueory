@@ -21,6 +21,8 @@ export interface HoldRepeat {
   stop: () => void;
   /** True when the press that just ended (or is under way) repeated at least once. */
   held: () => boolean;
+  /** Keyboard and assistive-technology activations (detail 0) are not the trailing pointer click. */
+  acceptsClick: (detail: number) => boolean;
 }
 
 export function createHoldRepeat(timers: HoldTimers, delay = HOLD_DELAY_MS, every = HOLD_EVERY_MS): HoldRepeat {
@@ -47,5 +49,6 @@ export function createHoldRepeat(timers: HoldTimers, delay = HOLD_DELAY_MS, ever
     },
     stop,
     held: () => repeated,
+    acceptsClick: (detail) => detail === 0 || !repeated,
   };
 }
