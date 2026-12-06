@@ -257,7 +257,7 @@ file run out of order or twice fails or leaves a gap.
 4. Go to the **SQL Editor** section of the project.
 
 ### Run only verified, not-yet-applied files (steps 5 to 9, once per file)
-5. After Claude verifies the migration history for this project, click the first approved, not-yet-applied file's link in the table above. If there are no pending approved files, go to step 10 instead. A new tab shows the SQL file as plain text.
+5. After Claude verifies the migration history for this project, click the first approved, not-yet-applied file's link in the table above. If an earlier unapplied file has not been approved, stop and ask Claude rather than skipping it. If all 25 files are verified as applied, go to step 10 instead. A new tab shows the SQL file as plain text.
 6. Press **Cmd+A**, then **Cmd+C**, to copy all of it.
 7. Back in the SQL Editor, click **New Query**.
 8. Click in the empty editor and press **Cmd+V**.
@@ -289,7 +289,7 @@ file run out of order or twice fails or leaves a gap.
 
 11. **Only after all 25 migrations are verified as successfully applied to this database**, compare the public-schema query results with the reviewed migration definitions and expected schema. Every public table must show `RLS on`. The old 17-migration totals (14 tables and 19 public functions) are not an acceptance target for the current schema.
     The additional `app_private.mfa_access_allowed()` helper is not listed by this public-schema query. Function counts alone do not prove MFA, row isolation, grants, or deletion safety. Verify the actual policies and pgTAP results. If any count, name, or RLS setting differs, stop and tell Claude.
-12. Tell Claude "staging database done".
+12. Tell Claude "staging database done" only after step 11 passes. Otherwise report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Do not report the database as ready.
 
 Supabase's docs prefer the command-line tool for migrations; the SQL Editor is used here because it needs no terminal.
 Running SQL there skips Supabase's migration history, so before anyone uses the command-line tool on this project,
