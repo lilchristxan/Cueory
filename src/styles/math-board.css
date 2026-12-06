@@ -25,6 +25,7 @@
   --mb-inv: calc(1 / var(--mb-zoom));
   --calc-x: calc(8 * var(--u)); /* the floating calculator's corner; the island sets both as it is dragged */
   --calc-y: calc(8 * var(--u));
+  --calc-max-h: none; /* the island sets the free height between the header and the bottom tools on the panel */
   /* Blank board scrolled into view under the question, so there is always room to write (also clears the bottom toolbar). */
   --mb-write-room: calc(560 * var(--u));
 }
@@ -208,7 +209,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
 /* The calculator floats over the page (fixed, so it stays put while the page scrolls) and is moved by its grab handle; the island sets --calc-x and --calc-y. No transitions: nothing animates, with or without reduced motion. */
-.mb-panel[data-p="calc"] { position: fixed; left: var(--calc-x); top: var(--calc-y); right: auto; bottom: auto; z-index: 9; max-width: calc(100% - 16 * var(--u)); max-height: var(--calc-max-h, none); display: flex; flex-direction: column; }
+.mb-panel[data-p="calc"] { position: fixed; left: var(--calc-x); top: var(--calc-y); right: auto; bottom: auto; z-index: 9; max-width: calc(100% - 16 * var(--u)); max-height: var(--calc-max-h); display: flex; flex-direction: column; }
 .mb-grab { flex: 1; min-width: 0; height: var(--mb-target); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .mb-grab:active { cursor: grabbing; }
 .mb-grip { flex: none; fill: var(--mb-mute); }
