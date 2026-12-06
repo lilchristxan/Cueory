@@ -974,10 +974,11 @@
 }
 
 /* Unlayered, so it beats the header's own utility classes (sticky, top-0). */
-/* The site header is hidden while the lab is open; lifting it clear also keeps its box off the lab's controls. */
+/* The site header is hidden while the lab is open. It is parked just below the window, not above it: there its box can
+   never sit over the lab's controls, and it is still the first header at or below the top edge of the window. */
 html.lab-open body header[data-scroll-header] {
   position: fixed;
-  top: 0;
+  top: 100%;
   inset-inline: 0;
-  transform: translateY(-100%);
+  transform: none;
 }
