@@ -33,3 +33,13 @@ export function createAnatomyOpenGate() {
     },
   };
 }
+
+/** A previous page is eligible for the lab's Back action only when it is exactly same-origin. */
+export function hasSameOriginReferrer(referrer: string, origin: string): boolean {
+  if (!referrer || !origin) return false;
+  try {
+    return new URL(referrer).origin === origin;
+  } catch {
+    return false;
+  }
+}

@@ -129,6 +129,29 @@ test.describe('anatomy lab: full page', () => {
     await expect(page.locator('[data-site-footer]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.classList.contains('lab-open'))).toBe(false);
   });
+
+  test('the back button returns to a same-origin referrer', async ({ page }) => {
+    await markPanelsSeen(page);
+    await page.goto('/privacy');
+    await page.evaluate(() => {
+      const link = document.createElement('a');
+      link.href = '/preview/anatomy-lab?fixture';
+      link.dataset.testid = 'open-anatomy-lab-from-privacy';
+      link.textContent = 'open the anatomy lab';
+      document.body.append(link);
+    });
+    await Promise.all([
+      page.waitForURL((url) => url.pathname === '/preview/anatomy-lab' && url.search === '?fixture'),
+      page.getByTestId('open-anatomy-lab-from-privacy').click(),
+    ]);
+    await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
+    expect(await page.evaluate(() => new URL(document.referrer).origin)).toBe(await page.evaluate(() => location.origin));
+
+    await page.getByRole('button', { name: 'leave the anatomy lab' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.locator('[data-site-footer]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lab-open'))).toBe(false);
+  });
 });
 
 test.describe('anatomy lab: the view remote, the stage and the tree', () => {

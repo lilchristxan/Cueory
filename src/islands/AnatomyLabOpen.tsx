@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import AnatomyTextRecall from './AnatomyTextRecall';
 import { decodeAnatomySystem, type AnatomySystemProp } from './anatomy-island-data';
 import { systemsForView } from './anatomylayers';
+import { hasSameOriginReferrer } from './anatomyopen';
 import type { AnatomyLabProps } from './AnatomyLab.tsx';
 
 type AnatomyLabOpenProps = Omit<AnatomyLabProps, 'systems' | 'fixture'> & {
@@ -37,7 +38,7 @@ export default function AnatomyLabOpen({ systems: encodedSystems, fixture: encod
   // With no cover to go back to, the lab's back button returns to the page the student came from, or the home page.
   const leave = useCallback(() => {
     const here = window.location.origin;
-    if (window.history.length > 1 && document.referrer.startsWith(here)) window.history.back();
+    if (window.history.length > 1 && hasSameOriginReferrer(document.referrer, here)) window.history.back();
     else window.location.assign('/');
   }, []);
 
