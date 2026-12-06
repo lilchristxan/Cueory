@@ -99,13 +99,12 @@ describe('study-mode carousel progressive enhancement', () => {
 });
 
 describe('"ways to study" merry-go-round (D-50, D-60)', () => {
-  it("lists the eleven study modes in Christian's order, in the lowercase voice", () => {
+  it("lists the ten shown study modes in Christian's order, in the lowercase voice", () => {
     expect(studyModes.map((mode) => mode.name)).toEqual([
       'video',
       'cards',
       'learn',
       'fill-in',
-      'matching',
       'organizer',
       'questions',
       'review',
@@ -126,7 +125,6 @@ describe('"ways to study" merry-go-round (D-50, D-60)', () => {
     expect(links).toEqual({
       cards: '/learn/study-skills/cards',
       learn: '/learn/study-skills/learn-mode',
-      matching: '/learn/study-skills/matching',
       organizer: '/learn/study-skills/organizer',
       'fill-in': '/learn/study-skills/fill-in',
       'label-it': '/learn/study-skills/label-it',
@@ -337,7 +335,6 @@ describe('the vials (Task 109)', () => {
       cards: 'flashcards',
       learn: 'learn-mode',
       'fill-in': 'fill-in',
-      matching: 'matching',
       organizer: 'organizer',
       questions: 'questions',
       review: 'spaced-review',
