@@ -10,21 +10,7 @@ import {
 
 const MAX_XML_BYTES = 2 * 1024 * 1024;
 
-const SWATCH_HEX: Record<Swatch, { fill: string; stroke: string }> = {
-  walnut: { fill: '#f5efe6', stroke: '#5c4033' },
-  bronze: { fill: '#f3e7d3', stroke: '#8c6239' },
-  sand: { fill: '#f7f3eb', stroke: '#9e8f77' },
-  ivory: { fill: '#fdfbf7', stroke: '#6b5e4f' },
-  copper: { fill: '#f6e4d8', stroke: '#a85a32' },
-  glow: { fill: '#faeee5', stroke: '#c47448' },
-};
-
-const HEX_TO_SWATCH = new Map<string, Swatch>(
-  Object.entries(SWATCH_HEX).flatMap(([sw, { fill, stroke }]) => [
-    [fill.toLowerCase(), sw as Swatch],
-    [stroke.toLowerCase(), sw as Swatch],
-  ]),
-);
+const VALID_SWATCHES = new Set<Swatch>(['walnut', 'bronze', 'sand', 'ivory', 'copper', 'glow']);
 
 function escapeXml(text: string): string {
   return text
@@ -64,8 +50,7 @@ function shapeStyle(shape: Shape): string {
       break;
   }
   if (shape.swatch && shape.kind !== 'text') {
-    const hex = SWATCH_HEX[shape.swatch];
-    parts.push(`fillColor=${hex.fill}`, `strokeColor=${hex.stroke}`, `cueorySwatch=${shape.swatch}`);
+    parts.push(`cueorySwatch=${shape.swatch}`);
   }
   if (shape.dashed) parts.push('dashed=1');
   if (shape.bold) parts.push('fontStyle=1');
@@ -89,8 +74,7 @@ function linkStyle(link: Link): string {
   }
   if (link.dashed) parts.push('dashed=1');
   if (link.swatch) {
-    const hex = SWATCH_HEX[link.swatch];
-    parts.push(`strokeColor=${hex.stroke}`, `cueorySwatch=${link.swatch}`);
+    parts.push(`cueorySwatch=${link.swatch}`);
   }
   return `${parts.join(';')};`;
 }
@@ -100,7 +84,7 @@ export function toDrawioXml(diagram: Diagram): string {
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<mxfile host="cueory.app" type="device">',
-    '  <diagram id="cueory-diagram" name="Organizer">',
+    '  <diagram id="organizer-diagram" name="Organizer">',
     '    <mxGraphModel dx="800" dy="600" grid="1" gridSize="16" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100">',
     '      <root>',
     '        <mxCell id="0" />',
@@ -158,12 +142,7 @@ function inferKind(style: Map<string, string>): ShapeKind {
 
 function inferSwatch(style: Map<string, string>): Swatch | undefined {
   const explicit = style.get('cueorySwatch') as Swatch | undefined;
-  if (explicit && explicit in SWATCH_HEX) return explicit;
-  const fill = style.get('fillColor')?.toLowerCase();
-  if (fill && HEX_TO_SWATCH.has(fill)) return HEX_TO_SWATCH.get(fill);
-  const stroke = style.get('strokeColor')?.toLowerCase();
-  if (stroke && HEX_TO_SWATCH.has(stroke)) return HEX_TO_SWATCH.get(stroke);
-  return undefined;
+  return explicit && VALID_SWATCHES.has(explicit) ? explicit : undefined;
 }
 
 function inferArrow(style: Map<string, string>): ArrowEnd {
