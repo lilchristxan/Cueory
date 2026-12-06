@@ -28,16 +28,18 @@ test('public /anatomy stays behind approval, without leaking previews or trigger
   const html = await page.content();
   for (const id of draftIds) expect(html, 'draft ID must never be public: ' + id).not.toContain(id);
 
-  await expect(page.getByRole('heading', { name: 'anatomy lab' })).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
   if (approved.length === 0) {
     await expect(page.getByText('the anatomy lab is coming soon.')).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
   } else {
-    await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toBeVisible();
+    // Approved systems: the lab starts by itself, so it draws and may fetch the first approved model.
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   }
-  expect(modelRequests).toEqual([]);
+  if (approved.length === 0) expect(modelRequests).toEqual([]);
 
   await page.getByRole('button', { name: 'open site menu' }).click();
   const menu = page.getByRole('dialog', { name: 'site menu' });

@@ -18,6 +18,7 @@ import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscen
 import { createAnatomyOpenGate } from './anatomyopen';
 import '../styles/anatomy-lab.css';
 import AnatomyLabCover from './AnatomyLabCover';
+import AnatomyTextRecall from './AnatomyTextRecall';
 import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
@@ -309,6 +310,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // It is never duplicated in the unopened page's hydration data. Keep the fixture first.
     return systemsForView(baseSystems, phase === 'open' || phase === 'error', wantsFixture ? fixture : null);
   }, [baseSystems, fixture, phase]);
+  // The text "name it" practice offered when 3D cannot run: individual systems only, as the page's own list.
+  const recallSystems = useMemo(() => {
+    const wantsFixture = fixture && new URLSearchParams(window.location.search).has('fixture');
+    return systemsForView(baseSystems, false, wantsFixture ? fixture : null);
+  }, [baseSystems, fixture]);
   // A lesson can link straight to a system and structure: ?system=heart&structure=FMA7204 (src/islands/anatomyviews.ts).
   const focus = useMemo(() => focusFromSearch(window.location.search), []);
   const focusSystemDone = useRef(false);
@@ -1870,6 +1876,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </div>
           </fieldset>
         )}
+
+        <AnatomyTextRecall systems={recallSystems} drafts={drafts} />
 
         <section aria-labelledby="anatomy-text-fallback-heading" className="space-y-3">
           <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">structure names: {system.title}</h2>

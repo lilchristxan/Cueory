@@ -10,7 +10,6 @@ const URL = '/preview/anatomy-lab?fixture';
 
 async function open(page: Page) {
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
 }
@@ -166,7 +165,6 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     expect(await page.evaluate(() => localStorage.getItem('cueory-anatomy-bookmarks'))).toContain('[');
     // The first entry of the body systems list shows what is bookmarked, and survives a reload.
     await page.reload();
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
     if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
     const entry = page.getByTestId('anatomy-bookmarked').getByRole('button').first();

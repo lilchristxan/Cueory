@@ -30,9 +30,9 @@ const modelBytes = modelBytesFor(lab.systems, new URL('../../../public/', import
 ---
 
 <Layout title="preview: anatomy lab" description="Preview of the anatomy lab." variant="study" noindex wide>
-  <!-- The cover is only the way in (Christian, 2026-11-27): a title and the one button. The open lab is the whole page. -->
+  <!-- No cover: the lab opens on its own (Christian, 2026-12-05). The page title stays for screen readers. -->
   <div class="mx-auto max-w-xl space-y-6 px-gutter pt-8 pb-section">
-    <h1 class="text-2xl">anatomy lab</h1>
+    <h1 class="sr-only">anatomy lab</h1>
 
     {
       hasSystems ? (
