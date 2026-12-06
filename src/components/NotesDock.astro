@@ -1,0 +1,17 @@
+---
+/**
+ * The Notes side panel's shell on course, study and learning pages: an empty hidden panel and a small script that adds the
+ * Notes button to the page's study bar. The Notebook itself (TipTap, React) is downloaded only when the button is pressed.
+ */
+interface Props {
+  signInHref: string;
+}
+const { signInHref } = Astro.props;
+---
+
+<aside id="notes-panel" class="notes-panel" aria-label="Notes" tabindex="-1" hidden data-sign-in={signInHref}></aside>
+
+<script>
+  import { startNotesDock } from '../scripts/notesdock';
+  startNotesDock();
+</script>

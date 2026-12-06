@@ -61,12 +61,6 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
-    path: 'layouts/Layout.astro',
-    matches: text => text === '{showNotes && <NotesDock client:media="(min-width: 48rem)" signInHref={notesSignIn} />}',
-    reason: 'the Notes side panel hydrates from tablet width up; a media-query boundary, not a design size',
-  },
-  {
-    kind: 'size',
     path: 'styles/notes-panel.css',
     matches: text => text === '@media (width < 48rem) {',
     reason: 'the Notes side panel is tablet and up; a media-query boundary, not a design size',
