@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BreakIdea } from './breakideas';
-import { landingAngle, panelStep, pickIndex, radiusInPanels } from './breakdrum';
-import { setVars } from './BoardFrame';
+import { landingAngle, panelStep, pickIndex, radiusInPanels, setVars } from './breakdrum';
 
 const SPIN_MS = 3600;
 /** Public sample text only. The drum picks at random; nothing is saved or sent. */

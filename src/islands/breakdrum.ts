@@ -29,3 +29,9 @@ export function indexAtAngle(angle: number, count: number): number {
   const step = panelStep(count);
   return ((Math.round(angle / step) % count) + count) % count;
 }
+
+/** Sets CSS custom properties on an element (kept here so the break drum never imports the shared game board). */
+export const setVars = (el: Element | null, vars: Record<string, string | number>) => {
+  if (!(el instanceof HTMLElement) && !(el instanceof SVGElement)) return;
+  for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, String(v));
+};
