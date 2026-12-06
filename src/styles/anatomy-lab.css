@@ -484,6 +484,10 @@
   .lab-canvas:focus-visible {
     outline-offset: calc(var(--lab-edge) * -3);
   }
+  /* Focused by the lab itself on open, before any key press: no ring until the keyboard is used. */
+  html.lab-open:not([data-lab-keys]) .lab-canvas:focus-visible {
+    outline: none;
+  }
 
   /* Thumbnails in the orientation panel. */
   .lab-thumb {
@@ -960,4 +964,14 @@
   .lab-key-wide {
     padding: 0 calc(var(--spacing) * 5);
   }
+}
+
+/* Unlayered, so it beats the header's own utility classes (sticky, top-0). */
+/* The site header is hidden while the lab is open; lifting it clear also keeps its box off the lab's controls. */
+html.lab-open body header[data-scroll-header] {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  transform: translateY(-100%);
+  transition: none;
 }

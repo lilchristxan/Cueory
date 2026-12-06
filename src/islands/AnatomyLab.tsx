@@ -3575,7 +3575,15 @@ function LabFullPage() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('lab-open');
-    return () => root.classList.remove('lab-open');
+    // The lab opens by itself and focuses the viewer. Its focus ring waits for the first key press, so a student who
+    // has not touched the keyboard sees no stray ring, and Tab or an arrow key shows it (anatomy-lab.css).
+    const onKey = () => { root.dataset.labKeys = ''; };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      root.classList.remove('lab-open');
+      delete root.dataset.labKeys;
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, []);
   return null;
 }
