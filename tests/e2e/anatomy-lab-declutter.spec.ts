@@ -45,9 +45,22 @@ test.describe('anatomy lab: top bar', () => {
     const search = page.getByRole('searchbox', { name: 'find a structure' });
     await expect(search).toBeFocused();
     await expect(bar).toHaveAttribute('data-search-open', 'true');
-    for (const hidden of [back, logo, gear, searchButton]) await expect(hidden).toBeHidden();
+    for (const hidden of [back, logo, gear]) await expect(hidden).toBeHidden();
+    // The search button stays, pressed, so a second press closes the search (toggle).
+    await expect(searchButton).toHaveAttribute('aria-pressed', 'true');
     const barBox = (await bar.boundingBox())!;
-    expect((await search.boundingBox())!.width).toBeGreaterThan(barBox.width - 40);
+    const searchSizing = await page.locator('.lab-topbar-search').evaluate((group) => {
+      const field = group.querySelector<HTMLInputElement>('input')!;
+      const toggle = group.querySelector<HTMLButtonElement>('button')!;
+      return {
+        field: field.getBoundingClientRect().width,
+        group: group.getBoundingClientRect().width,
+        toggle: toggle.getBoundingClientRect().width,
+        gap: Number.parseFloat(getComputedStyle(group).columnGap),
+      };
+    });
+    expect(searchSizing.group).toBeGreaterThan(barBox.width - 40);
+    expect(searchSizing.field).toBeGreaterThanOrEqual(searchSizing.group - searchSizing.toggle - searchSizing.gap - 1);
     await search.fill('cube');
     await expect(search).toHaveValue('cube');
 
@@ -135,7 +148,7 @@ test.describe('anatomy lab: two-finger pan', () => {
 });
 
 test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
-  test('the selected structure has one row of icon-only buttons with names, and a bookmark that keeps its state', async ({ page }) => {
+  test('the selected structure has one row of icon-only buttons with names, and no bookmark while signed out', async ({ page }) => {
     await open(page);
     const dock = page.getByRole('group', { name: 'panels' });
     const bone = dock.getByRole('button', { name: 'body systems', exact: true });
@@ -146,7 +159,7 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
     await expect(row).toBeVisible();
     const buttons = row.locator('button, a');
     const count = await buttons.count();
-    expect(count).toBeGreaterThanOrEqual(8);
+    expect(count).toBeGreaterThanOrEqual(7);
     for (let i = 0; i < count; i++) {
       const el = buttons.nth(i);
       expect((await el.innerText()).trim(), `button ${i} has no visible text`).toBe('');
@@ -156,27 +169,10 @@ test.describe('anatomy lab: icon row, bookmarks, learn, say it', () => {
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
-    // At 390 px and wider the buttons share the rows the width allows; the bookmark is one of them.
-    const bookmark = row.getByRole('button', { name: 'bookmark', exact: true });
-    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
-    const outline = await bookmark.locator('svg').getAttribute('fill');
-    await bookmark.click();
-    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
-    expect(await bookmark.locator('svg').getAttribute('fill')).not.toBe(outline);
-    expect(await page.evaluate(() => localStorage.getItem('cueory-anatomy-bookmarks'))).toContain('[');
-    // The first entry of the body systems list shows what is bookmarked, and survives a reload.
-    await page.reload();
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
-    await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
-    if ((await bone.isVisible()) && (await bone.getAttribute('aria-expanded')) === 'false') await bone.click();
-    const entry = page.getByTestId('anatomy-bookmarked').getByRole('button').first();
-    await expect(entry).toContainText('bookmarked (1)');
-    await entry.click();
-    await expect(page.getByRole('list', { name: 'bookmarked parts' }).getByRole('button', { name: 'fixture cube A' })).toBeVisible();
-    // Learn is limited to the bookmarked part.
-    await page.getByRole('button', { name: 'learn', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'name it question', exact: true })).toBeVisible();
-    await expect(page.getByTestId('anatomy-nameit-count')).toHaveText('name it · 1 / 1');
+    // Signed out (every visitor today) there is no bookmark button, nothing is saved, and the list has no bookmark entry.
+    await expect(row.getByRole('button', { name: 'bookmark', exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('cueory-anatomy-bookmarks'))).toBeNull();
+    await expect(page.getByTestId('anatomy-bookmarked')).toHaveCount(0);
   });
 
   test('say it speaks from inside the tap, and says so when the browser cannot', async ({ page }) => {
