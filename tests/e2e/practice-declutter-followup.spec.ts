@@ -93,7 +93,14 @@ for (const route of [quizRoute, questionsRoute]) {
 test.describe('the dock steps aside while a text field has focus', () => {
   test.beforeEach(async ({ page }) => { test.skip(!isPhone(page), 'the dock is the phone layout'); });
 
-  test('fill-in "type instead": the dock is hidden in the field and back after Tab, with the tools reachable by keyboard', async ({ page }) => {
+  /** A stroke starting on the writing surface (the pad listens for pointer events; this is the same event a pen or finger sends). */
+  const startStroke = (page: Page) => page.getByTestId('board-pad').evaluate((pad) => {
+    const init = { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, buttons: 1, pointerId: 7, clientX: 3, clientY: 300 };
+    pad.dispatchEvent(new PointerEvent('pointerdown', init));
+    pad.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
+  });
+
+  test('fill-in "type instead": the dock hides in the field, comes back when a stroke starts and (separately) after Tab, in a sane order', async ({ page }) => {
     await open(page, fillInRoute);
     const dock = page.locator('.mb-strip');
     await expect(dock).toBeVisible();
@@ -102,11 +109,21 @@ test.describe('the dock steps aside while a text field has focus', () => {
     await field.focus();
     await expect(field).toBeFocused();
     await expect(dock).toBeHidden();
-    await page.keyboard.press('Tab');
+    // Drawing hands the focus back: the field blurs and the dock returns.
+    await startStroke(page);
     await expect(field).not.toBeFocused();
     await expect(dock).toBeVisible();
-    await page.getByTestId('more-tools').focus();
-    await expect(page.getByTestId('more-tools')).toBeFocused();
+    // By keyboard: Tab from the field walks on through the question, and the dock is back before focus gets to it, so every tool is reached in order.
+    await field.focus();
+    await expect(dock).toBeHidden();
+    const order: string[] = [];
+    for (let i = 0; i < 25 && !order.includes('More tools'); i++) {
+      await page.keyboard.press('Tab');
+      const label = await page.evaluate(() => document.activeElement?.closest('.mb-strip') ? (document.activeElement.getAttribute('aria-label') ?? '') : '');
+      if (label) order.push(label);
+    }
+    expect(order.map((l) => l.replace(/^change color:.*/, 'color').replace(/^paper:.*/, 'paper'))).toEqual(['marker', 'highlighter', 'eraser', 'color', 'paper', 'undo', 'More tools']);
+    await expect(dock).toBeVisible();
   });
 
   test('a radio or a button taking focus never hides the dock', async ({ page }) => {
@@ -168,8 +185,16 @@ test('phone: the header More dots clear 3:1 and are as heavy as the other header
     const dots = button.querySelector('svg')!;
     const other = document.querySelector('header.mb-top button[aria-label="calculator"] svg')!;
     const px = (svg: Element) => parseFloat(getComputedStyle(svg.querySelector('path')!).strokeWidth) * (svg.getBoundingClientRect().width / 24);
-    return { ink: getComputedStyle(button).color, bg: getComputedStyle(button).backgroundColor, dots: px(dots), line: px(other) };
+    // The first opaque background behind the button (the button's own is transparent).
+    let behind: string | null = null;
+    for (let el: Element | null = button; el; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      const alpha = c.startsWith('rgba') ? parseFloat(c.split(',')[3] ?? '1') : 1;
+      if (alpha === 1) { behind = c; break; }
+    }
+    return { ink: getComputedStyle(button).color, bg: behind ?? 'none', dots: px(dots), line: px(other) };
   });
+  expect(m.bg, 'an opaque background was found behind the dots').not.toBe('none');
   expect(contrastOf(m.ink, m.bg)).toBeGreaterThanOrEqual(3);
   expect(m.dots).toBeGreaterThanOrEqual(m.line * 1.6);
 });
@@ -182,4 +207,22 @@ test('the measure-it screen has no "need a hint" helper line; the bulb button st
   await bulb.click();
   await expect(page.getByTestId('cue-line')).toBeVisible();
   await expect(bulb).toHaveAccessibleName('hide the cue');
+});
+
+test('math practice boards keep the dock while a number field has focus, and drawing blurs the field', async ({ page }) => {
+  test.skip(!isPhone(page), 'the dock is the phone layout');
+  await open(page, '/learn/math/oral-meds/practice/pump');
+  const field = page.getByTestId('pump-gtt');
+  await field.focus();
+  await expect(field).toBeFocused();
+  await expect(page.locator('.mb-strip')).toBeVisible();
+  await field.fill('31');
+  await page.getByTestId('board-pad').evaluate((pad) => {
+    const init = { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, buttons: 1, pointerId: 7, clientX: 3, clientY: 300 };
+    pad.dispatchEvent(new PointerEvent('pointerdown', init));
+    pad.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
+  });
+  await expect(field).not.toBeFocused();
+  await expect(page.locator('.mb-strip')).toBeVisible();
+  await expect(field).toHaveValue('31');
 });

@@ -381,7 +381,7 @@ html:has(.mc-topbar) { scroll-padding-top: var(--math-top-clear); }
 .mc-rounding-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--math-8) var(--math-12); min-height: var(--math-44); }
 .mc-rounding-row > span { font-size: var(--math-14); font-weight: 700; color: var(--math-ink); line-height: 1.5; min-width: 0; }
 .mc-rounding-select { min-height: var(--math-44); padding: 0 var(--math-10); font: inherit; font-size: var(--math-14); border: var(--math-1) solid var(--math-line); border-radius: var(--math-12); background: var(--math-panel); color: var(--math-ink); max-width: 100%; }
-.mc-rounding-note, .mc-rounding-fallback { margin-top: var(--math-8); font-size: var(--math-14); color: var(--math-mute); line-height: 1.5; }
+.mc-rounding-fallback { margin-top: var(--math-8); font-size: var(--math-14); color: var(--math-mute); line-height: 1.5; }
 .mc-rounding-fallback { margin-top: var(--math-20); }
 
 /* ---------- course home: units (task-math/course-page-units) ---------- */

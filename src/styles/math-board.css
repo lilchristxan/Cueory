@@ -442,9 +442,9 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   /* With the tools hidden there is no dock, so no empty strip is kept for it. */
   body:has(.mb-root[data-focus="true"]) { padding-bottom: 0; }
   html:has(.mb-root[data-focus="true"]) { scroll-padding-bottom: 0; }
-  /* While a text field has focus the on-screen keyboard takes the bottom of the screen: the dock steps aside and returns when focus leaves the field.
+  /* On the study pages (questions, fill-in) a text field with focus has the on-screen keyboard under it: the dock steps aside (the math practice boards keep it, since students type a number and draw in turns) and returns when focus leaves the field.
      Tab moves on to the next control as usual, and the dock is back as soon as focus is out of the field. */
-  body:has(:is(input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"], [type="range"], [type="file"]), textarea):focus) .mb-strip { display: none; }
+  body:has(.mb-root[data-shell="page"]):has(:is(input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"], [type="range"], [type="file"]), textarea):focus) .mb-strip { display: none; }
   .mb-menu-tile { display: inline-flex; width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
   .mb-menu-tile .mb-tachimg { width: 100%; height: 100%; }
   .mb-head { display: none; }

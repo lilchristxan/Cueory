@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openMoreTools, toggleRace, toggleTools } from './board-tools';
+import { expectMenuItem, openMoreTools, toggleRace, toggleTools } from './board-tools';
 
 /**
  * The scratch board around the question box on the ordinary study pages (28 Nov 2026): the background outside the box is a
@@ -265,20 +265,25 @@ for (const theme of ['light', 'dark'] as const) {
     test('hide tools (the eye) clears the board for writing room, and tachyyy shows a clock', async ({ page }) => {
       await open(page, learnRoute, theme);
       const eye = page.getByTestId('focus');
+      const phone = page.viewportSize()!.width < 640;
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
       await toggleTools(page);
-      // The eye's own button is hidden on a phone, where the same function is the More menu's item.
-      if (await eye.isVisible()) await expect(eye).toHaveAttribute('aria-pressed', 'true');
+      // The eye's own button is hidden on a phone, where the More menu's item does the same job and shows the state in its name.
+      if (phone) await expectMenuItem(page, 'Show the tools');
+      else await expect(eye).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByRole('button', { name: 'marker' })).toHaveCount(0);
       await expect(page.locator('[data-testid="zoom-out"]:visible')).toHaveCount(0);
       await toggleTools(page);
+      if (phone) await expectMenuItem(page, 'Hide the tools');
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
       const tach = page.getByTestId('tachyyy-button');
-      // On a phone this button is hidden and the More menu's "Tachyyy mode" item does the same job.
-      await expect(tach).toHaveAttribute('aria-label', 'tachyyy mode: race the clock');
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', false);
+      else await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
       await toggleRace(page);
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', true);
       await expect(page.getByTestId('race-clock')).toHaveText(/^0:0\d$/);
       await toggleRace(page);
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', false);
       await expect(page.getByTestId('race-clock')).toHaveCount(0);
     });
 
