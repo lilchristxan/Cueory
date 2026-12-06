@@ -360,11 +360,11 @@ select is(
 set local role service_role;
 set local "request.jwt.claims" to '{"role": "service_role"}';
 select lives_ok(
-  $ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac OS X', 1, 1) $,
+  $$ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac OS X', 1, 1) $$,
   'the traffic ingest RPC accepts and stores an operating-system label containing spaces'
 );
 select throws_ok(
-  $ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac' || chr(9) || 'OS', 1, 1) $,
+  $$ select public.crm_ingest_traffic_dim((now() at time zone 'UTC')::date, 'os', 'Mac' || chr(9) || 'OS', 1, 1) $$,
   '22023', 'invalid dimension value', 'the traffic ingest RPC still rejects control characters'
 );
 reset role;

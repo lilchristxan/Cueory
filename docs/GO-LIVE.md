@@ -9,7 +9,7 @@ verified staging evidence before use.
 
 
 Every dashboard step below is for the future account launch and database go-live, not Monday's games-and-public-pages launch. One action per step. "You should see" says
-what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 17 November 2026; the dashboard instructions have not been reverified as of that inventory check.
+what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 6 December 2026; the dashboard instructions have not been reverified as of that inventory check.
 Where those pages don't confirm a menu path, the step says **find** and describes what the setting does. If a
 screen doesn't match, stop and tell Claude what you see. Don't guess.
 
@@ -20,7 +20,7 @@ Golden rules (the same as [SETUP.md](SETUP.md)):
 - Don't add, change or delete any email DNS record (MX, SPF, DKIM, DMARC, or TXT records for email) until you've
   said yes to the email question in 1.9.
 
-Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 17 November 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
+Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 6 December 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
 
 ---
 
@@ -121,19 +121,20 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 22 | `20261129093700_crm_schema` | only after staging CRM schema/RLS/admin/audit tests and specific founder database approval |
 | 23 | `20261129120000_adaptive_progress` | only after the adaptive progress RLS, delete and export tests pass on staging and Christian's specific database approval (PR #1340) |
 | 24 | `20261202090000_crm_stats_sponsor_kit` | only after the CRM statistics admin, two-factor, small-group and privacy tests pass on staging and Christian's specific database approval (PR #1405) |
-| 25 | `20261205090000_flag_page_context` | only after staging flag page-address/device-details RLS and admin tests pass and Christian's specific privacy and database approval (task-flag/dialog-context). Apply before deploying the page that sends them; until then it falls back to plain `submit_flag`. |\n| 26 | `20261206090000_crm_traffic_dim_allow_spaces` | only after staging CRM traffic-dimension constraint and ingest tests pass and Christian's specific database approval. |
+| 25 | `20261205090000_flag_page_context` | only after staging flag page-address/device-details RLS and admin tests pass and Christian's specific privacy and database approval (task-flag/dialog-context). Apply before deploying the page that sends them; until then it falls back to plain `submit_flag`. |
+| 26 | `20261206090000_crm_traffic_dim_allow_spaces` | only after staging CRM traffic-dimension constraint and ingest tests pass and Christian's specific database approval. |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
    You should see the 26 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
 2. Open https://supabase.com/dashboard, click **cueory-prod**, and check the name at the top says `cueory-prod`.
 3. Go to the **SQL Editor** section. [SB functions]
 4. For each **approved, not-yet-applied** file, in verified timestamp order: open it on GitHub (SETUP Part L's links, or click the file above and then **Raw**), copy all of it, click **New Query**, paste, and click **Run**. [SB functions]
-   You should see it finish with no error before considering the next file. Never execute a version already applied in this project.
+   You should see it finish with no error before considering the next file. Never execute a version already applied in this project. If an earlier unapplied file has not been approved, stop and ask Claude rather than skipping it.
 5. If a file shows an error or a box asks you to confirm something: stop, don't run it again, don't run the next
    one, and send Claude the error text and the file's number (SETUP Part L explains why).
 6. Run the check query from SETUP Part L, step 10.
-   Only after all 26 migrations have passed on staging and received production approval, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
-7. Tell Claude "prod database done through file N".
+   Only after all 26 migrations have passed on staging, received production approval, and are verified as successfully applied to production, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
+7. Report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Say the production database is done only when all 26 files are verified as applied and step 6 passes.
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
 
