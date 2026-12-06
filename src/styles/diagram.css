@@ -150,7 +150,7 @@
 .dg-label[contenteditable="true"] { cursor: text; outline: none; user-select: text; min-width: var(--dg-label-min); }
 .dg-shape[data-editing="true"] .dg-body { box-shadow: 0 0 0 var(--dg-select) var(--color-ink); }
 .dg-table { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
-.dg-shape[data-kind="table"] .dg-body { padding: 0; display: block; background: transparent; color: var(--color-ink); }
+.dg-shape[data-kind="table"] .dg-body.dg-table { padding: 0; display: grid; background: transparent; color: var(--color-ink); }
 .dg-cell { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 var(--dg-gap-sm); font-size: var(--dg-text-sm); border-right: var(--dg-hair) solid var(--edge); border-bottom: var(--dg-hair) solid var(--edge); overflow: hidden; }
 .dg-cell[data-head="true"] { background: var(--fill); color: var(--ink); font-weight: 700; }
 .dg-cell[data-edge-x="true"] { border-right: 0; }

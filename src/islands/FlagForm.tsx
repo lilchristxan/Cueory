@@ -80,6 +80,18 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     }
     setAnnouncement(''); setProblems([]); isOpen.current = true; setOpen(true); onOpen?.();
   }, [onOpen]);
+  const close = useCallback(() => {
+    isOpen.current = false; setOpen(false);
+    (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
+  }, []);
+  // The page's own flag links (data-game-flag) report whether the form is open.
+  useEffect(() => {
+    if (!icon) return;
+    for (const link of document.querySelectorAll('a[data-game-flag]')) {
+      link.setAttribute('aria-expanded', open ? 'true' : 'false');
+      link.setAttribute('aria-controls', panelId);
+    }
+  }, [icon, open, panelId]);
   useEffect(() => {
     if (!icon) return;
     const openFromGame = (event: MouseEvent) => {
@@ -87,15 +99,12 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-game-flag]') : null;
       if (!link) return;
       event.preventDefault();
-      show(link);
+      // A second press on the same flag closes the form without sending anything.
+      if (isOpen.current) close(); else show(link);
     };
     document.addEventListener('click', openFromGame);
     return () => document.removeEventListener('click', openFromGame);
-  }, [icon, show]);
-  const close = () => {
-    isOpen.current = false; setOpen(false);
-    (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
-  };
+  }, [icon, show, close]);
   const error = (field: FlagProblem['field']) => problems.find(problem => problem.field === field);
   const errorId = (field: FlagProblem['field']) => `${id}-${field}-error`;
   const problemText = (field: FlagProblem['field']) => error(field) && <p id={errorId(field)} className="mt-2 text-sm text-ink">{error(field)!.message}</p>;
