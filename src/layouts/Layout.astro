@@ -8,7 +8,9 @@ import SignupPopup from '../components/SignupPopup.astro';
 import GloveNote from '../components/GloveNote.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { offline, promo as promoSettings, site } from '../config/site';
+import NotesDock from '../islands/NotesDock';
+import { accountHref, accountsOpen, offline, promo as promoSettings, site } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 import { socialImageMeta } from '../config/socialimages';
 import { popupAllowedOn } from '../scripts/signuppopup';
 import { themeHeadScript } from '../scripts/theme';
@@ -76,6 +78,9 @@ const showPromo = promoSettings.show && promo && !isStudy;
 const showSignupPopup = promo && !isStudy && popupAllowedOn(Astro.url.pathname);
 // The title a page has in site search results (D-49): its own title, and "home" for the home page.
 const searchTitle = isHome ? 'home' : title;
+// The Notes side panel (tablet and up) on course, study and learning pages.
+const showNotes = isStudy && Astro.url.pathname.startsWith('/learn');
+const notesSignIn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env)) ? `/signin?next=${encodeURIComponent(canonicalPath)}` : accountHref;
 ---
 
 <!doctype html>
@@ -157,6 +162,7 @@ const searchTitle = isHome ? 'home' : title;
     {showPromo && <PromoPanel />}
     {showSignupPopup && <SignupPopup />}
     <GloveNote />
+    {showNotes && <NotesDock client:media="(min-width: 48rem)" signInHref={notesSignIn} />}
     <!--
       Offline copies of pages (ROADMAP Task 5): an external file (built from src/scripts/offline.ts) that registers
       /sw.js after the page has loaded, in a built site only and while `offline.enabled` (src/config/site.ts) is true.
