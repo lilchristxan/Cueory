@@ -28,6 +28,9 @@ const runtimeProperties = new Set([
   'ring-scale',
   'ring-shift',
   'ring-turn',
+  // Notebook "Save to notes" menu: notesclips.ts places it at the pointer.
+  'notes-x',
+  'notes-y',
 ]);
 
 function sourceFiles(directory: string): string[] {

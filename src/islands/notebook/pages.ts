@@ -9,9 +9,13 @@ export interface Course {
   name: string;
 }
 
+/** The notebook that holds everything saved from the anatomy lab. */
+export const LAB_COURSE_ID = 'anatomy-lab';
+
 export const courses: readonly Course[] = [
   { id: 'fundamentals', name: 'Fundamentals' },
   { id: 'med-surg-1', name: 'Med-surg I' },
+  { id: LAB_COURSE_ID, name: 'Saved from anatomy lab' },
 ];
 
 export interface NotebookPage {
