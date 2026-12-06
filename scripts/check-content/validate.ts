@@ -299,15 +299,27 @@ function checkImageManifest(data: Record<string, unknown>, shown: string, file: 
 
   const manifest = data as unknown as ImageManifest;
   const hosted = new Map<string, { bytes: number; sha256: string }>();
-  const publicDir = resolve(repoRoot, 'public', manifest.folder.replace(/^\/+/, ''));
+  const publicRoot = resolve(repoRoot, 'public');
+  const publicDir = resolve(publicRoot, manifest.folder.replace(/^\/+/, ''));
+  if (publicDir !== publicRoot && !publicDir.startsWith(publicRoot + sep)) {
+    return [`${shown}: folder must stay inside public/.`];
+  }
   const checkHosted = existsSync(publicDir) || resolve(file).startsWith(resolve(repoRoot, 'content') + sep);
-  if (existsSync(publicDir) && statSync(publicDir).isDirectory()) {
-    for (const name of readdirSync(publicDir)) {
-      const full = join(publicDir, name);
-      if (!statSync(full).isFile()) continue;
-      const bytes = readFileSync(full);
-      hosted.set(name, { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+  let names: string[] = [];
+  try {
+    names = readdirSync(publicDir);
+  } catch {
+    names = [];
+  }
+  for (const name of names) {
+    let bytes: Buffer;
+    try {
+      // Read directly (no separate stat first), so there is no check-then-use gap; directories throw and are skipped.
+      bytes = readFileSync(join(publicDir, name));
+    } catch {
+      continue;
     }
+    hosted.set(name, { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
   }
   if (checkHosted) {
     return manifestProblems(manifest, hosted).map((msg) => `${shown}: ${msg}`);
