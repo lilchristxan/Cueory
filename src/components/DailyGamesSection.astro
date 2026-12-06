@@ -436,7 +436,8 @@ const helloCardsAvailable = helloCardsPage(
 
   .games-stage-action {
     position: absolute;
-    inset-block-end: 0;
+    /* Option A: when the keyboard reveals it, the button sits in its own row just under the dots instead of over them. */
+    inset-block-end: calc(var(--game-pager-pull-end) - var(--tap-min) - var(--spacing));
     inset-inline: 0;
     inline-size: max-content;
     max-inline-size: 100%;

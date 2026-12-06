@@ -1,0 +1,1 @@
+status: in review. The keyboard-only "play today's" button on the home games pager now appears under the pager dots instead of on top of them. Nothing changes at rest: the approved board, dots and spacing are identical.
