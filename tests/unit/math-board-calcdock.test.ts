@@ -31,4 +31,14 @@ describe('calculator dock', () => {
     expect(d.y + size.h).toBeLessThanOrEqual(844 - 142);
     expect(defaultPos(size, { w: 1440, h: 900 })).toEqual({ x: 1440 - 252 - 12, y: 900 - 400 - 92 });
   });
+  it('on a phone it rests just above the bottom dock and stays between the header and the dock', () => {
+    const inset = { top: 56, bottom: 56 };
+    const d = defaultPos(size, vp, inset);
+    expect(d.y + size.h).toBe(844 - 56 - DOCK_MARGIN);
+    expect(clampPos({ x: 0, y: 5000 }, size, vp, DOCK_MARGIN, inset).y + size.h).toBe(844 - 56 - DOCK_MARGIN);
+    expect(clampPos({ x: 0, y: -5000 }, size, vp, DOCK_MARGIN, inset).y).toBe(56 + DOCK_MARGIN);
+    expect(moveByKey({ x: 60, y: 56 + DOCK_MARGIN }, 'ArrowUp', true, size, vp, inset)).toEqual({ x: 60, y: 56 + DOCK_MARGIN });
+    const short = { w: 252, h: 110 };
+    expect(defaultPos(short, vp, inset).y + short.h).toBe(844 - 56 - DOCK_MARGIN);
+  });
 });

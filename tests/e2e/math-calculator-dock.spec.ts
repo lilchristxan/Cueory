@@ -149,3 +149,29 @@ test('turning or resizing the window pulls the calculator back inside', async ({
   await page.setViewportSize({ width: 320, height: 560 });
   await expect.poll(async () => inside(await box(page), 320, 560)).toBe(true);
 });
+
+test('on a phone the calculator rests just above the bottom dock, never over it or the header, with the keys shown or hidden', async ({ page }) => {
+  test.skip(vw >= 640, 'the bottom dock is the phone layout');
+  await openCalc(page);
+  const dock = (await page.locator('.mb-strip').boundingBox())!;
+  const head = (await page.locator('.mb-top').boundingBox())!;
+  for (const hide of [false, true]) {
+    if (hide) await page.getByTestId('calc-keys-toggle').click();
+    const b = await box(page);
+    expect(Math.abs(dock.y - (b.y + b.height) - 8)).toBeLessThanOrEqual(1);
+    expect(b.y).toBeGreaterThanOrEqual(head.y + head.height);
+    await expect(page.getByTestId('calc-main')).toBeVisible();
+  }
+  const h = (await page.getByTestId('calc-grab').boundingBox())!;
+  await page.mouse.move(h.x + 20, h.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 20, vh + 400, { steps: 4 });
+  await page.mouse.up();
+  const low = await box(page);
+  expect(low.y + low.height).toBeLessThanOrEqual(dock.y + 0.5);
+  await page.mouse.move(h.x + 20, low.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 20, -400, { steps: 4 });
+  await page.mouse.up();
+  expect((await box(page)).y).toBeGreaterThanOrEqual(head.y + head.height);
+});

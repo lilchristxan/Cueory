@@ -33,7 +33,8 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
 
   /** On a phone the header is above the board and a solid tools dock is fixed along the bottom: the panel stays between them. Elsewhere nothing is reserved. */
   const insets = (): Inset => {
-    if (!window.matchMedia('(max-width: 39.99rem)').matches) return NO_INSET;
+    const phoneFrom = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mathphone').trim();
+    if (!phoneFrom || !window.matchMedia(`(width < ${phoneFrom})`).matches) return NO_INSET;
     const root = panelRef.current?.closest('.mb-root');
     const dock = root?.querySelector<HTMLElement>('.mb-strip')?.getBoundingClientRect();
     const head = root?.querySelector<HTMLElement>('.mb-top');
