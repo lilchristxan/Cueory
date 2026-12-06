@@ -2964,6 +2964,104 @@
   --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
 }
 
+/* ---------- Flashcards builder (/cards): sizes copied from Christian's approved boards (Evening palette, 6 Dec 2026). ----------
+   Colours are the existing tokens; spacing steps reuse the --nb-rem-* and --nb-px-* steps above. Pixel values are noted beside the rem. */
+:root {
+  --fc-column: 60rem;               /* 960 px: the editor column */
+  --fc-study-column: 45rem;         /* 720 px: the study column */
+  --fc-landing-width: 37.5rem;      /* 600 px: the Cards panel */
+  --fc-landing-top: 11.5rem;        /* 184 px: space above the Cards panel on desktop */
+  --fc-edit-top: 1.5rem;            /* 24 px: space above the title */
+  --fc-study-top: 4.25rem;          /* 68 px: space above the study options */
+  --fc-field: 3.25rem;              /* 52 px: a field and the large buttons beside it */
+  --fc-radius-study: 1.75rem;       /* 28 px: the study card */
+  --fc-radius-dialog: 1.25rem;      /* 20 px */
+  --fc-radius-round: 2rem;          /* 32 px: the flip button */
+  --fc-study-card: 25rem;           /* 400 px: the study card's height */
+  --fc-study-card-phone: 22rem;     /* the study card's height on a phone */
+  --fc-front-size: 2.5rem;          /* 40 px: the term when studying */
+  --fc-front-line: 3.75rem;         /* 60 px */
+  --fc-front-size-phone: 2rem;
+  --fc-front-line-phone: 3rem;
+  --fc-title-size: 1.25rem;         /* 20 px: the set title */
+  --fc-title-line: 1.75rem;         /* 28 px */
+  --fc-label-line: 1.25rem;         /* 20 px: a field label */
+  --fc-index-size: 1.125rem;        /* 18 px: the card number */
+  --fc-landing-title: 2rem;         /* 32 px */
+  --fc-landing-line: 3rem;          /* 48 px */
+  --fc-dialog-title: 1.5rem;        /* 24 px */
+  --fc-dialog-line: 2.25rem;        /* 36 px */
+  --fc-round: 3.5rem;               /* 56 px: the small study buttons */
+  --fc-flip-width: 5.5rem;          /* 88 px */
+  --fc-flip-height: 4rem;           /* 64 px */
+  --fc-menu-width: 21.25rem;        /* 340 px */
+  --fc-menu-row: 3rem;              /* 48 px */
+  --fc-dialog-head: 4.5rem;         /* 72 px: a dialog's title row */
+  --fc-dialog-width: 40rem;         /* the import and shortcuts dialogs */
+  --fc-dialog-box: 17rem;           /* the paste box's height */
+  --fc-tabs-height: 3.25rem;
+  --fc-bottom-bar: 4.75rem;         /* 76 px: the phone's bottom bar */
+  --fc-phone-button: 7rem;          /* 112 px */
+  --fc-px-1-5: 1.5px;
+  --fc-progress: 0.75rem;           /* 12 px */
+  --fc-shadow-card: 0 1rem 2.5rem rgb(var(--shadow-tint) / 0.45);
+  --fc-shadow-menu: 0 1.125rem 2.75rem rgb(var(--shadow-tint) / 0.55);
+  --fc-disabled: 0.45;
+  --fc-fill: 0%;                    /* the study progress bar's fill; the page sets it as cards are marked */
+  /* Print: cut-out cards, list and answer key on US Letter, as drawn in the print preview board. */
+  --fc-sheet-width: 8.5in;
+  --fc-sheet-height: 11in;
+  --fc-sheet-pad: 0.5in;
+  --fc-sheet-top: 0.5in;
+  --fc-sheet-bottom: 0.83in;
+  --fc-cut-term: 1.875rem;          /* 30 px */
+  --fc-cut-term-line: 2.8125rem;
+  --fc-cut-def: 1.375rem;           /* 22 px */
+  --fc-cut-def-line: 2.0625rem;
+  --fc-cut-pad: 1.5rem;
+  --fc-list-number: 2.25rem;
+  --fc-list-term: 10rem;
+  --fc-print-title: 1.375rem;
+  --fc-print-title-line: 2.0625rem;
+  --fc-print-row-pad: 0.875rem;
+  --fc-print-key-pad: 0.625rem;
+  --fc-print-small: 0.875rem;
+  --fc-print-small-line: 1.3125rem;
+  --fc-print-page-number: 0.75rem;
+  --fc-print-line: 1px;
+  --fc-print-logo-width: 2rem;
+  --fc-name-line: 12.5rem;
+  --fc-date-line: 6.875rem;
+}
+
+/* Organizer template chooser (approved "Start from a template" rendering): 3 cards of 352 x 240 in a 1120 px column. */
+:root {
+  --dg-chooser-w: 70rem;          /* 1120 px */
+  --dg-chooser-pad-top: 3.5rem;   /* 56 px under the top bar */
+  --dg-chooser-pad-bottom: 3rem;
+  --dg-chooser-title-size: 2.25rem; /* 36 px */
+  --dg-title-gap: 2.125rem;       /* 34 px */
+  --dg-chooser-gap: 2rem;         /* 32 px between cards */
+  --dg-chooser-actions-top: 3rem;
+  --dg-card-h: 15rem;             /* 240 px */
+  --dg-card-radius: 1.125rem;     /* 18 px */
+  --dg-card-border-selected: 0.1875rem;
+  --dg-card-label-h: 3.75rem;     /* 60 px */
+  --dg-card-label-pad: 1.125rem;
+  --dg-card-label-size: 1.125rem; /* 18 px */
+  --dg-card-label-leading: 1.5;
+  --dg-thumb-grid: 1.25rem;       /* 20 px dotted grid on the card pictures */
+  --dg-thumb-dot: 0.075rem;
+  --dg-thumb-dot-fade: 0.1rem;
+  --dg-thumb-pad-y: 0.875rem;
+  --dg-thumb-pad-x: 1rem;
+  --dg-check: 1.75rem;            /* 28 px badge on the chosen card */
+  --dg-big-h: 3rem;               /* 48 px Cancel and Use template */
+  --dg-big-pad: 1.5rem;
+  --dg-big-pad-primary: 1.75rem;
+  --dg-big-radius: 0.75rem;
+}
+
 /* ---------- CRM (owner dashboard, approved dark rendering, Dec 2026) ----------
    The CRM is always in the Evening palette, whatever the visitor picked, so it has its own block: the same Charcoal,
    Walnut, Bronze, Ivory and Sand as the Evening palette, plus the sizes the approved rendering uses. Used by
