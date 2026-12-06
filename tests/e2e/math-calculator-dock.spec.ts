@@ -31,7 +31,10 @@ test('the calculator is fixed, stays in view when the page scrolls, and the note
   // Mobile WebKit does not support mouse.wheel (same pattern as signup-popup.spec.ts and game-results.spec.ts);
   // keep mouse.wheel everywhere else and assert actual scroll movement on every engine.
   if (!(browserName === 'webkit' && isMobile)) await page.mouse.wheel(0, 400);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(100);
+  // The page must actually have scrolled, all the way to its end (a short desktop page may only scroll a few pixels).
+  const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(maxScroll).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(maxScroll - 1);
   const after = await box(page);
   expect(after.x).toBe(before.x);
   expect(after.y).toBe(before.y);
