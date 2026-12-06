@@ -225,6 +225,24 @@ test('pages: duplicate, move, delete to Trash and restore', async ({ page }, inf
   await expect(side.getByRole('group', { name: 'Search results' }).getByRole('button')).toHaveCount(1);
 });
 
+test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the sidebar search is a desktop and tablet control');
+  await openEditor(page);
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await side.getByRole('button', { name: 'Search' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search pages' });
+  await expect(search).toBeFocused();
+  await search.fill('Week');
+  await editor(page).click();
+  await page.keyboard.type('a');
+  await page.waitForTimeout(350); // NotebookApp debounces page-list updates by 300 ms.
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('b');
+  await expect(editor(page)).toContainText('ab');
+  await expect(search).toHaveValue('Week');
+});
+
+
 test('a page inside a page: one level only', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'covered with the desktop sidebar');
   await openEditor(page);
