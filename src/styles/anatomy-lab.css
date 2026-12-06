@@ -973,5 +973,4 @@ html.lab-open body header[data-scroll-header] {
   top: 0;
   inset-inline: 0;
   transform: translateY(-100%);
-  transition: none;
 }
