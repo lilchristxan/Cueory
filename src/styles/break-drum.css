@@ -20,7 +20,7 @@
 .brk-panels { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transform-style: preserve-3d; }
 .brk-panel {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 var(--brk-panel-pad);
-  height: var(--brk-panel-h); text-align: center; font-size: var(--brk-panel-font); line-height: 1.25; overflow: hidden;
+  height: var(--brk-panel-h); text-align: center; font-size: var(--brk-panel-font); line-height: 1.5; overflow: hidden;
   background: var(--brk-glass-a); color: var(--brk-glass-text); border: var(--brk-border) solid var(--brk-glass-edge); box-shadow: var(--brk-glass-shine); box-sizing: border-box;
   backface-visibility: hidden;
   transform: rotateX(calc(var(--brk-i, 0) * var(--brk-step, 0) * 1deg)) translateZ(calc(var(--brk-radius, 1) * var(--brk-panel-h)));
