@@ -15,6 +15,15 @@
   html.lab-open .lab-page {
     visibility: visible;
   }
+  /* The skip link stays the first Tab stop and lands on <main>, which holds the lab; on focus it sits above the lab. */
+  html.lab-open body > a[href='#main'],
+  html.lab-open body main#main {
+    visibility: visible;
+  }
+  html.lab-open body > a[href='#main']:focus {
+    position: fixed;
+    z-index: 70;
+  }
   .lab-page {
     background: var(--lab-stage-flat);
   }

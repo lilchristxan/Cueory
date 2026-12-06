@@ -50,16 +50,28 @@ test.describe('anatomy lab: full page', () => {
     expect(scroll.pageWidth).toBeLessThanOrEqual(viewport.width);
     expect(scroll.labWidth).toBeLessThanOrEqual(viewport.width);
     expect(scroll.overflow).toBe('hidden');
-    // Every focus stop is inside the lab (past the last one, focus rests on the page itself, never on hidden chrome).
+    // Every focus stop is inside the lab, except the page's skip link, which stays the first Tab stop and lands on
+    // <main> (past the last one, focus rests on the page itself, never on hidden chrome).
     for (let i = 0; i < 30; i += 1) {
       await page.keyboard.press('Tab');
       const where = await page.evaluate(() => {
         const active = document.activeElement;
         if (!active || active === document.body) return 'page';
+        if (active.matches('a[href="#main"]')) return 'skip';
         return active.closest('[data-testid="anatomy-page"]') ? 'lab' : 'outside';
       });
       expect(where).not.toBe('outside');
     }
+    // The skip link is first in the order and moves the student to <main>, which holds the lab.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.goto(page.url());
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'skip to content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+    await expect(page.locator('main#main').getByTestId('anatomy-page')).toBeVisible({ timeout: 20_000 });
   });
 
   test('the credits sit at the bottom of the body systems box and in settings', async ({ page }) => {

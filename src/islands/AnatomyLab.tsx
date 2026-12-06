@@ -1341,7 +1341,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }, [autoOpen]);
 
   useEffect(() => {
-    if (phase === 'open') canvasRef.current?.focus();
+    // The lab opens by itself now: do not pull focus off the skip link (or anything else) a student already reached.
+    const resting = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+    if (phase === 'open' && (resting || !autoOpen)) canvasRef.current?.focus();
     if (phase === 'error') fallbackHeadingRef.current?.focus();
   }, [phase]);
 
