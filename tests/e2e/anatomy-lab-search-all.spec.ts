@@ -111,7 +111,10 @@ test.describe('anatomy lab: search every body system', () => {
 
   test('the visible credits name Uberon and link its licence', async ({ page }) => {
     await openLab(page);
+    const systems = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'body systems', exact: true });
+    if ((await systems.getAttribute('aria-expanded')) === 'false') await systems.click();
     const credits = page.getByTestId('anatomy-credits');
+    await expect(credits).toBeVisible();
     await expect(credits).toContainText('Related names: Uberon (Mungall et al., 2012), CC BY 3.0');
     await expect(credits.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
     await expect(credits.getByRole('link', { name: 'Uberon' })).toHaveAttribute('href', 'https://github.com/obophenotype/uberon');
