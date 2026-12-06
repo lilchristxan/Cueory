@@ -920,7 +920,9 @@ test.describe('anatomy lab whole body loads layers on demand', () => {
     expect(html, 'draft-enabled Playwright builds must include this source structure').toContain(sourceId);
     expect(html.split(sourceId).length - 1).toBe(1);
 
-    await expect(page.getByRole('button', { name: 'whole body', exact: true })).toHaveCount(0);
+    // The lab now opens by itself on page load, so a live DOM count right after goto() races hydration. What this test
+    // protects is the served HTML: it never carries the whole-body option, which is added once the lab has opened.
+    expect(html, 'the initial HTML must not offer whole body').not.toContain('whole body');
     await openLabPanels(page);
     await expect(
       page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body', exact: true }),
