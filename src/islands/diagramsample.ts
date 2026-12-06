@@ -62,8 +62,14 @@ export function teaConnectDiagram(): Diagram {
   };
 }
 
-export const EXAMPLES: Record<string, () => Diagram> = {
-  'making-tea': teaDiagram,
-  'making-tea-phone': teaPhoneDiagram,
-  'making-tea-connect': teaConnectDiagram,
-};
+export const EXAMPLES: ReadonlyMap<string, () => Diagram> = new Map([
+  ['making-tea', teaDiagram],
+  ['making-tea-phone', teaPhoneDiagram],
+  ['making-tea-connect', teaConnectDiagram],
+]);
+
+/** The example named by ?example=, or null. A Map lookup, so names like "constructor" or "__proto__" never match. */
+export function exampleFor(name: string | null): Diagram | null {
+  const make = name === null ? undefined : EXAMPLES.get(name);
+  return make ? make() : null;
+}

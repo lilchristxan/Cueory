@@ -7,7 +7,7 @@ import {
 } from './diagram';
 import { canRedo, canUndo, commit, redo, startHistory, undo, type History } from './diagramhistory';
 import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shapeAt, snap, toWorld, zoomAt, type Point, type View } from './diagramgeometry';
-import { EXAMPLES } from './diagramsample';
+import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
 import type { SessionState } from './supabaseclient';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
@@ -47,7 +47,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [phone, setPhone] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // ?example=making-tea opens the everyday example from the approved renderings (read once; nothing is stored).
-  const histRef = useRef<History<Diagram>>(startHistory(initial ?? (EXAMPLES[new URLSearchParams(window.location.search).get('example') ?? '']?.() ?? emptyDiagram())));
+  const histRef = useRef<History<Diagram>>(startHistory(initial ?? exampleFor(new URLSearchParams(window.location.search).get('example')) ?? emptyDiagram()));
   const [hist, setHist] = useState(histRef.current);
   const [draft, setDraft] = useState<Diagram | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -345,6 +345,20 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   };
 
   // ---------- Keyboard ----------
+  // The canvas itself is focusable so the view has a keyboard route: arrows pan, plus and minus zoom, 0 fits.
+  const onCanvasKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = GRID * 5;
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      const dx = e.key === 'ArrowLeft' ? step : e.key === 'ArrowRight' ? -step : 0;
+      const dy = e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
+      setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+    } else if (e.key === '+' || e.key === '=') { e.preventDefault(); stepZoom(1); }
+    else if (e.key === '-') { e.preventDefault(); stepZoom(-1); }
+    else if (e.key === '0') { e.preventDefault(); fit(); }
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (editing) return;
     const t = e.target as HTMLElement;
@@ -472,7 +486,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
 
       <div className="dg-stage">
         <div
-          ref={canvasRef} className="dg-canvas" role="group" aria-label="Diagram canvas" data-tool={tool} style={canvasVars}
+          ref={canvasRef} className="dg-canvas" role="group" aria-label="Diagram canvas, arrow keys move the view, plus and minus zoom, 0 fits" tabIndex={0} onKeyDown={onCanvasKey} data-tool={tool} style={canvasVars}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endGesture} onPointerCancel={endGesture} onDoubleClick={onDoubleClick}
         >
           <DiagramWorld

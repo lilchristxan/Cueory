@@ -3,7 +3,7 @@ import {
   addLink, addShape, currentHead, cycleHead, duplicateShape, emptyDiagram, makeShape, moveShape, nextId, outline, parseDiagram,
   removeSelection, reorder, resizeBy, resizeShape, setShapeText, setSwatch, shapeById, toggleDashed, MIN_SIZE, LIMITS, type Diagram,
 } from '../../src/islands/diagram';
-import { teaDiagram } from '../../src/islands/diagramsample';
+import { exampleFor, teaDiagram } from '../../src/islands/diagramsample';
 
 const two = (): Diagram => {
   let d = emptyDiagram();
@@ -150,5 +150,16 @@ describe('parseDiagram', () => {
     const parsed = parseDiagram({ shapes: [{ id: 't', kind: 'table', x: 0, y: 0, w: 200, h: 100, text: 'x'.repeat(999), cols: 2, rows: 2, cells: ['a', 7] }] });
     expect(parsed.shapes[0]!.text).toHaveLength(LIMITS.text);
     expect(parsed.shapes[0]!.cells).toEqual(['a', '', '', '']);
+  });
+});
+
+describe('?example= lookup', () => {
+  it('opens a named example', () => {
+    expect(exampleFor('making-tea')?.shapes.length).toBeGreaterThan(0);
+  });
+  it('falls back (null, so the empty diagram) for unknown names and inherited object keys', () => {
+    for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'nope', '', null]) {
+      expect(exampleFor(name)).toBeNull();
+    }
   });
 });

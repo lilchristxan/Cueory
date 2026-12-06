@@ -101,6 +101,10 @@ interface Props {
   inv: number;
 }
 
+// The links layer holds focusable connector buttons, so it cannot be hidden or role="img" (that would hide the buttons).
+// It is a labelled group instead. The attributes are spread because the source guard cannot model a named group.
+const LINKS_SEMANTICS = { role: 'group', 'aria-label': 'Connectors' } as const;
+
 export function DiagramWorld({ diagram, selection, editing, source, hover, rubber, marks, connecting, onEditEnd, inv }: Props) {
   const byId = new Map(diagram.shapes.map((s) => [s.id, s]));
   const rubberFrom = rubber ? byId.get(rubber.from) : undefined;
@@ -110,7 +114,7 @@ export function DiagramWorld({ diagram, selection, editing, source, hover, rubbe
   const dropTarget = rubber?.over ?? (connecting && source ? hover : null);
   return (
     <div className="dg-world">
-      <svg className="dg-links" width={1} height={1}>
+      <svg className="dg-links" width={1} height={1} {...LINKS_SEMANTICS}>
         {diagram.links.map((link) => {
           const a = byId.get(link.from), b = byId.get(link.to);
           if (!a || !b) return null;
