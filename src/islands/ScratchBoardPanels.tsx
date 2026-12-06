@@ -38,7 +38,7 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
     const root = panelRef.current?.closest('.mb-root');
     const dock = root?.querySelector<HTMLElement>('.mb-strip')?.getBoundingClientRect();
     const head = root?.querySelector<HTMLElement>('.mb-top');
-    return { top: head?.offsetHeight ?? 0, bottom: dock ? Math.max(0, window.innerHeight - dock.top) : 0 };
+    return { top: head ? Math.max(0, Math.round(head.getBoundingClientRect().bottom + window.scrollY - DOCK_MARGIN)) : 0, bottom: dock ? Math.max(0, window.innerHeight - dock.top) : 0 };
   };
   const measure = () => {
     const r = panelRef.current?.getBoundingClientRect();
