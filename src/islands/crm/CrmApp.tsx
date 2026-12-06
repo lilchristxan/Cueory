@@ -287,8 +287,8 @@ export default function CrmApp({ live = false }: { live?: boolean }) {
           <strong>SAMPLE</strong> Made-up numbers. Nothing here is real.{sampleNote && ` ${sampleNote}`}
         </p>
       )}
-      <nav aria-label="CRM sections" className="crm-nav print:hidden" data-testid="crm-nav">
-        <ul ref={navList} className="crm-nav-list flex-nowrap overflow-x-auto crm-wide:flex-wrap crm-wide:overflow-visible" data-testid="crm-nav-list">
+      <nav aria-label="CRM sections" className="crm-nav @container print:hidden" data-testid="crm-nav">
+        <ul ref={navList} className="crm-nav-list flex-nowrap overflow-x-auto crm-wide:flex-wrap crm-wide:overflow-visible @max-crm-narrow:flex-wrap @max-crm-narrow:overflow-visible" data-testid="crm-nav-list">
           {SCREENS.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} aria-current={s.id === current.id ? 'page' : undefined} className="crm-pill" data-testid={`nav-${s.id}`}>

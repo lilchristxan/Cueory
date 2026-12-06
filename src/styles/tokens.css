@@ -18,6 +18,7 @@
 
 @theme {
   --breakpoint-crm-wide: 64rem;  /* CRM: the wide dashboard layout from here (crm.css, through @variant) */
+  --container-crm-narrow: 16rem; /* CRM nav: below this width (large text) the pills wrap so none is hidden */
   --breakpoint-crm-mid: 40rem;   /* CRM: three small cards across from here */
 
   /* Remove Tailwind's built-in palette so only brand colors can be used. */
@@ -2943,7 +2944,9 @@
   --crm-text-small: 0.8125rem;
   --crm-chart-h: 8.75rem;
   --crm-spark-h: 2.5rem;
+  --crm-tile-min: 9rem;         /* narrowest small card; larger text turns two columns into one */
   --crm-stroke: 2px;
+  --crm-leading: 1.5;           /* body text minimum (tests/e2e/body-line-height.spec.ts) */
   --crm-chart-fill: 0.16;
   /* Plain lengths the CRM sheet uses, so crm.css holds no literal sizes. */
   --crm-len-0p125rem: 0.125rem;
