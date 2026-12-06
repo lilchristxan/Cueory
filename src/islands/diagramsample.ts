@@ -62,14 +62,12 @@ export function teaConnectDiagram(): Diagram {
   };
 }
 
-export const EXAMPLES: ReadonlyMap<string, () => Diagram> = new Map([
-  ['making-tea', teaDiagram],
-  ['making-tea-phone', teaPhoneDiagram],
-  ['making-tea-connect', teaConnectDiagram],
-]);
-
-/** The example named by ?example=, or null. A Map lookup, so names like "constructor" or "__proto__" never match. */
+/** The example named by ?example=, or null. A switch over literal names, so no user-controlled value selects a function. */
 export function exampleFor(name: string | null): Diagram | null {
-  const make = name === null ? undefined : EXAMPLES.get(name);
-  return make ? make() : null;
+  switch (name) {
+    case 'making-tea': return teaDiagram();
+    case 'making-tea-phone': return teaPhoneDiagram();
+    case 'making-tea-connect': return teaConnectDiagram();
+    default: return null;
+  }
 }
