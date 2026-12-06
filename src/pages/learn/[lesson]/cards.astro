@@ -5,7 +5,7 @@ import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
 import CardDeck from '../../../islands/CardDeck';
-import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
+import { HIDDEN_MODES, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { studyModes } from '../../../config/modes';
 import Wordmark from '../../../components/Wordmark.astro';
@@ -24,7 +24,7 @@ const cardsNotice = statusNotice(status, 'cards');
 const page = `${lesson.href}/cards`;
 // The other ways to study this lesson, for the menu beside "cards" (Christian, 2026-11-26).
 const otherModes = lesson.modes
-  .filter((mode) => mode.id !== 'cards')
+  .filter((mode) => mode.id !== 'cards' && !HIDDEN_MODES.has(mode.id))
   .map((mode) => ({ href: mode.href, name: studyModes.find((known) => known.id === mode.id)?.name ?? mode.id }));
 ---
 
