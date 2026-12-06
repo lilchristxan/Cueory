@@ -2736,6 +2736,8 @@
 
 /* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
 :root {
+  --notes-z: 40;                     /* the docked notes panel sits above page content */
+  --notes-width: 25rem;               /* replaced at runtime while the panel is open */
   --nb-bar-height: 3.5rem;            /* 56 px: the top bar */
   --nb-tap: 2.75rem;                  /* 44 px: every button and row */
   --nb-sidebar-width: 18rem;          /* 288 px */

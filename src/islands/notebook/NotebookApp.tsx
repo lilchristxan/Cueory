@@ -17,6 +17,8 @@ interface Props {
   signInHref: string;
   /** Staging, previews and test builds only: ?preview=1 opens the editor without an account, for checking it. */
   previewAllowed: boolean;
+  /** The docked side panel on study pages: no logo, no account link, the page list slides over the writing. */
+  compact?: boolean;
 }
 
 type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
@@ -74,11 +76,11 @@ function downloadText(filename: string, text: string, mime: string): void {
   URL.revokeObjectURL(url);
 }
 
-export default function NotebookApp({ signInHref, previewAllowed }: Props) {
+export default function NotebookApp({ signInHref, previewAllowed, compact = false }: Props) {
   const [access, setAccess] = useState<Access>('checking');
   const [phone, setPhone] = useState(false);
-  const [docked, setDocked] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [docked, setDocked] = useState(!compact);
+  const [sidebarOpen, setSidebarOpen] = useState(!compact);
   const [pages, setPages] = useState<NotebookPage[]>(() => [firstPage()]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -92,6 +94,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
 
   useEffect(() => {
+    if (compact) return;
     const stops = [
       watchMedia('(max-width: 39.99rem)', setPhone),
       watchMedia('(min-width: 64rem)', (matches) => {
@@ -100,7 +103,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       }),
     ];
     return () => stops.forEach((stop) => stop());
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     let live = true;
@@ -121,7 +124,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
     return () => {
       live = false;
     };
-  }, [previewAllowed]);
+  }, [previewAllowed, compact]);
 
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
 
@@ -370,7 +373,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       {pageMenuNode}
     </header>
   ) : (
-    <header className="nb-bar" data-study-bar>
+    <header className="nb-bar" data-study-bar={compact ? undefined : ''}>
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="sidebar" />
       </button>
@@ -390,10 +393,10 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           ))}
         </ol>
       </nav>
-      <Logo />
+      {compact ? null : <Logo />}
       <span className="nb-spacer" />
       {pageMenuButtonNode}
-      <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>
+      {compact ? null : <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>}
       {pageMenuNode}
     </header>
   );
