@@ -554,8 +554,8 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
 });
 
 test('Matching pairs terms with meanings by keyboard, counting misses', async ({ page }) => {
-  await page.goto('/learn/study-skills');
-  await page.getByRole('link', { name: "match this lesson's terms and meanings" }).click();
+  // Matching is hidden from the hub for now (Christian, 2026-12-06), but its page is kept.
+  await page.goto('/learn/study-skills/matching');
   await expect(page).toHaveURL(/\/learn\/study-skills\/matching$/);
   await expect(page.getByText('Matched 0 of 3 · Misses: 0')).toBeVisible();
 
@@ -651,12 +651,12 @@ test.describe('without JavaScript', () => {
     }
   });
 
-  test('"ways to study" is the vial platter: all eleven vials are built and the front one shows without scripts', async ({
+  test('"ways to study" is the vial platter: all ten vials are built and the front one shows without scripts', async ({
     page,
   }) => {
     await page.goto('/');
     const platter = page.locator('#ways-to-study');
-    await expect(platter.locator('[data-platter-vial]')).toHaveCount(11);
+    await expect(platter.locator('[data-platter-vial]')).toHaveCount(10);
     await platter.scrollIntoViewIfNeeded();
     await expect(platter.getByRole('heading', { level: 2, name: 'one lesson, multiple ways to study' })).toBeVisible();
     await expect(platter.locator('[data-platter-vial][data-active]')).toBeVisible();
