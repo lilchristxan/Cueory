@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Template chooser and PNG export for the organizer (task organizer 2). */
+async function chooser(page: Page, query = '') {
+  await page.goto(`/organizer${query}`);
+  await expect(page.getByRole('dialog', { name: 'Start from a template' })).toBeVisible();
+}
+
+test.describe('organizer templates', () => {
+  test('a new organizer opens on "Start from a template", with Blank chosen and six cards', async ({ page }) => {
+    await chooser(page);
+    const dialog = page.getByRole('dialog', { name: 'Start from a template' });
+    await expect(dialog.getByRole('button', { name: 'Blank' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Concept map', 'Flowchart', 'Cause-and-effect chain', 'Compare two things', 'Care plan boxes']) await expect(dialog.getByRole('button', { name })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('Cancel opens an empty canvas', async ({ page }) => {
+    await chooser(page);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('group', { name: 'Diagram canvas' })).toBeVisible();
+    await expect(page.getByLabel('Diagram outline').getByRole('listitem')).toHaveCount(0);
+  });
+
+  test('using the Flowchart template draws its shapes and links, and Undo takes it back', async ({ page }) => {
+    await chooser(page);
+    await page.getByRole('button', { name: 'Flowchart' }).click();
+    await expect(page.getByRole('button', { name: 'Flowchart' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /Use template/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Start from a template' })).toHaveCount(0);
+    const outline = page.getByLabel('Diagram outline').getByRole('listitem');
+    await expect(outline).toHaveCount(4 + 3);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(outline).toHaveCount(0);
+  });
+
+  test('the chooser can be reopened from the editor and keeps the current diagram when cancelled', async ({ page }) => {
+    await page.goto('/organizer?example=making-tea');
+    await expect(page.getByRole('group', { name: 'Diagram canvas' })).toBeVisible();
+    const more = page.getByRole('button', { name: 'More' });
+    if (await more.isVisible()) { await more.click(); await page.getByRole('button', { name: 'Templates' }).click(); }
+    else { await page.getByRole('button', { name: 'Open format panel' }).click(); await page.getByRole('button', { name: 'Start from a template' }).click(); }
+    await expect(page.getByRole('dialog', { name: 'Start from a template' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Rounded box: Boil the water' })).toBeAttached();
+  });
+
+  test('keyboard: Tab reaches the next card and Enter chooses it', async ({ page }) => {
+    await chooser(page);
+    await page.getByRole('button', { name: 'Blank' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Concept map' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('organizer PNG export', () => {
+  test('downloads a real PNG named after the page, with no request to anywhere else', async ({ page }) => {
+    await page.goto('/organizer?example=making-tea');
+    await expect(page.getByRole('group', { name: 'Diagram canvas' })).toBeVisible();
+    const external: string[] = [];
+    page.on('request', (r) => { const u = r.url(); if (!u.startsWith('http://localhost') && !u.startsWith('data:') && !u.startsWith('blob:')) external.push(u); });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export PNG' }).click()]);
+    expect(download.suggestedFilename()).toBe('organizer.png');
+    const bytes = readFileSync((await download.path())!);
+    expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    expect(bytes.length).toBeGreaterThan(5000);
+    expect(external).toEqual([]);
+  });
+
+  test('an empty canvas has nothing to export', async ({ page }) => {
+    await page.goto('/organizer');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Export PNG' })).toBeDisabled();
+  });
+});

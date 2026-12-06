@@ -88,9 +88,9 @@ export function Sheet({ label, items, children }: { label: string; items?: Sheet
 
 interface PanelProps {
   diagram: Diagram; selection: Selection; controls: Controls | null; text: string | null; onText: (v: string) => void;
-  onSelect: (s: Selection) => void; onClose: () => void; actions: SheetItem[];
+  onSelect: (s: Selection) => void; onClose: () => void; onTemplates: () => void; actions: SheetItem[];
 }
-export function Panel({ diagram, selection, controls, text, onText, onSelect, onClose, actions }: PanelProps) {
+export function Panel({ diagram, selection, controls, text, onText, onSelect, onClose, onTemplates, actions }: PanelProps) {
   const list = outline(diagram);
   const picked = (type: 'shape' | 'link', id: string) => selection?.type === type && selection.id === id;
   return (
@@ -112,6 +112,7 @@ export function Panel({ diagram, selection, controls, text, onText, onSelect, on
           </div>
         </>
       ) : <p className="dg-empty">Nothing selected</p>}
+      <button type="button" className="dg-action" onClick={onTemplates}><Icon name="template" size={20} />Start from a template</button>
       <h2>Outline</h2>
       {list.shapes.length === 0 ? <p className="dg-empty">No shapes yet</p> : (
         <ul className="dg-list" aria-label="Shapes">

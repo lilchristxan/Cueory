@@ -10,6 +10,9 @@ import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shape
 import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
 import type { SessionState } from './supabaseclient';
+import { downloadPng } from './diagramdownload';
+import type { Template } from './diagramtemplates';
+import { TemplateChooser } from './DiagramTemplates';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
 import { Icon } from './DiagramIcons';
 import { DiagramWorld, type Editing, type EditEnd, type Rubber } from './DiagramWorld';
@@ -47,7 +50,12 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [phone, setPhone] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // ?example=making-tea opens the everyday example from the approved renderings (read once; nothing is stored).
-  const histRef = useRef<History<Diagram>>(startHistory(initial ?? exampleFor(new URLSearchParams(window.location.search).get('example')) ?? emptyDiagram()));
+  const example = useRef(exampleFor(new URLSearchParams(window.location.search).get('example')));
+  const histRef = useRef<History<Diagram>>(startHistory(initial ?? example.current ?? emptyDiagram()));
+  // A new organizer opens on "Start from a template"; an example or a given diagram goes straight to the canvas.
+  const [chooser, setChooser] = useState(() => !initial && !example.current);
+  const [fitTick, setFitTick] = useState(0);
+  const appRef = useRef<HTMLDivElement>(null);
   const [hist, setHist] = useState(histRef.current);
   const [draft, setDraft] = useState<Diagram | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -123,6 +131,23 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
+
+  // Everything behind the template chooser is switched off for keyboards and screen readers while it is open.
+  useLayoutEffect(() => { if (appRef.current) appRef.current.inert = chooser; }, [chooser]);
+  useEffect(() => { if (fitTick) setView(fitView(histRef.current.present, sizeRef.current)); }, [fitTick]);
+
+  const applyTemplate = (t: Template) => {
+    // One undoable step: Undo brings back whatever was on the canvas before.
+    apply(() => t.diagram());
+    setSelection(null); setTool('select'); setSource(null); setRubber(null); setSheet('none'); setEditing(null);
+    setChooser(false); setFitTick((n) => n + 1);
+    say(t.id === 'blank' ? 'Blank canvas.' : `${t.name} template added.`);
+  };
+  const exportPng = async () => {
+    say('Exporting.');
+    const ok = await downloadPng(histRef.current.present, title, rootRef.current!).catch(() => false);
+    say(ok ? 'Exported as a PNG.' : 'The picture could not be made.');
+  };
 
   // ---------- Actions ----------
   const select = (s: Selection) => { setSelection(s); setSheet('none'); };
@@ -455,12 +480,14 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
 
   return (
     <div ref={rootRef} className="dg-root" data-layout={phone ? 'phone' : 'desktop'} onKeyDown={onKeyDown}>
+      <div ref={appRef} className="dg-app">
       <header className="dg-bar">
         {phone ? (
           <>
             <a className="dg-btn" href={backHref} aria-label="Back to lesson"><Icon name="back" /></a>
             <p className="dg-title">{title}</p>
             <button type="button" className="dg-chip" aria-label={`Zoom level, ${percent} percent. Fit to screen`} onClick={fit}>{percent}%</button>
+            <button type="button" className="dg-btn" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}><Icon name="download" /></button>
           </>
         ) : (
           <>
@@ -477,7 +504,10 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Zoom in" disabled={view.zoom >= 2} onClick={() => stepZoom(1)}><Icon name="plus" /></button>
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
-            <div className="dg-bar-side" data-end>{signIn}</div>
+            <div className="dg-bar-side" data-end>
+              {signIn}
+              <button type="button" className="dg-action" disabled={diagram.shapes.length === 0} onClick={exportPng}><Icon name="download" />Export PNG</button>
+            </div>
           </>
         )}
       </header>
@@ -520,6 +550,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
           <Sheet label="More" items={[
             { label: 'Redo', icon: 'redo', onClick: () => { doRedo(); setSheet('none'); }, disabled: !canRedo(hist) },
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
+            { label: 'Templates', icon: 'template', onClick: () => { setChooser(true); setSheet('none'); } },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
           ]} />
@@ -544,7 +575,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             diagram={diagram} selection={selection} controls={controls} text={panelText} actions={actions}
             onText={(v) => selShape && apply((d) => setShapeText(d, selShape.id, v), `text:${selShape.id}`)}
             onSelect={(s) => { select(s); if (s?.type === 'shape') focusAfter.current = s.id; }}
-            onClose={() => setPanel(false)}
+            onClose={() => setPanel(false)} onTemplates={() => { setPanel(false); setChooser(true); }}
           />
         )}
       </div>
@@ -558,6 +589,10 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       )}
       {!panel && <OutlineText diagram={diagram} />}
       <div className="dg-sr" role="status" aria-live="polite">{said}</div>
+      </div>
+      {chooser && (
+        <TemplateChooser parent={parent} title={title} backHref={backHref} phone={phone} onCancel={() => setChooser(false)} onUse={applyTemplate} />
+      )}
     </div>
   );
 }
