@@ -1,0 +1,373 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fromCsv, toCsv } from './csv';
+import { Icon } from './icons';
+import { LineRow, type KeyboardRange } from './LineRow';
+import { MoreMenu } from './MoreMenu';
+import {
+  addAlt, blanksOf, flatText, hasText, markableRange, markRange, newId, parseLine, practiceLines, removeAlt, unmarkBlank, type Line,
+} from './model';
+import { Practice } from './Practice';
+import { PrintDialog } from './PrintDialog';
+import { readNativeSelection, textWords } from './selection';
+import { ShortcutsDialog } from './ShortcutsDialog';
+import { fillInStore } from './store';
+import { TopBar } from './TopBar';
+import { getSupabase } from '../supabaseclient';
+
+interface Props {
+  /** Where the Sign in to save button goes. */
+  signInHref: string;
+  /** Staging, previews and test builds only: ?preview=1 acts as a signed-in student, to check the signed-in buttons. */
+  previewAllowed: boolean;
+}
+
+type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
+
+interface Selection { lineId: string; start: number; end: number; keyboard: KeyboardRange | null }
+
+const MAX_LINES = 300;
+const MAX_LINE = 500;
+const MAX_FILE = 524288;
+
+/** True on a phone. The breakpoint is read from the --fi-phone-max token, so it lives in tokens.css only. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const max = getComputedStyle(document.documentElement).getPropertyValue('--fi-phone-max').trim() || '0';
+    const list = window.matchMedia(`(max-width: ${max})`);
+    const update = () => setPhone(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
+const emptyLine = (): Line => ({ id: newId(), segs: [] });
+
+export default function FillInApp({ signInHref, previewAllowed }: Props) {
+  const phone = usePhone();
+  const [access, setAccess] = useState<Access>('checking');
+  const [title, setTitle] = useState('');
+  const [lines, setLines] = useState<Line[]>(() => [emptyLine()]);
+  const [editingId, setEditingId] = useState<string | null>(() => null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [sel, setSel] = useState<Selection | null>(null);
+  const [blank, setBlank] = useState<{ lineId: string; seg: number } | null>(null);
+  const [view, setView] = useState<'edit' | 'practise'>('edit');
+  const [printOpen, setPrintOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const addButton = useRef<HTMLButtonElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  // The first, empty line starts in writing mode (without taking focus on load).
+  useEffect(() => {
+    setEditingId((current) => current ?? lines[0]?.id ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    if (previewAllowed && new URLSearchParams(window.location.search).get('preview') === '1') {
+      setAccess('preview');
+      return;
+    }
+    getSupabase()
+      .then(async (client) => {
+        if (!client) return false;
+        const { data } = await client.auth.getSession();
+        return Boolean(data.session);
+      })
+      .catch(() => false)
+      .then((signedIn) => {
+        if (live) setAccess(signedIn ? 'signedIn' : 'signedOut');
+      });
+    return () => {
+      live = false;
+    };
+  }, [previewAllowed]);
+
+  // What a student selects with the mouse or by touch.
+  useEffect(() => {
+    const change = () => {
+      const native = readNativeSelection();
+      if (native) setSel({ ...native, keyboard: null });
+      else setSel((previous) => (previous && previous.keyboard === null ? null : previous));
+    };
+    document.addEventListener('selectionchange', change);
+    return () => document.removeEventListener('selectionchange', change);
+  }, []);
+
+  // Nothing is kept yet, so leaving a page with writing on it asks first.
+  useEffect(() => {
+    if (fillInStore.persists) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!lines.some(hasText)) return;
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [lines]);
+
+  const signedIn = access === 'signedIn' || access === 'preview';
+  const studyLines = useMemo(() => practiceLines(lines), [lines]);
+  const selectedLine = sel ? lines.find((line) => line.id === sel.lineId) : undefined;
+  const range = sel && selectedLine ? markableRange(selectedLine, sel.start, sel.end) : null;
+  const selectedText = range && selectedLine ? flatText(selectedLine).slice(range[0], range[1]) : '';
+
+  const clearSelection = useCallback(() => {
+    setSel(null);
+    window.getSelection()?.removeAllRanges();
+  }, []);
+
+  const update = (id: string, change: (line: Line) => Line) => setLines((previous) => previous.map((line) => (line.id === id ? change(line) : line)));
+
+  const make = useCallback(() => {
+    if (!sel || !selectedLine || !range) return;
+    const made = markRange(selectedLine, sel.start, sel.end);
+    setLines((previous) => previous.map((line) => (line.id === made.id ? made : line)));
+    setMessage(`Blank made: ${selectedText}`);
+    clearSelection();
+  }, [sel, selectedLine, range, selectedText, clearSelection]);
+
+  const startEdit = (id: string) => {
+    clearSelection();
+    setBlank(null);
+    setEditingId(id);
+    setFocusId(id);
+  };
+
+  const addLine = () => {
+    const line = emptyLine();
+    clearSelection();
+    setLines((previous) => (previous.length >= MAX_LINES ? previous : [...previous, line]));
+    setEditingId(line.id);
+    setFocusId(line.id);
+  };
+
+  const commit = (id: string, raw: string, next: boolean) => {
+    const parts = raw.split(/\r?\n/).map((part) => part.trim().slice(0, MAX_LINE)).filter(Boolean);
+    const made = parts.map((part, i) => parseLine(part, i === 0 ? id : newId()));
+    const follow = next && made.length ? emptyLine() : null;
+    setLines((previous) => {
+      const at = previous.findIndex((line) => line.id === id);
+      if (at < 0) return previous;
+      const room = MAX_LINES - (previous.length - 1);
+      return [...previous.slice(0, at), ...made.slice(0, Math.max(0, room)), ...(follow && room > made.length ? [follow] : []), ...previous.slice(at + 1)];
+    });
+    setEditingId(follow ? follow.id : null);
+    setFocusId(follow ? follow.id : null);
+    if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
+  };
+
+  const remove = (id: string) => {
+    setLines((previous) => previous.filter((line) => line.id !== id));
+    if (sel?.lineId === id) clearSelection();
+    if (blank?.lineId === id) setBlank(null);
+    if (editingId === id) setEditingId(null);
+    requestAnimationFrame(() => addButton.current?.focus());
+  };
+
+  const onKeyboard = (id: string, keyboard: KeyboardRange | null) => {
+    const line = lines.find((each) => each.id === id);
+    const words = line ? textWords(line) : [];
+    if (!line || !keyboard || !words[keyboard.anchor] || !words[keyboard.focus]) {
+      setSel(null);
+      return;
+    }
+    window.getSelection()?.removeAllRanges();
+    const a = words[keyboard.anchor]!;
+    const f = words[keyboard.focus]!;
+    setSel({ lineId: id, start: Math.min(a.start, f.start), end: Math.max(a.end, f.end), keyboard });
+  };
+
+  const removeBlank = (id: string, seg: number) => {
+    update(id, (line) => unmarkBlank(line, seg));
+    setBlank(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`)?.focus());
+  };
+
+  const study = () => {
+    if (!studyLines.length) return;
+    clearSelection();
+    setBlank(null);
+    setView('practise');
+  };
+
+  const save = async (andStudy: boolean) => {
+    await fillInStore.save(title, lines);
+    if (andStudy) study();
+  };
+
+  const download = () => {
+    const blob = new Blob(['﻿', toCsv(lines.filter(hasText))], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const name = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fill-in';
+    link.href = url;
+    link.download = `${name}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const importFile = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    setError('');
+    if (chosen.size > MAX_FILE) {
+      setError('That file is too large.');
+      return;
+    }
+    const imported = fromCsv(await chosen.text()).slice(0, MAX_LINES);
+    if (!imported.length) {
+      setError('That file has no lines.');
+      return;
+    }
+    setLines((previous) => [...previous.filter(hasText), ...imported].slice(0, MAX_LINES));
+    setEditingId(null);
+    setMessage(`${imported.length} ${imported.length === 1 ? 'line' : 'lines'} added`);
+  };
+
+  const closePractice = () => setView('edit');
+
+  const menu = (
+    <MoreMenu
+      open={menuOpen}
+      onToggle={() => setMenuOpen(!menuOpen)}
+      onClose={() => setMenuOpen(false)}
+      trigger={<Icon name="dots" />}
+      entries={[
+        { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: () => setPrintOpen(true) },
+        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
+        { id: 'import', label: 'Import CSV', icon: <Icon name="upload" />, onSelect: () => file.current?.click() },
+      ]}
+    />
+  );
+
+  const actions = (className: string) =>
+    access === 'checking' ? null : signedIn ? (
+      <>
+        <button type="button" className={`fi-button fi-button-quiet ${className}`} onClick={() => void save(false)}>Save</button>
+        <button type="button" className="fi-button fi-button-primary fi-button-wide fi-grow-button" aria-disabled={studyLines.length ? undefined : 'true'} onClick={() => void save(true)}>Save and study</button>
+      </>
+    ) : (
+      <>
+        <button type="button" className={`fi-button fi-button-quiet ${className}`} aria-disabled={studyLines.length ? undefined : 'true'} onClick={study}>Study</button>
+        <a className="fi-button fi-button-primary fi-button-wide fi-grow-button" href={signInHref}>Sign in to save</a>
+      </>
+    );
+
+  const dialogs = (
+    <>
+      {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} /> : null}
+      {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
+      <input ref={file} className="fi-file" type="file" accept=".csv,text/csv" tabIndex={-1} aria-label="Import CSV file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
+      <p className="sr-only" role="status">{message}</p>
+    </>
+  );
+
+  if (view === 'practise') {
+    return (
+      <div className="fi-app" data-fi-root data-phone={phone ? '' : undefined}>
+        <Practice title={title.trim() || 'New fill-in'} lines={studyLines} onExit={closePractice} onPrint={() => setPrintOpen(true)} />
+        {dialogs}
+      </div>
+    );
+  }
+
+  const canMake = Boolean(range);
+  const makeButton = (
+    <button
+      type="button"
+      className={`fi-button ${canMake ? 'fi-button-primary' : 'fi-button-quiet'}`}
+      aria-disabled={canMake ? undefined : 'true'}
+      data-keep-selection
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={make}
+    >
+      <Icon name="blank" />Make blank
+    </button>
+  );
+
+  return (
+    <div
+      className="fi-app"
+      data-fi-root
+      data-phone={phone ? '' : undefined}
+      aria-busy={access === 'checking' ? 'true' : undefined}
+      onKeyDown={(event) => {
+        if (event.altKey && event.code === 'KeyB' && canMake) {
+          event.preventDefault();
+          make();
+        }
+      }}
+    >
+      <TopBar
+        back={{ label: 'Back to study', href: '/learn' }}
+        crumb="New fill-in"
+        right={
+          <>
+            <button type="button" className="fi-icon-button" aria-label="Keyboard shortcuts" onClick={() => setKeysOpen(true)}><Icon name="keyboard" /></button>
+            {!phone ? actions('') : null}
+            {menu}
+          </>
+        }
+      />
+      <div className="fi-scroll">
+        <main className="fi-body">
+          <h1 className="sr-only">Fill-in</h1>
+          <div className="fi-title-field">
+            <label className="fi-label" htmlFor="fi-title">Title</label>
+            <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
+          </div>
+          {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          <div className="fi-lines">
+            {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}
+            <div className="fi-rows">
+              {lines.map((line, index) => (
+                <LineRow
+                  key={line.id}
+                  index={index}
+                  line={line}
+                  editing={editingId === line.id}
+                  focusEdit={focusId === line.id}
+                  keyboard={sel && sel.lineId === line.id ? sel.keyboard : null}
+                  openBlank={blank && blank.lineId === line.id ? blank.seg : null}
+                  onStartEdit={startEdit}
+                  onCommit={commit}
+                  onDelete={remove}
+                  onOpenBlank={(id, seg) => setBlank(seg === null ? null : { lineId: id, seg })}
+                  onKeyboard={onKeyboard}
+                  onMake={make}
+                  onRemoveBlank={removeBlank}
+                  onAddAlt={(id, seg, value) => update(id, (each) => addAlt(each, seg, value))}
+                  onRemoveAlt={(id, seg, alt) => update(id, (each) => removeAlt(each, seg, alt))}
+                />
+              ))}
+            </div>
+          </div>
+          <button ref={addButton} type="button" className="fi-add" onClick={addLine}><Icon name="plus" />Add line</button>
+        </main>
+      </div>
+      {phone ? (
+        <div className="fi-bottom">
+          {sel && range ? (
+            <div className="fi-selection-bar" data-keep-selection>
+              <span className="fi-selection-text"><span className="fi-mark">{selectedText}</span></span>
+              <button type="button" className="fi-icon-button fi-outlined" aria-label="Clear selection" onClick={clearSelection}><Icon name="close" /></button>
+              {makeButton}
+            </div>
+          ) : null}
+          <div className="fi-actions-bar">{actions('fi-actions-save')}</div>
+        </div>
+      ) : null}
+      {dialogs}
+    </div>
+  );
+}
+
+export const blankTotal = (lines: Line[]): number => lines.reduce((sum, line) => sum + blanksOf(line).length, 0);

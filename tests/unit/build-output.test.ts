@@ -49,6 +49,8 @@ const requiredPages = [
 const initialJsBudget = {
   // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
   'notebook.html': 91673,
+  // The fill-in builder (task-build/fill-in-1): the page and its island; every part loads together. Measured 2026-12-06.
+  'fill-in.html': 94835,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -334,7 +336,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  const fullScreenPages = new Set(['notebook.html']);
+  const fullScreenPages = new Set(['notebook.html', 'fill-in.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
