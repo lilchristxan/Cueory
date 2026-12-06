@@ -3097,6 +3097,9 @@
   --crm-pad-page-x-phone: 1.25rem;
   --crm-gap: 1.5rem;
   --crm-gap-tight: 1rem;
+  --crm-kit-gap-phone: 1rem;       /* sponsor kit, phone only: tighter vertical rhythm so the longest screen stays under the height bound */
+  --crm-kit-pad-phone: 0.875rem;
+  --crm-kit-cell-y-phone: 0.25rem;
   --crm-icon-box: 2.25rem;
   --crm-icon: 1.125rem;
   --crm-bar-h: 0.5rem;
