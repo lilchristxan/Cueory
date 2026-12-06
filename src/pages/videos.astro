@@ -13,7 +13,7 @@ const groups = [...new Set(published.map((video) => groupName(video.lesson)))].m
 }));
 const social = socials.filter((s) => s.href && ['tiktok', 'instagram', 'youtube'].includes(s.id));
 const tile = 'flex flex-col max-sm:flex-row max-sm:gap-3 max-sm:p-2 overflow-hidden rounded-(--vl-radius) border border-line bg-surface text-ink no-underline hover:border-control focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus motion-safe:transition motion-safe:hover:-translate-y-0.5 [&:hover_.vl-title]:underline';
-const cover = 'relative flex max-sm:w-32 max-sm:flex-none max-sm:overflow-hidden max-sm:rounded-lg aspect-video items-center justify-center bg-ink-soft bg-size-[var(--vl-dot-pitch)_var(--vl-dot-pitch)] bg-[radial-gradient(circle,var(--color-surface)_var(--vl-dot-inner),transparent_var(--vl-dot-outer))]';
+const cover = 'relative flex max-sm:w-32 max-sm:flex-none max-sm:overflow-hidden max-sm:rounded-lg aspect-video items-center justify-center bg-ink-soft bg-size-(--vl-dot-size) bg-(image:--vl-dots)';
 const filters = [
   ['all', 'All'],
   ['lessons', 'Lessons'],

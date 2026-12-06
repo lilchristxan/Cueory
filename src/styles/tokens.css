@@ -2907,5 +2907,7 @@
   --vl-dot-pitch: 1.5rem;       /* 24px — spacing of the cover's dot pattern */
   --vl-dot-inner: 0.08rem;      /* dot core */
   --vl-dot-outer: 0.11rem;      /* dot soft edge */
+  --vl-dot-size: var(--vl-dot-pitch) var(--vl-dot-pitch); /* cover pattern tile */
+  --vl-dots: radial-gradient(circle, var(--color-surface) var(--vl-dot-inner), transparent var(--vl-dot-outer));
   --vl-play-size: 3rem;         /* 48px — play disc on a lesson tile */
 }
