@@ -42,7 +42,7 @@
 .fc-crumbs { min-width: 0; max-width: calc(50% - var(--nb-logo-emblem)); overflow: hidden; }
 .fc-crumbs ol { display: flex; align-items: center; gap: var(--nb-rem-500); margin: 0; padding: 0; list-style: none; font-size: var(--nb-crumb-size); color: var(--color-ink-soft); white-space: nowrap; }
 .fc-crumbs li { display: flex; align-items: center; min-width: 0; gap: var(--nb-rem-500); }
-.fc-crumbs a { color: inherit; text-decoration: none; }
+.fc-crumbs a { display: inline-flex; align-items: center; min-height: var(--nb-tap); padding: 0 var(--nb-rem-250); color: inherit; text-decoration: none; }
 .fc-crumbs a:hover { text-decoration: underline; text-underline-offset: var(--nb-px-3); }
 .fc-crumb-link { min-height: var(--nb-tap); padding: 0 var(--nb-rem-250); border: 0; background: transparent; color: inherit; font-size: inherit; }
 .fc-crumb-link:hover { text-decoration: underline; text-underline-offset: var(--nb-px-3); }
