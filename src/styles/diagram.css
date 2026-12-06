@@ -67,6 +67,13 @@
   background: transparent; color: var(--color-ink); font-size: var(--dg-text-sm); font-weight: 700; text-decoration: none;
 }
 .dg-action:hover { background: color-mix(in srgb, var(--color-ink) var(--dg-hover-mix), transparent); }
+.dg-action-compact { display: none; }
+/* The desktop toolbar's three groups share space equally; compact labels keep tablet actions inside their group. */
+@media (min-width: 640px) and (max-width: 959px) {
+  .dg-bar-side[data-end] .dg-action { padding-inline: var(--dg-gap-xs); gap: var(--dg-gap-xs); }
+  .dg-bar-side[data-end] .dg-action-full { display: none; }
+  .dg-bar-side[data-end] .dg-action-compact { display: inline; }
+}
 .dg-action[data-primary] { border: 0; background: var(--dg-copper); color: var(--dg-charcoal); padding: 0 var(--dg-gap-xl); }
 .dg-action[data-primary]:hover { background: var(--dg-copper); filter: brightness(var(--dg-hover-bright)); }
 
