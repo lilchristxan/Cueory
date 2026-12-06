@@ -55,6 +55,12 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
+    path: 'islands/flashcards/FlashcardsApp.tsx',
+    matches: text => /^useEffect\(\(\) => watchMedia\('\(max-width: 39\.99rem\)', setPhone\), \[\]\);$/.test(text.trim()),
+    reason: 'the flashcards builder\'s phone layout starts at a media-query boundary (it matches tokens.css mathphone and the notebook)',
+  },
+  {
+    kind: 'size',
     path: 'islands/AnatomyLab.tsx',
     matches: text => /^const narrow = typeof window\.matchMedia === 'function' && window\.matchMedia\('\(max-width: 767px\)'\)\.matches;$/.test(text.trim()),
     reason: 'the phone-only anatomy bulk-download confirmation uses a specific viewport breakpoint, not a design size',
