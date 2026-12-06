@@ -48,9 +48,30 @@ export function wrapText(text: string, max: number, measure: (s: string) => numb
 }
 
 export interface Layout { x: number; y: number; w: number; h: number }
-export function exportLayout(d: Diagram): Layout {
+export function exportLayout(d: Diagram, measure?: (text: string, size: number, weight: number) => number): Layout {
   const b = bounds(d) ?? { x: 0, y: 0, w: 320, h: 200 };
-  return { x: b.x - EXPORT_MARGIN, y: b.y - EXPORT_MARGIN, w: b.w + EXPORT_MARGIN * 2, h: b.h + EXPORT_MARGIN * 2 };
+  let left = b.x, top = b.y, right = b.x + b.w, bottom = b.y + b.h;
+
+  // Text and sticky notes are intentionally visible outside their shape bounds in the editor.
+  // Include their rendered line boxes so a PNG canvas never silently crops words still visible on screen.
+  if (measure) for (const shape of d.shapes) {
+    if (shape.kind !== 'text' && shape.kind !== 'note') continue;
+    const size = shape.size ?? 16;
+    const weight = shape.bold ? 700 : 400;
+    const maxW = shape.kind === 'note' ? shape.w - 28 : shape.w;
+    const lines = wrapText(shape.text, maxW, (text) => measure(text, size, weight));
+    const lineHeight = Math.round(size * 1.5);
+    const centerY = shape.y + shape.h / 2;
+    const first = centerY - ((lines.length - 1) * lineHeight) / 2;
+    const last = first + (lines.length - 1) * lineHeight;
+    const lineBox = lineHeight / 2;
+    left = Math.min(left, shape.x);
+    right = Math.max(right, shape.x + shape.w);
+    top = Math.min(top, first - lineBox);
+    bottom = Math.max(bottom, last + lineBox);
+  }
+
+  return { x: left - EXPORT_MARGIN, y: top - EXPORT_MARGIN, w: right - left + EXPORT_MARGIN * 2, h: bottom - top + EXPORT_MARGIN * 2 };
 }
 export function exportScale(l: Layout): number {
   return Math.min(EXPORT_SCALE, EXPORT_MAX_SIDE / Math.max(l.w, l.h));
@@ -75,16 +96,24 @@ function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: numb
   const lineHeight = Math.round(size * 1.5);
   const label = (text: string, cx: number, cy: number, maxW: number, colour: string, anchor: 'middle' | 'start' = 'middle', weight = s.bold ? 700 : 400) =>
     textBlock(wrapText(text, maxW, (t) => measure(t, size, weight)), cx, cy, size, colour, weight, anchor, lineHeight);
+  const clipLabel = (markup: string, geometry: string) => {
+    const clipId = `dg-export-shape-${shapeIndex}`;
+    return `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">${geometry}</clipPath></defs><g clip-path="url(#${clipId})">${markup}</g>`;
+  };
   const x = s.x, y = s.y, w = s.w, h = s.h;
   switch (s.kind) {
     case 'text':
       return label(s.text, s.align === 'center' ? x + w / 2 : x, y + h / 2, w, s.soft ? c.soft : c.ink, s.align === 'center' ? 'middle' : 'start');
-    case 'diamond':
-      return `<polygon points="${num(x + w / 2)},${y} ${x + w},${num(y + h / 2)} ${num(x + w / 2)},${y + h} ${x},${num(y + h / 2)}" fill="${fill}"/>`
-        + label(s.text, x + w / 2, y + h / 2, w - 88, ink);
-    case 'circle':
+    case 'diamond': {
+      const geometry = `<polygon points="${num(x + w / 2)},${num(y)} ${num(x + w)},${num(y + h / 2)} ${num(x + w / 2)},${num(y + h)} ${num(x)},${num(y + h / 2)}"/>`;
+      return `<polygon points="${num(x + w / 2)},${num(y)} ${num(x + w)},${num(y + h / 2)} ${num(x + w / 2)},${num(y + h)} ${num(x)},${num(y + h / 2)}" fill="${fill}"/>`
+        + clipLabel(label(s.text, x + w / 2, y + h / 2, w - 88, ink), geometry);
+    }
+    case 'circle': {
+      const geometry = `<ellipse cx="${num(x + w / 2)}" cy="${num(y + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}"/>`;
       return `<ellipse cx="${num(x + w / 2)}" cy="${num(y + h / 2)}" rx="${num(w / 2)}" ry="${num(h / 2)}" fill="${fill}" stroke="${edge}" stroke-width="1.5"${dash}/>`
-        + label(s.text, x + w / 2, y + h / 2, w - 28, ink);
+        + clipLabel(label(s.text, x + w / 2, y + h / 2, w - 28, ink), geometry);
+    }
     case 'table': {
       const cols = s.cols ?? 3, rows = s.rows ?? 3, cw = w / cols, rh = h / rows;
       let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${edge}" stroke-width="1.5"${dash}/>`
@@ -103,15 +132,19 @@ function shapeSvg(s: Shape, c: ExportColours, measure: (text: string, size: numb
     }
     default: {
       const rx = s.kind === 'box' || s.kind === 'note' ? 4 : s.kind === 'terminal' ? h / 2 : 14;
+      const geometry = `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" rx="${num(rx)}"/>`;
+      const text = s.kind === 'note'
+        ? label(s.text, x + 14, y + h / 2, w - 28, ink, 'start')
+        : label(s.text, x + w / 2, y + h / 2, w - 28, ink);
       return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${num(rx)}" fill="${fill}" stroke="${edge}" stroke-width="1.5"${dash}/>`
-        + (s.kind === 'note' ? label(s.text, x + 14, y + h / 2, w - 28, ink, 'start') : label(s.text, x + w / 2, y + h / 2, w - 28, ink));
+        + (s.kind === 'note' ? text : clipLabel(text, geometry));
     }
   }
 }
 
 /** The whole picture as an SVG document. `fontCss` (optional) embeds the page's font so the picture does not fall back. */
 export function diagramSvg(d: Diagram, colours: ExportColours, measure: (text: string, size: number, weight: number) => number, fontCss = ''): { svg: string; layout: Layout } {
-  const layout = exportLayout(d);
+  const layout = exportLayout(d, measure);
   const byId = new Map(d.shapes.map((s) => [s.id, s]));
   const links = d.links.map((l) => {
     const a = byId.get(l.from), b = byId.get(l.to);
