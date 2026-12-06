@@ -893,6 +893,10 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     camera.position.copy(home.target).add(dir.setLength(distance));
     camera.up.copy(UP);
     controls.update();
+    // The view has landed: check which labels are hidden behind other structures on the very next frame, not after the
+    // idle wait, so the label layout is final when the view is (a slow engine otherwise settles it a beat later).
+    lastMove = 0;
+    visibilityDirty = true;
     requestRender();
   }
 
