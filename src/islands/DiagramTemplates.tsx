@@ -50,7 +50,7 @@ export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUs
   };
 
   return (
-    <div ref={dialogRef} className="dg-chooser" role="dialog" aria-modal="true" aria-label="Start from a template" onKeyDown={keepTabFocus}>
+    <div ref={dialogRef} className="dg-chooser" role="dialog" aria-modal="true" aria-labelledby="dg-chooser-title" onKeyDown={keepTabFocus}>
       <header className="dg-bar">
         <a className="dg-btn" href={backHref} aria-label="Back to lesson"><Icon name="back" /></a>
         {phone ? <p className="dg-title">{title}</p> : (
@@ -59,7 +59,7 @@ export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUs
       </header>
       <div className="dg-chooser-scroll">
         <div className="dg-chooser-body">
-          <h2 className="dg-chooser-title">Start from a template</h2>
+          <h2 id="dg-chooser-title" className="dg-chooser-title">Start from a template</h2>
           <div className="dg-chooser-grid">
             {TEMPLATES.map((t) => (
               <button ref={t.id === 'blank' ? initialFocusRef : undefined} key={t.id} type="button" className="dg-card" aria-pressed={picked === t.id} onClick={() => setPicked(t.id)}>
