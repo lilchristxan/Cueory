@@ -42,6 +42,11 @@ test.describe('Task 422: privacy page', () => {
     await expect(main.getByRole('heading', { level: 2, name: 'Everything saved on your device', exact: true })).toBeVisible();
     await expect(main.getByRole('heading', { level: 3, name: 'Study progress', exact: true })).toBeVisible();
     await expect(main.getByText('Effective 19 November 2026', { exact: true })).toBeVisible();
+    // task-flag/dialog-context: a flag stores the page address and listed device details, and the page says so.
+    const contacting = main.locator('p', { hasText: 'When you send a flag or comment from inside Cueory' });
+    await expect(contacting).toContainText('exact page address');
+    await expect(contacting).toContainText('What we send');
+    await expect(contacting).toContainText('don’t add your IP address');
   });
 
   test('offers working links to view or manage device progress and daily games', async ({ page }) => {

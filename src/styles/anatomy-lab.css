@@ -15,6 +15,15 @@
   html.lab-open .lab-page {
     visibility: visible;
   }
+  /* The skip link stays the first Tab stop and lands on <main>, which holds the lab; on focus it sits above the lab. */
+  html.lab-open body > a[href='#main'],
+  html.lab-open body main#main {
+    visibility: visible;
+  }
+  html.lab-open body > a[href='#main']:focus {
+    position: fixed;
+    z-index: 70;
+  }
   .lab-page {
     background: var(--lab-stage-flat);
   }
@@ -536,6 +545,10 @@
   .lab-canvas:focus-visible {
     outline-offset: calc(var(--lab-edge) * -3);
   }
+  /* Focused by the lab itself on open, before any key press: no ring until the keyboard is used. */
+  html.lab-open:not([data-lab-keys]) .lab-canvas:focus-visible {
+    outline: none;
+  }
 
   /* Thumbnails in the orientation panel. */
   .lab-thumb {
@@ -1012,4 +1025,14 @@
   .lab-key-wide {
     padding: 0 calc(var(--spacing) * 5);
   }
+}
+
+/* Unlayered, so it beats the header's own utility classes (sticky, top-0). */
+/* The site header is hidden while the lab is open. It is parked just below the window, not above it: there its box can
+   never sit over the lab's controls, and it is still the first header at or below the top edge of the window. */
+html.lab-open body header[data-scroll-header] {
+  position: fixed;
+  top: 100%;
+  inset-inline: 0;
+  transform: none;
 }

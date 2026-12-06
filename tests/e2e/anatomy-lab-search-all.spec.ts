@@ -11,7 +11,7 @@ const FIXTURE = '/preview/anatomy-lab?fixture&system=fixture';
 
 async function openLab(page: Page, url = URL) {
   await page.goto(url);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  // The lab now opens on page load; wait for its stage instead of the removed cover button.
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
   // The lab hands the focus to the 3D view as it opens; search once it has settled, as a student would.

@@ -16,7 +16,6 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
 }
@@ -119,7 +118,7 @@ test.describe('anatomy lab inspector', () => {
     await trigger.click();
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'true');
     const form = page.getByTestId('flag-form');
-    await expect(form.getByRole('button', { name: 'close' })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Close' })).toBeVisible();
     // Escape, from inside the form, puts focus back on the card's own link.
     await page.keyboard.press('Escape');
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'false');
@@ -127,7 +126,7 @@ test.describe('anatomy lab inspector', () => {
     // The close button does the same.
     await trigger.click();
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'true');
-    await form.getByRole('button', { name: 'close' }).click();
+    await form.getByRole('button', { name: 'Close' }).click();
     await expect(trigger).toBeFocused();
   });
 

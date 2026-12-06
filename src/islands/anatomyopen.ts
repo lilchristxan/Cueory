@@ -33,3 +33,14 @@ export function createAnatomyOpenGate() {
     },
   };
 }
+
+/** Return the exact same-origin referrer URL, or the site root when it is unsafe or unavailable. */
+export function sameOriginReferrerOrHome(referrer: string, origin: string): string {
+  if (!referrer || !origin) return '/';
+  try {
+    const parsed = new URL(referrer);
+    return parsed.origin === origin ? parsed.href : '/';
+  } catch {
+    return '/';
+  }
+}

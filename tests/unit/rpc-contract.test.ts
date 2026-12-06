@@ -19,10 +19,12 @@ const sql = [
   '20261112020000_restate_delete_my_account_mfa.sql',
   '20261114151643_delete_my_account_identity_and_mfa.sql',
   '20261116235000_delete_account_recent_amr_proof.sql',
+  // The page address and device details come from my_flag_details(), merged into each report by id.
+  '20261205090000_flag_page_context.sql',
 ].map(name => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), 'utf8')).join('\n');
 
 type FunctionName =
-  | 'submit_flag' | 'check_answer' | 'my_flags' | 'record_study_events' | 'delete_my_account' | 'update_display_name' | 'my_sessions';
+  | 'submit_flag' | 'check_answer' | 'my_flags' | 'my_flag_details' | 'record_study_events' | 'delete_my_account' | 'update_display_name' | 'my_sessions';
 
 /** Read the actual declarations and dollar-quoted bodies, rather than copying their contracts into a fixture. */
 function declaration(name: FunctionName) {
@@ -100,9 +102,13 @@ describe('my_flags and the exported reports contract', () => {
   it('exports exactly the returned report columns in JSON and CSV using the export’s camel-case field names', () => {
     const report: NonNullable<ExportData['reports']>[number] = {
       id: '00000000-0000-4000-8000-000000000001', page: '/learn/sample',
-      itemId: null, itemVersionId: null, reason: 'typo', comment: null, createdAt: '2026-11-01T00:00:00.000Z',
+      itemId: null, itemVersionId: null, reason: 'typo', comment: null, pageUrl: null, context: null, createdAt: '2026-11-01T00:00:00.000Z',
     };
-    const expected = declaration('my_flags').columns.map(name => name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()));
+    const camel = (name: string) => name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    // my_flags' columns, with my_flag_details' (apart from the id they share) just before created_at.
+    const own = declaration('my_flags').columns;
+    const extra = declaration('my_flag_details').columns.filter(name => name !== 'id');
+    const expected = [...own.slice(0, -1), ...extra, own.at(-1)!].map(camel);
     expect(expected.length).toBeGreaterThan(0);
     const data: ExportData = { reports: [report] };
     const json = JSON.parse(exportJson(data, '2026-11-01'));

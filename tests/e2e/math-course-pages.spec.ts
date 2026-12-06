@@ -5,7 +5,7 @@ import { markGameRulesSeen } from './clock';
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const pages = [
-  { path: '/learn/math', heading: 'nursing math' },
+  { path: '/learn/math', heading: 'Nursing math' },
   { path: '/learn/math/oral-meds', heading: 'oral meds' },
   { path: '/learn/math/critical-care-drips', heading: 'critical-care drips' },
   { path: '/learn/math/lesson-map', heading: 'lesson map' },
@@ -50,6 +50,11 @@ async function seedProgress(page: Page): Promise<void> {
 
 test('the course home shows 10 unit cards whose titles open the unit pages, and a jump list to them', async ({ page }) => {
   await page.goto('/learn/math');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nursing math' })).toBeVisible();
+  await expect(page.getByText('Course', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /more about this course/i })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Each module ends with' })).toBeVisible();
+  await expect(page.getByText('Course final:')).toBeVisible();
   const cards = page.getByTestId('math-modules').locator('li[data-module]');
   await expect(cards).toHaveCount(10);
   await expect(cards.nth(4).getByRole('heading', { level: 3 }).getByRole('link')).toHaveAttribute('href', '/learn/math/oral-meds');

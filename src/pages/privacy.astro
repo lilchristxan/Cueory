@@ -91,7 +91,7 @@ const kept = (key: (typeof listed)[number]) => (key.storage === 'session' ? ' (t
     <p>
       Some features are still being built. Where enabled, glove notes remember which notes appeared in this tab, when the
       visit started, when the last message glove appeared and which gloves were used, the last welcome note on this
-      device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. The nursing math practice boards can remember how you chose to round answers on this device. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
+      device and your note-sound choice. The break timer can remember its state in this tab for up to two hours. The nursing math practice boards can remember how you chose to round answers on this device. The practice calculator can remember where you moved it and whether its keys are hidden in this tab. A survey prompt can remember that you dismissed it. The dismissal record contains no survey answers.
     </p>
 
     <h2>Everything saved on your device</h2>
@@ -147,6 +147,16 @@ const kept = (key: (typeof listed)[number]) => (key.storage === 'session' ? ' (t
       accidentally send patient information, follow your school’s or facility’s reporting procedure and start a new
       message telling us approximately when and where you sent it. Leave out the patient details and the original
       message. <a href={mail}>Email Cueory</a>
+    </p>
+    <p>
+      When you send a flag or comment from inside Cueory, we keep it with your account. We
+      also store the exact page address you sent it from, without any search terms or sign-in codes, and these device
+      details: the app version, the time and your time zone, your browser and operating system, and their versions, whether your device is a
+      phone, tablet or computer, your window and screen size, pixel ratio and text size, whether you use Light or Evening and
+      whether you chose it or it follows your device, reduced motion, your language, and whether you were online and signed in. When you open the form, your
+      browser reads them on your device so it can list them, with their actual values, under “What we send”. Nothing
+      leaves your device until you press send. We use them only to find and fix the problem, and they stay with the
+      flag. We add no location, email address or page contents, and don’t add your IP address to the flag. Deleting your account deletes your flags, details included.
     </p>
 
     <h2>Tips, videos and social links</h2>

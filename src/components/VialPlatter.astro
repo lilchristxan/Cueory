@@ -26,7 +26,7 @@ import { platterSpots } from '../scripts/platter';
 
 // The live build holds the sample lesson back: no mode links to it there (the vials say "coming soon" instead).
 const sampleShown = sampleLessonShown();
-const linkOf = (mode: (typeof studyModes)[number]) => (sampleShown ? mode.link : undefined);
+const linkOf = (mode: (typeof studyModes)[number]) => (sampleShown || mode.alwaysOpen ? mode.link : undefined);
 
 const modes = studyModes;
 
