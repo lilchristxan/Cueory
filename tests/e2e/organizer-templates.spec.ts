@@ -55,7 +55,9 @@ test.describe('organizer templates', () => {
     const dialog = page.getByRole('dialog', { name: 'Start from a template' });
     await expect(dialog).toHaveCount(0);
     const shapeCount = await page.locator('.dg-shape').count();
-    expect(shapeCount).toBe(4 + 3);
+    const linkCount = await page.locator('.dg-link').count();
+    expect(shapeCount).toBe(4);
+    expect(linkCount).toBe(3);
 
     let openerName: string;
     const more = page.getByRole('button', { name: 'More' });
@@ -72,15 +74,54 @@ test.describe('organizer templates', () => {
     await page.keyboard.press('Control+z');
     await expect(dialog).toBeVisible();
     await expect(page.locator('.dg-shape')).toHaveCount(shapeCount);
+    await expect(page.locator('.dg-link')).toHaveCount(linkCount);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: openerName })).toBeFocused();
     await expect(page.locator('.dg-shape')).toHaveCount(shapeCount);
+    await expect(page.locator('.dg-link')).toHaveCount(linkCount);
 
     if (openerName === 'Templates') await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Close format panel' }).click();
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('.dg-shape')).toHaveCount(0);
+  });
+
+  test('tablet toolbar actions do not overlap zoom controls', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.goto('/organizer?example=making-tea');
+
+    const signIn = page.getByRole('link', { name: 'Sign in to save' });
+    const exportPng = page.getByRole('button', { name: 'Export PNG' });
+    await expect(signIn).toBeVisible();
+    await expect(exportPng).toBeVisible();
+    await expect(page.locator('.dg-action-compact').filter({ hasText: 'Sign in' })).toBeVisible();
+    await expect(page.locator('.dg-action-compact').filter({ hasText: 'PNG' })).toBeVisible();
+
+    const boxes = await page.evaluate(() => {
+      const bounds = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+      });
+      return {
+        actions: bounds('.dg-bar-side[data-end] .dg-action'),
+        zoom: bounds('.dg-bar-mid .dg-btn'),
+        viewportWidth: document.documentElement.clientWidth,
+      };
+    });
+    expect(boxes.actions).toHaveLength(2);
+    expect(boxes.zoom).toHaveLength(6);
+    for (const action of boxes.actions) {
+      expect(action.width).toBeGreaterThan(0);
+      expect(action.height).toBeGreaterThanOrEqual(44);
+      expect(action.left).toBeGreaterThanOrEqual(0);
+      expect(action.right).toBeLessThanOrEqual(boxes.viewportWidth);
+      for (const control of boxes.zoom) {
+        const overlap = action.left < control.right && control.left < action.right && action.top < control.bottom && control.top < action.bottom;
+        expect(overlap).toBe(false);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('the chooser can be reopened from the editor and keeps the current diagram when cancelled', async ({ page }) => {
