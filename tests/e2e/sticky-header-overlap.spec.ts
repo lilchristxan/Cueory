@@ -87,6 +87,14 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
         return;
       }
+      // The Organizer is a full-screen editor with its own toolbar, not the shared site header.
+      // Preserve its back path while leaving the sticky-header requirement in force for ordinary pages.
+      if (route === '/organizer') {
+        await expect(header, 'the Organizer uses editor chrome, not the site header').toHaveCount(0);
+        await expect(page.locator('header.dg-bar')).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
+        return;
+      }
       // Math practice pages (/learn/math/<module>/practice/<activity>) are full-screen focused study screens in the same
       // way: the scratch board owns the whole screen, with its own back, tools and close buttons along the top and no
       // site header, so nothing sticky can cover the board's controls. Only these pages carry data-practice-page.
