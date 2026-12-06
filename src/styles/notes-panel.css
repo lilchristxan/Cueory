@@ -62,14 +62,12 @@
 .notes-button:focus-visible { outline: var(--nb-px-2) solid var(--color-focus); outline-offset: var(--nb-px-2); }
 .notes-slot { display: inline-flex; margin-inline-end: var(--nb-rem-500); }
 
-.notes-signin { margin: 0; padding: var(--nb-rem-250) var(--nb-rem-1000); font-size: var(--nb-rem-875); border-block-end: var(--nb-px-1) solid var(--color-line); }
-
 /* The page content reflows beside the panel: the body gives up the panel's width instead of sitting under it. */
 html[data-notes='open'] body { padding-inline-end: var(--notes-width); }
 
 @media (width < 48rem) {
   html[data-notes='open'] body { padding-inline-end: 0; }
-  .notes-panel, .notes-fab { display: none; }
+  .notes-panel, .notes-fab, .notes-slot { display: none; }
 }
 
 /* The close button sits at the end of the notebook's own bar, so the bar leaves room for it. */

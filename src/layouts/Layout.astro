@@ -8,7 +8,7 @@ import SignupPopup from '../components/SignupPopup.astro';
 import GloveNote from '../components/GloveNote.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import NotesDock from '../islands/NotesDock';
+import NotesDock from '../components/NotesDock.astro';
 import { accountHref, accountsOpen, offline, promo as promoSettings, site } from '../config/site';
 import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 import { socialImageMeta } from '../config/socialimages';
@@ -162,7 +162,7 @@ const notesSignIn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env)
     {showPromo && <PromoPanel />}
     {showSignupPopup && <SignupPopup />}
     <GloveNote />
-    {showNotes && <NotesDock client:media="(min-width: 48rem)" signInHref={notesSignIn} />}
+    {showNotes && <NotesDock signInHref={notesSignIn} />}
     <!--
       Offline copies of pages (ROADMAP Task 5): an external file (built from src/scripts/offline.ts) that registers
       /sw.js after the page has loaded, in a built site only and while `offline.enabled` (src/config/site.ts) is true.

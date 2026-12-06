@@ -21,7 +21,7 @@ interface Props {
   compact?: boolean;
 }
 
-type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview' | 'session';
+type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
 
 /**
  * The cueory logo at the top middle: the same brand v1.0 artwork files and the same .logo classes as Wordmark.astro (global.css
@@ -119,8 +119,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       })
       .catch(() => false)
       .then((signedIn) => {
-        // The side panel still lets a signed-out student write: those notes live in this page view only.
-        if (live) setAccess(signedIn ? 'signedIn' : compact ? 'session' : 'signedOut');
+        if (live) setAccess(signedIn ? 'signedIn' : 'signedOut');
       });
     return () => {
       live = false;
@@ -405,7 +404,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   return (
     <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
       {header}
-      {access === 'session' ? <p className="notes-signin"><a href={signInHref}>Sign in to save</a></p> : null}
       <div className="nb-body">
         {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
         <aside
