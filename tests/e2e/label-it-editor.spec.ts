@@ -184,6 +184,48 @@ test('an edited set preserves an existing original-board checkpoint byte for byt
   await expect(markFirst('know it')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('a content-identical edited set does not inherit the original pending resume prompt', async ({ page }) => {
+  const key = 'cueory-resume';
+  const readRaw = () => page.evaluate(key => localStorage.getItem(key), key);
+  await page.goto(URL);
+  const session = page.getByTestId('labelit-session');
+  await session.getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  await session.getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name: 'still learning', exact: true }).click();
+  await expect.poll(async () => JSON.parse((await readRaw()) ?? 'null')).toMatchObject({
+    tool: 'label-it', page: URL, totalItems: 4, itemIndex: 1,
+    answers: { roof: { mark: 'learning', round: 'current' } },
+  });
+  await page.reload();
+  const prompt = page.getByRole('heading', { name: 'pick up where you left off?' });
+  await expect(prompt).toBeVisible();
+  await expect(session).toHaveAttribute('inert', '');
+  // Capture after reload because the original board may legitimately refresh savedAt on page exit.
+  const original = await readRaw();
+  expect(original).not.toBeNull();
+
+  // Change a label and then type its original words back. Unlike undo, this produces a new set object
+  // with identical serialized content, so the board must reset on the persistence-mode change alone.
+  await page.getByTestId('label-it-edit').click();
+  await covers(page).first().focus();
+  const words = page.getByRole('textbox', { name: 'words under cover 1' });
+  await expect(words).toHaveValue('roof');
+  await words.fill('temporary words');
+  await expect(words).toHaveValue('temporary words');
+  await words.fill('roof');
+  await expect(words).toHaveValue('roof');
+  await page.getByRole('button', { name: 'start studying' }).click();
+
+  await expect(page.getByRole('button', { name: "back to cueory's drawing" })).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+  await expect(session).not.toHaveAttribute('inert', '');
+  await session.getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  const know = session.getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name: 'know it', exact: true });
+  await know.click();
+  await page.getByTestId('cover-1').click();
+  await expect(know).toHaveAttribute('aria-pressed', 'true');
+  expect(await readRaw()).toBe(original);
+});
+
 test('cancelling the editor keeps the marks already made on the board', async ({ page }) => {
   await page.goto('/learn/study-skills/label-it');
   const session = page.getByTestId('labelit-session');
