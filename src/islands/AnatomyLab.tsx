@@ -212,8 +212,6 @@ const MORE_PEEK_PX = 160;
 const STEP = Math.PI / 24; // 7.5° a press
 const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
 const ZOOM_IN = 0.85;
-/** "name it" frames the asked structure from this many times a tight fit's distance. */
-const NAMEIT_PULL_BACK = 2.5;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
 /** The lab's spoken names are English (the source file's names). */
@@ -1019,12 +1017,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
   }, [recallTarget, alone, system, hidden]);
-  // Each question brings the camera to the asked structure, far enough back that what is around it shows too
-  // (Christian's reference pictures, 2026-11-28). The model goes on turning about it.
+  // Name it opens on the whole model from the front, fitted to the stage (Christian, 2026-12-05): the asked structure is
+  // already picked out in colour, and turning the model goes about the model's own centre, not about one structure.
+  const recallActive = recallTarget !== null;
   useEffect(() => {
-    if (!recallTarget) return;
-    sceneRef.current?.focusOn(recallTarget, NAMEIT_PULL_BACK);
-  }, [recallTarget]);
+    if (recallActive) sceneRef.current?.resetView();
+  }, [recallActive]);
 
   // Reduced motion follows the device setting while the lab is open: no drag inertia when it is on.
   useEffect(() => {
@@ -1601,16 +1599,28 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     const hold = holdRef.current;
     return () => hold.stop();
   }, []);
-  const holdToTurn = (yaw: number, pitch: number) => ({
-    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (event.button !== 0 || !ready) return;
-      holdRef.current.start(() => turnRef.current(yaw, pitch));
-    },
-    onPointerUp: () => holdRef.current.stop(),
-    onPointerLeave: () => holdRef.current.stop(),
-    onPointerCancel: () => holdRef.current.stop(),
-    onBlur: () => holdRef.current.stop(),
-  });
+  // One hold at a time. Only the arrow that started it may end it: pressing a second arrow moves focus, and the blur
+  // of the first arrow used to stop the new hold before it began (the view then sat still, or jumped on release).
+  const heldArrow = useRef<string | null>(null);
+  const holdToTurn = (yaw: number, pitch: number) => {
+    const key = `${yaw}:${pitch}`;
+    const release = () => {
+      if (heldArrow.current !== key) return;
+      heldArrow.current = null;
+      holdRef.current.stop();
+    };
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+        if (event.button !== 0 || !ready) return;
+        heldArrow.current = key;
+        holdRef.current.start(() => turnRef.current(yaw, pitch));
+      },
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
+      onBlur: release,
+    };
+  };
   const turnRef = useRef<(yaw: number, pitch: number) => void>(() => {});
   const turn = (yaw: number, pitch: number) => {
     stopSpin();

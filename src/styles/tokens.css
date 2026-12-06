@@ -1958,6 +1958,17 @@
   header.home-board-header.home-board-header .home-brand { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
 }
 
+/* Desktop (64 rem and up): the headline sits 1.5 rem higher, under the logo, so no word crosses the glowing ring. Moving the
+   text alone cannot clear the ring at 1280 px (the logo is in the way), so the scene under it also drops 1.5 rem net (3 rem
+   in all, as the headline's rise lifts it too) and the ring's top arc stays 12 px or more clear of the headline's line box.
+   Phones and tablets keep the values above. */
+@media (width >= 64rem) {
+  .home-stage {
+    --stage-heading-gap: calc(.25em - 1.5rem);
+    --stage-margin: 5.0625rem auto 0;
+  }
+}
+
 /* Very narrow screens or enlarged text (the page is under 21 rem wide: 336 px at the normal text size): the logo sits on a
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }

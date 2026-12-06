@@ -9,9 +9,9 @@ import { buildCatalog } from '../../src/lessons/catalog';
 const script = new URL('../../scripts/check-content.mjs', import.meta.url).pathname;
 
 /** Runs the checker as Christian would, and returns what it printed and its exit code. */
-function run(args: string[]): { code: number; out: string } {
+function run(args: string[], cwd?: string): { code: number; out: string } {
   try {
-    return { code: 0, out: execFileSync(process.execPath, [script, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+    return { code: 0, out: execFileSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
   } catch (error) {
     const failed = error as { status: number; stdout: string; stderr: string };
     return { code: failed.status, out: failed.stdout + failed.stderr };
@@ -156,5 +156,97 @@ describe('node scripts/check-content.mjs', () => {
   it('exits 2 when the command is typed wrong', () => {
     expect(run(['--nope']).code).toBe(2);
     expect(run(['--content', join(dir, 'missing')])).toMatchObject({ code: 2, out: expect.stringContaining('There is no content folder') });
+    expect(run([join(dir, 'missing-file.csv')])).toMatchObject({ code: 2, out: expect.stringContaining('There is no file or folder') });
+    expect(run(['--content', content, content]).code).toBe(2);
+  });
+
+  it('validates positional good fixtures folder and repo seed files cleanly', () => {
+    const goodFolder = run(['tests/unit/fixtures/good']);
+    expect(goodFolder.code).toBe(0);
+    expect(goodFolder.out).toContain('checked 8 files in tests/unit/fixtures/good');
+    expect(goodFolder.out).toContain('no problems found');
+
+    const repoContent = run(['content']);
+    expect(repoContent.code).toBe(0);
+    expect(repoContent.out).toContain('checked 81 files in content');
+    expect(repoContent.out).toContain('no problems found');
+
+    for (const seedPath of [
+      'content/samples/templates/crossword.csv',
+      'content/samples/templates/word-path.csv',
+      'content/samples/templates/lesson-board.json',
+      'content/breaks/ideas.json',
+      'content/gloves/messages.json',
+      'content/curriculum/blocks-v4.csv',
+      'docs/curriculum/medsurg-lesson-map.csv',
+    ]) {
+      const result = run([seedPath]);
+      expect(result.code, seedPath).toBe(0);
+      expect(result.out, seedPath).toContain('no problems found');
+    }
+  });
+
+  it('validates bad CSV and JSON fixture files with file, row number and plain fixes', () => {
+    const cardsCsv = run(['tests/unit/fixtures/bad/cards.csv']);
+    expect(cardsCsv.code).toBe(1);
+    expect(cardsCsv.out).toContain('tests/unit/fixtures/bad/cards.csv row 14: the answer column is empty.');
+
+    const dupAndBlank = run(['tests/unit/fixtures/bad/cards-duplicate-and-blank.csv']);
+    expect(dupAndBlank.code).toBe(1);
+    expect(dupAndBlank.out).toContain('row 3: the id column: a card id is repeated in this deck.');
+    expect(dupAndBlank.out).toContain('row 4: the blank column: blank must be words that appear in the back column, exactly as written.');
+
+    const fillInCsv = run(['tests/unit/fixtures/bad/fill-in.csv']);
+    expect(fillInCsv.code).toBe(1);
+    expect(fillInCsv.out).toContain('row 3: the sentence column: each fill-in sentence needs exactly one answer in double brackets.');
+
+    const pilloCsv = run(['tests/unit/fixtures/bad/pillo.csv']);
+    expect(pilloCsv.code).toBe(1);
+    expect(pilloCsv.out).toContain('row 2: the word "tree"');
+
+    const questionsCsv = run(['tests/unit/fixtures/bad/questions.csv']);
+    expect(questionsCsv.code).toBe(1);
+    expect(questionsCsv.out).toContain('row 2: question "q-one" is missing a rationale for choice b');
+
+    const badCardsJson = run(['tests/unit/fixtures/bad/bad-cards.json']);
+    expect(badCardsJson.code).toBe(1);
+    expect(badCardsJson.out).toContain('tests/unit/fixtures/bad/bad-cards.json: card 2 has no back text');
+
+    const badLessonJson = run(['tests/unit/fixtures/bad/bad-lesson.json']);
+    expect(badLessonJson.code).toBe(1);
+    expect(badLessonJson.out).toContain('tests/unit/fixtures/bad/bad-lesson.json: the file needs at least 1 sentence');
+
+    const malformedJson = run(['tests/unit/fixtures/bad/malformed.json']);
+    expect(malformedJson.code).toBe(1);
+    expect(malformedJson.out).toContain("isn't valid JSON");
+
+    const badFolder = run(['tests/unit/fixtures/bad']);
+    expect(badFolder.code).toBe(1);
+    expect(badFolder.out).toContain('row 14: the answer column is empty.');
+    expect(badFolder.out).toContain('bad-cards.json: card 2 has no back text');
+  });
+
+  it('catches malformed CSV quotes, unrecognized JSON files and empty folders', () => {
+    const work = join(dir, 'work');
+    mkdirSync(work);
+    const badQuoteCsv = join(work, 'cards.csv');
+    writeFileSync(badQuoteCsv, 'id,question,answer\nc1,"unclosed"extra,roof\n');
+    const quoteRes = run([badQuoteCsv]);
+    expect(quoteRes.code).toBe(1);
+    expect(quoteRes.out).toContain('cards.csv row 2: unexpected text after a closing quote.');
+
+    const unknownJson = join(work, 'mystery.json');
+    writeFileSync(unknownJson, '{"hello":"world"}');
+    const unknownRes = run([unknownJson]);
+    expect(unknownRes.code).toBe(1);
+    expect(unknownRes.out).toContain("mystery.json: doesn't match any Cueory content format");
+
+    const emptyDir = join(work, 'empty');
+    mkdirSync(emptyDir);
+    expect(run([emptyDir]).code).toBe(2);
+
+    const txtFile = join(work, 'notes.txt');
+    writeFileSync(txtFile, 'hi');
+    expect(run([txtFile]).code).toBe(2);
   });
 });

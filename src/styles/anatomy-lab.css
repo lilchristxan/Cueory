@@ -472,6 +472,18 @@
       ) 0 0 / var(--lab-scale-tick-long) 100% no-repeat;
     border-left: var(--lab-edge) solid var(--lab-ring-soft);
   }
+  /* The controls and every other button are never text: a firm click on a Mac must not open Look Up. */
+  [data-testid='anatomy-page'] button,
+  [data-testid='anatomy-page'] [role='slider'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-testid='anatomy-page'] button * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   .lab-canvas {
     display: block;
     width: 100%;
