@@ -67,6 +67,18 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
+    path: 'styles/notes-panel.css',
+    matches: text => text === '@media (width < 48rem) {',
+    reason: 'the Notes side panel is tablet and up; a media-query boundary, not a design size',
+  },
+  {
+    kind: 'size',
+    path: 'scripts/notesclips.ts',
+    matches: text => text === "const wide = window.matchMedia('(min-width: 48rem)');",
+    reason: 'Save to notes runs from tablet width up, the same media-query boundary as the Notes panel',
+  },
+  {
+    kind: 'size',
     path: 'islands/AnatomyLab.tsx',
     matches: text => text === "const WIDE_QUERY = '(min-width: 64rem)';",
     reason: 'the wide-screen breakpoint is a media-query boundary that matches Tailwind\'s lg, not a design size',
@@ -115,6 +127,13 @@ const exceptions: Exception[] = [
       /(?:backdrop-filter: blur\([12]px\)|@supports .*blur\(1px\)|transform: translate(?:X|Y)?\([^)]*px)/.test(text),
     reason: 'responsive, safe-area, hairline, texture-tile, blur and animation geometry are CSS primitives',
   },
+  {
+    kind: 'size',
+    path: 'styles/diagram.css',
+    matches: text => text === '@media (min-width: 640px) and (max-width: 959px) {',
+    reason: 'the organizer toolbar uses a focused tablet-only compact-action breakpoint',
+  },
+
 ];
 
 function exceptionFor(finding: Finding): Exception | undefined {
@@ -222,4 +241,11 @@ describe('design values', () => {
     expect(designValueKinds(masked[4] ?? '')).toContain('color');
   });
 
+
+  it('allows only the documented organizer tablet action breakpoint', () => {
+    const finding = (text: string): Finding => ({ kind: 'size', path: 'styles/diagram.css', line: 1, text });
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 959px) {'))?.reason).toBeTruthy();
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 960px) {'))).toBeUndefined();
+    expect(exceptionFor(finding('padding: 640px;'))).toBeUndefined();
+  });
 });
