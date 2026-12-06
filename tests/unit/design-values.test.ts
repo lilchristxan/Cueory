@@ -67,6 +67,12 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
+    path: 'scripts/notesclips.ts',
+    matches: text => text === "const wide = window.matchMedia('(min-width: 48rem)');",
+    reason: 'Save to notes runs from tablet width up, the same media-query boundary as the Notes panel',
+  },
+  {
+    kind: 'size',
     path: 'islands/AnatomyLab.tsx',
     matches: text => text === "const WIDE_QUERY = '(min-width: 64rem)';",
     reason: 'the wide-screen breakpoint is a media-query boundary that matches Tailwind\'s lg, not a design size',
