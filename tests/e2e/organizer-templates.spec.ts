@@ -4,26 +4,79 @@ import { expect, test, type Page } from '@playwright/test';
 /** Template chooser and PNG export for the organizer (task organizer 2). */
 async function chooser(page: Page, query = '') {
   await page.goto(`/organizer${query}`);
-  await expect(page.getByRole('dialog', { name: 'Start from a template' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Start from a template' })).toBeVisible();
 }
 
 test.describe('organizer templates', () => {
   test('a new organizer opens on "Start from a template", with Blank chosen and six cards', async ({ page }) => {
     await chooser(page);
-    const dialog = page.getByRole('dialog', { name: 'Start from a template' });
-    await expect(dialog.getByRole('button', { name: 'Blank' })).toHaveAttribute('aria-pressed', 'true');
-    for (const name of ['Concept map', 'Flowchart', 'Cause-and-effect chain', 'Compare two things', 'Care plan boxes']) await expect(dialog.getByRole('button', { name })).toBeVisible();
+    const screen = page.getByRole('region', { name: 'Start from a template' });
+    await expect(screen.getByRole('button', { name: 'Blank' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Concept map', 'Flowchart', 'Cause-and-effect chain', 'Compare two things', 'Care plan boxes']) await expect(screen.getByRole('button', { name })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test('the chooser is modal, traps focus, and Escape restores the canvas', async ({ page }) => {
+  test('initial chooser keeps normal page Tab order and Escape opens the canvas', async ({ page }) => {
     await chooser(page);
+    const screen = page.getByRole('region', { name: 'Start from a template' });
+    expect(await page.locator('.dg-app').evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+    await expect(screen).not.toHaveAttribute('aria-modal', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'skip to content' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(screen.getByRole('link', { name: 'Back to lesson' })).toBeFocused();
+    for (const name of ['Blank', 'Concept map', 'Flowchart', 'Cause-and-effect chain', 'Compare two things', 'Care plan boxes', 'Cancel', /Use template/]) {
+      await page.keyboard.press('Tab');
+      await expect(screen.getByRole('button', { name })).toBeFocused();
+    }
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-site-footer]'))).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    await expect(screen.getByRole('button', { name: /Use template/ })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(screen).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /Diagram canvas/ })).toBeFocused();
+    expect(await page.locator('.dg-app').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+  });
+
+  test('reopened chooser is modal, traps focus, and Escape restores the opener', async ({ page }) => {
+    await page.goto('/organizer?example=making-tea');
+    await expect(page.getByRole('group', { name: /Diagram canvas/ })).toBeVisible();
+    const more = page.getByRole('button', { name: 'More' });
+    let openerName: string;
+    if (await more.isVisible()) {
+      await more.click();
+      openerName = 'Templates';
+    } else {
+      await page.getByRole('button', { name: 'Open format panel' }).click();
+      openerName = 'Start from a template';
+    }
+    const opener = page.getByRole('button', { name: openerName });
+    // Simulate activation on browsers where pointer clicks do not first focus the button.
+    await page.getByRole('group', { name: /Diagram canvas/ }).focus();
+    await expect(opener).not.toBeFocused();
+    await opener.dispatchEvent('click');
     const dialog = page.getByRole('dialog', { name: 'Start from a template' });
+    await expect(dialog).toBeVisible();
     const blank = dialog.getByRole('button', { name: 'Blank' });
     const back = dialog.getByRole('link', { name: 'Back to lesson' });
     const use = dialog.getByRole('button', { name: /Use template/ });
 
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
+    await expect(blank).toBeFocused();
+    // Native modality must also prevent focus escaping to the surrounding site, not just the editor.
+    const focusStayedInDialog = await page.evaluate(() => {
+      const skip = document.querySelector<HTMLElement>('a[href="#main"]');
+      const footer = document.querySelector<HTMLElement>('[data-site-footer] a');
+      if (!skip || !footer) throw new Error('Missing site navigation controls');
+      const before = document.activeElement;
+      skip.focus();
+      const afterSkip = document.activeElement === before;
+      footer.focus();
+      return afterSkip && document.activeElement === before;
+    });
+    expect(focusStayedInDialog).toBe(true);
     await expect(blank).toBeFocused();
     expect(await page.locator('.dg-app').evaluate((el) => (el as HTMLElement).inert)).toBe(true);
 
@@ -35,8 +88,7 @@ test.describe('organizer templates', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    const canvas = page.getByRole('group', { name: /Diagram canvas/ });
-    await expect(canvas).toBeFocused();
+    await expect(opener).toBeFocused();
     expect(await page.locator('.dg-app').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
   });
 
@@ -52,6 +104,7 @@ test.describe('organizer templates', () => {
     await page.getByRole('button', { name: 'Flowchart' }).click();
     await expect(page.getByRole('button', { name: 'Flowchart' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: /Use template/ }).click();
+    await expect(page.getByRole('region', { name: 'Start from a template' })).toHaveCount(0);
     const dialog = page.getByRole('dialog', { name: 'Start from a template' });
     await expect(dialog).toHaveCount(0);
     const shapeCount = await page.locator('.dg-shape').count();
@@ -82,7 +135,7 @@ test.describe('organizer templates', () => {
     await expect(page.locator('.dg-link')).toHaveCount(linkCount);
 
     if (openerName === 'Templates') await page.keyboard.press('Escape');
-    else await page.getByRole('button', { name: 'Close format panel' }).click();
+    else await page.getByRole('complementary', { name: 'Format panel' }).getByRole('button', { name: 'Close format panel' }).click();
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('.dg-shape')).toHaveCount(0);
   });
@@ -141,9 +194,34 @@ test.describe('organizer templates', () => {
     await expect(page.getByRole('dialog', { name: 'Start from a template' })).toBeVisible();
     await expect(page.locator('.dg-app')).toHaveAttribute('inert', '');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('button', { name: 'Rounded box: Boil the water' })).toBeAttached();
+    await expect(page.getByRole('group', { name: /Diagram canvas/ }).getByRole('button', { name: 'Rounded box: Boil the water' })).toBeAttached();
     await expect(page.getByRole('button', { name: openerName })).toBeFocused();
     await expect(page.locator('.dg-app')).not.toHaveAttribute('inert', '');
+  });
+
+  test('using a reopened template restores canvas focus when its opener is removed', async ({ page }) => {
+    await page.goto('/organizer?example=making-tea');
+    const canvas = page.getByRole('group', { name: /Diagram canvas/ });
+    await expect(canvas).toBeVisible();
+    const originalShapes = await page.locator('.dg-shape').count();
+    const originalLinks = await page.locator('.dg-link').count();
+    expect(originalShapes).toBeGreaterThan(0);
+    const more = page.getByRole('button', { name: 'More' });
+    if (await more.isVisible()) {
+      await more.click();
+      await page.getByRole('button', { name: 'Templates', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Open format panel' }).click();
+      await page.getByRole('button', { name: 'Start from a template' }).click();
+    }
+    const dialog = page.getByRole('dialog', { name: 'Start from a template' });
+    await dialog.getByRole('button', { name: /Use template/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(canvas).toBeFocused();
+    await expect(page.locator('.dg-shape')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.dg-shape')).toHaveCount(originalShapes);
+    await expect(page.locator('.dg-link')).toHaveCount(originalLinks);
   });
 
   test('keyboard: Tab reaches the next card and Enter chooses it', async ({ page }) => {

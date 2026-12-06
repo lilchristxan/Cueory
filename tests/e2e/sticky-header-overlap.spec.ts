@@ -100,6 +100,12 @@ test.describe('Task 270: sticky header overlap', () => {
       // Preserve its back path while leaving the sticky-header requirement in force for ordinary pages.
       if (route === '/organizer') {
         await expect(header, 'the Organizer uses editor chrome, not the site header').toHaveCount(0);
+        const chooser = page.getByRole('region', { name: 'Start from a template' });
+        const chooserBar = chooser.locator('header.dg-bar');
+        await expect(chooserBar).toHaveCount(1);
+        await expect(chooserBar).toBeVisible();
+        await expect(chooserBar.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
+        await chooser.getByRole('button', { name: 'Cancel' }).click();
         const editorBar = page.locator('.dg-app > header.dg-bar');
         await expect(editorBar).toHaveCount(1);
         await expect(editorBar).toBeVisible();

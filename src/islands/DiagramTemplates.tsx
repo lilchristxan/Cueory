@@ -20,19 +20,24 @@ function Thumb({ id }: { id: Template['id'] }) {
   }
 }
 
-interface Props { parent: string; title: string; backHref: string; phone: boolean; onCancel: () => void; onUse: (t: Template) => void }
+interface Props { parent: string; title: string; backHref: string; phone: boolean; modal: boolean; onCancel: () => void; onUse: (t: Template) => void }
 
-export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUse }: Props) {
+export function TemplateChooser({ parent, title, backHref, phone, modal, onCancel, onUse }: Props) {
   const [picked, setPicked] = useState<Template['id']>('blank');
   const chosen = TEMPLATES.find((t) => t.id === picked)!;
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!modal || !dialog) return;
+    // A reopened chooser is a true modal; the whole document behind it must be inert.
+    dialog.showModal();
     initialFocusRef.current?.focus({ preventScroll: true });
-  }, []);
+    return () => { if (dialog.open) dialog.close(); };
+  }, [modal]);
 
-  const keepTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+  const keepTabFocus = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -49,8 +54,8 @@ export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUs
     }
   };
 
-  return (
-    <div ref={dialogRef} className="dg-chooser" role="dialog" aria-modal="true" aria-labelledby="dg-chooser-title" onKeyDown={keepTabFocus}>
+  const content = (
+    <>
       <header className="dg-bar">
         <a className="dg-btn" href={backHref} aria-label="Back to lesson"><Icon name="back" /></a>
         {phone ? <p className="dg-title">{title}</p> : (
@@ -81,6 +86,16 @@ export function TemplateChooser({ parent, title, backHref, phone, onCancel, onUs
           </div>
         </div>
       </div>
-    </div>
+    </>
+  );
+
+  // The first visit is a page screen, not a modal: leave the skip link and footer reachable.
+  return modal ? (
+    <dialog ref={dialogRef} className="dg-chooser" aria-modal="true" aria-labelledby="dg-chooser-title"
+      onKeyDown={keepTabFocus} onCancel={(event) => { event.preventDefault(); onCancel(); }}>
+      {content}
+    </dialog>
+  ) : (
+    <section className="dg-chooser" aria-labelledby="dg-chooser-title">{content}</section>
   );
 }

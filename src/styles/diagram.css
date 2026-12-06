@@ -279,6 +279,10 @@
 
 /* ---------- Template chooser (artboard "Start from a template") ---------- */
 .dg-chooser { position: absolute; inset: 0; z-index: 9; background: var(--color-page); color: var(--color-ink); }
+/* Native modal chrome must not change the approved full-screen chooser. */
+dialog.dg-chooser { position: fixed; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; }
+html:has(dialog.dg-chooser[open]) { overflow: hidden; }
+dialog.dg-chooser .dg-chooser-scroll { overscroll-behavior: contain; }
 .dg-chooser-scroll { position: absolute; inset: var(--dg-bar-h) 0 0 0; overflow-y: auto; }
 .dg-chooser-body { box-sizing: border-box; width: min(var(--dg-chooser-w), 100%); margin: 0 auto; padding: var(--dg-chooser-pad-top) var(--dg-gap-lg) var(--dg-chooser-pad-bottom); user-select: text; }
 .dg-chooser-title { margin: 0 0 var(--dg-title-gap); font-size: var(--dg-chooser-title-size); line-height: var(--dg-leading); font-weight: 700; }

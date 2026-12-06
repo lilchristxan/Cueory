@@ -65,7 +65,7 @@ export function PhoneToolbar({ tool, canUndo, sheet, onAdd, onConnect, onText, o
   );
 }
 
-export interface SheetItem { label: string; icon: string; onClick: () => void; pressed?: boolean; disabled?: boolean; href?: string }
+export interface SheetItem { label: string; icon: string; onClick: React.MouseEventHandler<HTMLButtonElement>; pressed?: boolean; disabled?: boolean; href?: string }
 export function Sheet({ label, items, children }: { label: string; items?: SheetItem[]; children?: React.ReactNode }) {
   return (
     <div className="dg-sheet" role="dialog" aria-label={label}>
@@ -88,7 +88,7 @@ export function Sheet({ label, items, children }: { label: string; items?: Sheet
 
 interface PanelProps {
   diagram: Diagram; selection: Selection; controls: Controls | null; text: string | null; onText: (v: string) => void;
-  onSelect: (s: Selection) => void; onClose: () => void; onTemplates: () => void; actions: SheetItem[];
+  onSelect: (s: Selection) => void; onClose: () => void; onTemplates: React.MouseEventHandler<HTMLButtonElement>; actions: SheetItem[];
 }
 export function Panel({ diagram, selection, controls, text, onText, onSelect, onClose, onTemplates, actions }: PanelProps) {
   const list = outline(diagram);

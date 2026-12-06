@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import '../styles/diagram.css';
 import {
   addLink, addShape, currentDashed, currentHead, cycleHead, duplicateShape, emptyDiagram, makeShape, moveShape, removeSelection, reorder,
@@ -54,6 +54,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const histRef = useRef<History<Diagram>>(startHistory(initial ?? example.current ?? emptyDiagram()));
   // A new organizer opens on "Start from a template"; an example or a given diagram goes straight to the canvas.
   const [chooser, setChooser] = useState(() => !initial && !example.current);
+  const [chooserModal, setChooserModal] = useState(false);
   const chooserWasOpenRef = useRef(chooser);
   const chooserReturnFocusRef = useRef<HTMLElement | null>(null);
   const [fitTick, setFitTick] = useState(0);
@@ -134,7 +135,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Everything behind the template chooser is switched off for keyboards and screen readers while it is open.
+  // Keep the editor inert on the initial chooser screen and while the reopened modal is active.
   useLayoutEffect(() => {
     const app = appRef.current;
     if (app) app.inert = chooser;
@@ -147,14 +148,16 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     const opener = chooserReturnFocusRef.current;
     chooserReturnFocusRef.current = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
-    else canvasRef.current?.focus({ preventScroll: true });
+    if (!opener || document.activeElement !== opener) canvasRef.current?.focus({ preventScroll: true });
   }, [chooser]);
   useEffect(() => { if (fitTick) setView(fitView(histRef.current.present, sizeRef.current)); }, [fitTick]);
 
-  const openTemplateChooser = () => {
-    const active = document.activeElement;
-    chooserReturnFocusRef.current = active instanceof HTMLElement && appRef.current?.contains(active) ? active : null;
+  const openTemplateChooser = (event: MouseEvent<HTMLButtonElement>) => {
+    // Pointer activation need not focus a button in every browser. Remember the actual trigger.
+    const opener = event.currentTarget;
+    chooserReturnFocusRef.current = appRef.current?.contains(opener) ? opener : null;
     chooserWasOpenRef.current = true;
+    setChooserModal(true);
     setChooser(true);
   };
 
@@ -623,7 +626,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       <div className="dg-sr" role="status" aria-live="polite">{said}</div>
       </div>
       {chooser && (
-        <TemplateChooser parent={parent} title={title} backHref={backHref} phone={phone} onCancel={() => setChooser(false)} onUse={applyTemplate} />
+        <TemplateChooser parent={parent} title={title} backHref={backHref} phone={phone} modal={chooserModal} onCancel={() => setChooser(false)} onUse={applyTemplate} />
       )}
     </div>
   );
