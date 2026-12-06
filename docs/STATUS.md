@@ -1,80 +1,34 @@
 # Status
 
-Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists below remain historical snapshots)
+Last updated: 2026-12-06 (Phoenix)
 
-## Where things stand (2026-11-30, final review before launch)
+## Where things stand
 
-**Live site (`main`):** still the 5 November version. Nothing has been released since.
+**Live site:** unchanged; the staging-to-main release remains Christian's decision.
 
-**Staging:** 4,487 commits ahead of `main`. Release pull request
-[#634](https://github.com/lilchristxan/Cueory/pull/634) carries all of it. Only Christian merges it.
+**Staging:** the overnight test, copy, release and docs batches are merged into staging. The current release dry-run is #634; it is CI-only and is not a release authorization.
 
-**Launch switches on staging (`src/config/site.ts`):** `showBuildingNotice: true`, `accountsOpen = false`,
-`crosswordOpen = false`. The launch puts the games and public pages live; accounts stay closed.
-
-**Done**
-- `main` is fully inside `staging` (the #637 sync).
-- Legal release check passes (`CUEORY_LEGAL_RELEASE_AUDIT=1 node scripts/check-legal-release.mjs`): no placeholder or
-  draft text in terms, disclaimer or privacy.
-- `npm audit` on staging: 0 known vulnerabilities.
-- Production database untouched (paused since 28 November; not needed while accounts are closed). CRM and exam-plan
-  migrations are applied to the staging database only.
-- Firefox release jobs green.
-- Plain "<" back buttons (1 December, Christian's request): every back control is a bare chevron, no circle or border
-  (`BackButton.astro`; game frame, learn mode, unit plan, math pages and boards). The anatomy lab is changed separately.
-- Design clean sweep (3 December): home logo link and phone game-switcher names fixed, new `design-clean-sweep.spec.ts` guards overlaps, header/footer tap targets, one h1 per page and the removed clutter; findings in `docs/design/clean-sweep-2026-12-03.md`.
-- Merged 29 and 30 November: #1353, #1354, #1357 (Safari focus on the math page), #1359 (no sideways scroll at large
-  text), #1361 (date-proof test), #1141, #1342.
-
-**Merged overnight 30 Nov–1 Dec (Christian's requests)**
-- About over the lagoon film and About live (#1378, #1384; D-200, D-201). Support page gloves and Ko-fi cup (#1380).
-- Phone declutter: shorter building strip on phones; About without "how we make our lessons" and "what's coming";
-  home without the BodyParts3D credit and the Kit small print; the lesson page's sentence reader removed for a
-  redesign (#1386).
-- Med-Surg units list: centred names with a mastery bar each, no numbers or percentages, a short sheen on the bars
-  (#1391). Bars read 0% until Med-Surg practice saves answers.
-- Plain "<" back buttons (#1395). Anatomy teaser fixes (#1381, #1385, #1390, #1399).
-- Anatomy lab (#1393, #1396): no "find it", settings without what the remote already has, full-width search, body
-  systems open folded with three levels, two-finger pan, bottom row (bone, learn, remote) as icons, icon actions
-  for the selected part, bookmarks (stored in the browser only), "say it" fix, keys and credits inside settings,
-  top bar with plain back chevron, centred logo and a gear.
-- Glove note tests give Safari more time (#1401).
+**Done since 9 p.m. Phoenix**
+- Home carousel timing and Firefox release checks landed (#1433, #1432).
+- The games and learn copy reductions landed (#1428, #1430).
+- The release test, print-header, engine-parameter and pre-test tolerance batches landed (#1427, #1426, #1423, #1421).
+- The latest staging sync includes the current release and its supporting test/docs changes.
 
 **In review**
-- CRM data layer (`task-crm/data-contract`, needs Christian: database policies): six owner-only statistics functions and
-  the sponsor kit with a 10-person floor, the JSON contract for the CRM screens (`docs/crm/CONTRACT.md`) and a plain
-  guide to the sponsor numbers (`docs/crm/SPONSOR-METRICS.md`). Not applied to any database. The Cloudflare and Kit daily
-  pulls are not built yet, so the numbers stay 0 until they are.
-- Anatomy lab desktop completeness (`task-anatomy/desktop-completeness`): index box removed everywhere; the selected structure's eight icon buttons in one row on desktop; "model only" is a round icon; desktop gets the same bone / learn / remote row across the top of the stage, and bone and remote open and close the two panels.
-- About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
-  `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
-- [#1362](https://github.com/lilchristxan/Cueory/pull/1362): the older word search stays clear of the game deck from
-  1120 to 1279 px. `game-deck.spec.ts` failed on word-search days (30 November) on every branch without it.
-- [#1360](https://github.com/lilchristxan/Cueory/pull/1360): Wordpill's pack shadow no longer slows taps in Safari.
-  Fixes most of the two failing Safari release jobs.
-- [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (labelled `needs-christian`, touches `content/`): game print
-  headers, Piccline cue-only buttons, no crossing paths (five sample boards re-laid; real boards with crossings will
-  now be refused at import).
+- #1442 organizer templates and PNG export.
+- #1447 direct anatomy-lab opening.
+- #1454 Notebook search focus repair.
+- #1455 CRM dimension constraint migration.
+- #1068 board-centering follow-up and other queued design work.
 
 **Blocked**
-- Release check on #634: a full run started after the last merge (#1396, 12:38 UTC). Open in Safari on phones: the
-  Piccline share-card test taps letters that Safari never reports as still (two runs in a row, different screen
-  sizes; cause not found yet).
+- #1455 needs hosted database verification and Christian's database approval; no migration has been applied.
+- #634 remains a CI-only release dry run; it must not be merged as the release.
 
-**Needs Christian's hands**
-- Decide when the repository goes private. On GitHub Free a private personal repository loses the `protect-main` and
-  `protect-staging` rulesets, CodeQL, and secret scanning with push protection, and gets 2,000 Actions minutes a month
-  (about 13,000 were used on 29 November). Auto-merge also waits on CodeQL. Recommended: launch from the public
-  repository, then go private with a prepared change and a CI budget. No decision is recorded yet.
-- Approve [#1356](https://github.com/lilchristxan/Cueory/pull/1356) (study screens in Lato only; touches the shared
-  game frame). All checks green.
-- Review drafts #1350 (site tidy) and #1331 (study modes).
-- iPhone check on staging and a read of `/terms`, `/disclaimer` and `/privacy` before merging #634.
-- Approve [#1397](https://github.com/lilchristxan/Cueory/pull/1397) (sample Piccline boards in `content/`).
-- Anatomy lab: nine settings are not on the remote (tap hides, lying down, recall mode, restore all, lateral opposite,
-  top, bottom, focus on selected, reset view). Keep them in settings, or move them to the remote?
-- "Remove the index box" in the anatomy lab: send a screenshot of the box.
-- Try "say it" in the anatomy lab on an iPhone.
+**Needs Christian**
+- Approve and merge the staging-to-main release only after the full release gates and live checks pass.
+- Decide whether to approve the sensitive CRM migration in #1455.
+- Review the anatomy, organizer and other sensitive PRs that carry a needs-christian gate.
 
 ## Recent documentation
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.
