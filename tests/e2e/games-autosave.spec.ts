@@ -197,28 +197,49 @@ test.describe('forgetting stats forgets the saved board', () => {
 // Saves are written only by a player's own move (Codex rounds on #1197): an untouched tab never writes or deletes.
 test.describe('untouched tabs never write or delete a save', () => {
   test('opening and leaving each game without a move performs no write or delete on a save key', async ({ page }) => {
-    await page.addInitScript(() => {
+    const journalKey = 'test-autosave-mutation-journal';
+    await page.addInitScript((keyForJournal) => {
       const calls: string[] = [];
       (window as unknown as { saveCalls: string[] }).saveCalls = calls;
       const watched = (key: string) => /^cueory-.*-save$/.test(key);
       const realSet = Storage.prototype.setItem;
+      const realRemove = Storage.prototype.removeItem;
+      // The document spy is reset on navigation. Record each mutation synchronously in test-only
+      // session storage too, so even a pagehide write or deletion survives the reload.
+      const record = (call: string) => {
+        calls.push(call);
+        const journal = JSON.parse(sessionStorage.getItem(keyForJournal) ?? '[]') as string[];
+        journal.push(call);
+        realSet.call(sessionStorage, keyForJournal, JSON.stringify(journal));
+      };
       Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-        if (watched(key)) calls.push(`setItem ${key}`);
+        if (watched(key)) record(`setItem ${key}`);
         return realSet.call(this, key, value);
       };
-      const realRemove = Storage.prototype.removeItem;
       Storage.prototype.removeItem = function (this: Storage, key: string) {
-        if (watched(key)) calls.push(`removeItem ${key}`);
+        if (watched(key)) record(`removeItem ${key}`);
         return realRemove.call(this, key);
       };
-    });
+    }, journalKey);
+    const assertNoCalls = async (stage: string) => {
+      const observed = await page.evaluate((keyForJournal) => ({
+        document: (window as unknown as { saveCalls: string[] }).saveCalls,
+        journal: JSON.parse(sessionStorage.getItem(keyForJournal) ?? '[]') as string[],
+      }), journalKey);
+      expect(observed.document, `${stage}: current document`).toEqual([]);
+      expect(observed.journal, `${stage}: all documents including pagehide`).toEqual([]);
+    };
     for (const path of ['/play/vialo', '/play/sudoku', '/play/crossword']) {
       await open(page, path);
       await page.waitForTimeout(1500);
+      await assertNoCalls(`${path} before reload`);
       await page.reload();
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => (window as unknown as { saveCalls: string[] }).saveCalls)).toEqual([]);
+      await assertNoCalls(`${path} after reload`);
     }
+    // The final game's second document must also be left, not just inspected before test teardown.
+    await page.goto('/play');
+    await assertNoCalls('after leaving the final game');
   });
 
   test('sudoku: an untouched second tab closing leaves the finished save intact', async ({ page, context }) => {
