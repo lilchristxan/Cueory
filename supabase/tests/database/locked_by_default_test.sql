@@ -46,7 +46,8 @@ create temporary view website_functions as
          or has_function_privilege('authenticated', p.oid, 'execute'))
     and p.proname <> all (array['check_answer', 'submit_flag', 'submit_flag_with_context', 'my_flags', 'my_flag_details', 'admin_flag_details', 'record_study_events', 'delete_my_account', 'update_display_name', 'my_sessions',
                             'admin_list_flags', 'admin_mark_flag_handled', 'admin_reopen_flag',
-                            'crm_overview', 'crm_metric_series', 'crm_list_messages', 'crm_list_money', 'crm_money_by_month', 'crm_add_money', 'crm_set_message_status']::name[]);
+                            'crm_overview', 'crm_metric_series', 'crm_list_messages', 'crm_list_money', 'crm_money_by_month', 'crm_add_money', 'crm_set_message_status',
+                            'crm_stats_overview', 'crm_stats_audience', 'crm_stats_engagement', 'crm_stats_traffic', 'crm_stats_messages', 'crm_sponsor_kit']::name[]);
 
 select is_empty(
   $$ select c.relname

@@ -4,7 +4,7 @@
  * The report records origin + path + a plain #section anchor, never a query string and never a fragment that could
  * hold sign-in data: Supabase magic-link and OAuth returns put access_token, refresh_token, code or error_description
  * in the fragment (or the query), and a report must never carry those. The same shape is enforced by the database
- * (flags_page_url_shape in 20261201030000_flag_page_context.sql), so keep the two patterns in step.
+ * (flags_page_url_shape in 20261205090000_flag_page_context.sql), so keep the two patterns in step.
  */
 
 import { FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';

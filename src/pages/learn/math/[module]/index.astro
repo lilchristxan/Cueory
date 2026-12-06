@@ -33,7 +33,6 @@ const mapUnits = mathUnitsFromCsv(readFileSync('content/curriculum/blocks-v4.csv
 const unitId = PRACTICE_LESSON[module.id]?.split('-')[0];
 const isCurrent = module.id === course.current.module;
 const page = course.modulePages.find((candidate) => candidate.module === module.id);
-const intro = page?.intro ?? module.blurb;
 // The step the student is on: the sample's own for the current module, the first for a module not started, the last for a finished one.
 const step = module.pathStep ?? (module.done === 0 ? 1 : module.done === module.lessons.length ? 6 : 2);
 // The worked example is a labeled sample held for nurse review: it builds only where drafts may show (staging, previews, tests),
@@ -60,7 +59,6 @@ const art = ways ? artFile[ways.art]! : undefined;
         {shown && <noscript><span class="mc-label">Next for you needs JavaScript.</span></noscript>}
       </div>
       <h1 class="mc-title mc-title-lg">{module.name}</h1>
-      <p class="mc-lede mc-lede-sm">{intro}</p>
 
       <section class="mc-panel mc-path" aria-label="path through this module">
         <div class="mc-path-wrap">

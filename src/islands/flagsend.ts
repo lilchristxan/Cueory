@@ -13,7 +13,7 @@ import { studentMessage } from './rpcerrors';
 /** `{ message }` is a refusal the student can act on, already in plain words from studentMessage. */
 /** 'sent-basic': the report arrived through plain submit_flag, so its page address and device details were NOT saved. */
 export type SendResult = 'sent' | 'sent-basic' | 'too-many' | 'failed' | { message: string };
-/** submit_flag's arguments plus the page address and device details (submit_flag_with_context, 20261201030000). */
+/** submit_flag's arguments plus the page address and device details (submit_flag_with_context, 20261205090000). */
 export interface FlagContextArgs extends FlagArgs {
   page_url: string | null;
   context: FlagContext | null;

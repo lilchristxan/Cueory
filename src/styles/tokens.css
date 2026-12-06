@@ -628,6 +628,8 @@
   --sheet-icon-small: 0.45in;   /* the logo on page 2 */
   --sheet-wordmark-small: 0.4in;
   --sheet-logo-gap: 0.18in;
+  --sheet-wordmark-piccline-large: 0.84in; /* piccline's thin script is drawn 1.5 times larger on screen; on paper it gets the size, not a scale */
+  --sheet-wordmark-piccline-small: 0.6in;
   --sheet-gap: 0.14in;
   --sheet-pack-width: 6.7in;    /* the pack: 89% of Letter's 7.5 in printable width, 92% of A4's 7.27 in; the height budget of Letter (10 in) is what binds */
   --sheet-pack-pad: 0.16in;
@@ -1736,14 +1738,15 @@
   --play-hub-max: 90rem;                /* the hub's widest width (1440 px); wider screens keep it centred */
   --play-hub-panel-width: 25rem;        /* the left panel on desktop (400 px) */
   --play-hub-split: var(--play-hub-panel-width) 1fr; /* desktop: left panel, then the rows */
-  --play-hub-cols-stacked: auto minmax(0, 1fr); /* phone and tablet row: tile, then the wordmark; line and status row span both */
-  --play-hub-cols: 4rem 12.5rem 1fr 9rem 13rem; /* desktop row: icon tile, wordmark, line, status, buttons (play and "print for a patient" stack) */
+  --play-hub-cols-stacked: auto minmax(0, 1fr) auto; /* phone and tablet row: tile, wordmark, play button; a status or print button sits on the row beneath */
+  --play-hub-cols: 4rem 12.5rem 1fr 13rem; /* desktop row: icon tile, wordmark, status, buttons (play and "print for a patient" stack) */
+  --play-hub-button-min: 2.8125rem;     /* play and print buttons (45 px): 1 px over the 44 px tap minimum, because the panel's 1.5-ratio text puts the rows at fractional heights and Firefox then reports a 44 px box as 43.9999 */
   --play-hub-tile: 4rem;                /* the game's icon tile (64 px) */
   --play-hub-tile-icon: 2.875rem;       /* the artwork inside the tile (46 px) */
   --play-hub-wordmark-height: 2.625rem; /* wordmark artwork (42 px) */
   --play-hub-wordmark-height-phone: 2rem; /* the same artwork in the stacked row on phones and tablets */
   --play-hub-name-size: 2.125rem;       /* the serif name of a game with no artwork (34 px) */
-  --play-hub-name-size-phone: 1.75rem;
+  --play-hub-name-size-phone: 1.5rem;
   --play-hub-total-size: 1.75rem;       /* the four totals (28 px) */
   --play-hub-total-min: 4rem;           /* a total wraps to the next line below this width, never overflows */
   --play-hub-headline-size: 3rem;       /* the panel headline (48 px: "new every" has to fit the 400 px panel) */
@@ -2010,6 +2013,7 @@
   --math-top-clear: 9rem;
   --math-hero-cols: minmax(0, 1fr);
   --math-cols-modules: 1;
+  --math-course-cols: minmax(0, 1fr);
   --math-module-cols: minmax(0, 1fr);
   --math-tile-cols: 2;
   --math-ways-cols: minmax(0, 1fr);
@@ -2079,6 +2083,11 @@
   --math-246: 15.375rem;
   --math-640: 40rem;
   --math-760: 47.5rem;
+  --math-skill-min: 9.5rem;
+  /* course page: jump list (number chips) and legend notes, narrow screens */
+  --math-clip-pos: absolute; --math-clip-size: 1px; --math-clip-overflow: hidden; --math-clip-path: inset(50%); --math-clip-ws: nowrap;
+  --math-jump-pos: static; --math-jump-max: none; --math-jump-overflow: visible; --math-jump-pad: 0px; --math-jump-dir: row; --math-jump-wrap: wrap;
+  --math-jump-gap: 0.5rem; --math-jump-justify: center; --math-jump-w: auto; --math-jump-line: var(--math-line); --math-jump-bg: var(--math-panel);
 }
 
 @media (width >= 30rem) {
@@ -2119,6 +2128,10 @@
     --math-top-clear: 6.5rem;
     --math-hero-cols: minmax(0, 1fr) minmax(0, min(28.25rem, 45%));
     --math-final-margin: auto;
+    --math-course-cols: minmax(0, 15rem) minmax(0, 1fr);
+    --math-clip-pos: static; --math-clip-size: auto; --math-clip-overflow: visible; --math-clip-path: none; --math-clip-ws: normal;
+    --math-jump-pos: sticky; --math-jump-max: calc(100vh - var(--math-top-clear) - 2rem); --math-jump-overflow: auto; --math-jump-pad: 0.25rem; --math-jump-dir: column; --math-jump-wrap: nowrap;
+    --math-jump-gap: 0.125rem; --math-jump-justify: flex-start; --math-jump-w: 100%; --math-jump-line: transparent; --math-jump-bg: transparent;
   }
 }
 
@@ -2186,8 +2199,8 @@
 
 /* ======================================================================================================================
    math course · question pages (task-math-v2/practice-board)
-   The scratch-board look from the approved Claude Design canvas (28 Nov 2026): whiteboard in Daytime, chalkboard in
-   Evening. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
+   The scratch-board look from the approved Claude Design canvas (28 Nov 2026). Christian's agreement (1 Dec 2026): a
+   white whiteboard in Daytime and a black chalkboard in Evening, with a neutral graphite frame, never brown. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
    guide §4.3). Everything the question pages draw reads these names; sizes use --mb-px so the 1440 x 900 rendering can
    be matched to the pixel with token-only CSS.
    ====================================================================================================================== */
@@ -2203,6 +2216,10 @@
   --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
   --mb-font-hand: "Kalam", "Segoe Print", cursive;
   --mb-target: calc(44 * var(--mb-px));
+  --mb-toolbar-clear: calc(84 * var(--mb-px)); /* room the bottom dock takes on a wide screen: scrolling and focus keep a choice this far above the window's bottom edge */
+  --mb-dock-h: calc(56 * var(--mb-px)); /* the phone's solid bottom tools dock: one row of 44 px buttons with room around them (the safe-area inset is added where it is used) */
+  --mb-toolbar-clear-small: calc(124 * var(--mb-px)); /* the floating tools below 60rem and above the phone: two rows (strip, and the redo/zoom row) */
+  --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
   /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
   --mb-edge: rgba(0, 0, 0, 0.12);
   --mb-edge-soft: rgba(0, 0, 0, 0.08);
@@ -2270,9 +2287,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+    --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
     --mb-cap: #1c1917;
-    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
     --mb-paper: rgba(249, 245, 239, 0.075);
     --mb-dot: rgba(249, 245, 239, 0.24);
     --mb-panel: #1e1815;
@@ -2290,7 +2307,7 @@
     --mb-badbg: #3b2621;
     --mb-badink: #f2c0b5;
     --mb-strike: #a8978a;
-    --mb-glass: rgba(30, 24, 21, 0.84);
+    --mb-glass: rgba(28, 25, 23, 0.84);
     --mb-sel: #3a2a20;
     --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
     --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
@@ -2309,9 +2326,9 @@
 }
 
 :root[data-theme="dark"] {
-  --mb-frame: linear-gradient(180deg, #6a4e3c, #46332a 55%, #5a4233);
+  --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
   --mb-cap: #1c1917;
-  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #25211e;
+  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
   --mb-paper: rgba(249, 245, 239, 0.075);
   --mb-dot: rgba(249, 245, 239, 0.24);
   --mb-panel: #1e1815;
@@ -2329,7 +2346,7 @@
   --mb-badbg: #3b2621;
   --mb-badink: #f2c0b5;
   --mb-strike: #a8978a;
-  --mb-glass: rgba(30, 24, 21, 0.84);
+  --mb-glass: rgba(28, 25, 23, 0.84);
   --mb-sel: #3a2a20;
   --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
   --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
@@ -2419,11 +2436,11 @@
   --text-support-button: 0.875rem;        /* 14 px */
   --text-support-button--line-height: 1.5;
   --text-support-accent-phone: 1.3125rem; /* 21 px */
-  --text-support-accent-phone--line-height: 1.4;
+  --text-support-accent-phone--line-height: 1.5;
   --text-support-thanks: 1.375rem;        /* 22 px */
-  --text-support-thanks--line-height: 1.4;
+  --text-support-thanks--line-height: 1.5;
   --text-support-thanks-phone: 1.1875rem; /* 19 px */
-  --text-support-thanks-phone--line-height: 1.4;
+  --text-support-thanks-phone--line-height: 1.5;
   --text-support-mission: 1.75rem;        /* 28 px */
   --text-support-mission--line-height: 1.38;
   --text-support-mission-phone: 1.3125rem; /* 21 px */
@@ -2538,7 +2555,6 @@
   --lab-selring-size: 3.5rem;      /* the ring round the selected structure */
   --lab-leader-width: 0.0625rem;   /* the leader line from the ring to the card */
   --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
-  --lab-index-height: 10rem;       /* the index list scrolls inside this height */
   --lab-cell-size: 2.75rem;        /* the height of an answer cell */
   --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
   --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
@@ -2555,13 +2571,14 @@
   --lab-location-dot: 0.75rem;     /* the dot on the location picture */
   --lab-page-max: 90rem;           /* the lab's page is wider than the reading width: it is an instrument, not text */
   --lab-rail-width: 20rem;         /* orientation, systems and layers */
-  --lab-inspector-width: 22.5rem;  /* selected structure and the structure list */
+  --lab-inspector-width: 25rem;    /* selected structure and the controls: wide enough for its eight round icon buttons in one row */
+  --lab-actions-gap: 0.125rem;     /* between the selected structure's round icon buttons */
   --lab-rail-clear: calc(var(--lab-rail-width) + 2.25rem);       /* left rail plus its inset and a gap: where the models may start */
   --lab-inspector-clear: calc(var(--lab-inspector-width) + 2.25rem); /* right panel plus its inset and a gap: where the models must stop */
   --lab-rail-gap: 0.75rem;
   --lab-edge-inset: 1.25rem;       /* a panel's distance from the stage edge */
   --lab-stage-height: min(56rem, 100dvh);
-  --lab-remote-clear-min: 5.5rem;  /* the same, with the controls hidden down to their title row */
+  --lab-dock-clear: 5rem;          /* the top row of icons (bone, learn, remote) plus its inset and a gap: where the side panels start */
   --lab-remote-clear: 24.5rem;     /* the view remote in the bottom right corner, plus its inset and a gap: where the right panel must stop */
   --lab-logo-width: 6rem;          /* the cueory logo in the middle of the lab's top bar */
   --lab-keys-width: 30rem;         /* the ? pop-up: keys, shortcuts and credits */

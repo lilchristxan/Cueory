@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { checkPump, dropsText, pumpKey, pumpWorked, rateText, type PumpProblem, type PumpVerdict } from '../lib/math-board/problems';
 import { readScript } from '../lib/math-board/speech';
-import { buildSeed } from '../lib/math-board/seed';
 import ScratchBoard from './ScratchBoard';
 import { Art, Feedback, Icon, Lab, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
@@ -46,8 +45,6 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
     setVerdict(result);
     if (result !== 'idle') record(result === 'right');
   };
-  // A changed rounding setting changes the right answer, so an earlier verdict no longer holds: clear it.
-  const roundingUi = { ...rounding, set: (u: Parameters<typeof rounding.set>[0], m: Parameters<typeof rounding.set>[1]) => { rounding.set(u, m); if (!worked) setVerdict('idle'); } };
   const reveal = worked || verdict === 'right';
   const time = `${p.hours}:00`;
   const speech = readScript({ text: p.order.map((r) => r.v).join('. ') });
@@ -60,8 +57,6 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
       kicker={p.kicker}
       trail={p.trail}
       speech={speech}
-      seed={buildSeed('pump', p.scratch)}
-      rounding={roundingUi}
       primary={{ label: 'check both answers', icon: 'check', onClick: check }}
     >
       <OrderCard rows={p.order} />

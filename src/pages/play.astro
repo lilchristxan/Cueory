@@ -50,7 +50,6 @@ const hubGames = [
 ];
 // The stats list leaves the crossword out while it is closed, like the rows' "coming soon" (site.ts crosswordOpen).
 const statsGames = (['vialo', 'cueword', 'triage', 'suture'] as const).filter((id) => showCrossword || id !== 'cueword');
-const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]));
 ---
 
 <Layout
@@ -70,9 +69,8 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
     <div class="grid gap-6 px-gutter py-4 sm:py-6 @5xl:grid-cols-(--play-hub-split) @5xl:gap-0 @5xl:p-0">
       <section class="flex min-w-0 flex-col gap-5 rounded-xl bg-surface p-6 @5xl:rounded-none @5xl:p-12" aria-labelledby="play-hub-heading">
         {/* "daily games · [date]": today's date from the visitor's clock (src/scripts/playdate.ts). */}
-        <p class="flex flex-wrap items-center gap-1.5 text-sm font-medium tracking-label text-ink-soft">
-          <span>daily games</span>
-          <span data-play-date hidden><span aria-hidden="true">·</span> <time data-testid="play-date"></time></span>
+        <p class="text-sm font-medium tracking-label text-ink-soft" data-play-date hidden>
+          <time data-testid="play-date"></time>
         </p>
         <h1 id="play-hub-heading" class="display text-wrap wrap-anywhere text-(length:--play-hub-headline-size-phone) leading-tight font-medium text-ink @5xl:mt-6 @5xl:text-(length:--play-hub-headline-size)">
           {hubHeadline(hubGames.length)}
@@ -89,7 +87,7 @@ const statsLinks = Object.fromEntries(statsGames.map((id) => [id, gamePages[id]]
 
         {/* Private stats (D-76): kept only in this browser, with "forget" buttons. */}
         <div class="play-hub-island play-hub-stats">
-          <GameStatsPanel client:only="react" games={statsGames} playLinks={statsLinks} />
+          <GameStatsPanel client:only="react" games={statsGames} />
         </div>
       </div>
     </div>

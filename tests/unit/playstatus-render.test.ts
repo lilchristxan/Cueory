@@ -28,19 +28,20 @@ describe('the /play hub rows (option B)', () => {
     expect(html).not.toContain('href="/play/hello-cards"');
   });
 
-  it('links an open game once, from its play button, and shows a dash until the browser has been read', () => {
+  it('links an open game once, from its play button, and shows no status words until the browser has been read', () => {
     const html = render(true);
     expect(html).toContain('href="/play/crossword"');
     expect(html.match(/href="\/play\/wordpill"/g)).toHaveLength(1);
     expect(html).toContain('aria-label="play wordpill"');
-    expect(html).toContain('<span aria-hidden="true">–</span>');
+    expect(html.slice(html.indexOf('data-testid="play-status-pulse"'), html.indexOf('data-testid="play-status-cueword"'))).not.toContain('play-status-words');
     expect(html).not.toContain('new today');
   });
 
-  it('shows the short lines the home page game cards use', () => {
+  it('shows no tagline under a game name: the wordmark and the play button are the row', () => {
     const html = render(true);
-    expect(html).toContain(line('vialo'));
-    expect(html).toContain(line('cueword').replace(/'/g, '&#x27;'));
+    expect(html).not.toContain(line('vialo'));
+    expect(html).not.toContain(line('cueword').replace(/'/g, '&#x27;'));
+    expect(html).toContain('aria-label="play wordpill"');
   });
 
   it('uses the shared logo artwork (src/config/gamelogos.ts) for vialo and a serif name for the others', () => {

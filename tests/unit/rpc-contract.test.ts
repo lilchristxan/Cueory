@@ -20,7 +20,7 @@ const sql = [
   '20261114151643_delete_my_account_identity_and_mfa.sql',
   '20261116235000_delete_account_recent_amr_proof.sql',
   // The page address and device details come from my_flag_details(), merged into each report by id.
-  '20261201030000_flag_page_context.sql',
+  '20261205090000_flag_page_context.sql',
 ].map(name => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), 'utf8')).join('\n');
 
 type FunctionName =

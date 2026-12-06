@@ -1,0 +1,2 @@
+status: in review. Design declutter audit: support accent lines are upright Lato (BRAND.md), the signed-out account message lines up with its heading, and a new spec (tests/e2e/design-declutter.spec.ts) guards one h1, no sideways scroll, 44 px controls and axe-clean on 22 student pages at phone, tablet, desktop and Evening.
+Tap-size exceptions in the spec: links inside sentences, the hidden skip link, sudoku cells, wordpill letter keys and the home logo link (approved header).

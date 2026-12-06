@@ -1,0 +1,1 @@
+status: Release check fix: the print header spacing test waits until the wordmark and icon have decoded their current source, because Safari and Firefox abort `img.decode()` when print media swaps the source ("Aborted by source change"). Every layout assertion is unchanged; verified on Chromium phone, tablet and desktop, Safari and Firefox reasoned from the CI log.

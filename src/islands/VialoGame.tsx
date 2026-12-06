@@ -615,8 +615,7 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
             )}
           </section>}
 
-          <p className="mt-4 text-sm text-ink-soft">a new word comes tomorrow.</p>
-          <p className="mt-1 text-sm text-ink-soft" data-testid="vialo-next">
+          <p className="mt-4 text-sm text-ink-soft" data-testid="vialo-next">
             next word in {wait}.
           </p>
           <ResultBrandMark path="/play" />

@@ -41,13 +41,13 @@ const axe = (page: Page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2a
 const game = (page: Page) => page.getByTestId('suture');
 const cell = (page: Page, [row, col]: Cell) => game(page).locator(`button[data-cell="${row},${col}"]`);
 const live = (page: Page) => page.getByTestId('suture-live');
-const submitButton = (page: Page) => game(page).getByRole('button', { name: 'submit' });
 const tapWord = async (page: Page, path: Cell[]) => {
   for (const at of path) await cell(page, at).click();
 };
 const tapAndSubmit = async (page: Page, path: Cell[]) => {
   await tapWord(page, path);
-  await submitButton(page).click();
+  // Tapping the last letter again checks the word (cue is the only game button).
+  await cell(page, path.at(-1)!).click();
 };
 
 test.beforeEach(async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('word path: board format (#722)', () => {
     await expect(game(page).getByRole('row')).toHaveCount(8);
     await expect(game(page).getByRole('gridcell')).toHaveCount(48);
     await expect(page.getByTestId('suture-count')).toHaveText(`0 of ${total} words found · teal line: the word you are tracing`);
-    for (const name of ['submit', 'clear']) await expect(game(page).getByRole('button', { name })).toBeDisabled();
+    for (const name of ['submit', 'clear']) await expect(game(page).getByRole('button', { name })).toHaveCount(0);
     await expect(game(page).getByRole('button', { name: 'cue' })).toBeEnabled();
   });
 
@@ -96,7 +96,8 @@ test.describe('word path: board format (#722)', () => {
       expect(box.height).toBeLessThanOrEqual(1);
     }
     await expect(game(page).locator('.wordpath-missing-pill')).toHaveCount(total);
-    for (const name of ['submit', 'clear', 'cue']) await expect(game(page).getByRole('button', { name })).toBeVisible();
+    await expect(game(page).getByRole('button', { name: 'cue' })).toBeVisible();
+    for (const name of ['submit', 'clear']) await expect(game(page).getByRole('button', { name })).toHaveCount(0);
     await expect(game(page).getByRole('grid')).toHaveAttribute('aria-describedby', /.+/);
   });
 
@@ -107,7 +108,7 @@ test.describe('word path: board format (#722)', () => {
     await expect(game(page).locator('.wordpath-active-pill')).toContainText('…');
     await expect(game(page).locator('.wordpath-missing-pill')).toHaveCount(total - 1);
     await expect(game(page).locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(word.path.length);
-    await submitButton(page).click();
+    await cell(page, word.path.at(-1)!).click();
     await expect(live(page)).toHaveText(`theme word: ${word.answer.toLowerCase()}, 1 of ${total}.`);
     await expect(cell(page, word.path[0]!)).toHaveAttribute('data-look', 'theme');
     // No corner dot any more: the fill, the joining line, the "✓ word" pill and the spoken label carry a found theme word.
@@ -204,10 +205,10 @@ test.describe('word path: board format (#722)', () => {
     await expect(page.getByTestId('suture-picked')).toHaveText('');
   });
 
-  test('the clear button clears; short and unknown words say so in words', async ({ page }) => {
+  test('escape clears the pick; short and unknown words say so in words', async ({ page }) => {
     const word = themes[0]!;
     await tapWord(page, word.path.slice(0, 2));
-    await game(page).getByRole('button', { name: 'clear' }).click();
+    await page.keyboard.press('Escape');
     await expect(live(page)).toHaveText('pick cleared.');
     await tapAndSubmit(page, word.path.slice(0, 2));
     await expect(live(page)).toHaveText('words have at least 4 letters.');

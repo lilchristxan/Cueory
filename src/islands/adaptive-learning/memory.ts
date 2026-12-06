@@ -1,6 +1,12 @@
 import { DAY_MS, dayNumber, type StudyClock } from './calendar';
+import {
+  DEFAULT_ENGINE_SETTINGS,
+  resolveScopedParams,
+  type EngineSettingsInput,
+  type SettingsScope,
+} from './engine-settings';
 
-export const RECALL_TARGET = 0.8;
+export const RECALL_TARGET = DEFAULT_ENGINE_SETTINGS.memory.recallTarget;
 
 export interface CardMemory {
   lastAt: number;
@@ -27,7 +33,10 @@ export function recordAnswer(
   previous: CardMemory | undefined,
   correct: boolean,
   clock: StudyClock,
+  settings?: EngineSettingsInput,
+  scope?: SettingsScope,
 ): CardMemory {
+  const m = resolveScopedParams(settings, scope?.level, scope?.itemId).memory;
   const today = dayNumber(clock.day);
   const lastDay = previous ? dayNumber(previous.lastDay) : undefined;
   if (
@@ -38,13 +47,15 @@ export function recordAnswer(
     throw new RangeError('An answer needs a valid clock in chronological order.');
   }
   const spaced = lastDay !== undefined && today > lastDay;
-  const strength = previous?.halfLifeDays ?? 3;
+  const strength = previous?.halfLifeDays ?? m.initialHalfLifeDays;
   return {
     lastAt: clock.now,
     lastDay: clock.day,
     lastCorrect: correct,
-    halfLifeDays: correct ? Math.min(120, spaced ? strength * 1.6 : strength) : Math.max(1, strength / 2),
-    spacedSuccesses: correct ? Math.min(2, (previous?.spacedSuccesses ?? 0) + Number(spaced)) : 0,
+    halfLifeDays: correct
+      ? Math.min(m.maxHalfLifeDays, spaced ? strength * m.spacedGrowthFactor : strength)
+      : Math.max(m.minHalfLifeDays, strength * m.missHalfLifeFactor),
+    spacedSuccesses: correct ? Math.min(m.masterySpacedSuccesses, (previous?.spacedSuccesses ?? 0) + Number(spaced)) : 0,
   };
 }
 
@@ -65,13 +76,28 @@ export function recordConceptAnswer(
   };
 }
 
-export function cardMastered(memory: CardMemory, clock: StudyClock): boolean {
-  return memory.spacedSuccesses >= 2 && predictedRecall(memory, clock) >= RECALL_TARGET;
+export function cardMastered(
+  memory: CardMemory,
+  clock: StudyClock,
+  settings?: EngineSettingsInput,
+  scope?: SettingsScope,
+): boolean {
+  const m = resolveScopedParams(settings, scope?.level, scope?.itemId).memory;
+  return memory.spacedSuccesses >= m.masterySpacedSuccesses && predictedRecall(memory, clock) >= m.recallTarget;
 }
 
 /** The map is keyed by card ID, so one practiced card can never count twice. */
-export function conceptMastered(memories: ReadonlyMap<string, CardMemory>, clock: StudyClock): boolean {
-  if (memories.size < 2) return false;
-  for (const memory of memories.values()) if (!cardMastered(memory, clock)) return false;
+export function conceptMastered(
+  memories: ReadonlyMap<string, CardMemory>,
+  clock: StudyClock,
+  settings?: EngineSettingsInput,
+  scope?: SettingsScope,
+): boolean {
+  const m = resolveScopedParams(settings, scope?.level, scope?.itemId).memory;
+  if (memories.size < m.conceptMasteredMinCards) return false;
+  for (const [cardId, memory] of memories) {
+    const itemScope = settings !== undefined ? (scope?.itemId !== undefined ? scope : { ...scope, itemId: cardId }) : undefined;
+    if (!cardMastered(memory, clock, settings, itemScope)) return false;
+  }
   return true;
 }

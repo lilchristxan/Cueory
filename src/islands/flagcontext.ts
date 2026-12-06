@@ -6,7 +6,7 @@
  * them into the small record that is sent, and describeFlagContext() lists exactly that record in words for the
  * student. The list below is the whole set: no IP address (we never read it), no location, no page content, no
  * email, no account id. Keep it in step with the privacy page and with flag_context_keys in
- * 20261201030000_flag_page_context.sql.
+ * 20261205090000_flag_page_context.sql.
  */
 
 export type FlagDeviceType = 'phone' | 'tablet' | 'desktop';

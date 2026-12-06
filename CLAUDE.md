@@ -83,6 +83,9 @@ Minimal, editorial, generous spacing, one focal element per section. Marketing p
 have the quiet-luxury look Christian asked for (D-41): serif headlines, draped-silk background, frosted panels. Study
 screens stay plain: nothing decorative, no texture behind lesson text, and no main navigation.
 
+- Copy: cut taglines, helper text and secondary labels on every page. If a screen needs them to make sense, fix the layout (clearer heading, grouping, order, one primary action), not more words. Keep accessible names, error and confirmation messages, non-colour right/wrong signals, and legal or safety text.
+- Make each change raise the user, developer and agent experience together, without breaking anything.
+
 ## Where things live
 
 | What | Where |

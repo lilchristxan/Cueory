@@ -1,4 +1,4 @@
--- "Flag or comment" page address and device details (task-flag/dialog-context, 20261201030000_flag_page_context.sql):
+-- "Flag or comment" page address and device details (task-flag/dialog-context, 20261205090000_flag_page_context.sql):
 -- submit_flag_with_context stores them through submit_flag's own checks and limits and refuses anything else;
 -- my_flag_details shows a student only their own; admin_flag_details answers only an admin signed in with two-factor;
 -- the table stays closed to every website role. Run by `supabase test db` on a throwaway local database; the accounts

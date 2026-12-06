@@ -4,7 +4,7 @@
  * with the writing tools on the side and along the bottom; zooming out shrinks the box (down to 70%) to free board space.
  *
  * The page keeps its own header. A small cluster at the top right holds the hide-tools eye and the tachyyy stopwatch, and,
- * only where the page is math, the calculator and the rounding settings (props, so no other page shows them).
+ * only where the page is math, the calculator (a prop, so no other page shows it).
  * The box's own bottom row (QuestionActions: read aloud, flag, check or next) stays inside the box, so a page has one
  * read-aloud and one flag.
  *
@@ -15,6 +15,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { BoardStage, setVars } from './BoardFrame';
 import { keepFocusOnScreen } from './boardfocus';
+import { blockEdgeSwipe } from './boardedge';
 import type { QuestionBoardOptions } from './QuestionBoardLayers';
 
 // If the board's code cannot be fetched (offline, a stale page), the question simply stays as it is.
@@ -34,6 +35,7 @@ export default function QuestionBoard({ children, ...options }: QuestionBoardPro
   const boxRef = useRef<HTMLDivElement>(null);
   const marksRef = useRef<HTMLDivElement>(null);
   useEffect(() => (rootRef.current ? keepFocusOnScreen(rootRef.current) : undefined), []);
+  useEffect(() => (rootRef.current ? blockEdgeSwipe(rootRef.current) : undefined), []);
   // On a study page the board runs edge to edge: it grows out of the page's text column to the full width of the window
   // (clientWidth leaves out the scrollbar, so the page never scrolls sideways).
   useLayoutEffect(() => {

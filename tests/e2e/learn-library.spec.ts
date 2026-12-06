@@ -81,38 +81,42 @@ test('the library uses actual device progress, not a sample percentage from the 
   await expect(page.getByTestId('library-progress-bar')).toHaveJSProperty('max', cards.length);
 });
 
-test('the course figure and continue link default without progress and follow device progress', async ({ page, browser }) => {
+test('the library card carries the progress and the start button; the course-wide figure appears only with several open lessons', async ({ page, browser }) => {
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const bare = await plain.newPage();
   await bare.goto('/learn');
-  await expect(bare.getByTestId('course-progress-text')).toHaveText('0% studied');
-  await expect(bare.getByTestId('course-continue')).toHaveAttribute('href', /\/learn\//);
+  const openCount = await bare.locator('[data-lesson-start]').count();
+  expect(openCount).toBeGreaterThan(0);
+  const startHref = await bare.locator('[data-lesson-start]').first().getAttribute('href');
+  expect(startHref).toMatch(/\/learn\//);
+  if (openCount === 1) {
+    // One open lesson: the card above already shows the same progress and the same start button, so there is no second bar.
+    await expect(bare.getByTestId('course-progress-bar')).toHaveCount(0);
+    await expect(bare.getByTestId('course-continue')).toHaveCount(0);
+    await expect(bare.getByTestId('library-progress-text')).toHaveText(/^0 of \d+ cards$/);
+  } else {
+    await expect(bare.getByTestId('course-progress-text')).toHaveText('0% studied');
+    await expect(bare.getByTestId('course-continue')).toHaveAttribute('href', /\/learn\//);
+  }
   await plain.close();
 
   await page.goto('/learn');
-  await expect(page.getByTestId('course-progress-text')).toHaveText('0% studied');
-  await expect(page.getByTestId('course-progress-bar')).toHaveJSProperty('value', 0);
-  const link = page.getByTestId('course-continue');
-  await expect(link).toHaveAttribute('aria-label', /^Continue: /);
-  const box = await link.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  const defaultHref = await link.getAttribute('href');
-
-  const ids = deck.cards.map((card) => card.id);
-  await page.evaluate((all: string[]) => {
-    localStorage.setItem('cueory-progress', JSON.stringify({
-      version: 1, onboarding: { course: null, examDate: null, done: false },
-      decks: { 'study-skills-01': { know: all.slice(0, 1), learning: all.slice(1, 2), starred: [] } },
-    }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'cueory-progress' }));
-  }, ids);
-  const open = await page.locator('[data-library-progress-bar]').count();
-  expect(open).toBeGreaterThan(0);
-  await expect(page.getByTestId('course-progress-text')).not.toHaveText('0% studied');
-  await expect(page.getByTestId('course-progress-text')).toContainText('% studied');
-  await expect(page.getByTestId('course-progress-bar')).not.toHaveJSProperty('value', 0);
-  await expect(link).toHaveAttribute('href', /\/learn\//);
-  expect(defaultHref).toBeTruthy();
+  const start = page.locator('[data-lesson-start]').first();
+  await expect(start).toHaveAttribute('aria-label', /^Start the lesson: /);
+  expect(((await start.boundingBox())?.height) ?? 0).toBeGreaterThanOrEqual(44);
+  if (openCount > 1) {
+    const link = page.getByTestId('course-continue');
+    await expect(link).toHaveAttribute('aria-label', /^Continue: /);
+    const ids = deck.cards.map((card) => card.id);
+    await page.evaluate((all: string[]) => {
+      localStorage.setItem('cueory-progress', JSON.stringify({
+        version: 1, onboarding: { course: null, examDate: null, done: false },
+        decks: { 'study-skills-01': { know: all.slice(0, 1), learning: all.slice(1, 2), starred: [] } },
+      }));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'cueory-progress' }));
+    }, ids);
+    await expect(page.getByTestId('course-progress-text')).toContainText('% studied');
+  }
 });
 
 test('progress refreshes after another tab saves and forgets its cards', async ({ page, context }) => {
@@ -275,17 +279,24 @@ test.describe('Med-Surg units list', () => {
   });
 
   test('saved Med-Surg answers fill the bar in the browser', async ({ page }) => {
-    const day = '2026-12-01';
-    const events: unknown[] = [];
-    for (const level of ['remember', 'understand', 'apply']) {
-      for (let index = 0; index < 8; index++) {
-        events.push({
-          course: 'med-surg', module: 'm00', lesson: 'm00-l01', concept: 'm00-l01', level, item: `${level}-${index}`,
-          correct: true, day, at: Date.now() - (30 - index) * 60_000, technique: 'learning questions',
-        });
+    // The saved answers are stamped with the browser's own current day and clock, so they are always fresh. The engine
+    // fades a level once its cards are overdue (module-path.ts), so a day fixed in the test would stop filling the bar
+    // two days later (it did, from 2 Dec 2026).
+    await page.addInitScript(() => {
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const events: unknown[] = [];
+      for (const level of ['remember', 'understand', 'apply']) {
+        for (let index = 0; index < 8; index++) {
+          events.push({
+            course: 'med-surg', module: 'm00', lesson: 'm00-l01', concept: 'm00-l01', level, item: `${level}-${index}`,
+            correct: true, day, at: now.getTime() - (30 - index) * 1000, technique: 'learning questions',
+          });
+        }
       }
-    }
-    await page.addInitScript((record) => window.localStorage.setItem('cueory-adaptive', JSON.stringify(record)), { version: 1, events });
+      window.localStorage.setItem('cueory-adaptive', JSON.stringify({ version: 1, events }));
+    });
     await page.goto('/learn');
     const unit = page.locator('[data-unit-id="M00"]');
     const lessons = source.units[0]!.topics.flatMap((topic) => topic.lessons).length;

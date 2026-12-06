@@ -421,9 +421,9 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
     if (!reply || reply.error != null || !Array.isArray(reply.data) || reply.data.length > LIMITS.my_flags) {
       throw new Error('report export read failed');
     }
-    // The page address and device details kept with each report (my_flag_details, 20261201030000), merged in by report id.
+    // The page address and device details kept with each report (my_flag_details, 20261205090000), merged in by report id.
     const detailReply = await reader.rpc('my_flag_details');
-    // A page that reaches a project before 20261201030000 is applied has no my_flag_details: the reports still export,
+    // A page that reaches a project before 20261205090000 is applied has no my_flag_details: the reports still export,
     // with no page address or details. Any other failure still refuses the whole export.
     const detailsMissing = !!detailReply && isMissingFunction(detailReply.error);
     if (!detailsMissing && (!detailReply || detailReply.error != null || !Array.isArray(detailReply.data) || detailReply.data.length > LIMITS.my_flag_details)) {

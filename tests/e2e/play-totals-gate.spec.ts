@@ -142,8 +142,7 @@ test.describe('hub totals, not signed in', () => {
       await expect(link).toHaveClass(/copper-button/);
       await expect(link).toHaveText('join the launch list');
       await expect(link).toHaveAttribute('href', /^\/(#signup|signup)$/);
-      await expect(link).toHaveAttribute('aria-describedby', 'play-account-note');
-      await expect(page.locator('#play-account-note')).toHaveText('accounts open soon');
+            await expect(page.locator('#play-account-note')).toHaveCount(0);
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeLessThan(60); // one line of text, never two

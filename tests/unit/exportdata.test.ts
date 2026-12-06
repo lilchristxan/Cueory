@@ -51,6 +51,15 @@ describe('adaptive study history section', () => {
       ['fundamentals', 'module-1', 'lesson-1', 'concept-1', 'apply', 'item-2', '', 'false', '2026-11-28', '1795200000000', '', ''],
     ]);
   });
+  it('carries unit pre-test counts into JSON and adaptivePretests.csv, and drops impossible rows', () => {
+    const pretests = [{ lesson: 'm01-l01', asked: 2, right: 2, day: '2026-12-03' }, { lesson: 'm01-l02', asked: 2, right: 3, day: '2026-12-03' }];
+    const out = json({ adaptive: { version: 1, events: [], pretests } });
+    expect(out.adaptive.pretests).toEqual([pretests[0]]);
+    expect(parseRows(file({ adaptive: { version: 1, events: [], pretests: [pretests[0]] } }, 'adaptivePretests'))).toEqual([
+      ['lesson', 'asked', 'right', 'day'], ['m01-l01', '2', '2', '2026-12-03'],
+    ]);
+    expect(exportCsv({ adaptive: { version: 1, events: [] } }).some(entry => entry.fileName === 'adaptivePretests.csv')).toBe(false);
+  });
   it('is left out of JSON and the file list when not supplied', () => {
     expect('adaptive' in json({})).toBe(false);
     expect(exportCsv({}).some(entry => entry.fileName === 'adaptive.csv')).toBe(false);

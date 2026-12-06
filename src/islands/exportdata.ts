@@ -27,7 +27,7 @@ import { dailyGames } from '../config/games';
 import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
 import { isCourse, isExamDate, PROGRESS_VERSION, type DeckProgress, type Progress } from '../scripts/progress';
 import { MAX_ANSWER_TEXT } from '../scripts/resume';
-import { ADAPTIVE_LEVELS, ADAPTIVE_TECHNIQUES, ADAPTIVE_VERSION, type AdaptiveRecord } from '../scripts/adaptivestore';
+import { ADAPTIVE_LEVELS, ADAPTIVE_TECHNIQUES, ADAPTIVE_VERSION, MAX_PRETEST_ASKED, type AdaptiveRecord } from '../scripts/adaptivestore';
 import type { GameStats } from './gamestats';
 import type { SudokuSolves } from './sudokustats';
 
@@ -295,6 +295,13 @@ const adaptiveSchema: Schema = {
   technique: value => (ADAPTIVE_TECHNIQUES as readonly unknown[]).includes(value),
   options: value => typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 8,
 };
+/** One lesson's latest unit pre-test result kept on this device (adaptivestore.ts cleanPretestRow). */
+const adaptivePretestSchema: Schema = {
+  lesson: value => typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value),
+  asked: value => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_PRETEST_ASKED,
+  right: value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_PRETEST_ASKED,
+  day,
+};
 const adaptiveOptionalKeys: ReadonlySet<string> = new Set(['activity', 'technique', 'options']);
 const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
 const rowCaps: Partial<Record<Section, number>> = {
@@ -327,7 +334,7 @@ interface Sections {
   reports: Row[];
   sessions: Row[];
   resume?: Row;
-  adaptive?: { version: number; events: Row[] };
+  adaptive?: { version: number; events: Row[]; pretests?: Row[] };
   studyEvents: StudyEventText;
 }
 /** Study events already written out: JSON array elements and CSV lines, as text or as one Blob per page. */
@@ -399,12 +406,17 @@ function cleanList(
   return rows;
 }
 
-function cleanAdaptive(value: unknown, dropped: Set<string>): { version: number; events: Row[] } {
+function cleanAdaptive(value: unknown, dropped: Set<string>): { version: number; events: Row[]; pretests?: Row[] } {
   if (!plain(value)) { dropped.add('adaptive'); return { version: ADAPTIVE_VERSION, events: [] }; }
-  for (const key of Object.keys(value)) if (key !== 'version' && key !== 'events') dropped.add(`adaptive.${key}`);
+  for (const key of Object.keys(value)) if (key !== 'version' && key !== 'events' && key !== 'pretests') dropped.add(`adaptive.${key}`);
   if (own(value, 'version') !== ADAPTIVE_VERSION) dropped.add('adaptive.version');
   const events = cleanList(own(value, 'events'), adaptiveSchema, 'adaptive.events', dropped, Infinity, 0, adaptiveOptionalKeys);
-  return { version: ADAPTIVE_VERSION, events };
+  const pretests = Object.hasOwn(value, 'pretests')
+    ? cleanList(own(value, 'pretests'), adaptivePretestSchema, 'adaptive.pretests', dropped, Infinity, 0)
+      // A row cannot say more right than asked.
+      .filter(row => (row.right as number) <= (row.asked as number))
+    : [];
+  return { version: ADAPTIVE_VERSION, events, ...(pretests.length ? { pretests } : {}) };
 }
 
 function cleanGuest(value: unknown, dropped: Set<string>): GuestSnapshot | undefined {
@@ -690,6 +702,7 @@ function csvParts(data: unknown): { fileName: string; parts: (string | Blob)[] }
   ];
   if (clean.data.resume) files.splice(-1, 0, file('resume.csv', Object.keys(resumeSchema), recordRows(clean.data.resume)));
   if (clean.data.adaptive) files.splice(-1, 0, file('adaptive.csv', Object.keys(adaptiveSchema), clean.data.adaptive.events));
+  if (clean.data.adaptive?.pretests) files.splice(-1, 0, file('adaptivePretests.csv', Object.keys(adaptivePretestSchema), clean.data.adaptive.pretests));
   return files;
 }
 
