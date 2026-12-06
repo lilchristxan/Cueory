@@ -1556,7 +1556,7 @@ test.describe('questions at 320 px', () => {
       '/learn/study-skills/questions',
     );
     await page.goto('/learn/study-skills/questions');
-    await expect(page.getByTestId('questions-sample-note')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample questions' })).toBeVisible();
 
     const board = page.getByTestId('questions');
     const check = board.getByRole('button', { name: 'check' });
