@@ -23,6 +23,9 @@
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
+  --calc-x: calc(8 * var(--u)); /* the floating calculator's corner; the island sets both as it is dragged */
+  --calc-y: calc(8 * var(--u));
+  --calc-max-h: none; /* the island sets the free height between the header and the bottom tools on the panel */
   /* Blank board scrolled into view under the question, so there is always room to write (also clears the bottom toolbar). */
   --mb-write-room: calc(560 * var(--u));
 }
@@ -205,15 +208,22 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
-.mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
-.mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
+/* The calculator floats over the page (fixed, so it stays put while the page scrolls) and is moved by its grab handle; the island sets --calc-x and --calc-y. No transitions: nothing animates, with or without reduced motion. */
+.mb-panel[data-p="calc"] { position: fixed; left: var(--calc-x); top: var(--calc-y); right: auto; bottom: auto; z-index: 9; max-width: calc(100% - 16 * var(--u)); max-height: var(--calc-max-h); display: flex; flex-direction: column; }
+.mb-grab { flex: 1; min-width: 0; height: var(--mb-target); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mb-grab:active { cursor: grabbing; }
+.mb-grip { flex: none; fill: var(--mb-mute); }
+.mb-calc-toggle { flex: none; min-width: var(--mb-target); height: var(--mb-target); padding: 0 calc(8 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-atext); font-size: calc(13.5 * var(--u)); font-weight: 700; cursor: pointer; }
+.mb-calc-body { min-height: 0; overflow-y: auto; }
+.mb-calc-body[hidden] { display: none; }
+.mb-panel-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
+.mb-calc-screen { flex: none; display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
 .mb-calc-top { display: block; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); line-height: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--mb-mute); }
 .mb-calc-main { display: block; font-family: var(--mb-font-mono); font-size: calc(23 * var(--u)); line-height: calc(28 * var(--u)); font-weight: 600; color: var(--mb-ink); white-space: nowrap; overflow: hidden; }
 .mb-calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(6 * var(--u)); margin-top: calc(8 * var(--u)); }
 .mb-key { height: var(--mb-target); border-radius: calc(10 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line); background: var(--mb-panel); font-family: var(--mb-font-mono); font-size: calc(17 * var(--u)); font-weight: 500; color: var(--mb-ink); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
 .mb-key[data-op="true"] { background: var(--mb-sunk); color: var(--mb-atext); }
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
-.mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
 .mb-order { display: flex; gap: calc(16 * var(--u)); align-items: stretch; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }
@@ -411,7 +421,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-dock-l { display: none; }
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
-  .mb-panel { position: fixed; bottom: calc(142 * var(--u)); right: calc(12 * var(--u)); max-width: calc(100vw - 24 * var(--u)); z-index: 9; }
   .mb-two, .mb-safe { grid-template-columns: minmax(0, 1fr); }
   .mb-card { padding: calc(14 * var(--u)); }
   .mb-methods div { grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
@@ -519,9 +528,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 @variant max-mathpal {
   .mb-root[data-shell="page"] .mb-stage { padding: calc(64 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
   .mb-root[data-shell="page"] .mb-box { width: min(calc(720 * var(--u)), 100%); }
-}
-@variant mathpal {
-  .mb-root[data-shell="page"] .mb-panel { top: calc(64 * var(--u)); bottom: auto; }
 }
 
 .mb-marks-slot { display: contents; }
