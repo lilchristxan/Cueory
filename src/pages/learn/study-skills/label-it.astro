@@ -7,16 +7,15 @@ const hold = await lessonIsHeldBack('study-skills-01');
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title="Label it: lesson 1" description="Label the parts of a drawing for lesson 1 of how to study for nursing school." variant="study">
+<Layout title="Label it: Lesson 1" description="Uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study">
   <div class="mx-auto max-w-4xl pt-8">
-    <p class="text-sm text-ink-soft">How to study for nursing school · Lesson 1</p>
     <h1 class="mt-2 text-2xl">Label it</h1>
 
     <div class="mt-8">
       {/* client:only, and only the file's address as a prop: the labels load after the page, never in its HTML. */}
       <LabelItFromUrl client:only="react" src="/learn/study-skills/label-it/study-skills-01.json" />
       <noscript>
-        <p>Label it needs JavaScript. You can still read the lesson on the <a href="/learn/study-skills">lesson page</a>.</p>
+        <p>JavaScript is required to use this diagram. <a href="/learn/study-skills">Read the lesson</a>.</p>
       </noscript>
     </div>
 
