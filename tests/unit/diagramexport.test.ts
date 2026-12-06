@@ -54,6 +54,35 @@ describe('diagramSvg', () => {
     expect(lines.every((line) => measure(line) <= 80)).toBe(true);
   });
 
+  it('includes visible text overflow in the PNG viewport', () => {
+    const label = 'The student can still read every word in this narrow text shape';
+    const d: Diagram = { shapes: [{ id: 'text', kind: 'text', x: 10, y: 20, w: 80, h: 48, text: label }], links: [] };
+    const { svg, layout } = diagramSvg(d, colours, measure);
+    const lineYs = [...svg.matchAll(/<tspan x="10" y="(-?[\\d.]+)">([^<]*)<\\/tspan>/g)].map((match) => Number(match[1]));
+    expect(lineYs.length).toBeGreaterThan(1);
+    expect(layout.y).toBeLessThan(20 - EXPORT_MARGIN);
+    expect(layout.y + layout.h).toBeGreaterThan(20 + 48 + EXPORT_MARGIN);
+    expect(Math.min(...lineYs) - 12).toBeGreaterThanOrEqual(layout.y);
+    expect(Math.max(...lineYs) + 12).toBeLessThanOrEqual(layout.y + layout.h);
+  });
+
+  it('clips overflowing labels to the visible geometry of ordinary shapes', () => {
+    const d: Diagram = { shapes: [
+      { id: 'box', kind: 'box', x: 0, y: 0, w: 176, h: 64, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix' },
+      { id: 'rounded', kind: 'rounded', x: 200, y: 0, w: 176, h: 64, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix' },
+      { id: 'terminal', kind: 'terminal', x: 400, y: 0, w: 176, h: 64, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix' },
+      { id: 'circle', kind: 'circle', x: 600, y: 0, w: 96, h: 96, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix' },
+      { id: 'diamond', kind: 'diamond', x: 720, y: 0, w: 200, h: 136, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix' },
+    ], links: [] };
+    const { svg } = diagramSvg(d, colours, measure);
+    expect(svg).toContain('<clipPath id="dg-export-shape-0" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="176" height="64" rx="4"/></clipPath>');
+    expect(svg).toContain('<clipPath id="dg-export-shape-1" clipPathUnits="userSpaceOnUse"><rect x="200" y="0" width="176" height="64" rx="14"/></clipPath>');
+    expect(svg).toContain('<clipPath id="dg-export-shape-2" clipPathUnits="userSpaceOnUse"><rect x="400" y="0" width="176" height="64" rx="32"/></clipPath>');
+    expect(svg).toContain('<clipPath id="dg-export-shape-3" clipPathUnits="userSpaceOnUse"><ellipse cx="648" cy="48" rx="48" ry="48"/></clipPath>');
+    expect(svg).toContain('<clipPath id="dg-export-shape-4" clipPathUnits="userSpaceOnUse"><polygon points="820,0 920,68 820,136 720,68"/></clipPath>');
+    expect((svg.match(/<g clip-path="url\\(#dg-export-shape-/g) ?? []).length).toBe(5);
+  });
+
   it('clips every exported table label to its own cell bounds', () => {
     const label = 'one two three four five six seven eight nine ten eleven twelve';
     const d: Diagram = { shapes: [{
