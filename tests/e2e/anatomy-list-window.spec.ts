@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expandBodySystem, openLabPanels, searchField } from './anatomy-lab-panels';
 
 /**
  * The whole-body anatomy catalog has over 1,200 source structures. The first view must not render
@@ -6,7 +7,7 @@ import { expect, test } from '@playwright/test';
  */
 test('whole-body catalog shows a bounded list, then moves focus to the first newly revealed structure', async ({ page }) => {
   await page.goto('/preview/anatomy-lab');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   // The combined system is added once the viewer reaches "open", not during WebGL startup.
   await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
@@ -16,6 +17,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
   // vanish, the whole-body catalog regression must FAIL rather than silently skip.
   await expect(whole).toBeVisible({ timeout: 15_000 });
   await whole.click();
+  await expandBodySystem(page);
 
   const list = page.getByRole('region', { name: 'structures' });
   await expect(list.locator('li')).toHaveCount(40);
@@ -25,7 +27,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
   await expect(list.locator('li').nth(40)).toBeFocused();
 
   // Search narrows the underlying full catalog, and clearing search returns to one page.
-  const search = page.getByLabel('find a structure');
+  const search = searchField(page);
   await search.fill('not-an-anatomy-structure');
   await expect(list.locator('li')).toHaveCount(0);
   await expect(list.getByText('0 structures', { exact: true })).toBeVisible();
@@ -35,17 +37,17 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
 
 test('switching body systems clears the previous system\'s structure search', async ({ page }) => {
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await openLabPanels(page);
   await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
 
   const picker = page.getByRole('group', { name: 'body system' });
-  const buttons = picker.getByRole('button');
+  const buttons = picker.locator('.lab-level-1 > button');
   // The draft-enabled fixture test needs at least one other body system.
   // Do not turn a missing source model into a green skipped test.
   await expect.poll(() => buttons.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 
   const list = page.getByRole('region', { name: 'structures' });
-  const search = page.getByRole('searchbox', { name: 'find a structure' });
+  const search = searchField(page);
   await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
   await search.fill('fixture cube');
   await expect(list.locator('li')).toHaveCount(2);
@@ -54,10 +56,14 @@ test('switching body systems clears the previous system\'s structure search', as
   // without retaining a search typed for the fixture.
   await buttons.nth(1).click();
   await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(search).toHaveValue('');
-  await expect(list.locator('li').first()).toBeVisible();
+  await search.focus();
+    await expect(search).toHaveValue('');
+  await expandBodySystem(page);
+  await expect(list.locator('li:visible').first()).toBeVisible();
 
   await buttons.first().click();
-  await expect(search).toHaveValue('');
+  await search.focus();
+    await expect(search).toHaveValue('');
+  await expandBodySystem(page);
   await expect(list.locator('li')).toHaveCount(5);
 });

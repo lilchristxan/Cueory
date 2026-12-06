@@ -25,6 +25,15 @@ Read [CLAUDE.md](CLAUDE.md) (project rules) and [SECURITY.md](SECURITY.md) first
    review of the head commit has no findings, the staging auto-merge merges it into `staging` (D-39). Anything that
    should stop a merge must be posted as a finding, not only mentioned in prose.
 
+## Temporary stand-in: Claude review (until Friday 2026-12-04)
+
+Codex is unavailable until Friday 2026-12-04 (Christian's decision, 2026-11-30). Until 2026-12-05T07:00:00Z (end of
+Friday in Arizona), the staging auto-merge also accepts a clean review by an independent Claude agent: a pull request
+comment from `lilchristxan` containing
+`<!-- claude-review-state:v1 {"commit_sha":"<full 40-character head sha>","status":"completed","has_findings":false} -->`.
+Only the newest such comment counts, and after the cutoff markers are ignored and Codex is required again. Sensitive
+paths, CI and the preview build are unchanged.
+
 ## Review guidelines
 
 ### Security (any failure is a Blocker)
@@ -77,6 +86,8 @@ Read [CLAUDE.md](CLAUDE.md) (project rules) and [SECURITY.md](SECURITY.md) first
   script. The logo stays lowercase "cueory", never retyped in another font, never narrower than 96px.
 - Study screens stay plain: no texture, embossing or frosted panels behind lesson or question text (D-41). Text on
   marketing backgrounds must pass the worst-case contrast tests in `tests/unit/tokens.test.ts`.
+- Copy: cut taglines, helper text and secondary labels on every page. If a screen needs them to make sense, fix the layout (clearer heading, grouping, order, one primary action), not more words. Keep accessible names, error and confirmation messages, non-colour right/wrong signals, and legal or safety text.
+- Make each change raise the user, developer and agent experience together, without breaking anything.
 - Content (lessons, items, cards, scripts) lives in the database, or in `/content` as labeled samples and approved
   public text, never hard-coded in components.
 - No clinical facts written by an engineer or an AI without a source and review record.

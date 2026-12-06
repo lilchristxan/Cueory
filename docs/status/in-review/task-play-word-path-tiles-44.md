@@ -1,0 +1,1 @@
+status: Word path tiles, the daily /play/word-path pool is board-format puzzles only, so no phone gets the older 11 x 11 search (letters about 35 px); that search stays at /preview/word-search, and a test checks 44 px letters on the day that used to draw it.

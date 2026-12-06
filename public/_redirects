@@ -1,0 +1,28 @@
+# Old addresses sent on at the edge, before any page loads (Cloudflare Workers static assets, _redirects).
+# wordpill was called vialo until 26 Nov 2026 (Christian chose an edge redirect, 2026-11-28). A #hash such as #print
+# stays with the browser across the redirect. src/pages/play/vialo.astro stays as the fallback page.
+/play/vialo /play/wordpill 301
+# Draft 1 med-surg unit plan pages (u00 to u18) are gone; there is no 1:1 map to modules M00 to M17 (curriculum draft 4),
+# so they go to the course library.
+/learn/medsurg/u00 /learn 301
+/learn/medsurg/u01 /learn 301
+/learn/medsurg/u02 /learn 301
+/learn/medsurg/u03 /learn 301
+/learn/medsurg/u04 /learn 301
+/learn/medsurg/u05 /learn 301
+/learn/medsurg/u06 /learn 301
+/learn/medsurg/u07 /learn 301
+/learn/medsurg/u08 /learn 301
+/learn/medsurg/u09 /learn 301
+/learn/medsurg/u10 /learn 301
+/learn/medsurg/u11 /learn 301
+/learn/medsurg/u12 /learn 301
+/learn/medsurg/u13 /learn 301
+/learn/medsurg/u14 /learn 301
+/learn/medsurg/u15 /learn 301
+/learn/medsurg/u16 /learn 301
+/learn/medsurg/u17 /learn 301
+/learn/medsurg/u18 /learn 301
+# The standalone /advertise page is gone: "advertise with us" lives with the support card (Christian, 2026-11-30, keep
+# support us and advertise with us together, with an email us link). Cloudflare allows a #fragment in the destination.
+/advertise /support#advertise 301

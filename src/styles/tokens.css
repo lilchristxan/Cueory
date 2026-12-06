@@ -23,10 +23,18 @@
   /* The card deck shows from 70rem (1120 px); below it the other games are a plain row under the board. Tailwind turns
      this into the deck: and max-deck: variants, which gameframe.css uses through @variant. */
   --breakpoint-deck: 70rem;
+  /* Math course question pages (the "question pages" token block above the anatomy-lab look): below mathpal the writing tools become a strip along
+     the bottom like the phone's; below mathphone the top bar is the phone's. Breakpoints must live in @theme. */
+  --breakpoint-mathpal: 60rem;
+  --breakpoint-mathphone: 40rem;
+  /* The organizer (diagram editor) switches from its phone layout to its desktop layout here (diagram.css). */
+  --breakpoint-dgwide: 48rem;
 
   /* ---------- Daytime palette (brand guide) ---------- */
   --color-page: #f9f5ef;        /* Ivory    — page background */
+  --study-page: #ffffff;        /* study screens sit on plain white in Daytime (Christian, 2026-11-26); not a brand colour, so not a --color-* token */
   --color-surface: #eadccf;     /* Linen    — cards and panels */
+  --study-card: #fffdf9;        /* the focused study card (learn, cards): a step lighter than the Ivory page, from Christian's approved renders (2026-11-26); in Evening it is Walnut */
   --color-soft: #d3b7a1;        /* Taupe    — decorative / soft fill (notice bar) */
   --color-highlight: #8b6f5b;   /* Mocha    — accents and highlights (not for small text) */
   --color-ink: #3e2c23;         /* Espresso — primary text, logo, buttons */
@@ -57,6 +65,49 @@
   /* Ivory and Espresso text fail 4.5:1 on the copper stops; Charcoal passes on all four (4.65 or more). */
   --cueory-copper-ink: #1c1917;   /* Charcoal — text on the gradient, in both themes */
   /* Game accents (Christian, 20 Nov 2026; docs/BRAND.md). Teal is for piccline only; dim is for vialo's unlit board cells on dark. */
+  /* Conventional colours for anatomical parts (Christian, 2026-11-27): red arteries, blue veins, yellow nerves, brown
+     muscles, as anatomy atlases and models print them (sources in src/islands/anatomycolours.ts). These are the one
+     place the anatomy lab steps outside the brand palette, on his instruction. Chosen to read on the black and on the
+     white stage. */
+  --anatomy-artery: #c9463d;
+  --anatomy-vein: #3f6fb5;
+  --anatomy-nerve: #d9b53a;
+  --anatomy-muscle: #9a5b45;
+  /* Bones, the brain and the organs (Christian, 2026-11-28: conventional colours for every part, "white for bones,
+     pink/salmon on the brain"). Bone and brain are his words. Where Servier Medical Art (his named reference,
+     smart.servier.com, CC BY 4.0) draws the part, the colour is sampled from its illustration; the rest are copied
+     from 3D Slicer's published "2010 Generic Anatomy Colors" table, with the table's rgb beside each. Sources are
+     in src/islands/anatomycolours.ts. */
+  --anatomy-bone: #efe9dc;        /* white bones, a little warm so the shading still reads on the white stage */
+  --anatomy-cartilage: #6fb8d2;   /* cartilage rgb(111,184,210) */
+  --anatomy-brain: #e3a08f;       /* salmon pink */
+  --anatomy-white-matter: #fafad2; /* white matter rgb(250,250,210) */
+  --anatomy-csf: #586ad7;         /* ventricles of brain rgb(88,106,215) */
+  --anatomy-heart: #ce6e54;       /* heart rgb(206,110,84) */
+  /* The heart's parts (Christian, 2026-11-28: "fix both"). Ventricle is 3D Slicer's "left ventricle of heart"
+     rgb(152,55,13), the dark end of the heart's reds. Atrium is a lighter red of the heart colour, lighter than Slicer's
+     "atrial septum" rgb(233,138,112) because Slicer's own atria values are too close to the heart to tell apart (Delta E 2).
+     Valve is a pale cream: Slicer's valve values sit among the heart reds, so it is not copied from a table (no sourced
+     pale valve colour was found). The pulmonary trunk takes --anatomy-vein, as the other oxygen-poor vessels do. */
+  --anatomy-atrium: #f0987f;
+  --anatomy-ventricle: #98370d;
+  --anatomy-valve: #f2d6c6;
+  --anatomy-lung: #d8bcc2;        /* Servier Medical Art, lungs: the pink of the lung surface */
+  --anatomy-airway: #b4cce4;      /* Servier Medical Art, trachea and bronchi: the blue of the cartilage rings */
+  --anatomy-kidney: #903c54;      /* Servier Medical Art, kidney */
+  --anatomy-ureter: #f0cc84;      /* Servier Medical Art, kidney: the ureter */
+  --anatomy-bladder: #de9a84;     /* urinary bladder rgb(222,154,132) */
+  --anatomy-urethra: #7cbadf;     /* urethra rgb(124,186,223) */
+  --anatomy-skin: #b17a65;        /* skin rgb(177,122,101) */
+  --anatomy-liver: #9c6c78;       /* Servier Medical Art, liver and gallbladder: the liver */
+  --anatomy-stomach: #d88469;     /* stomach rgb(216,132,105) */
+  --anatomy-esophagus: #d08898;   /* Servier Medical Art, digestive system: the esophagus */
+  --anatomy-duodenum: #fffde5;    /* duodenum rgb(255,253,229) */
+  --anatomy-small-bowel: #e0c0c0; /* Servier Medical Art, digestive system: the small intestine */
+  --anatomy-colon: #e0a898;       /* Servier Medical Art, digestive system: the large intestine, its shaded tone, to tell it from the small */
+  --anatomy-pancreas: #f9b46f;    /* pancreas rgb(249,180,111) */
+  --anatomy-gallbladder: #6ca818; /* Servier Medical Art, liver and gallbladder: the gallbladder */
+  --anatomy-biliary: #00911e;     /* biliary tree rgb(0,145,30) */
   --color-game-teal: #2f7a78;     /* Teal         — piccline accent in Daytime */
   --color-game-dim: #5a463a;      /* Dim          — vialo unlit cells on dark */
   --cueory-glass-bg: rgb(var(--glass-rgb) / var(--glass-alpha));
@@ -124,12 +175,25 @@
   --game-frame-emblem-hi-size: 2.0625rem;/* 33px */
   --game-frame-wordmark-height: 3.75rem; /* 60px */
   --game-frame-title-size: 2.5rem;       /* 40px */
-  --game-frame-tagline-size: 1.5rem;     /* 24px */
+  --game-frame-tagline-size: 1.125rem;   /* 18px (Christian, 2026-11-27: smaller, and every tagline in lower case) */
   --game-frame-stat-value-size: 1.75rem; /* 28px */
   --game-frame-stat-label-size: 0.8125rem; /* 13px */
   --game-frame-dateline-size: 0.875rem;  /* 14px */
   --game-frame-dateline-lh: 1.3125rem;   /* 21px, 1.5 at 14px */
   --game-frame-gear-size: 1.5rem;        /* 24px */
+  --game-frame-gear-stroke: 2;           /* outline weight of the gear, level with the bold "?" beside it */
+  --game-frame-corner-inset: 1rem;       /* 16px: the gear and "?" sit this far in from the play area's top and right edges */
+  --game-frame-corner-inset-phone: 0.75rem; /* 12px on phones, the same as the play area's side padding there */
+  --game-frame-corner-gap: 0.5rem;       /* 8px between the corner buttons */
+  --game-frame-hint-width: 12rem;        /* 192px: the "print a copy for your patients!" bubble */
+  --game-frame-hint-gap: 0.625rem;       /* 10px from the buttons to the bubble: the tail's height */
+  --game-frame-hint-tail: 0.625rem;      /* 10px: half the tail's width */
+  --game-frame-hint-radius: 1.75rem;     /* 28px */
+  --game-frame-hint-offset: 0.25rem;     /* 4px: the solid shadow's offset down and to the right */
+  --game-frame-hint-line: 1.5px;
+  --game-frame-hint-fade: 0.4s;
+  --print-hint-clearance: 0.5rem;        /* 8px of clear space kept between the bubble and the date line or the game */
+  --game-frame-corner-buttons: 2;        /* buttons in the corner pair: the gear and the "?", plus the printer on a game that prints */
   --game-frame-how-font-size: 1.25rem;   /* 20px */
   --game-frame-popover-radius: 1.25rem;  /* 20px */
   --game-frame-popover-padding: 1.25rem 1.375rem; /* 20px 22px */
@@ -148,12 +212,13 @@
   --game-deck-card-height: 19.25rem;     /* 308px */
   --game-deck-card-radius: 1.25rem;      /* 20px */
   --game-deck-card-line: 0.09375rem;     /* 1.5px */
-  --game-deck-front-top: 23.25rem;       /* 372px from the frame's top edge */
+  --game-deck-front-top: calc(50vh - 4.875rem); /* the fan (back card's top to front card's bottom) sits in the middle of the window's height (Christian, 2026-11-27); 372px down in a 900px window, as before */
   --game-deck-front-hang: 4.875rem;      /* 78px of the front card hangs past the right edge (142px of it shows) */
   --game-deck-front-tilt: 15deg;
   --game-deck-step-up: 2.625rem;         /* 42px: each card behind sits this much higher... */
   --game-deck-step-out: 1.125rem;        /* 18px: ...this much further out past the edge... */
   --game-deck-step-tilt: 2.5deg;         /* ...and this much less tilted */
+  --game-deck-reach: 11.25rem;          /* 180px: how far the fanned cards reach in from the right edge; the play area keeps this clear so the board is midway between the side panel and the cards */
   --game-deck-reserve-end: 9.375rem;    /* 150px: at 1120 px the main area gives up this much on its right, so a full-width board stays left of the fanned cards... */
   --game-deck-reserve-start: 0px;          /* ...and keeps none on its left (the usual padding comes back as the screen widens) */
   --game-deck-reserve-until: 83.75rem;   /* 1340px: from here the usual padding is enough */
@@ -169,6 +234,8 @@
   --game-deck-tile-size: 2.5rem;         /* 40px icon tile */
   --game-deck-tile-radius: 0.625rem;     /* 10px */
   --game-deck-tile-glyph-size: 1.375rem; /* 22px */
+  --game-deck-grid-cell: 0.5rem;         /* 8px: the crossword's drawn grid in the deck tile */
+  --game-deck-grid-gap: 0.125rem;        /* 2px */
   --game-deck-name-left: 4.375rem;       /* 70px, the name beside the top tile */
   --game-deck-name-top: 1.625rem;        /* 26px */
   --game-deck-name-height: 1.75rem;      /* 28px */
@@ -183,8 +250,33 @@
   --game-frame-sidebar-compact-emblem-radius: 0.75rem; /* 12px */
   --game-frame-sidebar-compact-emblem-cell: 0.5rem; /* 8px */
   --game-frame-sidebar-compact-wordmark-height: 2.25rem; /* 36px */
+  --game-frame-account-button-text: 0.9375rem; /* the sidebar's copper account button: 15 px, one line */
+  --game-frame-account-button-pad-x: 1rem;
+  --game-frame-account-button-pad-y: 0.625rem;
   --game-frame-stat-label-compact: 0.875rem; /* 14px, the smallest text on a game screen */
   --game-frame-stat-label-phone: 0.875rem; /* 14px */
+
+  /* Live Vialo pills follow the approved 1230 × 1180 blister artwork. Percentages are measured
+     against the pack width (outside the well grid) or the individual cell width (inside it). */
+  --vialo-art-ratio: 1230 / 1180;
+  --vialo-art-width-per-height: 1.0424; /* 1230 / 1180 as a plain number, so the pack's width can follow the window's height */
+  --vialo-board-reserve: 26.5rem;       /* 424px (was 408; +16 for the timer line and its gap): the page above the pack plus the keys below it, so pack, guess strip and keys fit a 900px-high desktop window without scrolling */
+  --vialo-board-min: 20rem;             /* 320px: the pack never gets narrower than this on a short window */
+  /* The artwork file has a baked ivory mat (and soft shadow) around the foil card. The pack is clipped to the
+     foil so only the card shows. Measured from the 1230 x 1180 file: foil spans x 21 to 1208 and y 16 to 1155,
+     corner radius about 55px; the cut sits 2px inside that so the file's light rim highlight and antialiased edge
+     are hidden too (x 23 to 1206, y 18 to 1153, radius 60). Top, right, bottom, left, then the corner radius. */
+  --vialo-art-inset: 1.525% 1.951% 2.288% 1.870%;
+  --vialo-art-radius: 4.878% / 5.085%;
+  --vialo-art-clip: inset(var(--vialo-art-inset) round var(--vialo-art-radius));
+  --vialo-art-top: 4.64%;
+  --vialo-art-sides: 4.5% 4.58%;
+  --vialo-art-row-ratio: 1118.4 / 170.6;
+  --vialo-art-pill-inset: 15.1% 13.7% 12.6%; /* the smaller capsule inside each photographed well, as on the locked board */
+  --vialo-pill-font: "Times New Roman", Times, serif;
+  --vialo-absent-face: #ffffff;
+  --vialo-absent-ink: #6b5243; /* Bronze remains legible on the white pill in both palettes. */
+  --vialo-pill-shine-period: 4.2s;
 
   /* ---------- Marketing pages only (D-41): draped-silk background and frosted panels (no embossed logo: D-55) ---------- */
   --color-silk-base: #f9f5ef;   /* Ivory    — silk background */
@@ -286,6 +378,18 @@
   /* Phones draw the About headline on two or three lines, sized by the header's width (container query). Its longest
      line, "we know nursing", is about 6.6 times its font size in Bodoni Moda; 7 leaves room for the fallback serifs and
      enlarged text. */
+  /* About page over the lagoon film (src/pages/about.astro). The words over the picture keep their Daytime colors in
+     Evening too, because the picture stays bright. */
+  --about-lagoon-ink: #3e2c23;                     /* Espresso — caption and credit over the sky */
+  --about-lagoon-on: #f9f5ef;                      /* Ivory    — the headline over the water */
+  --about-lagoon-heading-shadow: 0 2px 24px rgb(28 25 23 / 0.5); /* Charcoal glow that keeps the headline readable */
+  --about-lagoon-veil-alpha: 0.84;                 /* panels are a little more solid over a moving picture */
+  --about-lagoon-column: 47.5rem;                  /* 760px text column, as drawn */
+  --about-lagoon-clear: 54vw;                      /* phone: room for the island above the first panel */
+  --about-lagoon-clear-wide: 38vw;                 /* wider screens: the same, for the full-width picture */
+  --about-lagoon-caption: 11rem;                   /* phone: the caption stays beside the island, not over it */
+  --about-lagoon-caption-wide: 19rem;
+  --about-lagoon-footer-fade: 14rem;               /* the picture fades out over this last stretch, before the footer */
   --text-display-about-phone: clamp(1rem, 100cqi / 7, 5.5rem);
   --text-display-about-phone--line-height: 1.05;
   --text-title-explore: 2.125rem;   /* the explore row's heading */
@@ -330,6 +434,8 @@
   /* Header reflows with enlarged text without shrinking the corner controls (Task 280). */
   --header-inline-gutter: min(var(--spacing-gutter), 5vw);
   --header-corner-gap: min(calc(var(--spacing) * 4), 2.5vw);
+  /* Wide header (xl and up): equal outer columns so the nav pill sits on the page centre (Christian, 2026-11-30). */
+  --header-centered-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 
   /* ---------- Widths ---------- */
   --container-prose: 40rem;     /* comfortable reading width */
@@ -419,6 +525,7 @@
   --footer-pad-bottom-phone: 1.625rem;
   --footer-pad-top-landscape: 0;       /* 20 px / 57 px on a phone turned sideways */
   --footer-pad-bottom-landscape: 0.8125rem;
+  --footer-ios-toolbar-clearance: 3.5rem; /* iPhone Safari's floating bottom toolbar covers about 76 px of the page end; with the row's own 26 px this clears it */
   --footer-link-gap: 1.125rem;         /* 18 px between the links' 44 px boxes puts the words where the board has them */
   --footer-link-gap-phone: 0.5rem;     /* the five links share the 302 px between the flag and the chevron; 8 px leaves about 20 px to spare, so a slightly wider font still keeps one centred row */
   --footer-link-size: 0.875rem;        /* 14 px */
@@ -451,6 +558,11 @@
   --container-mode-tile: 7.5rem; /* narrowest a lesson-hub mode tile gets: two fit a phone, one fits when text is enlarged */
   --container-mode-preview: 28rem; /* the study-mode preview panel (D-51) */
   --container-flag-panel: min(calc(100vw - 2rem), 28rem); /* the flag form, opened from the footer's flag icon */
+  --container-flag-dialog: min(calc(100vw - 1.5rem), 30rem); /* the flag dialog's width: a phone's width less a 12 px margin each side, never wider than 480 px */
+  --flag-dl-columns: auto 1fr; /* "What we send": label column, value column */
+  --flag-visible-height: 100dvh; /* the visible height the flag dialog may use; FlagForm lowers it while a phone keyboard covers part of the page */
+  --flag-visible-top: 0px; /* how far the keyboard has panned the page down; FlagForm raises it with the visual viewport's offsetTop so the dialog stays in view */
+  --height-flag-dialog: calc(min(100dvh, var(--flag-visible-height, 100dvh)) - 1.5rem); /* its tallest: the dynamic viewport less a 12 px margin top and bottom. The report's scroll area shrinks first; the send icon sits below it in the dialog's own flow, so it is never scrolled out of the dialog. A phone keyboard that overlays the page (iOS Safari, Chrome on Android) is not part of 100dvh, so FlagForm sets --flag-visible-height from the visual viewport while the dialog is open and the send icon stays above the keyboard. */
   --height-flag-panel: min(24rem, calc(100dvh - 8rem)); /* its tallest, so it never runs past a small or zoomed screen */
   --nudge-mode-preview: 1rem;   /* how far the preview slides in when previous or next changes the mode (D-51) */
   --container-promo: 24rem;     /* the once-only promo panel at the top of marketing pages (D-59) */
@@ -506,6 +618,83 @@
   --print-figure: 13cm;         /* an anatomy worksheet's picture on paper: leaves room for the numbered list below */
   --worksheet-blank: 1.75rem;   /* the height of a write-in line on an anatomy worksheet */
 
+  /* ---------- Paper sheets (printed from a game page): page 1 the game, page 2 how to play. Large print for readers who find small print hard: the pack and keys fill the printable area. Outlines only, so nothing needs background graphics. Sized in inches and points so the same CSS fits US Letter and A4. ---------- */
+  --sheet-ink-soft: #6b5243;    /* Bronze: captions and footers (--color-ink-soft by day; paper is Daytime even in Evening) */
+  --sheet-ink: #3e2c23;         /* Espresso: text on paper (--color-ink by day) */
+  --sheet-oxblood: #6e2019;     /* the game's oxblood by day: pack, wells, keys, labels, marks */
+  --sheet-oxblood-light: #a0413a;
+  --sheet-teal: #2f7a78;       /* piccline's teal by day (--color-game-teal): its sheet's outlines, labels and answer paths */
+  --sheet-teal-light: #5a9a98;
+  --sheet-margin: 0.5in;        /* every side: most home printers cannot print closer. The page rule is zero, so the browser prints no web address or date */
+  --sheet-foot-space: 0.3in;    /* room kept above the bottom margin for the footer line */
+  --sheet-icon-large: 0.62in;   /* the logo on page 1 takes only the room it needs */
+  --sheet-wordmark-large: 0.56in;
+  --sheet-icon-small: 0.45in;   /* the logo on page 2 */
+  --sheet-wordmark-small: 0.4in;
+  --sheet-logo-gap: 0.18in;
+  --sheet-wordmark-piccline-large: 0.84in; /* piccline's thin script is drawn 1.5 times larger on screen; on paper it gets the size, not a scale */
+  --sheet-wordmark-piccline-small: 0.6in;
+  --sheet-gap: 0.14in;
+  --sheet-pack-width: 6.7in;    /* the pack: 89% of Letter's 7.5 in printable width, 92% of A4's 7.27 in; the height budget of Letter (10 in) is what binds */
+  --sheet-pack-pad: 0.16in;
+  --sheet-pack-radius: 0.22in;
+  --sheet-cell-ratio: 1 / 0.7;       /* a pack cell (width / height) */
+  --sheet-well-width: 86%;           /* the outlined pill inside a cell */
+  --sheet-well-ratio: 0.86 / 0.56;   /* the pill's proportions */
+  --sheet-line: 1.5pt;          /* every solid outline: at least 1.5 pt so it survives low-quality printers */
+  --sheet-dash: 1.1pt;          /* the dashed cell dividers */
+  --sheet-mark-line: 2.25pt;    /* the three pen marks in the legend */
+  --sheet-key-gap: 0.09in;
+  --sheet-key-height: 0.62in;
+  --sheet-key-radius: 0.1in;
+  --sheet-key-letter: 28pt;     /* a letter in a printed key, bold */
+  --sheet-keys-top: 0.2in;      /* space between the pack and the keys */
+  --sheet-text: 16pt;           /* the steps on page 2 */
+  --sheet-small: 13pt;
+  --sheet-label: 14pt;
+  --sheet-foot: 10pt;
+  --sheet-line-height: 1.5;
+  --sheet-heading: 32pt;        /* "how to play", set in Bodoni Moda */
+  --sheet-steps-indent: 1.2em;  /* how far the numbered steps on page 2 are indented, room for the numbers */
+  --sheet-word: 54pt;           /* the word of the day */
+  --sheet-word-tracking: 0.18em;
+  --sheet-steps-width: 7in;
+  --sheet-step-gap: 0.12in;
+  --sheet-sample: 0.6in;        /* a sample letter in the legend */
+  --sheet-sample-letter: 26pt;
+  --sheet-legend-gap: 0.3in;
+  --sheet-box-pad-block: 0.2in;
+  --sheet-box-pad-inline: 0.6in;
+  --sheet-box-bottom: 0.45in;   /* the word box sits in the lower part of page 2, above the footer */
+  --sheet-label-pad-block: 0.04in;
+  --sheet-label-pad-inline: 0.2in;
+  --sheet-grid-cell-max: 0.9in; /* piccline page 1: the most one of the 6 × 8 letter squares may take; each paper gets the biggest square that still leaves the words to find their room beside it */
+  --sheet-list-min: 2.05in;     /* the words to find need at least this beside the board (9 letters at 18 pt with a tick box) */
+  --sheet-grid-dot-share: 85%;  /* the circle round a letter, as a share of its square */
+  --sheet-grid-letter: 28pt;
+  --sheet-grid-cell-small: 0.47in; /* the same board on page 2, with the answers drawn through it */
+  --sheet-grid-dot-small: 0.35in;
+  --sheet-grid-letter-small: 15pt;
+  --sheet-spread-gap: 0.25in;
+  --sheet-path-line: 4pt;       /* an answer's path on page 2 */
+  --sheet-path-dash: 10pt 6pt;  /* the thread's path is dashed, so it differs in more than colour */
+  --sheet-number: 12pt;          /* the number where an answer's path starts on page 2, in the cell's top left corner, outside the circle */
+  --sheet-number-pad: 0.01in 0.02in;
+  --sheet-number-offset: -0.07in;
+  --sheet-list-word: 18pt;      /* the words to find on page 1 */
+  --sheet-list-tracking: 0.04em;
+  --sheet-list-gap: 0.14in;
+  --sheet-list-space: 0.2in;
+  --sheet-box-size: 0.28in;     /* a tick box */
+  --sheet-box-radius: 0.04in;
+  --sheet-sudoku-cell: 0.78in;  /* sudoku page 1: each of the 81 squares, so the grid is 7 in wide, as big as Letter's height and A4's width allow */
+  --sheet-sudoku-digit: 36pt;   /* a number in the big grid, bold */
+  --sheet-sudoku-cell-small: 0.4in;  /* the solved grid on page 2 */
+  --sheet-sudoku-digit-small: 18pt;
+  --sheet-sudoku-thin: 1.5pt;   /* the lines between squares */
+  --sheet-sudoku-thick: 3.5pt;  /* the box lines and the grid's outer edge */
+  --sheet-dialog-width: min(calc(100vw - 2rem), 28rem); /* the "print before you finish?" dialog */
+
   /* ---------- Motion (D-41 brand bar: 150–400 ms, soft not bouncy, always off under reduced-motion) ---------- */
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);     /* gentle UI transitions */
   --ease-emphasis: cubic-bezier(0.2, 0, 0, 1);   /* snappier entrances */
@@ -530,6 +719,9 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --icon-tip-max: 10rem;              /* the card deck's icon name tips wrap at this width, so they never run past a phone screen */
+  --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
+  --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
   --coming-soon-min-height: 55svh;    /* a coming-soon page fills the first screen instead of sitting half empty */
 
   /* ---------- Crossword levels (Task 627) ---------- */
@@ -537,6 +729,8 @@
   --crossword-cell-mid: clamp(2.75rem, 7vw, 3.875rem);
   --crossword-cell-hard: var(--tap-min); /* large boards scroll inside their wrapper, keeping 44 px targets */
   --crossword-gap: 0.0625rem;
+  --crossword-cell-gap: 0.25rem;    /* space between squares, as drawn on the games-v2 crossword board */
+  --crossword-frame: 0.25rem;       /* the taupe frame round the squares */
   --crossword-line: 0.0625rem;
   --crossword-number: clamp(0.45rem, 1.5vw, 0.75rem);
   --crossword-letter: clamp(0.75rem, 3vw, 1.5rem);
@@ -557,9 +751,39 @@
   --wordpath-bleed: calc(var(--spacing) * 6); /* how far the Word Path panel bleeds past its column on phones; the game Frame narrows it to its own gutter */
   --border-wordpath-panel: 1px;      /* the hairline rim of the word path panel (the rendering shows a 1 px light edge) */
   --wordpath-ring: 2px;              /* the copper ring round a picked letter (WordPath.png shows about 2 px at 1440) */
+  --wordpath-pip: 14px;              /* the width and height of one pip in the cue meter beside the cue button */
+  --wordpath-pip-ring: 2px;          /* the outline of an empty pip; a filled pip is solid, so the two differ in more than color */
   --wordpath-line: 3px;              /* the line that joins the letters of a word, from circle edge to circle edge */
   --wordpath-cell-max: 4.5rem;       /* a 6 × 8 board square's ceiling: 72 px, as large as a crossword square, so tablet and desktop boards are not oversized */
+  --wordpath-search-deck-clear: calc(var(--spacing) * 20); /* 80 px taken off the older 11-column word search's width from 1120 to 1279 px, so its last column stays clear of the front game-deck card */
+  --wordpath-cue-size: 0.8125rem;    /* piccline's "today's cue" line on the Games v2 board: 13 px, 700, 1.5 px tracking */
+  --wordpath-cue-tracking: 0.09375rem; /* 1.5 px */
+  --wordpath-pill-size: 0.875rem;    /* the word pills under the 6 × 8 board: 14 px, 700 */
+  --wordpath-pill-pad-y: 0.5rem;     /* 8 px */
+  --wordpath-pill-pad-x: 0.875rem;   /* 14 px */
+  --wordpath-status-size: 0.8125rem; /* the "n of N words found" line: 13 px, as the Frame's stat labels */
   --wordpath-columns: 11;            /* each puzzle overrides this with its validated grid width */
+}
+
+/* Anatomy colours on the white stage (Christian, 2026-11-28: enough contrast to see every part on either
+   background). The pale ones are the same hues taken darker until they reach 2:1 against Ivory; bone takes Servier
+   Medical Art's own shaded bone tone. tests/unit/anatomy-colours.test.ts checks both stages.
+   This rule sits here, beside the base colours, and not in the lab's dark-look block further down, which is brand
+   colours only. */
+.lab-page[data-stage='white'] {
+  --anatomy-nerve: #ceab37;
+  --anatomy-bone: #c0a890;
+  --anatomy-brain: #e09e8d;
+  --anatomy-white-matter: #aeae92;
+  --anatomy-lung: #c0a7ac;
+  --anatomy-airway: #9cb1c6;
+  --anatomy-ureter: #c7a96d;
+  --anatomy-urethra: #79b6da;
+  --anatomy-duodenum: #afae9e;
+  --anatomy-small-bowel: #c2a7a7;
+  --anatomy-colon: #d7a191;
+  --anatomy-pancreas: #e0a163;
+  --anatomy-valve: #c8a78f;
 }
 
 /* From the xl width the hero figure uses the long fade-out mask (kept here because media conditions in components may not hold values). */
@@ -657,14 +881,18 @@
      dark green in place, oxblood elsewhere. A cap is the colour itself, its deep step as the lip and a little of its
      light step at the lit top. The caps keep the Daytime values in Evening too, as the pills on the LOCKED v1 board
      do, so the white letter is at least 5:1 on every part of either cap in both palettes. */
-  --vialo-key-here-top: color-mix(in srgb, #3f8a68 30%, #0e5a3d);       /* in place: a dark green cap, lit at the top */
-  --vialo-key-here-bottom: #0e5a3d;
-  --vialo-key-here-lip: #053321;
-  --vialo-key-elsewhere-top: color-mix(in srgb, #a0413a 35%, #6e2019);  /* elsewhere in the word: an oxblood cap */
-  --vialo-key-elsewhere-bottom: #6e2019;
-  --vialo-key-elsewhere-lip: #4a100d;
-  --vialo-key-on-mark: #ffffff;         /* the letter on a green or oxblood key */
-  --vialo-key-ring-color: rgb(255 255 255 / 0.6);
+  --vialo-key-here-top: var(--wordpill-here-light);       /* in place: a light green cap, lit at the top */
+  --vialo-key-here-bottom: var(--wordpill-here);
+  --vialo-key-here-lip: var(--wordpill-here-deep);
+  --vialo-key-elsewhere-top: var(--wordpill-elsewhere-light);  /* elsewhere in the word: a pink cap */
+  --vialo-key-elsewhere-bottom: var(--wordpill-elsewhere);
+  --vialo-key-elsewhere-lip: var(--wordpill-elsewhere-lip);
+  --vialo-key-on-mark: var(--wordpill-on-here);         /* the letter on a light green key */
+  --vialo-key-on-elsewhere: var(--wordpill-on-elsewhere); /* the letter on a pink key */
+  --vialo-pill-ring: 2px;               /* the light ring inside an "elsewhere" pill on the board, as on its key */
+  --vialo-pill-ring-gap: 3px;           /* how far that ring sits inside the pill's edge */
+  --vialo-pill-ring-color: var(--vialo-key-ring-color);
+  --vialo-key-ring-color: var(--wordpill-elsewhere-ring);
   --vialo-key-shine: rgb(255 255 255 / 0.35);  /* the lit top edge of a green key */
   --shadow-vialo-key: 0 8px 12px rgb(var(--shadow-tint) / 0.13);
 }
@@ -795,11 +1023,31 @@
     --game-demo-border: #cbb8a4;
     --game-demo-top: 6.5rem;
     --game-demo-vialo-grid-gap: 0.375rem;
-    --game-demo-vialo-row-gap: 0.3125rem;
-    --game-demo-vialo-cell-size: 1.75rem;
-    --game-demo-vialo-cell-border: 1.5px;
+    --game-demo-vialo-row-gap: 0.1875rem;
+    --game-demo-vialo-strip-padding: 0.5rem;
+    --game-demo-vialo-cell-width: 1.675rem;   /* an oblong capsule, 1.49 times wider than tall, as the live board's pills (67.7 by 45.3 px) */
+    --game-demo-vialo-cell-height: 1.125rem;
     --game-demo-vialo-font-size: 0.8125rem;
-    --game-demo-vialo-cell-bg: #f9f5ef;
+    --game-demo-vialo-ring: 1px;              /* the light ring inside a red pill, scaled down from the board's 2 px */
+    --game-demo-vialo-ring-gap: 2px;
+    --game-demo-vialo-ring-color: transparent; /* no ring on a pink pill, as on the live board */
+    /* The card stays light in Evening, so the board's Daytime foil and pill colours (the --game-oxblood, --game-dark-green,
+       --vialo-absent-* and --color-pillo-foil values by day) stay fixed here. */
+    --game-demo-vialo-foil: color-mix(in srgb, #6b5243 16%, #f9f5ef);
+    --game-demo-vialo-hatch: color-mix(in srgb, #3e2c23 7%, transparent);
+    --game-demo-vialo-hatch-clear: rgb(from #3e2c23 r g b / 0);
+    --game-demo-vialo-gloss: color-mix(in srgb, #f9f5ef 70%, transparent);
+    --game-demo-vialo-gloss-clear: rgb(from #f9f5ef r g b / 0);
+    --game-demo-vialo-green: #a8d5ba;        /* wordpill's light green, as on the live board (Christian, 2026-11-27) */
+    --game-demo-vialo-green-light: #dff1e6;
+    --game-demo-vialo-green-deep: #8fae8b;
+    --game-demo-vialo-on-green: #053321;     /* the letter on a light green pill */
+    --game-demo-vialo-red: #f4a6c0;          /* wordpill's pink (the token keeps its old name) */
+    --game-demo-vialo-red-light: #f7c6d4;
+    --game-demo-vialo-red-deep: #ec8fb0;
+    --game-demo-vialo-on-red: #3e2c23;       /* the letter on a pink pill */
+    --game-demo-vialo-absent-face: #ffffff;
+    --game-demo-vialo-absent-ink: #6b5243;
     --game-demo-tachyyy-width: 10.625rem;
     --game-demo-tachyyy-radius: 0.75rem;
     --game-demo-tachyyy-padding: 0.625rem;
@@ -844,6 +1092,14 @@
   --popup-button-hover: #e4eebf; /* the button on hover */
   --popup-button-ink: #26492a;   /* text on the button */
   --popup-width: 30rem;          /* the pop-up is at most this wide */
+  --glove-note-width: 36rem;     /* the message-glove note is at most this wide on a standard screen (the photos are 720 px, so about 1.25x room) */
+  --glove-note-width-dense: 22.5rem; /* on a sharp screen (1.5 or more device pixels per pixel): 720 px photo at 2x, never blurrier */
+  --glove-note-min-share: 0.86;  /* the note is at least this share of the window's shorter side, unless the width limit above is reached first */
+  --glove-note-margin: calc(var(--spacing) * 4); /* the note keeps at least this much clear of every window edge */
+  --glove-note-drop-shadow: drop-shadow(0 0.5rem 1rem rgb(var(--shadow-tint) / 0.25)); /* soft shadow that follows the glove's outline */
+  --layer-glove-note: 60;        /* above the page and the header, so the dim covers all of it; native dialogs sit above */
+  --flag-dim: rgb(var(--shadow-tint) / calc(var(--scrim-alpha) + 0.15)); /* the page behind the open flag dialog: the side panel's dim plus a little, so the dialog is the one focal point (Espresso in Daytime, Charcoal in Evening) */
+  --glove-note-dim: rgb(var(--shadow-tint) / var(--scrim-alpha)); /* the page behind a glove note: the side panel's dim (Espresso tint in Daytime, Charcoal-dark in Evening) */
   --popup-scrim-mix: 60%;        /* how much deep green dims the page behind the pop-up */
   /*
     A photo goes here once Christian supplies one he has rights to, for example url("/popup/photo.webp"). It sits
@@ -874,7 +1130,7 @@
   /* Frosted panels: Ivory, three-quarters opaque. A plain rgb() so every browser gets the right panel color. */
   --veil-rgb: 249 245 239;      /* Ivory */
   --veil-alpha: 0.74;
-  --silk-grain: url("/textures/grain-day.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint paper grain for marketing pages (D-41): noise tinted Espresso %233E2C23 at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.243  0 0 0 0 0.173  0 0 0 0 0.137  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   /* Glassy hero button (D-46): Espresso glass, Bronze on hover, an Ivory rim. Opaque enough for AA text. */
   --glass-rgb: 62 44 35;        /* Espresso */
   --glass-alpha: 0.8;
@@ -889,6 +1145,10 @@
   /* Home v3 vial platter (docs/design/home-v3/, src/scripts/platter.ts). One pixel, the unit the platter's unitless
      layout numbers are multiplied by; the platter's colors are mixes of the palette, so they follow the theme. */
   --platter-px: 1px;
+  /* Whole and quarter pixels, for rounding line heights to whole pixels (Firefox reads boxes through 32-bit floats, so a
+     box that starts on a fraction of a pixel measures a hair off; a quarter pixel is exact in floats and in sixtieths). */
+  --whole-pixel: 1px;
+  --quarter-pixel: 0.25px;
   --platter-edge: linear-gradient(90deg, color-mix(in srgb, var(--color-soft) 80%, var(--color-highlight)) 0%, color-mix(in srgb, var(--color-surface) 85%, var(--color-soft)) 22%, var(--color-surface) 48%, color-mix(in srgb, var(--color-surface) 70%, var(--color-soft)) 74%, color-mix(in srgb, var(--color-soft) 70%, var(--color-highlight)) 100%);
   --platter-top: radial-gradient(ellipse at 62% 22%, color-mix(in srgb, var(--color-copper-shine) 30%, var(--color-page)) 0%, color-mix(in srgb, var(--color-page) 70%, var(--color-surface)) 42%, var(--color-surface) 78%, color-mix(in srgb, var(--color-surface) 60%, var(--color-soft)) 100%);
   --platter-edge-shadow: 0 46px 60px -18px rgb(var(--shadow-tint) / 0.34), 0 10px 16px -4px rgb(var(--shadow-tint) / 0.22);
@@ -926,6 +1186,136 @@
   --export-label-room: 0.26;
 }
 
+
+/* ---------- Vialo share (Christian's designs, 25 Nov 2026) ----------
+   The sticker is an exported picture, so its colours are the same in Daytime and Evening: these are declared once and
+   never overridden below. Canvas code reads them with getComputedStyle (src/islands/vialostickerdraw.ts). */
+:root {
+  --vialo-sticker-oxblood: #5e1a16;
+  --vialo-sticker-espresso: #3e2c23;
+  --vialo-sticker-copper: rgba(184, 115, 72, 0.9);
+  --vialo-sticker-outline: rgba(249, 245, 239, 0.62);
+  --vialo-sticker-wordmark-outline: rgba(249, 245, 239, 0.45);
+  --vialo-sticker-divider-halo: rgba(249, 245, 239, 0.5);
+  --vialo-sticker-pack-rim: rgba(61, 58, 56, 0.45);
+  --vialo-sticker-pack-shadow: rgba(20, 13, 8, 0.28);
+  --vialo-sticker-pill-shade: rgba(62, 44, 35, 0.22);
+  --vialo-sticker-pill-lift: rgba(62, 44, 35, 0.28);
+  /* Sudoku's share stickers and card (always Daytime, never overridden for Evening). */
+  --sudoku-sticker-espresso: #3e2c23;
+  --sudoku-sticker-peach: rgb(230, 196, 167);     /* the cells as pictured in Christian's PNG (his CSS says #dfb897 and #3e2c23, but his picture is lighter) */
+  --sudoku-sticker-dark: rgb(80, 58, 47);
+  --sudoku-sticker-cream: #f9f5ef;
+  --sudoku-sticker-line: rgba(62, 44, 35, 0.3);   /* the thin lines between cells */
+  --sudoku-sticker-lift: rgba(30, 20, 14, 0.22);
+  --sudoku-sticker-halo: rgba(249, 245, 239, 0.5);
+  --sudoku-sticker-tile: #eae0d4;                 /* the "9" corner tiles on the card */
+  --sudoku-sticker-tile-edge: #d1c1af;
+  --share-dialog-tile-border: 1.2px;
+  --share-dialog-tile-size: 1.625rem;             /* 26 px */
+  --share-dialog-wordmark-text-size: 3.25rem;     /* 52 px */
+  --share-dialog-wordmark-text-tracking: 0.0375rem;
+  /* Piccline share stickers (always Daytime, never overridden for Evening): the word of the day is teal, the others brown. */
+  --picc-sticker-teal-light: rgb(66, 150, 147);
+  --picc-sticker-teal-mid: rgb(47, 122, 120);
+  --picc-sticker-teal-deep: rgb(30, 90, 88);
+  --picc-sticker-brown-light: rgb(204, 136, 90);
+  --picc-sticker-brown-mid: rgb(176, 106, 62);
+  --picc-sticker-brown-deep: rgb(132, 74, 38);
+  --picc-sticker-accent: #2f7a78;       /* values and site line */
+  --picc-sticker-bar-teal: rgb(58, 140, 139);    /* the bars behind the beads, as pictured in Christian's PNG (his CSS says #2f7a78 and #b06a3e, but his picture is lighter) */
+  --picc-sticker-bar-brown: rgb(191, 126, 79);
+  --picc-sticker-lift: rgba(30, 20, 14, 0.25);
+  --picc-sticker-bead-lift: rgba(30, 20, 14, 0.24);
+  --picc-sticker-bar-lift: rgba(30, 20, 14, 0.22);
+  --picc-sticker-edge: rgba(249, 245, 239, 0.2);   /* fainter than his CSS (0.42): his picture shows hardly any edge */
+  --picc-sticker-ring-color: rgb(255 255 255 / 0.7);  /* the light ring that marks the word of the day, so colour is not the only signal */
+  --picc-sticker-ring-dot: 6px;         /* its thickness inside a 136 px dot, and how far in it sits */
+  --picc-sticker-ring-dot-gap: 10px;
+  --picc-sticker-ring-bead: 3px;        /* the same inside a 54 px bead */
+  --picc-sticker-ring-bead-gap: 5px;
+  --vialo-sticker-ring-scale: 2;        /* the board's "elsewhere" ring, scaled up to the sticker's bigger pills */
+  --vialo-sticker-ring-color: rgb(255 255 255 / 0.6); /* the light ring inside the sticker's "elsewhere" pill: the sticker keeps its own light ring as the non-colour cue, whatever the live board uses */
+  --vialo-sticker-pill-gloss: rgba(249, 245, 239, 0.9);
+  --vialo-sticker-here-light: var(--wordpill-here-light);       /* the sticker's pills use the board's current colours (Christian, 2026-11-27): light green in place */
+  --vialo-sticker-here-mid: var(--wordpill-here);
+  --vialo-sticker-here-deep: var(--wordpill-here-deep);
+  --vialo-sticker-elsewhere-light: var(--wordpill-elsewhere-light);  /* pink elsewhere in the word */
+  --vialo-sticker-elsewhere-mid: var(--wordpill-elsewhere);
+  --vialo-sticker-elsewhere-deep: var(--wordpill-elsewhere-deep);
+  --vialo-sticker-absent-light: rgb(255, 255, 255);
+  --vialo-sticker-absent-mid: rgb(249, 245, 239);
+  --vialo-sticker-absent-deep: rgb(234, 220, 207);
+
+  /* The share card around it (always Daytime, see .always-daytime). */
+  --share-dialog-scrim-pad: 1rem;          /* room around the card on every screen */
+  --share-dialog-max-width: 51.25rem;      /* 820 px */
+  --share-dialog-radius: 1.625rem;         /* 26 px */
+  --share-dialog-border: 1.5px;
+  --share-dialog-pad-block: 2.5rem 2rem;   /* 40 px above and below, 32 px at the sides */
+  --share-dialog-corner-icon: 3rem;        /* 48 px */
+  --share-dialog-corner-inset: 1.375rem;   /* 22 px */
+  --share-dialog-corner-radius: 0.75rem;   /* 12 px */
+  --share-dialog-wordmark-height: 3.375rem; /* 54 px */
+  --share-dialog-gap: 1.125rem;            /* 18 px */
+  --share-dialog-option-pad: 1.25rem 1.125rem;
+  --share-dialog-option-radius: 1.125rem;  /* 18 px */
+  --share-dialog-option-border: 1.5px;
+  --share-dialog-option-border-chosen: 2px;
+  --share-dialog-check: 1rem;              /* 16 px checkerboard square */
+  --share-dialog-ground: #fbf8f4;
+  --share-dialog-ground-check: rgba(62, 44, 35, 0.055);
+  --share-dialog-option-rim: rgba(184, 115, 72, 0.35);
+  --share-dialog-icon-box: var(--tap-min);
+  --share-dialog-icon-size: 1.375rem;      /* 22 px */
+  --share-dialog-icon-gap: 0.5rem;
+  --share-dialog-button-border: 1.5px;
+  --share-dialog-mark-size: 1.5rem;        /* 24 px chosen-sticker tick */
+  --share-dialog-shadow: 0 1.5rem 4rem rgb(var(--shadow-tint) / 0.14);
+  --share-dialog-corner-shadow: 0 0.25rem 0.75rem rgb(var(--shadow-tint) / 0.16);
+  --share-dialog-chosen-shadow: 0 0.5rem 1.375rem rgb(94 26 22 / 0.12);
+  --share-dialog-wordmark-gap: 1.625rem;   /* 26 px under the wordmark */
+  --share-dialog-wordmark-height-piccline: 4.625rem; /* 74 px: his script wordmark is taller than vialo's */
+  --share-dialog-wordmark-gap-piccline: 1.375rem;    /* 22 px */
+  --share-dialog-section-gap: 1.625rem;
+  --share-dialog-option-min: 17.5rem;      /* 280 px: two stickers sit side by side from a card about 600 px wide */
+  --share-dialog-action-gap: 0.875rem;     /* 14 px */
+  --share-dialog-button-pad: 0.75rem 1.75rem;
+  --share-dialog-menu-width: 16rem;        /* 256 px: "share on facebook" and its new-tab arrow on one line */
+  --share-dialog-menu-shadow: 0 0.75rem 1.75rem rgb(var(--shadow-tint) / 0.2);
+  --share-dialog-menu-icon: 1.25rem;       /* 20 px */
+  --vialo-timer-line: 1.5;                /* body text is never tighter than 1.5 (docs/BRAND.md) */
+  --vialo-timer-height: 1.5em;            /* one text-sm line at that spacing, kept even when the timer is hidden so the board never moves */
+  --vialo-timer-gap: 0.25rem;
+  --vialo-timer-gap-below: 0.5rem;        /* keeps the timer text clear of the foil card's edge */
+}
+
+/*
+  ---------- An always-Daytime surface ----------
+  A surface that keeps the Daytime palette in Evening too (Christian, 25 Nov 2026: the vialo share card looks the same
+  in both). Put the class on the surface's root: everything inside reads these Daytime values, whatever the page's
+  theme. The page around it keeps following the theme. Same values as the Daytime block above.
+*/
+.always-daytime {
+  --color-page: #f9f5ef;
+  --color-surface: #eadccf;
+  --study-card: #fffdf9;
+  --color-soft: #d3b7a1;
+  --color-highlight: #8b6f5b;
+  --color-ink: #3e2c23;
+  --color-ink-soft: #6b5243;
+  --color-line: #d3b7a1;
+  --color-control: #6b5243;
+  --color-button: #3e2c23;
+  --color-button-hover: #6b5243;
+  --color-on-button: #f9f5ef;
+  --color-focus: #6b5243;
+  --game-oxblood: #6e2019;
+  --shadow-tint: 62 44 35;
+  color: var(--color-ink);
+  color-scheme: light;
+}
+
 /*
   ---------- Evening palette (brand guide) ----------
   Used when the visitor picks Dark, or picks Follow device and the device is
@@ -935,8 +1325,10 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --color-page: #1c1917;      /* Charcoal      — page background */
+    --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
     --share-story-dark-logo: 1;
     --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+    --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
     --color-soft: #3a2d24;      /* Walnut        — notice bar */
     --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
     --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */
@@ -1003,7 +1395,7 @@
     --veil-rgb: 58 45 36;         /* Walnut */
     --veil-alpha: 0.78;
     --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-    --silk-grain: url("/textures/grain-evening.svg");
+    --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
     --glass-rgb: 203 184 164;     /* Sand */
     --glass-alpha: 0.82;
     --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1067,8 +1459,10 @@
 
 :root[data-theme="dark"] {
   --color-page: #1c1917;      /* Charcoal      — page background */
+  --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
   --share-story-dark-logo: 1;
   --color-surface: #3a2d24;   /* Walnut        — cards and panels */
+  --study-card: var(--color-surface); /* the focused study card in Evening: Walnut */
   --color-soft: #3a2d24;      /* Walnut        — notice bar */
   --color-highlight: #6b5243; /* Bronze        — accents and highlights (not for text) */
   --color-ink: #f9f5ef;       /* Ivory         — primary text and logo */
@@ -1133,7 +1527,7 @@
   --veil-rgb: 58 45 36;         /* Walnut */
   --veil-alpha: 0.78;
   --cueory-result-card-bg: rgb(var(--veil-rgb) / var(--veil-alpha));
-  --silk-grain: url("/textures/grain-evening.svg");
+  --silk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%0A  %3C!-- Faint grain for the Evening palette (D-41): noise tinted Ivory %23F9F5EF at a few percent. --%3E%0A  %3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%0A    %3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%0A    %3CfeColorMatrix type='matrix' values='0 0 0 0 0.976  0 0 0 0 0.961  0 0 0 0 0.937  0 0 0 0.06 0'/%3E%0A  %3C/filter%3E%0A  %3Crect width='220' height='220' filter='url(%23grain)'/%3E%0A%3C/svg%3E");
   --glass-rgb: 203 184 164;     /* Sand */
   --glass-alpha: 0.82;
   --glass-hover-rgb: 249 245 239; /* Ivory */
@@ -1211,11 +1605,111 @@
   --game-demo-active-bg: var(--color-surface);
 }
 
+/* piccline's page sky (Christian's picture, 2026-11-27): soft clouds of blue, cream and peach. Only piccline's game
+   page uses it. The left side stays cream and peach so the teal name keeps its contrast; the blue sits to the right.
+   Evening is the same sky at dusk. Two copies of the Evening values, as for every Evening value. */
+:root {
+  --piccline-sky-blue: #9fc3df;
+  --piccline-sky-mist: #cfe0ec;
+  --piccline-sky-cream: #fdf3d6;
+  --piccline-sky-sun: #fbe6a8;
+  --piccline-sky-blush: #f8d9c2;
+  --piccline-sky-peach: #f5b98f;
+  --piccline-sky:
+    radial-gradient(50% 42% at 62% 14%, var(--piccline-sky-blue) 0%, transparent 70%),
+    radial-gradient(42% 40% at 96% 30%, var(--piccline-sky-sun) 0%, transparent 72%),
+    radial-gradient(46% 40% at 46% 50%, var(--piccline-sky-cream) 0%, transparent 70%),
+    radial-gradient(44% 40% at 78% 90%, var(--piccline-sky-blue) 0%, transparent 70%),
+    radial-gradient(40% 36% at 14% 92%, var(--piccline-sky-peach) 0%, transparent 72%),
+    linear-gradient(180deg, var(--piccline-sky-cream) 0%, var(--piccline-sky-mist) 34%, var(--piccline-sky-cream) 62%, var(--piccline-sky-blush) 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --piccline-sky-blue: #2f4f6b;
+    --piccline-sky-mist: #263a4c;
+    --piccline-sky-cream: #2e2f33;
+    --piccline-sky-sun: #5a4d2e;
+    --piccline-sky-blush: #4a3028;
+    --piccline-sky-peach: #6b4638;
+  }
+}
+
+:root[data-theme="dark"] {
+  --piccline-sky-blue: #2f4f6b;
+  --piccline-sky-mist: #263a4c;
+  --piccline-sky-cream: #2e2f33;
+  --piccline-sky-sun: #5a4d2e;
+  --piccline-sky-blush: #4a3028;
+  --piccline-sky-peach: #6b4638;
+}
+
+/* wordpill's Evening sky (Christian, 2026-11-27): each sky colour swaps with the colour of the letter that sits on its
+   pill in Daytime: light green becomes that letter's dark green, white becomes bronze and pink becomes dark brown.
+   The pills and keys themselves keep their Daytime colours in Evening. Two copies, as for every Evening value: one for
+   the device setting, one for the footer's Dark pick. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wordpill-sky-mint: #053321;
+    --wordpill-sky-pale-mint: #2c4a37;
+    --wordpill-sky-white: #6b5243;
+    --wordpill-sky-rose: #543c30;
+    --wordpill-sky-pink: #3e2c23;
+    --wordpill-sky-glow: #6b5243;
+  }
+}
+
+:root[data-theme="dark"] {
+  --wordpill-sky-mint: #053321;
+  --wordpill-sky-pale-mint: #2c4a37;
+  --wordpill-sky-white: #6b5243;
+  --wordpill-sky-rose: #543c30;
+  --wordpill-sky-pink: #3e2c23;
+  --wordpill-sky-glow: #6b5243;
+}
+
+@theme static {
+  /* ---------- wordpill's Daytime page sky (Christian's "S6", 2026-11-27) ----------
+     Mint at the top, a white glow in the middle, pink at the bottom. Only wordpill's game page uses it, and only in
+     Daytime: Evening keeps the usual page. The same five colours fill the capsule in wordpill's artwork. */
+  /* wordpill's marks (Christian, 2026-11-27): light green in place, pink elsewhere in the word, white not in the
+     word. Dark letters on all three (tests check AA); the pink mark also keeps its ring, so colour is never the only
+     signal. The same values in Daytime and Evening, as the caps had before. */
+  --wordpill-here: #a8d5ba;
+  --wordpill-here-light: #dff1e6;
+  --wordpill-here-deep: #8fae8b;
+  --wordpill-on-here: #053321;
+  --wordpill-elsewhere: #f4a6c0;
+  --wordpill-elsewhere-light: #f7c6d4;
+  --wordpill-elsewhere-deep: #ec8fb0;
+  --wordpill-elsewhere-lip: #ec8fb0;
+  --wordpill-elsewhere-ring: transparent; /* no ring on a pink pill or key (Christian, 2026-11-27) */
+  --vialo-pill-dot: 0.25rem;            /* 4px: the dot under the letter on a pink pill or key, the sign besides colour */
+  --wordpill-on-elsewhere: #3e2c23;
+  --wordpill-sky-mint: #a8d5ba;
+  --wordpill-sky-pale-mint: #dff1e6;
+  --wordpill-sky-white: #fff5f7;
+  --wordpill-sky-rose: #f7c6d4;
+  --wordpill-sky-pink: #f4a6c0;
+  --wordpill-sky-glow: #ffffff;
+  --wordpill-sky:
+    radial-gradient(90% 55% at 50% 50%, var(--wordpill-sky-glow), transparent 70%),
+    linear-gradient(180deg, var(--wordpill-sky-mint) 0%, var(--wordpill-sky-pale-mint) 30%, var(--wordpill-sky-white) 55%, var(--wordpill-sky-rose) 80%, var(--wordpill-sky-pink) 100%);
+}
+
 @theme static {
   /* ---------- Sudoku (Task 625) ---------- */
   --sudoku-cell-min: 2.75rem;
   --sudoku-cell-floor: 1.5rem;        /* a square's floor: 24 px (WCAG 2.2) at default text, 48 px at 32 px root text, when the board scrolls */
   --sudoku-cell-max: 5.25rem;
+  --sudoku-cell-board: 2.875rem;       /* Christian's board: 46 px squares on desktop and landscape tablet */
+  --sudoku-board-radius: 0.625rem;     /* the grid's corners on his board (10 px) */
+  --sudoku-board-inner-radius: max(0px, calc(var(--sudoku-board-radius) - var(--sudoku-box-line))); /* the corner squares' radius: the board's radius inside its outer line */
+  --sudoku-pad-radius: 0.625rem;       /* the number keys' corners (10 px) */
+  --sudoku-pad-text: 1.1875rem;        /* number keys: 19 px bold */
+  --sudoku-pill-text: 0.9375rem;       /* Pencil, Undo and Hint: 15 px bold */
+  --sudoku-pill-pad: 1.375rem;         /* pill side padding (22 px) */
+  --sudoku-pill-line: 1.5px;           /* pill outline */
   --sudoku-height-reserve: 28.75rem;
   --sudoku-width-reserve: 9.375rem;
   --sudoku-status-row: 2rem;           /* the status row is a whole number of pixels tall (32 px), so the controls under it land on whole pixels (Firefox loses 0.00003 px on a fractional offset) */
@@ -1248,18 +1742,33 @@
   --play-hub-max: 90rem;                /* the hub's widest width (1440 px); wider screens keep it centred */
   --play-hub-panel-width: 25rem;        /* the left panel on desktop (400 px) */
   --play-hub-split: var(--play-hub-panel-width) 1fr; /* desktop: left panel, then the rows */
-  --play-hub-cols-stacked: auto minmax(0, 1fr); /* phone and tablet row: tile, then the wordmark; line and status row span both */
-  --play-hub-cols: 4rem 12.5rem 1fr 11rem 7.5rem; /* desktop row: icon tile, wordmark, line, status, button */
+  --play-hub-cols-stacked: auto minmax(0, 1fr) auto; /* phone and tablet row: tile, wordmark, play button; a status or print button sits on the row beneath */
+  --play-hub-cols: 4rem 12.5rem 1fr 13rem; /* desktop row: icon tile, wordmark, status, buttons (play and "print for a patient" stack) */
+  --play-hub-button-min: 2.8125rem;     /* play and print buttons (45 px): 1 px over the 44 px tap minimum, because the panel's 1.5-ratio text puts the rows at fractional heights and Firefox then reports a 44 px box as 43.9999 */
   --play-hub-tile: 4rem;                /* the game's icon tile (64 px) */
   --play-hub-tile-icon: 2.875rem;       /* the artwork inside the tile (46 px) */
   --play-hub-wordmark-height: 2.625rem; /* wordmark artwork (42 px) */
   --play-hub-wordmark-height-phone: 2rem; /* the same artwork in the stacked row on phones and tablets */
   --play-hub-name-size: 2.125rem;       /* the serif name of a game with no artwork (34 px) */
-  --play-hub-name-size-phone: 1.75rem;
+  --play-hub-name-size-phone: 1.5rem;
   --play-hub-total-size: 1.75rem;       /* the four totals (28 px) */
   --play-hub-total-min: 4rem;           /* a total wraps to the next line below this width, never overflows */
   --play-hub-headline-size: 3rem;       /* the panel headline (48 px: "new every" has to fit the 400 px panel) */
   --play-hub-headline-size-phone: 2.5rem;
+  /* The icon tile of a hub row with no icon file: the home page card's pip (the --game-pip-* tokens, which only the home page's carousel sees), same values */
+  --play-hub-pip-radius: 0.8125rem;
+  --play-hub-pip-shadow: 0 6px 14px rgb(62 44 35 / 0.22);
+  --play-hub-pip-bg: #eadccf;
+  --play-hub-pip-ink: #3e2c23;
+  --play-hub-pip-line: #cbb8a4;
+  --play-hub-pip-xgrid-size: 0.625rem;
+  --play-hub-pip-xgrid-gap: 0.125rem;
+  --play-hub-pip-sudoku-size: 1.75rem;
+  --play-hub-pip-hello-size: 1.5rem;
+  --piccline-wordmark-scale: 1.5;       /* piccline is a thin script whose lowercase is only about a third of the box height, so its wordmark is drawn 50 percent larger than its box (the most that fits the card, hub row and sidebar) */
+  --piccline-wordmark-scale-sidebar: 1.3; /* the same, in the game page's sidebar, where it sits close under the icon */
+  --piccline-wordmark-scale-deck: 1.02; /* the same, on the game deck's cards: the name label is only about 28px tall, and 1.03 is the most that stays inside it at every width from 390 to 1119px */
+  --play-hub-account-reserve: 7.125rem;    /* the totals or the account bar in the left panel: room for either, kept while the session check runs */
   /* room kept for the stats panel (browser-only) until it renders; the game rows render on the server */
   --play-hub-stats-reserve: 34rem;      /* the stats panel at every width (at least 550 px) */
 }
@@ -1290,6 +1799,7 @@
 .home-stage {
   --stage-heading-width: none;
   --stage-accent-stroke: 0;
+  --stage-underline-drop: -.24em; /* the copper curve sits this far under the headline's box: low enough to clear the descender of the p in "simpler.", so no engine draws the letter against the copper (3:1 needed, copper on the word is only 2.6:1) */
   --stage-eyebrow-size: 1rem;
   --stage-eyebrow-gap: .8em;
   --stage-heading-gap: .25em;
@@ -1451,6 +1961,942 @@
   header.home-board-header.home-board-header .home-brand { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
 }
 
+/* Desktop (64 rem and up): the headline sits 1.5 rem higher, under the logo, so no word crosses the glowing ring. Moving the
+   text alone cannot clear the ring at 1280 px (the logo is in the way), so the scene under it also drops 1.5 rem net (3 rem
+   in all, as the headline's rise lifts it too) and the ring's top arc stays 12 px or more clear of the headline's line box.
+   Phones and tablets keep the values above. */
+@media (width >= 64rem) {
+  .home-stage {
+    --stage-heading-gap: calc(.25em - 1.5rem);
+    --stage-margin: 5.0625rem auto 0;
+  }
+}
+
 /* Very narrow screens or enlarged text (the page is under 21 rem wide: 336 px at the normal text size): the logo sits on a
    row of its own under the corner buttons (SiteHeader.astro), so the hero starts a row lower. */
 @media (width < 21rem) { :root { --hero-top-clear: 6.9rem; } }
+
+/* ==========================================================================================================
+   math course (nursing math course v2, Claude Design canvas approved 2026-11-28)
+   Used only by src/styles/math-course.css and the pages under src/pages/learn/math/. Colours follow the approved
+   boards: Light is the Daytime palette on white grid paper, Evening is the brand's Evening palette on Charcoal. The
+   sizes below are generated from the boards' pixel values (12px is 0.75rem) so type and spacing follow the visitor's
+   text size; layout switches (columns, gutters, title sizes, the top bar rows) are tokens too. Phone first, then
+   480 px (30rem), 768 px (48rem), 1024 px (64rem), 1200 px (75rem) and 1400 px (87.5rem).
+   ========================================================================================================== */
+:root {
+  /* palette: Light */
+  --math-page: var(--study-page);
+  --math-grid: rgb(62 44 35 / 0.045);
+  --math-panel: #ffffff;
+  --math-sunk: #f9f5ef;
+  --math-line: #e6dacd;
+  --math-line2: #d8c7b6;
+  --math-ink: var(--color-ink);
+  --math-mute: var(--color-ink-soft);
+  --math-accent: #b87348;
+  --math-atext: #8a5128;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
+  --math-sel: #f5e9e0;
+  --math-glass: rgb(255 255 255 / 0.88);
+  --math-shadow: 0 1px 2px rgb(62 44 35 / 0.05), 0 18px 38px -24px rgb(62 44 35 / 0.30);
+  --math-solid: linear-gradient(180deg, #e3a87d, #b87348);
+  --math-solid-ink: #1c1917;
+  --math-glow: rgb(184 115 72 / 0.18);
+  /* the paper worksheet is always Daytime on white, whatever the screen's palette */
+  --math-sheet-paper: #ffffff;
+  --math-sheet-ink: #2a201b;
+  --math-sheet-soft: #5a4a40;
+  --math-sheet-card: #b89c87;
+  --math-sheet-rule: #d9c8b8;
+  --math-sheet-rule-strong: #3e2c23;
+  --math-sheet-note: #f6efe7;
+  /* type */
+  --math-font-mono: var(--font-body); /* study screens use Lato (BRAND.md); change here only if Christian approves a mono exception */
+  --math-font-title: var(--font-body);
+  /* layout (phone first) */
+  --math-max: 90rem;
+  --math-gutter: 1rem;
+  --math-top-cols: minmax(0, 1fr) auto minmax(0, 1fr);
+  --math-top-areas: "back logo right" "crumbs crumbs crumbs";
+  --math-top-left: contents;
+  /* room the sticky top bar takes, so a focused control or an in-page jump stops below it */
+  --math-top-clear: 9rem;
+  --math-hero-cols: minmax(0, 1fr);
+  --math-cols-modules: 1;
+  --math-course-cols: minmax(0, 1fr);
+  --math-module-cols: minmax(0, 1fr);
+  --math-tile-cols: 2;
+  --math-ways-cols: minmax(0, 1fr);
+  --math-path-label: 0.6875rem;
+  --math-title-xl: 2.75rem;
+  --math-title-lg: 2.5rem;
+  --math-title-md: 2.25rem;
+  --math-title-sm: 2rem;
+  --math-score-cols: minmax(0, 1fr);
+  --math-score-areas: "gauge" "skill" "side";
+  --math-skill-cols: minmax(0, 1fr) auto;
+  --math-skill-areas: "name pct" "bar state";
+  --math-credit-cols: minmax(0, 1fr);
+  --math-final-margin: 0;
+  --math-problem-cols: minmax(0, 1fr);
+  --math-problem-height: 5rem;
+  /* Printed worksheet rows: ten problems and the bonus (six rows) fit one US Letter page. */
+  --math-problem-height-print: 6.25rem;
+  --math-sheet-width: 51rem;
+  --math-sheet-height: 0px;
+  --math-sheet-pad-x: 1rem;
+  --math-sheet-pad-y: 1.25rem;
+  --math-1: 1px;
+  --math-1-5: 1.5px;
+  --math-2: 2px;
+  --math-3: 0.1875rem;
+  --math-4: 0.25rem;
+  --math-5: 0.3125rem;
+  --math-6: 0.375rem;
+  --math-7: 0.4375rem;
+  --math-8: 0.5rem;
+  --math-9: 0.5625rem;
+  --math-10: 0.625rem;
+  --math-11: 0.6875rem;
+  --math-12: 0.75rem;
+  --math-12-5: 0.7812rem;
+  --math-13: 0.8125rem;
+  --math-13-5: 0.8438rem;
+  --math-14: 0.875rem;
+  --math-14-5: 0.9062rem;
+  --math-15: 0.9375rem;
+  --math-16: 1rem;
+  --math-17: 1.0625rem;
+  --math-18: 1.125rem;
+  --math-19: 1.1875rem;
+  --math-20: 1.25rem;
+  --math-21: 1.3125rem;
+  --math-22: 1.375rem;
+  --math-24: 1.5rem;
+  --math-26: 1.625rem;
+  --math-28: 1.75rem;
+  --math-32: 2rem;
+  --math-40: 2.5rem;
+  --math-44: 2.75rem;
+  --math-48: 3rem;
+  --math-52: 3.25rem;
+  --math-56: 3.5rem;
+  --math-60: 3.75rem;
+  --math-64: 4rem;
+  --math-72: 4.5rem;
+  --math-84: 5.25rem;
+  --math-96: 6rem;
+  --math-104: 6.5rem;
+  --math-114: 7.125rem;
+  --math-176: 11rem;
+  --math-188: 11.75rem;
+  --math-246: 15.375rem;
+  --math-640: 40rem;
+  --math-760: 47.5rem;
+  --math-skill-min: 9.5rem;
+  /* course page: jump list (number chips) and legend notes, narrow screens */
+  --math-clip-pos: absolute; --math-clip-size: 1px; --math-clip-overflow: hidden; --math-clip-path: inset(50%); --math-clip-ws: nowrap;
+  --math-jump-pos: static; --math-jump-max: none; --math-jump-overflow: visible; --math-jump-pad: 0px; --math-jump-dir: row; --math-jump-wrap: wrap;
+  --math-jump-gap: 0.5rem; --math-jump-justify: center; --math-jump-w: auto; --math-jump-line: var(--math-line); --math-jump-bg: var(--math-panel);
+}
+
+@media (width >= 30rem) {
+  :root {
+    --math-gutter: 1.5rem;
+    --math-cols-modules: 2;
+    --math-ways-cols: minmax(0, min(11.875rem, 40%)) minmax(0, 1fr);
+    --math-path-label: 0.8125rem;
+    --math-problem-cols: repeat(2, minmax(0, 1fr));
+    --math-problem-height: 7.875rem;
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --math-gutter: 2.5rem;
+    --math-cols-modules: 3;
+    --math-tile-cols: 4;
+    --math-title-xl: 4rem;
+    --math-title-lg: 3.5rem;
+    --math-title-md: 3rem;
+    --math-title-sm: 2.75rem;
+    --math-score-cols: repeat(2, minmax(0, 1fr));
+    --math-score-areas: "gauge side" "skill skill";
+    --math-skill-cols: minmax(0, min(9.375rem, 30%)) minmax(0, 1fr) minmax(0, min(3rem, 12%)) minmax(0, min(8.25rem, 30%));
+    --math-skill-areas: "name bar pct state";
+    --math-credit-cols: repeat(2, minmax(0, 1fr));
+    --math-sheet-height: 66rem;
+    --math-sheet-pad-x: 3.25rem;
+    --math-sheet-pad-y: 2.875rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --math-top-areas: "left logo right";
+    --math-top-left: flex;
+    --math-top-clear: 6.5rem;
+    --math-hero-cols: minmax(0, 1fr) minmax(0, min(28.25rem, 45%));
+    --math-final-margin: auto;
+    --math-course-cols: minmax(0, 15rem) minmax(0, 1fr);
+    --math-clip-pos: static; --math-clip-size: auto; --math-clip-overflow: visible; --math-clip-path: none; --math-clip-ws: normal;
+    --math-jump-pos: sticky; --math-jump-max: calc(100vh - var(--math-top-clear) - 2rem); --math-jump-overflow: auto; --math-jump-pad: 0.25rem; --math-jump-dir: column; --math-jump-wrap: nowrap;
+    --math-jump-gap: 0.125rem; --math-jump-justify: flex-start; --math-jump-w: 100%; --math-jump-line: transparent; --math-jump-bg: transparent;
+  }
+}
+
+@media (width >= 75rem) {
+  :root {
+    --math-gutter: 3.5rem;
+    --math-cols-modules: 5;
+    --math-module-cols: minmax(0, min(35rem, 45%)) minmax(0, 1fr);
+    --math-tile-cols: 2;
+  }
+}
+
+@media (width >= 87.5rem) {
+  :root {
+    --math-tile-cols: 4;
+    --math-score-cols: minmax(0, min(20rem, 26%)) minmax(0, 1fr) minmax(0, min(22.5rem, 30%));
+    --math-score-areas: "gauge skill side";
+  }
+}
+
+/* palette: Evening. The same list twice (Follow device, and a Dark pick), like the brand palette above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --math-grid: rgb(249 245 239 / 0.05);
+    --math-panel: #211c19;
+    --math-sunk: #2b241f;
+    --math-line: rgb(249 245 239 / 0.14);
+    --math-line2: rgb(249 245 239 / 0.28);
+    --math-accent: #d9976a;
+    --math-atext: #e3aa82;
+    --math-good: var(--math-accent);
+    --math-good-bg: var(--math-sel);
+    --math-good-ink: var(--math-ink);
+    --math-bad: var(--math-mute);
+    --math-bad-ink: var(--math-ink);
+    --math-sel: #3a2a20;
+    --math-glass: rgb(33 28 25 / 0.84);
+    --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+    --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+    --math-glow: rgb(203 184 164 / 0.16);
+  }
+}
+
+:root[data-theme="dark"] {
+  --math-grid: rgb(249 245 239 / 0.05);
+  --math-panel: #211c19;
+  --math-sunk: #2b241f;
+  --math-line: rgb(249 245 239 / 0.14);
+  --math-line2: rgb(249 245 239 / 0.28);
+  --math-accent: #d9976a;
+  --math-atext: #e3aa82;
+  --math-good: var(--math-accent);
+  --math-good-bg: var(--math-sel);
+  --math-good-ink: var(--math-ink);
+  --math-bad: var(--math-mute);
+  --math-bad-ink: var(--math-ink);
+  --math-sel: #3a2a20;
+  --math-glass: rgb(33 28 25 / 0.84);
+  --math-shadow: 0 1px 2px rgb(0 0 0 / 0.30), 0 18px 38px -22px rgb(0 0 0 / 0.75);
+  --math-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+  --math-glow: rgb(203 184 164 / 0.16);
+}
+
+/* ===============================================================================================================
+
+/* ======================================================================================================================
+   math course · question pages (task-math-v2/practice-board)
+   The scratch-board look from the approved Claude Design canvas (28 Nov 2026). Christian's agreement (1 Dec 2026): a
+   white whiteboard in Daytime and a black chalkboard in Evening, with a neutral graphite frame, never brown. The canvas's two off-brand Evening shades are replaced by Charcoal #1c1917 and Ivory #f9f5ef (brand
+   guide §4.3). Everything the question pages draw reads these names; sizes use --mb-px so the 1440 x 900 rendering can
+   be matched to the pixel with token-only CSS.
+   ====================================================================================================================== */
+:root {
+  --mb-px: 1px;
+  /* On a study page the board grows out of the text column to the window's width. The defaults are pure CSS (the column is
+     centered, so the board's left edge is half the window's width back; --mb-sb is the scrollbar's width, which the island
+     sets), so they stay exact when the root font size or the column's gutter changes. Only a column that is not centered
+     makes the island measure and set --mb-bleed-left and --mb-bleed-w itself. */
+  --mb-sb: 0px;
+  --mb-bleed-left: calc(50% - 50vw + var(--mb-sb) / 2);
+  --mb-bleed-w: calc(100vw - var(--mb-sb));
+  --mb-font-mono: var(--font-body); /* Lato on study screens (BRAND.md); one place to change */
+  --mb-font-hand: "Kalam", "Segoe Print", cursive;
+  --mb-target: calc(44 * var(--mb-px));
+  --mb-toolbar-clear: calc(84 * var(--mb-px)); /* room the bottom dock takes on a wide screen: scrolling and focus keep a choice this far above the window's bottom edge */
+  --mb-dock-h: calc(56 * var(--mb-px)); /* the phone's solid bottom tools dock: one row of 44 px buttons with room around them (the safe-area inset is added where it is used) */
+  --mb-toolbar-clear-small: calc(124 * var(--mb-px)); /* the floating tools below 60rem and above the phone: two rows (strip, and the redo/zoom row) */
+  --mb-edge-zone: calc(24 * var(--mb-px)); /* a touch starting this close to the left or right screen edge, over the board, is kept from the browser's back/forward swipe */
+  /* the edges and shadows the boards draw in black or grey; not palette colours, so they live here */
+  --mb-edge: rgba(0, 0, 0, 0.12);
+  --mb-edge-soft: rgba(0, 0, 0, 0.08);
+  --mb-drop: rgba(0, 0, 0, 0.45);
+  --mb-ring: rgba(128, 128, 128, 0.45);
+
+  --mb-frame: linear-gradient(180deg, #f4f4f3, #dbdad7 55%, #ecebe9);
+  --mb-cap: #3e2c23;
+  --mb-board: linear-gradient(180deg, #ffffff, #f8f7f5);
+  --mb-paper: rgba(62, 44, 35, 0.085);
+  --mb-dot: rgba(62, 44, 35, 0.26);
+  --mb-panel: #ffffff;
+  --mb-sunk: #f9f5ef;
+  --mb-line: #e6dacd;
+  --mb-line2: #d8c7b6;
+  --mb-ink: #3e2c23;
+  --mb-mute: #6b5243;
+  --mb-accent: #b87348;
+  --mb-atext: #8a5128;
+  --mb-good: #2f6b3f;
+  --mb-goodbg: #e7f1e5;
+  --mb-goodink: #274a30;
+  --mb-bad: #a33c2b;
+  --mb-badbg: #f8e5df;
+  --mb-badink: #7a2a1f;
+  --mb-strike: #6f5a4d;
+  --mb-glass: rgba(255, 255, 255, 0.88);
+  --mb-sel: #f5e9e0;
+  --mb-shadow: 0 1px 2px rgba(62, 44, 35, 0.05), 0 18px 38px -24px rgba(62, 44, 35, 0.3);
+  --mb-solid: linear-gradient(180deg, #e3a87d, #b87348);
+  --mb-solid-ink: #1c1917;
+  --mb-glow: rgba(184, 115, 72, 0.18);
+  --mb-ink-0: #2b211c;
+  --mb-ink-1: #2456c9;
+  --mb-ink-2: #c23a2b;
+  --mb-hand: #2b211c;
+  --mb-hand2: #c23a2b;
+  --mb-hand-op: 0.92;
+  --mb-screen: #1c1917;
+  --mb-screen-ink: #f9f5ef;
+  --mb-screen-mute: #c2b2a3;
+  --mb-grain-display: none;
+  --mb-hit: rgba(184, 115, 72, 0.3);
+
+  /* Objects drawn in the question box look the same in both palettes (plastic, steel, rubber, water). */
+  --mb-syr-plastic: #8fa6b5;
+  --mb-syr-steel: #9aa3aa;
+  --mb-syr-rubber: #2c2c30;
+  --mb-syr-liquid: rgba(150, 195, 228, 0.4);
+  --mb-syr-glass-a: rgba(255, 255, 255, 0.95);
+  --mb-syr-glass-b: rgba(222, 234, 242, 0.6);
+  --mb-syr-glass-c: rgba(255, 255, 255, 0.9);
+  --mb-syr-white: #ffffff;
+  --mb-syr-flange: #eef3f6;
+  --mb-syr-rod: rgba(255, 255, 255, 0.8);
+  --mb-syr-shine: rgba(255, 255, 255, 0.35);
+  --mb-drip-line: #9fb4c2;
+  --mb-drip-edge: #8fa6b5;
+  --mb-drip-water: rgba(150, 195, 228, 0.5);
+  --mb-drip-drop: #7fb2d8;
+  --mb-drip-glass-a: rgba(255, 255, 255, 0.95);
+  --mb-drip-glass-b: rgba(222, 234, 242, 0.7);
+  --mb-drip-clamp: #f4f8fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
+    --mb-cap: #1c1917;
+    --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
+    --mb-paper: rgba(249, 245, 239, 0.075);
+    --mb-dot: rgba(249, 245, 239, 0.24);
+    --mb-panel: #1e1815;
+    --mb-sunk: #28211d;
+    --mb-line: rgba(249, 245, 239, 0.14);
+    --mb-line2: rgba(249, 245, 239, 0.28);
+    --mb-ink: #f9f5ef;
+    --mb-mute: #c2b2a3;
+    --mb-accent: #d9976a;
+    --mb-atext: #e3aa82;
+    --mb-good: #8fc79a;
+    --mb-goodbg: #25332a;
+    --mb-goodink: #bfe0c5;
+    --mb-bad: #e39a8b;
+    --mb-badbg: #3b2621;
+    --mb-badink: #f2c0b5;
+    --mb-strike: #a8978a;
+    --mb-glass: rgba(28, 25, 23, 0.84);
+    --mb-sel: #3a2a20;
+    --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
+    --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+    --mb-solid-ink: #1c1917;
+    --mb-glow: rgba(203, 184, 164, 0.16);
+    --mb-ink-0: #f9f5ef;
+    --mb-ink-1: #9fc3ff;
+    --mb-ink-2: #ff9c8a;
+    --mb-hand: #f9f5ef;
+    --mb-hand2: #ff9c8a;
+    --mb-hand-op: 0.88;
+    --mb-screen: #120f0e;
+    --mb-grain-display: block;
+    --mb-hit: rgba(217, 151, 106, 0.4);
+  }
+}
+
+:root[data-theme="dark"] {
+  --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
+  --mb-cap: #1c1917;
+  --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
+  --mb-paper: rgba(249, 245, 239, 0.075);
+  --mb-dot: rgba(249, 245, 239, 0.24);
+  --mb-panel: #1e1815;
+  --mb-sunk: #28211d;
+  --mb-line: rgba(249, 245, 239, 0.14);
+  --mb-line2: rgba(249, 245, 239, 0.28);
+  --mb-ink: #f9f5ef;
+  --mb-mute: #c2b2a3;
+  --mb-accent: #d9976a;
+  --mb-atext: #e3aa82;
+  --mb-good: #8fc79a;
+  --mb-goodbg: #25332a;
+  --mb-goodink: #bfe0c5;
+  --mb-bad: #e39a8b;
+  --mb-badbg: #3b2621;
+  --mb-badink: #f2c0b5;
+  --mb-strike: #a8978a;
+  --mb-glass: rgba(28, 25, 23, 0.84);
+  --mb-sel: #3a2a20;
+  --mb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 38px -22px rgba(0, 0, 0, 0.75);
+  --mb-solid: linear-gradient(180deg, #f1e7da, #cbb8a4);
+  --mb-solid-ink: #1c1917;
+  --mb-glow: rgba(203, 184, 164, 0.16);
+  --mb-ink-0: #f9f5ef;
+  --mb-ink-1: #9fc3ff;
+  --mb-ink-2: #ff9c8a;
+  --mb-hand: #f9f5ef;
+  --mb-hand2: #ff9c8a;
+  --mb-hand-op: 0.88;
+  --mb-screen: #120f0e;
+  --mb-grain-display: block;
+  --mb-hit: rgba(217, 151, 106, 0.4);
+}
+
+/* sitewide question pages: the read-aloud button's "playing" ring and a struck-out option. Colors come from the
+   existing ink and line tokens, so Light and Evening both follow the site's theme switch. */
+:root {
+  --read-aloud-ring: var(--color-ink);
+  --read-aloud-ring-width: 0.125rem;
+  --read-aloud-ring-gap: 0.125rem;
+  --read-aloud-ring-reach: 0.5rem;
+  --read-aloud-pulse: 1.4s;
+}
+
+/* ---------- /support: "four ways to help" (Christian approved the rendering, 2026-11-30) ----------
+   Four glove characters stand on soft discs above four cards (beside the words on phones). The disc tints and the
+   small label colours are not brand-palette colours: they are Christian's glove colours from the approved rendering,
+   so they live here under their own names. The label colours are the rendering's hues, darkened until they pass 4.5:1
+   on Linen (the darkest card ground) in Daytime and on Walnut in Evening (tests/unit/support-tokens.test.ts). */
+@theme static {
+  --glove-green-tint: #dcefe6;
+  --glove-blue-tint: #dfe3f8;
+  --glove-periwinkle-tint: #e6e6f8;
+  --glove-pink-tint: #f8e1e8;
+  --support-label-green: #2f6b53;
+  --support-label-blue: #3b4bb0;
+  --support-label-periwinkle: #4f54a6;
+  --support-label-pink: #9c3f5d;
+  --support-accent: #8a4f2b;       /* the italic line: Copper Deep darkened to pass 4.5:1 at the phone's 21 px size */
+  --support-disc-ring: rgb(255 255 255 / 0.6); /* the white rim inside each disc */
+  --support-card-bg: rgb(var(--veil-rgb) / 0.82);
+  --support-panel-bg: rgb(var(--veil-rgb) / 0.55);
+  --support-card-border: rgb(255 255 255 / 0.8);
+  --support-card-shadow: 0 1.375rem 3.125rem rgb(var(--shadow-tint) / 0.08);
+  --support-glove-shadow: drop-shadow(0 1.125rem 1.125rem rgb(var(--shadow-tint) / 0.18));
+
+  /* Desktop and tablet: the glove stands above its card. */
+  --support-width: 73.75rem;          /* 1180 px: the four cards' row */
+  --support-page-gap: 3.25rem;        /* 52 px between the heading, the cards, the mission panel and the thanks */
+  --support-grid-gap: 1.375rem;       /* 22 px between cards */
+  --support-figure-room: 12.5rem;     /* 200 px: room above each card for the glove */
+  --support-glove-height: 15.625rem;  /* 250 px */
+  --support-disc-size: 10.625rem;     /* 170 px */
+  --support-disc-top: 7.5rem;         /* 120 px: the disc's top edge, so the glove's feet stand inside it */
+  --support-disc-ring-width: 0.375rem; /* 6 px */
+  --support-card-drop: 3.75rem;       /* 60 px: the card starts this far below the glove's top room */
+  --support-radius: 1.625rem;         /* 26 px */
+  --support-card-pad: 1.75rem 1.5rem 1.625rem;
+  --support-mission-width: 51.25rem;  /* 820 px */
+  --support-mission-pad: 2.25rem 3rem;
+  --support-outline: 0.09375rem;      /* 1.5 px outline on the secondary buttons */
+  --support-button-height: 2.875rem;  /* 46 px */
+
+  /* Phone: the glove stands beside the words. */
+  --support-phone-gap: 2rem;
+  --support-phone-card-gap: 1rem;
+  --support-phone-radius: 1.5rem;
+  --support-phone-card-pad: 1.125rem 1rem;
+  --support-phone-figure-width: 6.5rem;   /* 104 px */
+  --support-phone-figure-height: 9.375rem; /* 150 px */
+  --support-phone-glove-height: 9.125rem; /* 146 px */
+  --support-phone-disc-size: 5.75rem;     /* 92 px */
+  --support-phone-disc-lift: 0.375rem;    /* 6 px */
+  --support-phone-mission-pad: 1.625rem 1.375rem;
+
+  /* Text sizes (Lato lines keep a 1.5 line height; the serif lines keep the rendering's). */
+  --text-support-eyebrow: 0.8125rem;      /* 13 px */
+  --text-support-eyebrow--line-height: 1.5;
+  --text-support-label: 0.75rem;          /* 12 px */
+  --text-support-label--line-height: 1.5;
+  --text-support-card-title: 1.75rem;     /* 28 px */
+  --text-support-card-title--line-height: 1.15;
+  --text-support-card-title-phone: 1.4375rem; /* 23 px */
+  --text-support-card-title-phone--line-height: 1.15;
+  --text-support-button: 0.875rem;        /* 14 px */
+  --text-support-button--line-height: 1.5;
+  --text-support-accent-phone: 1.3125rem; /* 21 px */
+  --text-support-accent-phone--line-height: 1.5;
+  --text-support-thanks: 1.375rem;        /* 22 px */
+  --text-support-thanks--line-height: 1.5;
+  --text-support-thanks-phone: 1.1875rem; /* 19 px */
+  --text-support-thanks-phone--line-height: 1.5;
+  --text-support-mission: 1.75rem;        /* 28 px */
+  --text-support-mission--line-height: 1.38;
+  --text-support-mission-phone: 1.3125rem; /* 21 px */
+  --text-support-mission-phone--line-height: 1.38;
+  --tracking-support-eyebrow: 0.08em;     /* the page and mission-panel eyebrows */
+  --tracking-support-label: 0.1em;        /* the small label above each card's title */
+  --support-phone-body-min: 11rem;        /* a card's words need this much room beside the glove, or they drop below it (large text, 320 px) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glove-green-tint: #2f4a3f;
+    --glove-blue-tint: #343a5c;
+    --glove-periwinkle-tint: #3b3b5e;
+    --glove-pink-tint: #5a3342;
+    --support-label-green: #8fd0b5;
+    --support-label-blue: #a9b4f2;
+    --support-label-periwinkle: #b4b8ee;
+    --support-label-pink: #f0a8bd;
+    --support-accent: #d9976a;
+    --support-disc-ring: rgb(249 245 239 / 0.14);
+    --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  --glove-green-tint: #2f4a3f;
+  --glove-blue-tint: #343a5c;
+  --glove-periwinkle-tint: #3b3b5e;
+  --glove-pink-tint: #5a3342;
+  --support-label-green: #8fd0b5;
+  --support-label-blue: #a9b4f2;
+  --support-label-periwinkle: #b4b8ee;
+  --support-label-pink: #f0a8bd;
+  --support-accent: #d9976a;
+  --support-disc-ring: rgb(249 245 239 / 0.14);
+  --support-card-border: color-mix(in srgb, var(--color-line) 55%, transparent);
+}
+
+/*
+  ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
+  docs/status/in-review/task-178-lab-redesign-shell.md) ----------
+  The lab, and only the lab, uses this look in both Light and Evening until a Daytime version is designed. Every
+  colour is an exact Evening-palette or copper-accent colour from docs/BRAND.md; the glass, rim and stage tints are
+  mixes of those, never new colours. Named --lab-*, not --color-*, so the palette tests keep reading only the
+  two palettes. src/styles/anatomy-lab.css uses these tokens; src/islands/anatomyscene.ts reads the --lab-rim* and
+  --lab-skin* ones for the lights and the skin outline.
+*/
+:root {
+  --lab-bar-button: 3rem;        /* the bottom bar buttons: one layout step above the 44 px tap minimum, because Firefox reads an exactly-44 px box as 43.99997 */
+  --lab-keys-label-min: 7rem;    /* the keys list: the shortcut column is at least this wide... */
+  --lab-keys-label-max: 11rem;   /* ...and at most this wide, so the description keeps the rest of the row */
+  --lab-charcoal: #1c1917;       /* Charcoal — the stage, and text on copper */
+  --lab-walnut: #3a2d24;         /* Walnut   — glass panels */
+  --lab-bronze: #6b5243;         /* Bronze   — hairlines (never text) */
+  --lab-sand: #cbb8a4;           /* Sand     — secondary text */
+  --lab-ivory: #f9f5ef;          /* Ivory    — primary text */
+  --lab-copper-deep: #b87348;    /* Copper Deep, Copper, Copper Glow, Copper Shine: the copper accent */
+  --lab-copper: #d9976a;
+  --lab-copper-glow: #f6d3ae;
+  --lab-copper-shine: #fff0de;
+
+  /* Stage and glass */
+  --lab-stage-dark: var(--lab-charcoal);
+  --lab-stage-mid: color-mix(in srgb, var(--lab-charcoal) 82%, var(--lab-walnut));
+  --lab-stage-halo: color-mix(in srgb, var(--lab-copper) 24%, transparent);
+  --lab-stage-halo-edge: color-mix(in srgb, var(--lab-copper-deep) 8%, transparent);
+  --lab-stage-sheen: color-mix(in srgb, var(--lab-copper-shine) 7%, transparent);
+  --lab-grid-line: color-mix(in srgb, var(--lab-copper-glow) 3%, transparent);
+  --lab-grid-size: 2.5rem;
+  --lab-glass-top: color-mix(in srgb, var(--lab-walnut) 62%, transparent);
+  --lab-glass-bottom: color-mix(in srgb, var(--lab-charcoal) 66%, transparent);
+  --lab-glass-blur: 1.125rem;
+  --lab-panel-solid: color-mix(in srgb, var(--lab-walnut) 82%, var(--lab-charcoal)); /* plain opaque panel behind study text: no gradient, no blur, nothing showing through */
+  --lab-edge: 1px;
+  --lab-edge-bright: color-mix(in srgb, var(--lab-copper-glow) 75%, transparent);
+  --lab-edge-mid: color-mix(in srgb, var(--lab-copper-deep) 30%, transparent);
+  --lab-edge-dim: color-mix(in srgb, var(--lab-bronze) 55%, transparent);
+  --lab-hair: color-mix(in srgb, var(--lab-copper-glow) 16%, transparent);
+  --lab-ring: color-mix(in srgb, var(--lab-copper-glow) 50%, transparent);
+  --lab-ring-soft: color-mix(in srgb, var(--lab-copper-glow) 22%, transparent);
+  --lab-ring-faint: color-mix(in srgb, var(--lab-copper-glow) 14%, transparent);
+  --lab-tick: color-mix(in srgb, var(--lab-copper-glow) 45%, transparent);
+  --lab-tick-long: color-mix(in srgb, var(--lab-copper-glow) 80%, transparent);
+  --lab-glow: color-mix(in srgb, var(--lab-copper) 55%, transparent);
+  --lab-pool: color-mix(in srgb, var(--lab-copper) 42%, transparent);
+  --lab-well: color-mix(in srgb, var(--lab-charcoal) 55%, transparent);
+  --lab-row-on: color-mix(in srgb, var(--lab-copper-glow) 10%, transparent);
+  --lab-copper-fill: linear-gradient(180deg, var(--lab-copper-shine), var(--lab-copper-glow) 45%, var(--lab-copper));
+  --lab-radius-panel: 1.125rem;
+  --lab-radius-row: 0.625rem;
+  --lab-dot: 0.75rem;
+  /* The body systems tree: three levels, each a step smaller and further in, each with its own marker shape. */
+  --lab-level-1-size: 1.0625em;    /* organ systems: the largest row */
+  --lab-level-2-size: 0.9375em;    /* subgroups */
+  --lab-level-3-size: 0.8125em;    /* parts */
+  --lab-level-2-indent: 1.25rem;
+  --lab-level-3-indent: 2.5rem;
+  --lab-level-1-marker: '\25A0';   /* a filled square */
+  --lab-level-2-marker: '\25C6';   /* a filled diamond */
+  --lab-level-weight-1: 700;
+  --lab-level-weight-2: 600;
+  --lab-caption-size: 0.75rem;     /* 12 px: the small tracked captions */
+  --lab-caption-tracking: 0.2em;
+  --lab-label-tracking: 0.14em;    /* tracked labels under thumbnails and on/off words */
+  --lab-title-size: 1.1875em;      /* the lab's title */
+  --lab-button-size: 0.9375em;     /* lab buttons */
+  --lab-round-size: 1.125em;       /* round arrow and zoom buttons */
+  --lab-row-size: 0.875em;         /* system rows and key/value lines */
+  --lab-name-size: 1.5em;          /* the selected structure's name on the inspector card */
+  --lab-id-size: 0.75em;           /* source ids (they are letters and digits, so Lato at a small size) */
+  --lab-selring-size: 3.5rem;      /* the ring round the selected structure */
+  --lab-leader-width: 0.0625rem;   /* the leader line from the ring to the card */
+  --lab-list-min: 16rem;           /* the structure list never shrinks below this; the rail scrolls instead */
+  --lab-cell-size: 2.75rem;        /* the height of an answer cell */
+  --lab-nameit-clear: 21rem;       /* room under the model for the "name it" answer area on a wide screen */
+  --lab-nameit-view-height: max(16rem, 100dvh - 30rem); /* the model's height on a phone or tablet while "name it" runs */
+  --lab-nameit-remote-top: calc(var(--lab-nameit-view-height) - var(--lab-edge-inset)); /* the remote's lower edge there */
+  --lab-nameit-slot: 3rem;      /* the width of one blank on the answer line */
+  --lab-nameit-slot-small: 1.25rem; /* the same on a narrow screen */
+  --lab-nameit-letter: 3.75rem;     /* a typed letter on the answer line */
+  --lab-nameit-letter-small: 1.875rem; /* the same on a narrow screen */
+  --lab-study-clear: 17rem;        /* room under the model for the answer cells while a round runs */
+  --lab-cell-gap: 0.25rem;         /* between cells of a word */
+  --lab-word-gap: 1.25rem;         /* between words */
+  --lab-cell-size-small: 2.25rem;  /* the width of an answer cell */
+  --lab-cell-size-large: 1.5em;    /* the letter in a cell */
+  --lab-location-dot: 0.75rem;     /* the dot on the location picture */
+  --lab-page-max: 90rem;           /* the lab's page is wider than the reading width: it is an instrument, not text */
+  --lab-rail-width: 20rem;         /* orientation, systems and layers */
+  --lab-inspector-width: 25rem;    /* selected structure and the controls: wide enough for its eight round icon buttons in one row */
+  --lab-actions-gap: 0.125rem;     /* between the selected structure's round icon buttons */
+  --lab-rail-clear: calc(var(--lab-rail-width) + 2.25rem);       /* left rail plus its inset and a gap: where the models may start */
+  --lab-inspector-clear: calc(var(--lab-inspector-width) + 2.25rem); /* right panel plus its inset and a gap: where the models must stop */
+  --lab-rail-gap: 0.75rem;
+  --lab-edge-inset: 1.25rem;       /* a panel's distance from the stage edge */
+  --lab-stage-height: min(56rem, 100dvh);
+  --lab-dock-clear: 5rem;          /* the top row of icons (bone, learn, remote) plus its inset and a gap: where the side panels start */
+  --lab-remote-clear: 24.5rem;     /* the view remote in the bottom right corner, plus its inset and a gap: where the right panel must stop */
+  --lab-logo-width: 6rem;          /* the cueory logo in the middle of the lab's top bar */
+  --lab-keys-width: 30rem;         /* the ? pop-up: keys, shortcuts and credits */
+  --lab-stage-min: 30rem;          /* the full-page lab's stage never gets shorter than this; the page scrolls instead */
+  --lab-stage-height-small: max(24rem, 100dvh - 19rem);
+  --lab-topbar-height: 4.5rem;
+  --lab-thumb-width: 4.25rem;
+  --lab-thumb-height: 6.75rem;
+  --lab-sheet-height: 72dvh;
+  --lab-scale-height: 68%;
+  --lab-scale-tick: 0.625rem;
+  --lab-scale-tick-long: 1.125rem;
+  --lab-scale-step: 4.9%;
+
+  /* The 3D model's light (read by anatomyscene.ts): rim lights from behind in copper, and the skin's outline. */
+  --lab-rim: var(--lab-copper);
+  --lab-rim-soft: var(--lab-copper-glow);
+  --lab-rim-strength: 3.2;
+  --lab-rim-soft-strength: 2.4;
+  --lab-skin-outline: var(--lab-copper-glow);
+  --lab-skin-outline-power: 2.6;
+  --lab-skin-outline-alpha: 0.55;
+  /* Structures in the lab: pale bone-like tones for contrast on the dark stage, selected in copper. All Linen,
+     Taupe, Copper and their mixes. */
+  --lab-model: #eadccf;
+  --lab-model-alt: #d3b7a1;
+  --lab-model-selected: var(--lab-copper);
+}
+
+/* The stage behind the model is flat black or flat white, the student's choice (Christian, 2026-11-27); the panels and
+   bars around it stay brown. Brand colours only: black is Charcoal, white is Ivory, and on white the model is drawn
+   in the brand's dark browns so it stays easy to see. */
+.lab-page {
+  --lab-stage-flat: var(--lab-charcoal);
+}
+.lab-page[data-stage='white'] {
+  --lab-stage-flat: var(--lab-ivory);
+  /* A saved picture or worksheet takes the stage's colours too, so the dark model sits on Ivory there as on screen. */
+  --lab-picture-page: var(--lab-ivory);
+  --lab-picture-ink: var(--lab-charcoal);
+  --lab-picture-ink-soft: var(--lab-walnut);
+  --lab-picture-line: var(--lab-bronze);
+  --lab-model: var(--lab-bronze);
+  --lab-model-alt: var(--lab-walnut);
+  --lab-model-selected: var(--lab-copper-deep);
+}
+
+/* The lab alone keeps the dark instrument look in Light and in Evening: the colour tokens its components use are
+   re-pointed here, so every text-ink, bg-surface and border-line inside the lab reads the Evening palette. */
+.anatomy-lab {
+  color-scheme: dark;
+  --color-page: var(--lab-charcoal);
+  --color-surface: var(--lab-walnut);
+  --color-ink: var(--lab-ivory);
+  --color-ink-soft: var(--lab-sand);
+  --color-line: var(--lab-bronze);
+  --color-control: var(--lab-sand);
+  --color-button: var(--lab-sand);
+  --color-button-hover: var(--lab-bronze);
+  --color-on-button: var(--lab-charcoal);
+  --color-model: var(--lab-model);
+  --color-model-alt: var(--lab-model-alt);
+  --color-model-selected: var(--lab-model-selected);
+}
+
+/* The game side panel's copper bar on the screen's midline (Christian, 2026-11-27). Only on a desktop window at least
+   50rem (800 px) tall: the badge above the bar ends near 343 px, and on a shorter window the bar (which starts 22 px
+   above the midline) would run into the tagline, so there it stays in the flow. */
+@media (width >= 64rem) and (height >= 50rem) {
+  :root {
+    --game-frame-account-position: absolute;
+    --game-frame-account-top: 50vh;
+    --game-frame-account-shift: calc(var(--game-frame-btn-size) / -2);
+    --game-frame-account-pad: calc(var(--spacing) * 6);
+  }
+}
+
+/* ==========================================================================================================
+   course page top (Christian's approved phone rendering of /learn, 2026-11-30)
+   Used by src/styles/study-loop.css, src/components/StudyLoop.astro and src/pages/learn/index.astro. The rendering is
+   358 x 370 px for the ring; every position is written as the rendering's pixel value over that size, so the ring
+   matches it exactly at 358 px and scales down on narrower screens. Sizes are rem so they follow the text size.
+   ========================================================================================================== */
+:root {
+  --course-hairline: 1px;
+  --loop-width: 22.375rem;            /* 358 px: the widest the ring grows */
+  --loop-ratio: 358 / 370;
+  --loop-ring-x: calc(34 / 358 * 100%);
+  --loop-ring-y: calc(30 / 370 * 100%);
+  --loop-ring-size: calc(290 / 358 * 100%);
+  --loop-ring-dash: 1.5px;
+  --loop-orbit-width: 3px;
+  --loop-dot-size: 0.625rem;          /* 10 px */
+  --loop-dot-lift: -0.4375rem;        /* -7 px */
+  --loop-hub-x: calc(99 / 358 * 100%);
+  --loop-hub-y: calc(95 / 370 * 100%);
+  --loop-hub-size: calc(160 / 358 * 100%);
+  --loop-hub-text-max: 7.75rem;       /* 124 px */
+  --loop-node-width: 5rem;            /* 80 px */
+  --loop-node-icon: 3rem;             /* 48 px circle */
+  --loop-icon-size: 1.375rem;         /* 22 px drawing */
+  --loop-n1-x: calc(139 / 358 * 100%); --loop-n1-y: calc(6 / 370 * 100%);
+  --loop-n2-x: calc(265 / 358 * 100%); --loop-n2-y: calc(78 / 370 * 100%);
+  --loop-n3-x: calc(265 / 358 * 100%); --loop-n3-y: calc(223 / 370 * 100%);
+  --loop-n4-x: calc(139 / 358 * 100%); --loop-n4-y: calc(296 / 370 * 100%);
+  --loop-n5-x: calc(13 / 358 * 100%);  --loop-n5-y: calc(223 / 370 * 100%);
+  --loop-n6-x: calc(13 / 358 * 100%);  --loop-n6-y: calc(78 / 370 * 100%);
+  --loop-cycle: 6s;                   /* one full turn: each of the six steps gets one second */
+  --loop-step-scale: 1.1;
+  --loop-glow-ink: var(--color-ink);  /* the icon while its step is lit: dark on copper in both palettes */
+  --course-title-size: 1.625rem;      /* 26 px */
+  --course-title-leading: 1.3;
+  --course-eyebrow-size: 0.6875rem;   /* 11 px */
+  --course-eyebrow-tracking: 0.08em;
+  --course-hub-hint-size: 0.75rem;    /* 12 px */
+  --course-hub-hint-leading: 1.4;
+  --course-pill-size: 0.875rem;       /* 14 px */
+  --course-card-title-size: 1.375rem; /* 22 px */
+  --course-card-pad: 0.875rem;        /* 14 px */
+  --course-card-border: 2px;
+  --unit-list-gap: 3rem;              /* Med-Surg units list: space between one unit's bar and the next unit's name (48 px) */
+  --unit-bar-height: 0.375rem;        /* Med-Surg units list: the thin mastery bar (6 px) */
+  --unit-bar-width: min(100%, 18rem); /* Med-Surg units list: the mastery bar's width, centred under the name */
+  --unit-bar-sheen: color-mix(in srgb, var(--color-ink-soft) 55%, transparent); /* the light that runs along the bar */
+  --unit-bar-sheen-time: 1.4s;        /* one run of that light */
+  --unit-bar-sheen-runs: 3;           /* runs when the page opens: 4.2 s in all, under WCAG 2.2.2's 5 s */
+  --course-top-gap: 1.125rem;         /* 18 px between the title, the loop and the card */
+  --menu-button-icon: 1.25rem;        /* 20 px: the three-line drawing inside the 44 px round button */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --loop-glow-ink: var(--color-page); }
+}
+
+:root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }
+
+/* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
+:root {
+  --nb-bar-height: 3.5rem;            /* 56 px: the top bar */
+  --nb-tap: 2.75rem;                  /* 44 px: every button and row */
+  --nb-sidebar-width: 18rem;          /* 288 px */
+  --nb-column: 45rem;                 /* 720 px: the writing column */
+  --nb-gutter: 6rem;                  /* 96 px: room left of the column for the + and handle buttons */
+  --nb-tools-height: 4.25rem;         /* 68 px: the phone's bottom bar */
+  --nb-tool-height: 3.5rem;           /* 56 px */
+  --nb-menu-width: 15rem;             /* 240 px */
+  --nb-sheet-row: 3rem;               /* 48 px */
+  --nb-icon-box: 2rem;                /* 32 px: the framed icon in a menu row */
+  --nb-radius: 0.625rem;              /* 10 px */
+  --nb-radius-lg: 0.875rem;           /* 14 px */
+  --nb-text-size: 1.0625rem;          /* 17 px: block text */
+  --nb-text-line: 1.75rem;            /* 28 px */
+  --nb-list-line: 2rem;               /* 32 px */
+  --nb-quote-size: 1.1875rem;         /* 19 px */
+  --nb-quote-line: 1.875rem;          /* 30 px */
+  --nb-h1-size: 2.5rem;
+  --nb-h2-size: 2rem;
+  --nb-h3-size: 1.5rem;
+  --nb-title-size: 2.75rem;           /* 44 px: the page title */
+  --nb-small-size: 0.875rem;          /* 14 px */
+  --nb-tool-size: 0.8125rem;          /* 13 px: labels under the phone's bottom bar icons */
+  --nb-crumb-size: 0.9375rem;         /* 15 px */
+  --nb-picture-width: 30rem;          /* 480 px */
+  --nb-logo-emblem: 2.25rem;           /* 36 px: the emblem in the top bar */
+  --nb-checkbox: 1.375rem;            /* 22 px */
+  --nb-shadow: 0 0.5rem 1.5rem rgb(var(--shadow-tint) / 0.5);
+  --nb-scrim: color-mix(in srgb, var(--color-page) 72%, transparent);
+  --nb-hover: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --nb-x: 0px;                        /* set by the editor on floating menus: where they hang */
+  --nb-y: 0px;
+  /* The notebook's spacing steps, so nb.css holds no raw lengths. */
+  --nb-px-1: 1px;
+  --nb-px-2: 2px;
+  --nb-px-3: 3px;
+  --nb-rem-125: 0.125rem;
+  --nb-rem-188: 0.1875rem;
+  --nb-rem-250: 0.25rem;
+  --nb-rem-312: 0.3125rem;
+  --nb-rem-375: 0.375rem;
+  --nb-rem-500: 0.5rem;
+  --nb-rem-625: 0.625rem;
+  --nb-rem-750: 0.75rem;
+  --nb-rem-875: 0.875rem;
+  --nb-rem-1000: 1rem;
+  --nb-rem-1125: 1.125rem;
+  --nb-rem-1250: 1.25rem;
+  --nb-rem-1500: 1.5rem;
+  --nb-rem-1750: 1.75rem;
+  --nb-rem-2000: 2rem;
+  --nb-rem-2250: 2.25rem;
+  --nb-rem-2500: 2.5rem;
+  --nb-rem-3000: 3rem;
+  --nb-rem-8000: 8rem;
+  --nb-rem-8750: 8.75rem;
+  --nb-rem-10000: 10rem;
+  --nb-rem-14000: 14rem;
+  --nb-rem-20000: 20rem;
+  --nb-rem-30000: 30rem;
+  --nb-rem-32000: 32rem;
+}
+
+/* ---------- Organizer: the diagram editor (approved renderings, 5 Dec 2026) ----------
+   Sizes copy the Main, Phone-editor and Phone-connect artboards; pixel values are noted beside the rem. The five
+   swatches and Copper Glow are fixed brand colours (a diagram keeps its colours in Light and Dark). Everything else the
+   editor draws uses the page, surface, line and ink tokens, so it follows the Light and Dark pick. */
+:root {
+  --dg-walnut: #3a2d24;
+  --dg-bronze: #6b5243;
+  --dg-sand: #cbb8a4;
+  --dg-ivory: #f9f5ef;
+  --dg-copper: #d9976a;
+  --dg-glow: #f6d3ae;
+  --dg-charcoal: #1c1917;
+
+  --dg-min-height: 30rem;
+  --dg-text: 1rem;            /* 16 px */
+  --dg-text-sm: 0.9375rem;    /* 15 px */
+  --dg-text-xs: 0.875rem;     /* 14 px */
+  --dg-text-2xs: 0.8125rem;   /* 13 px */
+  --dg-leading: 1.5;
+  --dg-leading-title: 1.5;
+  --dg-leading-sm: 1.143;
+  --dg-leading-xs: 1.286;
+  --dg-leading-2xs: 1.231;
+
+  --dg-gap-xxs: 0.125rem;     /* 2 px */
+  --dg-gap-xs: 0.25rem;       /* 4 px */
+  --dg-gap-6: 0.375rem;       /* 6 px */
+  --dg-gap-sm: 0.5rem;        /* 8 px */
+  --dg-gap-md: 0.75rem;       /* 12 px */
+  --dg-gap-lg: 1rem;          /* 16 px */
+  --dg-gap-xl: 1.25rem;       /* 20 px */
+
+  --dg-bar-h: 3.5rem;         /* 56 px top bar */
+  --dg-bar-pad: 0.5rem;
+  --dg-bar-pad-wide: 0.75rem;
+  --dg-rail-w: 4rem;          /* 64 px shape rail */
+  --dg-rail-pad: 0.75rem;
+  --dg-rail-rule: 1.75rem;
+  --dg-toolbar-h: 4.5rem;     /* 72 px phone toolbar */
+  --dg-tool-w: 4.5rem;
+  --dg-tool-h: 3.5rem;
+  --dg-btn: 2.75rem;          /* 44 px tap target */
+  --dg-btn-radius: 0.625rem;  /* 10 px */
+  --dg-radius: 0.875rem;      /* 14 px */
+  --dg-radius-sm: 0.25rem;
+  --dg-radius-xs: 0.125rem;
+  --dg-radius-table: 0.5rem;
+  --dg-chip-radius: 1.375rem;
+  --dg-chip-min: 4.5rem;
+  --dg-zoom-min: 4rem;
+  --dg-connect-chip-w: 10.375rem; /* 166 px */
+  --dg-divider-h: 1.5rem;
+  --dg-format-w: 21rem;       /* 336 px floating format bar */
+  --dg-format-h: 3.75rem;
+  --dg-format-rule: 1.75rem;
+  --dg-panel-w: 20rem;
+  --dg-sheet-radius: 1.25rem;
+  --dg-sheet-btn-h: 5.5rem;
+  --dg-sheet-pad-top: 0.625rem;
+  --dg-sheet-pad-bottom: 2.25rem;
+  --dg-grabber-w: 2.5rem;
+  --dg-grabber-h: 0.25rem;
+  --dg-grabber-gap: 0.875rem;
+
+  --dg-hair: 0.0625rem;       /* 1 px */
+  --dg-border: 0.09375rem;    /* 1.5 px */
+  --dg-focus: 0.125rem;
+  --dg-focus-gap: 0.125rem;
+  --dg-grid: 24px;            /* the dotted grid at 100%: world pixels, so it scales with the zoom */
+  --dg-dot-solid: 0.08125rem;
+  --dg-dot-fade: 0.10625rem;
+
+  --dg-pad-y: 0.5rem;
+  --dg-pad-x: 0.875rem;
+  --dg-note-pad-y: 0.75rem;
+  --dg-diamond-pad: 2.75rem;
+  --dg-label-min: 1rem;
+
+  --dg-hit: 2.75rem;          /* the touch area round a handle or a line */
+  --dg-select: 0.125rem;
+  --dg-select-gap: 0.25rem;
+  --dg-target-gap: 0.75rem;
+  --dg-halo: 0.5rem;
+  --dg-halo-alpha: 0.4;
+  --dg-handle: 0.625rem;      /* 10 px square handle (desktop) */
+  --dg-handle-border: 0.125rem;
+  --dg-handle-phone: 1.25rem; /* 20 px round handle (phone) */
+  --dg-handle-border-phone: 0.1875rem;
+  --dg-origin: 1.75rem;       /* 28 px drag dot on the source shape */
+  --dg-origin-border: 0.1875rem;
+  --dg-end: 1.5rem;           /* 24 px end of the rubber band */
+  --dg-end-border: 0.25rem;
+  --dg-swatch: 1.625rem;      /* 26 px colour chip */
+  --dg-swatch-border: 0.125rem;
+  --dg-swatch-ring: 0.125rem;
+
+  --dg-hover-mix: 8%;
+  --dg-hover-bright: 1.08;
+  --dg-disabled: 0.4;
+  --dg-fade: 0.15s;
+  --dg-note-shadow: 0 0.5rem 1.125rem rgb(0 0 0 / 0.4);
+  --dg-float-shadow: 0 0.625rem 1.5rem rgb(0 0 0 / 0.5);
+  --dg-sheet-shadow: 0 -0.625rem 1.75rem rgb(0 0 0 / 0.5);
+  --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
+}

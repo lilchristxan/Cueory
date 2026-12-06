@@ -3,6 +3,7 @@ import { expect, test, type Download, type Page } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 
+
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 /** Tab through every visible control; each one must be reached and show a focus outline. */
@@ -97,8 +98,12 @@ test.beforeAll(async () => {
         attempts: [],
         exam_plans: [{ id: uuid(1), course: 'med-surg-1', exam_date: '2026-12-15', created_at: when }],
         review_state: [],
+        adaptive_block_progress: [],
+        adaptive_objective_progress: [],
+        adaptive_study_days: [],
         study_events: [{ id: uuid(2), item_id: uuid(3), item_version_id: uuid(4), kind: 'answered', ms_on_item: 900, mark: null, at: when, created_at: when }],
         my_flags: [],
+        my_flag_details: [],
         // Task 309: one made-up signed-in session, read in a separate user-owned RPC.
         my_sessions: [{
           id: uuid(5), created_at: when, updated_at: when, not_after: null,
@@ -162,7 +167,7 @@ test.beforeAll(async () => {
         },
         rpc(fn, args) {
           // Read-only RPCs do not belong in the mutation-call log used below.
-          if (fn === 'my_flags' || fn === 'my_sessions') return query(fn);
+          if (fn === 'my_flags' || fn === 'my_flag_details' || fn === 'my_sessions') return query(fn);
           if (fn === 'update_display_name') {
             calls.push('rpc:update_display_name:' + args.new_name);
             if (params.has('name-limited')) {
@@ -353,14 +358,14 @@ test.describe('/account signed in (fake client)', () => {
     await page.getByRole('button', { name: 'download spreadsheet files', exact: true }).click();
     await expect(page.getByText('your spreadsheet files are downloading.')).toBeVisible();
     // 15 spreadsheet files since sudokuStats.csv joined the export (#720), README.txt first (lane 2), plus the JSON
-    // file: 17 object URLs.
-    await expect.poll(() => files.length, { timeout: 15_000 }).toBe(16);
+    // file: 17 object URLs. The three adaptive progress files (adaptiveBlocks, adaptiveObjectives, adaptiveDays) add 3 more: 20.
+    await expect.poll(() => files.length, { timeout: 15_000 }).toBe(19);
     expect(files[0]!.suggestedFilename()).toBe(`${file.suggestedFilename().slice(0, -5)}-README.txt`);
     expect(readFileSync((await files[0]!.path())!, 'utf8')).toContain(`${file.suggestedFilename().slice(0, -5)}-studyEvents.csv`);
     expect(files.map(download => download.suggestedFilename())).toContain(`${file.suggestedFilename().slice(0, -5)}-studyEvents.csv`);
     expect(files.map(download => download.suggestedFilename())).toContain(`${file.suggestedFilename().slice(0, -5)}-sudokuStats.csv`);
-    await expect.poll(async () => (await urls(page)).revoked, { timeout: 15_000 }).toBe(17);
-    expect((await urls(page)).made).toBe(17);
+    await expect.poll(async () => (await urls(page)).revoked, { timeout: 15_000 }).toBe(20);
+    expect((await urls(page)).made).toBe(20);
   });
 
   test('offers no file when a read fails, and never shows provider detail', async ({ page }) => {

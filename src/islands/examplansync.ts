@@ -311,7 +311,7 @@ export interface ExamPlanClient {
   from(table: 'exam_plans'): {
     select(columns: string): { eq(column: 'user_id', value: string): { limit(count: number): Thenable<Rows> } };
     update(patch: { exam_date: string }): { match(filter: PlanFilter): { select(columns: string): Thenable<Rows> } };
-    insert(row: { course: string; exam_date: string }): Thenable<{ error: DbError | null }>;
+    insert(row: { course: string; exam_date: string; user_id: string }): Thenable<{ error: DbError | null }>;
     delete(): { match(filter: PlanFilter): Thenable<{ error: DbError | null }> };
   };
 }
@@ -319,8 +319,8 @@ export interface ExamPlanClient {
 /**
  * The adapter over the page's Supabase client, for one account. Row-level security limits every call to whoever is
  * signed in now; the `user_id` filter also limits it to `accountId`, so after a switch to another account a late read
- * or change matches nothing. An insert can't name the account (the column grant is `course, exam_date` and the
- * database fills in `user_id`), so `accountCheck` runs right before it, as before every write.
+ * or change matches nothing. Inserts name that same account explicitly. The insert policy checks it against
+ * the request's authenticated user, including when the session changes after the client-side check.
  */
 export function supabaseExamPlans(
   client: ExamPlanClient,
@@ -334,7 +334,7 @@ export function supabaseExamPlans(
     // The database caps a student at ten plans.
     list: () => table().select('course,exam_date').eq('user_id', accountId).limit(10),
     update: (course, examDate) => table().update({ exam_date: examDate }).match({ course, user_id: accountId }).select('course'),
-    insert: (row) => table().insert({ course: row.course, exam_date: row.exam_date }),
+    insert: (row) => table().insert({ course: row.course, exam_date: row.exam_date, user_id: accountId }),
     remove: (course) => table().delete().match({ course, user_id: accountId }),
   };
 }

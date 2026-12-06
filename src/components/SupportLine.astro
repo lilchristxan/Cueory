@@ -1,0 +1,32 @@
+---
+import { site } from '../config/site';
+
+/**
+ * The line every full-page "coming soon" screen carries: we are still building, please support our development. The
+ * word "support" links to the Ko-fi tip page in `site.tipPageUrl` (never a copied address). It opens in a new tab like
+ * the building notice's link, and says so to screen readers. With no tip page it is plain text.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<p class:list={['text-ink-soft', className]} data-testid="support-line">
+  we're still building. please {
+    site.tipPageUrl ? (
+      <a
+        href={site.tipPageUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center text-ink underline"
+        data-testid="support-line-link"
+      >
+        support
+        <span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    ) : (
+      'support'
+    )
+  } our development.
+</p>

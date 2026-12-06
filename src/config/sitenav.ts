@@ -25,6 +25,7 @@ export const aboutLinks: readonly NavLink[] = [
   { href: '/privacy', label: 'privacy' },
   { href: '/terms', label: 'terms' },
   { href: '/disclaimer', label: 'disclaimer' },
+  { href: '/support#advertise', label: 'advertise with us' },
 ];
 
 export function visibleAboutLinks(): NavLink[] {
@@ -60,6 +61,7 @@ export const aboutPageLinks: readonly DrawerLink[] = [
   { href: '/resources', label: 'how to use cueory', draft: true },
   { href: '/coming-soon', label: 'coming soon + mailing list' },
   { href: '/message', label: 'contact us' },
+  { href: '/support#advertise', label: 'advertise with us' },
   { href: '/progress', label: 'my progress' },
   { href: '/privacy', label: 'privacy' },
   { href: '/terms', label: 'terms' },

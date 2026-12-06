@@ -73,11 +73,16 @@ test.describe('home below the hero on a phone', () => {
       const playLink = bottom('#daily-games', '[data-testid="games-link"]');
       const shelfHeading = top('#platter-heading');
       const pause = bottom('#ways-to-study', '[data-platter-stage]');
+      // The anatomy lab section sits between the vials and the signup (Christian's rendering, 28 Nov).
+      const labHeading = top('#labtease-heading');
+      const labEnd = bottom('#anatomy-lab', '[data-testid="labtease-open"]');
       const signupCard = top('.soon-card');
-      return { shelf: shelfHeading - playLink, signup: signupCard - pause };
+      return { shelf: shelfHeading - playLink, lab: labHeading - pause, signup: signupCard - labEnd };
     });
     expect(gaps.shelf).toBeLessThanOrEqual(96);
     expect(gaps.shelf).toBeGreaterThanOrEqual(32);
+    expect(gaps.lab).toBeLessThanOrEqual(96);
+    expect(gaps.lab).toBeGreaterThanOrEqual(32);
     expect(gaps.signup).toBeLessThanOrEqual(96);
     expect(gaps.signup).toBeGreaterThanOrEqual(32);
   });
@@ -107,6 +112,11 @@ test.describe('games carousel dot pager', () => {
     const section = page.locator('#daily-games');
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator('[data-games-carousel]')).toHaveAttribute('data-carousel-state', 'settled');
+    // The stage rises 10 px as it is revealed (600 ms). Measure and click the dots only once it has stopped moving, or a
+    // corner pixel read mid-rise lands on whatever sits below by the time the click arrives.
+    await expect
+      .poll(() => section.locator('[data-games-carousel]').evaluate((el) => el.getAnimations().length))
+      .toBe(0);
 
     const dots = section.locator('[data-games-dot]');
     await expect(dots).toHaveCount(6);
@@ -166,7 +176,7 @@ test.describe('games carousel dot pager', () => {
     await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
 
     // The accessible names say the game and the place.
-    await expect(section.getByRole('button', { name: 'vialo, 1 of 6' })).toBeVisible();
+    await expect(section.getByRole('button', { name: 'wordpill, 1 of 6' })).toBeVisible();
 
     // A dot moves the carousel; the card and the pill follow.
     // A tap a little above the drawn dot (inside its 44 px hit area) still picks that dot.

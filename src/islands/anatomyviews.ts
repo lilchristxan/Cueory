@@ -10,16 +10,38 @@
 export type ViewPreset = 'front' | 'back' | 'left' | 'right' | 'top';
 
 /**
- * The preset views, in button order. The names follow the model's own frame, set once for every system by
+ * The words for each view. Christian's three: anterior (the model's front), posterior (its back) and lateral (a side).
+ * Nothing else about the body is named here. "lateral, opposite" is the other side from "lateral". "top" and
+ * "bottom" were already in the lab.
+ */
+export const VIEW_WORDS: Readonly<Record<ViewPreset | 'bottom', string>> = {
+  front: 'anterior',
+  back: 'posterior',
+  left: 'lateral',
+  right: 'lateral, opposite',
+  top: 'top',
+  bottom: 'bottom',
+};
+
+/**
+ * The preset views, in button order. The ids follow the model's own frame, set once for every system by
  * scripts/build-anatomy.mjs: glTF +y up, the model facing +z, and +x the body's left (BodyParts3D's coordinate system).
- * So "left side" looks at the body's left side, whichever way the student has turned it.
+ * So "lateral" looks at the body's left side, whichever way the student has turned it, and "lateral, opposite" at the
+ * right side.
  */
 export const VIEW_PRESETS: ReadonlyArray<{ id: ViewPreset; label: string; key: string }> = [
-  { id: 'front', label: 'front', key: '1' },
-  { id: 'back', label: 'back', key: '2' },
-  { id: 'left', label: 'left side', key: '3' },
-  { id: 'right', label: 'right side', key: '4' },
-  { id: 'top', label: 'top', key: '5' },
+  { id: 'front', label: VIEW_WORDS.front, key: '1' },
+  { id: 'back', label: VIEW_WORDS.back, key: '2' },
+  { id: 'left', label: VIEW_WORDS.left, key: '3' },
+  { id: 'right', label: VIEW_WORDS.right, key: '4' },
+  { id: 'top', label: VIEW_WORDS.top, key: '5' },
+];
+
+/** The three views in the orientation panel, in order. Pressing "lateral" again turns to the opposite side. */
+export const ORIENTATIONS: ReadonlyArray<{ id: 'front' | 'back' | 'left'; label: string }> = [
+  { id: 'front', label: VIEW_WORDS.front },
+  { id: 'back', label: VIEW_WORDS.back },
+  { id: 'left', label: VIEW_WORDS.left },
 ];
 
 /**
@@ -39,6 +61,19 @@ export function presetDirection(id: ViewPreset): [number, number, number] {
       return [0, 1 / length, lean / length];
     }
   }
+}
+
+/** The tilt buttons and keys stop this far (radians) short of straight above or below the model, so the view never flips. */
+export const TILT_POLE_MARGIN = (30 * Math.PI) / 180;
+
+/**
+ * The polar angle (0 = straight above, PI = straight below) a tilt step may reach. The step is cut at the margin from
+ * either pole; a camera already past the margin (the top view) may still move back towards the middle, never further out.
+ */
+export function limitTilt(from: number, to: number, margin = TILT_POLE_MARGIN): number {
+  const low = Math.min(margin, from);
+  const high = Math.max(Math.PI - margin, from);
+  return Math.min(high, Math.max(low, to));
 }
 
 export function isViewPreset(value: unknown): value is ViewPreset {
@@ -79,7 +114,7 @@ export const KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
   { keys: '+ −', does: 'zoom in or out' },
   ...VIEW_PRESETS.map((preset) => ({ keys: preset.key, does: `${preset.label} view` })),
   { keys: '0 or Home', does: 'reset the view' },
-  { keys: 'Tab', does: 'move to the buttons and the structure list, which do everything the 3D view does' },
+  { keys: 'Tab', does: 'move to the buttons and the list' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -134,6 +169,19 @@ export function initialSystemKey(keys: readonly string[], focus: LabFocus): stri
   return focus.system && keys.includes(focus.system) ? focus.system : (keys[0] ?? '');
 }
 
+/**
+ * The lab opens on the skeleton (Christian, 2026-11-27): the system whose key ends in this, when the build has it.
+ * The test shapes (?fixture) still come first when they are asked for, and a lesson's own link still wins.
+ */
+const OPENING_SYSTEM_KEY = 'skeleton-axial';
+
+/** The same systems with the opening system moved to the front; unchanged when it is missing or the fixture leads. */
+export function openingSystemFirst<T extends { key: string; fixture?: boolean }>(systems: readonly T[]): T[] {
+  if (systems[0]?.fixture) return [...systems];
+  const opening = systems.find((system) => system.key.endsWith(OPENING_SYSTEM_KEY));
+  return opening ? [opening, ...systems.filter((system) => system !== opening)] : [...systems];
+}
+
 /** A lesson's structure belongs to its requested system and that system's completed model load. */
 export function linkedStructureId(
   focus: LabFocus,
@@ -144,3 +192,31 @@ export function linkedStructureId(
   if (loadedSystemKey !== systemKey || (focus.system && focus.system !== systemKey)) return null;
   return focus.structure && found.includes(focus.structure) ? focus.structure : null;
 }
+
+/**
+ * The structures a "find it" round can ask for by tapping the model. The skin is drawn as an outline that a tap
+ * passes through whenever anything else is showing (src/islands/anatomyscene.ts), so it cannot be answered then and is
+ * left out of the round. Alone, the skin is solid and stays in.
+ */
+export function tappableIds(visible: readonly string[], outlined: ReadonlySet<string>): string[] {
+  return tappableRound(visible, visible, outlined);
+}
+
+/**
+ * The same rule for a round that asks about `pool` while `shown` is what will be on screen (a review round shows its
+ * whole queue first): an outlined structure is left out whenever anything not outlined is shown.
+ */
+export function tappableRound(pool: readonly string[], shown: readonly string[], outlined: ReadonlySet<string>): string[] {
+  const innerShown = shown.some((id) => !outlined.has(id));
+  return innerShown ? pool.filter((id) => !outlined.has(id)) : [...pool];
+}
+
+/**
+ * A saved view stores the camera, visibility and selection, not how far the structures are spread apart, so it can
+ * only be saved while they are together; opening a saved view always brings them back together first.
+ */
+export function spreadBlocksSaving(spread: number): boolean {
+  return spread > 0;
+}
+
+export const SPREAD_SAVE_NOTE = 'bring the structures back together to save a view.';

@@ -182,8 +182,10 @@ describe('link-preview metadata on the built launch pages', () => {
     expect(problems).toEqual([]);
   });
 
-  it('keeps /about, /message and /404 out of search while they keep their preview', () => {
-    for (const file of ['about.html', 'message.html', '404.html']) {
+  it('keeps /message and /404 out of search while they keep their preview', () => {
+    // /about may be indexed since it went live (30 November 2026, D-201).
+    expect(metaValues(readFileSync(join(DIST, 'about.html'), 'utf8'), 'robots')).toEqual([]);
+    for (const file of ['message.html', '404.html']) {
       expect(metaValues(readFileSync(join(DIST, file), 'utf8'), 'robots'), file).toEqual(['noindex, nofollow']);
     }
   });

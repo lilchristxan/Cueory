@@ -15,6 +15,17 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Kalam: the sample handwriting on the math question pages (the font the glove notes use). */
+@font-face {
+  font-family: "Kalam";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/kalam-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @font-face {
   font-family: "Lato";
   font-style: italic;
@@ -152,6 +163,85 @@
   Every color is a brand color from tokens.css, some mixed toward transparent; tests/unit/tokens.test.ts checks text
   contrast on the darkest and lightest points of each background.
 */
+/*
+  A name tip above an icon-only control (the card deck's button row). It shows under a mouse cursor or on keyboard focus,
+  and the control keeps its own accessible name, so the tip is aria-hidden. Opacity only, never display or visibility.
+  A touch screen has no hover, so the deck's key hint and each button's accessible name carry the meaning there.
+*/
+@layer components {
+  .icon-tip-host {
+    position: relative;
+  }
+
+  .icon-tip {
+    position: absolute;
+    inset-inline-start: 50%;
+    bottom: 100%;
+    translate: -50% 0;
+    margin-bottom: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    width: max-content;
+    max-width: var(--icon-tip-max);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-page);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+  }
+
+  .icon-tip-host:focus-visible .icon-tip,
+  .icon-tip-host:has(:focus-visible) .icon-tip {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .icon-tip-host:hover .icon-tip {
+      opacity: 1;
+    }
+  }
+}
+
+/*
+  A name tip beside an icon-only chip (tachyyy mode). It shows under a mouse cursor or on keyboard focus; on a touch
+  screen the chip's panel names it instead, so nothing is learned only by hovering. Opacity only, never display or
+  visibility, so the tip is never the one way to read the name.
+*/
+@layer components {
+  .chip-tip {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    margin-inline-end: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-page);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+    font-weight: 400;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .chip-tip-host:focus-visible .chip-tip {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .chip-tip-host:hover .chip-tip {
+      opacity: 1;
+    }
+  }
+}
+
 @layer components {
   /*
     A link that opens in a new tab shows a small ↗ after it, so sighted visitors know before they click, not only
@@ -714,6 +804,15 @@
     display: block;
   }
 
+  /* Piccline's wordmark (Christian, 2026-11-25: "it looks smaller than the others"). It is a thin script, so at the same
+     box height its letters look smaller than vialo's and tachyyy's. Both files fill their box (the ink is 97 percent of
+     its height, so there is no padding to compensate for); the image is drawn larger about its centre instead, which
+     leaves the layout where it was. Every place that shows the wordmark (home card, hub row, game page, deck) is covered. */
+  img[src$="piccline-wordmark-light.svg"],
+  img[src$="piccline-wordmark-dark.svg"] {
+    scale: var(--piccline-wordmark-scale);
+  }
+
   .logo img {
     display: block;
     width: 100%;
@@ -787,6 +886,35 @@
 
   .corner-button:hover {
     background-color: var(--color-surface);
+  }
+
+  /* The back control: a bare chevron, no circle, border or fill. The 44 px target is padding, not a shape. */
+  .back-plain {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    min-inline-size: var(--tap-min);
+    min-block-size: var(--tap-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .back-plain:hover {
+    color: var(--color-ink);
+  }
+
+  .back-plain:focus-visible {
+    color: var(--color-ink);
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
   }
 
   /* Study screens: the same buttons, quiet (no frosted circle, no shadow). */
@@ -2790,6 +2918,26 @@ html:has(dialog.mode-preview[open]) {
 
   .theme-slider-option > span { position: relative; pointer-events: none; }
 
+  /* A hidden, bold copy of the word (the label's data-text) shares the word's grid cell and reserves the bold width, so choosing a
+     segment (it turns bold) never changes the width of any segment, the slider or the panel around it: the box is the same in every
+     state. A pseudo-element, so it is never read aloud. */
+  .theme-slider-option[data-text] {
+    display: grid;
+    place-items: center;
+  }
+
+  .theme-slider-option[data-text] > span,
+  .theme-slider-option[data-text]::after {
+    grid-area: 1 / 1;
+  }
+
+  .theme-slider-option[data-text]::after {
+    content: attr(data-text);
+    visibility: hidden;
+    font-weight: 700;
+    pointer-events: none;
+  }
+
   .theme-slider-option input {
     position: absolute;
     inset: 0;
@@ -2805,7 +2953,9 @@ html:has(dialog.mode-preview[open]) {
     font-weight: 700;
   }
 
-  .theme-slider-option:has(:focus-visible) {
+  /* :focus-within, not :has(:focus-visible): WebKit does not match :focus-visible on a radio moved by an arrow key, so the
+     ring never showed there. The radio is the only focusable thing in the segment, so this is the same place. */
+  .theme-slider-option:focus-within {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: var(--focus-offset);
   }
@@ -2881,6 +3031,10 @@ html:has(dialog.mode-preview[open]) {
   /* The board's square size lives on the panel, so the time line and the tool row can match the board's width. Its
      container units resolve where it is used, against the panel. */
   .sudoku-panel { --sudoku-cell-fit: max(var(--sudoku-cell-floor), min(calc((100cqi - var(--sudoku-board-frame)) / 9), clamp(var(--sudoku-cell-min), min(calc((100vh - var(--sudoku-height-reserve)) / 9), calc((100vw - var(--sudoku-width-reserve)) / 9)), var(--sudoku-cell-max)))); --sudoku-board-width: calc(var(--sudoku-cell-fit) * 9 + var(--sudoku-box-line) * 2); container: sudoku-panel / inline-size; display: flex; flex-direction: column; align-items: center; gap: calc(var(--spacing) * 3); }
+  /* Christian's board: 46 px squares on desktop and landscape tablet. Phones keep the width-fitted size. */
+  @media (orientation: landscape) and (min-width: 64rem) {
+    .sudoku-panel { --sudoku-cell-fit: max(var(--sudoku-cell-floor), min(calc((100cqi - var(--sudoku-board-frame)) / 9), var(--sudoku-cell-board))); }
+  }
   /* Top to bottom: levels, the time and error line, five equal icon buttons spread across the board's width, the board. */
   .sudoku-status { display: flex; inline-size: min(100%, var(--sudoku-board-width)); flex-wrap: wrap; align-items: center; min-block-size: var(--sudoku-status-row); justify-content: space-between; gap: calc(var(--spacing) * 2); }
   .sudoku-time:empty, .sudoku-errors:empty { display: none; }
@@ -3025,6 +3179,133 @@ html:has(dialog.mode-preview[open]) {
   }
 }
 
+/* Unlayered so it outranks the buttons' own disabled opacity utility. */
+/* Disabled actions on the progress screen stay readable (full-strength ink, a dashed outline) instead of fading. */
+[data-progress-actions] button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background-color: transparent;
+  color: var(--color-ink-soft);
+  border: 1px dashed var(--color-control);
+}
+
+/*
+  Home page anatomy lab teaser (src/components/home-v3/AnatomyLabTeaser.astro, src/scripts/labtease.ts). The stage is a
+  window one picture wide; the script swaps the picture shown (one file per step, two stacked pictures so a swap never
+  flickers). An upright phone shows the tall pictures (4:5); wide screens and a phone on its side show the wide ones
+  (1200:666).
+*/
+@layer components {
+  .labtease {
+    overflow-x: clip;
+    /* Three quarters of a section above (the vial platter ends with room of its own) and half below (the coming-soon
+       section brings its own space), so the gaps keep the page's rhythm of about 64 px on every engine. */
+    padding-block: calc(var(--spacing-section) * 3 / 4) calc(var(--spacing-section) / 2);
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .labtease-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--spacing) * 5);
+  }
+
+  .labtease-heading,
+  .labtease-sub,
+  .labtease-credit {
+    margin: 0;
+  }
+
+  .labtease-heading {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+  }
+
+  .labtease-sub {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  .labtease-credit {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  .labtease-stage {
+    --labtease-w: 720;
+    --labtease-h: 900;
+    width: 100%;
+    max-width: calc(var(--spacing) * 85);
+    aspect-ratio: var(--labtease-w) / var(--labtease-h);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .labtease-frame {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+  }
+
+  .labtease-frame[hidden] {
+    display: none;
+  }
+
+  .labtease-bar {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--spacing) * 85);
+    min-height: calc(var(--tap-min) + var(--spacing) * 3);
+    padding-inline: calc(var(--spacing) * 6);
+    border-radius: calc(infinity * 1px);
+    background: var(--color-button);
+  }
+
+  .labtease-slider {
+    width: 100%;
+    height: var(--tap-min);
+    margin: 0;
+    accent-color: var(--color-copper);
+    cursor: pointer;
+  }
+
+  .labtease-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--tap-min) + var(--spacing));
+    padding-inline: calc(var(--spacing) * 7);
+    border-radius: calc(infinity * 1px);
+    background: var(--color-button);
+    color: var(--color-on-button);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .labtease-open:hover {
+    background: var(--color-button-hover);
+  }
+
+  @media (orientation: landscape), (min-width: 40rem) {
+    .labtease-stage {
+      --labtease-w: 1200;
+      --labtease-h: 666;
+      max-width: none;
+    }
+
+    .labtease-heading {
+      font-size: var(--text-hero);
+      line-height: var(--text-hero--line-height);
+    }
+  }
+}
+
 /*
   Home v3 vial platter (src/components/VialPlatter.astro, src/scripts/platter.ts, docs/design/home-v3/). The script
   writes every size as a unitless number (design pixels); here each is multiplied by one pixel (--platter-px) and the
@@ -3063,6 +3344,13 @@ html:has(dialog.mode-preview[open]) {
     padding-block: calc(var(--platter-pad-top) * var(--platter-px)) calc(var(--platter-pad-bottom) * var(--platter-px));
   }
 
+  /* A preview page's title: a line of whole pixels less a quarter, so the header's half pixel above it and this quarter make everything
+     below start on a quarter pixel (404.25, never 404.5): exact in both binary floats and Firefox's sixtieths, and a rounded
+     position (Math.round) is never left on a half. */
+  .preview-page-title {
+    --tw-leading: calc(round(calc(var(--text-title-phone) * var(--text-title-phone--line-height)), var(--whole-pixel)) - var(--quarter-pixel));
+  }
+
   .platter-intro {
     padding-inline: var(--spacing-gutter);
   }
@@ -3070,7 +3358,8 @@ html:has(dialog.mode-preview[open]) {
   .platter-heading {
     margin-block: calc(var(--platter-heading-top) * var(--platter-px)) 0;
     font-size: calc(var(--platter-heading-size) * var(--platter-px));
-    line-height: var(--platter-heading-lh);
+    /* Whole pixels per line, so the stage (and the arrows set 1 px inside it) never start on a fraction of a pixel: Firefox then reads a 44 px arrow as 43.99998. */
+    line-height: round(calc(var(--platter-heading-size) * var(--platter-heading-lh) * var(--platter-px)), var(--platter-px));
   }
 
   .platter-sub {
@@ -3159,15 +3448,23 @@ html:has(dialog.mode-preview[open]) {
     --vx: var(--w-x);
     --vb: var(--w-b);
     --vz: var(--w-z);
+    /* The drawn vial is --vw wide. Where the platter is scaled down, a side vial would be under the 44 px tap minimum, so
+       the button grows to --vtap (44 px divided by the track's scale) and the extra is padding: the picture, the label's
+       words and the foot shadow stay exactly where they were. */
+    --vwpx: calc(var(--vw) * var(--platter-px));
+    --vtap: calc(var(--tap-min) * 1.02 / var(--platter-scale)); /* 2% over, so the scale's rounding never leaves it a hair under 44 px */
+    --vpad: calc((max(var(--vwpx), var(--vtap)) - var(--vwpx)) / 2);
     position: absolute;
     inset-inline-start: 50%;
     inset-block-end: calc(var(--vb) * var(--platter-px));
-    inline-size: calc(var(--vw) * var(--platter-px));
+    box-sizing: border-box;
+    inline-size: max(var(--vwpx), var(--vtap));
+    padding-inline: var(--vpad);
     z-index: var(--vz);
     transform: translateX(calc(-50% + var(--vx) * var(--platter-px)));
     container-type: inline-size;
     display: block;
-    padding: 0;
+    padding-block: 0;
     border: 0;
     border-radius: calc(14 * var(--platter-px));
     background: none;
@@ -3178,6 +3475,7 @@ html:has(dialog.mode-preview[open]) {
     transition:
       transform var(--platter-glide),
       inline-size var(--platter-glide),
+      padding-inline var(--platter-glide),
       inset-block-end var(--platter-glide),
       translate 250ms ease,
       filter 250ms ease;
@@ -3206,7 +3504,7 @@ html:has(dialog.mode-preview[open]) {
   .platter-vial::before {
     content: '';
     position: absolute;
-    inset-inline: -8%;
+    inset-inline: calc(var(--vpad) - 0.08 * var(--vwpx));
     inset-block-end: -4.5%;
     block-size: 11%;
     border-radius: 50%;
@@ -3357,7 +3655,7 @@ html:has(dialog.mode-preview[open]) {
   .platter-label {
     position: absolute;
     inset-block: 33% 7%;
-    inset-inline: 3%;
+    inset-inline: calc(var(--vpad) + 0.03 * var(--vwpx));
     pointer-events: none;
     font-family: var(--font-body);
   }
@@ -3430,6 +3728,9 @@ html:has(dialog.mode-preview[open]) {
     z-index: 40;
     inline-size: calc(var(--platter-arrow) * var(--platter-px));
     block-size: calc(var(--platter-arrow) * var(--platter-px));
+    min-inline-size: calc(var(--platter-arrow) * var(--platter-px));
+    min-block-size: calc(var(--platter-arrow) * var(--platter-px));
+    flex: none;
   }
 
   .platter-arrow-prev {
@@ -3572,6 +3873,369 @@ html:has(dialog.mode-preview[open]) {
 
     .platter-dot {
       transition: none;
+    }
+  }
+}
+
+/*
+  Sitewide question pages: the read-aloud button's "playing" state and a struck-out option.
+  The playing state is also shown by the icon (a stop square instead of a speaker), so the pulse is only a bonus:
+  under reduced motion the ring stays still.
+*/
+@layer components {
+  .read-aloud[aria-pressed="true"] {
+    outline: var(--read-aloud-ring-width) solid var(--read-aloud-ring);
+    outline-offset: var(--read-aloud-ring-gap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .read-aloud[aria-pressed="true"] {
+      animation: read-aloud-pulse var(--read-aloud-pulse) ease-out infinite;
+    }
+  }
+
+  /* A crossed-out choice keeps full-strength secondary-text colour (AA in Light and Evening) and a line through it;
+     it is never dimmed with opacity, which dropped it below 4.5:1. The screen-reader text says "(crossed out)". */
+  .choice-crossed .choice-text {
+    color: var(--color-ink-soft);
+    text-decoration: line-through;
+  }
+}
+
+@keyframes read-aloud-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--read-aloud-ring) 45%, transparent); }
+  to { box-shadow: 0 0 0 var(--read-aloud-ring-reach) transparent; }
+}
+
+/* The /support page's four glove cards (approved rendering, 2026-11-30). Tokens: tokens.css, "/support" block. */
+@layer components {
+  /* Phone and large text first: each card is one rounded box with the glove beside the words. When the words would get
+     less than --support-phone-body-min, they wrap below the glove instead (large text, 320 px). */
+  .support-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--support-phone-card-gap);
+  }
+
+  .support-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 3.5);
+    min-width: 0;
+    padding: var(--support-phone-card-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--support-phone-radius);
+    background: var(--support-card-bg);
+    box-shadow: var(--support-card-shadow);
+  }
+
+  .support-card[data-glove="green"] {
+    --disc: var(--glove-green-tint);
+    --label: var(--support-label-green);
+  }
+  .support-card[data-glove="blue"] {
+    --disc: var(--glove-blue-tint);
+    --label: var(--support-label-blue);
+  }
+  .support-card[data-glove="periwinkle"] {
+    --disc: var(--glove-periwinkle-tint);
+    --label: var(--support-label-periwinkle);
+  }
+  .support-card[data-glove="pink"] {
+    --disc: var(--glove-pink-tint);
+    --label: var(--support-label-pink);
+  }
+
+  .support-figure {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: var(--support-phone-figure-width);
+    height: var(--support-phone-figure-height);
+  }
+
+  .support-disc {
+    position: absolute;
+    bottom: var(--support-phone-disc-lift);
+    width: var(--support-phone-disc-size);
+    height: var(--support-phone-disc-size);
+    border-radius: var(--radius-pill);
+    background: var(--disc);
+  }
+
+  .support-glove {
+    position: relative;
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: var(--support-phone-glove-height);
+  }
+
+  .support-body {
+    display: flex;
+    flex: 1 1 var(--support-phone-body-min);
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .support-label {
+    margin: 0;
+    font-size: var(--text-support-label);
+    font-weight: 700;
+    line-height: var(--text-support-label--line-height);
+    letter-spacing: var(--tracking-support-label);
+    color: var(--label);
+  }
+
+  .support-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-support-card-title-phone);
+    font-weight: 400;
+    line-height: var(--text-support-card-title-phone--line-height);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .support-text {
+    margin: 0;
+    flex-grow: 1;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .support-action {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: calc(var(--spacing) * 2);
+    max-width: 100%;
+    min-height: var(--tap-min);
+    box-sizing: border-box;
+    padding: 0 calc(var(--spacing) * 4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: var(--text-support-button);
+    font-weight: 700;
+    line-height: var(--text-support-button--line-height);
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .support-outline {
+    border: var(--support-outline) solid var(--color-ink);
+  }
+
+  .support-status {
+    margin: 0;
+  }
+
+  .support-status:empty {
+    display: none;
+  }
+
+  .support-mission {
+    box-sizing: border-box;
+    padding: var(--support-phone-mission-pad);
+    border: 1px solid var(--support-card-border);
+    border-radius: var(--radius-panel);
+    background: var(--support-panel-bg);
+  }
+
+  /* From a 48 rem window up (rem, so enlarged text keeps the phone layout) the glove stands above its card, on a
+     soft disc of its own colour; from 64 rem the four cards share one row. */
+  @media (min-width: 48rem) {
+    .support-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--support-grid-gap);
+      align-items: stretch;
+    }
+
+    .support-card {
+      position: relative;
+      flex-wrap: nowrap;
+      flex-direction: column;
+      gap: 0;
+      padding: var(--support-figure-room) 0 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .support-figure {
+      display: contents;
+    }
+
+    .support-disc {
+      top: var(--support-disc-top);
+      bottom: auto;
+      /* Never wider than its card: with enlarged text the disc grows (rem) while four cards still share one row. */
+      width: min(var(--support-disc-size), 100%);
+      height: auto;
+      aspect-ratio: 1;
+      box-shadow: inset 0 0 0 var(--support-disc-ring-width) var(--support-disc-ring);
+    }
+
+    .support-glove {
+      position: absolute;
+      top: 0;
+      max-width: none;
+      height: var(--support-glove-height);
+      filter: var(--support-glove-shadow);
+    }
+
+    .support-body {
+      position: relative;
+      flex: 1 1 auto;
+      box-sizing: border-box;
+      width: 100%;
+      gap: calc(var(--spacing) * 3);
+      margin-top: var(--support-card-drop);
+      padding: var(--support-card-pad);
+      border: 1px solid var(--support-card-border);
+      border-radius: var(--support-radius);
+      background: var(--support-card-bg);
+      box-shadow: var(--support-card-shadow);
+    }
+
+    .support-label {
+      letter-spacing: var(--tracking-support-label);
+    }
+
+    .support-title {
+      font-size: var(--text-support-card-title);
+      line-height: var(--text-support-card-title--line-height);
+    }
+
+    .support-action {
+      min-height: var(--support-button-height);
+      padding: 0 calc(var(--spacing) * 5);
+    }
+
+    .support-mission {
+      padding: var(--support-mission-pad);
+      border-radius: var(--support-radius);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .support-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+/*
+  About page over the lagoon (src/pages/about.astro, src/scripts/lagoon.ts). One tall picture (a still, or the film once
+  the script starts it) lies behind the page's content, from under the header to the footer. It scrolls with the page. On a phone it is drawn
+  wider than the screen so the island reaches both edges. It fades into the page's silk where the picture ends and again
+  before the footer, so the footer's links always sit on the plain page.
+*/
+@layer components {
+  main:has(> .about-lagoon) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .about-lagoon {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--about-lagoon-footer-fade)), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--about-lagoon-footer-fade)), transparent);
+  }
+
+  .about-lagoon-video {
+    display: block;
+    inline-size: 160%;
+    max-inline-size: none;
+    block-size: auto;
+    margin-inline-start: -33.333%;
+    aspect-ratio: 1080 / 3924;
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(to bottom, black 86%, transparent);
+    mask-image: linear-gradient(to bottom, black 86%, transparent);
+  }
+
+  .about-lagoon-page {
+    --veil-alpha: var(--about-lagoon-veil-alpha);
+    max-inline-size: calc(var(--about-lagoon-column) + 2 * var(--spacing-gutter));
+  }
+
+  .about-lagoon-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 4);
+    min-block-size: var(--about-lagoon-clear);
+    padding-block-start: calc(var(--spacing) * 4);
+  }
+
+  .about-lagoon-caption {
+    flex: 0 1 var(--about-lagoon-caption);
+    min-inline-size: 0;
+    max-inline-size: var(--about-lagoon-caption);
+    overflow-wrap: anywhere;
+    color: var(--about-lagoon-ink);
+  }
+
+  .about-lagoon-caption a {
+    color: inherit;
+  }
+
+  .about-lagoon-heading {
+    color: var(--about-lagoon-on);
+    text-shadow: var(--about-lagoon-heading-shadow);
+  }
+
+  .about-lagoon-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--spacing) * 11);
+    block-size: calc(var(--spacing) * 11);
+    border: 1px solid color-mix(in srgb, var(--color-line) 40%, transparent);
+    border-radius: var(--radius-pill);
+    background-color: rgb(var(--veil-rgb) / var(--about-lagoon-veil-alpha));
+    color: var(--color-ink);
+    -webkit-backdrop-filter: blur(var(--blur-veil));
+    backdrop-filter: blur(var(--blur-veil));
+  }
+
+  .about-lagoon-toggle[hidden] {
+    display: none;
+  }
+
+  .about-lagoon-toggle[data-lagoon-state="playing"] .about-lagoon-toggle-play,
+  .about-lagoon-toggle[data-lagoon-state="paused"] .about-lagoon-toggle-pause {
+    display: none;
+  }
+
+  @variant sm {
+    .about-lagoon-video {
+      inline-size: 100%;
+      margin-inline-start: 0;
+    }
+
+    .about-lagoon-top {
+      min-block-size: var(--about-lagoon-clear-wide);
+      padding-block-start: calc(var(--spacing) * 10);
+    }
+
+    .about-lagoon-caption {
+      max-inline-size: var(--about-lagoon-caption-wide);
     }
   }
 }
