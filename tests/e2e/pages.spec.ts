@@ -362,8 +362,8 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    // A focused study screen (learn mode and cards; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
-    const focused = /\/(learn-mode|cards|label-it)$/.test(path);
+    // A focused study screen (learn mode, cards, questions and Label it; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards|label-it|study-skills\/questions)$/.test(path);
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
@@ -1538,7 +1538,7 @@ test.describe('questions at 320 px', () => {
       '/learn/study-skills/questions',
     );
     await page.goto('/learn/study-skills/questions');
-    await expect(page.getByRole('heading', { level: 1, name: 'Sample questions' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
 
     const board = page.getByTestId('questions');
     const check = board.getByRole('button', { name: 'check' });
