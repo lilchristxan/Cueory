@@ -27,6 +27,8 @@
      the bottom like the phone's; below mathphone the top bar is the phone's. Breakpoints must live in @theme. */
   --breakpoint-mathpal: 60rem;
   --breakpoint-mathphone: 40rem;
+  /* The organizer (diagram editor) switches from its phone layout to its desktop layout here (diagram.css). */
+  --breakpoint-dgwide: 48rem;
 
   /* ---------- Daytime palette (brand guide) ---------- */
   --color-page: #f9f5ef;        /* Ivory    — page background */
@@ -2710,3 +2712,109 @@
 }
 
 :root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }
+
+/* ---------- Organizer: the diagram editor (approved renderings, 5 Dec 2026) ----------
+   Sizes copy the Main, Phone-editor and Phone-connect artboards; pixel values are noted beside the rem. The five
+   swatches and Copper Glow are fixed brand colours (a diagram keeps its colours in Light and Dark). Everything else the
+   editor draws uses the page, surface, line and ink tokens, so it follows the Light and Dark pick. */
+:root {
+  --dg-walnut: #3a2d24;
+  --dg-bronze: #6b5243;
+  --dg-sand: #cbb8a4;
+  --dg-ivory: #f9f5ef;
+  --dg-copper: #d9976a;
+  --dg-glow: #f6d3ae;
+  --dg-charcoal: #1c1917;
+
+  --dg-min-height: 30rem;
+  --dg-text: 1rem;            /* 16 px */
+  --dg-text-sm: 0.9375rem;    /* 15 px */
+  --dg-text-xs: 0.875rem;     /* 14 px */
+  --dg-text-2xs: 0.8125rem;   /* 13 px */
+  --dg-leading: 1.5;
+  --dg-leading-title: 1.5;
+  --dg-leading-sm: 1.143;
+  --dg-leading-xs: 1.286;
+  --dg-leading-2xs: 1.231;
+
+  --dg-gap-xxs: 0.125rem;     /* 2 px */
+  --dg-gap-xs: 0.25rem;       /* 4 px */
+  --dg-gap-6: 0.375rem;       /* 6 px */
+  --dg-gap-sm: 0.5rem;        /* 8 px */
+  --dg-gap-md: 0.75rem;       /* 12 px */
+  --dg-gap-lg: 1rem;          /* 16 px */
+  --dg-gap-xl: 1.25rem;       /* 20 px */
+
+  --dg-bar-h: 3.5rem;         /* 56 px top bar */
+  --dg-bar-pad: 0.5rem;
+  --dg-bar-pad-wide: 0.75rem;
+  --dg-rail-w: 4rem;          /* 64 px shape rail */
+  --dg-rail-pad: 0.75rem;
+  --dg-rail-rule: 1.75rem;
+  --dg-toolbar-h: 4.5rem;     /* 72 px phone toolbar */
+  --dg-tool-w: 4.5rem;
+  --dg-tool-h: 3.5rem;
+  --dg-btn: 2.75rem;          /* 44 px tap target */
+  --dg-btn-radius: 0.625rem;  /* 10 px */
+  --dg-radius: 0.875rem;      /* 14 px */
+  --dg-radius-sm: 0.25rem;
+  --dg-radius-xs: 0.125rem;
+  --dg-radius-table: 0.5rem;
+  --dg-chip-radius: 1.375rem;
+  --dg-chip-min: 4.5rem;
+  --dg-zoom-min: 4rem;
+  --dg-connect-chip-w: 10.375rem; /* 166 px */
+  --dg-divider-h: 1.5rem;
+  --dg-format-w: 21rem;       /* 336 px floating format bar */
+  --dg-format-h: 3.75rem;
+  --dg-format-rule: 1.75rem;
+  --dg-panel-w: 20rem;
+  --dg-sheet-radius: 1.25rem;
+  --dg-sheet-btn-h: 5.5rem;
+  --dg-sheet-pad-top: 0.625rem;
+  --dg-sheet-pad-bottom: 2.25rem;
+  --dg-grabber-w: 2.5rem;
+  --dg-grabber-h: 0.25rem;
+  --dg-grabber-gap: 0.875rem;
+
+  --dg-hair: 0.0625rem;       /* 1 px */
+  --dg-border: 0.09375rem;    /* 1.5 px */
+  --dg-focus: 0.125rem;
+  --dg-focus-gap: 0.125rem;
+  --dg-grid: 24px;            /* the dotted grid at 100%: world pixels, so it scales with the zoom */
+  --dg-dot-solid: 0.08125rem;
+  --dg-dot-fade: 0.10625rem;
+
+  --dg-pad-y: 0.5rem;
+  --dg-pad-x: 0.875rem;
+  --dg-note-pad-y: 0.75rem;
+  --dg-diamond-pad: 2.75rem;
+  --dg-label-min: 1rem;
+
+  --dg-hit: 2.75rem;          /* the touch area round a handle or a line */
+  --dg-select: 0.125rem;
+  --dg-select-gap: 0.25rem;
+  --dg-target-gap: 0.75rem;
+  --dg-halo: 0.5rem;
+  --dg-halo-alpha: 0.4;
+  --dg-handle: 0.625rem;      /* 10 px square handle (desktop) */
+  --dg-handle-border: 0.125rem;
+  --dg-handle-phone: 1.25rem; /* 20 px round handle (phone) */
+  --dg-handle-border-phone: 0.1875rem;
+  --dg-origin: 1.75rem;       /* 28 px drag dot on the source shape */
+  --dg-origin-border: 0.1875rem;
+  --dg-end: 1.5rem;           /* 24 px end of the rubber band */
+  --dg-end-border: 0.25rem;
+  --dg-swatch: 1.625rem;      /* 26 px colour chip */
+  --dg-swatch-border: 0.125rem;
+  --dg-swatch-ring: 0.125rem;
+
+  --dg-hover-mix: 8%;
+  --dg-hover-bright: 1.08;
+  --dg-disabled: 0.4;
+  --dg-fade: 0.15s;
+  --dg-note-shadow: 0 0.5rem 1.125rem rgb(0 0 0 / 0.4);
+  --dg-float-shadow: 0 0.625rem 1.5rem rgb(0 0 0 / 0.5);
+  --dg-sheet-shadow: 0 -0.625rem 1.75rem rgb(0 0 0 / 0.5);
+  --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
+}
