@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { limitTilt, TILT_POLE_MARGIN } from '../../src/islands/anatomyviews';
 import {
   KEY_MAP,
   VIEW_PRESETS,
@@ -306,5 +307,17 @@ describe('panning the 3D view', () => {
     expect(scene).toContain('TWO: THREE.TOUCH.DOLLY_PAN');
     expect(scene).toContain('ONE: THREE.TOUCH.ROTATE');
     expect(scene).toContain('clampPanTarget(');
+  });
+});
+
+describe('limitTilt (tilting never reaches the poles)', () => {
+  it('cuts a step at the margin from either pole', () => {
+    expect(limitTilt(Math.PI / 2, 0)).toBeCloseTo(TILT_POLE_MARGIN);
+    expect(limitTilt(Math.PI / 2, Math.PI)).toBeCloseTo(Math.PI - TILT_POLE_MARGIN);
+    expect(limitTilt(1.2, 1.3)).toBe(1.3);
+  });
+  it('lets a camera already past the margin move back, never further out', () => {
+    expect(limitTilt(0.01, 0.2)).toBe(0.2);
+    expect(limitTilt(0.01, 0)).toBe(0.01);
   });
 });

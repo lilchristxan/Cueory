@@ -1,0 +1,3 @@
+id,lesson,type,status,stem,choice_a,choice_b,choice_c,key,rationale_a,rationale_b,rationale_c
+q-season,sample-house,single,sample,Which season comes right after winter in the Northern Hemisphere?,Autumn,Spring,Summer,b,Autumn follows summer.,Spring follows winter as temperatures warm.,Summer follows spring.
+q-primary,sample-house,single,sample,Which of these is a month with 28 or 29 days?,February,April,October,a,February has 28 days in common years and 29 in leap years.,April always has 30 days.,October always has 31 days.
