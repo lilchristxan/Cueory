@@ -114,11 +114,11 @@ export function readingOrder(labels: readonly Label[]): Label[] {
 }
 
 /**
- * What a cover says to screen readers and in the list. A covered label gives only its number, never its text.
- * `number` is the label's place in reading order, starting at 1.
+ * What a mask says to screen readers. A hidden mask gives only its place, never its text.
+ * `number` is the label's place in reading order, starting at 1, out of `total`.
  */
-export function coverWords(number: number, label: Pick<Label, 'text'>, uncovered: boolean): string {
-  return uncovered ? `Label ${number}: ${label.text}` : `Label ${number}, covered`;
+export function coverWords(number: number, total: number, label: Pick<Label, 'text'>, uncovered: boolean): string {
+  return uncovered ? `Label ${number} of ${total}: ${label.text}` : `Label ${number} of ${total}, hidden`;
 }
 
 /* ---------- Study ---------- */
@@ -212,4 +212,33 @@ export function summary(state: LabelItState): Summary {
     total: state.round.length,
     knownBefore: state.known.length,
   };
+}
+
+/* ---------- Active mask, modes and results ---------- */
+
+/** "all": every mask is covered and one is asked. "one": only the asked mask is covered. */
+export type Mode = 'all' | 'one';
+
+/** The first label this round, in reading order, that has no mark yet. Undefined once the round is over. */
+export function firstUnmarked(state: LabelItState): string | undefined {
+  return state.round.find((id) => markOf(state, id) === undefined);
+}
+
+/** The mask to ask after `from`: the next unmarked label in the round, wrapping round to the start. */
+export function nextActive(state: LabelItState, from: string): string | undefined {
+  const at = state.round.indexOf(from);
+  const order = [...state.round.slice(at + 1), ...state.round.slice(0, at + 1)];
+  return order.find((id) => markOf(state, id) === undefined);
+}
+
+/** Whether a label's text may be on the page. The asked mask stays hidden until it is revealed, in either mode. */
+export function showsText(state: LabelItState, mode: Mode, active: string | undefined, id: string): boolean {
+  if (state.known.includes(id) || state.revealed.includes(id)) return true;
+  return mode === 'one' && id !== active;
+}
+
+/** "3 of 4 known": every label known so far, over every label in the set. */
+export function resultWords(state: LabelItState, total: number): string {
+  const s = summary(state);
+  return `${s.know + s.knownBefore} of ${total} known`;
 }

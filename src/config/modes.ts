@@ -19,11 +19,13 @@ export interface StudyMode {
     | 'review'
     | 'label-it'
     | 'adaptive-quiz'
-    | 'level-test';
+    | 'notebook';
   name: string;
   text: string;
   /** Where the mode is open now, with the words on its link. */
   link?: { href: string; label: string };
+  /** Links on every build, including the live site that holds the sample lesson back. */
+  alwaysOpen?: true;
   /**
    * Its vial on the home page (Task 109): public/vials/vial-<vial>.webp, one of Christian's bottles with a blank
    * label. The label's words are live text in the page, never part of the image.
@@ -228,17 +230,21 @@ export const studyModes: readonly StudyMode[] = [
     ],
   },
   {
-    id: 'level-test',
-    name: 'level test',
-    text: 'see where you stand on every concept in a unit.',
+    id: 'notebook',
+    name: 'notebook',
+    text: 'write your own notes, page by page.',
+    // The bottle keeps the level test's picture (public/vials/v2/vial-level-test.webp); only its label words changed.
     vial: 'level-test',
-    bestFor: 'check in',
-    time: 20,
+    link: { href: '/notebook', label: 'open the notebook' },
+    // The notebook is a real page, not a sample lesson: it links on every build.
+    alwaysOpen: true,
+    bestFor: 'take notes',
+    time: 15,
     features: [
-      { icon: 'list', text: 'one test for each unit' },
-      { icon: 'group', text: 'every concept in the unit' },
-      { icon: 'text', text: 'where you stand, in plain words' },
-      { icon: 'check', text: 'never predicts an exam score' },
+      { icon: 'list', text: 'a page for each course' },
+      { icon: 'text', text: 'headings, lists and to-dos' },
+      { icon: 'tap', text: 'press / to add a block' },
+      { icon: 'check', text: 'works with a keyboard or a thumb' },
     ],
   },
 ];

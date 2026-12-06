@@ -9,6 +9,15 @@ const tokenFile = join(srcRoot, 'styles/tokens.css');
 // Their CSS consumers document the same names in global.css, so they do not have a static declaration.
 const runtimeProperties = new Set([
   'progress',
+  // Organizer diagram editor: React sets these inline per element (view pan/zoom on the canvas, size on shapes and tables).
+  'dg-inv',
+  'dg-pan-x',
+  'dg-pan-y',
+  'dg-zoom',
+  'cols',
+  'rows',
+  'fs',
+  'w',
   // Task 109: ModesCarousel.astro sets these on each vial for its place on the ring.
   'ring-bright',
   'ring-depth',

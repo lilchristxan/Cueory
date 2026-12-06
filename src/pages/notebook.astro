@@ -1,0 +1,24 @@
+---
+/**
+ * The notebook (Christian's approved boards, 2026-12-05): pages of blocks a student writes in. This pull request is the
+ * editor only. Nothing is saved yet, so signed-out visitors see the one Sign in button and signed-in students get the
+ * editor with a stubbed save (src/islands/notebook/notebookstore.ts). The editor loads only here, never on another page.
+ */
+import Layout from '../layouts/Layout.astro';
+import NotebookApp from '../islands/notebook/NotebookApp';
+import { accountHref, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
+import { draftsAllowed } from '../islands/anatomylab';
+import { draftBuildEnv } from '../lessons/draftgate';
+import '../styles/notebook.css';
+
+const accountsOn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const signInHref = accountsOn ? '/signin?next=%2Fnotebook' : accountHref;
+// Staging, previews and test builds only: ?preview=1 opens the editor without an account.
+const previewAllowed = draftsAllowed(draftBuildEnv(process.env));
+---
+
+<Layout title="Notebook" description="Write your own study notes in pages, with headings, lists, to-dos and toggles." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
+  <NotebookApp client:only="react" signInHref={signInHref} previewAllowed={previewAllowed} />
+  <noscript><p class="mx-auto max-w-page px-gutter py-section">The notebook needs JavaScript.</p></noscript>
+</Layout>

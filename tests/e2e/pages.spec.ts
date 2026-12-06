@@ -1180,10 +1180,17 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     // glass over silk, so this checks the hover layer directly.
     for (const name of [/create free account/, /sign in/]) {
       const link = menu.getByRole('link', { name });
-      await link.hover();
-      expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-      // Firefox applies :hover a frame after the pointer move resolves, so read the style until it settles.
-      await expect.poll(() => link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      // Firefox only recomputes :hover on a real pointer move, and a move to the spot it already has is dropped. If the
+      // menu settled under a stale pointer the first hover can miss, so each try nudges the pointer one pixel off the
+      // last spot, then reads the style. A hover that never lands still fails after the retries.
+      let nudge = 0;
+      await expect(async () => {
+        const box = (await link.boundingBox())!;
+        nudge += 1;
+        await link.hover({ position: { x: box.width / 2 + (nudge % 2), y: box.height / 2 } });
+        expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+        expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      }).toPass({ timeout: 20_000 });
     }
     await account.focus();
 
@@ -1492,7 +1499,7 @@ test.describe('fill-in at 320 px', () => {
 test.describe('Label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  test('uncovers by keyboard and tap, marks each label, and covers only "still learning" again', async ({ page }) => {
+  test('shows and grades each mask by keyboard and tap, then studies only the missed ones', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
     await page.goto('/learn/study-skills');
@@ -1501,7 +1508,6 @@ test.describe('Label it at 320 px', () => {
       '/learn/study-skills/label-it',
     );
     await page.goto('/learn/study-skills/label-it');
-    await expect(page.getByTestId('label-it-sample-note')).toBeVisible();
 
     const board = page.getByTestId('labelit');
     await expect(board).toBeVisible();
@@ -1513,39 +1519,37 @@ test.describe('Label it at 320 px', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     };
 
-    // The drawing loads, with its credit, and nothing in the board names a covered label.
+    // The drawing loads, with its credit, and nothing in the board names a hidden label.
     await expect.poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await expect(board).toContainText('drawing: cueory');
     await expect(board).not.toContainText(/roof|chimney|window|door/);
-    await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
+    await expect(status).toHaveText('1 of 4');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
     await axe();
 
-    // Keyboard on the drawing: the cover keeps focus and says what it was.
+    // Keyboard on the drawing: the mask keeps focus and says what it was.
     await page.getByTestId('cover-1').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1: roof');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof');
     await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('Label 1: roof.');
+    await expect(live).toHaveText('Label 1 of 4: roof.');
 
-    // "uncover" in the list hands focus to that label's "know it".
-    await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'Mark label 2' }).getByRole('button', { name: 'Know it' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(live).toHaveText('chimney: know it. 3 left to mark.');
-
-    // Tap: reveal all, then mark the rest; roof and door are still learning.
-    await board.getByRole('button', { name: 'Reveal all' }).click();
-    for (const [n, mark] of [[1, 'still learning'], [3, 'know it'], [4, 'still learning']] as const) {
-      await board.getByRole('group', { name: `mark label ${n}` }).getByRole('button', { name: mark }).click();
+    // Mark it still learning by tap; "Show" then asks the next mask.
+    await board.getByRole('button', { name: 'Still learning', exact: true }).click();
+    await expect(live).toHaveText('roof: Still learning. Next: label 2 of 4.');
+    for (const mark of ['Know it', 'Know it', 'Still learning'] as const) {
+      await board.getByRole('button', { name: 'Show', exact: true }).click();
+      await board.getByRole('button', { name: mark, exact: true }).click();
     }
+    await expect(page.getByTestId('labelit-result')).toContainText('2 of 4 known');
     await axe();
 
-    await board.getByRole('button', { name: 'study the 2 still learning' }).click();
-    await expect(status).toHaveText('Round 2 · 2 covered · know it: 2 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1, covered');
-    await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
-    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
+    await board.getByRole('button', { name: 'Study the ones I missed' }).click();
+    await expect(status).toHaveText('1 of 2');
+    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
+    await expect(page.getByTestId('cover-4')).toHaveAccessibleName('Label 4 of 4, hidden');
+    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2 of 4: chimney, known');
+    await axe();
     expect(errors).toEqual([]);
   });
 });
@@ -1562,7 +1566,7 @@ test.describe('questions at 320 px', () => {
       '/learn/study-skills/questions',
     );
     await page.goto('/learn/study-skills/questions');
-    await expect(page.getByTestId('questions-sample-note')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample questions' })).toBeVisible();
 
     const board = page.getByTestId('questions');
     const check = board.getByRole('button', { name: 'check' });

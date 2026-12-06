@@ -12,12 +12,12 @@ test.describe('Task 95: modern sample questions page', () => {
     await page.goto(route);
   });
 
-  test('shows the lesson name, clear sample notice, and centered practice surface', async ({ page }) => {
-    await expect(page).toHaveTitle(/Questions: lesson 1/);
+  test('shows the sample heading and centered practice surface', async ({ page }) => {
+    await expect(page).toHaveTitle(/Questions: Lesson 1/);
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible();
-    await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
-    await expect(page.getByTestId('questions-sample-note')).toHaveText('These are labeled samples');
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample questions' })).toBeVisible();
+    await expect(page.getByTestId('questions-lesson-name')).toHaveCount(0);
+    await expect(page.getByTestId('questions-sample-note')).toHaveCount(0);
     await expect(page.getByText('everyday answers')).toHaveCount(0);
 
     const surface = page.getByTestId('question-surface');
@@ -50,8 +50,8 @@ test.describe('Task 95: modern sample questions page', () => {
     await expect(board.getByRole('button', { name: 'next question' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'More ways to study' });
-    await expect(nav.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn/study-skills');
-    const learn = nav.getByRole('link', { name: 'try learn mode' });
+    await expect(nav.getByRole('link', { name: 'Back to the lesson' })).toHaveAttribute('href', '/learn/study-skills');
+    const learn = nav.getByRole('link', { name: 'Try learn mode' });
     await expect(learn).toHaveAttribute('href', '/learn/study-skills/learn-mode');
 
     const targetHeights = await nav.getByRole('link').evaluateAll((links) =>

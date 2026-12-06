@@ -60,7 +60,7 @@ async function fixture(page: Page, options: { signedIn: boolean; query?: string;
   }
   await page.route(`${PROJECT}/**`, async route => {
     const url = new URL(route.request().url());
-    if (route.request().method() === 'POST' && url.pathname === '/rest/v1/rpc/submit_flag') {
+    if (route.request().method() === 'POST' && url.pathname === '/rest/v1/rpc/submit_flag_with_context') {
       rpcCalls.push(route.request());
       const reply = options.reply?.(rpcCalls.length) ?? { status: 200, body: REPORT_ID };
       await route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body) });
@@ -84,22 +84,27 @@ const flagButton = (page: Page) => page.getByRole('button', { name: 'flag or com
 async function fillReport(page: Page) {
   await flagButton(page).click();
   await page.getByRole('radio', { name: 'Something confusing' }).check();
-  await page.getByLabel('anything to add? (optional)').fill('  the second choice reads oddly  ');
+  await page.getByLabel('Your comment (optional)').fill('  the second choice reads oddly  ');
 }
 
 test.describe('flag or comment with accounts on', () => {
   test('a signed-in student sends a report with the item and exactly the submit_flag arguments', async ({ page }) => {
     const { rpcCalls, otherCalls, accessToken } = await fixture(page, { signedIn: true, query: 'item=1' });
     await fillReport(page);
-    await expect(page.getByTestId('flag-form')).toContainText(`item ${ITEM_ID}, version ${VERSION_ID}`);
+    await page.getByText('What we send', { exact: true }).click();
+    await expect(page.getByTestId('flag-what-we-send')).toContainText(ITEM_ID);
+    await expect(page.getByTestId('flag-what-we-send')).toContainText(VERSION_ID);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     await expect(flagButton(page)).toHaveAttribute('aria-expanded', 'false');
 
     expect(rpcCalls).toHaveLength(1);
     expect(rpcCalls[0]!.postDataJSON()).toEqual({
       page: PAGE_PATH, item_id: ITEM_ID, item_version_id: VERSION_ID, reason: 'confusing', comment: 'the second choice reads oddly',
+      // The exact address the report was sent from, without the query ("?item=1"), plus the device details.
+      page_url: new URL('/__flag-fixture', page.url()).href,
+      context: expect.objectContaining({ device: expect.stringMatching(/^(phone|tablet|desktop)$/), signed_in: true, online: true, viewport: expect.stringMatching(/^\d+x\d+$/) }),
     });
     const headers = rpcCalls[0]!.headers();
     expect(headers.apikey).toBe(KEY);
@@ -113,7 +118,7 @@ test.describe('flag or comment with accounts on', () => {
     const warning = page.getByTestId('flag-patient-warning');
     await expect(warning).toBeVisible();
     await expect(warning).toContainText('Please don\'t include patient names, dates of birth, medical record numbers');
-    const box = page.getByLabel('anything to add? (optional)');
+    const box = page.getByLabel('Your comment (optional)');
     const warningId = await warning.getAttribute('id');
     expect((await box.getAttribute('aria-describedby'))?.split(' ')).toContain(warningId);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -126,16 +131,16 @@ test.describe('flag or comment with accounts on', () => {
     const publish = (item: unknown) => page.evaluate((value) => (window as unknown as { __setFlagItem: (v: unknown) => void }).__setFlagItem(value), item);
     await publish({ itemId: ITEM_ID, itemVersionId: VERSION_ID });
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     await publish({ itemId: OTHER_ITEM, itemVersionId: OTHER_VERSION });
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     await publish(undefined);
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     expect(rpcCalls.map(call => call.postDataJSON())).toMatchObject([
       { item_id: ITEM_ID, item_version_id: VERSION_ID },
       { item_id: OTHER_ITEM, item_version_id: OTHER_VERSION },
@@ -146,8 +151,8 @@ test.describe('flag or comment with accounts on', () => {
   test('a page with no item sends null item context', async ({ page }) => {
     const { rpcCalls } = await fixture(page, { signedIn: true });
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     expect(rpcCalls[0]!.postDataJSON()).toMatchObject({ page: PAGE_PATH, item_id: null, item_version_id: null });
   });
 
@@ -157,13 +162,13 @@ test.describe('flag or comment with accounts on', () => {
       reply: () => ({ status: 403, body: { code: 'P0001', message: 'confirm your email to use this', details: null, hint: null } }),
     });
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     const sentence = 'Please confirm your email to send a report — look for the link in your inbox.';
     await expect(page.getByTestId('flag-visible-result')).toHaveText(sentence);
     await expect(page.getByTestId('flag-result')).toHaveText(sentence);
     await expect(page.locator('body')).not.toContainText('confirm your email to use this');
     // The draft stays so the student can send it once confirmed.
-    await expect(page.getByLabel('anything to add? (optional)')).toHaveValue('  the second choice reads oddly  ');
+    await expect(page.getByLabel('Your comment (optional)')).toHaveValue('  the second choice reads oddly  ');
     expect(rpcCalls).toHaveLength(1);
   });
 
@@ -173,9 +178,9 @@ test.describe('flag or comment with accounts on', () => {
       reply: call => ({ status: 400, body: { code: 'P0001', message: call === 1 ? 'that is a lot of reports; please try again later' : 'private database detail' } }),
     });
     await fillReport(page);
-    await page.getByRole('button', { name: 'send', exact: true }).click();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByTestId('flag-result')).toHaveText("You've sent a few reports this hour. Please try again later.");
-    await page.getByRole('button', { name: 'send', exact: true }).click();
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByTestId('flag-result')).toHaveText("It didn't send. Please try again.");
     await expect(page.locator('body')).not.toContainText('private database detail');
     expect(rpcCalls).toHaveLength(2);
@@ -186,7 +191,7 @@ test.describe('flag or comment with accounts on', () => {
     await flagButton(page).click();
     const panel = page.getByTestId('flag-form');
     await expect(panel).toContainText('Email us at');
-    await flagButton(page).click();
+    await page.keyboard.press('Escape');
     await expect(flagButton(page)).toHaveAttribute('aria-expanded', 'false');
 
     // Another tab of this site signs in: supabase-js keeps the session in shared local storage.
@@ -206,8 +211,8 @@ test.describe('flag or comment with accounts on', () => {
     await expect(page.getByRole('radio', { name: 'Something confusing' })).toBeVisible();
     await expect(panel).not.toContainText('Email us at');
     await page.getByRole('radio', { name: 'Something confusing' }).check();
-    await page.getByRole('button', { name: 'send', exact: true }).click();
-    await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     expect(rpcCalls).toHaveLength(1);
   });
 
@@ -218,7 +223,7 @@ test.describe('flag or comment with accounts on', () => {
     await expect(panel).toContainText('Email us at');
     await expect(panel.getByRole('link', { name: 'hello@cueory.app' })).toBeVisible();
     await expect(panel.getByTestId('flag-patient-warning')).toContainText('Please don\'t include patient names');
-    await expect(panel.getByRole('button', { name: 'send', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
     expect(rpcCalls).toEqual([]);
     expect(otherCalls).toEqual([]);
   });

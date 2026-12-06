@@ -23,7 +23,6 @@ export default function MathRoundingSettings() {
               </select>
             </label>
           ))}
-          <p className="mc-rounding-note">Set to this course&apos;s defaults. Your instructor&apos;s rule wins.</p>
         </div>
       ) : null}
     </section>

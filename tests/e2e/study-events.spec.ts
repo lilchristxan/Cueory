@@ -55,6 +55,7 @@ test.beforeAll(async () => {
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.env.PUBLIC_BUILD_ID': '"fixture"',
       'import.meta.env.PUBLIC_SUPABASE_URL': 'location.origin',
       'import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(FAKE_KEY),
     },

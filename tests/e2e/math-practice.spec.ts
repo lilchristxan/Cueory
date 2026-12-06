@@ -193,8 +193,10 @@ test.describe('tools', () => {
     await page.goto('/learn/math');
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
     const settings = page.getByTestId('math-rounding');
-    await settings.getByText('Rounding settings').click();
-    await expect(settings).toContainText("Set to this course's defaults. Your instructor's rule wins.");
+    await settings.getByText('rounding settings').click();
+    // The note under the settings is gone (cut helper text): the selects are the whole panel.
+    await expect(settings).not.toContainText("your instructor's rule wins");
+    await expect(settings.locator('.mc-rounding-note')).toHaveCount(0);
     for (const unit of ['kg', 'oral', 'injUnder1', 'inj1Up', 'gtt', 'mlhr']) {
       const box = await page.getByTestId(`round-${unit}`).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);

@@ -14,7 +14,6 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'Open the anatomy lab' }).click();
   await page.getByTestId('anatomy-stage').waitFor({ timeout: 20_000 });
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
@@ -128,11 +127,11 @@ test.describe('anatomy lab design quality', () => {
     await check(page, 'controls open');
     if (!wide) await closePanel(page, 'Controls');
 
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(page.getByRole('searchbox', { name: 'Find a structure' })).toBeFocused();
-    // Search takes the whole top bar; nothing else sits in it.
-    const field = (await page.getByRole('searchbox', { name: 'Find a structure' }).boundingBox())!;
-    expect(field.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);
+    await page.getByRole('button', { name: 'search', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'find a structure' })).toBeFocused();
+    // Search takes the whole top bar; the pressed toggle remains beside the field.
+    const searchGroup = (await page.locator('.lab-topbar-search').boundingBox())!;
+    expect(searchGroup.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);
     await check(page, 'search open');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();

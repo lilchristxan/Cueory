@@ -14,16 +14,28 @@ async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeFocused();
 }
 
+// Without WebGL the lab cannot draw, so the page offers this practice instead of the 3D view.
+async function withoutWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+      if (type.startsWith('webgl')) return null;
+      return original.call(this, type as '2d', ...args as []) as never;
+    } as typeof original;
+  });
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`text recall works by keyboard without opening 3D (${colorScheme})`, async ({ page }) => {
+  test(`text recall works by keyboard when 3D cannot run (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     const downloads: string[] = [];
     page.on('request', (request) => { if (/\.glb(?:\?|$)/.test(request.url())) downloads.push(request.url()); });
+    await withoutWebGL(page);
     await page.goto('/preview/anatomy-lab?fixture');
-    // The practice is folded away on the cover until asked for (Christian, 2026-11-27).
-    await page.getByText('Practise names without the 3D view', { exact: true }).click();
-    const region = page.getByRole('region', { name: 'Source ID practice', exact: true });
-    const start = region.getByRole('button', { name: 'Start text name it', exact: true });
+    // The lab opens on its own; the text practice appears only because 3D could not start (Christian, 2026-12-05).
+    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeVisible();
+    const region = page.getByRole('region', { name: 'source ID practice', exact: true });
+    const start = region.getByRole('button', { name: 'start text name it', exact: true });
     await tabTo(page, start);
     await expect(start).toBeFocused();
     const size = await start.boundingBox();
@@ -73,20 +85,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       else await target.click();
     };
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
-        if (type.startsWith('webgl')) return null;
-        return original.call(this, type as '2d', ...args as []) as never;
-      } as typeof original;
-    });
+    await withoutWebGL(page);
     await page.goto('/preview/anatomy-lab?fixture');
-    // The practice is folded away on the cover until asked for (Christian, 2026-11-27).
-    await page.getByText('Practise names without the 3D view', { exact: true }).click();
-    await activate(page.getByRole('button', { name: 'Open the anatomy lab', exact: true }));
-    await expect(page.getByRole('heading', { name: 'The 3D anatomy lab could not open.' })).toBeVisible();
-    const region = page.getByRole('region', { name: 'Source ID practice', exact: true });
-    const start = region.getByRole('button', { name: 'Start text name it', exact: true });
+    await expect(page.getByRole('heading', { name: 'the 3D anatomy lab could not open.' })).toBeVisible();
+    const region = page.getByRole('region', { name: 'source ID practice', exact: true });
+    const start = region.getByRole('button', { name: 'start text name it', exact: true });
     await activate(start);
     const id = (await region.locator('[data-text-recall-id]').textContent())!;
     await activate(region.getByRole('button', { name: names[id]!, exact: true }));
@@ -103,3 +106,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
   });
 }
+
+test('the normal page opens the lab on its own and shows no cover, note or text practice', async ({ page }) => {
+  await page.goto('/preview/anatomy-lab?fixture');
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
+  await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
+  await expect(page.getByTestId('anatomy-text-practice')).toHaveCount(0);
+  await expect(page.getByText('practise names without the 3D view')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'source ID practice' })).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+});

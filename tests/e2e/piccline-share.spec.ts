@@ -28,10 +28,10 @@ async function open(page: Page, init?: () => void) {
 }
 const game = (page: Page) => page.getByTestId('suture');
 /**
- * `direct` sends the click event straight to each letter. The screen-size tests use it: on Safari's phone engine at
- * tablet and desktop sizes, Playwright's wait for a letter to hold still before a real tap timed out in three release
- * runs out of four (1 and 3 December), each time on a different letter. Those tests are about how the finished card
- * fits the screen; real taps on the board are covered by the other tests here and in word-path.spec.ts.
+ * `direct` sends the click event straight to each letter. Use it when a test starts after gameplay and measures the
+ * share card: the complete real-input flow is kept in the first test, while board taps, saves and completion are also
+ * covered by piccline-autosave.spec.ts and word-path-tap.spec.ts. A full solve uses 55 locator clicks; a WebKit trace
+ * measured 86.6 seconds in click actionability alone, leaving too little of the 90-second test budget for share checks.
  */
 async function playWord(page: Page, index: number, direct = false) {
   const tap = async (row: number, col: number) => {
@@ -93,7 +93,7 @@ for (const [kind, option, name] of [
 ] as const) {
   test(`${option} sticker: export size, transparent corners, one dot per word in the order found, the word of the day teal`, async ({ page }) => {
     await open(page);
-    await finish(page);
+    await finish(page, true);
     await page.getByTestId(`share-dialog-option-${option}`).click();
     const saved = await download(page, 'share-dialog-save');
     expect(saved.name).toBe(name);
@@ -113,7 +113,7 @@ for (const [kind, option, name] of [
 
 test('the card says the result in words (the word of the day is dot 2) and never a letter', async ({ page }) => {
   await open(page);
-  await finish(page);
+  await finish(page, true);
   const text = await page.getByTestId('share-dialog-description').textContent();
   expect(text).toMatch(/the word of the day was number 2 of 7/);
   expect(text).toMatch(/teal with a ring/);
@@ -122,7 +122,7 @@ test('the card says the result in words (the word of the day is dot 2) and never
 
 test('the signed-out sticker shows the solve time only', async ({ page }) => {
   await open(page);
-  await finish(page);
+  await finish(page, true);
   const text = await page.getByTestId('share-dialog-description').textContent();
   expect(text).toMatch(/solve time \d+:\d\d/);
   expect(text).not.toMatch(/day streak|solved \d/);
@@ -140,7 +140,7 @@ test('share opens the system sheet with the png where the browser can share file
       },
     });
   });
-  await finish(page);
+  await finish(page, true);
   await page.getByTestId('share-dialog-share').click();
   const shared = await page.evaluate(() => (window as unknown as { __shared: Array<{ files: number; url?: string }> }).__shared);
   expect(shared).toHaveLength(1);
@@ -159,7 +159,7 @@ test.describe('the solve timer', () => {
     await page.clock.fastForward(5000);
     await expect(time).toHaveText('time: 0:05');
     await page.keyboard.press('Escape');
-    await finish(page);
+    await finish(page, true);
     const frozen = await time.textContent();
     await page.clock.fastForward(8000);
     await expect(time).toHaveText(frozen!);
@@ -176,7 +176,7 @@ test.describe('the solve timer', () => {
     await expect(page.getByTestId('suture-time')).toHaveText('');
     const after = (await board.boundingBox())!;
     expect({ x: after.x, y: after.y }).toEqual({ x: before.x, y: before.y });
-    await finish(page);
+    await finish(page, true);
     expect(await page.getByTestId('share-dialog-description').textContent()).toMatch(/solve time \d+:\d\d/);
   });
 
@@ -203,7 +203,7 @@ test.describe('the solve timer', () => {
     await page.reload();
     await expect(page.getByTestId('suture-time')).toHaveText(/^time: 0:(0[7-9]|1\d)$/);
     await page.clock.resume();
-    for (const index of order.slice(2)) await playWord(page, index);
+    for (const index of order.slice(2)) await playWord(page, index, true);
     await expect(page.getByTestId('suture-result')).toBeVisible();
     // A game that was reloaded part-way and then finished still gets its card.
     await expect(page.getByTestId('share-dialog')).toBeVisible();

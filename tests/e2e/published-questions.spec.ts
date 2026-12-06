@@ -72,6 +72,7 @@ test.beforeAll(async () => {
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.env.PUBLIC_BUILD_ID': '"fixture"',
       'import.meta.env.PUBLIC_SUPABASE_URL': JSON.stringify(PROJECT),
       'import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(FAKE_KEY),
     },
@@ -93,7 +94,7 @@ async function mockProject(page: Page, options: { checkReply?: unknown; empty?: 
     seen.push({ method: request.method(), path: url.pathname, query: url.searchParams, auth: request.headers()['authorization'] ?? null, body });
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (url.pathname === '/rest/v1/rpc/submit_flag' && request.method() === 'POST') {
+    if (url.pathname === '/rest/v1/rpc/submit_flag_with_context' && request.method() === 'POST') {
       return route.fulfill({ status: 200, headers, body: JSON.stringify(uuid(99)) });
     }
     if (url.pathname === '/rest/v1/rpc/check_answer' && request.method() === 'POST') {
@@ -458,11 +459,11 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
     const send = async (words: string) => {
       await page.getByRole('button', { name: 'flag or comment', exact: true }).click();
       await page.getByRole('radio', { name: 'Something confusing' }).check();
-      await page.getByLabel('anything to add? (optional)').fill(words);
-      await page.getByRole('button', { name: 'send', exact: true }).click();
-      await expect(page.getByTestId('flag-result')).toHaveText('Thank you. Your report is in.');
+      await page.getByLabel('Your comment (optional)').fill(words);
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     };
-    const flags = () => seen.filter(request => request.path === '/rest/v1/rpc/submit_flag').map(request => request.body);
+    const flags = () => seen.filter(request => request.path === '/rest/v1/rpc/submit_flag_with_context').map(request => request.body);
 
     await send('first question');
     await page.getByLabel('sample circle').check();

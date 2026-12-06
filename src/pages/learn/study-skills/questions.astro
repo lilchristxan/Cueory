@@ -16,34 +16,24 @@ const hold = await lessonIsHeldBack('study-skills-01');
 
 {hold ? <LessonComingSoon /> : (
 <Layout
-  title="Questions: lesson 1"
+  title="Questions: Lesson 1"
   description="Practice questions with rationales for lesson 1 of how to study for nursing school."
   variant="study"
 >
   <div class="mx-auto w-full max-w-prose py-section">
     <header class="space-y-3">
-      <p class="text-sm font-medium text-ink-soft" data-testid="questions-lesson-name">{lesson.data.title}</p>
       <div class="flex flex-wrap items-center gap-x-1">
-        <h1 class="wrap-anywhere text-2xl">Questions</h1>
+        <h1 class="wrap-anywhere text-2xl">Sample questions</h1>
         <InfoTip
           id="lesson-intro-info"
-          label="questions"
-          text="pick your answer and check it. then you see why each choice is right or not."
+          label="Sample questions"
+          text="Choose an answer and check it to see why each choice is right or incorrect."
         />
       </div>
     </header>
 
-    <div class="mt-6">
-      <p
-        class="inline-flex max-w-full items-center rounded-pill border border-line bg-surface px-4 py-2 text-sm font-medium text-ink"
-        data-testid="questions-sample-note"
-      >
-        These are labeled samples
-      </p>
-    </div>
-
     <section
-      class="mt-8"
+      class="mt-section"
       aria-label="Sample question practice"
     >
       <div data-testid="questions">
@@ -53,8 +43,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
         </QuestionsSample>
         <noscript>
           <p>
-            Questions need JavaScript. You can still read the lesson on the
-            <a href="/learn/study-skills">lesson page</a>.
+            JavaScript is required to answer questions. <a href="/learn/study-skills">Read the lesson</a>.
           </p>
         </noscript>
       </div>
@@ -67,7 +56,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
             href="/learn/study-skills"
             class="inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-3 text-ink no-underline hover:bg-surface focus-visible:bg-surface"
           >
-            Back to lesson
+            Back to the lesson
           </a>
         </li>
         <li>

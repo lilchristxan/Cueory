@@ -121,6 +121,9 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     }
     if (m.down(inputFrom(e), performance.now())) {
       try { padRef.current?.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      // preventDefault keeps the browser from blurring a focused text field, so drawing hands the focus back (and the phone dock returns).
+      const typing = document.activeElement;
+      if (typing instanceof HTMLElement && typing.matches('textarea, input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"], [type="range"], [type="file"])')) typing.blur();
       e.preventDefault();
     }
     redraw();

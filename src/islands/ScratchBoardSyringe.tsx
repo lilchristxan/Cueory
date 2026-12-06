@@ -5,7 +5,7 @@ import { typingTarget } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import type { SyringeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
-import { Art, Chip, Feedback, IconButton, Lab, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
+import { Art, Chip, Feedback, IconButton, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 
 const TICKS = syringeTicks();
@@ -123,7 +123,7 @@ function CueLine({ setup, open: start }: { setup: string; open: boolean }) {
   return (
     <div className="mb-cue">
       <IconButton icon="cue" label={open ? 'Hide the cue' : 'Show a cue'} pressed={open} onClick={() => setOpen((o) => !o)} testId="cue" />
-      {open ? <span className="mb-cue-line" data-testid="cue-line">{setup}</span> : <Lab>Need a hint? Tap the bulb</Lab>}
+      {open ? <span className="mb-cue-line" data-testid="cue-line">{setup}</span> : null}
     </div>
   );
 }

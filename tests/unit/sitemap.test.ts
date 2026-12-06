@@ -19,7 +19,7 @@ vi.mock('node:fs', async (importOriginal) => {
 
 const noindexPages = [
   '/auth/callback', '/reset-password', '/signin', '/signup', '/start', '/subscribed',
-  '/progress', '/breaks', '/play/hello-cards', '/play/stat', '/account/two-factor',
+  '/progress', '/notebook', '/breaks', '/play/hello-cards', '/play/stat', '/account/two-factor',
 ];
 
 const unitPlanRoutes = loadCourseCurriculum().units.map((unit) => `/learn/medsurg/${unit.id.toLowerCase()}`);

@@ -10,12 +10,11 @@ import { sizeOf } from './projects';
  * button leaves the lab again. Against the test fixture (?fixture); nothing here depends on a structure's name.
  */
 
-const URL = '/preview/anatomy-lab?fixture';
+const LAB_FIXTURE_ROUTE = '/preview/anatomy-lab?fixture';
 
 async function openLab(page: Page) {
   await markPanelsSeen(page);
-  await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  await page.goto(LAB_FIXTURE_ROUTE);
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   // The slider is on screen at every size and comes alive with the model (labels now sits in the controls box).
   await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
@@ -51,16 +50,28 @@ test.describe('anatomy lab: full page', () => {
     expect(scroll.pageWidth).toBeLessThanOrEqual(viewport.width);
     expect(scroll.labWidth).toBeLessThanOrEqual(viewport.width);
     expect(scroll.overflow).toBe('hidden');
-    // Every focus stop is inside the lab (past the last one, focus rests on the page itself, never on hidden chrome).
+    // Every focus stop is inside the lab, except the page's skip link, which stays the first Tab stop and lands on
+    // <main> (past the last one, focus rests on the page itself, never on hidden chrome).
     for (let i = 0; i < 30; i += 1) {
       await page.keyboard.press('Tab');
       const where = await page.evaluate(() => {
         const active = document.activeElement;
         if (!active || active === document.body) return 'page';
+        if (active.matches('a[href="#main"]')) return 'skip';
         return active.closest('[data-testid="anatomy-page"]') ? 'lab' : 'outside';
       });
       expect(where).not.toBe('outside');
     }
+    // The skip link is first in the order and moves the student to <main>, which holds the lab.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.goto(page.url());
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'skip to content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+    await expect(page.locator('main#main').getByTestId('anatomy-page')).toBeVisible({ timeout: 20_000 });
   });
 
   test('the credits sit at the bottom of the body systems box and in settings', async ({ page }) => {
@@ -105,17 +116,51 @@ test.describe('anatomy lab: full page', () => {
     await expect(more).toBeHidden();
   });
 
-  test('the back button leaves the lab: the page, its header and footer come back', async ({ page }) => {
+  test('the back button leaves the lab: the header and footer come back', async ({ page }) => {
     await openLab(page);
     const exit = page.getByRole('button', { name: 'Leave the anatomy lab' });
     const size = (await exit.boundingBox())!;
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);
     await exit.click();
-    await expect(page.getByTestId('anatomy-page')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toBeVisible();
+    await expect(page.getByTestId('anatomy-page')).toHaveCount(0, { timeout: 15_000 });
+    // There is no cover to return to: leaving takes the student back to where they came from (the home page here).
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('[data-site-footer]')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'anatomy lab' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lab-open'))).toBe(false);
+  });
+
+  test('the back button returns to a same-origin referrer', async ({ page }) => {
+    await markPanelsSeen(page);
+    await page.goto('/privacy');
+    await page.evaluate(() => {
+      const link = document.createElement('a');
+      link.href = '/preview/anatomy-lab?fixture';
+      link.dataset.testid = 'open-anatomy-lab-from-privacy';
+      link.textContent = 'open the anatomy lab';
+      document.body.append(link);
+    });
+    await Promise.all([
+      page.waitForURL((url) => url.pathname === '/preview/anatomy-lab' && url.search === '?fixture'),
+      page.getByTestId('open-anatomy-lab-from-privacy').click(),
+    ]);
+    await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
+    expect(await page.evaluate(() => new globalThis.URL(document.referrer).origin)).toBe(await page.evaluate(() => location.origin));
+
+    // The layout skip link adds a same-document fragment entry. Leave must still
+    // return to the original page rather than only undoing that fragment.
+    const skip = page.getByRole('link', { name: 'skip to content' });
+    // Wait until the lab has settled and focused its viewer, then use the skip link (its place first in the Tab order
+    // is asserted by a11y-sweep.spec.ts, so it is focused directly here; this test is about what Leave does next).
+    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await skip.focus();
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+
+    await page.getByRole('button', { name: 'leave the anatomy lab' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.locator('[data-site-footer]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.classList.contains('lab-open'))).toBe(false);
   });
 });
@@ -124,7 +169,6 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
   test('a real body system starts out turning, and the play button in the arrows stops and starts it', async ({ page }) => {
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab');
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
     const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
@@ -152,7 +196,6 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab');
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
     const drawer = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Controls', exact: true });
     if ((await drawer.isVisible()) && (await drawer.getAttribute('aria-expanded')) === 'false') await drawer.click();
@@ -164,7 +207,6 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
   test('printing puts the full-page lab back into the page flow, so a long worksheet is not clipped', async ({ page }) => {
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab');
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     const lab = page.getByTestId('anatomy-page');
     await expect(lab).toBeVisible({ timeout: 20_000 });
     expect(await lab.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
@@ -328,7 +370,6 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     test.setTimeout(120_000);
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab');
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     const body = page.getByTestId('anatomy-tree-body');
     await expect(body).toBeVisible({ timeout: 30_000 });
     await expandBodySystem(page);
@@ -375,21 +416,20 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     }
   });
 
-  test('desktop: the selected structure\'s eight round icon buttons sit in one row', async ({ page }, testInfo) => {
+  test('desktop: the selected structure\'s seven round icon buttons (no bookmark while signed out) sit in one row', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'one row is for the desktop width');
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab?fixture');
-    await page.getByRole('button', { name: 'open the anatomy lab' }).click();
     await openLabPanels(page);
     await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     const row = page.getByRole('group', { name: 'actions for the selected structure' });
     const boxes = await row.locator('button, a').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { y: Math.round(r.y), w: r.width, h: r.height, right: r.right }; }));
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(7);
     expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
     for (const box of boxes) { expect(box.w).toBeGreaterThanOrEqual(44); expect(box.h).toBeGreaterThanOrEqual(44); }
     const card = (await page.getByRole('region', { name: 'fixture cube A' }).boundingBox())!;
-    expect(boxes[7].right).toBeLessThanOrEqual(card.x + card.width);
+    expect(boxes[6].right).toBeLessThanOrEqual(card.x + card.width);
   });
 
   test('modifier shortcuts: zoom, move and turn by key and by wheel, and settings lists them', async ({ page }, testInfo) => {

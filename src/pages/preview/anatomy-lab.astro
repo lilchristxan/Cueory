@@ -13,26 +13,30 @@ import AnatomyLabOpen from '../../islands/AnatomyLabOpen.tsx';
 import { encodeAnatomySystem } from '../../islands/anatomy-island-data';
 import { modelBytesFor } from '../../islands/anatomymodelsize';
 import { labDataForBuild } from '../../islands/anatomylab';
+import { withSynonyms } from '../../islands/anatomysynonyms';
+import synonymFile from '../../../content/anatomy-synonyms/uberon-fma-synonyms.json';
 import fixtureJson from '../../../tests/fixtures/anatomy-fixture.json';
 
 // One file per body system (the data contract with Task 177): content/visuals/anatomy-<system>.json.
 const files = import.meta.glob('../../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
-const lab = labDataForBuild(files, fixtureJson, {
+const labGated = labDataForBuild(files, fixtureJson, {
   WORKERS_CI: process.env.WORKERS_CI,
   WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
   CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
 });
 // Pass only individual systems to React. The combined whole-body view is derived after opening,
 // avoiding a duplicate copy of every structure in the initial serialized page.
+// Related names for search (Uberon, CC BY 3.0): attached only to systems this build already shows.
+const lab = { ...labGated, systems: withSynonyms(labGated.systems, synonymFile) };
 const hasSystems = lab.systems.length > 0 || lab.fixture !== null;
 // Model download size shown on the cover without loading any GLBs.
 const modelBytes = modelBytesFor(lab.systems, new URL('../../../public/', import.meta.url));
 ---
 
 <Layout title="preview: anatomy lab" description="Preview of the anatomy lab." variant="study" noindex wide>
-  <!-- The cover is only the way in (Christian, 2026-11-27): a title and the one button. The open lab is the whole page. -->
+  <!-- No cover: the lab opens on its own (Christian, 2026-12-05). The page title stays for screen readers. -->
   <div class="mx-auto max-w-xl space-y-6 px-gutter pt-8 pb-section">
-    <h1 class="text-2xl">Anatomy lab</h1>
+    <h1 class="sr-only">Anatomy lab</h1>
 
     {
       hasSystems ? (
