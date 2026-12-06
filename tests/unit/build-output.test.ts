@@ -47,6 +47,8 @@ const requiredPages = [
 // This includes external scripts in the HTML, Astro island components and renderers,
 // their static imports, and inline scripts. Dynamic imports are intentionally excluded.
 const initialJsBudget = {
+  // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
+  'notebook.html': 91673,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -331,6 +333,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
+  // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
+  const fullScreenPages = new Set(['notebook.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -474,7 +478,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
   // The organizer editor (organizer 1) is a full-screen tool like the game frame: it owns the top of the screen, so it has no building strip.
   const fullScreenTools = new Set(['organizer.html']);
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !fullScreenTools.has(p!)))(
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !fullScreenPages.has(p!) && !fullScreenTools.has(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
@@ -571,7 +575,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(card('fill-in')).toEqual({ name: 'fill-in', href: sampleHref('fill-in') });
     expect(card('questions')).toEqual({ name: 'questions', href: sampleHref('questions') });
     expect(card('review')).toEqual({ name: 'review', href: undefined });
-    expect(card('level test')).toEqual({ name: 'level test', href: undefined });
+    expect(card('notebook')).toEqual({ name: 'notebook', href: '/notebook' });
     expect(html).not.toContain('id="mode-lesson"');
   });
 
