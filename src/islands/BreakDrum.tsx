@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react';
+import type { BreakIdea } from './breakideas';
+import { landingAngle, panelStep, pickIndex, radiusInPanels, setVars } from './breakdrum';
+
+const SPIN_MS = 3600;
+/** Public sample text only. The drum picks at random; nothing is saved or sent. */
+export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
+  const count = ideas.length;
+  const drum = useRef<HTMLDivElement>(null);
+  const panels = useRef<(HTMLLIElement | null)[]>([]);
+  const angle = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  const [ready, setReady] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [result, setResult] = useState<BreakIdea | null>(null);
+  const [announce, setAnnounce] = useState('');
+
+  useEffect(() => {
+    setReady(true);
+        setVars(drum.current, { '--brk-step': panelStep(count), '--brk-radius': radiusInPanels(count), '--brk-angle': 0 });
+    panels.current.forEach((el, i) => setVars(el, { '--brk-i': i }));
+    return () => window.clearTimeout(timer.current);
+  }, [count]);
+
+  const finish = (idea: BreakIdea) => {
+    window.clearTimeout(timer.current);
+    setSpinning(false);
+    setResult(idea);
+    setAnnounce(`your break idea: ${idea.text}`);
+  };
+
+  const spin = () => {
+    if (spinning || count === 0) return;
+    const index = pickIndex(count);
+    const idea = ideas[index]!;
+    setResult(null);
+    setAnnounce('');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    angle.current = landingAngle(angle.current, index, count, reduced ? 0 : 4);
+    setVars(drum.current, { '--brk-angle': angle.current });
+    if (reduced) { finish(idea); return; }
+    setSpinning(true);
+    timer.current = window.setTimeout(() => finish(idea), SPIN_MS + 200);
+  };
+
+  return <section className="brk" aria-labelledby="break-drum-heading" data-spinning={spinning ? 'true' : 'false'}>
+    <h2 id="break-drum-heading" className="sr-only">Spin for a break idea</h2>
+    <div className="brk-frame">
+      <span className="brk-pointer" aria-hidden="true" />
+      <div className="brk-viewport" aria-hidden="true">
+        <div className="brk-drum" ref={drum} data-spinning={spinning ? 'true' : 'false'} data-testid="break-drum">
+          <ul className="brk-panels">
+            {ideas.map((idea, i) => <li key={idea.id} className="brk-panel" data-landed={result?.id === idea.id ? 'true' : 'false'} ref={el => { panels.current[i] = el; }}>
+              <span>{idea.text}</span>
+            </li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <button type="button" className="brk-spin" disabled={!ready || spinning || count === 0} onClick={spin}>Spin</button>
+    <p className="sr-only" role="status" aria-atomic="true" data-testid="break-drum-live">{announce}</p>
+  </section>;
+}

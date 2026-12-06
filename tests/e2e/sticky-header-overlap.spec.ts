@@ -130,6 +130,13 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(page.locator('header'), `${route}: the study bar is the only header`).toHaveCount(1);
         return;
       }
+      // The break-idea drum (/breaks) is a full-screen screen with a back arrow and no header at all (Christian-approved rendering).
+      if (route === '/breaks') {
+        await expect(header, 'the break drum must not have a sticky site header').toHaveCount(0);
+        await expect(page.locator('header'), 'the break drum has no header').toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Back' }), 'the break drum keeps its back link').toHaveAttribute('href', '/');
+        return;
+      }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);
       await heading.evaluate((element) => element.scrollIntoView({ block: 'start', inline: 'nearest' }));
       await expect.poll(() => header.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(0);

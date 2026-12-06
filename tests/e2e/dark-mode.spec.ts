@@ -42,7 +42,9 @@ async function checkEveningColors(page: import('@playwright/test').Page): Promis
     // Game pages have no site header (Games v2 frame): the frame's own panel and column stand in for it, so the same
     // Evening check still covers the top of the screen.
     const topRegion = document.querySelector('[data-game-page] .game-frame') ? '.game-frame' : 'header';
-    for (const regionName of ['main', topRegion, 'footer']) {
+    // /breaks is a full-screen page with no header or footer: only main is checked there.
+    const fullScreen = document.querySelector('.brk-screen') !== null;
+    for (const regionName of fullScreen ? ['main'] : ['main', topRegion, 'footer']) {
       const region = document.querySelector(regionName);
       if (!region) {
         problems.push(regionName + ': missing landmark');
@@ -116,8 +118,14 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       const darkChoice = page.locator('footer [data-theme-picker] input[type="radio"][value="dark"]');
       // The theme switch is in the footer's links panel, behind its chevron (Task 85).
       const footerLinks = page.locator('footer [data-footer-toggle]');
-      if ((await footerLinks.getAttribute('aria-expanded')) === 'false') await footerLinks.click();
-      if ((await darkChoice.count()) !== 1) {
+      // /breaks is a full-screen page with no footer (like the game pages, D-207): choose Dark the way the picker does.
+      const noFooter = route === '/breaks';
+      if (noFooter) {
+        await page.evaluate(() => { localStorage.setItem('cueory-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
+      } else if ((await footerLinks.getAttribute('aria-expanded')) === 'false') await footerLinks.click();
+      if (noFooter) {
+        // no footer picker to check
+      } else if ((await darkChoice.count()) !== 1) {
         findings.push('footer: missing Dark theme radio');
       } else {
         await darkChoice.check();
