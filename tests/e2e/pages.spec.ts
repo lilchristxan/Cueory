@@ -1174,10 +1174,17 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     // glass over silk, so this checks the hover layer directly.
     for (const name of [/create free account/, /sign in/]) {
       const link = menu.getByRole('link', { name });
-      await link.hover();
-      expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-      // Firefox applies :hover a frame after the pointer move resolves, so read the style until it settles.
-      await expect.poll(() => link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      // Firefox only recomputes :hover on a real pointer move, and a move to the spot it already has is dropped. If the
+      // menu settled under a stale pointer the first hover can miss, so each try nudges the pointer one pixel off the
+      // last spot, then reads the style. A hover that never lands still fails after the retries.
+      let nudge = 0;
+      await expect(async () => {
+        const box = (await link.boundingBox())!;
+        nudge += 1;
+        await link.hover({ position: { x: box.width / 2 + (nudge % 2), y: box.height / 2 } });
+        expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+        expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      }).toPass({ timeout: 20_000 });
     }
     await account.focus();
 
