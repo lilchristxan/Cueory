@@ -87,9 +87,9 @@ test.describe('anatomy lab toggles', () => {
 
   test('say it stops speaking on the second press', async ({ page }) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { __said: string[]; __cancels: number };
+      const w = window as unknown as { __said: string[]; __cancels: number; SpeechSynthesisUtterance: unknown };
       w.__said = []; w.__cancels = 0;
-      w.SpeechSynthesisUtterance = class { text: string; lang = ''; rate = 1; voice = null; constructor(t: string) { this.text = t; } } as never;
+      w.SpeechSynthesisUtterance = class { text: string; lang = ''; rate = 1; voice = null; constructor(t: string) { this.text = t; } };
       Object.defineProperty(window, 'speechSynthesis', {
         configurable: true,
         value: { speaking: false, pending: false, paused: false, getVoices: () => [], cancel() { w.__cancels += 1; }, resume() {}, speak(u: { text: string }) { w.__said.push(u.text); } },
