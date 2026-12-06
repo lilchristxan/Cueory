@@ -597,6 +597,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         type="file"
         accept=".drawio,.xml,application/xml,text/xml"
         className="dg-sr"
+        tabIndex={-1}
         aria-label="Import .drawio file"
         onChange={(e) => {
           const file = e.target.files?.[0];
