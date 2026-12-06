@@ -10,7 +10,7 @@ import { markPanelsSeen } from './clock';
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  // The lab now opens on page load; wait for its stage instead of the removed cover button.
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
   const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
