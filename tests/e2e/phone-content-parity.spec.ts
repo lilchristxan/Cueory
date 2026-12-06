@@ -67,10 +67,7 @@ test.describe('phone layouts follow the desktop design', () => {
     const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
     const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
     expect(bg).toBe('rgba(0, 0, 0, 0)');
-    const helper = page.getByText('sharing your own idea is not open yet');
-    const list = page.getByRole('list', { name: 'all the ideas' });
-    const gap = (await helper.boundingBox())!.y - ((await list.boundingBox())!.y + (await list.boundingBox())!.height);
-    expect(gap).toBeGreaterThanOrEqual(48);
+    await expect(page.getByText('sharing your own idea is not open yet')).toHaveCount(0);
     await noSidewaysScroll(page);
   });
 

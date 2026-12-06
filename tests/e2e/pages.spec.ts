@@ -759,7 +759,7 @@ test.describe('marketing look (D-41)', () => {
     await expect(headline).toHaveText('nursing school made simpler.');
     await expect(page.getByText('Short, clear lessons')).toHaveCount(0);
     const hero = page.locator('.scene-hero');
-    await expect(hero.getByText('by nursing students, for nursing students')).toBeVisible();
+    await expect(hero.getByText('by nursing students, for nursing students')).toHaveCount(0);
     // The call to action follows the draft gate: this build may show drafts, so it is a copper link to the open sample
     // lesson. (The live build's closed, "coming soon" button is checked in tests/unit/home-sections.test.ts.)
     const button = hero.getByTestId('hero-start');
@@ -827,7 +827,7 @@ test.describe('marketing look (D-41)', () => {
     expect(images).toHaveLength(1);
     expect(images[0]!.src).toMatch(heroFile('dark'));
 
-    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toBeVisible();
+    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toHaveCount(0);
     await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute('href', '/brand/v1/icon-32.png');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/brand/v1/icon-180.png');
     await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);

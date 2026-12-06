@@ -188,7 +188,6 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
           {name.trim() && <span className="absolute -right-1 bottom-0 flex h-6 w-6 items-center justify-center rounded-pill bg-button text-sm text-on-button">+</span>}
         </div>
         <h2 className="font-display text-accent-lg leading-relaxed">create your account</h2>
-        <p className="mt-2 text-ink-soft">save your progress and pick up where you left off.</p>
       </div>}
       {forgot && <h2 className="mb-4 text-lg leading-relaxed">forgot password?</h2>}
       <form ref={form} id={`${id}-form`} noValidate onSubmit={event => {
