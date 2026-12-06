@@ -86,10 +86,10 @@ describe('diagramSvg', () => {
 
   it('includes vertically overflowing sticky-note text in the PNG viewport', () => {
     const d: Diagram = { shapes: [{
-      id: 'note', kind: 'note', x: 10, y: 20, w: 120, h: 48, text: 'one\\ntwo\\nthree\\nfour\\nfive\\nsix',
+      id: 'note', kind: 'note', x: 10, y: 20, w: 120, h: 48, text: 'one\ntwo\nthree\nfour\nfive\nsix',
     }], links: [] };
     const { svg, layout } = diagramSvg(d, colours, measure);
-    const lineYs = [...svg.matchAll(/<tspan x="24" y="(-?[\\d.]+)">([^<]*)<\\/tspan>/g)].map((match) => Number(match[1]));
+    const lineYs = [...svg.matchAll(/<tspan x="24" y="(-?[\d.]+)">([^<]*)<\/tspan>/g)].map((match) => Number(match[1]));
     expect(lineYs).toHaveLength(6);
     expect(Math.min(...lineYs) - 12).toBeGreaterThanOrEqual(layout.y);
     expect(Math.max(...lineYs) + 12).toBeLessThanOrEqual(layout.y + layout.h);
