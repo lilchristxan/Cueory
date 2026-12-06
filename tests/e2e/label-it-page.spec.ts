@@ -3,20 +3,21 @@ import { expect, test, type Page } from '@playwright/test';
 const supportedProjects = new Set(['phone', 'desktop']);
 const board = (page: Page) => page.getByTestId('labelit');
 
-test.describe('label it page', () => {
+test.describe('Label it page', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!supportedProjects.has(test.info().project.name), 'Task 408 covers phone and desktop only');
     await page.goto('/learn/study-skills/label-it');
   });
 
   test('shows the heading, the drawing with its credit, and the lesson link, with no helper copy', async ({ page }) => {
-    await expect(page).toHaveTitle('Label it: lesson 1 · cueory');
+    await expect(page).toHaveTitle('Label it: Lesson 1 · cueory');
     await expect(page.locator('main h1')).toHaveText('Label it');
     await expect(page.getByRole('img', { name: 'a simple drawing of a house with four labels' })).toBeVisible();
     await expect(page.getByText('drawing: cueory, an everyday sample made for this page')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to the lesson' })).toHaveAttribute('href', '/learn/study-skills');
     await expect(page.getByTestId('label-it-sample-note')).toHaveCount(0);
     await expect(page.locator('main [data-testid="info-tip"], main button[aria-label="Label it"]')).toHaveCount(0);
+    await expect(page.getByText('How to study for nursing school · Lesson 1', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
@@ -120,8 +121,8 @@ test.describe('label it without JavaScript', () => {
     expect(response?.status()).toBe(200);
     const html = await response!.text();
     expect(html).toContain('<noscript>');
-    expect(html).toContain('Label it needs JavaScript.');
-    expect(html).toContain('<a href="/learn/study-skills">lesson page</a>');
+    expect(html).toContain('JavaScript is required to use this diagram.');
+    expect(html).toContain('<a href="/learn/study-skills">Read the lesson</a>.');
     await expect(page.locator('main h1')).toHaveText('Label it');
     await expect(page.getByTestId('labelit')).toHaveCount(0);
     const lessonLink = page.getByRole('link', { name: 'Back to the lesson', exact: true });

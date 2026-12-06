@@ -16,58 +16,47 @@ const hold = await lessonIsHeldBack('study-skills-01');
 
 {hold ? <LessonComingSoon /> : (
 <Layout
-  title="questions: lesson 1"
-  description="practice questions with rationales for lesson 1 of how to study for nursing school."
+  title="Questions: Lesson 1"
+  description="Practice questions with rationales for lesson 1 of how to study for nursing school."
   variant="study"
 >
   <div class="mx-auto w-full max-w-prose py-section">
     <header class="space-y-3">
-      <p class="text-sm font-medium text-ink-soft" data-testid="questions-lesson-name">{lesson.data.title}</p>
       <div class="flex flex-wrap items-center gap-x-1">
-        <h1 class="wrap-anywhere text-2xl">questions</h1>
+        <h1 class="wrap-anywhere text-2xl">Sample questions</h1>
         <InfoTip
           id="lesson-intro-info"
-          label="questions"
-          text="pick your answer and check it. then you see why each choice is right or not."
+          label="Sample questions"
+          text="Choose an answer and check it to see why each choice is right or incorrect."
         />
       </div>
     </header>
 
-    <div class="mt-6">
-      <p
-        class="inline-flex max-w-full items-center rounded-pill border border-line bg-surface px-4 py-2 text-sm font-medium text-ink"
-        data-testid="questions-sample-note"
-      >
-        these are labeled samples
-      </p>
-    </div>
-
     <section
-      class="mt-8"
-      aria-label="sample question practice"
+      class="mt-section"
+      aria-label="Sample question practice"
     >
       <div data-testid="questions">
         {/* Only the address is in HTML. The public sample questions load after the page, never as island props. */}
         <QuestionsSample client:only="react" src="/learn/study-skills/questions/study-skills-01.json">
-          <p slot="fallback" class="text-sm text-ink-soft" role="status">loading questions…</p>
+          <p slot="fallback" class="text-sm text-ink-soft" role="status">Loading questions…</p>
         </QuestionsSample>
         <noscript>
           <p>
-            questions need JavaScript. you can still read the lesson on the
-            <a href="/learn/study-skills">lesson page</a>.
+            JavaScript is required to answer questions. <a href="/learn/study-skills">Read the lesson</a>.
           </p>
         </noscript>
       </div>
     </section>
 
-    <nav aria-label="more ways to study" class="mt-section border-t border-line pt-6">
+    <nav aria-label="More ways to study" class="mt-section border-t border-line pt-6">
       <ul class="flex flex-wrap gap-3 text-sm">
         <li>
           <a
             href="/learn/study-skills"
             class="inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-3 text-ink no-underline hover:bg-surface focus-visible:bg-surface"
           >
-            back to lesson
+            Back to the lesson
           </a>
         </li>
         <li>
@@ -75,7 +64,7 @@ const hold = await lessonIsHeldBack('study-skills-01');
             href="/learn/study-skills/learn-mode"
             class="inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-3 text-ink no-underline hover:bg-surface focus-visible:bg-surface"
           >
-            try learn mode
+            Try learn mode
           </a>
         </li>
       </ul>
