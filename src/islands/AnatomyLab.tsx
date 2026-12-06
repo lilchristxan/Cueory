@@ -12,7 +12,7 @@ import {
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { createHoldRepeat } from './holdrepeat';
+import { createHoldRepeat, HOLD_EVERY_MS } from './holdrepeat';
 import { createGeneration, createOnDemandLoader, publishAnatomyFile, knownMissingStructureIds, filesForLayer, idsForFiles, initialLayerPlan, firstLayer, layerNeedsReveal, visibilityAfterLayerDownload, lazyPeel, lazyRestore, needsBulkLayerConfirmation, needsSavedViewConsent, showAllPlan, structureLoadNote, type OnDemandLoader } from './anatomylazy';
 import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscene';
 import { createAnatomyOpenGate } from './anatomyopen';
@@ -212,7 +212,7 @@ const plainButton =
 const MORE_PEEK_PX = 160;
 
 const STEP = Math.PI / 24; // 7.5° a press
-const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
+const HOLD_STEP = STEP / 3; // 2.5° per HOLD_EVERY_MS while an arrow is held: 50° a second, whatever the timer cadence (holdrepeat.ts)
 const ZOOM_IN = 0.85;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
@@ -1629,27 +1629,42 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }));
   useEffect(() => {
     const hold = holdRef.current;
-    return () => hold.stop();
+    return () => { hold.stop(); releaseHold.current(); };
   }, []);
   // One hold at a time. Only the arrow that started it may end it: pressing a second arrow moves focus, and the blur
   // of the first arrow used to stop the new hold before it began (the view then sat still, or jumped on release).
   const heldArrow = useRef<string | null>(null);
+  const releaseHold = useRef<() => void>(() => {});
   const holdToTurn = (yaw: number, pitch: number) => {
     const key = `${yaw}:${pitch}`;
     const release = () => {
       if (heldArrow.current !== key) return;
       heldArrow.current = null;
       holdRef.current.stop();
+      releaseHold.current();
+      releaseHold.current = () => {};
     };
     return {
       onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
         if (event.button !== 0 || !ready) return;
         heldArrow.current = key;
-        holdRef.current.start(() => turnRef.current(yaw, pitch));
+        // The release is also heard on the window, so letting go ends the hold in every engine, even when the
+        // pointer has left the button or the browser never sends the button its own pointerup.
+        releaseHold.current();
+        const ends = ['pointerup', 'pointercancel', 'mouseup', 'blur'] as const;
+        for (const type of ends) window.addEventListener(type, release);
+        releaseHold.current = () => { for (const type of ends) window.removeEventListener(type, release); };
+        // Each repeat turns by the time that has passed, so the speed is the same however often the timer runs.
+        holdRef.current.start((elapsedMs) => {
+          const share = elapsedMs / HOLD_EVERY_MS;
+          turnRef.current(yaw * share, pitch * share);
+        });
       },
       onPointerUp: release,
       onPointerLeave: release,
       onPointerCancel: release,
+      onLostPointerCapture: release,
+      onMouseUp: release,
       onBlur: release,
     };
   };
