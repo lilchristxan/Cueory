@@ -173,3 +173,13 @@ test('phone: the header More dots clear 3:1 and are as heavy as the other header
   expect(contrastOf(m.ink, m.bg)).toBeGreaterThanOrEqual(3);
   expect(m.dots).toBeGreaterThanOrEqual(m.line * 1.6);
 });
+
+test('the measure-it screen has no "need a hint" helper line; the bulb button still shows and hides the cue', async ({ page }) => {
+  await open(page, '/learn/math/injections-syringes/practice/measure-it');
+  await expect(page.getByText(/need a hint|tap the bulb/i)).toHaveCount(0);
+  const bulb = page.getByTestId('cue');
+  await expect(bulb).toHaveAccessibleName('show a cue');
+  await bulb.click();
+  await expect(page.getByTestId('cue-line')).toBeVisible();
+  await expect(bulb).toHaveAccessibleName('hide the cue');
+});

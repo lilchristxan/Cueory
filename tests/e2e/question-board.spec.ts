@@ -222,8 +222,16 @@ for (const theme of ['light', 'dark'] as const) {
       // The phone and tablet strip is the approved short set (no pencil); the side palette has all five tools.
       const tools = page.viewportSize()!.width >= 960 ? ['marker', 'pencil'] : ['marker'];
       await openMoreTools(page); // on a phone redo, zoom and clear are in the dock's More tools popover
-      for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in', 'hide the tools for a clean board']) {
+      for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in']) {
         await expect(page.getByRole('button', { name }).first()).toBeAttached();
+      }
+      // The eye: its own button, or on a phone the More menu's item.
+      if (page.viewportSize()!.width < 640) {
+        await page.getByTestId('practice-more').click();
+        await expect(page.getByRole('button', { name: 'Hide the tools' })).toBeVisible();
+        await page.keyboard.press('Escape');
+      } else {
+        await expect(page.getByRole('button', { name: 'hide the tools for a clean board' }).first()).toBeAttached();
       }
       // Pressing a tool with the keyboard works.
       const marker = page.getByRole('button', { name: 'highlighter' }).first();
@@ -266,7 +274,8 @@ for (const theme of ['light', 'dark'] as const) {
       await toggleTools(page);
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
       const tach = page.getByTestId('tachyyy-button');
-      await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
+      // On a phone this button is hidden and the More menu's "Tachyyy mode" item does the same job.
+      await expect(tach).toHaveAttribute('aria-label', 'tachyyy mode: race the clock');
       await toggleRace(page);
       await expect(page.getByTestId('race-clock')).toHaveText(/^0:0\d$/);
       await toggleRace(page);
