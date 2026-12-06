@@ -382,7 +382,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     }
   });
 
-  test('desktop: the selected structure\'s eight round icon buttons sit in one row', async ({ page }, testInfo) => {
+  test('desktop: the selected structure\'s seven round icon buttons (no bookmark while signed out) sit in one row', async ({ page }, testInfo) => {
     test.skip(sizeOf(testInfo) !== 'desktop', 'one row is for the desktop width');
     await markPanelsSeen(page);
     await page.goto('/preview/anatomy-lab?fixture');
@@ -391,11 +391,11 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
     const row = page.getByRole('group', { name: 'actions for the selected structure' });
     const boxes = await row.locator('button, a').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { y: Math.round(r.y), w: r.width, h: r.height, right: r.right }; }));
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(7);
     expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
     for (const box of boxes) { expect(box.w).toBeGreaterThanOrEqual(44); expect(box.h).toBeGreaterThanOrEqual(44); }
     const card = (await page.getByRole('region', { name: 'fixture cube A' }).boundingBox())!;
-    expect(boxes[7].right).toBeLessThanOrEqual(card.x + card.width);
+    expect(boxes[6].right).toBeLessThanOrEqual(card.x + card.width);
   });
 
   test('modifier shortcuts: zoom, move and turn by key and by wheel, and settings lists them', async ({ page }, testInfo) => {
