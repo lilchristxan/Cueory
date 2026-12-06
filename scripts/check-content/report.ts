@@ -67,16 +67,16 @@ const shown = (value: unknown) => (typeof value === 'string' ? `"${value.length 
 // zod's own default messages start like this; a schema's own message (a regex hint, a refine) is worth repeating.
 const isDefaultMessage = (message: string) => /^(Invalid|Too (big|small)|Expected|Unrecognized)/.test(message);
 
-/** One problem, in words, without the file name. */
-export function describeIssue(issue: Issue, data: unknown): string {
-  const path = issue.path;
-  const last = path.at(-1);
-  const value = valueAt(data, path);
-  const owner = subjectOf(typeof last === 'number' ? path : path.slice(0, -1));
-  const field = typeof last === 'string' ? fieldName(last) : undefined;
-  const whole = subjectOf(path);
-  const missing = `${owner} has no ${field ?? 'value'}`;
+interface IssueTarget {
+  owner: string;
+  field?: string;
+  whole: string;
+  missing: string;
+  arrayTarget?: string;
+}
 
+function formatZodIssue(issue: Issue, value: unknown, target: IssueTarget): string {
+  const { owner, field, whole, missing, arrayTarget } = target;
   switch (issue.code) {
     case 'invalid_type':
       if (value === undefined) return field ? missing : `${whole} is missing`;
@@ -86,7 +86,7 @@ export function describeIssue(issue: Issue, data: unknown): string {
       if (issue.origin === 'string') {
         return min <= 1 && field ? missing : `${whole} is too short: at least ${min} characters`;
       }
-      if (issue.origin === 'array' && typeof last === 'string') return `${owner} needs at least ${min} ${plural(last, min)}`;
+      if (issue.origin === 'array' && arrayTarget) return `${owner} needs at least ${min} ${plural(arrayTarget, min)}`;
       return `${whole} is too small: at least ${min}`;
     }
     case 'too_big': {
@@ -95,7 +95,7 @@ export function describeIssue(issue: Issue, data: unknown): string {
         const length = typeof value === 'string' ? `; it has ${value.length}` : '';
         return `${whole} is too long: at most ${max} characters${length}`;
       }
-      if (issue.origin === 'array' && typeof last === 'string') return `${owner} has too many ${plural(last, 2)}: at most ${max}`;
+      if (issue.origin === 'array' && arrayTarget) return `${owner} has too many ${plural(arrayTarget, 2)}: at most ${max}`;
       return `${whole} is too big: at most ${max}`;
     }
     case 'invalid_value': {
@@ -111,6 +111,96 @@ export function describeIssue(issue: Issue, data: unknown): string {
     default:
       return isDefaultMessage(issue.message) ? `${whole} isn't right (${issue.message})` : `${whole}: ${issue.message}`;
   }
+}
+
+/** One problem, in words, without the file name. */
+export function describeIssue(issue: Issue, data: unknown): string {
+  const path = issue.path;
+  const last = path.at(-1);
+  const value = valueAt(data, path);
+  const owner = subjectOf(typeof last === 'number' ? path : path.slice(0, -1));
+  const field = typeof last === 'string' ? fieldName(last) : undefined;
+  const whole = subjectOf(path);
+  return formatZodIssue(issue, value, {
+    owner,
+    field,
+    whole,
+    missing: `${owner} has no ${field ?? 'value'}`,
+    arrayTarget: typeof last === 'string' ? last : undefined,
+  });
+}
+
+/** Context describing how a parsed schema object maps back to CSV rows and column headers. */
+export interface CsvIssueContext {
+  arrayKey?: string;
+  rowLines: readonly number[];
+  columnNames: Readonly<Record<string, string>>;
+  data: unknown;
+}
+
+const withPeriod = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/** Resolve the physical CSV column name for a Zod path nested inside an item row. */
+function csvColumnForPath(path: readonly PropertyKey[], data: unknown, columnNames: Readonly<Record<string, string>>): string | undefined {
+  if (path.length === 0) return undefined;
+  if (path[0] === 'choices' && typeof path[1] === 'number') {
+    const choiceList = (data as { choices?: Array<{ id?: string }> } | undefined)?.choices;
+    const choiceId = choiceList?.[path[1]]?.id;
+    return choiceId ? (columnNames[`choice_${choiceId}`] ?? `choice_${choiceId}`) : `choice_${path[1] + 1}`;
+  }
+  if (path[0] === 'rationales' && typeof path[1] === 'string') {
+    return columnNames[`rationale_${path[1]}`] ?? `rationale_${path[1]}`;
+  }
+  const last = path.at(-1);
+  if (typeof last !== 'string') return undefined;
+  return columnNames[last] ?? last;
+}
+
+/** Format Zod issues raised against a CSV-derived object into `<file> row <n>: ...` plain-English lines. */
+export function csvProblems(file: string, issues: readonly Issue[], context: CsvIssueContext): string[] {
+  const lines: string[] = [];
+  for (const issue of issues) {
+    const { path } = issue;
+    const value = valueAt(context.data, path);
+    const inArray = context.arrayKey !== undefined && path[0] === context.arrayKey && typeof path[1] === 'number';
+    if (inArray) {
+      const index = path[1] as number;
+      const rowLine = context.rowLines[index] ?? index + 2;
+      const itemData = valueAt(context.data, [context.arrayKey!, index]);
+      const col = csvColumnForPath(path.slice(2), itemData, context.columnNames);
+      if (col) {
+        const subject = `the ${col} column`;
+        const backCol = context.columnNames.back ? `the ${context.columnNames.back} column` : 'the back column';
+        const message = formatZodIssue(issue, value, {
+          owner: subject,
+          field: col,
+          whole: subject,
+          missing: `${subject} is empty`,
+        }).replace(/\bthe card's back\b/g, backCol);
+        lines.push(`${file} row ${rowLine}: ${withPeriod(message)}`);
+      } else {
+        lines.push(`${file} row ${rowLine}: ${withPeriod(describeIssue({ ...issue, path: path.slice(2) }, itemData))}`);
+      }
+      continue;
+    }
+
+    const topField = typeof path[0] === 'string' ? path[0] : undefined;
+    const col = topField && context.columnNames[topField] ? context.columnNames[topField] : undefined;
+    if (col) {
+      const subject = `the ${col} column`;
+      const rowLine = context.rowLines[0] ?? 2;
+      const message = formatZodIssue(issue, value, {
+        owner: subject,
+        field: col,
+        whole: subject,
+        missing: `${subject} is empty`,
+      });
+      lines.push(`${file} row ${rowLine}: ${withPeriod(message)}`);
+    } else {
+      lines.push(`${file}: ${withPeriod(describeIssue(issue, context.data))}`);
+    }
+  }
+  return [...new Set(lines)];
 }
 
 /** Every problem of one file, each as "<file>: <problem>". */

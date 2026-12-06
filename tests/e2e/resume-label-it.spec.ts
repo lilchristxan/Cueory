@@ -17,16 +17,22 @@ async function open(page: Page) {
   await expect(page.getByTestId('labelit-status')).toBeVisible();
 }
 
-async function markLabel(page: Page, number: number, mark: 'know it' | 'still learning') {
-  await board(page).getByRole('button', { name: `uncover label ${number}`, exact: true }).click();
-  await board(page).getByRole('group', { name: `mark label ${number}`, exact: true }).getByRole('button', { name: mark, exact: true }).click();
+/** Grades the asked mask: its number must match, so a test never grades the wrong label. */
+async function markLabel(page: Page, number: number, mark: 'Know it' | 'Still learning') {
+  await expect(page.getByTestId(`cover-${number}`)).toHaveAttribute('aria-current', 'true');
+  await board(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await board(page).getByRole('button', { name: mark, exact: true }).click();
+}
+async function revealOnly(page: Page, number: number) {
+  await page.getByTestId(`cover-${number}`).click();
+  await page.getByTestId(`cover-${number}`).click();
 }
 
 test('marked labels resume with their marks, while an uncovered unmarked label becomes covered', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'know it');
-  await markLabel(page, 2, 'still learning');
-  await board(page).getByRole('button', { name: 'uncover label 3', exact: true }).click();
+  await markLabel(page, 1, 'Know it');
+  await markLabel(page, 2, 'Still learning');
+  await revealOnly(page, 3);
   const snapshot = await saved(page);
   expect(snapshot).toMatchObject({
     tool: 'label-it', page: path, module: 'study-skills-01', step: 'round-1',
@@ -42,21 +48,21 @@ test('marked labels resume with their marks, while an uncovered unmarked label b
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map(v => `${v.id}: ${v.help}`)).toEqual([]);
   await page.getByRole('button', { name: 'continue question 3', exact: true }).click();
-  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
-  await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
-  await expect(page.getByTestId('cover-3')).toHaveAccessibleName('label 3, covered');
-  await expect(board(page).getByRole('group', { name: 'mark label 1', exact: true }).getByRole('button', { name: 'know it', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(board(page).getByRole('group', { name: 'mark label 2', exact: true }).getByRole('button', { name: 'still learning', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof');
+  await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2 of 4: chimney');
+  await expect(page.getByTestId('cover-3')).toHaveAccessibleName('Label 3 of 4, hidden');
+  await expect(page.getByTestId('cover-3')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('labelit-status')).toHaveText('3 of 4');
   await expect(page.getByTestId('labelit-session').locator('[tabindex="-1"]').first()).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('start over clears the save and lifecycle cannot put it back', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'know it');
+  await markLabel(page, 1, 'Know it');
   await page.reload();
   await page.getByRole('button', { name: 'start over', exact: true }).click();
-  await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
+  await expect(page.getByTestId('labelit-status')).toHaveText('1 of 4');
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await saved(page)).toBeNull();
   await page.reload();
@@ -65,43 +71,44 @@ test('start over clears the save and lifecycle cannot put it back', async ({ pag
 
 test('later rounds preserve earlier know-it marks and current-round marks, then resume results', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'know it');
-  await markLabel(page, 2, 'still learning');
-  await markLabel(page, 3, 'know it');
-  await markLabel(page, 4, 'still learning');
-  await board(page).getByRole('button', { name: 'study the 2 still learning', exact: true }).click();
-  await markLabel(page, 2, 'know it');
+  await markLabel(page, 1, 'Know it');
+  await markLabel(page, 2, 'Still learning');
+  await markLabel(page, 3, 'Know it');
+  await markLabel(page, 4, 'Still learning');
+  await board(page).getByRole('button', { name: 'Study the ones I missed', exact: true }).click();
+  await markLabel(page, 2, 'Know it');
   await page.reload();
   await page.getByRole('button', { name: 'continue question 4', exact: true }).click();
-  await expect(page.getByTestId('labelit-status')).toHaveText('round 2 · 1 covered · know it: 3 · still learning: 0');
-  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
-  await expect(board(page).getByRole('group', { name: 'mark label 1', exact: true })).toHaveCount(0);
-  await markLabel(page, 4, 'know it');
-  await expect(board(page).getByText("that's every label for now.")).toBeVisible();
+  await expect(page.getByTestId('labelit-status')).toHaveText('2 of 2');
+  await expect(page.getByTestId('cover-4')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof, known');
+  await expect(page.getByTestId('cover-4')).toHaveAccessibleName('Label 4 of 4, hidden');
+  await markLabel(page, 4, 'Know it');
+  await expect(page.getByTestId('labelit-result')).toContainText('4 of 4 known');
   expect((await saved(page)).phase).toBe('results');
   await page.reload();
   await page.getByRole('button', { name: 'continue with results', exact: true }).click();
-  await expect(board(page).getByText("that's every label for now.")).toBeVisible();
-  await board(page).getByRole('button', { name: 'start over', exact: true }).click();
+  await expect(page.getByTestId('labelit-result')).toContainText('4 of 4 known');
+  await board(page).getByRole('button', { name: 'Again', exact: true }).click();
   expect(await saved(page)).toBeNull();
 });
 
-test('reveal all and cover all keep their behavior and covered marks do not return', async ({ page }) => {
+test('a mask graded out of order is saved as that label and the first unmarked mask is asked after resuming', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'know it');
-  await board(page).getByRole('button', { name: 'reveal all', exact: true }).click();
-  await expect(page.getByTestId('labelit-status')).toHaveText('0 covered · know it: 1 · still learning: 0');
-  await board(page).getByRole('button', { name: 'cover all', exact: true }).click();
-  expect((await saved(page)).answers).toEqual({});
+  await page.getByTestId('cover-3').click();
+  await markLabel(page, 3, 'Know it');
+  expect((await saved(page)).answers).toEqual({ window: { mark: 'know', round: 'current' } });
   await page.reload();
   await page.getByRole('button', { name: 'continue question 1', exact: true }).click();
-  await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
+  await expect(page.getByTestId('cover-1')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('cover-3')).toHaveAccessibleName('Label 3 of 4: window');
+  await expect(page.getByTestId('labelit-status')).toHaveText('1 of 4');
 });
 
 test('lifecycle refreshes the latest own marks, without saving newly revealed label text', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'still learning');
-  await board(page).getByRole('button', { name: 'uncover label 2', exact: true }).click();
+  await markLabel(page, 1, 'Still learning');
+  await revealOnly(page, 2);
   const before = await saved(page);
   // Page exit refreshes this tab's own saved checkpoint (Task 630). Repeat until the clock has moved on.
   await expect.poll(async () => {
@@ -123,14 +130,14 @@ test('merely visiting or revealing does not overwrite a different study tool sav
       page: path.replace('label-it', 'cards'), itemIndex: 0, totalItems: 3, answers: {}, timer: null, phase: 'working' }));
   }, { path, key });
   await open(page);
-  await board(page).getByRole('button', { name: 'uncover label 1', exact: true }).click();
+  await board(page).getByRole('button', { name: 'Show', exact: true }).click();
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect((await saved(page)).tool).toBe('cards');
 });
 
 test('unknown label IDs in a structurally valid snapshot safely restart without revealing labels', async ({ page }) => {
   await open(page);
-  await markLabel(page, 1, 'know it');
+  await markLabel(page, 1, 'Know it');
   const snapshot = await saved(page);
   snapshot.answers = { unknown: { mark: 'know', round: 'current' } };
   // Seed the next document after pagehide flushes this page's valid draft.
@@ -140,7 +147,7 @@ test('unknown label IDs in a structurally valid snapshot safely restart without 
   await page.reload();
   expect((await saved(page)).answers).toEqual(snapshot.answers);
   await page.getByRole('button', { name: 'continue question 2', exact: true }).click();
-  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+  await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
   expect(await saved(page)).toBeNull();
 });
 
@@ -149,9 +156,9 @@ test('blocked storage does not block uncovering, marking, or reloading a fresh b
     Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('blocked storage'); } });
   });
   await open(page);
-  await markLabel(page, 1, 'know it');
-  await expect(page.getByTestId('labelit-status')).toHaveText('3 covered · know it: 1 · still learning: 0');
+  await markLabel(page, 1, 'Know it');
+  await expect(page.getByTestId('labelit-status')).toHaveText('2 of 4');
   await page.reload();
-  await expect(page.getByTestId('labelit-status')).toHaveText('4 covered · know it: 0 · still learning: 0');
+  await expect(page.getByTestId('labelit-status')).toHaveText('1 of 4');
   await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
 });

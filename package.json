@@ -15,6 +15,7 @@
     "check": "astro check",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "check-content": "node scripts/check-content.mjs",
     "check-sample-content": "node --experimental-strip-types scripts/check-sample-content.ts",
     "check-batch": "node scripts/check_batch.ts",
     "import-batch": "node scripts/import_batch.ts",
