@@ -2097,7 +2097,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     if (started) setSaying(true);
     else setAnnounce('this browser could not say the name.');
   };
-  const allIds = useMemo(() => system.structures.map((s) => s.id), [system]);
+  // Not a hook: this code runs after the early returns above, so a hook here would change the hook count between renders.
+  const allIds = system.structures.map((s) => s.id);
   const isolated = (() => {
     if (!selected || hidden.has(selected)) return false;
     const expected = onlyThis(allIds, selected);
@@ -3266,7 +3267,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     className="lab-btn lab-round lab-tip"
                     aria-label="focus on selected"
                     aria-pressed={cameraMemoryKind === 'focus'}
-                    disabled={!canFocus && cameraMemoryKind !== 'focus'}
+                    disabled={!canFocus}
                     onClick={() => {
                       const scene = sceneRef.current;
                       if (!scene) return;
