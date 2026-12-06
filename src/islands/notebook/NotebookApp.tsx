@@ -235,7 +235,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   if (access === 'signedOut') {
     return (
       <div className="nb-app" data-phone={phone ? '' : undefined}>
-        <header className="nb-bar">
+        <header className="nb-bar" data-study-bar>
           <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
           <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
           <Logo />
@@ -289,7 +289,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   ) : null;
 
   const header = phone ? (
-    <header className="nb-bar">
+    <header className="nb-bar" data-study-bar>
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
       <Logo />
       <span className="nb-spacer" />
@@ -300,7 +300,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       {pageMenuNode}
     </header>
   ) : (
-    <header className="nb-bar">
+    <header className="nb-bar" data-study-bar>
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="sidebar" />
       </button>
