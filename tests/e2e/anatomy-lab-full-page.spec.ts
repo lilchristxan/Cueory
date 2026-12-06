@@ -147,6 +147,14 @@ test.describe('anatomy lab: full page', () => {
     await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
     expect(await page.evaluate(() => new URL(document.referrer).origin)).toBe(await page.evaluate(() => location.origin));
 
+    // The layout skip link adds a same-document fragment entry. Leave must still
+    // return to the original page rather than only undoing that fragment.
+    const skip = page.getByRole('link', { name: 'skip to content' });
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+
     await page.getByRole('button', { name: 'leave the anatomy lab' }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.locator('[data-site-footer]')).toBeVisible();

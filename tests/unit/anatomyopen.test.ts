@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAnatomyOpenGate, hasSameOriginReferrer } from '../../src/islands/anatomyopen';
+import { createAnatomyOpenGate, sameOriginReferrerOrHome } from '../../src/islands/anatomyopen';
 
 describe('Anatomy Lab lazy startup gate', () => {
   it('coalesces rapid open taps and permits a retry after the current attempt settles', () => {
@@ -61,18 +61,19 @@ describe('Anatomy Lab lazy startup gate', () => {
 describe('Anatomy Lab Back referrer validation', () => {
   const origin = 'https://cueory.app';
 
-  it('accepts an absolute referrer from the exact same origin', () => {
-    expect(hasSameOriginReferrer('https://cueory.app/privacy?from=lesson', origin)).toBe(true);
+  it('returns the absolute referrer URL from the exact same origin', () => {
+    expect(sameOriginReferrerOrHome('https://cueory.app/privacy?from=lesson', origin))
+      .toBe('https://cueory.app/privacy?from=lesson');
   });
 
-  it('rejects a deceptive external origin that only starts with the site origin', () => {
-    expect(hasSameOriginReferrer('https://cueory.app.attacker.example/source', origin)).toBe(false);
+  it('falls back home for a deceptive external origin that only starts with the site origin', () => {
+    expect(sameOriginReferrerOrHome('https://cueory.app.attacker.example/source', origin)).toBe('/');
   });
 
-  it('rejects cross-origin, empty, and malformed referrers', () => {
-    expect(hasSameOriginReferrer('https://attacker.example/source', origin)).toBe(false);
-    expect(hasSameOriginReferrer('', origin)).toBe(false);
-    expect(hasSameOriginReferrer('/privacy', origin)).toBe(false);
-    expect(hasSameOriginReferrer('not a URL', origin)).toBe(false);
+  it('falls back home for cross-origin, empty, relative, and malformed referrers', () => {
+    expect(sameOriginReferrerOrHome('https://attacker.example/source', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('/privacy', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('not a URL', origin)).toBe('/');
   });
 });

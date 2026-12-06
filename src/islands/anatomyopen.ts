@@ -34,12 +34,13 @@ export function createAnatomyOpenGate() {
   };
 }
 
-/** A previous page is eligible for the lab's Back action only when it is exactly same-origin. */
-export function hasSameOriginReferrer(referrer: string, origin: string): boolean {
-  if (!referrer || !origin) return false;
+/** Return the exact same-origin referrer URL, or the site root when it is unsafe or unavailable. */
+export function sameOriginReferrerOrHome(referrer: string, origin: string): string {
+  if (!referrer || !origin) return '/';
   try {
-    return new URL(referrer).origin === origin;
+    const parsed = new URL(referrer);
+    return parsed.origin === origin ? parsed.href : '/';
   } catch {
-    return false;
+    return '/';
   }
 }
