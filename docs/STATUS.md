@@ -18,16 +18,13 @@ Last updated: 2026-12-06 (Phoenix)
 - #1442 organizer templates and PNG export.
 - #1447 direct anatomy-lab opening.
 - #1454 Notebook search focus repair.
-- #1455 CRM dimension constraint migration.
 - #1068 board-centering follow-up and other queued design work.
 
 **Blocked**
-- #1455 needs hosted database verification and Christian's database approval; no migration has been applied.
 - #634 remains a CI-only release dry run; it must not be merged as the release.
 
 **Needs Christian**
 - Approve and merge the staging-to-main release only after the full release gates and live checks pass.
-- Decide whether to approve the sensitive CRM migration in #1455.
 - Review the anatomy, organizer and other sensitive PRs that carry a needs-christian gate.
 
 ## Recent documentation
