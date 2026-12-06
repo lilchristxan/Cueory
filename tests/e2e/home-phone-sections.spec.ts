@@ -112,6 +112,11 @@ test.describe('games carousel dot pager', () => {
     const section = page.locator('#daily-games');
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator('[data-games-carousel]')).toHaveAttribute('data-carousel-state', 'settled');
+    // The stage rises 10 px as it is revealed (600 ms). Measure and click the dots only once it has stopped moving, or a
+    // corner pixel read mid-rise lands on whatever sits below by the time the click arrives.
+    await expect
+      .poll(() => section.locator('[data-games-carousel]').evaluate((el) => el.getAnimations().length))
+      .toBe(0);
 
     const dots = section.locator('[data-games-dot]');
     await expect(dots).toHaveCount(6);

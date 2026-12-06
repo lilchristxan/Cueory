@@ -37,12 +37,12 @@ interface Props {
   games: readonly Row[];
 }
 
-const BUTTON = 'inline-flex min-h-11 min-w-24 items-center justify-center rounded-pill border-2 px-6 font-bold no-underline after:absolute after:inset-0';
+const BUTTON = 'inline-flex min-h-(--play-hub-button-min) min-w-20 items-center justify-center rounded-pill border-2 px-5 font-bold no-underline after:absolute after:inset-0';
 const PLAY = `${BUTTON} border-button bg-button text-on-button hover:border-button-hover hover:bg-button-hover`;
 /** A game played today is not replayed (Christian, 2026-11-25): its row offers its paper sheet instead. D-pending. */
 export const PRINT = 'print for a patient';
 /** The print button sits above the row's whole-row link so it stays its own target. */
-const PRINT_BUTTON = 'relative z-10 inline-flex min-h-11 min-w-24 items-center justify-center py-1 text-center leading-tight @4xl:whitespace-nowrap rounded-pill border-2 border-ink bg-transparent px-6 font-bold text-ink hover:bg-surface';
+const PRINT_BUTTON = 'relative z-10 inline-flex min-h-(--play-hub-button-min) min-w-24 items-center justify-center py-1 text-center leading-tight @4xl:whitespace-nowrap rounded-pill border-2 border-ink bg-transparent px-6 font-bold text-ink hover:bg-surface';
 
 /** The game's tile: its icon, or the glyph it draws for a game with none. */
 function Tile({ row }: { row: Row }) {
@@ -177,8 +177,7 @@ export default function PlayStatus({ games }: Props) {
           // What the status column says: coming soon, the card count, today's status, or a dash until the page has loaded.
           let words: string | undefined;
           if (!row.open) words = 'coming soon';
-          else if (!daily) words = row.cards === undefined ? undefined : `${row.cards} cards`;
-          else if (status) words = statusWords(status, playedLabel(row.id, result));
+          else if (status && status !== 'not-started') words = statusWords(status, playedLabel(row.id, result));
           // Played today: no replay, so no "play". Only a finished game that has a paper sheet offers "print for a patient".
           const played = status === 'done';
           const showPlay = row.open && !played;
@@ -189,33 +188,30 @@ export default function PlayStatus({ games }: Props) {
               data-testid={`play-status-${row.testId}`}
               data-status={status}
               data-closed={row.open ? undefined : 'true'}
-              className="relative grid grid-cols-(--play-hub-cols-stacked) bg-page items-center gap-x-4 gap-y-3 rounded-xl border border-line p-4 @4xl:grid-cols-(--play-hub-cols) @4xl:gap-x-6 @4xl:rounded-none @4xl:border-0 @4xl:border-t @4xl:px-0 @4xl:py-5"
+              className="relative grid grid-cols-(--play-hub-cols-stacked) bg-page items-center gap-x-3 gap-y-3 rounded-xl border border-line p-4 @4xl:grid-cols-(--play-hub-cols) @4xl:gap-x-6 @4xl:rounded-none @4xl:border-0 @4xl:border-t @4xl:px-0 @4xl:py-5"
             >
               <Tile row={row} />
               <span className="min-w-0 @4xl:col-span-1">
                 <Name row={row} />
               </span>
-              <p className="col-span-2 text-base text-ink @4xl:col-span-1">{row.line}</p>
-              {/* Status on the left and the button on the right; they wrap under each other when text is enlarged. */}
-              <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 @4xl:contents">
-                <p className="text-sm font-medium text-ink-soft" data-testid="play-status-words">
-                  {words ?? <span aria-hidden="true">–</span>}
+              {/* A new game shows only its play button beside the name; a started or finished game adds a status line beneath. */}
+              {words && (
+                <p className="col-span-3 text-sm font-medium text-ink-soft @4xl:col-span-1 @4xl:col-start-3 @4xl:row-start-1" data-testid="play-status-words">
+                  {words}
                 </p>
-                {(showPlay || showPrint) && (
-                  <div className="flex flex-wrap items-center gap-3 @4xl:flex-col @4xl:items-end @4xl:justify-self-end">
-                    {showPlay && (
-                      <a href={row.href} className={PLAY} aria-label={`play ${row.name}`} data-testid={row.linkTestId}>
-                        play
-                      </a>
-                    )}
-                    {showPrint && (
-                      <button type="button" className={PRINT_BUTTON} aria-label={`${PRINT} (${row.name})`} data-testid={`print-${row.testId}`} onClick={() => print(row)}>
-                        {PRINT}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              )}
+              {showPlay && (
+                <a href={row.href} className={`${PLAY} col-span-3 row-start-2 @xs:col-span-1 @xs:col-start-3 @xs:row-start-1 @4xl:col-start-4 @4xl:justify-self-end`} aria-label={`play ${row.name}`} data-testid={row.linkTestId}>
+                  play
+                </a>
+              )}
+              {showPrint && (
+                <div className="col-span-3 justify-self-end @4xl:col-span-1 @4xl:col-start-4 @4xl:row-start-1">
+                  <button type="button" className={PRINT_BUTTON} aria-label={`${PRINT} (${row.name})`} data-testid={`print-${row.testId}`} onClick={() => print(row)}>
+                    {PRINT}
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}

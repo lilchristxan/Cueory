@@ -520,7 +520,7 @@ export default function SudokuGame({ framed = false }: { framed?: boolean } = {}
       </div>
     </div>
     {lost && !solved && <p className="sudoku-solved" role="status" data-testid="sudoku-forfeit-note">you printed before finishing, so this level counts as not solved today.</p>}
-    {solved && <div ref={solvedResult} className="sudoku-solved" tabIndex={-1} role="status" data-testid="sudoku-result"><p className="text-lg font-medium">solved.</p><p>{elapsed} · {errors} {errors === 1 ? 'error' : 'errors'}</p><p className="text-sm text-ink-soft">a new sudoku comes out tomorrow.</p>{shareReady && <button ref={shareButton} type="button" className="sudoku-text-button" onClick={() => setShareOpen(true)} data-testid="sudoku-share-open">share</button>}</div>}
+    {solved && <div ref={solvedResult} className="sudoku-solved" tabIndex={-1} role="status" data-testid="sudoku-result"><p className="text-lg font-medium">solved.</p><p>{elapsed} · {errors} {errors === 1 ? 'error' : 'errors'}</p>{shareReady && <button ref={shareButton} type="button" className="sudoku-text-button" onClick={() => setShareOpen(true)} data-testid="sudoku-share-open">share</button>}</div>}
     {shareReady && <Suspense fallback={null}>
       <SudokuShare
         open={shareOpen}

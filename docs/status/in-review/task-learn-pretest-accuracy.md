@@ -1,0 +1,1 @@
+status: Pre-test accuracy scorecard (stacked on #1415): synthetic-learner simulator, `npm run accuracy`, docs/learning/pretest-accuracy.md and a ratchet test that fails if false "already solid" rises or agreement falls. Measures only; engine unchanged.

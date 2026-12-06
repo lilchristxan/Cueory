@@ -1,0 +1,1 @@
+status: Release check: the anatomy-lab arrow-hold test now compares only the 3D view, not the whole window (Firefox repaints the arrow's hover look late); Piccline share timeouts on WebKit passed on retry and have no proven cause yet.

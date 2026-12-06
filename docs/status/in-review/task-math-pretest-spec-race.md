@@ -1,0 +1,1 @@
+status: Task math, pre-test spec race fix (test only): the skip helper in tests/e2e/math-pretest.spec.ts now waits for the "Question n of N" count line of the question it is skipping before choosing between the quiz's own "Don't know?" button and the pre-test skip, so it can no longer read the previous question's board. No app code changed.

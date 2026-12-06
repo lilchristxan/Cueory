@@ -41,6 +41,10 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Glove note tests give Safari more time (#1401).
 
 **In review**
+- CRM data layer (`task-crm/data-contract`, needs Christian: database policies): six owner-only statistics functions and
+  the sponsor kit with a 10-person floor, the JSON contract for the CRM screens (`docs/crm/CONTRACT.md`) and a plain
+  guide to the sponsor numbers (`docs/crm/SPONSOR-METRICS.md`). Not applied to any database. The Cloudflare and Kit daily
+  pulls are not built yet, so the numbers stay 0 until they are.
 - Anatomy lab desktop completeness (`task-anatomy/desktop-completeness`): index box removed everywhere; the selected structure's eight icon buttons in one row on desktop; "model only" is a round icon; desktop gets the same bone / learn / remote row across the top of the stage, and bone and remote open and close the two panels.
 - About page over the lagoon film (D-200): Christian's approved rendering, built on `task-about/lagoon-background`.
   `/about` goes live with the next release (D-201, `task-about/show-live`): Christian said "show About".
@@ -76,6 +80,7 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.
 
 ## Done
+- CRM screens (task-crm/screens, in review, stacked on the CRM data PR): `/admin` shows Overview, Audience, Engagement, Traffic, Messages, Money and a printable Sponsor kit with a 7/30/90-day switch, a trend and a plain-language reading under every number, and the open-report count linking into `/admin/flags`. Numbers are fetched at visit time through the owner-only functions and the page shows only "this page is for the site owner." to anyone else. `/preview/admin-crm` draws every screen from labeled SAMPLE numbers (locked preview/staging only). The live page needs the CRM database step (needs Christian) before it shows real numbers.
 - Static site: Astro + React islands + TypeScript + Tailwind, static output, tested at phone and desktop sizes.
 - Design tokens in `src/styles/tokens.css`, with automated contrast checks on every color pair.
 - Pages: home (with launch-updates signup), `/learn/study-skills` (Lesson 1 placeholder, read from

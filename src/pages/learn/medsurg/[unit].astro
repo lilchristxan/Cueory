@@ -39,7 +39,6 @@ const { unit, previous, next } = Astro.props;
 const catalog = await lessonCatalog();
 const { objectives } = loadCourseCurriculum();
 const plan = buildUnitPlan(unit, lessonsOpenOnBuild(catalog.lessons, draftBuildEnv(process.env)), objectives);
-const { lessonCount, openCount } = plan;
 const practice = practiceLinksForUnit(unit);
 const unitSlug = unit.id.toLowerCase();
 const pretestHref = `/learn/pretest/${unitSlug}`;
@@ -63,9 +62,6 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
       <header>
         <BackButton href="/learn" label="Back to the course library" class="-ml-3" />
         <h1 class="mt-1 font-bold text-title wrap-anywhere">{unit.title}</h1>
-        <p class="mt-2 text-ink-soft" data-testid="unit-plan-summary">
-          {unit.topics.length} {unit.topics.length === 1 ? 'topic' : 'topics'} · {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'}{openCount > 0 && ` · ${openCount} open`}
-        </p>
       </header>
 
       {practice.length > 0 && (
@@ -75,16 +71,17 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
             data-pretest-link
             class="inline-flex min-h-11 items-center justify-center rounded-pill bg-button px-6 py-3 text-on-button no-underline hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2"
           >take the pre-test</a>
-          <p class="mt-2 text-sm text-ink-soft" data-pretest-hint>a few questions from each lesson to find what you can skip.</p>
           <p class="mt-2 text-sm text-ink-soft" data-pretest-summary hidden></p>
         </section>
       )}
 
       <ul class="mt-8 space-y-6" data-testid="unit-plan-topics" aria-label={`Topics of ${unit.title}`}>
-        {plan.topics.map((topic, topicIndex) => (
+        {plan.topics.map((topic, topicIndex) => {
+          const sameAsUnit = plan.topics.length === 1 && topic.title.trim().toLowerCase() === unit.title.trim().toLowerCase();
+          return (
           <li class="rounded-xl border border-line bg-surface p-5 sm:p-6">
-            <h2 class="text-lg font-semibold wrap-anywhere">{topic.title}</h2>
-            <ul class="mt-3 list-disc space-y-1 pl-5 marker:text-ink-soft" data-testid="unit-plan-lessons" aria-label={`Lessons of ${topic.title}`}>
+            <h2 class={sameAsUnit ? 'sr-only' : 'text-lg font-semibold wrap-anywhere'}>{topic.title}</h2>
+            <ul class={`${sameAsUnit ? '' : 'mt-3 '}list-disc space-y-1 pl-5 marker:text-ink-soft`} data-testid="unit-plan-lessons" aria-label={`Lessons of ${topic.title}`}>
               {topic.lessons.map((lesson, lessonIndex) => {
                 const questionsLink = practiceHref(topicIndex, lessonIndex);
                 return (
@@ -128,7 +125,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
               })}
             </ul>
           </li>
-        ))}
+        );})}
       </ul>
 
       <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
@@ -189,10 +186,9 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
     }
     const link = section.querySelector<HTMLAnchorElement>('[data-pretest-link]');
     if (link) link.textContent = 'retake the pre-test';
-    section.querySelector<HTMLElement>('[data-pretest-hint]')?.setAttribute('hidden', '');
     const summary = section.querySelector<HTMLElement>('[data-pretest-summary]');
     if (summary) {
-      summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip. skipped lessons still open if you want them.';
+      summary.textContent = skipped + (skipped === 1 ? ' lesson' : ' lessons') + ' you can skip.';
       summary.hidden = false;
     }
   }

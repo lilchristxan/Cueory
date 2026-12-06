@@ -86,6 +86,8 @@ paths, CI and the preview build are unchanged.
   script. The logo stays lowercase "cueory", never retyped in another font, never narrower than 96px.
 - Study screens stay plain: no texture, embossing or frosted panels behind lesson or question text (D-41). Text on
   marketing backgrounds must pass the worst-case contrast tests in `tests/unit/tokens.test.ts`.
+- Copy: cut taglines, helper text and secondary labels on every page. If a screen needs them to make sense, fix the layout (clearer heading, grouping, order, one primary action), not more words. Keep accessible names, error and confirmation messages, non-colour right/wrong signals, and legal or safety text.
+- Make each change raise the user, developer and agent experience together, without breaking anything.
 - Content (lessons, items, cards, scripts) lives in the database, or in `/content` as labeled samples and approved
   public text, never hard-coded in components.
 - No clinical facts written by an engineer or an AI without a source and review record.

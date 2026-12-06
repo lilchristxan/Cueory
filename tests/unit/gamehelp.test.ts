@@ -90,7 +90,7 @@ describe('game help text (#736)', () => {
 
   it('keeps every rule of the piccline board in its help, since the board no longer prints them', () => {
     const text = GAME_HELP.suture.play.join(' ');
-    for (const part of ['each letter belongs to exactly one answer', 'the thread', 'drag across the letters', 'tapping the last letter again also submits', 'arrows move', 'a teal line joins', 'question marks', 'earn a cue']) {
+    for (const part of ['each letter belongs to exactly one answer', 'the thread', 'drag across the letters', 'tap the last letter again to check it', 'arrows move', 'a teal line joins', 'question marks', 'earn a cue']) {
       expect(text).toContain(part);
     }
   });

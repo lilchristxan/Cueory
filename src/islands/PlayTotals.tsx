@@ -48,8 +48,7 @@ export default function PlayTotals({ cta }: { cta: StatsCta }) {
   if (!gate) {
     return (
       <div className="play-hub-account-slot" data-testid="play-account-bar">
-        {cta.href ? <a href={cta.href} className="copper-button" aria-describedby="play-account-note">{cta.label}</a> : <p className="play-hub-account-note" data-testid="play-account-message">{cta.label}</p>}
-        {cta.href && <p id="play-account-note" className="play-hub-account-note">{cta.note}</p>}
+        {cta.href ? <a href={cta.href} className="copper-button">{cta.label}</a> : <p className="play-hub-account-note" data-testid="play-account-message">{cta.label}</p>}
       </div>
     );
   }

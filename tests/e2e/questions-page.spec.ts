@@ -18,7 +18,7 @@ test.describe('Task 95: modern sample questions page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
     await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
     await expect(page.getByTestId('questions-sample-note')).toHaveText('these are labeled samples');
-    await expect(page.getByText("these are sample questions with everyday answers. the lesson's own questions come later.")).toBeVisible();
+    await expect(page.getByText('everyday answers')).toHaveCount(0);
 
     const surface = page.getByTestId('question-surface');
     await expect(surface).toBeVisible();
@@ -82,7 +82,7 @@ test.describe('W20: the published questions page shell', () => {
     expect(built).toContain('loading questions…');
     await page.goto('/learn/questions?concept=sample-concept');
     await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
-    await expect(page.getByText('practice with published questions when they are available.')).toBeVisible();
+    await expect(page.getByText('practice with published questions when they are available.')).toHaveCount(0);
     const link = page.getByRole('navigation', { name: 'more ways to study' })
       .getByRole('link', { name: 'back to the course library' });
     await expect(link).toHaveAttribute('href', '/learn');

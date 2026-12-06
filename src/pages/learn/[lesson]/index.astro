@@ -14,7 +14,7 @@ import LessonVideo from '../../../islands/LessonVideo';
 import LessonVisuals from '../../../components/LessonVisuals.astro';
 import { studyModes } from '../../../config/modes';
 import { isShowable } from '../../../videos/schema';
-import { countInWords, normalizeLessonId, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
+import { normalizeLessonId, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { lessonModeTiles } from '../../../lessons/lessonmodes';
 
@@ -50,11 +50,7 @@ const ways = modeTiles.filter(({ href }) => href !== undefined).length;
     <section class="mt-section" aria-labelledby="study-modes-heading">
       <div class="mx-auto max-w-prose">
         <h2 id="study-modes-heading" class="text-xl">choose how to study</h2>
-        <p class="mt-3 text-ink-soft">
-          {ways === 0 ? 'study modes for this lesson are coming soon.' : (
-            <>{countInWords(ways)} {ways === 1 ? 'way' : 'ways'} to practice this lesson.</>
-          )}
-        </p>
+        {ways === 0 && <p class="mt-3 text-ink-soft">study modes for this lesson are coming soon.</p>}
       </div>
       <ul
         class="mt-6 mode-grid-fit grid gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"

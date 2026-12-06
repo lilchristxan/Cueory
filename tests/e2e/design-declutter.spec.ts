@@ -83,16 +83,13 @@ for (const [name, path] of routes) {
   });
 }
 
-test('support: the mission line is said once and the closing line is plain upright Lato (BRAND.md)', async ({ page }) => {
+test('support: no mission panel, thanks line or card taglines (copy cut)', async ({ page }) => {
   await markPanelsSeen(page);
   await page.goto('/support');
   await expect(page.getByText('making nursing school simpler for more nursing students.')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(1);
-  const thanks = page.getByText('thank you for helping nursing students.');
-  await expect(thanks).toBeVisible();
-  const look = await thanks.evaluate((el) => ({ style: getComputedStyle(el).fontStyle, family: getComputedStyle(el).fontFamily }));
-  expect(look.style).toBe('normal');
-  expect(look.family).toMatch(/lato/i);
+  await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(0);
+  await expect(page.getByText('thank you for helping nursing students.')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4);
 });
 
 test('account (signed out): the message lines up with the heading', async ({ page }) => {
@@ -122,7 +119,9 @@ test('play: the stats rows keep the stats and repeat no play buttons', async ({ 
   const stats = page.getByTestId('game-stats');
   await expect(stats).toBeVisible();
   await expect(stats.getByRole('link', { name: /^play / })).toHaveCount(0);
-  await expect(stats.getByRole('listitem').first()).toBeVisible();
+  // Nothing played: one empty-state line, not a "not played yet" row per game.
+  await expect(stats.getByRole('listitem')).toHaveCount(0);
+  await expect(stats.getByText('nothing yet.')).toBeVisible();
 });
 
 test('unit page: the topics are listed once and each lesson keeps its practice questions link', async ({ page }) => {
