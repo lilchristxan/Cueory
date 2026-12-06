@@ -103,15 +103,18 @@ describe('Tab stays inside the open side panel', () => {
 });
 
 describe('the page behind the open side panel', () => {
-  it('locks background scroll when opened and unlocks on close', () => {
-    const source = readFileSync(new URL('../../src/components/SiteMenu.astro', import.meta.url), 'utf8');
-    // The lock is fetched on first approach, never part of the script every page loads (page-type budget).
-    expect(source).not.toContain("import { lockPageScroll } from '../scripts/scrolllock';");
-    expect(source).toContain("import('../scripts/scrolllock')");
-    expect(source).toMatch(/lockPageScroll\?\.\(document\.documentElement, document\.body, window\)/);
-    expect(source).toContain('unlockScroll?.();');
+  it('locks background scroll when opened and unlocks on close, from a file loaded on first open', () => {
+    const menu = readFileSync(new URL('../../src/components/SiteMenu.astro', import.meta.url), 'utf8');
+    const lock = readFileSync(new URL('../../public/l.js', import.meta.url), 'utf8');
+    // Never bundled into the script every page loads (page-type budget).
+    expect(menu).not.toMatch(/import \{[^}]*\} from '\.\.\/scripts\/scrolllock'/);
+    expect(menu).toContain("const lock: string = '/l.js';");
+    expect(menu).toContain('import(/* @vite-ignore */ lock)');
+    expect(lock).toContain("position: 'fixed'");
+    expect(lock).toContain("root.style.overflow = 'hidden'");
+    expect(lock).toContain('window.scrollTo(x, y)');
+    expect(lock).toMatch(/dialog\.addEventListener\('close', release\)/);
     // A menu link releases the lock before the browser follows it, so a same-page link is not undone by the release.
-    expect(source).toMatch(/returnFocus = false;[\s\S]*?unlockScroll\?\.\(\);[\s\S]*?dialog\.close\(\);/);
+    expect(lock).toMatch(/link\.addEventListener\('click', release\)/);
   });
 });
-
