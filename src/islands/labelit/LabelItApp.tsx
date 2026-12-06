@@ -102,7 +102,9 @@ function Board({ set, signInHref }: BoardProps) {
 
   useEffect(() => watchMedia('(max-width: 39.99rem)', setPhone), []);
   // Each screen starts at the top, so the logo and bar are in view after Study or Back to editing.
-  useEffect(() => window.scrollTo(0, 0), [view]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   const shapes = history.present;
   const cards = cardsOf(shapes);
@@ -160,7 +162,7 @@ function Board({ set, signInHref }: BoardProps) {
               <Icon name="back" />
             </a>
           )}
-          <h1 className="li-title">Label it</h1>
+          <p className="li-title">Label it</p>
         </div>
         <div className="li-bar-group">
           {reviewing && session.queue.length > 0 && (

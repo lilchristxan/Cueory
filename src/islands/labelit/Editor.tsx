@@ -187,9 +187,7 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
     svg.current?.setPointerCapture(event.pointerId);
   };
 
-  const onShapeDown = (event: ReactPointerEvent<SVGGElement>, shape: Shape) => {
-    if (tool !== 'select') return;
-    event.stopPropagation();
+  const onShapeDown = (event: ReactPointerEvent<SVGSVGElement>, shape: Shape) => {
     const ids = expandToGroups(shapes, [shape.id]);
     const additive = event.shiftKey || event.ctrlKey || event.metaKey;
     let next = selected;
@@ -209,7 +207,10 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
   const onDown = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (event.button !== 0) return;
     const at = toRel(event);
-    if (tool === 'select') {
+    const hit = (event.target as Element).closest('[data-shape-id]');
+    const hitShape = hit ? shapes.find((s) => s.id === hit.getAttribute('data-shape-id')) : undefined;
+    if (tool === 'select' && hitShape) onShapeDown(event, hitShape);
+    else if (tool === 'select') {
       startDrag(event, { type: 'marquee', start: at, additive: event.shiftKey });
     } else if (tool === 'rect' || tool === 'ellipse') {
       startDrag(event, { type: 'draw', kind: tool, start: at });
@@ -417,7 +418,7 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
                     <Placed box={selectionBox} className="li-place">
                       <div className="li-frame">
                         {HANDLES.map((handle) => (
-                          <span key={handle} className="li-handle" data-handle={handle} aria-hidden="true" onPointerDown={(event) => onHandleDown(event, handle)} />
+                          <button key={handle} type="button" tabIndex={-1} aria-label={`Resize from ${handle}`} className="li-handle" data-handle={handle} onPointerDown={(event) => onHandleDown(event, handle)} />
                         ))}
                       </div>
                     </Placed>
@@ -435,8 +436,8 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
                         <g
                           key={shape.id}
                           className="li-shape"
+                          data-shape-id={shape.id}
                           data-selected={selected.includes(shape.id) || undefined}
-                          onPointerDown={(event) => onShapeDown(event, shape)}
                         >
                           {shape.kind === 'text' ? <TextNode shape={shape} size={box} /> : <Geometry shape={shape} size={box} className="li-mask" />}
                         </g>

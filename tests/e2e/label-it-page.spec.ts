@@ -154,7 +154,7 @@ test.describe('Label it page', () => {
     const hb = (await handle.boundingBox())!;
     await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
     await page.mouse.down();
-    await page.mouse.move(hb.x + 30, hb.y + 20, { steps: 4 });
+    await page.mouse.move(hb.x + hb.width / 2 + 30, hb.y + hb.height / 2 + 20, { steps: 4 });
     await page.mouse.up();
     expect((await first.boundingBox())!.width).toBeGreaterThan(moved.width + 10);
 

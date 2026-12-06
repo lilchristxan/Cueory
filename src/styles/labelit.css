@@ -134,8 +134,8 @@ textarea.li-field { height: var(--li-note); padding: var(--li-pad-field); resize
 
 .li-place { position: absolute; pointer-events: none; }
 .li-frame { position: absolute; inset: calc(-1 * var(--li-select-pad)); border: var(--li-px) solid var(--color-ink); pointer-events: none; }
-.li-handle { position: absolute; box-sizing: border-box; width: var(--li-handle); height: var(--li-handle); margin: calc(-0.5 * var(--li-handle)); padding: 0; border: var(--li-px) solid var(--color-ink); background: var(--study-page); pointer-events: auto; touch-action: none; }
-.li-handle::after { content: ''; position: absolute; inset: calc(-1 * var(--li-gap-2)); }
+.li-handle { position: absolute; box-sizing: border-box; width: var(--li-round); height: var(--li-round); margin: calc(-0.5 * var(--li-round)); padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; }
+.li-handle::before { content: ''; position: absolute; top: 50%; left: 50%; box-sizing: border-box; width: var(--li-handle); height: var(--li-handle); margin: calc(-0.5 * var(--li-handle)); border: var(--li-px) solid var(--color-ink); background: var(--study-page); }
 .li-handle[data-handle='nw'] { left: 0; top: 0; cursor: nwse-resize; }
 .li-handle[data-handle='n'] { left: 50%; top: 0; cursor: ns-resize; }
 .li-handle[data-handle='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
