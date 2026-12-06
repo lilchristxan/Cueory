@@ -229,11 +229,20 @@ test.describe('untouched tabs never write or delete a save', () => {
       expect(observed.document, `${stage}: current document`).toEqual([]);
       expect(observed.journal, `${stage}: all documents including pagehide`).toEqual([]);
     };
-    for (const path of ['/play/vialo', '/play/sudoku', '/play/crossword']) {
+    const games = [
+      { path: '/play/vialo', root: 'vialo' },
+      { path: '/play/sudoku', root: 'sudoku' },
+      { path: '/play/crossword', root: 'cueword' },
+    ];
+    for (const { path, root } of games) {
       await open(page, path);
+      // All three boards are client-only islands. Observe the actual board before starting the quiet period,
+      // so an unloaded island or a failed route cannot satisfy the no-mutation assertions.
+      await expect(page.getByTestId(root)).toBeVisible();
       await page.waitForTimeout(1500);
       await assertNoCalls(`${path} before reload`);
       await page.reload();
+      await expect(page.getByTestId(root)).toBeVisible();
       await page.waitForTimeout(500);
       await assertNoCalls(`${path} after reload`);
     }
