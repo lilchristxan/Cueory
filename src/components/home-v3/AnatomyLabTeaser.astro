@@ -1,0 +1,70 @@
+---
+/**
+ * Home page "the anatomy lab" section (Christian's approved rendering, 2026-11-28), under the vial platter: the
+ * skeleton turning while its bones spread apart onto a flat board and come back, with the lab's "spread structures
+ * apart" slider under it. The slider moves by itself until someone touches it (src/scripts/labtease.ts).
+ *
+ * Wide screens and a phone on its side show the wide pictures, edge to edge; an upright phone shows the tall ones (the
+ * browser picks, through one <picture>, so the other orientation is never fetched). The first picture is plain markup;
+ * the script fetches the other 36 of the orientation on show, in a size chosen for the screen (labtease.ts). The
+ * pictures are drawn ahead of time from the lab's model (scripts/render-home-anatomy.mjs), so no 3D code loads here.
+ *
+ * The lab is still a draft on its preview page (D-56), so this section follows the same build rule: staging, branch
+ * previews and drafts builds show it; the live site's build leaves it out until the lab opens there.
+ */
+import { draftsAllowed } from '../../islands/anatomylab';
+import { LAST_STEP, TALL_SETS, WIDE_MEDIA, WIDE_SETS, frameUrl } from '../../scripts/labtease';
+
+const shown = draftsAllowed({
+  WORKERS_CI: process.env.WORKERS_CI,
+  WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
+  CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
+});
+---
+
+{
+  shown && (
+    <section id="anatomy-lab" class="labtease scene scene-tint scroll-mt-section" aria-labelledby="labtease-heading" data-labtease="auto">
+      <div class="labtease-inner text-center" data-reveal-section>
+        <h2 id="labtease-heading" class="display labtease-heading">the anatomy lab</h2>
+        <p class="labtease-sub text-ink-soft">turn it, tap a bone, see its name.</p>
+        <div
+          class="labtease-stage"
+          role="img"
+          aria-label="The skeletal system, turning while its bones spread apart onto a flat board and come back together"
+        >
+          <picture>
+            <source
+              media={WIDE_MEDIA}
+              srcset={frameUrl(WIDE_SETS[0], 0)}
+              width={WIDE_SETS[0].width}
+              height={WIDE_SETS[0].height}
+            />
+            <img
+              src={frameUrl(TALL_SETS[0], 0)}
+              alt=""
+              aria-hidden="true"
+              width={TALL_SETS[0].width}
+              height={TALL_SETS[0].height}
+              loading="lazy"
+              decoding="async"
+              class="labtease-frame"
+              data-labtease-frame
+            />
+          </picture>
+        </div>
+        <div class="labtease-bar">
+          <label for="labtease-slider" class="sr-only">spread structures apart</label>
+          <input id="labtease-slider" class="labtease-slider" type="range" min="0" max={LAST_STEP} step="1" value="0" data-labtease-slider />
+        </div>
+        <a href="/preview/anatomy-lab" class="labtease-open" data-testid="labtease-open">open the anatomy lab</a>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { startLabTease } from '../../scripts/labtease';
+
+  startLabTease();
+</script>

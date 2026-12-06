@@ -1,0 +1,2 @@
+status: Privacy page lists every browser storage key by name, grouped by purpose, built from src/config/storage-keys.ts (needs Christian: the page text was adopted word for word on 2026-11-17).
+decision: D-pending (privacy) Add a "Everything saved on your device" section to /privacy, generated from the one key list so a key can never be missing; sign-in keys stay out until accounts open (held PR #1300). Reason: CLAUDE.md rule 2 (keep the privacy page true); cueory.tachyyy-mode was stored but not on the list.

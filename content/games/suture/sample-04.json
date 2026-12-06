@@ -1,100 +1,27 @@
 {
   "status": "sample",
+  "format": "path",
+  "clue": "a trip to the shore",
   "grid": [
-    "GREEN",
-    "BOSTP",
-    "LUEAI",
-    "RWMYN",
-    "EDHCK"
+    "KETARC",
+    "BCTUHA",
+    "EUSNSB",
+    "IDISAE",
+    "PECIOT",
+    "RNIPWA",
+    "EHCEVW",
+    "LLSLSE"
   ],
   "words": [
-    {
-      "cue": "the color of grass",
-      "answer": "GREEN",
-      "path": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ],
-        [
-          0,
-          2
-        ],
-        [
-          0,
-          3
-        ],
-        [
-          0,
-          4
-        ]
-      ]
-    },
-    {
-      "cue": "the color of a clear sky",
-      "answer": "BLUE",
-      "path": [
-        [
-          1,
-          0
-        ],
-        [
-          2,
-          0
-        ],
-        [
-          2,
-          1
-        ],
-        [
-          2,
-          2
-        ]
-      ]
-    },
-    {
-      "cue": "a light red, like a flamingo",
-      "answer": "PINK",
-      "path": [
-        [
-          1,
-          4
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          3,
-          4
-        ],
-        [
-          4,
-          4
-        ]
-      ]
-    },
-    {
-      "cue": "the color of a ripe tomato",
-      "answer": "RED",
-      "path": [
-        [
-          3,
-          0
-        ],
-        [
-          4,
-          0
-        ],
-        [
-          4,
-          1
-        ]
-      ]
-    }
-  ]
+    { "answer": "SEASIDE", "path": [[2,4],[3,5],[3,4],[3,3],[3,2],[3,1],[2,0]], "special": true },
+    { "answer": "SUNHAT", "path": [[2,2],[1,3],[2,3],[1,4],[0,3],[0,2]] },
+    { "answer": "BUCKET", "path": [[1,0],[2,1],[1,1],[0,0],[0,1],[1,2]] },
+    { "answer": "PICNIC", "path": [[5,3],[4,3],[4,2],[5,1],[5,2],[6,2]] },
+    { "answer": "WAVES", "path": [[6,5],[5,5],[6,4],[7,5],[7,4]] },
+    { "answer": "SHELL", "path": [[7,2],[6,1],[6,0],[7,0],[7,1]] },
+    { "answer": "TOWEL", "path": [[4,5],[4,4],[5,4],[6,3],[7,3]] },
+    { "answer": "CRAB", "path": [[0,5],[0,4],[1,5],[2,5]] },
+    { "answer": "PIER", "path": [[4,0],[3,0],[4,1],[5,0]] }
+  ],
+  "extras": ["BASE","BEAT","CASE","CUBE","NICE","PINE","SEAT","SIDE","WAVE","SUNSET"]
 }

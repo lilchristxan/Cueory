@@ -1,100 +1,27 @@
 {
   "status": "sample",
+  "format": "path",
+  "clue": "things you cook with",
   "grid": [
-    "MONTH",
-    "WLIGY",
-    "EEKUE",
-    "DBCFA",
-    "AYPVR"
+    "RRXMIW",
+    "ETEISH",
+    "SAPKNN",
+    "ATROEO",
+    "OTCHTV",
+    "IKLAEE",
+    "BKEPLN",
+    "OWLTTE"
   ],
   "words": [
-    {
-      "cue": "about four weeks",
-      "answer": "MONTH",
-      "path": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ],
-        [
-          0,
-          2
-        ],
-        [
-          0,
-          3
-        ],
-        [
-          0,
-          4
-        ]
-      ]
-    },
-    {
-      "cue": "seven days",
-      "answer": "WEEK",
-      "path": [
-        [
-          1,
-          0
-        ],
-        [
-          2,
-          0
-        ],
-        [
-          2,
-          1
-        ],
-        [
-          2,
-          2
-        ]
-      ]
-    },
-    {
-      "cue": "twelve months",
-      "answer": "YEAR",
-      "path": [
-        [
-          1,
-          4
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          3,
-          4
-        ],
-        [
-          4,
-          4
-        ]
-      ]
-    },
-    {
-      "cue": "from morning to night",
-      "answer": "DAY",
-      "path": [
-        [
-          3,
-          0
-        ],
-        [
-          4,
-          0
-        ],
-        [
-          4,
-          1
-        ]
-      ]
-    }
-  ]
+    { "answer": "KITCHEN", "path": [[6,1],[5,0],[4,1],[4,2],[4,3],[3,4],[2,5]], "special": true },
+    { "answer": "TOASTER", "path": [[3,1],[4,0],[3,0],[2,0],[1,1],[1,0],[0,0]] },
+    { "answer": "KETTLE", "path": [[5,1],[6,2],[7,3],[7,4],[6,4],[7,5]] },
+    { "answer": "PLATE", "path": [[6,3],[5,2],[5,3],[4,4],[5,4]] },
+    { "answer": "WHISK", "path": [[0,5],[1,5],[0,4],[1,4],[2,3]] },
+    { "answer": "APRON", "path": [[2,1],[2,2],[3,2],[3,3],[2,4]] },
+    { "answer": "MIXER", "path": [[0,3],[1,3],[0,2],[1,2],[0,1]] },
+    { "answer": "OVEN", "path": [[3,5],[4,5],[5,5],[6,5]] },
+    { "answer": "BOWL", "path": [[6,0],[7,0],[7,1],[7,2]] }
+  ],
+  "extras": ["CHAT","EASE","EAST","HEAT","KELP","LATE","LEAP","NEAT","NOTE","OATS","PART","PINE","PORT","RATE","REST","SEAT","STAR","TENT","TEST","TONE","WISH","TOAST"]
 }

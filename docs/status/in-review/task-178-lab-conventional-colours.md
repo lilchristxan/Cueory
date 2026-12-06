@@ -1,0 +1,1 @@
+status: in review: the anatomy lab colours every part conventionally (white bones, salmon-pink brain, organ colours from Servier Medical Art and the 3D Slicer anatomy table) and never with brand colours; D-pending: anatomy models are the one place colours outside the brand palette are allowed (Christian, 2026-11-28)

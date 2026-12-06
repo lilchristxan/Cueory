@@ -1,0 +1,1 @@
+status: Release check fixes after run 47255485279 (Safari): the /learn study-loop centre label no longer fades through low contrast, the home anatomy teaser test no longer loses its keys to the launch pop-up, and three Safari-timing races in the print-hint and glove-note tests are steadied.

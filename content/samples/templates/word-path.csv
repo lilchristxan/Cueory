@@ -1,0 +1,28 @@
+date,type,text,cells
+"# the day it plays, YYYY-MM-DD (leave blank to repeat the row above)","# clue (the theme clue, once), answer, special (the one answer that names the theme and touches two opposite edges) or extra (another word on the board that earns hints)","# the clue text, or the word in letters A to Z","# for answer and special: each letter's square as row-column, counting from 1 at the top left, separated by spaces (the board is 8 rows of 6 columns); blank for clue and extra"
+2026-12-01,clue,a calm study break,
+,special,BREAKTIME,1-1 2-2 3-3 3-4 4-5 5-5 6-6 6-5 7-5
+,answer,SUNLIGHT,7-6 8-6 8-5 8-4 8-3 8-2 7-1 8-1
+,answer,BREATHE,5-6 4-6 3-6 2-6 3-5 2-5 1-6
+,answer,PODCAST,7-2 6-3 7-3 7-4 6-4 5-4 5-3
+,answer,FRIEND,2-4 1-5 1-4 1-3 1-2 2-3
+,answer,PUZZLE,6-1 5-1 6-2 5-2 4-1 4-2
+,answer,MUSIC,3-1 2-1 3-2 4-3 4-4
+,extra,CAME,
+,extra,CAST,
+,extra,COST,
+,extra,EAST,
+,extra,HEAT,
+,extra,HERB,
+,extra,ITEM,
+,extra,POST,
+,extra,READ,
+,extra,SAME,
+,extra,SEAT,
+,extra,SITE,
+,extra,STEM,
+,extra,TIME,
+,extra,BREAD,
+,extra,BREAK,
+,extra,LIGHT,
+,extra,TREAT,

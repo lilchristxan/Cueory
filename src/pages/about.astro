@@ -1,0 +1,109 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site } from '../config/site';
+import { draftsAllowed } from '../islands/anatomylab';
+import { visibleFooterLinks } from '../config/legalfooter';
+import { aboutPageLinks } from '../config/sitenav';
+
+// The side bar no longer lists these pages, so they live here. A draft page is linked only where this build may show
+// drafts (never on the live site); a legal page only once approved (the footer's rule, #747).
+const drafts = draftsAllowed({
+  WORKERS_CI: process.env.WORKERS_CI,
+  WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
+  CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
+});
+const pageLinks = visibleFooterLinks(aboutPageLinks).filter((link) => link.draft !== true || drafts);
+---
+
+<Layout
+  title="about us"
+  description="Why cueory exists: our founder's story, and our mission to make studying for nursing school simpler for more students."
+  wide
+>
+  <!-- The lagoon behind the whole page: a still picture, which src/scripts/lagoon.ts turns into a silent looping film. -->
+  <div class="about-lagoon print:hidden" aria-hidden="true">
+    <video
+      class="about-lagoon-video"
+      muted
+      loop
+      playsinline
+      disablepictureinpicture
+      preload="none"
+      tabindex="-1"
+      width="1080"
+      height="3924"
+      poster="/images/about/lagoon-poster.webp"
+      data-src="/images/about/lagoon.mp4"
+      data-lagoon-video
+    ></video>
+  </div>
+  <div class="about-lagoon-page mx-auto flex w-full flex-col gap-8 px-gutter pb-section">
+    <div class="about-lagoon-top">
+      <figure class="about-lagoon-caption" data-testid="lagoon-credit">
+        <figcaption class="text-xs">
+          <span class="block font-bold">Mañagaha, a small islet off the coast of Saipan.</span>
+          <span class="mt-1 block">Photo: Marcus Hsu, via <a href="https://commons.wikimedia.org/wiki/File:Managaha_SW_2014.JPG" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">Wikimedia Commons<span class="sr-only"> (opens in a new tab)</span></a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license" class="underline underline-offset-2">CC BY-SA 4.0<span class="sr-only"> (opens in a new tab)</span></a>. Animated and cropped by Cueory, shared under the same licence.</span>
+        </figcaption>
+      </figure>
+      <button type="button" class="about-lagoon-toggle" aria-label="pause the background animation" data-lagoon-toggle data-lagoon-state="playing" hidden>
+        <svg class="about-lagoon-toggle-pause size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        <svg class="about-lagoon-toggle-play size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+      </button>
+    </div>
+    <header class="mx-auto w-full">
+      <h1 class="display about-lagoon-heading sr-only wrap-anywhere text-center text-display-lg sm:not-sr-only">we know nursing school is<br class="hidden sm:inline" /> hard.</h1>
+    </header>
+
+    <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="founder-heading" data-testid="founder-statement">
+      <div class="max-w-prose">
+        <h2 id="founder-heading" class="display wrap-anywhere text-2xl text-ink">about the founder</h2>
+        <p class="mt-4 wrap-anywhere text-ink">Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things! One of those Christian things is studying nursing to provide love and care to patients, their families, and the medical team I work with in whatever way I can.</p>
+        <p class="mt-4 wrap-anywhere text-ink">I was born and raised on Saipan, a tiny island in the middle of the Pacific Ocean. Growing up there taught me what it feels like to want to do something great for others and not have the resources to get there. One of the resources I value most is simply being heard and understood.</p>
+        <p class="mt-4 wrap-anywhere text-ink">During my senior year of high school, I had the privilege of joining a private college prep small group as the only student not living in an American state. Everyone in the group was accepted to at least one university with an acceptance rate under 10%. That intense program made me realize something about myself: my whole life I had been told to study, but no one had ever taught me how.</p>
+        <p class="mt-4 wrap-anywhere text-ink">Soon after I moved to Arizona to study computer science, I had an accident that brought me to the most prestigious hospital in the world. The nurses who cared for me persuaded and inspired me to switch my major to nursing, where I found a deep love for medical science and for caring for people at their most vulnerable. I kept learning how to learn, earned a full-ride scholarship to study nursing, and was hired and trained there as a nurse assistant by some of the best nurses.</p>
+        <p class="mt-4 wrap-anywhere text-ink">Later, attending Professor Arthur C. Brooks's Harvard course, Leadership and Happiness, helped me see that my happiness in nursing came from two places: caring for my patients, and helping classmates who were struggling. Cueory is an extension of that happiness, shared with as many students as I can reach.</p>
+        <p class="mt-4 wrap-anywhere text-ink">When I think about what inspires me to build Cueory, I think of my classmates who are single parents, providing for their families while staying afloat in one of the hardest degrees there is. I think of friends who failed a class and came back, because they couldn't let go of the patients they hope to care for one day. And I think of students with learning differences or mental health challenges, who work twice as hard just to keep pace. Most importantly, I think of all the patients every one of you will be blessed to care for.</p>
+        <p class="mt-4 wrap-anywhere text-ink">We'll keep finding ways to make nursing school simpler. If you'd like to help, you can <a href={site.tipPageUrl} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4 hover:text-ink-soft">support our mission on Ko-fi<span class="sr-only"> (opens in a new tab)</span></a>, or <a href="/message" class="underline underline-offset-4 hover:text-ink-soft">write to us</a> about how we can work together and do better.</p>
+        <p class="mt-6 text-ink"><span class="block">Respectfully,</span><span class="block">Christian</span></p>
+      </div>
+    </section>
+
+    <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="mission-heading">
+      <h2 id="mission-heading" class="display wrap-anywhere text-center text-2xl text-ink">our mission</h2>
+      <p class="display mt-4 wrap-anywhere text-center text-xl text-ink">To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.</p>
+    </section>
+
+    <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="support-heading">
+      <div class="flex flex-col items-center gap-5 text-center">
+        <h2 id="support-heading" class="display wrap-anywhere text-2xl text-ink">
+          help keep cueory accessible.
+        </h2>
+        <p class="text-ink">Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses.</p>
+        <a href={site.tipPageUrl} target="_blank" rel="noopener noreferrer" class="copper-button inline-flex min-h-11 items-center justify-center text-center">
+          support on Ko-fi<span class="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="veil min-w-0 p-6 sm:p-10" aria-labelledby="pages-heading" data-testid="about-links">
+      <h2 id="pages-heading" class="display text-xl text-ink sm:text-2xl">more pages</h2>
+      <ul class="mt-4 flex flex-col">
+        {
+          pageLinks.map((link) => (
+            <li>
+              <a href={link.href} class="inline-flex min-h-11 items-center text-ink underline underline-offset-4 hover:text-ink-soft">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { startLagoon } from '../scripts/lagoon';
+
+  startLagoon();
+</script>
