@@ -105,8 +105,10 @@ describe('Tab stays inside the open side panel', () => {
 describe('the page behind the open side panel', () => {
   it('locks background scroll when opened and unlocks on close', () => {
     const source = readFileSync(new URL('../../src/components/SiteMenu.astro', import.meta.url), 'utf8');
-    expect(source).toContain("import { lockPageScroll } from '../scripts/scrolllock';");
-    expect(source).toMatch(/lockPageScroll\(document\.documentElement, document\.body, window\)/);
+    // The lock is fetched on first approach, never part of the script every page loads (page-type budget).
+    expect(source).not.toContain("import { lockPageScroll } from '../scripts/scrolllock';");
+    expect(source).toContain("import('../scripts/scrolllock')");
+    expect(source).toMatch(/lockPageScroll\?\.\(document\.documentElement, document\.body, window\)/);
     expect(source).toContain('unlockScroll?.();');
     // A menu link releases the lock before the browser follows it, so a same-page link is not undone by the release.
     expect(source).toMatch(/returnFocus = false;[\s\S]*?unlockScroll\?\.\(\);[\s\S]*?dialog\.close\(\);/);

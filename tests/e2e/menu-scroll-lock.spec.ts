@@ -74,8 +74,9 @@ test.describe('site menu and the page behind it', () => {
     const link = dialog.locator('nav a[href="/play"]');
     await expect(link).toHaveCount(1);
     // Only the destination changes; use the real, already-wired drawer anchor to exercise its click handler.
-    await link.evaluate((el) => el.setAttribute('href', '#menu-scroll-test-target'));
-    await link.click();
+    // The link is marked first: once its href changes it no longer matches the locator that found it.
+    await link.evaluate((el) => { el.setAttribute('data-scroll-test-link', ''); el.setAttribute('href', '#menu-scroll-test-target'); });
+    await dialog.locator('[data-scroll-test-link]').click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/#menu-scroll-test-target$/);
     await expect(page.locator('body')).not.toHaveCSS('position', 'fixed');

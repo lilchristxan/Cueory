@@ -145,7 +145,6 @@ const current = currentHref(
 
 <script>
   import { isCloseKey, wrapFocus } from '../scripts/menu';
-  import { lockPageScroll } from '../scripts/scrolllock';
   import { cleanUrl, createSearchLoader, excerptParts, keepFocus, MAX_RESULTS, moveFocus, searchModuleUrl, statusText } from '../scripts/search';
 
   /** The parts of Pagefind's browser API the panel uses (https://pagefind.app/docs/api/). */
@@ -264,14 +263,30 @@ const current = currentHref(
     let returnFocus = true;
     let opener: HTMLButtonElement = openButton;
     let unlockScroll: (() => void) | undefined;
+    let opening = false;
+    // The scroll lock is a separate small file fetched when a menu button is first approached, so it is not part of the
+    // script every page loads (the page-type budget in docs/PERFORMANCE.md). A tap that comes before it arrives waits for it.
+    let lockPageScroll: typeof import('../scripts/scrolllock').lockPageScroll | undefined;
+    let loadingLock: Promise<void> | undefined;
+    const loadLock = () => (loadingLock ??= import('../scripts/scrolllock').then(
+      (module) => { lockPageScroll = module.lockPageScroll; },
+      () => undefined, // If it cannot load, the menu still opens; only the page behind it stays scrollable.
+    ));
 
     for (const button of openButtons) {
-      button.addEventListener('click', () => {
+      for (const type of ['pointerenter', 'focus', 'touchstart'] as const) button.addEventListener(type, () => void loadLock(), { once: true, passive: true });
+      button.addEventListener('click', async () => {
         // Keep the original scroll snapshot until the existing modal has closed and released it.
-        if (dialog.open || unlockScroll) return;
+        if (dialog.open || unlockScroll || opening) return;
         returnFocus = true;
         opener = button;
-        unlockScroll = lockPageScroll(document.documentElement, document.body, window);
+        if (!lockPageScroll) {
+          opening = true;
+          await loadLock();
+          opening = false;
+          if (dialog.open) return;
+        }
+        unlockScroll = lockPageScroll?.(document.documentElement, document.body, window);
         dialog.showModal();
         // Focus starts on the close button. Left to itself, the browser focuses the first focusable thing in the panel,
         // and once the links are taller than the window the panel's own scrolling box counts as one: Chromium would
