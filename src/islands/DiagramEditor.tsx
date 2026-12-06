@@ -54,6 +54,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const histRef = useRef<History<Diagram>>(startHistory(initial ?? example.current ?? emptyDiagram()));
   // A new organizer opens on "Start from a template"; an example or a given diagram goes straight to the canvas.
   const [chooser, setChooser] = useState(() => !initial && !example.current);
+  const chooserWasOpenRef = useRef(chooser);
+  const chooserReturnFocusRef = useRef<HTMLElement | null>(null);
   const [fitTick, setFitTick] = useState(0);
   const appRef = useRef<HTMLDivElement>(null);
   const [hist, setHist] = useState(histRef.current);
@@ -133,14 +135,34 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   }, []);
 
   // Everything behind the template chooser is switched off for keyboards and screen readers while it is open.
-  useLayoutEffect(() => { if (appRef.current) appRef.current.inert = chooser; }, [chooser]);
+  useLayoutEffect(() => {
+    const app = appRef.current;
+    if (app) app.inert = chooser;
+    if (chooser) {
+      chooserWasOpenRef.current = true;
+      return;
+    }
+    if (!chooserWasOpenRef.current) return;
+    chooserWasOpenRef.current = false;
+    const opener = chooserReturnFocusRef.current;
+    chooserReturnFocusRef.current = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    else canvasRef.current?.focus({ preventScroll: true });
+  }, [chooser]);
   useEffect(() => { if (fitTick) setView(fitView(histRef.current.present, sizeRef.current)); }, [fitTick]);
+
+  const openTemplateChooser = () => {
+    const active = document.activeElement;
+    chooserReturnFocusRef.current = active instanceof HTMLElement && appRef.current?.contains(active) ? active : null;
+    chooserWasOpenRef.current = true;
+    setChooser(true);
+  };
 
   const applyTemplate = (t: Template) => {
     // One undoable step: Undo brings back whatever was on the canvas before.
     apply(() => t.diagram());
     setSelection(null); setTool('select'); setSource(null); setRubber(null); setSheet('none'); setEditing(null);
-    setChooser(false); setFitTick((n) => n + 1);
+    setPanel(false); setChooser(false); setFitTick((n) => n + 1);
     say(t.id === 'blank' ? 'Blank canvas.' : `${t.name} template added.`);
   };
   const exportPng = async () => {
@@ -383,6 +405,14 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (chooser) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setChooser(false);
+      }
+      return;
+    }
     if (editing) return;
     const t = e.target as HTMLElement;
     if (t.closest('input, textarea, [contenteditable="true"]')) return;
@@ -548,7 +578,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
           <Sheet label="More" items={[
             { label: 'Redo', icon: 'redo', onClick: () => { doRedo(); setSheet('none'); }, disabled: !canRedo(hist) },
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
-            { label: 'Templates', icon: 'template', onClick: () => { setChooser(true); setSheet('none'); } },
+            { label: 'Templates', icon: 'template', onClick: openTemplateChooser },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
           ]} />
@@ -573,7 +603,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             diagram={diagram} selection={selection} controls={controls} text={panelText} actions={actions}
             onText={(v) => selShape && apply((d) => setShapeText(d, selShape.id, v), `text:${selShape.id}`)}
             onSelect={(s) => { select(s); if (s?.type === 'shape') focusAfter.current = s.id; }}
-            onClose={() => setPanel(false)} onTemplates={() => { setPanel(false); setChooser(true); }}
+            onClose={() => setPanel(false)} onTemplates={openTemplateChooser}
           />
         )}
       </div>
