@@ -103,6 +103,7 @@ test.beforeAll(async () => {
         adaptive_study_days: [],
         study_events: [{ id: uuid(2), item_id: uuid(3), item_version_id: uuid(4), kind: 'answered', ms_on_item: 900, mark: null, at: when, created_at: when }],
         my_flags: [],
+        my_flag_details: [],
         // Task 309: one made-up signed-in session, read in a separate user-owned RPC.
         my_sessions: [{
           id: uuid(5), created_at: when, updated_at: when, not_after: null,
@@ -166,7 +167,7 @@ test.beforeAll(async () => {
         },
         rpc(fn, args) {
           // Read-only RPCs do not belong in the mutation-call log used below.
-          if (fn === 'my_flags' || fn === 'my_sessions') return query(fn);
+          if (fn === 'my_flags' || fn === 'my_flag_details' || fn === 'my_sessions') return query(fn);
           if (fn === 'update_display_name') {
             calls.push('rpc:update_display_name:' + args.new_name);
             if (params.has('name-limited')) {

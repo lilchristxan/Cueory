@@ -43,6 +43,7 @@ export function publicPath(pathname: string): string {
  * The flag link's email subject names the page, so a report arrives with its context. The draft's body starts with the
  * patient-information reminder, so a visitor without JavaScript sees it where they type (Task 203).
  */
-export function flagMailto(email: string, pathname: string): string {
-  return `mailto:${email}?subject=${encodeURIComponent(`flag or comment: ${publicPath(pathname)}`)}&body=${encodeURIComponent(`${PATIENT_INFO_WARNING}\n\n`)}`;
+export function flagMailto(email: string, pathname: string, address?: string): string {
+  const where = address ? `page: ${address}\n\n` : '';
+  return `mailto:${email}?subject=${encodeURIComponent(`flag or comment: ${publicPath(pathname)}`)}&body=${encodeURIComponent(`${PATIENT_INFO_WARNING}\n\n${where}`)}`;
 }

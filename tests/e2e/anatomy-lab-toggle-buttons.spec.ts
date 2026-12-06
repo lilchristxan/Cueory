@@ -226,16 +226,35 @@ test.describe('anatomy lab toggles', () => {
     await expect(nearby).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('the flag link opens the form and a second press closes it without sending', async ({ page }) => {
+  test('the flag link opens the form, and Escape or a tap outside closes it without sending', async ({ page }) => {
+    const sent: string[] = [];
+    page.on('request', request => { if (/\/rest\/v1\/rpc\/submit_flag|^mailto:/.test(request.url())) sent.push(request.url()); });
+    page.on('framenavigated', frame => { if (frame.url().startsWith('mailto:')) sent.push(frame.url()); });
     await openLab(page);
     await select(page, 'fixture cube A');
     const flag = actions(page).getByRole('link', { name: 'flag or comment' });
     const form = page.getByTestId('flag-form');
     test.skip((await form.count()) === 0, 'no flag form on this page');
+    const dialog = page.getByTestId('flag-dialog');
     await flag.click();
     await expect(flag).toHaveAttribute('aria-expanded', 'true');
-    await flag.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(flag).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog).toHaveCount(0);
+    await expect(flag).toBeFocused();
+    await flag.click();
+    await expect(flag).toHaveAttribute('aria-expanded', 'true');
+    await expect(dialog).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    const view = page.viewportSize()!;
+    // A point on the dimmed area: outside the dialog's box, inside the window.
+    const x = box.x > 4 ? box.x / 2 : (box.x + box.width + view.width) / 2;
+    await page.mouse.click(x, view.height - 4);
+    await expect(flag).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog).toHaveCount(0);
+    await expect(flag).toBeFocused();
+    expect(sent).toEqual([]);
   });
 
   test('no bookmark button while signed out, and nothing is saved', async ({ page }) => {

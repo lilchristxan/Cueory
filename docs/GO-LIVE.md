@@ -93,7 +93,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 24 repository migration files as of 2 December 2026; all 24 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 25 repository migration files as of 5 December 2026; all 25 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -121,9 +121,10 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 22 | `20261129093700_crm_schema` | only after staging CRM schema/RLS/admin/audit tests and specific founder database approval |
 | 23 | `20261129120000_adaptive_progress` | only after the adaptive progress RLS, delete and export tests pass on staging and Christian's specific database approval (PR #1340) |
 | 24 | `20261202090000_crm_stats_sponsor_kit` | only after the CRM statistics admin, two-factor, small-group and privacy tests pass on staging and Christian's specific database approval (PR #1405) |
+| 25 | `20261205090000_flag_page_context` | only after staging flag page-address/device-details RLS and admin tests pass and Christian's specific privacy and database approval (task-flag/dialog-context). Apply before deploying the page that sends them; until then it falls back to plain `submit_flag`. |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
-   You should see the 24 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
+   You should see the 25 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
 2. Open https://supabase.com/dashboard, click **cueory-prod**, and check the name at the top says `cueory-prod`.
 3. Go to the **SQL Editor** section. [SB functions]
 4. For each **approved, not-yet-applied** file, in verified timestamp order: open it on GitHub (SETUP Part L's links, or click the file above and then **Raw**), copy all of it, click **New Query**, paste, and click **Run**. [SB functions]

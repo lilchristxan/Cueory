@@ -1082,6 +1082,7 @@ These are historical source-note summaries from their original merged PRs, folde
   - #634, release dry run from `staging` to `main`: **do not merge**, `needs-christian`. Rechecked 2026-11-17: `main` is 0 commits ahead of `staging`, and GitHub reports the PR mergeable; the earlier conflict report is obsolete. This remains a CI-only dry run, not release authorization. Check current CI results separately.
   - #635, two CodeQL high alerts in test files (test-only fix): checks green; waits for a completed Codex review.
 - Everything listed under "In review" on 2026-11-03 (#189, #157, #195, #191, #185, #188, #164, #180, #184, #174, #177, #178, #163, #172, #194, #156, #186 and the Release browser tests #55) has merged into `staging`; Christian merged the sensitive ones on 2026-11-04.
+- Notebook 1 (task-notebook/1-editor, 2026-12-05): the editor at /notebook (TipTap, MIT), no saving yet; the database, import/export and lesson-block PRs follow. Needs Christian's check on staging (sign in, or add ?preview=1 on staging).
 - Open pull requests write their line in their own file under `docs/status/in-review/` (see its README); the director moves them here in batches.
 
 ## Queued (Christian's change requests on issue #4, in his order)

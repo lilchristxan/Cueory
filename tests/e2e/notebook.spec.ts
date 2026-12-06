@@ -1,0 +1,310 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { markPanelsSeen } from './clock';
+import { sizeOf } from './projects';
+
+/**
+ * The notebook editor (/notebook). Nothing is saved, so every test starts from a fresh page. The editor opens without an
+ * account on test builds with ?preview=1; a plain visit (signed out) shows only the Sign in button.
+ */
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+async function openEditor(page: Page) {
+  await markPanelsSeen(page);
+  await page.goto('/notebook?preview=1');
+  await expect(page.locator('.nb-prose')).toBeVisible();
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+}
+
+async function write(page: Page, text: string) {
+  await page.locator('.nb-prose').click();
+  await page.keyboard.type(text);
+}
+
+const editor = (page: Page) => page.locator('.nb-prose');
+
+test('signed out: the one Sign in button, nothing else to do', async ({ page }) => {
+  await markPanelsSeen(page);
+  await page.goto('/notebook');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toHaveCount(1);
+  await expect(page.locator('.nb-prose')).toHaveCount(0);
+  const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test('a new page opens empty, takes a title and shows in the sidebar and breadcrumb', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the sidebar and breadcrumb are the desktop layout');
+  await openEditor(page);
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Untitled');
+  await page.getByRole('button', { name: 'New page' }).click();
+  const title = page.getByRole('textbox', { name: 'Page title' });
+  await expect(title).toBeFocused();
+  await page.keyboard.type('Week 1 notes');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Week 1 notes');
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Week 1 notes', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Enter');
+  await expect(editor(page)).toBeFocused();
+});
+
+test('the + button and the / menu add blocks; the menu filters as you type', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the phone adds blocks from its bottom bar');
+  await openEditor(page);
+  await write(page, 'Mixing');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/head');
+  const menu = page.getByRole('menu', { name: 'Add a block' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['H1Heading 1', 'H2Heading 2', 'H3Heading 3']);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/head');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second heading');
+  await expect(editor(page).locator('h2')).toHaveText('Second heading');
+
+  // The + beside a block opens the same menu on a new line below it.
+  await page.keyboard.press('Enter');
+  await editor(page).locator('h2').hover();
+  await page.getByRole('button', { name: 'Add block below' }).click();
+  await expect(menu).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'To-do' }).click();
+  await page.keyboard.type('Print the handout');
+  await expect(editor(page).locator('ul[data-type="taskList"]')).toContainText('Print the handout');
+});
+
+test('silent markdown shortcuts turn the line into a block', async ({ page }) => {
+  await openEditor(page);
+  await editor(page).click();
+  const cases: Array<[string, string]> = [['# ', 'h1'], ['## ', 'h2'], ['### ', 'h3'], ['- ', 'ul > li'], ['1. ', 'ol > li'], ['[] ', 'ul[data-type="taskList"]'], ['> ', 'blockquote']];
+  for (const [marker, selector] of cases) {
+    await page.keyboard.type(marker);
+    await page.keyboard.type('x');
+    await expect(editor(page).locator(selector).last(), marker).toContainText('x');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+  }
+  await expect(editor(page)).not.toContainText('# ');
+});
+
+test('blocks move up and down from the handle menu with the keyboard', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the phone moves blocks from its bottom bar');
+  await openEditor(page);
+  await write(page, 'First');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Third');
+  const order = () => editor(page).locator('> p').allTextContents();
+  expect(await order()).toEqual(['First', 'Second', 'Third']);
+
+  const handle = page.getByRole('button', { name: 'Block options' });
+  await handle.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Block options' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Delete', 'Duplicate', 'Turn into', 'Move up', 'Move down']);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  expect(await order()).toEqual(['First', 'Third', 'Second']);
+
+  await handle.focus();
+  await page.keyboard.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Move up' }).click();
+  expect(await order()).toEqual(['Third', 'First', 'Second']);
+
+  await handle.focus();
+  await page.keyboard.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Duplicate' }).click();
+  expect(await order()).toEqual(['Third', 'Third', 'First', 'Second']);
+  await handle.focus();
+  await page.keyboard.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Delete' }).click();
+  expect(await order()).toEqual(['Third', 'First', 'Second']);
+});
+
+test('the handle menu turns a block into another kind', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the phone turns blocks from its bottom bar');
+  await openEditor(page);
+  await write(page, 'Dry ingredients first');
+  await page.getByRole('button', { name: 'Block options' }).click();
+  await page.getByRole('menuitem', { name: 'Turn into' }).click();
+  await page.getByRole('menuitem', { name: 'Quote' }).click();
+  await expect(editor(page).locator('blockquote')).toContainText('Dry ingredients first');
+});
+
+test('the selection bubble formats text', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the phone has no selection bubble');
+  await openEditor(page);
+  await write(page, 'Bring the labelled box');
+  await page.keyboard.press('Shift+Home');
+  const bubble = page.getByRole('toolbar', { name: 'Format selected text' });
+  await expect(bubble).toBeVisible();
+  await expect(bubble.getByRole('button', { name: 'Turn into' })).toContainText('Text');
+  for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Highlight', 'Link']) await expect(bubble.getByRole('button', { name })).toBeVisible();
+  await bubble.getByRole('button', { name: 'Bold' }).click();
+  await expect(bubble.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
+  await bubble.getByRole('button', { name: 'Italic' }).click();
+  await bubble.getByRole('button', { name: 'Highlight' }).click();
+  await expect(editor(page).locator('strong em mark, strong mark em, em strong mark, mark strong em, em mark strong, mark em strong').first()).toBeVisible();
+
+  await bubble.getByRole('button', { name: 'Link' }).click();
+  await page.getByRole('textbox', { name: 'Link address' }).fill('javascript:alert(1)');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('web or email');
+  await page.getByRole('textbox', { name: 'Link address' }).fill('example.com');
+  await page.keyboard.press('Enter');
+  await expect(editor(page).locator('a')).toHaveAttribute('href', 'https://example.com/');
+
+  await page.keyboard.press('Shift+Home');
+  await page.getByRole('toolbar', { name: 'Format selected text' }).getByRole('button', { name: 'Turn into' }).click();
+  await page.getByRole('menuitem', { name: 'Heading 1' }).click();
+  await expect(editor(page).locator('h1')).toContainText('Bring the labelled box');
+});
+
+test('a toggle folds and unfolds its blocks', async ({ page }) => {
+  await openEditor(page);
+  await editor(page).click();
+  await page.keyboard.type('/toggle');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Why do dry ingredients go first?');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('They spread evenly.');
+  const body = editor(page).locator('[data-nb-body]');
+  await expect(body).toBeVisible();
+  const button = editor(page).getByRole('button', { name: 'Collapse' });
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await button.click();
+  await expect(body).toBeHidden();
+  await editor(page).getByRole('button', { name: 'Expand' }).click();
+  await expect(body).toBeVisible();
+});
+
+test('From Cueory shows an empty state', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the phone opens it from its Add sheet');
+  await openEditor(page);
+  await editor(page).click();
+  await page.keyboard.type('/');
+  const menu = page.getByRole('menu', { name: 'Add a block' });
+  await expect(menu.getByRole('menuitem')).toHaveCount(12);
+  await menu.getByRole('menuitem', { name: 'From Cueory' }).click();
+  await expect(page.getByRole('menu', { name: 'From Cueory' })).toContainText('Nothing saved yet');
+});
+
+test('pages: duplicate, move, delete to Trash and restore', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the sidebar is covered on the phone layout below');
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Week 1 notes');
+  await write(page, 'Bring the box');
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await expect(side.getByRole('button', { name: 'Week 1 notes copy', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(editor(page)).toContainText('Bring the box');
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Move to' }).click();
+  await page.getByRole('menuitem', { name: 'Med-surg I' }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Med-surg I');
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(side.getByRole('button', { name: 'Week 1 notes copy', exact: true })).toHaveCount(0);
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await page.getByRole('button', { name: /Restore/ }).click();
+  await side.getByRole('button', { name: 'Week 1 notes copy', exact: true }).click();
+  await expect(editor(page)).toContainText('Bring the box');
+  await side.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('searchbox', { name: 'Search pages' }).fill('copy');
+  await expect(side.getByRole('group', { name: 'Search results' }).getByRole('button')).toHaveCount(1);
+});
+
+test('a page inside a page: one level only', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'covered with the desktop sidebar');
+  await openEditor(page);
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await side.getByRole('button', { name: 'Untitled', exact: true }).hover();
+  await side.getByRole('button', { name: /Add a page inside/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')).toHaveCount(3);
+  await expect(side.getByRole('button', { name: /Add a page inside/ })).toHaveCount(1);
+});
+
+test('phone: the bottom bar adds, turns, moves and undoes', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the bottom bar is the phone layout');
+  await openEditor(page);
+  await write(page, 'Mixing');
+  const bar = page.getByRole('toolbar', { name: 'Block tools' });
+  await expect(bar.getByRole('button')).toHaveText(['Add', 'Turn into', 'Move', 'Undo']);
+
+  await bar.getByRole('button', { name: 'Add' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a block' });
+  await expect(sheet.getByRole('button')).toHaveText(['Text', 'H1Heading 1', 'H2Heading 2', 'H3Heading 3', 'Bulleted list', 'Numbered list', 'To-do', 'Toggle', 'Quote', 'Divider', 'Picture', 'From Cueory']);
+  await sheet.getByRole('button', { name: 'Bulleted list' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.type('Dry first');
+  await expect(editor(page).locator('ul')).toContainText('Dry first');
+
+  await bar.getByRole('button', { name: 'Turn into' }).click();
+  await page.getByRole('dialog', { name: 'Turn into' }).getByRole('button', { name: 'Heading 2' }).click();
+  await expect(editor(page).locator('h2')).toContainText('Dry first');
+
+  await bar.getByRole('button', { name: 'Move' }).click();
+  await page.getByRole('dialog', { name: 'Move' }).getByRole('button', { name: 'Move up' }).click();
+  await expect(editor(page).locator('> *').first()).toHaveJSProperty('tagName', 'H2');
+
+  await bar.getByRole('button', { name: 'Undo' }).click();
+  await expect(editor(page).locator('> *').first()).toHaveJSProperty('tagName', 'P');
+
+  await bar.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('dialog', { name: 'Add a block' }).getByRole('button', { name: 'From Cueory' }).click();
+  await expect(page.getByRole('dialog', { name: 'From Cueory' })).toContainText('Nothing saved yet');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('phone: pages and search open as a drawer', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the drawer is the phone layout');
+  await openEditor(page);
+  await page.getByRole('button', { name: 'Pages and search' }).click();
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await expect(side).toBeVisible();
+  await side.getByRole('button', { name: 'New page' }).click();
+  await expect(side).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+});
+
+test('a page with every block has no accessibility violations and no sideways scroll', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Week 1 notes');
+  await editor(page).click();
+  const lines = ['## Mixing', 'Bring the labelled box on Tuesday.', '[] Bring the labelled box', '- Dry ingredients first', '1. Combine the dry mix', '> A tidy bench makes each step easier.', '---'];
+  for (const line of lines) {
+    await page.keyboard.type(line);
+    await page.keyboard.press('Enter');
+    if (line.startsWith('[]') || line.startsWith('- ') || line.startsWith('1.')) await page.keyboard.press('Enter');
+  }
+  await page.keyboard.type('/toggle');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Why do dry ingredients go first?');
+  await expect(editor(page).locator('h2, ul, ol, blockquote, hr, [data-nb-toggle]')).toHaveCount(7);
+  await page.waitForTimeout(300);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `scrolls sideways at ${sizeOf(info)}`).toBeLessThanOrEqual(0);
+  const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+});
+
+test('the pages are in the page title and nothing is stored in the browser', async ({ page }) => {
+  await openEditor(page);
+  await write(page, 'Private words');
+  await page.waitForTimeout(500);
+  const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  expect(stored).not.toContain('Private words');
+});
