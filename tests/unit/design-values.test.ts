@@ -43,9 +43,9 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
-    path: 'islands/LabelItBoard.tsx',
-    matches: text => text.includes('clamp(0px, calc('),
-    reason: 'label boxes are positioned from submitted image percentages at runtime',
+    path: 'islands/labelit/LabelItApp.tsx',
+    matches: text => /^useEffect\(\(\) => watchMedia\('\(max-width: 39\.99rem\)', setPhone\), \[\]\);$/.test(text.trim()),
+    reason: 'the label it phone layout starts at a media-query boundary (it matches tokens.css mathphone and the notebook)',
   },
   {
     kind: 'size',
