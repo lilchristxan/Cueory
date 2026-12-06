@@ -109,6 +109,14 @@ test.describe('anatomy lab: search every body system', () => {
     expect(result.violations).toEqual([]);
   });
 
+  test('the visible credits name Uberon and link its licence', async ({ page }) => {
+    await openLab(page);
+    const credits = page.getByTestId('anatomy-credits');
+    await expect(credits).toContainText('Related names: Uberon (Mungall et al., 2012), CC BY 3.0');
+    await expect(credits.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
+    await expect(credits.getByRole('link', { name: 'Uberon' })).toHaveAttribute('href', 'https://github.com/obophenotype/uberon');
+  });
+
   test('the test fixture is only searchable when the address asks for it', async ({ page }) => {
     await openLab(page, URL);
     await searchButton(page).click();

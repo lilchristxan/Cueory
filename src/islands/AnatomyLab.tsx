@@ -1951,6 +1951,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </p>
             <p>{releaseNoteFor(system)}</p>
             {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
+            {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
               </p>
@@ -2257,6 +2265,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </p>
             <p>{releaseNoteFor(system)}</p>
             {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
+            {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
               </p>
@@ -2402,7 +2418,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   setActiveResult(0);
                   setQuery(e.target.value);
                 }}
-                onBlur={() => setSearchOpen(false)}
+                onBlur={(e) => {
+                  // Tapping a result moves the focus to it, inside the list: the search stays open for the pick.
+                  if (e.relatedTarget instanceof Element && e.relatedTarget.closest('#anatomy-search-results')) return;
+                  setSearchOpen(false);
+                }}
                 onKeyDown={(e) => {
                   const count = searching ? searchHits.length : 0;
                   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && count > 0) {
@@ -2429,8 +2449,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 {searching ? (searchHits.length === 0 ? 'no structures found' : `${searchHits.length} ${searchHits.length === 1 ? 'structure' : 'structures'} found`) : ''}
               </p>
               {searching && searchHits.length > 0 && (
-                // The mouse-down is cancelled so tapping a result does not take the focus from the box (which would close the search first).
-                <ul id="anatomy-search-results" role="listbox" aria-label="structures in every body system" className="lab-results" onMouseDown={(e) => e.preventDefault()}>
+                <ul id="anatomy-search-results" role="listbox" aria-label="structures in every body system" className="lab-results">
                   {searchHits.map((hit, i) => (
                     <li
                       key={hit.id}
@@ -2438,8 +2457,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       role="option"
                       aria-selected={i === activeResult}
                       className="lab-result"
+                      tabIndex={-1}
                       onClick={() => chooseSearchHit(hit)}
-                      onMouseMove={() => i !== activeResult && setActiveResult(i)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        chooseSearchHit(hit);
+                      }}
                     >
                       <span className="lab-result-name">{hit.matchedAlias ? `${hit.name} (${hit.matchedAlias})` : hit.name}</span>
                       <span className="lab-result-meta"> · {hit.systemTitle}</span>

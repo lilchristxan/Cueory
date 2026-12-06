@@ -214,7 +214,8 @@ describe('the top bar: back chevron, logo in the middle, search and settings', (
     const { readFileSync } = await import('node:fs');
     const lab = readFileSync('src/islands/AnatomyLab.tsx', 'utf8');
     expect(lab).toContain('onClick={() => setSearchOpen(true)}');
-    expect(lab).toContain('onBlur={() => setSearchOpen(false)}');
+    expect(lab).toContain('onBlur={(e) => {'); // a tap on a search result keeps it open (focus moves inside the list)
+    expect(lab).toContain('setSearchOpen(false);');
     expect(lab).toContain("e.key !== 'Escape'");
     expect(lab).toContain('searchButtonRef.current?.focus()');
     // While it is open, only the search field is drawn: no back button, logo, search button or gear.

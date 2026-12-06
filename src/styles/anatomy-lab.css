@@ -336,6 +336,7 @@
     font-size: var(--lab-row-size);
     cursor: pointer;
   }
+  .lab-result:hover,
   .lab-result[aria-selected='true'] {
     background: var(--lab-row-on);
     border-color: var(--lab-ring);
