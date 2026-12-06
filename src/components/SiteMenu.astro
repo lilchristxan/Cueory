@@ -246,6 +246,8 @@ const current = currentHref(
 
     for (const button of openButtons) {
       button.addEventListener('click', () => {
+        // Keep the original scroll snapshot until the existing modal has closed and released it.
+        if (dialog.open || unlockScroll) return;
         returnFocus = true;
         opener = button;
         unlockScroll = lockPageScroll(document.documentElement, document.body, window);
