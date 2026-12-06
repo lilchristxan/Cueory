@@ -49,6 +49,8 @@ const requiredPages = [
 const initialJsBudget = {
   // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
   'notebook.html': 91673,
+  // The flashcards builder (task-build/flashcards-1): React island with the editor, study, CSV and print sheets, no third-party code. Measured 2026-12-06.
+  'cards.html': 94616,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -334,8 +336,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  // focused study screen (approved #1331 design) owns the top of the screen
-  const fullScreenPages = new Set(['notebook.html', 'learn/study-skills/questions.html']);
+  // Focused study screens (approved #1331 design, Label it, Flashcards) own the top of the screen.
+  const fullScreenPages = new Set(['notebook.html', 'learn/study-skills/questions.html', 'learn/study-skills/label-it.html', 'cards.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -511,8 +513,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/label-it.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      ...(heldBack ? [] : [expect.stringMatching(/^\{&quot;src&quot;:\[0,&quot;\/learn\/study-skills\/label-it\/study-skills-01\.json&quot;\],&quot;signInHref&quot;:\[0,&quot;[^&]+&quot;\]\}$/)]),
+      // The page passes accountsOff while the accounts gate is closed, so the flag button stays signed out.
+      expect.stringMatching(/^\{&quot;page&quot;:\[0,&quot;\/learn\/study-skills\/label-it\.html&quot;\],&quot;itemId&quot;:\[0\],&quot;itemVersionId&quot;:\[0\],&quot;variant&quot;:\[0,&quot;icon&quot;\](,&quot;accountsOff&quot;:\[0,true\])?\}$/),
     ]);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/label-it/study-skills-01.json'), 'utf8'));
     expect(served.labels.map((l: { text: string }) => l.text)).toEqual(source.labels.map((l: { text: string }) => l.text));
