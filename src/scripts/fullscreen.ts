@@ -47,8 +47,8 @@ export function bindFullscreenButton(button: HTMLElement, doc: Document = docume
   const sync = (active: boolean) => {
     button.setAttribute('aria-pressed', String(active));
     button.setAttribute('aria-label', fullscreenLabel(active));
-    button.querySelector<HTMLElement>('[data-fs-expand]')?.toggleAttribute('hidden', active);
-    button.querySelector<HTMLElement>('[data-fs-collapse]')?.toggleAttribute('hidden', !active);
+    button.querySelector<HTMLElement>('[data-fs-expand]')?.classList.toggle('hidden', active);
+    button.querySelector<HTMLElement>('[data-fs-collapse]')?.classList.toggle('hidden', !active);
   };
   const click = () => { void toggleFullscreen(doc); };
   button.hidden = false;
