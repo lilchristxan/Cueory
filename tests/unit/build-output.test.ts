@@ -337,8 +337,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   const standalonePages = new Set(['play/vialo.html']);
   // breaks.html is a full-screen page (Christian, 6 Dec 2026): header, building strip and footer are all left out, like the game pages (D-207).
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  // focused study screen (approved #1331 design) owns the top of the screen
-  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html']);
+  // Focused study screens (approved #1331 design, Label it, Flashcards) and /breaks own the top of the screen.
+  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html', 'learn/study-skills/label-it.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -514,8 +514,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/label-it.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      ...(heldBack ? [] : [expect.stringMatching(/^\{&quot;src&quot;:\[0,&quot;\/learn\/study-skills\/label-it\/study-skills-01\.json&quot;\],&quot;signInHref&quot;:\[0,&quot;[^&]+&quot;\]\}$/)]),
+      // The page passes accountsOff while the accounts gate is closed, so the flag button stays signed out.
+      expect.stringMatching(/^\{&quot;page&quot;:\[0,&quot;\/learn\/study-skills\/label-it\.html&quot;\],&quot;itemId&quot;:\[0\],&quot;itemVersionId&quot;:\[0\],&quot;variant&quot;:\[0,&quot;icon&quot;\](,&quot;accountsOff&quot;:\[0,true\])?\}$/),
     ]);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/label-it/study-skills-01.json'), 'utf8'));
     expect(served.labels.map((l: { text: string }) => l.text)).toEqual(source.labels.map((l: { text: string }) => l.text));

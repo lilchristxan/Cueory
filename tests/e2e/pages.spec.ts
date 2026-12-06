@@ -362,8 +362,8 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    // A focused study screen (learn mode, cards and questions; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
-    const focused = /\/(learn-mode|cards|study-skills\/questions)$/.test(path);
+    // A focused study screen (learn mode, cards, questions and Label it; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards|label-it|study-skills\/questions)$/.test(path);
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
@@ -1493,7 +1493,7 @@ test.describe('fill-in at 320 px', () => {
 test.describe('label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  test('shows and grades each mask by keyboard and tap, then studies only the missed ones', async ({ page }) => {
+  test('edits masks, reviews a card on the phone layout and never scrolls sideways', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
     await page.goto('/learn/study-skills');
@@ -1505,44 +1505,22 @@ test.describe('label it at 320 px', () => {
 
     const board = page.getByTestId('labelit');
     await expect(board).toBeVisible();
-    const live = page.getByTestId('labelit-live');
-    const status = page.getByTestId('labelit-status');
     const axe = async () => {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     };
 
-    // The drawing loads, with its credit, and nothing in the board names a hidden label.
-    await expect.poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(board).toContainText('drawing: cueory');
-    await expect(board).not.toContainText(/roof|chimney|window|door/);
-    await expect(status).toHaveText('1 of 4');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
+    await expect(page.getByTestId('card-count')).toHaveText('4 cards');
+    await expect(board.locator('[data-shape]')).toHaveCount(4);
     await axe();
 
-    // Keyboard on the drawing: the mask keeps focus and says what it was.
-    await page.getByTestId('cover-1').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4: roof');
-    await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('Label 1 of 4: roof.');
-
-    // Mark it still learning by tap; "Show" then asks the next mask.
-    await board.getByRole('button', { name: 'Still learning', exact: true }).click();
-    await expect(live).toHaveText('roof: Still learning. Next: label 2 of 4.');
-    for (const mark of ['Know it', 'Know it', 'Still learning'] as const) {
-      await board.getByRole('button', { name: 'Show', exact: true }).click();
-      await board.getByRole('button', { name: mark, exact: true }).click();
-    }
-    await expect(page.getByTestId('labelit-result')).toContainText('2 of 4 known');
+    await board.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(board.getByTestId('target-mask')).toHaveCount(1);
+    await expect(page.getByTestId('review-count')).toHaveText('1 of 4');
     await axe();
-
-    await board.getByRole('button', { name: 'Study the ones I missed' }).click();
-    await expect(status).toHaveText('1 of 2');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('Label 1 of 4, hidden');
-    await expect(page.getByTestId('cover-4')).toHaveAccessibleName('Label 4 of 4, hidden');
-    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('Label 2 of 4: chimney, known');
+    await board.getByRole('button', { name: 'Show answer', exact: true }).click();
+    await expect(board.getByRole('button', { name: 'Toggle masks' })).toBeVisible();
     await axe();
     expect(errors).toEqual([]);
   });
