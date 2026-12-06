@@ -27,7 +27,7 @@
 .li-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--li-gap-3); padding: var(--li-bar-side) var(--li-bar-side) 0; }
 .li-app[data-phone] .li-bar { padding: var(--li-bar-side-phone) var(--li-bar-side-phone) 0; }
 .li-bar-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--li-gap-3); }
-.li-title { margin: 0; font-size: var(--li-title); font-weight: 600; line-height: 1.4; }
+.li-title { margin: 0; font-size: var(--li-title); font-weight: 600; line-height: var(--li-leading); }
 .li-count { color: var(--color-ink-soft); font-size: var(--li-small); font-weight: 500; }
 
 .li-round {
@@ -151,7 +151,7 @@ textarea.li-field { height: var(--li-note); padding: var(--li-pad-field); resize
 /* ---- review ---- */
 .li-review { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--li-gap-5); box-sizing: border-box; width: 100%; max-width: calc(var(--li-review-width) + 2 * var(--li-bar-side)); margin: 0 auto; padding: var(--li-gap-7) var(--li-bar-side) 0; }
 .li-app[data-phone] .li-review { gap: var(--li-gap-4); padding: var(--li-gap-5) var(--li-bar-side-phone) 0; }
-.li-header { margin: 0; font-size: var(--li-title); font-weight: 600; line-height: 1.4; text-align: center; }
+.li-header { margin: 0; font-size: var(--li-title); font-weight: 600; line-height: var(--li-leading); text-align: center; }
 .li-app[data-phone] .li-header { font-size: var(--li-title-phone); }
 .li-extra { margin: 0; color: var(--color-ink-soft); text-align: center; overflow-wrap: anywhere; }
 .li-foot { display: flex; flex-direction: column; align-items: center; gap: var(--li-gap-5); width: 100%; max-width: var(--li-review-width); }

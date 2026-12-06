@@ -2942,6 +2942,7 @@
   --li-small: 0.9375rem;            /* 15 px */
   --li-label: 0.875rem;             /* 14 px */
   --li-body: 1rem;
+  --li-leading: 1.5;                /* the least line height body text may have */
   --li-px: 1.5px;                   /* the hairline on buttons and fields */
   --li-stroke: 2px;                 /* a mask's edge */
   --li-stroke-bold: 3px;            /* the revealed mask's outline */
