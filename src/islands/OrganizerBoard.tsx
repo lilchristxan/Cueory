@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
+import { ReadAloudButton } from './QuestionParts';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
@@ -244,6 +245,9 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
     <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
+    <div className="mt-2 flex items-center gap-2">
+      <ReadAloudButton text={`${set.title}. pick an item, then a group or the tray. check when you are ready.`} />
+    </div>
     <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
     <div
       role="progressbar" aria-label="organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
