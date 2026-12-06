@@ -1,0 +1,99 @@
+---
+import { getCollection } from 'astro:content';
+import { socials } from '../config/site';
+import Layout from '../layouts/Layout.astro';
+import { isShowable } from '../videos/schema';
+
+// Only published videos from /content/videos show here (D-82). Titles, ids and thumbnails come from those files.
+const published = (await getCollection('videos')).map((entry) => entry.data).filter((video) => isShowable(video.status));
+const groupName = (lesson: string) => (/^M\d{2}-L\d{2}$/.test(lesson) ? 'Med-surg I' : lesson.startsWith('study-skills') ? 'Study skills' : 'Other lessons');
+const groups = [...new Set(published.map((video) => groupName(video.lesson)))].map((heading) => ({
+  heading,
+  videos: published.filter((video) => groupName(video.lesson) === heading),
+}));
+const social = socials.filter((s) => s.href && ['tiktok', 'instagram', 'youtube'].includes(s.id));
+const tile = 'flex flex-col max-sm:flex-row max-sm:gap-3 max-sm:p-2 overflow-hidden rounded-(--vl-radius) border border-line bg-surface text-ink no-underline hover:border-control focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus motion-safe:transition motion-safe:hover:-translate-y-0.5 [&:hover_.vl-title]:underline';
+const cover = 'relative flex max-sm:w-32 max-sm:flex-none max-sm:overflow-hidden max-sm:rounded-lg aspect-video items-center justify-center bg-ink-soft bg-size-[var(--vl-dot-pitch)_var(--vl-dot-pitch)] bg-[radial-gradient(circle,var(--color-surface)_var(--vl-dot-inner),transparent_var(--vl-dot-outer))]';
+const filters = [
+  ['all', 'All'],
+  ['lessons', 'Lessons'],
+  ['social', 'Social'],
+] as const;
+---
+
+<Layout title="Videos" description="Cueory lesson videos and where to watch more of them on social media.">
+  <div class="mx-auto flex max-w-6xl flex-col gap-8 py-8">
+    <h1 class="text-3xl font-bold text-ink">Videos</h1>
+
+    <div role="group" aria-label="Filter videos" data-vl-filters hidden class="flex gap-2">
+      {
+        filters.map(([id, label]) => (
+          <button
+            type="button"
+            data-vl-filter={id}
+            aria-pressed={id === 'all' ? 'true' : 'false'}
+            class="inline-flex min-h-11 min-w-22 items-center justify-center rounded-full border-2 border-control px-5 font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-3 aria-pressed:border-copper aria-pressed:bg-copper"
+          >
+            {label}
+          </button>
+        ))
+      }
+    </div>
+
+    {
+      groups.length === 0 ? (
+        <section data-vl-kind="lessons" aria-labelledby="vl-lessons" class="flex flex-col gap-4">
+          <h2 id="vl-lessons" class="text-xl font-bold text-ink">Lessons</h2>
+          <p class="text-ink-soft">Coming soon.</p>
+        </section>
+      ) : (
+        groups.map((group, i) => (
+          <section data-vl-kind="lessons" aria-labelledby={`vl-g${i}`} class="flex flex-col gap-4">
+            <h2 id={`vl-g${i}`} class="text-xl font-bold text-ink">{group.heading}</h2>
+            <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {group.videos.map((video) => (
+                <li>
+                  <a href={`/learn/${video.lesson}`} class={tile}>
+                    <span class={cover}>
+                      {video.thumbnail && <img src={video.thumbnail} alt="" width="1280" height="720" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />}
+                      <span class="relative flex size-(--vl-play-size) items-center justify-center rounded-full bg-copper text-ink" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="size-5"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                      </span>
+                    </span>
+                    <span class="vl-title px-4 pt-3 pb-4 font-bold max-sm:self-center max-sm:p-0">{video.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )
+    }
+
+    {
+      social.length > 0 && (
+        <section data-vl-kind="social" aria-labelledby="vl-social" class="flex flex-col gap-4">
+          <h2 id="vl-social" class="text-xl font-bold text-ink">Social</h2>
+          <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {social.map((s) => (
+              <li>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" data-new-tab-cue class={tile} aria-label={`Cueory on ${s.name} (opens in a new tab)`}>
+                  <span class={cover} />
+                  <span class="vl-title flex items-center gap-2 px-4 pt-3 pb-4 font-bold max-sm:self-center max-sm:p-0">
+                    {s.name}
+                    <svg viewBox="0 0 24 24" class="size-4 flex-none" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  import { initVideoFilter } from '../scripts/videofilter';
+  initVideoFilter();
+</script>
