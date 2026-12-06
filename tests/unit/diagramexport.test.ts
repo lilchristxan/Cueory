@@ -44,6 +44,29 @@ describe('diagramSvg', () => {
     expect(layout.w).toBeGreaterThan(900);
   });
 
+  it('wraps text shapes to their actual width so narrow labels remain readable', () => {
+    const label = 'The student can still read every word in this narrow text shape';
+    const d: Diagram = { shapes: [{ id: 'text', kind: 'text', x: 0, y: 0, w: 80, h: 48, text: label }], links: [] };
+    const { svg } = diagramSvg(d, colours, measure);
+    const lines = [...svg.matchAll(/<tspan x="0" y="[^"]+">([^<]*)<\\/tspan>/g)].map((match) => match[1]!);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join(' ')).toBe(label);
+    expect(lines.every((line) => measure(line) <= 80)).toBe(true);
+  });
+
+  it('clips every exported table label to its own cell bounds', () => {
+    const label = 'one two three four five six seven eight nine ten eleven twelve';
+    const d: Diagram = { shapes: [{
+      id: 'table', kind: 'table', x: 10, y: 20, w: 120, h: 96, text: '', cols: 1, rows: 2, cells: [label, label],
+    }], links: [] };
+    const { svg } = diagramSvg(d, colours, measure);
+    expect(svg).toContain('<clipPath id="dg-export-table-0-cell-0"><rect x="10" y="20" width="120" height="48"/></clipPath>');
+    expect(svg).toContain('<clipPath id="dg-export-table-0-cell-1"><rect x="10" y="68" width="120" height="48"/></clipPath>');
+    expect(svg).toContain('<g clip-path="url(#dg-export-table-0-cell-0)">');
+    expect(svg).toContain('<g clip-path="url(#dg-export-table-0-cell-1)">');
+    expect((svg.match(/<clipPath id="dg-export-table-/g) ?? []).length).toBe(2);
+  });
+
   it('uses dashes for a dashed link and the swatch colour for a coloured one', () => {
     let d: Diagram = { shapes: [
       { id: 'a', kind: 'box', x: 0, y: 0, w: 100, h: 50, text: 'a' }, { id: 'b', kind: 'box', x: 300, y: 0, w: 100, h: 50, text: 'b' },
