@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { fitToVisualViewport } from './flagviewport';
 import { site } from '../config/site';
 import { flagMailto } from '../scripts/footer';
 import type { SendResult } from './flagsend';
@@ -22,9 +21,11 @@ interface Props {
   buildId?: string;
 }
 const control = 'min-h-11 min-w-11 rounded-md border border-control px-4 py-2 text-ink disabled:opacity-50';
-const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 /** The report form itself loads the first time the dialog opens (or the button is hovered, focused or pressed), so the button on every page stays small. */
 const loadBody = () => import('./FlagBody');
+/** Event helpers (backdrop tap, Tab trap, keyboard-aware fit): fetched when the dialog opens, used once they have arrived. */
+const loadTools = () => import('./flagdialog');
+type Tools = Awaited<ReturnType<typeof loadTools>>;
 const FlagBody = lazy(loadBody);
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -68,6 +69,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   /** A copy of the dialog's status line for sighted tests, hidden from screen readers (the dialog's own line is the live region). */
   const [result, setResult] = useState('');
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null);
+  const tools = useRef<Tools | null>(null);
   const isOpen = useRef(false), downOnBackdrop = useRef(false), opener = useRef<HTMLElement | null>(null);
 
   // A modal <dialog>: the page behind it is inert and dimmed, Escape asks it to cancel, and focus starts in the textbox
@@ -82,8 +84,13 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   // A phone keyboard that overlays the page shrinks the visual viewport, not the layout one: keep the whole dialog (send icon included) inside what is visible.
   useEffect(() => {
     const node = dialog.current, viewport = window.visualViewport;
-    if (!open || !node || !viewport) return;
-    return fitToVisualViewport(node, viewport);
+    if (!open || !node) return;
+    let stop: (() => void) | undefined, gone = false;
+    void loadTools().then(loaded => {
+      tools.current = loaded;
+      if (viewport && !gone) stop = loaded.fitToVisualViewport(node, viewport);
+    });
+    return () => { gone = true; stop?.(); };
   }, [open, signedIn]);
 
   const show = useCallback((source: HTMLElement) => {
@@ -94,7 +101,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   /** X, Escape and the thank-you timer all end here. Closing never sends. */
   const close = useCallback(() => {
     isOpen.current = false;
-    try { dialog.current?.close(); } catch { /* already closed */ }
+    dialog.current?.close();
     setOpen(false);
     (opener.current?.isConnected ? opener.current : trigger.current)?.focus();
   }, []);
@@ -120,31 +127,11 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     return () => document.removeEventListener('click', openFromGame);
   }, [icon, show, close]);
 
-  /** True when a pointer event landed on the dimmed area: the dialog itself is the target, but outside its box. */
-  const onBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-    return event.target === event.currentTarget && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
-  };
-
-  // Keep Tab inside the dialog: from the last stop it goes to the first, and Shift+Tab from the first goes to the last.
-  // A radio group is one stop: its checked radio, or its first when none is checked.
-  const trapTab = (event: React.KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key !== 'Tab') return;
-    const all = [...event.currentTarget.querySelectorAll<HTMLInputElement>(FOCUSABLE)];
-    const group = (el: HTMLInputElement) => all.filter(o => o.type === 'radio' && o.name === el.name);
-    const stops = all.filter(el => el.type !== 'radio' || (group(el).find(o => o.checked) ?? group(el)[0]) === el);
-    const last = stops.length - 1, at = stops.indexOf(document.activeElement as HTMLInputElement);
-    const target = event.shiftKey && at === 0 ? last : !event.shiftKey && at === last ? 0 : -1;
-    if (target < 0) return;
-    event.preventDefault();
-    stops[target]?.focus();
-  };
-
   return <div className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form">
     <button ref={trigger} type="button" aria-expanded={open} aria-controls={dialogId}
       className={icon ? 'inline-flex size-12 items-center justify-center rounded-pill text-ink hover:bg-surface' : control}
       aria-label={icon ? 'flag or comment' : undefined}
-      onPointerEnter={() => void loadBody()} onFocus={() => void loadBody()}
+      onPointerEnter={loadBody} onFocus={loadBody}
       onClick={event => open ? close() : show(event.currentTarget)}>
       {icon
         ? <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true" focusable="false">
@@ -156,9 +143,9 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
       className="fixed m-auto mb-auto mt-3 flex max-h-(--height-flag-dialog) w-(--container-flag-dialog) flex-col overflow-hidden [&:not([open])]:hidden rounded-md border border-line bg-page p-0 text-ink shadow-lift translate-y-(--flag-visible-top) backdrop:bg-(--flag-dim) sm:my-auto"
       onCancel={event => { event.preventDefault(); close(); }}
       // A tap on the dimmed area closes it like the X, but only when the press and the release are both there (not a text selection dragged out of the box).
-      onPointerDown={event => { downOnBackdrop.current = onBackdrop(event); }}
-      onClick={event => { const both = downOnBackdrop.current && onBackdrop(event); downOnBackdrop.current = false; if (both) close(); }}
-      onKeyDown={trapTab}>
+      onPointerDown={event => { downOnBackdrop.current = tools.current?.onBackdrop(event) ?? false; }}
+      onClick={event => { const both = downOnBackdrop.current && tools.current?.onBackdrop(event); downOnBackdrop.current = false; if (both) close(); }}
+      onKeyDown={event => tools.current?.trapTab(event)}>
       <h2 id={titleId} className="shrink-0 py-3 pl-4 pr-14 text-lg font-medium">Flag or comment</h2>
       <button type="button" aria-label="Close" onClick={close}
         className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface">
