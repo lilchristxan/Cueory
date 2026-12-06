@@ -723,6 +723,7 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --heading-align: center;            /* D-212: headings and eyebrows are centred; exceptions are scoped in global.css */
   --icon-tip-max: 10rem;              /* the card deck's icon name tips wrap at this width, so they never run past a phone screen */
   --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
   --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
@@ -2905,6 +2906,34 @@
   --dg-float-shadow: 0 0.625rem 1.5rem rgb(0 0 0 / 0.5);
   --dg-sheet-shadow: 0 -0.625rem 1.75rem rgb(0 0 0 / 0.5);
   --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
+}
+
+/* Organizer template chooser (approved "Start from a template" rendering): 3 cards of 352 x 240 in a 1120 px column. */
+:root {
+  --dg-chooser-w: 70rem;          /* 1120 px */
+  --dg-chooser-pad-top: 3.5rem;   /* 56 px under the top bar */
+  --dg-chooser-pad-bottom: 3rem;
+  --dg-chooser-title-size: 2.25rem; /* 36 px */
+  --dg-title-gap: 2.125rem;       /* 34 px */
+  --dg-chooser-gap: 2rem;         /* 32 px between cards */
+  --dg-chooser-actions-top: 3rem;
+  --dg-card-h: 15rem;             /* 240 px */
+  --dg-card-radius: 1.125rem;     /* 18 px */
+  --dg-card-border-selected: 0.1875rem;
+  --dg-card-label-h: 3.75rem;     /* 60 px */
+  --dg-card-label-pad: 1.125rem;
+  --dg-card-label-size: 1.125rem; /* 18 px */
+  --dg-card-label-leading: 1.5;
+  --dg-thumb-grid: 1.25rem;       /* 20 px dotted grid on the card pictures */
+  --dg-thumb-dot: 0.075rem;
+  --dg-thumb-dot-fade: 0.1rem;
+  --dg-thumb-pad-y: 0.875rem;
+  --dg-thumb-pad-x: 1rem;
+  --dg-check: 1.75rem;            /* 28 px badge on the chosen card */
+  --dg-big-h: 3rem;               /* 48 px Cancel and Use template */
+  --dg-big-pad: 1.5rem;
+  --dg-big-pad-primary: 1.75rem;
+  --dg-big-radius: 0.75rem;
 }
 
 /* ---------- CRM (owner dashboard, approved dark rendering, Dec 2026) ----------

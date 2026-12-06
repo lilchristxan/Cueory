@@ -8,6 +8,7 @@ import CardDeck from '../../../islands/CardDeck';
 import { HIDDEN_MODES, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { studyModes } from '../../../config/modes';
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Wordmark from '../../../components/Wordmark.astro';
 import { site } from '../../../config/site';
 
@@ -54,7 +55,8 @@ const otherModes = lesson.modes
       <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
       <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
     </a>
-    <div class="flex flex-1 justify-end">
+    <div class="flex flex-1 items-center justify-end gap-3">
+    <FullscreenButton />
     <a
       href={lesson.href}
       aria-label="close cards"
