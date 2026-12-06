@@ -160,6 +160,7 @@ const NOT_STORAGE: readonly { match: RegExp; why: string }[] = [
   { match: /^cueory-export-1$/, why: 'format name written inside the data download' },
   { match: /^cueory-data-(\$\{|<date>-)/, why: 'file name of the account data download (and its README text)' },
   { match: /^cueory-progress-\$\{.*\.json$/, why: 'file name of the progress download' },
+  { match: /^cueory-notebook\.json$/, why: 'file name of the Notebook export download' },
   { match: /^cueory-\$\{/, why: 'file names of share images and worksheets, built from the page' },
   { match: /^cueory-sudoku:\$\{/, why: "seed for the day's sudoku, never stored" },
   { match: /^cueory-guest-import:\$\{/, why: 'Web Locks name so two tabs never import at once; locks are not storage' },

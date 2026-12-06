@@ -1,11 +1,12 @@
 ---
 import { getEntry } from 'astro:content';
 import '../../../styles/math-board.css';
-import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import InfoTip from '../../../components/InfoTip.astro';
+import StudyBar from '../../../components/StudyBar.astro';
+import { lessonCatalog } from '../../../lessons/load';
+import { otherModesOf } from '../../../lessons/othermodes';
 import QuestionsSample from '../../../islands/QuestionsSample';
 
 const lesson = await getEntry('lessons', 'study-skills-01');
@@ -13,6 +14,8 @@ if (!lesson) {
   throw new Error('Lesson file content/lessons/study-skills-01.json is missing.');
 }
 const hold = await lessonIsHeldBack('study-skills-01');
+const catalogLesson = (await lessonCatalog()).lessons.find((candidate) => candidate.id === 'study-skills-01');
+if (!catalogLesson) throw new Error('The study-skills lesson is missing from the catalog.');
 ---
 
 {hold ? <LessonComingSoon /> : (
@@ -20,22 +23,13 @@ const hold = await lessonIsHeldBack('study-skills-01');
   title="Questions: Lesson 1"
   description="Practice questions with rationales for lesson 1 of how to study for nursing school."
   variant="study"
+  bareHeader
 >
-  <div class="mx-auto w-full max-w-prose py-section">
-    <div class="flex justify-end"><FullscreenButton /></div>
-    <header class="space-y-3">
-      <div class="flex flex-wrap items-center gap-x-1">
-        <h1 class="wrap-anywhere text-2xl">Sample questions</h1>
-        <InfoTip
-          id="lesson-intro-info"
-          label="Sample questions"
-          text="Choose an answer and check it to see why each choice is right or incorrect."
-        />
-      </div>
-    </header>
+  <StudyBar id="questions" name="Questions" lessonHref={catalogLesson.href} otherModes={otherModesOf(catalogLesson, 'questions')} info="Choose an answer and check it to see why each choice is right or incorrect." />
 
+  <div class="mx-auto w-full max-w-prose px-gutter pb-section">
     <section
-      class="mt-section"
+      class="mt-6"
       aria-label="Sample question practice"
     >
       <div data-testid="questions">
@@ -50,27 +44,6 @@ const hold = await lessonIsHeldBack('study-skills-01');
         </noscript>
       </div>
     </section>
-
-    <nav aria-label="More ways to study" class="mt-section border-t border-line pt-6">
-      <ul class="flex flex-wrap gap-3 text-sm">
-        <li>
-          <a
-            href="/learn/study-skills"
-            class="inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-3 text-ink no-underline hover:bg-surface focus-visible:bg-surface"
-          >
-            Back to the lesson
-          </a>
-        </li>
-        <li>
-          <a
-            href="/learn/study-skills/learn-mode"
-            class="inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-3 text-ink no-underline hover:bg-surface focus-visible:bg-surface"
-          >
-            Try learn mode
-          </a>
-        </li>
-      </ul>
-    </nav>
   </div>
 </Layout>
 )}

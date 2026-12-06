@@ -1,0 +1,71 @@
+---
+import FullscreenButton from './FullscreenButton.astro';
+/**
+ * The top bar of a focused study screen (Christian's approved render, draft PR #1331): back, the mode's name with a menu
+ * to the other ways to study, the logo top middle (the emblem on its own line above the bar on phones), then settings
+ * and close. Every button is a round icon with its words as its accessible name.
+ */
+import InfoTip from './InfoTip.astro';
+import Wordmark from './Wordmark.astro';
+import StudySettings from '../islands/StudySettings';
+import { site } from '../config/site';
+
+interface Props {
+  /** The mode's id, e.g. "questions". It also names the test ids: "<id>-bar", "<id>-switch", "<id>-close". */
+  id: string;
+  name: string;
+  /** Where back and close go. */
+  lessonHref: string;
+  /** The other ways to study this lesson. The menu is left out when there are none. */
+  otherModes: readonly { href: string; name: string }[];
+  /** The words behind the round "i" button. The button is left out when there are none. */
+  info?: string;
+}
+
+const { id, name, lessonHref, otherModes, info } = Astro.props;
+---
+
+<header data-study-bar class="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid={`${id}-bar`}>
+  <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <a href={lessonHref} aria-label="Back to the lesson" class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+    </a>
+    <h1 class="min-w-0 wrap-anywhere text-lg font-bold">{name}</h1>
+    {otherModes.length > 0 && (
+      <details class="relative" data-testid={`${id}-switch`}>
+        <summary aria-label="Other ways to study this lesson" class="inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-center rounded-pill text-ink">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </summary>
+        <ul class="absolute start-0 top-full z-10 w-max min-w-(--learn-menu-min) max-w-(--learn-menu-max) rounded-xl border border-line bg-page p-2 shadow-card">
+          {otherModes.map((mode) => (
+            <li><a href={mode.href} class="flex min-h-(--tap-min) min-w-(--tap-min) items-center rounded-lg px-3 no-underline hover:bg-surface">{mode.name}</a></li>
+          ))}
+        </ul>
+      </details>
+    )}
+    {info && (
+      <div class="[&_[data-infotip-panel]]:absolute [&_[data-infotip-panel]]:start-gutter [&_[data-infotip-panel]]:end-gutter [&_[data-infotip-panel]]:top-full [&_[data-infotip-panel]]:z-10 [&_[data-infotip-panel]]:max-w-prose [&_[data-infotip-panel]]:shadow-card">
+        <InfoTip id={`${id}-info`} label={name} text={info} />
+      </div>
+    )}
+  </div>
+  <a href="/" class="shrink-0 p-(--logo-clear) text-ink max-sm:order-first max-sm:flex min-h-(--tap-min) max-sm:w-full max-sm:items-center max-sm:justify-center max-sm:py-0" aria-label={`${site.name} home`} data-testid="study-logo">
+    <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
+    <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
+  </a>
+  <div class="flex flex-1 flex-wrap items-center justify-end gap-3 max-sm:flex-none">
+    <FullscreenButton />
+    {/* client:only: nothing is pre-rendered, so without JavaScript only the note below shows. */}
+    <div><StudySettings client:only="react" /></div>
+    <noscript><span class="text-sm">Settings need JavaScript.</span></noscript>
+    <a href={lessonHref} aria-label={`Close ${name.toLowerCase()}`} data-testid={`${id}-close`} class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </a>
+  </div>
+</header>
