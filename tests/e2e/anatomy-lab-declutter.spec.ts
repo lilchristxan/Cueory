@@ -49,7 +49,18 @@ test.describe('anatomy lab: top bar', () => {
     // The search button stays, pressed, so a second press closes the search (toggle).
     await expect(searchButton).toHaveAttribute('aria-pressed', 'true');
     const barBox = (await bar.boundingBox())!;
-    expect((await search.boundingBox())!.width).toBeGreaterThan(barBox.width - 40 - 44);
+    const searchSizing = await page.locator('.lab-topbar-search').evaluate((group) => {
+      const field = group.querySelector<HTMLInputElement>('input')!;
+      const toggle = group.querySelector<HTMLButtonElement>('button')!;
+      return {
+        field: field.getBoundingClientRect().width,
+        group: group.getBoundingClientRect().width,
+        toggle: toggle.getBoundingClientRect().width,
+        gap: Number.parseFloat(getComputedStyle(group).columnGap),
+      };
+    });
+    expect(searchSizing.group).toBeGreaterThan(barBox.width - 40);
+    expect(searchSizing.field).toBeGreaterThanOrEqual(searchSizing.group - searchSizing.toggle - searchSizing.gap - 1);
     await search.fill('cube');
     await expect(search).toHaveValue('cube');
 
