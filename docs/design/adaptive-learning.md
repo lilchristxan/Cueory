@@ -111,6 +111,7 @@ The build checks sample item IDs against their existing lesson sources. For a pu
 - [Preview exam-date correction](https://github.com/lilchristxan/Cueory/pulls?q=is%3Apr+head%3Atask-adaptive%2Fpreview-exam-date) — corrects the sample form’s validation timing for Firefox.
 - [#1275](https://github.com/lilchristxan/Cueory/pull/1275) — shipped the Learn connection to staging with the switch off. The existing see, choose and type flow stays active. Explicit opt-in is limited to the labeled study-skills deck in builds that allow samples.
 - [Spaced relearning](https://github.com/lilchristxan/Cueory/pulls?q=is%3Apr+head%3Atask-adaptive%2Fspaced-relearning) — added short follow-up reviews after a miss and compared the two schedules on identical synthetic students.
+- [Module diagnostic and remediation planner](https://github.com/lilchristxan/Cueory/pulls?q=is%3Apr+head%3Atask-adaptive%2Fdiagnostic-planner) selects diagnostic items separately for each learning objective. A missed item points back to the segment that teaches it. If the sample lacks a harder item, the planner reports the gap and preserves the fresh practice-exam items.
 
 ## Staging trial approval
 
