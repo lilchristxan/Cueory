@@ -23,9 +23,10 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${port}`,
-    // Step screenshots cost ~0.8s per tap in WebKit (24.8s vs 3.3m on piccline-share x5); keeping DOM snapshots
-    // without screenshots retains first-failure traces at near --trace off speed (19.3s).
-    trace: { mode: 'retain-on-failure', screenshots: false },
+    // Page copies at every step are the slow part of a recording: about a fifth of the time in Chromium (50 game tests:
+    // 121 s with them, 93 s without) and, together with the pictures, about 0.8 s per tap in WebKit. A test that fails
+    // still leaves pictures, the list of steps, the console and the network.
+    trace: { mode: 'retain-on-failure', snapshots: false },
     // The offline service worker (tests/e2e/offline.spec.ts turns it back on) would answer requests before a test's
     // page.route() sees them, so every other test runs without one.
     serviceWorkers: 'block',
