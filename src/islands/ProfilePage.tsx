@@ -140,8 +140,20 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
   const [dateError, setDateError] = useState('');
   const [dateNote, setDateNote] = useState('');
   const [savingDate, setSavingDate] = useState(false);
+  const dateTriggerRef = useRef<HTMLButtonElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
+  const focusTriggerAfterClose = useRef(false);
   const shownUser = useRef<string | null>(null);
   shownUser.current = phase.kind === 'ready' ? phase.userId : null;
+
+  useEffect(() => {
+    if (editingDate) {
+      dateInputRef.current?.focus();
+    } else if (focusTriggerAfterClose.current) {
+      focusTriggerAfterClose.current = false;
+      dateTriggerRef.current?.focus();
+    }
+  }, [editingDate]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -277,6 +289,7 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
 
     if (!chosenCourse) {
       setDateNote(SYNC_MESSAGES.noCourse);
+      focusTriggerAfterClose.current = true;
       setEditingDate(false);
       setSavingDate(false);
       return;
@@ -294,11 +307,13 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
       });
       if (result.status === 'saved' || result.status === 'unchanged') {
         if (result.status === 'saved') setDateNote(result.message);
+        focusTriggerAfterClose.current = true;
         setEditingDate(false);
       } else {
         setDateError(result.message);
       }
     } else {
+      focusTriggerAfterClose.current = true;
       setEditingDate(false);
     }
     setSavingDate(false);
@@ -330,11 +345,13 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
       if (result.status === 'failed') {
         setDateError(result.message);
         setSavingDate(false);
+        dateInputRef.current?.focus();
         return;
       }
       if (result.status === 'removed') setDateNote(result.message);
     }
     setDraftDate('');
+    focusTriggerAfterClose.current = true;
     setEditingDate(false);
     setSavingDate(false);
   };
@@ -457,6 +474,7 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
                 </div>
                 {!editingDate ? (
                   <button
+                    ref={dateTriggerRef}
                     type="button"
                     className="profile-pill profile-pill-start"
                     onClick={openDateEditor}
@@ -470,6 +488,7 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
                       exam date
                     </label>
                     <input
+                      ref={dateInputRef}
                       id={dateInputId}
                       type="date"
                       min="2000-01-01"
@@ -509,7 +528,10 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
                         type="button"
                         className="profile-pill"
                         disabled={savingDate}
-                        onClick={() => setEditingDate(false)}
+                        onClick={() => {
+                          focusTriggerAfterClose.current = true;
+                          setEditingDate(false);
+                        }}
                       >
                         cancel
                       </button>
