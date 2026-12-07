@@ -50,6 +50,7 @@ function restoreOrganizer(set: OrganizerSet, seed: number, snapshot: ResumeSnaps
 function Board({ set, page = ORGANIZER_PAGE }: Props) {
   const seed = useRef(Date.now() >>> 0);
   const [state, setState] = useState(() => startOrganizer(set, seed.current));
+  const [timeoutCount, setTimeoutCount] = useState(0);
   const [resumePending, setResumePending] = useState(() => {
     const stored = readResume(browserStorage());
     return stored?.tool === 'organizer' && stored.page === page;
@@ -247,9 +248,14 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
     <div className="mt-3 flex justify-end">
       <TachyyyMode
-        questionKey={`organizer-${state.tries}-${state.locked.length}`}
+        questionKey={`organizer-${state.tries}-${state.locked.length}-${timeoutCount}`}
         guessing={!done && state.locked.length < set.items.length}
-        onTimeUp={() => { if (!done) checkAndSave(); }}
+        onTimeUp={() => {
+          if (!done) {
+            setTimeoutCount((count) => count + 1);
+            checkAndSave();
+          }
+        }}
         icon="/brand/games/tachyyy-light.svg"
       />
     </div>

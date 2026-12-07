@@ -1,1 +1,1 @@
-status: Organizer board now uses the existing TachyyyMode component while an organizer set remains unanswered; focused hosted checks pending.
+status: Organizer board now restarts TachyyyMode on every timeout, including an empty check; timer regressions cover empty and placed-item expiries, with focused hosted checks pending.
