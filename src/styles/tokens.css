@@ -2980,6 +2980,7 @@
 :root {
   --fi-phone-max: 39.99rem;           /* the phone layout's widest screen; the page reads it so the breakpoint lives only here */
   --fi-bar-height: 3.5rem;            /* 56 px: the top bar */
+  --fi-phone-bottom-bar-clearance: 7.25rem; /* 116 px: actions bar plus selection bar, so the footer can scroll above both */
   --fi-tap: 2.75rem;                  /* 44 px: every button */
   --fi-radius: 0.625rem;              /* 10 px */
   --fi-radius-lg: 0.875rem;           /* 14 px */

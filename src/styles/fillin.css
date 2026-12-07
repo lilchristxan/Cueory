@@ -162,6 +162,7 @@
 .fi-selection-bar { display: flex; align-items: center; gap: var(--fi-rem-500); height: var(--fi-rem-4000); box-sizing: border-box; padding: var(--fi-rem-625) var(--fi-rem-1000); border-top: var(--fi-px-1) solid var(--color-line); background: var(--color-surface); }
 .fi-selection-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .fi-actions-bar { display: flex; gap: var(--fi-rem-500); box-sizing: border-box; padding: var(--fi-rem-1000); border-top: var(--fi-px-1) solid var(--color-line); background: var(--color-surface); }
+main:has(.fi-app[data-phone]) + [data-site-footer] { margin-block-end: var(--fi-phone-bottom-bar-clearance); }
 .fi-actions-save { width: var(--fi-rem-7000); }
 .fi-grow-button { flex: 1; }
 .fi-app:not([data-phone]) .fi-grow-button { flex: none; }
