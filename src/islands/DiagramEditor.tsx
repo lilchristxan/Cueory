@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import '../styles/diagram.css';
 import {
   addLink, addShape, currentDashed, currentHead, cycleHead, duplicateShape, emptyDiagram, makeShape, moveShape, removeSelection, reorder,
@@ -9,7 +9,11 @@ import { canRedo, canUndo, commit, redo, startHistory, undo, type History } from
 import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shapeAt, snap, toWorld, zoomAt, type Point, type View } from './diagramgeometry';
 import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
+import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
 import type { SessionState } from './supabaseclient';
+import { downloadPng } from './diagramdownload';
+import type { Template } from './diagramtemplates';
+import { TemplateChooser } from './DiagramTemplates';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
 import { Icon } from './DiagramIcons';
 import { DiagramWorld, type Editing, type EditEnd, type Rubber } from './DiagramWorld';
@@ -47,7 +51,15 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [phone, setPhone] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // ?example=making-tea opens the everyday example from the approved renderings (read once; nothing is stored).
-  const histRef = useRef<History<Diagram>>(startHistory(initial ?? exampleFor(new URLSearchParams(window.location.search).get('example')) ?? emptyDiagram()));
+  const example = useRef(exampleFor(new URLSearchParams(window.location.search).get('example')));
+  const histRef = useRef<History<Diagram>>(startHistory(initial ?? example.current ?? emptyDiagram()));
+  // A new organizer opens on "Start from a template"; an example or a given diagram goes straight to the canvas.
+  const [chooser, setChooser] = useState(() => !initial && !example.current);
+  const [chooserModal, setChooserModal] = useState(false);
+  const chooserWasOpenRef = useRef(chooser);
+  const chooserReturnFocusRef = useRef<HTMLElement | null>(null);
+  const [fitTick, setFitTick] = useState(0);
+  const appRef = useRef<HTMLDivElement>(null);
   const [hist, setHist] = useState(histRef.current);
   const [draft, setDraft] = useState<Diagram | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -58,12 +70,52 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [panel, setPanel] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetName>('none');
   const [said, setSaid] = useState('');
   const [session, setSession] = useState<SessionState | null | undefined>(undefined);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Point>());
   const focusAfter = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeMoreMenu = useCallback((refocus: boolean) => {
+    setMoreOpen(false);
+    if (refocus) moreButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onPointerDown = (e: Event) => {
+      const target = e.target as Node;
+      if (moreMenuRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setMoreOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [moreOpen]);
+
+  const moreMenuKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(moreMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMoreMenu(true);
+    } else if (event.key === 'Tab') {
+      closeMoreMenu(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    }
+  };
 
   const diagram = draft ?? hist.present;
   const viewRef = useRef(view); viewRef.current = view;
@@ -123,6 +175,45 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
   }, []);
+
+  // Keep the editor inert on the initial chooser screen and while the reopened modal is active.
+  useLayoutEffect(() => {
+    const app = appRef.current;
+    if (app) app.inert = chooser;
+    if (chooser) {
+      chooserWasOpenRef.current = true;
+      return;
+    }
+    if (!chooserWasOpenRef.current) return;
+    chooserWasOpenRef.current = false;
+    const opener = chooserReturnFocusRef.current;
+    chooserReturnFocusRef.current = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    if (!opener || document.activeElement !== opener) canvasRef.current?.focus({ preventScroll: true });
+  }, [chooser]);
+  useEffect(() => { if (fitTick) setView(fitView(histRef.current.present, sizeRef.current)); }, [fitTick]);
+
+  const openTemplateChooser = (event: MouseEvent<HTMLButtonElement>) => {
+    // Pointer activation need not focus a button in every browser. Remember the actual trigger.
+    const opener = event.currentTarget;
+    chooserReturnFocusRef.current = appRef.current?.contains(opener) ? opener : null;
+    chooserWasOpenRef.current = true;
+    setChooserModal(true);
+    setChooser(true);
+  };
+
+  const applyTemplate = (t: Template) => {
+    // One undoable step: Undo brings back whatever was on the canvas before.
+    apply(() => t.diagram());
+    setSelection(null); setTool('select'); setSource(null); setRubber(null); setSheet('none'); setEditing(null);
+    setPanel(false); setChooser(false); setFitTick((n) => n + 1);
+    say(t.id === 'blank' ? 'Blank canvas.' : `${t.name} template added.`);
+  };
+  const exportPng = async () => {
+    say('Exporting.');
+    const ok = await downloadPng(histRef.current.present, title, rootRef.current!).catch(() => false);
+    say(ok ? 'Exported as a PNG.' : 'The picture could not be made.');
+  };
 
   // ---------- Actions ----------
   const select = (s: Selection) => { setSelection(s); setSheet('none'); };
@@ -358,6 +449,14 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (chooser) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setChooser(false);
+      }
+      return;
+    }
     if (editing) return;
     const t = e.target as HTMLElement;
     if (t.closest('input, textarea, [contenteditable="true"]')) return;
@@ -448,17 +547,50 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     : [{ label: 'Delete', icon: 'delete', onClick: remove }];
 
   const signIn = action === 'sign-in' ? (
-    <a className="dg-action" href={SIGN_IN_HREF}><Icon name="arrow" size={20} />Sign in to save</a>
+    <a className="dg-action" href={SIGN_IN_HREF} aria-label="Sign in to save">
+      <Icon name="arrow" size={20} /><span className="dg-action-full">Sign in to save</span><span className="dg-action-compact" aria-hidden="true">Sign in</span>
+    </a>
   ) : null;
+
+  const exportDrawio = () => {
+    const xml = toDrawioXml(diagram);
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'organizer.drawio';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    say('Exported organizer.drawio.');
+  };
+
+  const importDrawio = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const result = parseDrawioXml(text);
+    if ('error' in result) {
+      say(result.error);
+      return;
+    }
+    apply(() => result.diagram);
+    setSelection(null);
+    setEditing(null);
+    setView(fitView(result.diagram, sizeRef.current));
+    say(`Imported ${result.diagram.shapes.length} shapes.`);
+  };
 
   return (
     <div ref={rootRef} className="dg-root" data-layout={phone ? 'phone' : 'desktop'} onKeyDown={onKeyDown}>
+      <div ref={appRef} className="dg-app">
       <header className="dg-bar">
         {phone ? (
           <>
             <a className="dg-btn" href={backHref} aria-label="Back to lesson"><Icon name="back" /></a>
             <p className="dg-title">{title}</p>
             <button type="button" className="dg-chip" aria-label={`Zoom level, ${percent} percent. Fit to screen`} onClick={fit}>{percent}%</button>
+            <button type="button" className="dg-btn" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}><Icon name="download" /></button>
           </>
         ) : (
           <>
@@ -475,7 +607,49 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Zoom in" disabled={view.zoom >= 2} onClick={() => stepZoom(1)}><Icon name="plus" /></button>
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
-            <div className="dg-bar-side" data-end>{signIn}</div>
+            <div className="dg-bar-side" data-end>
+              <div className="dg-more-wrap" ref={moreRef}>
+                <button
+                  ref={moreButtonRef}
+                  type="button"
+                  className="dg-action dg-more-btn"
+                  aria-label="Diagram file"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="6" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="18" cy="12" r="1.75" fill="currentColor" />
+                  </svg>
+                </button>
+                {moreOpen && (
+                  <div ref={moreMenuRef} className="dg-more-menu" role="menu" onKeyDown={moreMenuKeys}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); fileInputRef.current?.click(); }}
+                    >
+                      <Icon name="upload" size={20} />Import .drawio
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); exportDrawio(); }}
+                    >
+                      <Icon name="download" size={20} />Export .drawio
+                    </button>
+                  </div>
+                )}
+              </div>
+              {signIn}
+              <button type="button" className="dg-action" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}>
+                <Icon name="download" /><span className="dg-action-full">Export PNG</span><span className="dg-action-compact" aria-hidden="true">PNG</span>
+              </button>
+            </div>
           </>
         )}
       </header>
@@ -518,7 +692,10 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
           <Sheet label="More" items={[
             { label: 'Redo', icon: 'redo', onClick: () => { doRedo(); setSheet('none'); }, disabled: !canRedo(hist) },
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
+            { label: 'Templates', icon: 'template', onClick: openTemplateChooser },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
+            { label: 'Import .drawio', icon: 'upload', onClick: () => { fileInputRef.current?.click(); setSheet('none'); } },
+            { label: 'Export .drawio', icon: 'download', onClick: () => { exportDrawio(); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
           ]} />
         )}
@@ -542,7 +719,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             diagram={diagram} selection={selection} controls={controls} text={panelText} actions={actions}
             onText={(v) => selShape && apply((d) => setShapeText(d, selShape.id, v), `text:${selShape.id}`)}
             onSelect={(s) => { select(s); if (s?.type === 'shape') focusAfter.current = s.id; }}
-            onClose={() => setPanel(false)}
+            onClose={() => setPanel(false)} onTemplates={openTemplateChooser}
           />
         )}
       </div>
@@ -555,7 +732,24 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         />
       )}
       {!panel && <OutlineText diagram={diagram} />}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".drawio,.xml,application/xml,text/xml"
+        className="dg-sr"
+        tabIndex={-1}
+        aria-label="Import .drawio file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          void importDrawio(file);
+        }}
+      />
       <div className="dg-sr" role="status" aria-live="polite">{said}</div>
+      </div>
+      {chooser && (
+        <TemplateChooser parent={parent} title={title} backHref={backHref} phone={phone} modal={chooserModal} onCancel={() => setChooser(false)} onUse={applyTemplate} />
+      )}
     </div>
   );
 }

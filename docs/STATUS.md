@@ -1,31 +1,29 @@
 # Status
 
-Last updated: 2026-12-06 (Phoenix)
+Last updated: 2026-12-07 (Phoenix)
 
 ## Where things stand
 
-**Live site:** unchanged; the staging-to-main release remains Christian's decision.
+**Live site:** unchanged. Only Christian authorizes the staging-to-main release.
 
-**Staging:** the overnight test, copy, release and docs batches are merged into staging. The current release dry-run is #634; it is CI-only and is not a release authorization.
+**Staging:** `5e984885314969765b1405725d03e512a94c73da`. Release PR [#634](https://github.com/lilchristxan/Cueory/pull/634) is a CI-only dry run, not release authorization. Its latest completed run, `47792468239`, is red in Firefox desktop; all WebKit shards passed.
 
-**Done since 9 p.m. Phoenix**
-- Home carousel timing and Firefox release checks landed (#1433, #1432).
-- The games and learn copy reductions landed (#1428, #1430).
-- The release test, print-header, engine-parameter and pre-test tolerance batches landed (#1427, #1426, #1423, #1421).
-- The latest staging sync includes the current release and its supporting test/docs changes.
+**Done since 1 December**
+- Home carousel timing and Firefox release checks (#1433, #1432), the games and learn copy reductions (#1428, #1430), and the release-test, print-header, engine-parameter and pre-test-tolerance batches (#1427, #1426, #1423, #1421) landed.
+- Later merged batches include #1462, #1454, #1489, #1506, #1509, #1510, #1511, #1492, #1475, #1513, #1515, #1299, #1518, #1516, #1474, #1519, #1522, #1523 and #1524.
 
 **In review**
-- #1442 organizer templates and PNG export.
-- #1447 direct anatomy-lab opening.
-- #1454 Notebook search focus repair.
-- #1068 board-centering follow-up and other queued design work.
+- [#1496](https://github.com/lilchristxan/Cueory/pull/1496): Organizer read-aloud; checks are green and Christian has one open review conversation.
+- [#1520](https://github.com/lilchristxan/Cueory/pull/1520): stable keyboard audit; the remaining failure is Anatomy Lab-owned.
+- [#1526](https://github.com/lilchristxan/Cueory/pull/1526) and [#1527](https://github.com/lilchristxan/Cueory/pull/1527): Label It and release-test timing fixes.
+- [#1528](https://github.com/lilchristxan/Cueory/pull/1528): result/share dialogs apply the scroll lock before paint; hosted checks pending.
 
 **Blocked**
-- #634 remains a CI-only release dry run; it must not be merged as the release.
+- The latest #634 run still has Firefox failures in the Sudoku keyboard walk, a held target-size finding, and an Anatomy Lab turn-centre test. #1520 covers the Sudoku test; #1502 and Anatomy Lab await their owners. Do not change those tests or merge the release.
 
 **Needs Christian**
-- Approve and merge the staging-to-main release only after the full release gates and live checks pass.
-- Review the anatomy, organizer and other sensitive PRs that carry a needs-christian gate.
+- Resolve the open review conversation on #1496 and review the held #1502 target-size change.
+- Approve the eventual staging-to-main release only after the release checks and live verification are complete.
 
 ## Recent documentation
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.

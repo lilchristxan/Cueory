@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { indexablePages } from '../../src/config/routes';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -60,6 +61,7 @@ for (const sweep of sweeps) {
   for (const route of sweep.list) {
     test(`${route} has no sideways scroll or clipped visible controls at 32px root text`, async ({ page }) => {
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await page.evaluate(() => {
         document.documentElement.style.setProperty('font-size', '32px', 'important');
       });

@@ -1,0 +1,2 @@
+status: Done
+Added shared `settleProfileRedirect(page, route)` in `tests/e2e/built-pages.ts` and called it across all 12 built-page sweep specs (`a11y-sweep`, `body-line-height`, `console-clean`, `csp-sweep`, `dark-mode`, `daytime-contrast`, `large-text-reflow`, `phone-overflow`, `reduced-motion`, `sticky-header-overlap`, `tap-targets`, `visible-focus`), plus narrow `NS_BINDING_ABORTED` allowances in `tests/e2e/console-allow.ts` for `/brand/v1/icon-192.png` and `/brand/v1/icon-32.png` cancelled by `/profile`'s signed-out redirect in Firefox.
