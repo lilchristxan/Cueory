@@ -54,4 +54,33 @@ test.describe('Organizer .drawio import and export', () => {
     await expect(page.getByRole('status')).toContainText('invalid XML');
     await expect(page.locator('[data-shape]')).toHaveCount(beforeCount);
   });
+
+  test('navigates the .drawio menu with arrow keys and Escape restores focus without deselecting', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop topbar');
+    await page.goto('/organizer?example=making-tea');
+    const shape = page.locator('[data-shape]').first();
+    await shape.click();
+    await expect(shape).toHaveAttribute('data-selected', 'true');
+
+    const trigger = page.getByRole('button', { name: 'Diagram file' });
+    await trigger.click();
+
+    const importItem = page.getByRole('menuitem', { name: 'Import .drawio' });
+    const exportItem = page.getByRole('menuitem', { name: 'Export .drawio' });
+    await expect(importItem).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(exportItem).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(importItem).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(exportItem).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(importItem).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(shape).toHaveAttribute('data-selected', 'true');
+  });
 });

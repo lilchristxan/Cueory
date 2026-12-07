@@ -79,22 +79,43 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const focusAfter = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeMoreMenu = useCallback((refocus: boolean) => {
+    setMoreOpen(false);
+    if (refocus) moreButtonRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!moreOpen) return;
+    moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     const onPointerDown = (e: Event) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setMoreOpen(false);
+      const target = e.target as Node;
+      if (moreMenuRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setMoreOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [moreOpen]);
+
+  const moreMenuKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(moreMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMoreMenu(true);
+    } else if (event.key === 'Tab') {
+      closeMoreMenu(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    }
+  };
 
   const diagram = draft ?? hist.present;
   const viewRef = useRef(view); viewRef.current = view;
@@ -541,7 +562,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
     say('Exported organizer.drawio.');
   };
 
@@ -589,6 +610,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             <div className="dg-bar-side" data-end>
               <div className="dg-more-wrap" ref={moreRef}>
                 <button
+                  ref={moreButtonRef}
                   type="button"
                   className="dg-action dg-more-btn"
                   aria-label="Diagram file"
@@ -603,12 +625,12 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
                   </svg>
                 </button>
                 {moreOpen && (
-                  <div className="dg-more-menu" role="menu">
+                  <div ref={moreMenuRef} className="dg-more-menu" role="menu" onKeyDown={moreMenuKeys}>
                     <button
                       type="button"
                       role="menuitem"
                       className="dg-more-item"
-                      onClick={() => { setMoreOpen(false); fileInputRef.current?.click(); }}
+                      onClick={() => { closeMoreMenu(true); fileInputRef.current?.click(); }}
                     >
                       <Icon name="upload" size={20} />Import .drawio
                     </button>
@@ -616,7 +638,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
                       type="button"
                       role="menuitem"
                       className="dg-more-item"
-                      onClick={() => { setMoreOpen(false); exportDrawio(); }}
+                      onClick={() => { closeMoreMenu(true); exportDrawio(); }}
                     >
                       <Icon name="download" size={20} />Export .drawio
                     </button>

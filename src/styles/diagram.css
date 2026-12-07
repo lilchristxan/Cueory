@@ -81,7 +81,7 @@
   min-width: var(--dg-panel-w); padding: var(--dg-gap-xs);
   display: flex; flex-direction: column; gap: var(--dg-gap-xs);
   background: var(--color-surface); border: var(--dg-hair) solid var(--color-line);
-  border-radius: var(--dg-btn-radius); box-shadow: var(--dg-shadow);
+  border-radius: var(--dg-btn-radius); box-shadow: var(--dg-float-shadow);
 }
 .dg-more-item {
   display: flex; align-items: center; gap: var(--dg-gap-sm); width: 100%;
