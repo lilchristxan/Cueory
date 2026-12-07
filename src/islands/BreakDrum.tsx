@@ -46,6 +46,12 @@ export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
   return <section className="brk" aria-labelledby="break-drum-heading" data-spinning={spinning ? 'true' : 'false'}>
     <h2 id="break-drum-heading" className="sr-only">Spin for a break idea</h2>
     <div className="brk-frame">
+      <a href="/" className="brk-logo" aria-label="Cueory home">
+        <img src="/brand/v1/logo-full-dark-480.png" srcSet="/brand/v1/logo-full-dark-480.png 480w, /brand/v1/logo-full-dark-960.png 960w, /brand/v1/logo-full-dark-1440.png 1440w" sizes="12.5rem" width={960} height={303} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
+      </a>
+      <a href="/" className="brk-back" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
       <span className="brk-pointer" aria-hidden="true" />
       <div className="brk-viewport" aria-hidden="true">
         <div className="brk-drum" ref={drum} data-spinning={spinning ? 'true' : 'false'} data-testid="break-drum">

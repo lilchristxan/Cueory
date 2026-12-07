@@ -13,11 +13,13 @@ const ideas = parseIdeas({ ideas: data.ideas });
 <Layout title="break ideas" description="Everyday sample ideas for a pause between study sessions."
   variant="study" bareHeader bareFooter wide noindex promo={false}>
   <div class="brk-screen" data-pagefind-ignore>
-    <a href="/" class="brk-back" aria-label="Back">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-    </a>
     <h1 class="sr-only">Break ideas</h1>
     <BreakDrum ideas={ideas} client:load />
     <noscript><p class="sr-only">Turn on JavaScript to spin the drum.</p></noscript>
   </div>
 </Layout>
+
+<script>
+  import { initBreakBack } from '../scripts/breakback';
+  initBreakBack();
+</script>
