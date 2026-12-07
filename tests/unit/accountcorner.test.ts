@@ -37,7 +37,7 @@ describe('account corner state', () => {
       'sign out',
     ]);
     expect(view.items.filter((item) => item.href).map((item) => [item.id, item.href])).toEqual([
-      ['profile', '/account'],
+      ['profile', '/profile'],
       ['settings', '/account'],
     ]);
     expect(view.items.find((item) => item.id === 'sign-out')?.href).toBeUndefined();
@@ -148,6 +148,8 @@ describe('account component integration guard', () => {
     expect(source).toContain('aria-expanded="false"');
     expect(source).toContain('aria-controls="account-menu"');
     expect(source).toContain('data-account-toggle');
+    expect(source).toContain('data-account-profile-link');
+    expect(source).toContain('href="/profile"');
     expect(source).toContain('data-account-initials');
     expect(source).toContain('isCloseKey');
     expect(source).toContain('toggle.focus()');

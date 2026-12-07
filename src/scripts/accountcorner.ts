@@ -63,7 +63,8 @@ export function cornerView(
         ...(accountsEnabled || launchOpen ? {} : { note: 'coming soon' }),
       };
     }
-    if (item.id === 'profile' || item.id === 'settings') return { ...item, href: '/account' };
+    if (item.id === 'profile') return { ...item, href: '/profile' };
+    if (item.id === 'settings') return { ...item, href: '/account' };
     return item;
   });
 
