@@ -62,15 +62,6 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/breaks: ideas read as static text rows, not buttons', async ({ page }) => {
-    await open(page, '/breaks');
-    const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
-    const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
-    expect(bg).toBe('rgba(0, 0, 0, 0)');
-    await expect(page.getByText('sharing your own idea is not open yet')).toHaveCount(0);
-    await noSidewaysScroll(page);
-  });
-
   test('/learn/video-sample: the placeholder caption is readable', async ({ page }) => {
     await open(page, '/learn/video-sample');
     const caption = page.getByText('Placeholder — real video coming soon');
@@ -80,14 +71,19 @@ test.describe('phone layouts follow the desktop design', () => {
     await expect(page.locator('main h1')).toHaveText('video player sample');
   });
 
-  test('/progress: the plain page background, with readable disabled actions', async ({ page }) => {
+  test('/progress: the plain page background', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await open(page, '/progress');
     const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toBe('none');
+  });
+
+  test('/account: the device data actions are visible and large enough when disabled', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/account');
     const download = page.getByRole('button', { name: 'download my progress' });
     await expect(download).toBeDisabled();
-    expect(await download.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
   test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {

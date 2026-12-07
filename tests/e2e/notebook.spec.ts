@@ -23,6 +23,29 @@ async function write(page: Page, text: string) {
 
 const editor = (page: Page) => page.locator('.nb-prose');
 
+/**
+ * Below 64rem (the portrait tablet, 820 px) the Pages sidebar is a drawer, as on the phone: it starts closed and closes
+ * again after a page opens. The approved Notebook designs show the docked sidebar at 1440 and the phone drawer at 390,
+ * so the tablet follows the drawer. Open it with its real header button whenever it is not showing; a docked sidebar is
+ * left alone. Every assertion still runs against the same visible sidebar.
+ */
+/** Dismisses the tablet drawer the way a student does, by tapping the dimmed page beside it; nothing happens when docked. */
+async function closeDrawer(page: Page) {
+  const scrim = page.locator('.nb-scrim');
+  if ((await scrim.count()) === 0) return;
+  const { width, height } = page.viewportSize()!;
+  await scrim.click({ position: { x: width - 8, y: Math.round(height / 2) } });
+  await expect(scrim).toHaveCount(0);
+}
+
+async function ensureSidebarOpen(page: Page) {
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  if (await side.isVisible()) return side;
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect(side).toBeVisible();
+  return side;
+}
+
 test('signed out: the one Sign in button, nothing else to do', async ({ page }) => {
   await markPanelsSeen(page);
   await page.goto('/notebook');
@@ -37,14 +60,16 @@ test('a new page opens empty, takes a title and shows in the sidebar and breadcr
   test.skip(sizeOf(info) === 'phone', 'the sidebar and breadcrumb are the desktop layout');
   await openEditor(page);
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Untitled');
+  await ensureSidebarOpen(page);
   await page.getByRole('button', { name: 'New page' }).click();
   const title = page.getByRole('textbox', { name: 'Page title' });
   await expect(title).toBeFocused();
   await page.keyboard.type('Week 1 notes');
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Week 1 notes');
-  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Week 1 notes', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.keyboard.press('Enter');
   await expect(editor(page)).toBeFocused();
+  // The drawer closed when the page opened; reopen it (by its button on the tablet) to check the row.
+  await expect((await ensureSidebarOpen(page)).getByRole('button', { name: 'Week 1 notes', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the + button and the / menu add blocks; the menu filters as you type', async ({ page }, info) => {
@@ -207,31 +232,63 @@ test('pages: duplicate, move, delete to Trash and restore', async ({ page }, inf
   const side = page.getByRole('navigation', { name: 'Pages' });
   await page.getByRole('button', { name: 'Page menu' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await ensureSidebarOpen(page);
   await expect(side.getByRole('button', { name: 'Week 1 notes copy', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(editor(page)).toContainText('Bring the box');
+  await closeDrawer(page);
   await page.getByRole('button', { name: 'Page menu' }).click();
   await page.getByRole('menuitem', { name: 'Move to' }).click();
   await page.getByRole('menuitem', { name: 'Med-surg I' }).click();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Med-surg I');
+  await closeDrawer(page);
   await page.getByRole('button', { name: 'Page menu' }).click();
   await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await ensureSidebarOpen(page);
   await expect(side.getByRole('button', { name: 'Week 1 notes copy', exact: true })).toHaveCount(0);
   await side.getByRole('button', { name: 'Trash' }).click();
   await page.getByRole('button', { name: /Restore/ }).click();
+  await ensureSidebarOpen(page);
   await side.getByRole('button', { name: 'Week 1 notes copy', exact: true }).click();
   await expect(editor(page)).toContainText('Bring the box');
+  await ensureSidebarOpen(page);
   await side.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('searchbox', { name: 'Search pages' }).fill('copy');
   await expect(side.getByRole('group', { name: 'Search results' }).getByRole('button')).toHaveCount(1);
 });
 
+test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the simultaneous sidebar and editor need a docked layout');
+  // The portrait tablet uses a drawer that intentionally blocks editor clicks.
+  // Rotate the tablet so both controls are usable, without forcing clicks through the scrim.
+  if (sizeOf(info) === 'tablet') await page.setViewportSize({ width: 1180, height: 820 });
+  await openEditor(page);
+  await expect(page.locator('.nb-app')).toHaveAttribute('data-docked', '');
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await side.getByRole('button', { name: 'Search' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search pages' });
+  await expect(search).toBeFocused();
+  await search.fill('focusproof');
+  const results = side.getByRole('group', { name: 'Search results' });
+  await expect(results.getByRole('status')).toHaveText('No pages found');
+  await editor(page).click();
+  await page.keyboard.type('focusproof');
+  // The match appears only after the debounced document update reaches the sidebar.
+  await expect(results.getByRole('button')).toHaveCount(1);
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('z');
+  await expect(editor(page)).toContainText('focusproofz');
+  await expect(search).toHaveValue('focusproof');
+});
+
+
 test('a page inside a page: one level only', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'covered with the desktop sidebar');
   await openEditor(page);
-  const side = page.getByRole('navigation', { name: 'Pages' });
+  const side = await ensureSidebarOpen(page);
   await side.getByRole('button', { name: 'Untitled', exact: true }).hover();
   await side.getByRole('button', { name: /Add a page inside/ }).click();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')).toHaveCount(3);
+  await ensureSidebarOpen(page);
   await expect(side.getByRole('button', { name: /Add a page inside/ })).toHaveCount(1);
 });
 

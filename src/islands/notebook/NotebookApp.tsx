@@ -1,7 +1,12 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
+import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
+import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
+import { ClipPicker } from './ClipPicker';
+import type { Destination } from './clipdestination';
+import { insertClip, type Clip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
@@ -16,6 +21,12 @@ interface Props {
   signInHref: string;
   /** Staging, previews and test builds only: ?preview=1 opens the editor without an account, for checking it. */
   previewAllowed: boolean;
+  /** The docked side panel on study pages: no logo, no account link, the page list slides over the writing. */
+  compact?: boolean;
+  /** A clip waiting to be saved (from the right-click menu or the selection button). */
+  clip?: { clip: Clip; path: string } | null;
+  /** Called once the clip is saved or the picker is cancelled. */
+  onClipDone?: () => void;
 }
 
 type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
@@ -61,15 +72,29 @@ function firstPage(): NotebookPage {
   return addPage([], { courseId: courses[0]!.id }).page;
 }
 
-export default function NotebookApp({ signInHref, previewAllowed }: Props) {
+function downloadText(filename: string, text: string, mime: string): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, onClipDone }: Props) {
   const [access, setAccess] = useState<Access>('checking');
   const [phone, setPhone] = useState(false);
-  const [docked, setDocked] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [docked, setDocked] = useState(!compact);
+  const [sidebarOpen, setSidebarOpen] = useState(!compact);
   const [pages, setPages] = useState<NotebookPage[]>(() => [firstPage()]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
   const [pageMenu, setPageMenu] = useState(false);
+  const [rev, setRev] = useState(0);
+  const [ioStatus, setIoStatus] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement | null>(null);
   const pageMenuButton = useRef<HTMLButtonElement>(null);
   const sidebarButton = useRef<HTMLButtonElement>(null);
@@ -78,6 +103,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
 
   useEffect(() => {
+    if (compact) return;
     const stops = [
       watchMedia('(max-width: 39.99rem)', setPhone),
       watchMedia('(min-width: 64rem)', (matches) => {
@@ -86,7 +112,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       }),
     ];
     return () => stops.forEach((stop) => stop());
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     let live = true;
@@ -107,7 +133,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
     return () => {
       live = false;
     };
-  }, [previewAllowed]);
+  }, [previewAllowed, compact]);
 
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
 
@@ -224,8 +250,39 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
         },
       })),
     },
-    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: false, onSelect: () => trash(page.id) },
+    {
+      id: 'export-md',
+      label: 'Export Markdown',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'md'), exportPageMarkdown(latest), 'text/markdown;charset=utf-8');
+      },
+    },
+    {
+      id: 'export-json',
+      label: 'Export JSON',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'json'), exportPagesJson([latest]), 'application/json;charset=utf-8');
+      },
+    },
+    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: true, onSelect: () => trash(page.id) },
   ];
+
+  const saveClip = (destination: Destination) => {
+    if (!clip) return;
+    const made = insertClip(takePages(), destination, clip.clip);
+    setPages(made.pages);
+    if (access === 'signedIn') void notebookStore.savePage(made.page);
+    setTrashOpen(false);
+    setCurrentId(made.page.id);
+    setRev((value) => value + 1);
+    onClipDone?.();
+  };
 
   const crumbs = useMemo(() => (current ? trail(pages, current.id) : []), [pages, current]);
   const accountHref = access === 'signedIn' ? '/account' : signInHref;
@@ -239,6 +296,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
           <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
           <Logo />
+          <FullscreenButton className="nb-icon-button" />
         </header>
         <div className="nb-signed-out">
           <h1 className="sr-only">Notebook</h1>
@@ -249,6 +307,39 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
     );
   }
 
+  const handleImport = async (file: File) => {
+    setIoStatus(null);
+    try {
+      const text = await file.text();
+      const targetCourseId = current?.courseId ?? courses[0]!.id;
+      let nextPages = takePages();
+      let firstImportedId: string | null = null;
+      if (/\.json$/i.test(file.name)) {
+        const imported = importNotebookJson(text, targetCourseId);
+        for (const item of imported) {
+          const added = addPage(nextPages, item);
+          nextPages = added.pages;
+          firstImportedId ??= added.page.id;
+        }
+      } else {
+        const parsed = importMarkdown(text, file.name);
+        const added = addPage(nextPages, { courseId: targetCourseId, title: parsed.title, doc: parsed.doc });
+        nextPages = added.pages;
+        firstImportedId = added.page.id;
+      }
+      setPages(nextPages);
+      if (firstImportedId) open(firstImportedId);
+    } catch (error) {
+      setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
+    }
+  };
+
+  const handleExportAll = () => {
+    flush();
+    const all = takePages();
+    downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
+  };
+
   const sidebarShown = docked ? sidebarOpen : sidebarOpen;
   const sidebar = (
     <Sidebar
@@ -258,6 +349,9 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       onOpen={open}
       onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
       onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
+      onImport={handleImport}
+      onExportAll={handleExportAll}
+      ioStatus={ioStatus}
       onOpenTrash={() => {
         flush();
         setTrashOpen(true);
@@ -293,6 +387,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
       <Logo />
       <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
       {pageMenuButtonNode}
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="search" />
@@ -300,7 +395,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
       {pageMenuNode}
     </header>
   ) : (
-    <header className="nb-bar" data-study-bar>
+    <header className="nb-bar" data-study-bar={compact ? undefined : ''}>
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="sidebar" />
       </button>
@@ -320,10 +415,11 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           ))}
         </ol>
       </nav>
-      <Logo />
+      {compact ? null : <Logo />}
       <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
       {pageMenuButtonNode}
-      <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>
+      {compact ? null : <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>}
       {pageMenuNode}
     </header>
   );
@@ -331,6 +427,18 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
   return (
     <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
       {header}
+      {clip ? (
+        <ClipPicker
+          clip={clip.clip}
+          path={clip.path}
+          pages={pages.filter((page) => !page.trashed)}
+          currentId={current?.id ?? null}
+          signedIn={access === 'signedIn'}
+          signInHref={signInHref}
+          onSave={saveClip}
+          onCancel={() => onClipDone?.()}
+        />
+      ) : null}
       <div className="nb-body">
         {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
         <aside
@@ -356,7 +464,7 @@ export default function NotebookApp({ signInHref, previewAllowed }: Props) {
           ) : current ? (
             <Suspense fallback={null}>
               <NotebookEditor
-                key={current.id}
+                key={`${current.id}-${rev}`}
                 page={current}
                 phone={phone}
                 titleRef={titleRef}

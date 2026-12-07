@@ -40,9 +40,12 @@ describe('diagramdrawio', () => {
     expect(parsed.diagram.links[1]).toMatchObject({ from: 's2', to: 's3', head: 'open', route: 'straight', dashed: true });
   });
 
-  it('rejects empty, invalid XML, compressed diagrams, and oversized files', () => {
+  it('rejects empty, invalid XML, cut-off XML, compressed diagrams, and oversized files', () => {
     expect(parseDrawioXml('')).toEqual({ error: 'That file is empty.' });
     expect(parseDrawioXml('<not-closed')).toEqual({ error: 'Could not read that .drawio file: invalid XML.' });
+    expect(parseDrawioXml('<mxfile><diagram><mxGraphModel><root><mxCell id="1"')).toEqual({
+      error: 'Could not read that .drawio file: invalid XML.',
+    });
     expect(parseDrawioXml('<mxfile><diagram>eJzTy</diagram></mxfile>')).toEqual({
       error: 'Compressed .drawio files are not supported. In draw.io, uncheck Compressed in File > Properties and save again.',
     });

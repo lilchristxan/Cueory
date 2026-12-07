@@ -184,39 +184,11 @@ interface ParsedCell {
 }
 
 function extractCellsFromXml(xmlText: string): { hasModel: boolean; hasCompressedDiagram: boolean; cells: ParsedCell[] } | { error: string } {
-  if (typeof DOMParser !== 'undefined') {
-    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-    if (doc.querySelector('parsererror')) {
-      return { error: 'Could not read that .drawio file: invalid XML.' };
-    }
-    const diagramEl = doc.querySelector('diagram');
-    const modelEl = doc.querySelector('mxGraphModel');
-    if (!modelEl) {
-      return {
-        hasModel: false,
-        hasCompressedDiagram: Boolean(diagramEl && diagramEl.textContent && diagramEl.textContent.trim().length > 0),
-        cells: [],
-      };
-    }
-    const cells = [...modelEl.querySelectorAll('root > mxCell')].map((cell) => {
-      const attrs: Record<string, string> = {};
-      for (const a of cell.attributes) attrs[a.name] = a.value;
-      const geoEl = cell.querySelector('mxGeometry');
-      let geo: Record<string, string> | undefined;
-      if (geoEl) {
-        geo = {};
-        for (const a of geoEl.attributes) geo[a.name] = a.value;
-      }
-      return { attrs, geo };
-    });
-    return { hasModel: true, hasCompressedDiagram: false, cells };
-  }
-
-  // Fallback for Node unit tests without DOMParser: validate basic tag balance and extract mxCell/mxGeometry.
-  if (!/<mxfile[\s>]/i.test(xmlText) && !/<mxGraphModel[\s>]/i.test(xmlText)) {
+  const hasMxFile = /<mxfile[\s>]/i.test(xmlText);
+  const hasModel = /<mxGraphModel[\s>]/i.test(xmlText);
+  if ((!hasMxFile && !hasModel) || (hasMxFile && !/<\/mxfile>/i.test(xmlText)) || (hasModel && !/<\/mxGraphModel>/i.test(xmlText)) || /<[^>]*$/.test(xmlText)) {
     return { error: 'Could not read that .drawio file: invalid XML.' };
   }
-  const hasModel = /<mxGraphModel[\s>]/i.test(xmlText);
   if (!hasModel) {
     const diagMatch = /<diagram[^>]*>([\s\S]*?)<\/diagram>/i.exec(xmlText);
     return {

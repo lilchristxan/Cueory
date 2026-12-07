@@ -17,6 +17,10 @@
 */
 
 @theme {
+  --breakpoint-crm-wide: 64rem;  /* CRM: the wide dashboard layout from here (crm.css, through @variant) */
+  --container-crm-narrow: 16rem; /* CRM nav: below this width (large text) the pills wrap so none is hidden */
+  --breakpoint-crm-mid: 40rem;   /* CRM: three small cards across from here */
+
   /* Remove Tailwind's built-in palette so only brand colors can be used. */
   --color-*: initial;
 
@@ -699,6 +703,74 @@
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);     /* gentle UI transitions */
   --ease-emphasis: cubic-bezier(0.2, 0, 0, 1);   /* snappier entrances */
   --duration-fast: 150ms;                         /* micro-interactions */
+  /* Break-idea drum (/breaks). Tones follow the palette, so Evening switches with it. */
+  --brk-width: 36rem;
+  --brk-frame-h: calc(100dvh - 2 * var(--brk-margin) - var(--brk-spin-h) / 2);
+  --brk-margin: 2.5dvh;
+  --brk-view-h: calc(var(--brk-frame-h) - var(--brk-frame-pad) - var(--brk-frame-pad-top));
+  --brk-panel-h: calc(var(--brk-view-h) / 5);
+  --brk-panel-pad: 1rem;
+  --brk-panel-font: clamp(0.9375rem, min(5.5dvh, 4.2vw), 4rem);
+  --brk-perspective: calc(var(--brk-view-h) * 2.2);
+  --brk-radius-box: 0.75rem;
+  --brk-gap: 1rem;
+  --brk-rim-h: 0.75rem;
+  --brk-pointer-size: 2.25rem;
+  --brk-button-pad: 1.75rem;
+  --brk-spin-duration: 3.6s;
+  --brk-spin-ease: cubic-bezier(0.12, 0.7, 0.1, 1);
+  --brk-border: 1px;
+  --brk-pill: 9999px;
+  --brk-focus-width: 3px;
+  --brk-focus-offset: 3px;
+  --brk-mint: color-mix(in srgb, var(--color-copper-shine) 70%, var(--game-dark-green-light));
+  --brk-glass-a: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 34%, transparent), color-mix(in srgb, var(--brk-mint) 18%, transparent));
+  --brk-glass-b: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 26%, transparent), color-mix(in srgb, var(--brk-mint) 12%, transparent));
+  --brk-glass-picked: linear-gradient(to bottom, color-mix(in srgb, var(--brk-mint) 94%, transparent), color-mix(in srgb, var(--brk-mint) 80%, transparent));
+  --brk-glass-edge: color-mix(in srgb, var(--brk-mint) 45%, transparent);
+  --brk-glass-shine: inset 0 0.125rem 0.0625rem color-mix(in srgb, var(--brk-mint) 55%, transparent), inset 0 -0.0625rem 0.0625rem color-mix(in srgb, var(--brk-mint) 25%, transparent);
+  --brk-glass-sheen: linear-gradient(to bottom, color-mix(in srgb, var(--color-copper-shine) 22%, transparent), transparent 14%);
+  --brk-glass-text: var(--color-copper-shine);
+  --brk-glass-ink: var(--popup-green-deep);
+  /* Marquee frame, glows and the glossy button: all mixed from the brand coppers and espresso. */
+  --brk-frame-pad: 2.25rem;
+  --brk-pointer-inset: 0.25rem;
+  --brk-frame-radius: 1.25rem;
+  --brk-neon-width: 0.1875rem;
+  --brk-neon-glow: 0 0 0.375rem var(--color-copper-shine), 0 0 1.25rem var(--color-copper-glow), 0 0 3rem color-mix(in srgb, var(--color-copper) 50%, transparent), inset 0 0 0.375rem var(--color-copper-shine), inset 0 0 1.25rem color-mix(in srgb, var(--color-copper-glow) 55%, transparent);
+  --brk-fade: linear-gradient(to bottom, var(--brk-night) 0%, color-mix(in srgb, var(--brk-night) 60%, transparent) 18%, transparent 38%, transparent 62%, color-mix(in srgb, var(--brk-night) 60%, transparent) 82%, var(--brk-night) 100%);
+  --brk-picked-glow: 0 0 1.5rem 0.25rem color-mix(in srgb, var(--color-copper-glow) 55%, transparent);
+  --brk-metal: linear-gradient(135deg, var(--game-dark-green-light) 0%, var(--game-dark-green) 22%, var(--game-dark-green-deep) 50%, var(--game-dark-green) 76%, var(--game-dark-green-light) 100%);
+  --brk-sheen: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--color-copper-shine) 28%, transparent) 46%, transparent 62%);
+  --brk-night: var(--popup-green-deep);
+  --brk-metal-edge: var(--popup-green-deep);
+  --brk-spot: radial-gradient(ellipse 62% 64% at 50% 50%, var(--popup-green-light) 0%, var(--popup-green) 45%, var(--brk-night) 85%);
+  --brk-glow: color-mix(in srgb, var(--color-copper) 65%, transparent);
+  --brk-frame-shadow: 0 0 3rem 0.5rem color-mix(in srgb, var(--game-dark-green-light) 40%, transparent), 0 1.5rem 3rem color-mix(in srgb, var(--brk-night) 70%, transparent);
+  --brk-pointer-fill: linear-gradient(135deg, var(--color-copper-shine), var(--color-copper-glow) 45%, var(--color-copper-deep));
+  --brk-spin-bg: linear-gradient(to bottom, var(--color-copper-shine) 0%, var(--color-copper-glow) 30%, var(--color-copper) 100%);
+  --brk-spin-ink: var(--sheet-ink);
+  --brk-spin-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--color-copper-glow) 40%, transparent), 0 0.25rem 0 var(--color-copper-deep), inset 0 0.125rem 0.125rem var(--color-copper-shine);
+  --brk-spin-h: 4.5rem;
+  --brk-spin-w: 15rem;
+  --brk-spin-font: 2rem;
+  --brk-spin-tracking: 0.06em;
+  --brk-pointer-glow: drop-shadow(0 0 0.375rem color-mix(in srgb, var(--color-copper-glow) 70%, transparent));
+  --brk-hover-lift: brightness(1.08);
+  --brk-back-size: 2.75rem;
+  --brk-back-inset: 1rem;
+  --brk-back-dot: 2.0625rem; /* the visible disc: 25% smaller than the 2.75rem tap target */
+  --brk-back-icon: 1.125rem;
+  --brk-back-fill: color-mix(in srgb, var(--brk-night) 50%, transparent); /* the page is always night green, so the disc and arrow don't follow the theme */
+  --brk-back-edge: color-mix(in srgb, var(--brk-glass-text) 50%, transparent);
+  --brk-back-ink: var(--brk-glass-text);
+  --brk-logo-w: clamp(7.5rem, 7.44vw + 5.8rem, 12.5rem); /* the Ivory logo: ~120px phone, ~150px tablet, ~200px desktop */
+  --brk-logo-ratio: 3.168; /* the PNG's width over height (960 by 303) */
+  --brk-logo-h: calc(var(--brk-logo-w) / var(--brk-logo-ratio));
+  --brk-logo-hit: max(var(--brk-logo-h), var(--brk-back-size));
+  --brk-logo-gap: 1rem;
+  --brk-frame-pad-top: calc(var(--brk-logo-h) + 2 * var(--brk-logo-gap)); /* the taller top band that holds the logo */
+  --brk-logo-inset: var(--brk-logo-gap);
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
 
@@ -719,6 +791,7 @@
   --theme-slider-inset: 0.25rem;      /* .theme-slider: space between the track and its sliding thumb */
   --theme-slider-pad-x: 0.25rem;      /* .theme-slider-option: side padding, small so three words fit at 320 px with enlarged text */
   --tap-min: 2.75rem;                 /* 44 px minimum tap target */
+  --heading-align: center;            /* D-212: headings and eyebrows are centred; exceptions are scoped in global.css */
   --icon-tip-max: 10rem;              /* the card deck's icon name tips wrap at this width, so they never run past a phone screen */
   --learn-menu-max: calc(100vw - 4 * var(--spacing-gutter)); /* learn mode's other-modes menu never runs past the screen, even at large text */
   --learn-menu-min: min(12rem, var(--learn-menu-max)); /* its usual 192 px width, shrunk only when the screen is narrower */
@@ -2732,6 +2805,8 @@
 
 /* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
 :root {
+  --notes-z: 40;                     /* the docked notes panel sits above page content */
+  --notes-width: 25rem;               /* replaced at runtime while the panel is open */
   --nb-bar-height: 3.5rem;            /* 56 px: the top bar */
   --nb-tap: 2.75rem;                  /* 44 px: every button and row */
   --nb-sidebar-width: 18rem;          /* 288 px */
@@ -2899,4 +2974,235 @@
   --dg-float-shadow: 0 0.625rem 1.5rem rgb(0 0 0 / 0.5);
   --dg-sheet-shadow: 0 -0.625rem 1.75rem rgb(0 0 0 / 0.5);
   --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
+}
+
+/* ---------- Label it (/learn/study-skills/label-it): sizes copied from Christian's approved rendering (6 Dec 2026). ----------
+   Colours are the existing tokens. Pixel values are noted beside the rem. */
+:root {
+  --li-aspect: 1.3333;              /* the picture's width over its height; the page sets it when a picture loads */
+  --li-zoom: 1;                     /* the editor's zoom; the page sets it */
+  --li-logo-width: 7.92rem;         /* the logo is 40 px tall in the rendering; its artwork is 960 by 303 */
+  --li-logo-width-phone: 6.34rem;   /* 32 px tall */
+  --li-bar-side: 2rem;              /* 32 px: the top bar's side padding */
+  --li-bar-side-phone: 1rem;
+  --li-work-side: 3.5rem;           /* 56 px */
+  --li-work-width: 83rem;           /* the editor's widest row: toolbar, picture and panel */
+  --li-round: 2.75rem;              /* 44 px: a round button */
+  --li-round-small: 2.5rem;         /* 40 px: a zoom button */
+  --li-toolbar: 4.5rem;             /* 72 px */
+  --li-toolbar-radius: 2.25rem;
+  --li-rule: 1.75rem;               /* 28 px: the line between tool groups */
+  --li-panel: 20rem;                /* 320 px */
+  --li-canvas-min: 18rem;           /* 288 px: the picture wraps the panel below it before it gets narrower */
+  --li-option: 3.5rem;              /* 56 px: a mode choice */
+  --li-option-radius: 0.875rem;
+  --li-field: 3rem;                 /* 48 px */
+  --li-note: 6rem;                  /* 96 px: the back extra box */
+  --li-field-radius: 0.75rem;
+  --li-pill: 3rem;                  /* 48 px: Show answer, Save */
+  --li-pill-low: 2.75rem;           /* 44 px: Toggle masks */
+  --li-pill-tall: 3.25rem;          /* 52 px: Again, Hard, Good, Easy */
+  --li-review-width: 53.75rem;      /* 860 px */
+  --li-fit-edit: 30rem;             /* the tallest the picture grows in the editor */
+  --li-fit-review: 33rem;
+  --li-fit-phone: 28rem;
+  --li-title: 1.25rem;              /* 20 px */
+  --li-title-phone: 1.125rem;
+  --li-small: 0.9375rem;            /* 15 px */
+  --li-label: 0.875rem;             /* 14 px */
+  --li-body: 1rem;
+  --li-leading: 1.5;                /* the least line height body text may have */
+  --li-px: 1.5px;                   /* the hairline on buttons and fields */
+  --li-stroke: 2px;                 /* a mask's edge */
+  --li-stroke-bold: 3px;            /* the revealed mask's outline */
+  --li-ring: 8px;                  /* the asked mask's dashed ring is the outer half of this */
+  --li-dash: 5px 4px;
+  --li-dash-select: 7px 5px;
+  --li-select-pad: 0.5rem;          /* 8 px: space between a mask and its selection frame */
+  --li-handle: 0.625rem;            /* 10 px */
+  --li-badge: 1.25rem;              /* 20 px: the Group badge */
+  --li-badge-size: 0.75rem;         /* 12 px */
+    --li-text-size: 0.9375rem;
+  --li-disabled: 0.4;
+  --li-radius-stage: 0.625rem;
+  --li-gap-1: 0.25rem;
+  --li-gap-2: 0.5rem;
+  --li-gap-3: 0.75rem;
+  --li-gap-4: 1rem;
+  --li-gap-5: 1.25rem;
+  --li-gap-7: 1.75rem;
+  --li-gap-8: 2rem;
+  --li-pad-field: 0.875rem;
+  --li-pad-pill: 1.75rem;
+  --li-popover: 22rem;
+  --li-rate-min: 4.5rem;
+  --li-pill-radius: 999px;
+  --li-zoom-value: 3.5rem;
+  --li-text-input: 10rem;
+  --li-empty: 28rem;
+  --li-mask-fill: var(--color-line);
+  --li-mask-edge: var(--color-ink-soft);
+}
+
+/* ---------- Flashcards builder (/cards): sizes copied from Christian's approved boards (Evening palette, 6 Dec 2026). ----------
+   Colours are the existing tokens; spacing steps reuse the --nb-rem-* and --nb-px-* steps above. Pixel values are noted beside the rem. */
+:root {
+  --fc-column: 60rem;               /* 960 px: the editor column */
+  --fc-study-column: 45rem;         /* 720 px: the study column */
+  --fc-landing-width: 37.5rem;      /* 600 px: the Cards panel */
+  --fc-landing-top: 11.5rem;        /* 184 px: space above the Cards panel on desktop */
+  --fc-edit-top: 1.5rem;            /* 24 px: space above the title */
+  --fc-study-top: 4.25rem;          /* 68 px: space above the study options */
+  --fc-field: 3.25rem;              /* 52 px: a field and the large buttons beside it */
+  --fc-radius-study: 1.75rem;       /* 28 px: the study card */
+  --fc-radius-dialog: 1.25rem;      /* 20 px */
+  --fc-radius-round: 2rem;          /* 32 px: the flip button */
+  --fc-study-card: 25rem;           /* 400 px: the study card's height */
+  --fc-study-card-phone: 22rem;     /* the study card's height on a phone */
+  --fc-front-size: 2.5rem;          /* 40 px: the term when studying */
+  --fc-front-line: 3.75rem;         /* 60 px */
+  --fc-front-size-phone: 2rem;
+  --fc-front-line-phone: 3rem;
+  --fc-title-size: 1.25rem;         /* 20 px: the set title */
+  --fc-title-line: 1.75rem;         /* 28 px */
+  --fc-label-line: 1.25rem;         /* 20 px: a field label */
+  --fc-index-size: 1.125rem;        /* 18 px: the card number */
+  --fc-landing-title: 2rem;         /* 32 px */
+  --fc-landing-line: 3rem;          /* 48 px */
+  --fc-dialog-title: 1.5rem;        /* 24 px */
+  --fc-dialog-line: 2.25rem;        /* 36 px */
+  --fc-round: 3.5rem;               /* 56 px: the small study buttons */
+  --fc-flip-width: 5.5rem;          /* 88 px */
+  --fc-flip-height: 4rem;           /* 64 px */
+  --fc-menu-width: 21.25rem;        /* 340 px */
+  --fc-menu-row: 3rem;              /* 48 px */
+  --fc-dialog-head: 4.5rem;         /* 72 px: a dialog's title row */
+  --fc-dialog-width: 40rem;         /* the import and shortcuts dialogs */
+  --fc-dialog-box: 17rem;           /* the paste box's height */
+  --fc-tabs-height: 3.25rem;
+  --fc-bottom-bar: 4.75rem;         /* 76 px: the phone's bottom bar */
+  --fc-phone-button: 7rem;          /* 112 px */
+  --fc-px-1-5: 1.5px;
+  --fc-progress: 0.75rem;           /* 12 px */
+  --fc-shadow-card: 0 1rem 2.5rem rgb(var(--shadow-tint) / 0.45);
+  --fc-shadow-menu: 0 1.125rem 2.75rem rgb(var(--shadow-tint) / 0.55);
+  --fc-disabled: 0.45;
+  --fc-fill: 0%;                    /* the study progress bar's fill; the page sets it as cards are marked */
+  /* Print: cut-out cards, list and answer key on US Letter, as drawn in the print preview board. */
+  --fc-sheet-width: 8.5in;
+  --fc-sheet-height: 11in;
+  --fc-sheet-pad: 0.5in;
+  --fc-sheet-top: 0.5in;
+  --fc-sheet-bottom: 0.83in;
+  --fc-cut-term: 1.875rem;          /* 30 px */
+  --fc-cut-term-line: 2.8125rem;
+  --fc-cut-def: 1.375rem;           /* 22 px */
+  --fc-cut-def-line: 2.0625rem;
+  --fc-cut-pad: 1.5rem;
+  --fc-list-number: 2.25rem;
+  --fc-list-term: 10rem;
+  --fc-print-title: 1.375rem;
+  --fc-print-title-line: 2.0625rem;
+  --fc-print-row-pad: 0.875rem;
+  --fc-print-key-pad: 0.625rem;
+  --fc-print-small: 0.875rem;
+  --fc-print-small-line: 1.3125rem;
+  --fc-print-page-number: 0.75rem;
+  --fc-print-line: 1px;
+  --fc-print-logo-width: 2rem;
+  --fc-name-line: 12.5rem;
+  --fc-date-line: 6.875rem;
+}
+
+/* Organizer template chooser (approved "Start from a template" rendering): 3 cards of 352 x 240 in a 1120 px column. */
+:root {
+  --dg-chooser-w: 70rem;          /* 1120 px */
+  --dg-chooser-pad-top: 3.5rem;   /* 56 px under the top bar */
+  --dg-chooser-pad-bottom: 3rem;
+  --dg-chooser-title-size: 2.25rem; /* 36 px */
+  --dg-title-gap: 2.125rem;       /* 34 px */
+  --dg-chooser-gap: 2rem;         /* 32 px between cards */
+  --dg-chooser-actions-top: 3rem;
+  --dg-card-h: 15rem;             /* 240 px */
+  --dg-card-radius: 1.125rem;     /* 18 px */
+  --dg-card-border-selected: 0.1875rem;
+  --dg-card-label-h: 3.75rem;     /* 60 px */
+  --dg-card-label-pad: 1.125rem;
+  --dg-card-label-size: 1.125rem; /* 18 px */
+  --dg-card-label-leading: 1.5;
+  --dg-thumb-grid: 1.25rem;       /* 20 px dotted grid on the card pictures */
+  --dg-thumb-dot: 0.075rem;
+  --dg-thumb-dot-fade: 0.1rem;
+  --dg-thumb-pad-y: 0.875rem;
+  --dg-thumb-pad-x: 1rem;
+  --dg-check: 1.75rem;            /* 28 px badge on the chosen card */
+  --dg-big-h: 3rem;               /* 48 px Cancel and Use template */
+  --dg-big-pad: 1.5rem;
+  --dg-big-pad-primary: 1.75rem;
+  --dg-big-radius: 0.75rem;
+}
+
+/* ---------- CRM (owner dashboard, approved dark rendering, Dec 2026) ----------
+   The CRM is always in the Evening palette, whatever the visitor picked, so it has its own block: the same Charcoal,
+   Walnut, Bronze, Ivory and Sand as the Evening palette, plus the sizes the approved rendering uses. Used by
+   src/styles/crm.css and src/islands/crm/. */
+:root {
+  --crm-page: #1c1917;          /* Charcoal */
+  --crm-card: #3a2d24;          /* Walnut   — cards */
+  --crm-line: #6b5243;          /* Bronze   — card and pill borders */
+  --crm-ink: #f9f5ef;           /* Ivory    — text */
+  --crm-ink-soft: #cbb8a4;      /* Sand     — labels */
+  --crm-accent: var(--color-copper);
+  --crm-accent-deep: var(--color-copper-deep);
+  --crm-on-accent: #1c1917;     /* Charcoal on copper */
+  --crm-radius-card: 1.25rem;
+  --crm-radius-icon: 0.75rem;
+  --crm-radius-pill: 62rem;
+  --crm-radius-bar: 0.25rem;
+  --crm-pad: 1.5rem;
+  --crm-pad-tile-y: 1.25rem;
+  --crm-pad-tile-x: 1.375rem;
+  --crm-pad-page-x: 3rem;
+  --crm-pad-page-x-phone: 1.25rem;
+  --crm-gap: 1.5rem;
+  --crm-gap-tight: 1rem;
+  --crm-kit-gap-phone: 1rem;       /* sponsor kit, phone only: tighter vertical rhythm so the longest screen stays under the height bound */
+  --crm-kit-pad-phone: 0.875rem;
+  --crm-kit-cell-y-phone: 0.25rem;
+  --crm-icon-box: 2.25rem;
+  --crm-icon: 1.125rem;
+  --crm-bar-h: 0.5rem;
+  --crm-pill-h: 2.75rem;
+  --crm-text-title: 2rem;
+  --crm-text-title-phone: 1.75rem;
+  --crm-text-focal: 3.5rem;
+  --crm-text-focal-phone: 2.75rem;
+  --crm-text-money: 2.5rem;
+  --crm-text-tile: 2.125rem;
+  --crm-text-body: 0.9375rem;
+  --crm-text-label: 0.875rem;
+  --crm-text-small: 0.8125rem;
+  --crm-chart-h: 8.75rem;
+  --crm-spark-h: 2.5rem;
+  --crm-tile-min: 9rem;         /* narrowest small card; larger text turns two columns into one */
+  --crm-stroke: 2px;
+  --crm-leading: 1.5;           /* body text minimum (tests/e2e/body-line-height.spec.ts) */
+  --crm-chart-fill: 0.16;
+  /* Plain lengths the CRM sheet uses, so crm.css holds no literal sizes. */
+  --crm-len-0p125rem: 0.125rem;
+  --crm-len-0p1875rem: 0.1875rem;
+  --crm-len-0p25rem: 0.25rem;
+  --crm-len-0p375rem: 0.375rem;
+  --crm-len-0p5rem: 0.5rem;
+  --crm-len-0p625rem: 0.625rem;
+  --crm-len-0p75rem: 0.75rem;
+  --crm-len-0p875rem: 0.875rem;
+  --crm-len-16rem: 16rem;
+  --crm-len-1p125rem: 1.125rem;
+  --crm-len-1p375rem: 1.375rem;
+  --crm-len-1px: 1px;
+  --crm-len-1rem: 1rem;
+  --crm-len-2px: 2px;
+  --crm-len-3px: 3px;
+  --crm-len-4px: 4px;
 }
