@@ -4,6 +4,11 @@ import { join, relative, resolve, sep } from 'node:path';
 import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
+// This sweep presses Tab once for every control and reads the page after each press. Saving a copy of the page at every
+// step was more than half of its time: on the anatomy lab page 20 s with the copies and about 8.5 s without, and over the
+// 30 s limit on a slow machine. A test that fails still leaves pictures, the list of steps, the console and the network.
+test.use({ trace: { mode: 'retain-on-failure', snapshots: false } });
+
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const dist = resolve('dist');
