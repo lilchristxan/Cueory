@@ -14,7 +14,7 @@ describe('showPlayDate', () => {
     const holder = holderWith(time);
     showPlayDate(rootWith(holder), new Date(2026, 10, 1, 12));
     expect(time.dateTime).toBe('2026-11-01');
-    expect(time.textContent).toBe('sun 1 nov');
+    expect(time.textContent).toBe('sunday, november 1');
     expect(holder.hidden).toBe(false);
   });
 
@@ -22,7 +22,7 @@ describe('showPlayDate', () => {
     const time = { dateTime: '', textContent: '' };
     showPlayDate(rootWith(holderWith(time)), new Date(2026, 0, 5, 9));
     expect(time.dateTime).toBe('2026-01-05');
-    expect(time.textContent).toBe('mon 5 jan');
+    expect(time.textContent).toBe('monday, january 5');
   });
 
   it('uses the local calendar day just after midnight and just before the next midnight', () => {
@@ -32,14 +32,14 @@ describe('showPlayDate', () => {
     showPlayDate(rootWith(holderWith(late)), new Date(2026, 11, 31, 23, 59, 59));
     expect(early.dateTime).toBe('2026-12-31');
     expect(late.dateTime).toBe('2026-12-31');
-    expect(late.textContent).toBe('thu 31 dec');
+    expect(late.textContent).toBe('thursday, december 31');
   });
 
   it('handles a leap day', () => {
     const time = { dateTime: '', textContent: '' };
     showPlayDate(rootWith(holderWith(time)), new Date(2028, 1, 29, 12));
     expect(time.dateTime).toBe('2028-02-29');
-    expect(time.textContent).toBe('tue 29 feb');
+    expect(time.textContent).toBe('tuesday, february 29');
   });
 
   it('does nothing when the page has no date holder', () => {

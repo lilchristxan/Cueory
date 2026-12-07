@@ -60,6 +60,7 @@ for (const sweep of sweeps) {
   for (const route of sweep.list) {
     test(`${route} has no sideways scroll or clipped visible controls at 32px root text`, async ({ page }) => {
       await page.goto(route);
+      if (route === '/profile') await page.waitForURL(/\/signin/);
       await page.evaluate(() => {
         document.documentElement.style.setProperty('font-size', '32px', 'important');
       });

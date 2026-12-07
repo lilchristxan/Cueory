@@ -245,9 +245,6 @@ export default function GameStatsPanel({ games: order }: Props) {
       <h2 ref={toggleButton} id="stats-heading" className="text-2xl font-medium" tabIndex={-1}>
         your stats
       </h2>
-      <p className="mt-2 text-ink-soft" data-testid="stats-note">
-        kept on this device, never sent to us.
-      </p>
       {blocked || !saved.on ? (
         <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">this browser won't keep them (private browsing or blocked site data).</p>
       ) : saved.stats.length === 0 && !sudokuKept() && (

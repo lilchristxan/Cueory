@@ -32,12 +32,10 @@ describe('account corner state', () => {
     expect(view.items.map((item) => item.label)).toEqual([
       '  Sara Valdez  ',
       'Sample School of Nursing',
-      'see profile',
       'account settings',
       'sign out',
     ]);
     expect(view.items.filter((item) => item.href).map((item) => [item.id, item.href])).toEqual([
-      ['profile', '/account'],
       ['settings', '/account'],
     ]);
     expect(view.items.find((item) => item.id === 'sign-out')?.href).toBeUndefined();
@@ -50,7 +48,7 @@ describe('account corner state', () => {
       expect(view.initials).toBe('S');
       expect(view.account).toEqual({ signedIn: true, displayName: 'your account' });
       expect(view.items.map((item) => item.label)).toEqual([
-        'your account', 'see profile', 'account settings', 'sign out',
+        'your account', 'account settings', 'sign out',
       ]);
       expect(JSON.stringify(view.items)).not.toContain(session.signedIn ? session.email : '');
     },

@@ -150,9 +150,9 @@ test.describe('anatomy lab: full page', () => {
     // The layout skip link adds a same-document fragment entry. Leave must still
     // return to the original page rather than only undoing that fragment.
     const skip = page.getByRole('link', { name: 'skip to content' });
-    // Wait until the lab has settled and focused its viewer, then use the skip link (its place first in the Tab order
+    // Wait until the lab has settled, then use the skip link (its place first in the Tab order
     // is asserted by a11y-sweep.spec.ts, so it is focused directly here; this test is about what Leave does next).
-    await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
     await skip.focus();
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
@@ -500,5 +500,14 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     await expect(keys).toContainText('Shift + ← →');
     await expect(keys).toContainText('turn clockwise / counter-clockwise');
     await expect(keys).toContainText('tip head / feet toward you');
+  });
+
+  test('opening on page load leaves focus alone: the first Tab lands on the skip link, not the 3D view', async ({ page }) => {
+    await openLab(page);
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+    expect(await page.evaluate(() => document.activeElement instanceof HTMLCanvasElement)).toBe(false);
+    await expect(page.locator('canvas')).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'skip to content' })).toBeFocused();
   });
 });

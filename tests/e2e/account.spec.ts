@@ -8,7 +8,7 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 /** Tab through every visible control; each one must be reached and show a focus outline. */
 async function keyboardWalk(page: Page) {
-  const controls = page.locator('main a[href]:visible, main button:visible, main input:visible');
+  const controls = page.locator('main a[href]:visible, main button:visible:not(:disabled), main input:visible');
   const count = await controls.count();
   expect(count).toBeGreaterThan(0);
   const reached = new Set<number>();
