@@ -891,9 +891,9 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await openHub(page);
   });
 
-  test('there is no switch, nothing is saved before a game is finished, and the panel says stats are kept', async ({ page }) => {
+  test('there is no switch, nothing is saved before a game is finished, and the panel has no helper line', async ({ page }) => {
     await expect(panel(page).getByRole('switch')).toHaveCount(0);
-    await expect(panel(page).getByTestId('stats-note')).toContainText('kept on this device, never sent to us');
+    await expect(panel(page).getByTestId('stats-note')).toHaveCount(0);
     await expect(panel(page)).toContainText('nothing yet.');
     await expect(panel(page).getByRole('listitem')).toHaveCount(0);
     expect(await kept(page)).toBeNull();
