@@ -33,7 +33,7 @@ test('the Organizer read-aloud button speaks its sample title and instructions o
   await page.goto('/learn/study-skills/organizer');
   const board = page.getByTestId('organizer');
   const title = (await board.locator('h2').textContent())!.trim();
-  const readAloud = board.getByRole('button', { name: 'read aloud', exact: true });
+  const readAloud = board.getByTestId('read-aloud');
   await expect(readAloud).toBeVisible();
   await readAloud.click();
   await expect(readAloud).toHaveAttribute('aria-pressed', 'true');
