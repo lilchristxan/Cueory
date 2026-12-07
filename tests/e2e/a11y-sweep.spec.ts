@@ -254,7 +254,12 @@ async function tabAudit(
         const el = document.activeElement;
         if (!(el instanceof HTMLElement)) return true;
         const candidates = [...document.querySelectorAll<HTMLElement>(query)];
-        if (candidates.indexOf(el) !== expectedIndex) return true;
+        const registry = (window as Window & {
+          __cueoryTabAudit?: { ids: WeakMap<HTMLElement, number> };
+        }).__cueoryTabAudit;
+        // expectedIndex is the registered identity, not the element's current
+        // selector position: temporary controls can shift that position.
+        if (!candidates.includes(el) || registry?.ids.get(el) !== expectedIndex) return true;
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 &&
           rect.top < innerHeight && rect.bottom > 0 &&
@@ -360,9 +365,22 @@ test('tab audit keeps control identity when a temporary button enters and leaves
     <button id="second">second</button>
     <button id="third">third</button>
   `);
+  await page.locator('#second').evaluate((element) => {
+    const button = element as HTMLButtonElement & { __realRect?: () => DOMRect };
+    const realRect = button.getBoundingClientRect.bind(button);
+    let focusedAt: number | undefined;
+    button.addEventListener('focus', () => { focusedAt = performance.now(); });
+    button.getBoundingClientRect = () => {
+      const rect = realRect();
+      if (focusedAt !== undefined && performance.now() - focusedAt < 80) {
+        return new DOMRect(rect.x, innerHeight + 20, rect.width, rect.height);
+      }
+      return rect;
+    };
+  });
 
   let temporary: Locator | undefined;
-  const result = await tabAudit(page, 'Tab', false, async (count) => {
+  const result = await tabAudit(page, 'Tab', true, async (count) => {
     if (count === 1) {
       await page.locator('#second').evaluate((second) => {
         const close = document.createElement('button');
