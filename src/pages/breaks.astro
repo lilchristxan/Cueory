@@ -1,27 +1,23 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import BreakIdeasList from '../islands/BreakIdeasList';
+import '../styles/break-drum.css';
+import BreakDrum from '../islands/BreakDrum';
 import { parseIdeas } from '../islands/breakideas';
 import data from '../../content/breaks/ideas.json';
 
 // The sample marker belongs to the content envelope. Keep parseIdeas' exact schema unchanged.
 if (data.sample !== true) throw new Error('break ideas must remain labeled samples until content approval.');
 const ideas = parseIdeas({ ideas: data.ideas });
-import { lessonEntryHref } from '../lessons/draftgate';
-const entryHref = lessonEntryHref();
 ---
 
 <Layout title="break ideas" description="Everyday sample ideas for a pause between study sessions."
-  variant="study" noindex promo={false}>
-  <div class="mx-auto max-w-5xl space-y-8 py-section font-body leading-relaxed" data-pagefind-ignore>
-    <header>
-      <p class="text-sm text-ink-soft">sample ideas · awaiting content approval</p>
-      <h1 class="mt-2 text-3xl font-bold leading-relaxed">break ideas</h1>
-    </header>
-    <BreakIdeasList ideas={ideas} client:load />
-    <noscript><p>all the ideas are listed here. turn on javascript to shuffle them or choose one at random.</p></noscript>
-    <a href={entryHref} class="mt-section inline-flex min-h-11 items-center rounded-pill border border-control px-5 py-2.5 text-ink">
-      {entryHref === '/learn' ? 'back to learn' : 'back to study skills'}
+  variant="study" bareHeader bareFooter wide noindex promo={false}>
+  <div class="brk-screen" data-pagefind-ignore>
+    <a href="/" class="brk-back" aria-label="Back">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </a>
+    <h1 class="sr-only">Break ideas</h1>
+    <BreakDrum ideas={ideas} client:load />
+    <noscript><p class="sr-only">Turn on JavaScript to spin the drum.</p></noscript>
   </div>
 </Layout>
