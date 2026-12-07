@@ -59,3 +59,21 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
     });
   }
 }
+
+test('the side bar hides "account settings" when signed out', async ({ page }) => {
+  await page.goto('/support');
+  const menu = await openDrawer(page);
+  await expect(menu.locator('[data-drawer-account]')).toHaveAttribute('hidden', '');
+  await expect(menu.getByRole('link', { name: 'account settings' })).toHaveCount(0);
+});
+
+test('the side bar shows "account settings" for a signed-in student', async ({ page }) => {
+  await page.goto('/support');
+  // The build has no account settings, so the real corner always reads signed out here. Simulate the one thing the
+  // corner does when the shared client reports a session: unhide the drawer row (AccountCorner.astro, hydrate()).
+  await page.evaluate(() => document.querySelector('[data-drawer-account]')?.removeAttribute('hidden'));
+  const menu = await openDrawer(page);
+  const link = menu.getByRole('link', { name: 'account settings', exact: true });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', '/account');
+});

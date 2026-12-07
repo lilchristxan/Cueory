@@ -74,6 +74,11 @@ const current = currentHref(
       }
     </nav>
 
+    <!-- Signed-in students only: AccountCorner.astro unhides this row once the session it already reads says signed in; until then it is hidden (not focusable). -->
+    <div class="mt-4" hidden data-drawer-account>
+      <a href="/account" class="drawer-row">account settings</a>
+    </div>
+
     <!-- Site search (D-49): results appear as you type; the index loads only once the field is used. -->
     <div role="search" class="mt-6" data-site-search>
       <div class="menu-search">
@@ -254,6 +259,7 @@ const current = currentHref(
   }
 
   const dialog = document.querySelector<HTMLDialogElement>('#site-menu');
+
   // ☰ and, on wide screens, the round search button in the top bar: both open this panel.
   const openButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-open]')];
   const openButton = openButtons[0];

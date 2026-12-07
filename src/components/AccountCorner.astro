@@ -191,6 +191,8 @@ const items = [
           return error || !data ? null : { display_name: data.display_name };
         });
         if (!view.accountsEnabled) return;
+        // The drawer's "account settings" row follows this same result, so it never loads Supabase itself.
+        document.querySelector('[data-drawer-account]')?.toggleAttribute('hidden', !view.account.signedIn);
         if (menu.hidden) showCorner(view);
         else pending = view;
       } catch {
