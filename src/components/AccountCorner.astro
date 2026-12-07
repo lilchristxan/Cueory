@@ -7,7 +7,8 @@
  * After idle, an enabled Supabase client may show the student's initials,
  * own profile name, and account actions. Task 84 owns the surrounding header.
  */
-import { accountHref, accountsOpen } from '../config/site';
+import { accountLaunch, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 
 interface Props {
   /** Study screens: the same button without the frosted circle. */
@@ -19,9 +20,12 @@ interface Props {
 }
 
 const { quiet = false, accountsOff = false, pill = false } = Astro.props;
+// Same gate as /signup and /signin, so preview builds (staging) link to the real pages while the live site waits for launch.
+const gateOpen = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const { accountHref } = accountLaunch(gateOpen);
 const items = [
   { label: 'create free account', href: accountHref },
-  { label: 'sign in', href: accountsOpen ? '/signin' : accountHref },
+  { label: 'sign in', href: gateOpen ? '/signin' : accountHref },
 ];
 ---
 
@@ -50,7 +54,7 @@ const items = [
           <li>
             <a href={item.href} class="account-link">
               {item.label}
-              {!accountsOpen && <span class="menu-note">coming soon</span>}
+              {!gateOpen && <span class="menu-note">coming soon</span>}
             </a>
           </li>
         ))
