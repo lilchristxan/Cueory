@@ -1,0 +1,2 @@
+status: In review. "Label it" at `/learn/study-skills/label-it`: after "Show answer", the words "Toggle masks" are readable at once.
+For about 60 ms they were dark brown on dark brown, because React turned the "Show answer" button into "Toggle masks" and only the background faded. The two are now separate buttons. This was also why `pages.spec.ts` ("label it at 320 px") failed at random: its accessibility scan sometimes ran during that fade. A new test reads the colors one frame after the press, and the scan now names the element it complains about.
