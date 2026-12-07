@@ -84,13 +84,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
     gap: var(--play-strip-gap);
     padding: var(--play-strip-pad-phone);
   }
 
   @variant mathphone {
     .play-today-strip {
+      justify-content: space-between;
+      text-align: left;
       padding: var(--play-strip-pad);
     }
   }
@@ -98,8 +101,15 @@
   .play-today-copy {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: calc(var(--spacing) * 1.5);
     min-width: 0;
+  }
+
+  @variant mathphone {
+    .play-today-copy {
+      align-items: flex-start;
+    }
   }
 
   .play-date-line {
@@ -136,7 +146,7 @@
     display: flex;
     flex-direction: column;
     gap: calc(var(--spacing) * 2);
-    align-items: stretch;
+    align-items: center;
     justify-content: center;
     min-block-size: var(--play-hub-account-reserve);
   }
