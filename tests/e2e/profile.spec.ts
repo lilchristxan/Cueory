@@ -41,17 +41,41 @@ test.beforeAll(async () => {
         const signedIn = params.get('signedIn') !== '0';
         let savedDate = params.get('examDate') || null;
         let savedCourse = params.get('course') || 'fundamentals';
+        let failRemaining = Number(params.get('failWrites') || 0);
+        const shouldFail = () => {
+          if (params.get('failWrite') === '1') return true;
+          if (failRemaining > 0) { failRemaining -= 1; return true; }
+          return false;
+        };
         window.profileRedirects = [];
+        window.profileAccountCalls = [];
         const adapters = {
           session: async () => signedIn ? { signedIn: true, userId: '00000001-0000-4000-8000-000000000000', email: 'christian@example.com' } : { signedIn: false },
           readDisplayName: async () => params.get('name') ?? 'christian',
           examPlansDb: () => ({
             accountId: '00000001-0000-4000-8000-000000000000',
-            accountCheck: async () => ({ status: 'signed-in', userId: '00000001-0000-4000-8000-000000000000' }),
+            accountCheck: async () => 'same',
             list: async () => ({ data: savedDate ? [{ course: savedCourse, exam_date: savedDate }] : [], error: null }),
-            update: async (course, date) => { savedCourse = course; savedDate = date; return { data: [{ course }], error: null }; },
-            insert: async (row) => { savedCourse = row.course; savedDate = row.exam_date; return { error: null }; },
-            remove: async () => { savedDate = null; return { error: null }; },
+            update: async (course, date) => {
+              window.profileAccountCalls.push({ op: 'update', course, date });
+              if (shouldFail()) return { data: null, error: { message: 'connection failed' } };
+              savedCourse = course;
+              savedDate = date;
+              return { data: [{ course }], error: null };
+            },
+            insert: async (row) => {
+              window.profileAccountCalls.push({ op: 'insert', course: row.course, date: row.exam_date });
+              if (shouldFail()) return { error: { message: 'connection failed' } };
+              savedCourse = row.course;
+              savedDate = row.exam_date;
+              return { error: null };
+            },
+            remove: async (course) => {
+              window.profileAccountCalls.push({ op: 'remove', course });
+              if (shouldFail()) return { error: { message: 'could not remove' } };
+              savedDate = null;
+              return { error: null };
+            },
           }),
           redirect: (url) => { window.profileRedirects.push(url); },
         };
@@ -150,7 +174,54 @@ test.describe('/profile signed-in view', () => {
 
     await expect(page.getByTestId('profile-countdown-status')).not.toHaveText('no date yet');
     await expect(page.getByTestId('profile-countdown-days')).not.toHaveText('–');
+    const calls = await page.evaluate(() => (window as unknown as { profileAccountCalls: unknown[] }).profileAccountCalls);
+    expect(calls).toEqual([
+      { op: 'update', course: 'med-surg-1', date: future },
+    ]);
     await axe(page);
+  });
+
+  test('saving a date with no course keeps it on the device, sends nothing, and shows noCourse', async ({ page }) => {
+    const future = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await mountFixture(page);
+    await page.getByTestId('profile-add-date').click();
+    await page.getByLabel('exam date').fill(future);
+    await page.getByRole('button', { name: 'save date' }).click();
+
+    await expect(page.getByTestId('profile-countdown-days')).not.toHaveText('–');
+    await expect(page.getByText(/pick a course to save your exam date to your account/)).toBeVisible();
+    const calls = await page.evaluate(() => (window as unknown as { profileAccountCalls: unknown[] }).profileAccountCalls);
+    expect(calls).toEqual([]);
+  });
+
+  test('retries saving to the account after a failed save and shows error on failed clear', async ({ page }) => {
+    const future = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+    await page.addInitScript(() => {
+      localStorage.setItem('cueory-progress', JSON.stringify({
+        version: 1,
+        onboarding: { course: 'fundamentals', examDate: null, done: true },
+        decks: {},
+      }));
+    });
+    await mountFixture(page, '?failWrites=1');
+
+    await page.getByTestId('profile-add-date').click();
+    await page.getByLabel('exam date').fill(future);
+    await page.getByRole('button', { name: 'save date' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    await page.getByRole('button', { name: 'save date' }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    const callsAfterRetry = await page.evaluate(() => (window as unknown as { profileAccountCalls: unknown[] }).profileAccountCalls);
+    expect(callsAfterRetry).toEqual([
+      { op: 'update', course: 'fundamentals', date: future },
+      { op: 'update', course: 'fundamentals', date: future },
+    ]);
+
+    await mountFixture(page, `?examDate=${future}&course=fundamentals&failWrite=1`);
+    await page.getByTestId('profile-add-date').click();
+    await page.getByRole('button', { name: 'clear the date' }).click();
+    await expect(page.getByRole('alert')).toContainText('couldn’t be cleared from your account');
   });
 
   test('matches desktop (400px banner) and phone (240px banner) layout proportions with no overflow', async ({ page }) => {

@@ -4,7 +4,7 @@
 .profile-shell {
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--profile-page);
   color: var(--profile-ink);
   font-family: var(--font-body);
@@ -562,6 +562,7 @@
 
   .profile-display-name {
     font-size: var(--profile-name-size);
+    text-align: left;
   }
 
   .profile-days-card {

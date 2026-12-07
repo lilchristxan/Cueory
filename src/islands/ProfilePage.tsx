@@ -18,8 +18,10 @@ import type { GameStats } from './gamestats';
 import type { DeckDefinition } from './progressview';
 import {
   loadExamPlan,
-  saveExamPlan,
+  loadExamPlans,
+  saveSetupToAccount,
   supabaseExamPlans,
+  SYNC_MESSAGES,
   type ExamPlanClient,
   type ExamPlanSyncDb,
 } from './examplansync';
@@ -251,12 +253,12 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
       setDateError('choose a date or tap cancel.');
       return;
     }
-    const resolvedCourse: CourseId = isCourse(course) ? course : 'fundamentals';
     if (!isExamDate(trimmed)) {
       setDateError('that doesn’t look like a valid date.');
       return;
     }
-    const candidate = examPlanRow({ course: resolvedCourse, examDate: trimmed, done: true }, today);
+    const chosenCourse: CourseId | null = isCourse(course) ? course : null;
+    const candidate = examPlanRow({ course: chosenCourse ?? 'fundamentals', examDate: trimmed, done: true }, today);
     if (!candidate.ok) {
       setDateError(candidate.message);
       return;
@@ -265,17 +267,31 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
     setDateError('');
     setDateNote('');
 
-    const beforeOnboarding = { course: isCourse(course) ? course : null, examDate: examDate ?? null, done: true };
-    const nextOnboarding = { course: resolvedCourse, examDate: trimmed, done: true };
+    const beforeOnboarding = { course: chosenCourse, examDate: examDate ?? null, done: true };
+    const nextOnboarding = { course: chosenCourse, examDate: trimmed, done: true };
     if (storage) {
       const nextProgress = withOnboarding(readProgress(storage), nextOnboarding);
       saveProgress(storage, nextProgress);
       setProgress(nextProgress);
     }
 
+    if (!chosenCourse) {
+      setDateNote(SYNC_MESSAGES.noCourse);
+      setEditingDate(false);
+      setSavingDate(false);
+      return;
+    }
+
     const db = phase.adapters.examPlansDb?.(phase.userId);
     if (db) {
-      const result = await saveExamPlan(db, beforeOnboarding, nextOnboarding, today);
+      const loaded = await loadExamPlans(db);
+      const result = await saveSetupToAccount(db, {
+        plans: loaded.ok ? loaded.plans : null,
+        deviceBefore: beforeOnboarding,
+        after: nextOnboarding,
+        clearedDate: false,
+        today,
+      });
       if (result.status === 'saved' || result.status === 'unchanged') {
         if (result.status === 'saved') setDateNote(result.message);
         setEditingDate(false);
@@ -292,6 +308,7 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
     if (savingDate || !ready) return;
     setSavingDate(true);
     setDateError('');
+    setDateNote('');
     const existingCourse = isCourse(course) ? course : null;
     const beforeOnboarding = { course: existingCourse, examDate: examDate ?? null, done: true };
     const nextOnboarding = { course: existingCourse, examDate: null, done: true };
@@ -302,7 +319,20 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
     }
     const db = phase.adapters.examPlansDb?.(phase.userId);
     if (db && existingCourse) {
-      await saveExamPlan(db, beforeOnboarding, nextOnboarding, today).catch(() => {});
+      const loaded = await loadExamPlans(db);
+      const result = await saveSetupToAccount(db, {
+        plans: loaded.ok ? loaded.plans : null,
+        deviceBefore: beforeOnboarding,
+        after: nextOnboarding,
+        clearedDate: true,
+        today,
+      });
+      if (result.status === 'failed') {
+        setDateError(result.message);
+        setSavingDate(false);
+        return;
+      }
+      if (result.status === 'removed') setDateNote(result.message);
     }
     setDraftDate('');
     setEditingDate(false);
