@@ -256,6 +256,31 @@ test('pages: duplicate, move, delete to Trash and restore', async ({ page }, inf
   await expect(side.getByRole('group', { name: 'Search results' }).getByRole('button')).toHaveCount(1);
 });
 
+test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the simultaneous sidebar and editor need a docked layout');
+  // The portrait tablet uses a drawer that intentionally blocks editor clicks.
+  // Rotate the tablet so both controls are usable, without forcing clicks through the scrim.
+  if (sizeOf(info) === 'tablet') await page.setViewportSize({ width: 1180, height: 820 });
+  await openEditor(page);
+  await expect(page.locator('.nb-app')).toHaveAttribute('data-docked', '');
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  await side.getByRole('button', { name: 'Search' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search pages' });
+  await expect(search).toBeFocused();
+  await search.fill('focusproof');
+  const results = side.getByRole('group', { name: 'Search results' });
+  await expect(results.getByRole('status')).toHaveText('No pages found');
+  await editor(page).click();
+  await page.keyboard.type('focusproof');
+  // The match appears only after the debounced document update reaches the sidebar.
+  await expect(results.getByRole('button')).toHaveCount(1);
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('z');
+  await expect(editor(page)).toContainText('focusproofz');
+  await expect(search).toHaveValue('focusproof');
+});
+
+
 test('a page inside a page: one level only', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'covered with the desktop sidebar');
   await openEditor(page);
