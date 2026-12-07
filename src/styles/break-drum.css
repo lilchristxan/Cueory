@@ -6,6 +6,9 @@
   width: var(--brk-back-size); height: var(--brk-back-size); display: grid; place-items: center; border-radius: var(--brk-pill);
   background: var(--color-page); color: var(--color-ink); border: var(--brk-border) solid var(--color-control);
 }
+.brk-logo { position: absolute; z-index: 5; top: var(--brk-logo-inset); inset-inline: 0; margin-inline: auto; width: fit-content; height: var(--brk-logo-h); display: block; }
+.brk-logo img { display: block; height: 100%; width: auto; }
+.brk-logo:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk-back:focus-visible, .brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--color-ink); width: 100%; }
 .brk-frame {

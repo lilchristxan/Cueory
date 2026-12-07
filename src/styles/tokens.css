@@ -759,6 +759,8 @@
   --brk-hover-lift: brightness(1.08);
   --brk-back-size: 2.75rem;
   --brk-back-inset: 1rem;
+  --brk-logo-h: 1.25rem; /* the Ivory logo, centred in the frame's top padding */
+  --brk-logo-inset: calc((var(--brk-frame-pad) - var(--brk-logo-h)) / 2);
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
 
