@@ -323,7 +323,7 @@ test.describe('the /play hub (each game on its own page, 2026-11-17)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'six games, new every day.' })).toBeVisible();
     await expect(page.getByTestId('sample-note')).toHaveText('for now these are sample puzzles with everyday words.');
     // The date comes from the visitor's clock, not the build day (the page is built ahead of time).
-    await expect(page.getByTestId('play-date')).toHaveText('sun 1 nov');
+    await expect(page.getByTestId('play-date')).toHaveText('sunday, november 1');
     await expect(page.getByTestId('play-date')).toHaveAttribute('datetime', '2026-11-01');
     // Option B (2026-11-23): one row per open game, its button the row's one link; a closed game has no link.
     for (const [name, path, testId] of [['wordpill', '/play/wordpill', 'pulse'], ['sudoku', '/play/sudoku', 'triage'], ['piccline', '/play/piccline', 'suture']]) {
