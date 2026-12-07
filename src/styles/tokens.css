@@ -2602,8 +2602,8 @@
   --play-icon-shadow-tachyyy: drop-shadow(0 14px 26px rgb(160 65 58 / 0.38));
   --play-icon-shadow-piccline: drop-shadow(0 14px 26px rgb(79 179 174 / 0.38));
   --play-main-max: 90rem;
-  --play-main-pad: 1rem 1.25rem 4rem;
-  --play-main-pad-phone: 0.75rem 1rem 3rem;
+  --play-main-pad: 2rem 1.25rem 4rem;
+  --play-main-pad-phone: 1.5rem 1rem 3rem;
   --play-orb-blur: 5.625rem;
   --play-glass-radius: 1.25rem;
   --play-glass-blur: 1.375rem;

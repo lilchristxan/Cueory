@@ -8,7 +8,7 @@
 @layer components {
   .play-shell {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
     background: var(--play-page);
     color: var(--play-ink);
     font-family: var(--font-body);
