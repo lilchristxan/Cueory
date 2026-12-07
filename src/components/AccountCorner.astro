@@ -52,7 +52,7 @@ const items = [
     class:list={['corner-button', quiet && 'corner-button-quiet']}
     aria-label="your profile"
     hidden
-    data-account-profile-link
+    data-account-link
   >
     <span class="font-body text-base font-semibold" data-account-initials aria-hidden="true"></span>
   </a>
@@ -80,14 +80,13 @@ const items = [
 
   const corner = document.querySelector<HTMLElement>('[data-account]');
   const toggle = corner?.querySelector<HTMLButtonElement>('[data-account-toggle]');
-  const profileLink = corner?.querySelector<HTMLAnchorElement>('[data-account-profile-link]');
+  const profileLink = corner?.querySelector<HTMLAnchorElement>('[data-account-link]');
   const menu = corner?.querySelector<HTMLElement>('#account-menu');
-  const icon = toggle?.querySelector<SVGSVGElement>('[data-account-icon]');
-  const initials = corner?.querySelector<HTMLElement>('[data-account-profile-link] [data-account-initials]');
+  const initials = corner?.querySelector<HTMLElement>('[data-account-link] [data-account-initials]');
   const items = menu?.querySelector<HTMLUListElement>('[data-account-items]');
   const message = menu?.querySelector<HTMLElement>('[data-account-message]');
 
-  if (corner && toggle && profileLink && menu && icon && initials && items && message) {
+  if (corner && toggle && profileLink && menu && initials && items && message) {
     let pending: CornerView | null = null;
 
     // Keep a link's keyboard focus intact if auth finishes while the menu is open.
@@ -128,13 +127,10 @@ const items = [
       if (!view.accountsEnabled) return; // Preserve the exact accounts-off menu.
 
       const signedIn = view.account.signedIn;
-      toggle!.hidden = signedIn;
-      profileLink!.hidden = !signedIn;
-      icon!.classList.toggle('hidden', signedIn);
-      toggle!.toggleAttribute('data-signed-in', signedIn);
+      profileLink!.hidden = !(toggle!.hidden = signedIn);
       setLabel(toggle!.getAttribute('aria-expanded') === 'true');
       initials!.textContent = view.initials ?? '';
-      if (signedIn) profileLink!.setAttribute('aria-label', `${view.account.displayName}, your profile`);
+      if (signedIn) profileLink!.ariaLabel = `${view.account.displayName}, your profile`;
       message!.textContent = '';
 
       const rows = view.items.map((item) => {

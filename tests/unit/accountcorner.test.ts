@@ -148,7 +148,7 @@ describe('account component integration guard', () => {
     expect(source).toContain('aria-expanded="false"');
     expect(source).toContain('aria-controls="account-menu"');
     expect(source).toContain('data-account-toggle');
-    expect(source).toContain('data-account-profile-link');
+    expect(source).toContain('data-account-link');
     expect(source).toContain('href="/profile"');
     expect(source).toContain('data-account-initials');
     expect(source).toContain('isCloseKey');
