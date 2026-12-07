@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { isEveningProject } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -318,6 +318,7 @@ test.describe('Task 74: full-site accessibility sweep', () => {
       const webkitFocusScroll = waitsForWebKitFocusScroll(browserName);
       const tabKey = keyboardNavigationKey(browserName);
       const response = await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
       const expectedStatus = route === missingPage ? 404 : 200;
       if (response?.status() !== expectedStatus) {
@@ -352,6 +353,7 @@ test.describe('Task 74: full-site accessibility sweep', () => {
         ? { problems: [] as string[], signupFocusTimeline: undefined }
         : await (async () => {
           await page.goto(route);
+          await settleProfileRedirect(page, route);
           await waitForIslands(page, route);
           return tabAudit(page, tabKey, webkitFocusScroll);
         })();
