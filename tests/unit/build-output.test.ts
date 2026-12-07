@@ -562,7 +562,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 
-  it('home page: "video" comes first, "learn" is Learn mode, and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
+  it('home page: "video" comes first, the third vial is the practice quiz (it was Learn), and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
     // Home v3: the study methods are the vial platter's buttons (data-platter-vial, data-name, data-href).
     const vials = [...html.matchAll(/<button\b(?=[^>]*\bdata-platter-vial\b)[^>]*>/g)].map((m) => ({
@@ -579,7 +579,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(vials).toHaveLength(10);
     expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
-    expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
+    // Christian, 2026-12-06: the Learn vial became the practice quiz builder. Same bottle, new label and link; it links on every build.
+    expect(card('practice quiz')).toEqual({ name: 'practice quiz', href: '/practice-quiz' });
+    expect(vials.map((vial) => vial.name)).not.toContain('learn');
     expect(card('fill-in')).toEqual({ name: 'fill-in', href: sampleHref('fill-in') });
     expect(card('questions')).toEqual({ name: 'questions', href: sampleHref('questions') });
     expect(card('review')).toEqual({ name: 'review', href: undefined });
