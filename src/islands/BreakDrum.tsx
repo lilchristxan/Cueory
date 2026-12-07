@@ -47,7 +47,7 @@ export default function BreakDrum({ ideas }: { ideas: readonly BreakIdea[] }) {
     <h2 id="break-drum-heading" className="sr-only">Spin for a break idea</h2>
     <div className="brk-frame">
       <a href="/" className="brk-logo" aria-label="Cueory home">
-        <img src="/brand/v1/logo-full-dark-480.png" srcSet="/brand/v1/logo-full-dark-480.png 480w, /brand/v1/logo-full-dark-960.png 960w" sizes="6rem" width={960} height={303} alt="" aria-hidden="true" decoding="async" draggable={false} />
+        <img src="/brand/v1/logo-full-dark-480.png" srcSet="/brand/v1/logo-full-dark-480.png 480w, /brand/v1/logo-full-dark-960.png 960w" sizes="6rem" width={960} height={303} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
       </a>
       <span className="brk-pointer" aria-hidden="true" />
       <div className="brk-viewport" aria-hidden="true">
