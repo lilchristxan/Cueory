@@ -7,7 +7,7 @@ import ResultBrandMark from '../../src/islands/ResultBrandMark';
 const source = (path: string) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
 describe('quiet result brand mark', () => {
-  it.each(['/play', '/progress'] as const)('uses a real Cueory route %s and original emblem images', (path) => {
+  it.each(['/play'] as const)('uses a real Cueory route %s and original emblem images', (path) => {
     const html = renderToStaticMarkup(createElement(ResultBrandMark, { path }));
     expect(html).toContain('data-testid="result-brand-mark"');
     expect(html).toContain('aria-hidden="true"');

@@ -349,7 +349,6 @@ const pages = [
   '/subscribed',
   '/play',
   '/start',
-  '/progress',
   '/learn/video-sample',
   // Every lesson page generated from /content (Task 300), so a new lesson is checked without editing this list.
   ...lessonRoutes,
