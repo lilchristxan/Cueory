@@ -162,7 +162,7 @@ test.describe('organizer templates', () => {
         viewportWidth: document.documentElement.clientWidth,
       };
     });
-    expect(boxes.actions).toHaveLength(2);
+    expect(boxes.actions).toHaveLength(4);
     expect(boxes.zoom).toHaveLength(6);
     for (const action of boxes.actions) {
       expect(action.width).toBeGreaterThan(0);

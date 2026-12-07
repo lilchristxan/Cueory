@@ -37,7 +37,7 @@
   background: var(--color-surface); border-bottom: var(--dg-hair) solid var(--color-line);
 }
 [data-layout="desktop"] .dg-bar { padding: 0 var(--dg-bar-pad-wide); gap: 0; }
-.dg-bar-side { flex: 1; display: flex; align-items: center; gap: var(--dg-gap-sm); min-width: 0; }
+.dg-bar-side { flex: 1 1 auto; display: flex; align-items: center; gap: var(--dg-gap-sm); min-width: 0; }
 .dg-bar-side[data-end] { justify-content: flex-end; }
 .dg-bar-mid { display: flex; align-items: center; gap: var(--dg-gap-xs); }
 .dg-crumb { display: flex; align-items: center; gap: var(--dg-gap-sm); font-size: var(--dg-text-sm); color: var(--color-ink-soft); }
@@ -71,6 +71,7 @@
 /* The desktop toolbar's three groups share space equally; compact labels keep tablet actions inside their group. */
 @media (min-width: 640px) and (max-width: 959px) {
   .dg-bar-side[data-end] .dg-action { padding-inline: var(--dg-gap-xs); gap: var(--dg-gap-xs); }
+  .dg-bar-side[data-end] .dg-action svg { display: none; }
   .dg-bar-side[data-end] .dg-action-full { display: none; }
   .dg-bar-side[data-end] .dg-action-compact { display: inline; }
 }

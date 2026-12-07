@@ -569,8 +569,12 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
             <div className="dg-bar-side" data-end>
-              <button type="button" className="dg-action" onClick={() => fileInputRef.current?.click()}><Icon name="upload" size={20} />Import .drawio</button>
-              <button type="button" className="dg-action" onClick={exportDrawio}><Icon name="download" size={20} />Export .drawio</button>
+              <button type="button" className="dg-action" aria-label="Import .drawio" onClick={() => fileInputRef.current?.click()}>
+                <Icon name="upload" size={20} /><span className="dg-action-full">Import .drawio</span><span className="dg-action-compact" aria-hidden="true">Import</span>
+              </button>
+              <button type="button" className="dg-action" aria-label="Export .drawio" onClick={exportDrawio}>
+                <Icon name="download" size={20} /><span className="dg-action-full">Export .drawio</span><span className="dg-action-compact" aria-hidden="true">.drawio</span>
+              </button>
               {signIn}
               <button type="button" className="dg-action" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}>
                 <Icon name="download" /><span className="dg-action-full">Export PNG</span><span className="dg-action-compact" aria-hidden="true">PNG</span>

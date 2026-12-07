@@ -41,6 +41,7 @@ test.describe('Organizer .drawio import and export', () => {
 
   test('announces an error for invalid .drawio files without losing the current diagram', async ({ page }) => {
     await page.goto('/organizer?example=making-tea');
+    await expect(page.locator('[data-shape]').first()).toBeVisible();
     const beforeCount = await page.locator('[data-shape]').count();
 
     await page.getByLabel('Import .drawio file').setInputFiles({
