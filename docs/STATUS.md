@@ -83,6 +83,7 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Added [docs/TESTING.md](TESTING.md), a plain-language map of the available type, build, unit, browser and batch checks.
 
 ## Done
+- Side bar (task-nav/drawer-ring-home, in review): the close button's focus ring is no longer clipped by the scrolling box (it is widened by the ring's reach, token `--drawer-ring-room`), and a lowercase "home" row leads the bar on every page except home.
 - CRM screens (task-crm/screens, in review, stacked on the CRM data PR): `/admin` shows Overview, Audience, Engagement, Traffic, Messages, Money and a printable Sponsor kit with a 7/30/90-day switch, a trend and a plain-language reading under every number, and the open-report count linking into `/admin/flags`. Numbers are fetched at visit time through the owner-only functions and the page shows only "this page is for the site owner." to anyone else. `/preview/admin-crm` draws every screen from labeled SAMPLE numbers (locked preview/staging only). The live page needs the CRM database step (needs Christian) before it shows real numbers.
 - Static site: Astro + React islands + TypeScript + Tailwind, static output, tested at phone and desktop sizes.
 - Design tokens in `src/styles/tokens.css`, with automated contrast checks on every color pair.
