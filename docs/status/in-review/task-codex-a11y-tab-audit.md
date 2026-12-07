@@ -1,1 +1,1 @@
-status: Keyboard sweep and WebKit native-scroll wait now track focus by element identity through temporary controls; hosted CI is pending.
+status: Keyboard sweep tracks focus by stable identity and uses the platform-aware key in its regression; hosted checks are pending.

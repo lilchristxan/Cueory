@@ -352,7 +352,7 @@ async function tabAudit(
   return { problems, signupFocusTimeline };
 }
 
-test('tab audit keeps control identity when a temporary button enters and leaves the tab order', async ({ page }) => {
+test('tab audit keeps control identity when a temporary button enters and leaves the tab order', async ({ page, browserName }) => {
   await page.setContent(`
     <style>
       #first:focus-visible { outline: 3px solid rgb(255, 0, 0); }
@@ -380,7 +380,7 @@ test('tab audit keeps control identity when a temporary button enters and leaves
   });
 
   let temporary: Locator | undefined;
-  const result = await tabAudit(page, 'Tab', true, async (count) => {
+  const result = await tabAudit(page, keyboardNavigationKey(browserName), true, async (count) => {
     if (count === 1) {
       await page.locator('#second').evaluate((second) => {
         const close = document.createElement('button');
