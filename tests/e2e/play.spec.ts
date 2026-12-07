@@ -891,10 +891,11 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await openHub(page);
   });
 
-  test('there is no switch, nothing is saved before a game is finished, and the panel says stats are kept', async ({ page }) => {
+  test('there is no switch, nothing is saved before a game is finished, and the panel has no helper line', async ({ page }) => {
     await expect(panel(page).getByRole('switch')).toHaveCount(0);
-    await expect(panel(page).getByTestId('stats-note')).toContainText('kept in this browser, on this device, and never sent to us');
-    await expect(panel(page)).toContainText('nothing kept yet.');
+    await expect(panel(page).getByTestId('stats-note')).toHaveCount(0);
+    await expect(panel(page)).toContainText('nothing yet.');
+    await expect(panel(page).getByRole('listitem')).toHaveCount(0);
     expect(await kept(page)).toBeNull();
     await page.reload();
     expect(await kept(page)).toBeNull();
@@ -931,8 +932,8 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await panel(page).getByRole('button', { name: 'forget wordpill' }).focus();
     const before = await state(page);
     await page.keyboard.press('Enter');
-    await expect(vialoStats(page), `before Enter: ${before}`).toContainText('not played yet.');
-    await expect(panel(page).getByRole('heading', { name: 'wordpill', exact: true })).toBeFocused();
+    await expect(vialoStats(page), `before Enter: ${before}`).toHaveCount(0);
+    await expect(panel(page).getByRole('heading', { name: 'your stats' })).toBeFocused();
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
 
@@ -941,7 +942,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await expect(vialoStats(page)).toContainText('played 1 day, solved 1.');
     await panel(page).getByRole('button', { name: 'forget all my stats' }).focus();
     await page.keyboard.press('Enter');
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     await expect(panel(page).getByRole('heading', { name: 'your stats' })).toBeFocused();
     await expect(page.getByTestId('stats-live')).toHaveText('all your stats are forgotten. new games are kept from now on.');
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
@@ -958,7 +959,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
 
     await other.getByRole('button', { name: 'forget all my stats' }).click();
     // This tab shows it at once.
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
     await other.close();
@@ -983,7 +984,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await other.goto('/play');
     await expect(vialoStats(other)).toContainText('played 1 day, solved 1.');
     await other.getByRole('button', { name: 'forget all my stats' }).click();
-    await expect(vialoStats(other)).toContainText('not played yet.');
+    await expect(vialoStats(other)).toHaveCount(0);
     await other.close();
 
     // The chunk loads, and the forgotten round doesn't come back.
@@ -995,7 +996,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
     await openHub(page);
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
   });
 
   test('a round finished before the stats panel has loaded still counts', async ({ page }) => {
@@ -1028,7 +1029,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     });
     release();
     await openHub(page);
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     expect(JSON.parse((await kept(page))!).results).toEqual([]);
   });
 
@@ -1066,7 +1067,7 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     );
     // The hub's stats list every game.
     await page.goto('/play');
-    await expect(vialoStats(page)).toContainText('not played yet.');
+    await expect(vialoStats(page)).toHaveCount(0);
     await expect(
       // #720 (D-pending): triage results show under sudoku, the game that now keeps them.
       panel(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'sudoku', exact: true }) }),

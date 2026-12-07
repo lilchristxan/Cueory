@@ -63,6 +63,19 @@ export function presetDirection(id: ViewPreset): [number, number, number] {
   }
 }
 
+/** The tilt buttons and keys stop this far (radians) short of straight above or below the model, so the view never flips. */
+export const TILT_POLE_MARGIN = (30 * Math.PI) / 180;
+
+/**
+ * The polar angle (0 = straight above, PI = straight below) a tilt step may reach. The step is cut at the margin from
+ * either pole; a camera already past the margin (the top view) may still move back towards the middle, never further out.
+ */
+export function limitTilt(from: number, to: number, margin = TILT_POLE_MARGIN): number {
+  const low = Math.min(margin, from);
+  const high = Math.max(Math.PI - margin, from);
+  return Math.min(high, Math.max(low, to));
+}
+
 export function isViewPreset(value: unknown): value is ViewPreset {
   return VIEW_PRESETS.some((preset) => preset.id === value);
 }
@@ -101,7 +114,7 @@ export const KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
   { keys: '+ −', does: 'zoom in or out' },
   ...VIEW_PRESETS.map((preset) => ({ keys: preset.key, does: `${preset.label} view` })),
   { keys: '0 or Home', does: 'reset the view' },
-  { keys: 'Tab', does: 'move to the buttons and the structure list, which do everything the 3D view does' },
+  { keys: 'Tab', does: 'move to the buttons and the list' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -75,7 +75,7 @@ test.describe('home below the hero on a phone', () => {
       const pause = bottom('#ways-to-study', '[data-platter-stage]');
       // The anatomy lab section sits between the vials and the signup (Christian's rendering, 28 Nov).
       const labHeading = top('#labtease-heading');
-      const labEnd = bottom('#anatomy-lab', '.labtease-credit');
+      const labEnd = bottom('#anatomy-lab', '[data-testid="labtease-open"]');
       const signupCard = top('.soon-card');
       return { shelf: shelfHeading - playLink, lab: labHeading - pause, signup: signupCard - labEnd };
     });
@@ -112,6 +112,11 @@ test.describe('games carousel dot pager', () => {
     const section = page.locator('#daily-games');
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator('[data-games-carousel]')).toHaveAttribute('data-carousel-state', 'settled');
+    // The stage rises 10 px as it is revealed (600 ms). Measure and click the dots only once it has stopped moving, or a
+    // corner pixel read mid-rise lands on whatever sits below by the time the click arrives.
+    await expect
+      .poll(() => section.locator('[data-games-carousel]').evaluate((el) => el.getAnimations().length))
+      .toBe(0);
 
     const dots = section.locator('[data-games-dot]');
     await expect(dots).toHaveCount(6);

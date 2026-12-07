@@ -9,18 +9,29 @@ const versionId = '11111111-1111-4111-8111-111111111111';
 const itemId = '22222222-2222-4222-8222-222222222222';
 const reportId = '33333333-3333-4333-8333-333333333333';
 const id = (n: number) => n.toString(16).padStart(8, '0') + '-0000-4000-8000-000000000000';
+const reportContext = { app: 'abc123def456', sent_at: '2026-11-01T01:00:00-07:00', browser: 'Chrome 139', os: 'Windows NT 10.0',
+  device: 'phone', viewport: '390x844', screen: '390x844', dpr: 3, theme: 'light (device)', reduced_motion: false, root_font_px: 16,
+  language: 'en-US', online: true, signed_in: true };
 const fields = {
   profiles: 'display_name,created_at,name_change_window_start,name_changes_in_window',
   attempts: 'id,item_version_id,picked,correct,created_at',
   exam_plans: 'id,course,exam_date,created_at',
   review_state: 'item_id,level,last_reviewed,next_review,updated_at',
   study_events: 'id,item_id,item_version_id,kind,ms_on_item,mark,at,created_at',
+  adaptive_block_progress: 'id,block_id,module_id,stage,wants_deeper,last_activity_at,created_at,updated_at',
+  adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
+  adaptive_study_days: 'id,day,created_at',
 } as const;
 const rows = {
   profiles: [{ display_name: 'Sample', created_at: when, name_change_window_start: when, name_changes_in_window: 2, user_id: 'private' }],
   attempts: [{ id: id(1), item_version_id: versionId, picked: ['a', 'c'], correct: true, created_at: when, user_id: 'private' }],
   exam_plans: [{ id: id(2), course: 'med-surg-1', exam_date: '2026-12-15', created_at: when }],
   review_state: [{ item_id: itemId, level: 2, last_reviewed: '2026-10-30', next_review: '2026-11-03', updated_at: when, user_id: 'private' }],
+  adaptive_block_progress: [{ id: id(6), block_id: 'M05-L02', module_id: 'M05', stage: 'adaptive', wants_deeper: false,
+    last_activity_at: when, created_at: when, updated_at: when, user_id: 'private' }],
+  adaptive_objective_progress: [{ id: id(7), objective_id: 'M05-L02-O01', block_id: 'M05-L02', right_count: 3, wrong_count: 1,
+    last_correct: true, last_activity_at: when, created_at: when, updated_at: when, user_id: 'private' }],
+  adaptive_study_days: [{ id: id(8), day: '2026-11-01', created_at: when, user_id: 'private' }],
   study_events: [
     { id: id(3), item_id: itemId, item_version_id: versionId, kind: 'marked', ms_on_item: 4200, mark: 'learning',
       at: '2026-11-01T07:59:58.5+00:00', created_at: when, user_id: 'private' },
@@ -29,6 +40,7 @@ const rows = {
   ],
   my_flags: [{ id: reportId, page: '/learn/study-skills', item_id: null, item_version_id: null,
     reason: 'confusing', comment: 'Sample report', created_at: when, status: 'private' }],
+  my_flag_details: [{ id: reportId, page_url: 'https://cueory.app/learn/study-skills#top', context: reportContext }],
   my_sessions: [{ id: id(5), created_at: when, updated_at: '2026-11-01T09:00:00+00:00', not_after: null,
     user_agent: 'sample browser', ip: '203.0.113.5', user_id: 'private' }],
 };
@@ -84,8 +96,14 @@ describe('loadExport — personal data boundaries', () => {
       attempts: [{ itemVersionId: versionId, picked: ['a', 'c'], correct: true, createdAt: when }],
       examPlans: [{ course: 'med-surg-1', examDate: '2026-12-15', createdAt: when }],
       reviewRows: [{ itemId, level: 2, lastReviewed: '2026-10-30', nextReview: '2026-11-03', updatedAt: when }],
+      adaptiveBlocks: [{ blockId: 'M05-L02', moduleId: 'M05', stage: 'adaptive', wantsDeeper: false,
+        lastActivityAt: when, createdAt: when, updatedAt: when }],
+      adaptiveObjectives: [{ objectiveId: 'M05-L02-O01', blockId: 'M05-L02', rightCount: 3, wrongCount: 1, lastCorrect: true,
+        lastActivityAt: when, createdAt: when, updatedAt: when }],
+      adaptiveDays: [{ day: '2026-11-01', createdAt: when }],
       reports: [{ id: reportId, page: '/learn/study-skills', itemId: null, itemVersionId: null,
-        reason: 'confusing', comment: 'Sample report', createdAt: when }],
+        reason: 'confusing', comment: 'Sample report', pageUrl: 'https://cueory.app/learn/study-skills#top', context: reportContext,
+        createdAt: when }],
       signInDetails: Object.entries(googleData).filter(([, value]) => value === null || ['string', 'number', 'boolean'].includes(typeof value))
         .map(([name, value]) => ({ name, value })),
       account,
@@ -112,8 +130,23 @@ describe('loadExport — personal data boundaries', () => {
     expect(calls).toEqual([
       'profiles:' + fields.profiles, 'attempts:' + fields.attempts,
       'exam_plans:' + fields.exam_plans, 'review_state:' + fields.review_state,
-      'study_events:' + fields.study_events, 'rpc:my_flags', 'rpc:my_sessions', 'user',
+      'adaptive_block_progress:' + fields.adaptive_block_progress,
+      'adaptive_objective_progress:' + fields.adaptive_objective_progress,
+      'adaptive_study_days:' + fields.adaptive_study_days,
+      'study_events:' + fields.study_events, 'rpc:my_flags', 'rpc:my_flag_details', 'rpc:my_sessions', 'user',
     ]);
+  });
+
+  it('refuses the whole export when an adaptive row breaks a database rule', async () => {
+    const bad = (table: Table, patch: Record<string, unknown>) =>
+      loadExport(reader({ [table]: { data: [{ ...rows[table][0], ...patch }], error: null } }).db);
+    expect(await bad('adaptive_block_progress', { block_id: 'U03-T02-L01' })).toEqual(failed);
+    expect(await bad('adaptive_block_progress', { stage: 'finished' })).toEqual(failed);
+    expect(await bad('adaptive_block_progress', { module_id: 'M06' })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { objective_id: 'M05-L02' })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { right_count: -1 })).toEqual(failed);
+    expect(await bad('adaptive_objective_progress', { last_correct: false, wrong_count: 0 })).toEqual(failed);
+    expect(await bad('adaptive_study_days', { day: '2026-02-30' })).toEqual(failed);
   });
 
   it('preserves staging name-change history and rejects invalid counters before exporting private data', async () => {
@@ -178,7 +211,7 @@ describe('loadExport — personal data boundaries', () => {
       ok: true,
       data: {
         profile: {}, account, signInDetails: expectedSignInDetails,
-        attempts: [], examPlans: [], reviewRows: [], reports: [], sessions: [],
+        attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [],
         studyEvents: expect.any(StudyEventPages),
       },
     });
@@ -187,7 +220,7 @@ describe('loadExport — personal data boundaries', () => {
     expect(JSON.parse(await exportJsonBlob(result.data, when).text()).studyEvents).toEqual([]);
   });
 
-  it.each(['profiles', 'attempts', 'exam_plans', 'review_state', 'study_events', 'my_flags', 'my_sessions', 'user'] as const)(
+  it.each(['profiles', 'attempts', 'exam_plans', 'review_state', 'study_events', 'my_flags', 'my_flag_details', 'my_sessions', 'user'] as const)(
     'fails closed on a %s refusal without returning any personal data', async table => {
       const response = { data: table === 'user' ? { user } : rows[table], error: { message: 'private SQL error' } };
       expect(await loadExport(reader({ [table]: response }).db)).toEqual(failed);
@@ -197,6 +230,7 @@ describe('loadExport — personal data boundaries', () => {
   it('fails closed on network errors, missing rows and duplicate profiles', async () => {
     expect(await loadExport(reader({ attempts: new Error('private key') }).db)).toEqual(failed);
     expect(await loadExport(reader({ my_flags: { data: null, error: null } }).db)).toEqual(failed);
+    expect(await loadExport(reader({ my_flag_details: { data: null, error: null } }).db)).toEqual(failed);
     expect(await loadExport(reader({ my_sessions: { data: null, error: null } }).db)).toEqual(failed);
     expect(await loadExport(reader({ user: { data: { user: null }, error: null } }).db)).toEqual(failed);
     expect(await loadExport(reader({ user: new Error('private token') }).db)).toEqual(failed);
@@ -220,6 +254,11 @@ describe('loadExport — personal data boundaries', () => {
     ['my_flags', { ...rows.my_flags[0], page: '//outside.example' }],
     ['my_flags', { ...rows.my_flags[0], reason: 'not-allowed' }],
     ['my_flags', { ...rows.my_flags[0], comment: 'x'.repeat(1001) }],
+    ['my_flag_details', { ...rows.my_flag_details[0], page_url: 'https://cueory.app/x?code=abc' }],
+    ['my_flag_details', { ...rows.my_flag_details[0], page_url: 'javascript:alert(1)' }],
+    ['my_flag_details', { ...rows.my_flag_details[0], context: { ...reportContext, email: 'a@b.co' } }],
+    ['my_flag_details', { ...rows.my_flag_details[0], context: { ...reportContext, app: { nested: 1 } } }],
+    ['my_flag_details', { ...rows.my_flag_details[0], context: [1] }],
     ['my_sessions', { ...rows.my_sessions[0], ip: 203 }],
     ['my_sessions', { ...rows.my_sessions[0], created_at: '2026-02-30T08:00:00Z' }],
     ['my_sessions', { ...rows.my_sessions[0], id: 'private' }],
@@ -330,6 +369,53 @@ function supabase(dataset: Record<string, unknown[]>, failure?: { name: string; 
   } satisfies SupabaseExportClient;
   return { client, calls };
 }
+
+describe('flag page address and device details in the export', () => {
+  it('puts them in the JSON and the CSV for the report they belong to, and null for a report without them', async () => {
+    const other = '55555555-5555-4555-8555-555555555555';
+    const { db } = reader({ my_flags: { data: [...rows.my_flags, { ...rows.my_flags[0], id: other }], error: null } });
+    const result = await loadExport(db);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const exported = JSON.parse(await exportJsonBlob(result.data, when).text());
+    expect(exported.reports).toEqual([
+      expect.objectContaining({ id: reportId, pageUrl: 'https://cueory.app/learn/study-skills#top', context: reportContext }),
+      expect.objectContaining({ id: other, pageUrl: null, context: null }),
+    ]);
+    const files = exportCsvBlobs(result.data);
+    const reports = await Promise.all(files.filter(file => file.fileName === 'reports.csv').map(file => file.blob.text()));
+    expect(reports[0]).toContain('pageUrl,context');
+    expect(reports[0]).toContain('https://cueory.app/learn/study-skills#top');
+    expect(reports[0]).toContain('""viewport"":""390x844""');
+  });
+
+  it.each([{ code: 'PGRST202', message: 'Could not find the function public.my_flag_details' }, { code: '42883', message: 'function does not exist' }])(
+    'still exports the reports, with null details, when my_flag_details is not in the database yet (%j)', async error => {
+      const result = await loadExport(reader({ my_flag_details: { data: null, error } }).db);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data.reports).toEqual([expect.objectContaining({ id: reportId, comment: 'Sample report', pageUrl: null, context: null })]);
+    });
+
+  it('through the real reader, a missing my_flag_details still exports, and any other failure still refuses', async () => {
+    const run = (error: unknown) => {
+      const { client } = supabase(rows);
+      const rpc = client.rpc.bind(client);
+      client.rpc = ((name: ExportRpc) => name === 'my_flag_details'
+        ? { order: () => ({ range: () => Promise.resolve({ data: null, error }) }) } : rpc(name)) as typeof client.rpc;
+      return loadExport(fromSupabase(client));
+    };
+    expect((await run({ code: 'PGRST202', message: 'x' })).ok).toBe(true);
+    expect(await run({ code: '42501', message: 'permission denied' })).toEqual(failed);
+    expect(await run({ code: 'XX000', message: 'private SQL error' })).toEqual(failed);
+    expect(await run('boom')).toEqual(failed);
+  });
+
+  it('still exports a report from before the details existed (no row in my_flag_details)', async () => {
+    const result = await loadExport(reader({ my_flag_details: { data: [], error: null } }).db);
+    expect(result.ok && result.data.reports?.[0]).toMatchObject({ pageUrl: null, context: null });
+  });
+});
 
 describe('fromSupabase — no silent row truncation', () => {
   it('loads more than the default 1,000 rows using stable, bounded pages', async () => {

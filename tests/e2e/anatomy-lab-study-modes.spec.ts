@@ -29,7 +29,6 @@ async function watchErrors(page: Page): Promise<string[]> {
 
 async function openLab(page: Page, url = URL) {
   await page.goto(url);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'reset view' })).toBeEnabled({ timeout: 20_000 });
@@ -43,7 +42,7 @@ const remote = (page: Page) => page.getByTestId('anatomy-remote');
 
 /** Starts "name it" from the drawer; the drawer folds away and the question shows under the model. */
 async function startNameIt(page: Page) {
-  await recall(page).getByRole('button', { name: 'start name it' }).click();
+  await page.getByRole('button', { name: 'learn', exact: true }).click();
   await expect(question(page)).toBeVisible();
 }
 
@@ -146,13 +145,16 @@ test.describe('anatomy lab: preset views and keys', () => {
     expect(await labelSpots(page)).toEqual(start);
   });
 
-  test('the keys panel lists the keyboard map, opens and closes by keyboard and gives focus back', async ({ page }) => {
+  test('settings lists the keyboard map, the "?" key opens it there, and Escape closes it and gives focus back', async ({ page }) => {
     await openLab(page);
-    const keys = page.getByRole('button', { name: 'keys', exact: true });
-    await expect(keys).toHaveAttribute('aria-expanded', 'false');
-    await keys.focus();
-    await page.keyboard.press('Enter');
-    await expect(keys).toHaveAttribute('aria-expanded', 'true');
+    const gear = page.getByRole('button', { name: 'settings', exact: true });
+    await expect(page.getByRole('button', { name: 'keys', exact: true })).toHaveCount(0);
+    // The test's setup opened settings; close it so the "?" key does the opening.
+    if ((await gear.getAttribute('aria-expanded')) === 'true') await gear.click();
+    await expect(gear).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('canvas').focus();
+    await page.keyboard.press('?');
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
     const panel = page.getByRole('region', { name: 'keys for the 3D view' });
     await expect(panel).toBeVisible();
     for (const line of ['turn the model left or right', 'zoom in or out', 'anterior view', 'top view', 'reset the view']) {
@@ -161,12 +163,13 @@ test.describe('anatomy lab: preset views and keys', () => {
     await noSidewaysScroll(page);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
 
-    await panel.getByRole('button', { name: 'close keys' }).focus();
+    await page.getByTestId('anatomy-more-close').focus();
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
-    await expect(keys).toBeFocused();
-    await expect(keys).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('anatomy-more')).toBeHidden();
+    await expect(gear).toBeFocused();
+    await expect(gear).toHaveAttribute('aria-expanded', 'false');
   });
+
 
   test('with reduced motion on, preset views still land at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -207,7 +210,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(page.getByTestId('anatomy-rail')).toBeHidden();
     await expect(page.getByTestId('anatomy-inspector')).toBeHidden();
     await expect(page.getByTestId('anatomy-more')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'more', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'settings', exact: true })).toHaveCount(0);
     await expect(list(page).getByRole('button', { name: NAMES[0]!, exact: true })).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'labels', exact: true })).toHaveCount(0);
@@ -415,7 +418,7 @@ test.describe('anatomy lab: name it', () => {
     await expect(page.getByRole('button', { name: 'labels' })).toBeEnabled();
   });
 
-  test('starting "find it" ends "name it", and a tap on the 3D view never moves the highlight', async ({ page }) => {
+  test('a tap on the 3D view during "name it" never moves the highlight, and stopping it brings the list back', async ({ page }) => {
     await openLab(page);
     await startNameIt(page);
     const box = (await page.locator('canvas').boundingBox())!;
@@ -426,10 +429,9 @@ test.describe('anatomy lab: name it', () => {
 
     await question(page).getByRole('button', { name: 'stop name it' }).click();
     await openLabPanels(page);
-    await page.getByRole('button', { name: 'start the quiz' }).click();
-    await expect(recall(page).getByRole('button', { name: 'start name it' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'learn', exact: true })).toBeVisible();
     await expect(page.getByTestId('anatomy-list-paused')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'find it' }).getByText(/^find: /)).toBeVisible();
+    await expect(page.getByText(/^find: /)).toHaveCount(0);
   });
 });
 
@@ -515,14 +517,14 @@ test.describe('anatomy lab: worksheet', () => {
 });
 
 test.describe('anatomy lab: download notes and lesson links', () => {
-  test('the cover says what the first tap downloads, and promises no size for the test shapes', async ({ page }) => {
+  test('the lab opens on its own: no cover, no download note, no sideways scroll', async ({ page }) => {
     await page.goto(URL);
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('loads the 3D viewer, then one body system at a time.');
-    // Without the fixture the first real system is named with its measured size (a draft: this build shows drafts).
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
     await page.goto('/preview/anatomy-lab');
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText(
-      /^loads the 3D viewer, then one body system at a time\. the first, .+, is a \d+(\.\d)? (KB|MB) download\.$/,
-    );
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
     await noSidewaysScroll(page);
   });
 

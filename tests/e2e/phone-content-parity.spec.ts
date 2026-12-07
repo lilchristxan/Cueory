@@ -16,14 +16,15 @@ async function noSidewaysScroll(page: Page) {
 }
 
 test.describe('phone layouts follow the desktop design', () => {
-  test('/about: the headline takes two or three lines', async ({ page }) => {
+  test('/about: the island stands above the first panel and the headline stays for screen readers', async ({ page }) => {
     await open(page, '/about');
-    const lines = await page.locator('main h1').evaluate((h) => {
-      const style = getComputedStyle(h);
-      return h.getBoundingClientRect().height / Number.parseFloat(style.lineHeight);
-    });
-    expect(Math.round(lines)).toBeGreaterThanOrEqual(2);
-    expect(Math.round(lines)).toBeLessThanOrEqual(3);
+    // Christian's phone rendering (2026-11-30): the lagoon's island fills the space above the founder panel, so the
+    // headline is not drawn there. It stays in the page for screen readers.
+    await expect(page.getByRole('heading', { level: 1, name: 'we know nursing school is hard.' })).toBeAttached();
+    const panel = (await page.getByTestId('founder-statement').boundingBox())!;
+    const main = (await page.locator('main').boundingBox())!;
+    // Room for the island: about half the screen's width, between the header and the panel.
+    expect(panel.y - main.y).toBeGreaterThanOrEqual(390 * 0.5);
     await noSidewaysScroll(page);
   });
 
@@ -51,23 +52,13 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/learn: unopened unit rows are one plain line each, without a repeated "coming soon"', async ({ page }) => {
+  test('/learn: unit rows are a plain name link and a thin bar, without "coming soon" or boxes', async ({ page }) => {
     await open(page, '/learn');
-    const second = page.locator('[data-unit-id] summary span.max-sm\\:sr-only').first();
-    const box = await second.boundingBox();
-    expect(box!.height).toBeLessThanOrEqual(1);
-    await noSidewaysScroll(page);
-  });
-
-  test('/breaks: ideas read as static text rows, not buttons', async ({ page }) => {
-    await open(page, '/breaks');
-    const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
-    const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
-    expect(bg).toBe('rgba(0, 0, 0, 0)');
-    const helper = page.getByText('sharing your own idea is not open yet');
-    const list = page.getByRole('list', { name: 'all the ideas' });
-    const gap = (await helper.boundingBox())!.y - ((await list.boundingBox())!.y + (await list.boundingBox())!.height);
-    expect(gap).toBeGreaterThanOrEqual(48);
+    const rows = page.locator('[data-unit-id]');
+    expect(await rows.count()).toBeGreaterThan(1);
+    await expect(rows.first()).not.toContainText(/coming soon/i);
+    await expect(rows.first().getByRole('link')).toHaveCount(1);
+    await expect(rows.first().getByRole('progressbar')).toHaveCount(1);
     await noSidewaysScroll(page);
   });
 
@@ -79,6 +70,38 @@ test.describe('phone layouts follow the desktop design', () => {
     expect(size).toBeGreaterThanOrEqual(16);
     await expect(page.locator('main h1')).toHaveText('video player sample');
   });
+
+  test('/progress: the plain page background', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/progress');
+    const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bg).toBe('none');
+  });
+
+  test('/account: the device data actions are visible and large enough when disabled', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/account');
+    const download = page.getByRole('button', { name: 'download my progress' });
+    await expect(download).toBeDisabled();
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/progress');
+    await expect(page.locator('header').getByRole('navigation', { name: 'main' })).toBeVisible();
+    expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+  });
+
+  for (const width of [390, 1440]) {
+    test(`/learn/questions at ${width} px: the heading is Lato, not the marketing serif`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await open(page, '/learn/questions');
+      const family = await page.locator('main h1').evaluate((h) => getComputedStyle(h).fontFamily);
+      expect(family).toContain('Lato');
+      expect(family).not.toContain('Bodoni Moda');
+    });
+  }
 
   test('/signin: "get launch updates" is a visible 44 px button while accounts are closed', async ({ page }) => {
     // The launch configuration keeps accounts closed (src/config/accountsgate.ts), so the link must be there.

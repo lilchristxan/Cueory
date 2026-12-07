@@ -26,7 +26,7 @@ const exceptions: Exception[] = [
   {
     kind: 'font',
     path: 'styles/global.css',
-    matches: text => /font-family:\s*"(?:Lato|Bodoni Moda)"/.test(text),
+    matches: text => /font-family:\s*"(?:Lato|Bodoni Moda|IBM Plex Mono|Kalam)"/.test(text),
     reason: '@font-face declarations require the actual family name',
   },
   {
@@ -43,15 +43,45 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
-    path: 'islands/LabelItBoard.tsx',
-    matches: text => text.includes('clamp(0px, calc('),
-    reason: 'label boxes are positioned from submitted image percentages at runtime',
+    path: 'islands/labelit/LabelItApp.tsx',
+    matches: text => /^useEffect\(\(\) => watchMedia\('\(max-width: 39\.99rem\)', setPhone\), \[\]\);$/.test(text.trim()),
+    reason: 'the label it phone layout starts at a media-query boundary (it matches tokens.css mathphone and the notebook)',
+  },
+  {
+    kind: 'size',
+    path: 'islands/notebook/NotebookApp.tsx',
+    matches: text => /^watchMedia\('\((?:max-width: 39\.99rem|min-width: 64rem)\)'/.test(text),
+    reason: 'the notebook\'s phone and sidebar breakpoints are media-query boundaries (they match tokens.css mathphone and deck)',
+  },
+  {
+    kind: 'size',
+    path: 'islands/flashcards/FlashcardsApp.tsx',
+    matches: text => /^useEffect\(\(\) => watchMedia\('\(max-width: 39\.99rem\)', setPhone\), \[\]\);$/.test(text.trim()),
+    reason: 'the flashcards builder\'s phone layout starts at a media-query boundary (it matches tokens.css mathphone and the notebook)',
   },
   {
     kind: 'size',
     path: 'islands/AnatomyLab.tsx',
     matches: text => /^const narrow = typeof window\.matchMedia === 'function' && window\.matchMedia\('\(max-width: 767px\)'\)\.matches;$/.test(text.trim()),
     reason: 'the phone-only anatomy bulk-download confirmation uses a specific viewport breakpoint, not a design size',
+  },
+  {
+    kind: 'size',
+    path: 'styles/notes-panel.css',
+    matches: text => text === '@media (width < 48rem) {',
+    reason: 'the Notes side panel is tablet and up; a media-query boundary, not a design size',
+  },
+  {
+    kind: 'size',
+    path: 'scripts/notesclips.ts',
+    matches: text => text === "const wide = window.matchMedia('(min-width: 48rem)');",
+    reason: 'Save to notes runs from tablet width up, the same media-query boundary as the Notes panel',
+  },
+  {
+    kind: 'size',
+    path: 'islands/AnatomyLab.tsx',
+    matches: text => text === "const WIDE_QUERY = '(min-width: 64rem)';",
+    reason: 'the wide-screen breakpoint is a media-query boundary that matches Tailwind\'s lg, not a design size',
   },
   {
     kind: 'size',
@@ -97,6 +127,13 @@ const exceptions: Exception[] = [
       /(?:backdrop-filter: blur\([12]px\)|@supports .*blur\(1px\)|transform: translate(?:X|Y)?\([^)]*px)/.test(text),
     reason: 'responsive, safe-area, hairline, texture-tile, blur and animation geometry are CSS primitives',
   },
+  {
+    kind: 'size',
+    path: 'styles/diagram.css',
+    matches: text => text === '@media (min-width: 640px) and (max-width: 959px) {',
+    reason: 'the organizer toolbar uses a focused tablet-only compact-action breakpoint',
+  },
+
 ];
 
 function exceptionFor(finding: Finding): Exception | undefined {
@@ -204,4 +241,11 @@ describe('design values', () => {
     expect(designValueKinds(masked[4] ?? '')).toContain('color');
   });
 
+
+  it('allows only the documented organizer tablet action breakpoint', () => {
+    const finding = (text: string): Finding => ({ kind: 'size', path: 'styles/diagram.css', line: 1, text });
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 959px) {'))?.reason).toBeTruthy();
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 960px) {'))).toBeUndefined();
+    expect(exceptionFor(finding('padding: 640px;'))).toBeUndefined();
+  });
 });

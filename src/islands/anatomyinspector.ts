@@ -48,26 +48,6 @@ export function groupIndex<T extends Pick<AnatomyStructure, 'id' | 'text' | 'gro
   return items.length > 0 ? { group, items } : null;
 }
 
-/** "index · <group> · 6 structures", counted in words from the data. */
-export function indexHeading(index: GroupIndex): string {
-  return `index · ${index.group} · ${index.items.length === 1 ? '1 structure' : `${index.items.length} structures`}`;
-}
-
-/**
- * Where focus goes when a key is pressed on row `current` of `count`: up and down step one row, home and end go to the
- * ends, and nothing wraps. Null when the key is not one of those, or when focus would not move.
- */
-export function indexStep(key: string, current: number, count: number): number | null {
-  if (count <= 0) return null;
-  let next: number;
-  if (key === 'ArrowDown') next = Math.min(count - 1, current + 1);
-  else if (key === 'ArrowUp') next = Math.max(0, current - 1);
-  else if (key === 'Home') next = 0;
-  else if (key === 'End') next = count - 1;
-  else return null;
-  return next === current ? null : next;
-}
-
 export interface Point { x: number; y: number }
 export interface Segment { x1: number; y1: number; x2: number; y2: number }
 

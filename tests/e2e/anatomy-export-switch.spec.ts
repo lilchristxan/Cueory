@@ -27,12 +27,11 @@ test('switching systems invalidates the previous PNG before React effects', asyn
   });
 
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   const fixture = page.getByRole('button', { name: 'fixture cube A', exact: true });
   await expect(fixture).toBeEnabled({ timeout: 20_000 });
 
-  const picker = page.getByRole('group', { name: 'body system' }).locator(':scope > button'); // the system rows; the open system's structures are listed under its row
+  const picker = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
   // This is a draft-enabled Anatomy Lab test. A missing second system is a regression,
   // not permission to skip the stale-export safety check on slow devices.
   await expect.poll(() => picker.count(), { timeout: 15_000 })
@@ -61,11 +60,10 @@ test('switching systems invalidates the previous PNG before React effects', asyn
 test('switching systems during font preparation skips the obsolete PNG render', async ({ page }, info) => {
   test.skip(!isDesktopOfEachEngine(info), 'one font-preparation race check per browser engine');
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
     .toBeEnabled({ timeout: 20_000 });
-  const picker = page.getByRole('group', { name: 'body system' }).locator(':scope > button'); // the system rows; the open system's structures are listed under its row
+  const picker = page.getByRole('group', { name: 'body system' }).locator('.lab-level-1 > button'); // the system rows; the open system's structures are listed under its row
   await expect.poll(() => picker.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 
   await page.evaluate(() => {

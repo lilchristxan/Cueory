@@ -362,7 +362,11 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
+    // A focused study screen (learn mode, cards, questions and Label it; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards|label-it|study-skills\/questions)$/.test(path);
     const notice = page.getByTestId('building-notice');
+    if (focused) await expect(notice).toHaveCount(0);
+    else {
     await expect(notice).toHaveText("we're still building. please support (opens in a new tab) our development. more coming soon!");
     const support = notice.getByRole('link', { name: /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
@@ -372,6 +376,7 @@ for (const path of [...new Set(pages)]) {
       .toMatchObject({ weight: '700', line: 'underline' });
     expect((await support.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(notice.locator('.building-strip-icon')).toHaveCount(2);
+    }
     await expect(page.locator('h1')).toHaveCount(1);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -382,17 +387,11 @@ for (const path of [...new Set(pages)]) {
   });
 }
 
-test('lesson can be stepped through with the keyboard', async ({ page }) => {
+test('the lesson page shows no sentence reader while it is redesigned (Christian, 1 Dec 2026)', async ({ page }) => {
   await page.goto('/learn/study-skills');
-  await expect(page.getByText('sentence 1 of')).toBeVisible();
-
-  const nextButton = page.getByRole('button', { name: 'next sentence' });
-  await nextButton.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('sentence 2 of')).toBeVisible();
-
-  await page.getByRole('button', { name: 'show all' }).click();
-  await expect(page.getByText("that's the whole lesson for now.")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'next sentence' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'show all' })).toHaveCount(0);
+  await expect(page.getByTestId('mode-grid')).toBeVisible();
 });
 
 test('cards can be sorted with the keyboard, and "Still learning" cards come back next round', async ({ page }) => {
@@ -513,7 +512,7 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
       await expect(page.getByText(card.back)).toBeVisible();
       await page.getByRole('button', { name: 'Next card' }).focus();
       await page.keyboard.press('Enter');
-    } else if (step === 'Choose the answer') {
+    } else if (step === 'Choose an answer') {
       const answers = await page.getByRole('list', { name: 'Answers' }).getByRole('button').allTextContents();
       expect(answers).toContain(card.back);
       const pick = missedOnce ? card.back : answers.find((a) => a !== card.back)!;
@@ -546,7 +545,7 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
 
   await expect(page.getByText('You know all 3 cards.')).toBeVisible();
   expect(steps.filter((s) => s === 'New card')).toHaveLength(3);
-  expect(steps.filter((s) => s === 'Choose the answer')).toHaveLength(4);
+  expect(steps.filter((s) => s === 'Choose an answer')).toHaveLength(4);
   expect(steps).toContain('Fill in the blank');
   expect(steps.filter((s) => s === 'Type the answer')).toHaveLength(2);
 
@@ -555,8 +554,8 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
 });
 
 test('Matching pairs terms with meanings by keyboard, counting misses', async ({ page }) => {
-  await page.goto('/learn/study-skills');
-  await page.getByRole('link', { name: "match this lesson's terms and meanings" }).click();
+  // Matching is hidden from the hub for now (Christian, 2026-12-06), but its page is kept.
+  await page.goto('/learn/study-skills/matching');
   await expect(page).toHaveURL(/\/learn\/study-skills\/matching$/);
   await expect(page.getByText('Matched 0 of 3 · Misses: 0')).toBeVisible();
 
@@ -605,14 +604,12 @@ test('Matching pairs terms with meanings by keyboard, counting misses', async ({
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the lesson shows every sentence once and no stepper controls', async ({ page }) => {
+  test('the lesson page shows no sentence reader on screen and keeps the mode links (Christian, 1 Dec 2026)', async ({ page }) => {
     await page.goto('/learn/study-skills');
     await expect(page.getByText('sentence 1 of')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'next sentence' })).toHaveCount(0);
-    const items = page.locator('ol > li');
-    const texts = await items.allTextContents();
-    expect(texts.length).toBeGreaterThan(1);
-    expect(new Set(texts).size).toBe(texts.length);
+    await expect(page.getByTestId('print-lesson-reader')).toBeHidden();
+    await expect(page.getByTestId('mode-grid').getByRole('link').first()).toBeVisible();
   });
 
   test('the cards page lists every card with its answer and no controls', async ({ page }) => {
@@ -654,12 +651,12 @@ test.describe('without JavaScript', () => {
     }
   });
 
-  test('"ways to study" is the vial platter: all eleven vials are built and the front one shows without scripts', async ({
+  test('"ways to study" is the vial platter: all ten vials are built and the front one shows without scripts', async ({
     page,
   }) => {
     await page.goto('/');
     const platter = page.locator('#ways-to-study');
-    await expect(platter.locator('[data-platter-vial]')).toHaveCount(11);
+    await expect(platter.locator('[data-platter-vial]')).toHaveCount(10);
     await platter.scrollIntoViewIfNeeded();
     await expect(platter.getByRole('heading', { level: 2, name: 'one lesson, multiple ways to study' })).toBeVisible();
     await expect(platter.locator('[data-platter-vial][data-active]')).toBeVisible();
@@ -756,7 +753,7 @@ test.describe('marketing look (D-41)', () => {
     await expect(headline).toHaveText('nursing school made simpler.');
     await expect(page.getByText('Short, clear lessons')).toHaveCount(0);
     const hero = page.locator('.scene-hero');
-    await expect(hero.getByText('by nursing students, for nursing students')).toBeVisible();
+    await expect(hero.getByText('by nursing students, for nursing students')).toHaveCount(0);
     // The call to action follows the draft gate: this build may show drafts, so it is a copper link to the open sample
     // lesson. (The live build's closed, "coming soon" button is checked in tests/unit/home-sections.test.ts.)
     const button = hero.getByTestId('hero-start');
@@ -824,7 +821,7 @@ test.describe('marketing look (D-41)', () => {
     expect(images).toHaveLength(1);
     expect(images[0]!.src).toMatch(heroFile('dark'));
 
-    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toBeVisible();
+    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toHaveCount(0);
     await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute('href', '/brand/v1/icon-32.png');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/brand/v1/icon-180.png');
     await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
@@ -1177,9 +1174,17 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     // glass over silk, so this checks the hover layer directly.
     for (const name of [/create free account/, /sign in/]) {
       const link = menu.getByRole('link', { name });
-      await link.hover();
-      expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-      expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      // Firefox only recomputes :hover on a real pointer move, and a move to the spot it already has is dropped. If the
+      // menu settled under a stale pointer the first hover can miss, so each try nudges the pointer one pixel off the
+      // last spot, then reads the style. A hover that never lands still fails after the retries.
+      let nudge = 0;
+      await expect(async () => {
+        const box = (await link.boundingBox())!;
+        nudge += 1;
+        await link.hover({ position: { x: box.width / 2 + (nudge % 2), y: box.height / 2 } });
+        expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+        expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      }).toPass({ timeout: 20_000 });
     }
     await account.focus();
 
@@ -1488,7 +1493,7 @@ test.describe('fill-in at 320 px', () => {
 test.describe('label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  test('uncovers by keyboard and tap, marks each label, and covers only "still learning" again', async ({ page }) => {
+  test('edits masks, reviews a card on the phone layout and never scrolls sideways', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
     await page.goto('/learn/study-skills');
@@ -1497,51 +1502,26 @@ test.describe('label it at 320 px', () => {
       '/learn/study-skills/label-it',
     );
     await page.goto('/learn/study-skills/label-it');
-    await expect(page.getByTestId('label-it-sample-note')).toBeVisible();
 
     const board = page.getByTestId('labelit');
     await expect(board).toBeVisible();
-    const live = page.getByTestId('labelit-live');
-    const status = page.getByTestId('labelit-status');
     const axe = async () => {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     };
 
-    // The drawing loads, with its credit, and nothing in the board names a covered label.
-    await expect.poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(board).toContainText('drawing: cueory');
-    await expect(board).not.toContainText(/roof|chimney|window|door/);
-    await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('card-count')).toHaveText('4 cards');
+    await expect(board.locator('[data-shape]')).toHaveCount(4);
     await axe();
 
-    // Keyboard on the drawing: the cover keeps focus and says what it was.
-    await page.getByTestId('cover-1').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
-    await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('label 1: roof.');
-
-    // "uncover" in the list hands focus to that label's "know it".
-    await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'mark label 2' }).getByRole('button', { name: 'know it' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(live).toHaveText('chimney: know it. 3 left to mark.');
-
-    // Tap: reveal all, then mark the rest; roof and door are still learning.
-    await board.getByRole('button', { name: 'reveal all' }).click();
-    for (const [n, mark] of [[1, 'still learning'], [3, 'know it'], [4, 'still learning']] as const) {
-      await board.getByRole('group', { name: `mark label ${n}` }).getByRole('button', { name: mark }).click();
-    }
+    await board.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(board.getByTestId('target-mask')).toHaveCount(1);
+    await expect(page.getByTestId('review-count')).toHaveText('1 of 4');
     await axe();
-
-    await board.getByRole('button', { name: 'study the 2 still learning' }).click();
-    await expect(status).toHaveText('round 2 · 2 covered · know it: 2 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
-    await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
-    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
+    await board.getByRole('button', { name: 'Show answer', exact: true }).click();
+    await expect(board.getByRole('button', { name: 'Toggle masks' })).toBeVisible();
+    await axe();
     expect(errors).toEqual([]);
   });
 });
@@ -1558,7 +1538,7 @@ test.describe('questions at 320 px', () => {
       '/learn/study-skills/questions',
     );
     await page.goto('/learn/study-skills/questions');
-    await expect(page.getByTestId('questions-sample-note')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
 
     const board = page.getByTestId('questions');
     const check = board.getByRole('button', { name: 'check' });

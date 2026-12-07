@@ -12,6 +12,8 @@ import { disposeAnatomyMaterials, disposeAnatomyMeshResources, indexAnatomyGroup
 import { withTemporaryMeshAppearance } from './anatomyidpass';
 import { createDemandFrameScheduler, remainingIdleDelay } from './anatomyframe';
 import { loadModelsOrDispose, uniqueAnatomyModelUrls } from './anatomylazy';
+import { clampPanTarget } from './anatomypan';
+import { limitTilt } from './anatomyviews';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -394,10 +396,24 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.12;
-  // Panning is off: it can only be done by right-drag or a two-finger drag, and the lab offers no keyboard or tap
-  // alternative for it (AGENTS.md: every dragging gesture needs one). Rotate, zoom and reset all have buttons and keys.
-  controls.enablePan = false;
+  // Panning: a two-finger drag (pinch still zooms, one finger still rotates) or a right-drag. It is a bonus gesture:
+  // rotate, zoom and reset keep their buttons and keys, and "reset view" brings the target back to the model's center.
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  /** The pan may not carry the target further than the model's radius from its center. */
+  let panLimit = Infinity;
+  const clampPan = () => {
+    if (!Number.isFinite(panLimit)) return;
+    const t = controls.target;
+    const c = clampPanTarget({ x: t.x, y: t.y, z: t.z }, { x: home.target.x, y: home.target.y, z: home.target.z }, panLimit);
+    if (c.x === t.x && c.y === t.y && c.z === t.z) return;
+    // Move the camera by the same shift, so the angle and the zoom are kept.
+    camera.position.add(new THREE.Vector3(c.x - t.x, c.y - t.y, c.z - t.z));
+    t.set(c.x, c.y, c.z);
+  };
   const onCameraChange = () => {
+    clampPan();
     lastMove = performance.now();
     visibilityDirty = true;
     requestRender();
@@ -438,6 +454,7 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    refit(false); // the stage changed shape (a study mode opens, the window turns): fit the model to it again
     visibilityDirty = true;
     requestRender();
   };
@@ -490,10 +507,20 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     if (needsRender) {
       needsRender = false;
       renderer.render(scene, camera);
+      publishView();
       onRender();
     }
     return moving;
   };
+  /** Where the camera stands and where the model lands on screen, as plain attributes the browser tests read. */
+  function publishView() {
+    camera.updateMatrixWorld(); // a render does this; a turn that has not rendered yet must publish the same view
+    const offset = camera.position.clone().sub(controls.target);
+    canvas.dataset.cameraPolar = ((Math.acos(Math.min(1, Math.max(-1, offset.y / (offset.length() || 1)))) * 180) / Math.PI).toFixed(1);
+    const box = root ? extentWith(camera, canvas.clientWidth, canvas.clientHeight) : null;
+    if (box) canvas.dataset.modelExtent = [box.x, box.y, box.width, box.height].map((n) => n.toFixed(1)).join(' ');
+    else delete canvas.dataset.modelExtent;
+  }
   const scheduler = createDemandFrameScheduler(tick);
   scheduleFrame = scheduler.request;
   scheduleVisibility = () => {
@@ -732,8 +759,33 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     camera.near = Math.max(distance / 200, 1e-3);
     camera.far = distance * 20;
     camera.updateProjectionMatrix();
+    panLimit = sphere.radius;
     controls.minDistance = sphere.radius * 0.25;
     controls.maxDistance = distance * 6;
+  }
+
+  /**
+   * Fits the model again after the stage changed shape or the shown parts changed: the pivot goes to the centre of what
+   * is shown (unless the student has panned away) and the zoom keeps its share of the fitted distance.
+   */
+  function refit(animate: boolean) {
+    if (!root) return;
+    const oldHome = home.target.clone();
+    const oldDistance = home.distance;
+    const atHome = controls.target.distanceTo(oldHome) <= Math.max(1e-6, oldDistance * 1e-4);
+    frame();
+    const offset = camera.position.clone().sub(controls.target);
+    const share = oldDistance > 0 ? offset.length() / oldDistance : 1;
+    const target = atHome ? home.target : controls.target;
+    const distance = Math.min(controls.maxDistance, Math.max(controls.minDistance, home.distance * share));
+    const position = target.clone().add(offset.setLength(distance));
+    if (animate) moveCamera(position, target);
+    else {
+      move = null;
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.update();
+    }
   }
 
   /** Moves the camera to `position`, looking at `target`: at once with reduced motion, else over CAMERA_MOVE_MS. */
@@ -841,6 +893,10 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     camera.position.copy(home.target).add(dir.setLength(distance));
     camera.up.copy(UP);
     controls.update();
+    // The view has landed: check which labels are hidden behind other structures on the very next frame, not after the
+    // idle wait, so the label layout is final when the view is (a slow engine otherwise settles it a beat later).
+    lastMove = 0;
+    visibilityDirty = true;
     requestRender();
   }
 
@@ -1147,10 +1203,20 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     if (yaw) offset.applyAxisAngle(UP, yaw);
     if (pitch) {
       const axis = offset.clone().cross(UP);
-      if (axis.lengthSq() > 1e-9) offset.applyAxisAngle(axis.normalize(), pitch);
+      if (axis.lengthSq() > 1e-9) {
+        const length = offset.length();
+        const from = Math.acos(Math.min(1, Math.max(-1, offset.y / length)));
+        const tilted = offset.clone().applyAxisAngle(axis.normalize(), pitch);
+        const to = Math.acos(Math.min(1, Math.max(-1, tilted.y / length)));
+        const allowed = limitTilt(from, to);
+        // The polar angle moves one for one with the step, so a cut step is a shorter one.
+        if (to !== from) offset.applyAxisAngle(axis, pitch * ((allowed - from) / (to - from)));
+      }
     }
     camera.position.copy(controls.target).add(offset);
-    controls.update(); // keeps the camera off the poles, like dragging does
+    controls.update();
+    // Publish now, not at the next frame: a slow engine may render late, and what the page reports must not lag a turn.
+    publishView();
     requestRender();
   }
 
@@ -1377,6 +1443,7 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
       // The board holds only the parts on show, so hiding or bringing back a part while spread re-lays it.
       if (spread > 0 && !sameIds(before, next.hidden)) applySpread();
       applyAppearance();
+      if (!sameIds(before, next.hidden)) refit(true); // the pivot follows the centre of what is shown
     },
     setColors(next) {
       colors = next;

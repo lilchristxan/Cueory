@@ -1,6 +1,6 @@
 /**
  * This test checks the built /privacy page. npm run verify builds before unit tests.
- * The Privacy Notice describes each browser key in plain words (it names only the signup pop-up's key), so every key in
+ * The Privacy Notice describes each browser key in plain words so every key in
  * src/config/storage-keys.ts says which section describes it and a phrase that section must contain.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -59,6 +59,22 @@ describe.skipIf(!existsSync(privacyPath))('privacy page browser storage disclosu
     expect(section, `${key.name} is not described under "${key.disclosure.section}"`).toContain(key.disclosure.phrase);
   });
 
+  it('lists every key by its exact name under "Everything saved on your device", except sign-in keys while accounts are closed', () => {
+    const html = privacyHtml();
+    const section = privacySections(html).get('Everything saved on your device');
+    expect(section, '/privacy has no "Everything saved on your device" section').toBeDefined();
+    const listedNames = new Set([...html.matchAll(/<code>([^<]*)<\/code>/g)].map((match) => decodeEntities(match[1]!)));
+    for (const key of storageKeys) {
+      if (key.disclosure === 'accounts-closed') {
+        expect(accountsOpen, key.name).toBe(false);
+        expect(listedNames.has(key.name), `${key.name} is for signed-in use and must not be listed while accounts are closed`).toBe(false);
+        continue;
+      }
+      expect(listedNames.has(key.name), `${key.name} is missing from the list on /privacy`).toBe(true);
+    }
+    expect(listedNames.has('cueory-offline-<version>')).toBe(true);
+  });
+
   it('says public accounts are closed, which is only true while accountsOpen is false', () => {
     expect(privacyHtml()).toContain('Public accounts are closed.');
     expect(accountsOpen).toBe(false);
@@ -99,11 +115,11 @@ describe('decodeEntities', () => {
 });
 
 describe('the one list of browser keys (src/config/storage-keys.ts)', () => {
-  it('names each key once, every one starting with cueory-', () => {
+  it('names each key once, every one starting with cueory- or cueory.', () => {
     const names = storageKeys.map((key) => key.name);
     expect(new Set(names).size).toBe(names.length);
     for (const key of storageKeys) {
-      expect(key.name.startsWith('cueory-'), key.name).toBe(true);
+      expect(/^cueory[-.]/.test(key.name), key.name).toBe(true);
       if (key.prefix) expect(key.name.startsWith(key.prefix), key.name).toBe(true);
       expect(key.holds.trim(), key.name).not.toBe('');
       expect(key.purpose.trim(), key.name).not.toBe('');
@@ -138,11 +154,13 @@ describe('the one list of browser keys (src/config/storage-keys.ts)', () => {
  * with cueory- must be in src/config/storage-keys.ts (and so on /privacy and cleared by delete-my-account).
  */
 const NOT_STORAGE: readonly { match: RegExp; why: string }[] = [
+  { match: /^cueory\.(app|png|kit\.com)/, why: 'the site address, an image file name and the Kit host, not storage' },
   { match: /^cueory-(resume-heading|resume-summary|guest-import-heading)$/, why: 'element ids for aria-labelledby' },
   { match: /^cueory-csp-header$/, why: 'name of the build plugin that writes the security header' },
   { match: /^cueory-export-1$/, why: 'format name written inside the data download' },
   { match: /^cueory-data-(\$\{|<date>-)/, why: 'file name of the account data download (and its README text)' },
   { match: /^cueory-progress-\$\{.*\.json$/, why: 'file name of the progress download' },
+  { match: /^cueory-notebook\.json$/, why: 'file name of the Notebook export download' },
   { match: /^cueory-\$\{/, why: 'file names of share images and worksheets, built from the page' },
   { match: /^cueory-sudoku:\$\{/, why: "seed for the day's sudoku, never stored" },
   { match: /^cueory-guest-import:\$\{/, why: 'Web Locks name so two tabs never import at once; locks are not storage' },
@@ -151,7 +169,7 @@ const NOT_STORAGE: readonly { match: RegExp; why: string }[] = [
 
 /** Every quoted string literal in a source file that starts with cueory-. */
 function cueoryStrings(source: string): string[] {
-  return [...source.matchAll(/(['"`])(cueory-(?:(?!\1)[^\n])*)\1/g)].map((match) => match[2]!);
+  return [...source.matchAll(/(['"`])(cueory[-.](?:(?!\1)[^\n])*)\1/g)].map((match) => match[2]!);
 }
 
 /** The cueory- strings that are neither a listed storage key (or key family) nor a known non-storage name. */

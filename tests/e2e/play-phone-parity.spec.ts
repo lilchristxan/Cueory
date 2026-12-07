@@ -105,10 +105,11 @@ test('games that are not open yet show one short card with a back button', async
   }
 });
 
-test('the games hub lists a play button beside each game with no results yet', async ({ page }) => {
+test('the games hub lists each game once: the stats rows repeat no play buttons, and every game is still one tap away', async ({ page }) => {
   await page.goto('/play');
   const stats = page.getByTestId('game-stats');
-  const play = stats.getByRole('link', { name: /^play / });
-  await expect(play.first()).toBeVisible();
-  expect((await play.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(stats.getByRole('link', { name: /^play / })).toHaveCount(0);
+  const rows = page.locator('main').getByRole('link', { name: /^play\b/i });
+  expect(await rows.count()).toBeGreaterThanOrEqual(5);
+  for (const row of await rows.all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });

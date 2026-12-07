@@ -154,17 +154,17 @@
 }
 
 .game-frame-emblem-9 {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--game-frame-emblem-9-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
 .game-frame-emblem-hi {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--game-frame-emblem-hi-size);
-  line-height: 1;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
@@ -706,7 +706,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: var(--game-frame-pill-font-size);
   color: var(--game-frame-pill-text-color);
@@ -856,6 +856,20 @@
 }
 .game-deck-glyph.is-italic {
   font-style: italic;
+}
+.game-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--game-deck-grid-cell));
+  gap: var(--game-deck-grid-gap);
+}
+.game-deck-grid-cell {
+  block-size: var(--game-deck-grid-cell);
+  box-sizing: border-box;
+  border: var(--game-frame-line) solid var(--color-line);
+}
+.game-deck-grid-cell.is-filled {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
 }
 .game-deck-top-name {
   position: absolute;
@@ -1019,9 +1033,11 @@
     translate: none;
     align-items: center;
     padding-inline: var(--spacing);
-    font-size: var(--game-frame-how-font-size);
+    font-size: var(--text-sm);
     white-space: normal;
-    overflow-wrap: anywhere;
+    /* Break a long name at a syllable ("cross-word"), never in the middle of a short one ("sudok / u"). */
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .game-deck-wordmark-mid {
     max-inline-size: 100%;

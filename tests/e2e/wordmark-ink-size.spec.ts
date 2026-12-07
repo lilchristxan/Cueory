@@ -115,12 +115,12 @@ test('piccline\'s larger wordmark collides with nothing: card, hub row and game 
     const imgs = Array.from(row.querySelectorAll<HTMLImageElement>('.play-hub-wordmark img')).filter((i) => getComputedStyle(i).display !== 'none');
     const w = imgs[0]!.getBoundingClientRect();
     const tile = row.querySelector('.play-hub-pip')!.getBoundingClientRect();
-    const line = row.querySelector(':scope > p')!.getBoundingClientRect();
+    const line = row.querySelector('a')!.getBoundingClientRect();
     const r = row.getBoundingClientRect();
     return { clearOfTile: w.left >= tile.right, clearOfLine: w.right <= line.left + 0.5 || w.top >= line.bottom || w.bottom <= line.top, inside: w.top >= r.top && w.bottom <= r.bottom };
   });
   expect(hub.clearOfTile, 'hub: wordmark clear of the icon tile').toBe(true);
-  expect(hub.clearOfLine, 'hub: wordmark clear of the description').toBe(true);
+  expect(hub.clearOfLine, 'hub: wordmark clear of the play button').toBe(true);
   expect(hub.inside, 'hub: wordmark inside its row').toBe(true);
 
   await page.goto('/play/piccline');

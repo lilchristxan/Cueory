@@ -341,7 +341,8 @@ type PageType = keyof typeof PAGE_TYPE_JS_BUDGET;
 /** Which budget a built page (path relative to dist/) falls under. */
 function pageType(page: string): PageType {
   if (page === 'play.html') return 'games page';
-  if (page.startsWith('play/')) return 'game page';
+  // The older word search preview loads a whole game, so it is held to the game page budget, not the internal one.
+  if (page.startsWith('play/') || page === 'preview/word-search.html') return 'game page';
   if (page === 'learn.html' || page.startsWith('learn/')) return 'study';
   if (page.startsWith('preview/') || page.startsWith('admin/')) return 'internal';
   if (/^(?:signin|signup|reset-password|account|start|progress)\.html$/.test(page) || /^(?:account|auth)\//.test(page)) {
@@ -362,6 +363,7 @@ describe('page types', () => {
     expect(pageType('play.html')).toBe('games page');
     expect(pageType('play/pillo.html')).toBe('game page');
     expect(pageType('preview/share.html')).toBe('internal');
+    expect(pageType('preview/word-search.html')).toBe('game page');
     expect(pageType('admin/flags.html')).toBe('internal');
   });
 

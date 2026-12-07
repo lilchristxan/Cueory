@@ -2,42 +2,26 @@
 import Layout from '../../../layouts/Layout.astro';
 import LessonComingSoon from '../../../components/LessonComingSoon.astro';
 import { lessonIsHeldBack } from '../../../lessons/holdback';
-import ContentLabel from '../../../components/ContentLabel.astro';
-import InfoTip from '../../../components/InfoTip.astro';
-import { LabelItFromUrl } from '../../../islands/LabelItBoard';
+import LabelItApp from '../../../islands/labelit/LabelItApp';
+import { accountHref, accountsOpen } from '../../../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../../../config/accountsgate';
+import '../../../styles/labelit.css';
 const hold = await lessonIsHeldBack('study-skills-01');
+// Nothing is saved to an account yet: a signed-out student sees "Sign in to save", and the work lives in the open tab only.
+const accountsOn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const signInHref = accountsOn ? '/signin?next=%2Flearn%2Fstudy-skills%2Flabel-it' : accountHref;
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title="label it: lesson 1" description="uncover a diagram's labels for lesson 1 of how to study for nursing school." variant="study">
-  <div class="mx-auto max-w-prose pt-8">
-    <p class="text-sm text-ink-soft">how to study for nursing school · lesson 1</p>
-    <div class="mt-2 flex flex-wrap items-center gap-x-1">
-      <h1 class="text-2xl">label it</h1>
-      <InfoTip
-        id="lesson-intro-info"
-        label="label it"
-        text="the labels on the drawing are covered. uncover them one at a time, or all at once, and mark each one."
-      />
+<Layout title="Label it: Lesson 1" description="Cover parts of a picture and test yourself on them, for lesson 1 of how to study for nursing school." variant="study" bareHeader wide promo={false} accountsOff={!accountsOn}>
+  <h1 class="sr-only">Label it</h1>
+  {/* client:only, and only the file's address as a prop: the labels load after the page, never in its HTML. */}
+  <LabelItApp client:only="react" src="/learn/study-skills/label-it/study-skills-01.json" signInHref={signInHref} />
+  <noscript>
+    <div class="mx-auto max-w-4xl px-gutter pt-8">
+      <p class="mt-8">JavaScript is required to use this diagram. <a href="/learn/study-skills">Read the lesson</a>.</p>
+      <p class="mt-section text-sm"><a href="/learn/study-skills">Back to the lesson</a></p>
     </div>
-    <p class="mt-3 text-sm text-ink-soft" data-testid="label-it-sample-note">
-      this is a sample with an everyday drawing. the lesson's own diagrams come later.
-    </p>
-
-    <div class="mt-10">
-      {/* client:only, and only the file's address as a prop: the labels load after the page, never in its HTML. */}
-      <LabelItFromUrl client:only="react" src="/learn/study-skills/label-it/study-skills-01.json" />
-      <noscript>
-        <p>label it needs JavaScript. you can still read the lesson on the <a href="/learn/study-skills">lesson page</a>.</p>
-      </noscript>
-    </div>
-
-    <p class="mt-section text-sm">
-      <a href="/learn/study-skills">back to the lesson</a>
-    </p>
-    <div class="mt-8">
-      <ContentLabel />
-    </div>
-  </div>
+  </noscript>
 </Layout>
 )}

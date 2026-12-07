@@ -1,5 +1,6 @@
 ---
 import '../styles/gameframe.css';
+import BackButton from './BackButton.astro';
 import GameFrameControls from '../islands/GameFrameControls';
 import GameFrameStats from '../islands/GameFrameStats';
 import { statsCta } from '../config/statscta';
@@ -186,9 +187,7 @@ const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
     <!-- Left panel (full height above footer) -->
     <aside class="game-frame-sidebar" aria-label="Game details and stats">
       <div class="game-frame-sidebar-top">
-        <a href="/play" class="game-frame-back" aria-label="all games" data-testid="all-games-link">
-          <span aria-hidden="true">‹</span>&nbsp;games
-        </a>
+        <BackButton href="/play" label="all games" class="game-frame-back" testid="all-games-link" />
         <div class="game-frame-flag-slot"><slot name="flag" /></div>
         <a href="/" class="game-frame-logo-wrap" aria-label="cueory home">
           <img
@@ -222,7 +221,7 @@ const activeDateLine = propDateLine ?? formatGameDateLine(new Date());
           {currentConfig.iconType === 'tachyyy' && (
             <span class="logo game-frame-icon-img">
               <img class="logo-day" src="/brand/games/tachyyy-light.svg" alt="" aria-hidden="true" width="72" height="72" loading="lazy" decoding="async" />
-              <img class="logo-evening" src="/brand/games/tachyyy-light.svg" alt="" aria-hidden="true" width="72" height="72" loading="lazy" decoding="async" />
+              <img class="logo-evening" src="/brand/games/tachyyy-dark.svg" alt="" aria-hidden="true" width="72" height="72" loading="lazy" decoding="async" />
             </span>
           )}
           {currentConfig.iconType === 'grid' && (

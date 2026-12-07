@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openLabPanels } from './anatomy-lab-panels';
+import { openLabPanels, searchField } from './anatomy-lab-panels';
 
 /**
  * The anatomy lab's study tools, integration (Task 178): breadcrumb and siblings on the name card, show nearby,
@@ -15,7 +15,6 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 async function openLab(page: Page) {
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
@@ -49,14 +48,14 @@ test.describe('anatomy lab study tools, integration', () => {
     await expect(live(page)).toHaveText('showed 4 nearby structures.');
     await expect(list(page).getByText('(hidden)')).toHaveCount(0);
 
-    await tools(page).getByRole('button', { name: 'undo' }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true }).click();
     await expect(list(page).getByRole('button', { name: /^fixture cube B/ })).toContainText('(hidden)');
     await expect(list(page).getByRole('button', { name: /^fixture cube A/ })).not.toContainText('(hidden)');
   });
 
   test('the structure search ranks and forgives plurals and word order, and still finds source ids', async ({ page }) => {
     await openLab(page);
-    const search = page.getByLabel('find a structure');
+    const search = searchField(page);
     await search.fill('cubes');
     await expect(list(page).getByText('2 structures', { exact: true })).toBeVisible();
     const names = list(page).getByRole('button', { name: /^fixture cube/ });

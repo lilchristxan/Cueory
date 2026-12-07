@@ -14,6 +14,11 @@ test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 const missingPage = '/a11y-sweep-page-does-not-exist';
 const pages = builtPages(missingPage);
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+// The anatomy lab opens by itself and then fills the window: the site header, skip link and footer are hidden on purpose
+// (src/styles/anatomy-lab.css), so the skip-link and page-wide Tab walk cannot apply while it is open. The lab's own
+// keyboard order, focus and 44 px targets are covered by tests/e2e/anatomy-lab-*.spec.ts; this sweep still checks the
+// status, the single h1 and axe for it. If the lab cannot open, the page is ordinary again and gets every check.
+const labRoutes = new Set(['/preview/anatomy-lab', '/anatomy']);
 
 /**
  * Task 129: wait until every Astro island has hydrated (Astro removes `ssr` from an `astro-island` once it has), and
@@ -320,10 +325,14 @@ test.describe('Task 74: full-site accessibility sweep', () => {
       }
       const headings = await page.locator('h1').count();
       if (headings !== 1) problems.push(`Expected one h1; found ${headings}`);
+      const labOpen = labRoutes.has(route)
+        && await page.waitForSelector('html.lab-open', { state: 'attached', timeout: 20_000 }).then(() => true, () => false);
 
       const skip = page.locator('a[href="#main"]', { hasText: 'skip to content' });
       const main = page.locator('main#main');
-      if (await skip.count() !== 1 || await main.count() !== 1) {
+      if (labOpen) {
+        // Open lab: no skip link or page-wide Tab walk (see labRoutes).
+      } else if (await skip.count() !== 1 || await main.count() !== 1) {
         problems.push('Missing or duplicated skip link / main#main target');
       } else {
         await page.keyboard.press(tabKey);
@@ -339,11 +348,19 @@ test.describe('Task 74: full-site accessibility sweep', () => {
 
       // Reset navigation after the skip-link check, so the tab sweep starts
       // at the first interactive element rather than halfway down the page.
-      await page.goto(route);
-      await waitForIslands(page, route);
-      const tabResult = await tabAudit(page, tabKey, webkitFocusScroll);
+      const tabResult = labOpen
+        ? { problems: [] as string[], signupFocusTimeline: undefined }
+        : await (async () => {
+          await page.goto(route);
+          await waitForIslands(page, route);
+          return tabAudit(page, tabKey, webkitFocusScroll);
+        })();
       problems.push(...tabResult.problems);
 
+      // Pages loop decorative animations for ever (the /learn study loop fades its centre labels in and out). Axe measures
+      // text contrast as drawn at that instant, so a label caught mid-fade failed one run in a while for no reason in the
+      // page. A visitor who asks for reduced motion gets the finished, still version of those pieces, so scan that state.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       const results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
       for (const violation of results.violations) {
         const targets = violation.nodes.flatMap((node) => node.target).join(', ');

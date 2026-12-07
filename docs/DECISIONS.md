@@ -1241,3 +1241,15 @@ One line each, newest at the bottom. Reasons are kept short on purpose.
 - **D-206** (#1144) the key marks are finishes, not symbols (Games v2 README, D-pending 3). The ● ○ · symbols still show on the keys in high contrast.
 
 - **D-207** (#1145) game pages have no site header or building strip (Christian, 23 Nov; CLAUDE.md line about every page needs his edit)
+
+- **D-200** (lagoon background) The About page sits over a silent, looping film of Mañagaha, the islet off Saipan (Christian's rendering, approved 30 Nov). It is an animated crop of Marcus Hsu's photograph "Managaha SW 2014" (Wikimedia Commons, CC BY-SA 4.0), so the page shows the credit and the film is shared under the same licence (`public/images/about/README.txt`). The page ships a still picture; `src/scripts/lagoon.ts` starts the film unless the visitor asked for reduced motion or data saving, and a button pauses it. On phones the picture is drawn 160% wide so the island reaches both edges, and the headline is kept for screen readers only (this replaces D-199's phone headline sizes). The picture fades into the silk before the footer so the footer links keep their contrast. The film is Christian's 1080 x 3924 file; a sharper one needs a wider source file from him.
+
+- **D-201** (show About) Christian said "show About" on 30 November 2026: `/about` is on for the live site. The live-build gate is open (`aboutShown` is true on every build, `LIVE_HELD_PAGES` is empty), the page may be indexed (no `noindex`, listed in `indexablePages` and the sitemap), and its description is the real one. The gate and the held-pages list stay in the code so a page can be held back again in one place.
+
+- **D-208** (email footer address) Christian chose Kit's own mailing address as the temporary postal address in Kit's email footer (30 November 2026), until Cueory has a business address. Emails are sent from Kit; the address appears only in the email footer, not on the site.
+
+- **D-209** (two releases) Christian decided on 30 November 2026 that the launch goes in two releases: the public site and games first (#634), and accounts a few days later (#1300, which waits). `accountsOpen` stays `false` in the first release.
+
+- **D-210** (saving without an account) Christian decided on 6 December 2026, after reviewing how Photopea works without an account: signed-out students can download their work to their own device and open it again (CSV, print, Notebook export and the like), but nothing is kept for them anywhere else, not on Cueory's servers and not in the browser (no localStorage, sessionStorage, IndexedDB or cookies, so no auto-recovery). Saving to Cueory, bookmarks and favourites need an account. Every study tool offers download and open for signed-out students.
+
+- **D-211** (long-term direction) Christian, 6 December 2026: Cueory will eventually compete with Canvas (school course and grading), Notion (notes), Anki (spaced repetition and image occlusion), Quizlet (study sets) and StudyStream (studying together). Design choices should leave room for that, without building it before it is asked for.

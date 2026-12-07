@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { courses, roadmap } from '../config/courses';
 
+import SupportLine from '../components/SupportLine.astro';
 const plannedCourses = courses.filter((c) => c.status === 'coming-soon');
 import { lessonEntryHref } from '../lessons/draftgate';
 const entryHref = lessonEntryHref();
@@ -15,7 +16,7 @@ const entryHref = lessonEntryHref();
   <div class="mx-auto w-full max-w-page py-section">
     <header class="mx-auto max-w-prose space-y-4 text-center">
       <h1 class="display text-title text-ink sm:text-title-lg">coming soon</h1>
-      <p class="text-ink-soft">what we are currently building for future releases.</p>
+      <SupportLine />
     </header>
 
     <div class="mt-10 space-y-6">

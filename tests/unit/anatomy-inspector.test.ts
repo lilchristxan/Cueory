@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupIndex, indexHeading, indexStep, inspectorRows, leaderSegment } from '../../src/islands/anatomyinspector';
+import { groupIndex, inspectorRows, leaderSegment } from '../../src/islands/anatomyinspector';
 
 // Names here are made-up test labels, not anatomy.
 const structures = [
@@ -33,10 +33,6 @@ describe('groupIndex', () => {
   it('lists the structures that share the selected one\'s group, in source order, with their ids', () => {
     const index = groupIndex(structures, 'T1', 'set a')!;
     expect(index.items).toEqual([{ id: 'T1', text: 'test shape one' }, { id: 'T2', text: 'test shape two' }]);
-    expect(indexHeading(index)).toBe('index · set a · 2 structures');
-  });
-  it('says "1 structure" for a group of one', () => {
-    expect(indexHeading(groupIndex(structures, 'T3', 'set b')!)).toBe('index · set b · 1 structure');
   });
   it('is null with no group or an unknown selection', () => {
     expect(groupIndex(structures, 'T4', undefined)).toBeNull();
@@ -45,24 +41,6 @@ describe('groupIndex', () => {
   it('can be limited to one hierarchy tree', () => {
     const index = groupIndex(structures, 'T1', 'set a', (structure) => structure.id !== 'T2')!;
     expect(index.items.map((item) => item.id)).toEqual(['T1']);
-  });
-});
-
-describe('indexStep (keyboard through the index)', () => {
-  it('steps one row with the arrows and stops at the ends', () => {
-    expect(indexStep('ArrowDown', 0, 3)).toBe(1);
-    expect(indexStep('ArrowUp', 2, 3)).toBe(1);
-    expect(indexStep('ArrowDown', 2, 3)).toBeNull();
-    expect(indexStep('ArrowUp', 0, 3)).toBeNull();
-  });
-  it('jumps to the ends with Home and End', () => {
-    expect(indexStep('Home', 2, 3)).toBe(0);
-    expect(indexStep('End', 0, 3)).toBe(2);
-    expect(indexStep('End', 2, 3)).toBeNull();
-  });
-  it('ignores other keys and an empty list', () => {
-    expect(indexStep('Enter', 0, 3)).toBeNull();
-    expect(indexStep('ArrowDown', 0, 0)).toBeNull();
   });
 });
 

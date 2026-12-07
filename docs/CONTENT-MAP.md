@@ -10,6 +10,8 @@ This table includes every folder directly inside `content/` and every subfolder 
 
 | Folder | What belongs there | Where students see it | What may be committed |
 | --- | --- | --- | --- |
+| `content/anatomy-function/` | The "function" line on the anatomy lab's selected-structure card: one file per body system, keyed by BodyParts3D mesh id, each entry with the pages it was checked against. `fixture.json` is made-up text for the browser tests. | The anatomy lab, under a selected structure's name | Draft until Christian approves it. Function text only: no questions, answers or lesson text. |
+| `content/anatomy-synonyms/` | Related names for the anatomy lab search, generated from Uberon (CC BY 3.0) by `scripts/build-anatomy-synonyms.mjs`, keyed by BodyParts3D structure id. See [ANATOMY-SEARCH.md](ANATOMY-SEARCH.md). | The anatomy lab's search box, and the credit under the model | Draft until Christian approves it. Generated names only: never typed by hand, no questions or lesson text. |
 | `content/batches/` | Local folders used to review content before publication. | Not shown on the website. | Nothing private. Keep review batches local and out of Git. |
 | `content/breaks/` | Everyday break suggestions. | Breaks page (`/breaks`) | Labeled sample ideas, not private records. |
 | `content/cards/` | A card deck for each lesson. | `/learn/[lesson]/cards`, learn mode, and matching | Labeled samples, placeholders, or approved public cards. |

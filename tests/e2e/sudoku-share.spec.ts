@@ -3,6 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { dailySudokuSeed, generateSudoku } from '../../src/islands/sudoku';
 import { markPanelsSeen } from './clock';
 import { SUDOKU_PATTERN, SUDOKU_STICKER_SIZE, sudokuLayout } from '../../src/islands/sudokusticker';
+import { silenceGameSound } from './quiet-games';
+
+// These tests are about the share card and the boards, not sound: start with game sound off (see quiet-games.ts).
+test.beforeEach(async ({ page }) => { await silenceGameSound(page); });
 
 // The sudoku share card (Christian's designs, 25 Nov 2026): two stickers drawn in the browser around one fixed,
 // decorative 9 x 9 pattern, the share/save/copy buttons, and the game's own timer on the sticker. The clock is set to
@@ -173,6 +177,10 @@ test.describe('the share card fits every screen', () => {
 });
 
 test('a second solve after switching level opens the card again, with that level on the date line (Codex on #1233)', async ({ page }) => {
+  // Two whole boards are solved here, one tap and one key per empty square, plus drawing the card between them. WebKit on
+  // a phone spends about a second on each tap in CI, so the default 90 s ran out mid-board (a click still waiting on the
+  // next square, nothing wrong with the page). Triple the time; every assertion stays as it was.
+  test.slow();
   await start(page);
   await solve(page);
   await page.getByTestId('share-dialog-close').click();

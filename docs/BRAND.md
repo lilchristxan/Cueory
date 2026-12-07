@@ -114,6 +114,8 @@ Fonts: Sacramento (SIL Open Font License) is used for the piccline wordmark outl
 **Retired (guide §4.3):** Espresso `#3F2E24`, Charcoal `#1B1715` and Evening Ivory `#EFE6DA` from the earlier board. A
 test fails if they come back.
 
+Headings and sub-headings are centred, except inside reading text, editors, tables and dense grids.
+
 ## Marketing look (D-41)
 This covers the marketing pages only: home, support, the legal pages and 404. Study screens stay plain.
 - **Mood:** quiet luxury, editorial, calm (guide §6.1). Wide margins, one focal element per section, few simultaneous
@@ -153,6 +155,20 @@ Christian's decision (2026-10-31), to match how younger students write.
 - No description that only restates its label (Christian, 2026-11-02).
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
+
+## Writing on study screens (Christian, 2026-11-29)
+The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
+- **Plain and professional:** proper grammar and punctuation, in simple, human words.
+- **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
+  headings, list items and accessible names (aria-labels).
+- **Full sentences:** a capital first letter and a period.
+- **Still lowercase:** marketing pages (home, support, legal, 404) and the "cueory" logo keep the D-47 voice.
+- **Sub-topic numbers:** numbering like 1.1, 1.2 shows as bullet points. The order stays in the data; only the visible
+  label changes.
+- **Cut what explains the obvious:** no sentence that restates a label, a button or what the screen already shows.
+- **Icons over text buttons** where the meaning is clear (start, continue, back, expand). Every icon button keeps an
+  accessible name.
+- **Interface wording only.** Lesson, clinical and unit titles stay exactly as the content has them.
 
 ## Accessibility notes (engineering)
 - **Low-contrast colors:** Mocha (daytime, 4.28:1 on Ivory) and Bronze (evening) are too low-contrast for small text.

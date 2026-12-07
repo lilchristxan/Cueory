@@ -47,6 +47,7 @@ const VIALO_FORFEIT_EVENT = 'cueory:vialo-forfeited';
 import { VIALO_KEY_ROWS } from './vialokeys';
 import { newTimer, pauseTimer, resumeTimer, startTimer, stopTimer, timerElapsed, type SolveTimer } from './vialotimer';
 import { site } from '../config/site';
+import { focusBack } from './focusback';
 
 // The share card and its canvas drawing code load only once a game has ended.
 const VialoShare = lazy(() => import('./VialoShare'));
@@ -403,7 +404,8 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
         {shared.showTimer && <span>time: {clock(timerElapsed(timer.current, Date.now()))}</span>}
       </p>
 
-      <div className="vialo-pack-wrap">
+      <div className="vialo-pack-stage">
+      <div className="vialo-pack-wrap" aria-hidden="true" />
       <div className="vialo-pack">
         <ol className="vialo-board" aria-label="your guesses">
           {state.guesses.map((guess, row) => (
@@ -542,7 +544,7 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
                   open={shareOpen}
                   onClose={() => {
                     setShareOpen(false);
-                    requestAnimationFrame(() => shareButton.current?.focus());
+                    focusBack(() => shareButton.current);
                   }}
                   rows={state.guesses.map((guess) => guess.marks)}
                   solved={state.status === 'solved'}
@@ -613,8 +615,7 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
             )}
           </section>}
 
-          <p className="mt-4 text-sm text-ink-soft">a new word comes tomorrow.</p>
-          <p className="mt-1 text-sm text-ink-soft" data-testid="vialo-next">
+          <p className="mt-4 text-sm text-ink-soft" data-testid="vialo-next">
             next word in {wait}.
           </p>
           <ResultBrandMark path="/play" />

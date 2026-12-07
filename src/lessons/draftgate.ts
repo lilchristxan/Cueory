@@ -56,3 +56,15 @@ export function heroStartHref(source: Record<string, string | undefined> = proce
 export function onboardingShown(source: Record<string, string | undefined> = process.env): boolean {
   return draftsAllowed(draftBuildEnv(source));
 }
+
+/** The about page's address. */
+export const ABOUT_HREF = '/about';
+
+/**
+ * Does this build show the about page? Yes, every build: Christian wrote his story and turned the page on for the live
+ * site on 30 November 2026 (D-201). Before that the live build left /about out. The footer, the side menu and the
+ * sitemap still ask here, so the page can be held back again in one place.
+ */
+export function aboutShown(_source: Record<string, string | undefined> = process.env): boolean {
+  return true;
+}

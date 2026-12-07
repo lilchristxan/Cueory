@@ -70,7 +70,6 @@ function key(value: string): string { return value.trim().replace(/\s+/g, ' ').t
  */
 const COPY_EXCEPTIONS: Readonly<Record<string, { title?: string; description?: string }>> = {
   '/': { title: 'cueory' }, // Brand wordmark is intentionally six characters; owner must decide a longer search title.
-  '/about': { description: 'About cueory and our mission.' }, // Existing about-page placeholder is below 50 chars.
   '/coming-soon': { description: 'Planned courses and features for cueory.' }, // Existing teaser is below 50 chars.
   '/courses': { description: 'nursing courses on cueory.' }, // Existing course intro is below 50 chars.
   // Private/noindex routes: their current text is pinned, not silently exempted from all checks.
@@ -93,6 +92,9 @@ const COPY_EXCEPTIONS: Readonly<Record<string, { title?: string; description?: s
 // These routes intentionally inherit Layout's site-wide fallback. The two private routes
 // are noindex. Pin the only allowed description duplication to this exact set and text.
 const SHARED_DEFAULT_ROUTES = new Set(['/', '/auth/callback', '/subscribed']);
+
+// Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone.
+const STANDALONE_PAGES = new Set(['play/vialo.astro']);
 
 /** These three use Layout's documented site.description fallback. */
 const DEFAULT_DESCRIPTION_PAGES = new Set([
@@ -152,6 +154,7 @@ describe('W18: page metadata', () => {
     expect(sources.length).toBeGreaterThan(0);
     for (const file of sources) {
       const name = relative(PAGES_ROOT, file).replaceAll('\\', '/');
+      if (STANDALONE_PAGES.has(name)) continue;
       const props = layoutOpeningProps(readFileSync(file, 'utf8'));
       if (!props) { problems.push(`${name}: missing Layout`); continue; }
       if (!/(?:^|\s)title\s*=/.test(props)) problems.push(`${name}: missing Layout title`);
@@ -209,6 +212,7 @@ describe('W18: page metadata', () => {
     const pages = filesEndingIn(DIST_ROOT, '.html');
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
+      if (relative(DIST_ROOT, page).replaceAll('\\', '/') === 'play/vialo.html') continue; // standalone, see STANDALONE_PAGES
       const problems = skipNavigationProblems(readFileSync(page, 'utf8'));
       failures.push(...problems.map((problem) => relative(DIST_ROOT, page) + ': ' + problem));
     }
