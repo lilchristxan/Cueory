@@ -95,14 +95,16 @@ export function Review({ picture, shapes, cards, session, mode, header, extra, o
         )}
       </Stage>
       {side === 'back' && extra.trim() && <p className="li-extra">{extra}</p>}
+      {/* The keys make "Toggle masks" a new button. Without them React repainted the dark "Show answer" button into it, and
+          while its background faded the dark words stood on the old dark color. */}
       {side === 'front' ? (
-        <div className="li-foot">
+        <div key="front" className="li-foot">
           <button ref={show} type="button" className="li-pill" aria-keyshortcuts="Space" onClick={() => setSide('back')}>
             Show answer
           </button>
         </div>
       ) : (
-        <div className="li-foot">
+        <div key="back" className="li-foot">
           <button type="button" className="li-pill" data-quiet="" data-low="" aria-pressed={toggled} onClick={() => setToggled(!toggled)}>
             <Icon name="eye" size={20} />
             Toggle masks
