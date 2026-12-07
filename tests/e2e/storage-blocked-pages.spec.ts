@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { indexablePages } from '../../src/config/routes';
 
-const noindexPages = ['/breaks', '/progress', '/signin', '/signup', '/start', '/subscribed'];
+const noindexPages = ['/breaks', '/profile', '/signin', '/signup', '/start', '/subscribed'];
 const routes = [...new Set([...indexablePages, ...noindexPages])];
 
 async function waitForPageInitialization(page: Page, route: string): Promise<void> {

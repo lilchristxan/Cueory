@@ -627,7 +627,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
       )}
 
       <p className="mt-section text-sm text-ink-soft">
-        Your piles and stars are saved in this browser only. <a href="/progress">See or clear them</a>.
+        Your piles and stars are saved in this browser only. <a href="/profile">See or clear them</a>.
       </p>
     </div>
     </>

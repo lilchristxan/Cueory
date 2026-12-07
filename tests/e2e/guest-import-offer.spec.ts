@@ -9,7 +9,7 @@ const OTHER = '550e8400-e29b-41d4-a716-446655440002';
 const MARKER = `cueory-guest-imported:${USER}`;
 const OTHER_MARKER = `cueory-guest-imported:${OTHER}`;
 
-test.describe('/progress with accounts off', () => {
+test.describe('/start with accounts off', () => {
   test('shows no offer and contacts no account service, even with saved progress', async ({ page }) => {
     const remote: string[] = [];
     page.on('request', request => { if (/supabase/.test(new URL(request.url()).hostname)) remote.push(request.url()); });
@@ -19,8 +19,8 @@ test.describe('/progress with accounts off', () => {
         decks: { 'deck-a': { know: ['card-a'], learning: [], starred: [] } },
       }));
     });
-    await page.goto('/progress');
-    await expect(page.getByRole('heading', { level: 1, name: 'your progress on this device' })).toBeVisible();
+    await page.goto('/start');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('guest-import-offer')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'bring it in' })).toHaveCount(0);
     expect(await page.evaluate(key => Object.keys(localStorage).filter(k => k.startsWith(key)), 'cueory-guest-imported:')).toEqual([]);
@@ -34,7 +34,7 @@ test.describe('/progress with accounts off', () => {
 let fixtureCode: string;
 let fixtureCss: string;
 test.beforeAll(async () => {
-  const html = readFileSync('dist/progress.html', 'utf8');
+  const html = readFileSync('dist/start.html', 'utf8');
   fixtureCss = html.match(/<link[^>]+href="([^"]+\.css)"/)?.[1] ?? '';
   if (!fixtureCss) throw new Error('The production stylesheet was not found. Run npm run build.');
   const result = await build({

@@ -26,7 +26,7 @@ const noSideScroll = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 };
 
-test('onboarding answers are saved on this device and shown on the progress page', async ({ page }) => {
+test('onboarding answers are saved on this device and link to /profile', async ({ page }) => {
   test.slow(); // several accessibility scans in one flow
   await page.goto('/start');
   await expect(page.locator('h1')).toHaveText('get started');
@@ -42,13 +42,14 @@ test('onboarding answers are saved on this device and shown on the progress page
   await expect(page.getByText('course: med-surg i. exam: may 12, 2027.')).toBeVisible();
   expect((await saved(page)).onboarding).toEqual({ course: 'med-surg-1', examDate: '2027-05-12', done: true });
 
-  await page.getByRole('link', { name: 'see what’s saved on this device' }).click();
-  await expect(page.getByText('course: med-surg i')).toBeVisible();
-  await expect(page.getByText('exam: may 12, 2027')).toBeVisible();
+  const link = page.getByRole('link', { name: 'see what’s saved on this device' });
+  await expect(link).toHaveAttribute('href', '/profile');
+  await link.click();
+  await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
   await axe(page);
 
   // The answers come back pre-filled on their own screens.
-  await page.getByRole('link', { name: 'change your answers' }).click();
+  await page.goto('/start');
   await expect(page.getByRole('radio', { name: 'med-surg i' })).toBeChecked();
   await page.getByRole('button', { name: 'continue', exact: true }).click();
   await expect(page.getByLabel('when is your exam?')).toHaveValue('2027-05-12');
@@ -116,11 +117,8 @@ test('onboarding works with the keyboard alone', async ({ page }) => {
   await expect(page.locator(':focus')).toContainText('saved on this device.');
 });
 
-test('card piles and stars show on the progress page; download and forget work', async ({ page }) => {
+test('card piles and stars link to /profile; download and forget work on /account', async ({ page }) => {
   test.slow(); // several accessibility scans in one flow
-  await page.goto('/progress');
-  await expect(page.getByText('nothing saved yet.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'download my progress' })).toHaveCount(0);
   await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
 
@@ -138,9 +136,10 @@ test('card piles and stars show on the progress page; download and forget work',
   await page.getByRole('button', { name: 'Show answer' }).click();
   await page.getByRole('button', { name: 'Still learning' }).click();
 
-  await page.getByRole('link', { name: 'See or clear them' }).click();
-  await expect(page).toHaveURL(/\/progress$/);
-  await expect(page.getByText('1 know it · 1 still learning · 1 star')).toBeVisible();
+  const clearLink = page.getByRole('link', { name: 'See or clear them' });
+  await expect(clearLink).toHaveAttribute('href', '/profile');
+  await clearLink.click();
+  await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
   await noSideScroll(page);
 
   await page.goto('/account');
@@ -165,8 +164,7 @@ test('card piles and stars show on the progress page; download and forget work',
   await page.keyboard.press('Enter');
   await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeFocused();
   expect(await saved(page)).toBeNull();
-  await page.goto('/progress');
-  await expect(page.getByText('nothing saved yet.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
   // The theme pick and the promo and pop-up dates aren't progress, so they stay.
   expect(await page.evaluate(() => localStorage.getItem('cueory-promo-seen'))).not.toBeNull();
 });
@@ -180,16 +178,13 @@ test('stars saved before D-69 still show, and move into the record when they cha
   expect(await page.evaluate(() => localStorage.getItem('cueory-stars-study-skills-01'))).toBeNull();
 });
 
-test('stars kept only under old keys show on the progress page, and forget removes them all', async ({ page }) => {
+test('stars kept only under old keys enable account download, and forget removes them all', async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('cueory-stars-study-skills-01', '["ss01-c01"]');
     localStorage.setItem('cueory-stars-retired-deck', '["x9"]');
   });
-  await page.goto('/progress');
-  await expect(page.getByText('0 know it · 0 still learning · 1 star')).toHaveCount(2);
-  await expect(page.getByText('a deck no longer on the site (retired-deck)')).toBeVisible();
   await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeEnabled();
 
@@ -199,12 +194,9 @@ test('stars kept only under old keys show on the progress page, and forget remov
   expect(left).toEqual([]);
 });
 
-test('the progress and account pages pick up what another tab saves, and the download includes it (Codex on #74)', async ({ page, context }) => {
+test('the account page picks up what another tab saves, and the download includes it (Codex on #74)', async ({ page, context }) => {
   await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
-  const view = await context.newPage();
-  await view.goto('/progress');
-  await expect(view.getByText('nothing saved yet.', { exact: false })).toBeVisible();
 
   const other = await context.newPage();
   await other.goto('/learn/study-skills/cards');
@@ -212,8 +204,7 @@ test('the progress and account pages pick up what another tab saves, and the dow
   await other.getByRole('button', { name: 'Know it' }).click();
   await other.close();
 
-  // The other tab's save reaches both pages through the browser's storage event.
-  await expect(view.getByText('1 know it · 0 still learning · 0 stars')).toBeVisible();
+  // The other tab's save reaches this page through the browser's storage event.
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeEnabled();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'download my progress' }).click();
@@ -247,7 +238,7 @@ test('an open card deck does not bring back stars or piles forgotten in another 
 
 test('the pages fit a 320 px screen without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/start', '/progress']) {
+  for (const path of ['/start', '/account']) {
     await page.goto(path);
     await expect(page.locator('h1')).toBeVisible();
     await noSideScroll(page);
@@ -257,13 +248,11 @@ test('the pages fit a 320 px screen without sideways scrolling', async ({ page }
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('both pages explain that they need JavaScript', async ({ page }) => {
+  test('the start page explains that it needs JavaScript', async ({ page }) => {
     // Playwright's text matching skips <noscript>, so this reads the paragraph's text directly.
     const noscriptText = (page: Page) => page.locator('main noscript p').evaluate((el) => el.textContent ?? '');
     await page.goto('/start');
     expect(await noscriptText(page)).toContain('these questions need javascript turned on.');
     await expect(page.locator('main button')).toHaveCount(0);
-    await page.goto('/progress');
-    expect(await noscriptText(page)).toContain('this page needs javascript turned on');
   });
 });

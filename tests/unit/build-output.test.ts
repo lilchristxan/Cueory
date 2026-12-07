@@ -222,7 +222,6 @@ const initialJsBudget = {
   'preview/survey.html': 90800,
   'privacy.html': 148122,
   'profile.html': 108676,
-  'progress.html': 153183,
   'reset-password.html': 167326,
   'resources.html': 89662,
   'signin.html': 166433,

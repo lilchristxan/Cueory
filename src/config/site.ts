@@ -166,7 +166,7 @@ export const menuLinks = [
   { href: '/#ways-to-study', label: 'ways to study' },
   { href: '/learn/study-skills', label: 'lessons' },
   { href: '/play', label: 'daily games' },
-  { href: '/progress', label: 'my progress', note: 'saved on this device' },
+  { href: '/profile', label: 'my progress', note: 'saved on this device' },
   { href: '/support', label: 'support cueory' },
 ] as const;
 

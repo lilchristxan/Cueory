@@ -231,7 +231,7 @@ test.describe('two-factor with a fake auth client', () => {
     await fixture(page, 'state=needs-code&next=https%3A%2F%2Fevil.example%2F');
     await codeField(page).fill('123456');
     await page.getByRole('button', { name: 'continue' }).click();
-    await expect(page).toHaveURL(/\/progress$/);
+    await expect(page).toHaveURL(/\/profile$/);
   });
 
   test('removing needs a current code, then the session is refreshed', async ({ page }) => {
