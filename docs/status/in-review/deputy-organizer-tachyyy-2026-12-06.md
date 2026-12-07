@@ -1,1 +1,1 @@
-status: Timer expiry and resume-prompt restart both start a fresh countdown; hosted CI is running.
+status: Countdown tests pin time before island mount, and the Tachyyy settings panel fills the Organizer width without phone overflow; hosted CI is pending.

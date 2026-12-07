@@ -248,7 +248,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
     <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
-    <div className="mt-3 flex justify-end">
+    <div className="mt-3">
       <TachyyyMode
         questionKey={`organizer-${state.tries}-${state.locked.length}-${timeoutCount}-${restartCount}`}
         guessing={!done && state.locked.length < set.items.length}
