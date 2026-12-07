@@ -28,13 +28,12 @@ async function expect44pxTarget(control: Locator) {
 }
 
 async function openOrganizerWithFiveSecondTachyyy(page: Page) {
-  const start = new Date('2026-12-07T09:00:00');
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(start);
+  await page.clock.install({ time: new Date('2026-12-07T09:00:00') });
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
   await page.goto('/learn/study-skills/organizer');
   await expect(page.getByTestId('organizer')).toBeVisible();
   await expect(page.getByTestId('tachyyy-clock')).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-12-07T09:05:00'));
 }
 
 test('matching has accessible cards, progress and a complete keyboard flow at three sizes', async ({ page }) => {
@@ -170,7 +169,6 @@ test('organizer timeout checks placed items and restarts the clock', async ({ pa
 test('organizer start over from the resume prompt starts a full Tachyyy countdown', async ({ page }) => {
   const start = new Date('2026-12-07T09:00:00');
   await page.clock.install({ time: start });
-  await page.clock.pauseAt(start);
   await page.addInitScript(() => {
     localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}');
     localStorage.setItem('cueory-resume', JSON.stringify({
@@ -182,8 +180,10 @@ test('organizer start over from the resume prompt starts a full Tachyyy countdow
   await page.goto('/learn/study-skills/organizer');
   await expect(page.getByRole('button', { name: 'start over' })).toBeVisible();
   const remaining = page.getByTestId('tachyyy-remaining');
+  // Let the island establish its first deadline while the page loads, then move to a known 5-minute mark.
+  // The due timer fires once there and starts a fresh five-second attempt at that exact mocked time.
+  await page.clock.pauseAt(new Date(start.getTime() + 5 * 60_000));
   await expect(remaining).toHaveText('5 seconds left');
-
   await page.clock.runFor(4000);
   await expect(remaining).toHaveText('1 second left');
   await page.getByRole('button', { name: 'start over' }).click();
