@@ -4,11 +4,12 @@ test.describe('Organizer .drawio import and export', () => {
   test('exports .drawio XML and imports it back cleanly on desktop', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop topbar');
     await page.goto('/organizer?example=making-tea');
-    await expect(page.getByRole('button', { name: 'Export .drawio' })).toBeVisible();
+    await page.getByRole('button', { name: 'Diagram file' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Export .drawio' })).toBeVisible();
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Export .drawio' }).click(),
+      page.getByRole('menuitem', { name: 'Export .drawio' }).click(),
     ]);
     expect(download.suggestedFilename()).toBe('organizer.drawio');
 

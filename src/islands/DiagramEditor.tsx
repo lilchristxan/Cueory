@@ -70,6 +70,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [panel, setPanel] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetName>('none');
   const [said, setSaid] = useState('');
   const [session, setSession] = useState<SessionState | null | undefined>(undefined);
@@ -77,6 +78,23 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const pointers = useRef(new Map<number, Point>());
   const focusAfter = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: Event) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   const diagram = draft ?? hist.present;
   const viewRef = useRef(view); viewRef.current = view;
@@ -569,12 +587,42 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
             <div className="dg-bar-side" data-end>
-              <button type="button" className="dg-action" aria-label="Import .drawio" onClick={() => fileInputRef.current?.click()}>
-                <Icon name="upload" size={20} /><span className="dg-action-full">Import .drawio</span><span className="dg-action-compact" aria-hidden="true">Import</span>
-              </button>
-              <button type="button" className="dg-action" aria-label="Export .drawio" onClick={exportDrawio}>
-                <Icon name="download" size={20} /><span className="dg-action-full">Export .drawio</span><span className="dg-action-compact" aria-hidden="true">.drawio</span>
-              </button>
+              <div className="dg-more-wrap" ref={moreRef}>
+                <button
+                  type="button"
+                  className="dg-action dg-more-btn"
+                  aria-label="Diagram file"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="6" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="18" cy="12" r="1.75" fill="currentColor" />
+                  </svg>
+                </button>
+                {moreOpen && (
+                  <div className="dg-more-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { setMoreOpen(false); fileInputRef.current?.click(); }}
+                    >
+                      <Icon name="upload" size={20} />Import .drawio
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { setMoreOpen(false); exportDrawio(); }}
+                    >
+                      <Icon name="download" size={20} />Export .drawio
+                    </button>
+                  </div>
+                )}
+              </div>
               {signIn}
               <button type="button" className="dg-action" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}>
                 <Icon name="download" /><span className="dg-action-full">Export PNG</span><span className="dg-action-compact" aria-hidden="true">PNG</span>
