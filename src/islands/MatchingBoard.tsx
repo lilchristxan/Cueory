@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
-import { ReadAloudButton } from './QuestionParts';
 import {
   hasNextRound,
   isPicked,
@@ -249,9 +248,6 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
           {roundCount(state) > 1 ? `Round ${state.roundNumber} of ${roundCount(state)} · ` : ''}
           Matched {matched} of {total} · Misses: {state.misses}
         </p>
-        <div className="mt-2 flex items-center gap-2">
-          <ReadAloudButton text={message || `matching round ${state.roundNumber}: ${matched} of ${total} matched`} />
-        </div>
         <div
           role="progressbar"
           aria-label="matching progress"
