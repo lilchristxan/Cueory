@@ -767,6 +767,7 @@
   --brk-logo-w: clamp(7.5rem, 7.44vw + 5.8rem, 12.5rem); /* the Ivory logo: ~120px phone, ~150px tablet, ~200px desktop */
   --brk-logo-ratio: 3.168; /* the PNG's width over height (960 by 303) */
   --brk-logo-h: calc(var(--brk-logo-w) / var(--brk-logo-ratio));
+  --brk-logo-hit: max(var(--brk-logo-h), var(--brk-back-size));
   --brk-logo-gap: 1rem;
   --brk-frame-pad-top: calc(var(--brk-logo-h) + 2 * var(--brk-logo-gap)); /* the taller top band that holds the logo */
   --brk-logo-inset: var(--brk-logo-gap);

@@ -12,8 +12,9 @@
   background: var(--brk-back-fill); border: var(--brk-border) solid var(--brk-back-edge);
 }
 .brk-back svg { grid-area: 1 / 1; position: relative; width: var(--brk-back-icon); height: var(--brk-back-icon); }
-.brk-logo { position: absolute; z-index: 5; top: var(--brk-logo-inset); inset-inline: 0; margin-inline: auto; width: fit-content; height: var(--brk-logo-h); display: block; }
-.brk-logo img { display: block; height: 100%; width: auto; }
+/* The link is at least a full tap target tall; the logo stays the same size and in the same place, centred inside it. */
+.brk-logo { position: absolute; z-index: 5; top: calc(var(--brk-logo-inset) - (var(--brk-logo-hit) - var(--brk-logo-h)) / 2); inset-inline: 0; margin-inline: auto; width: fit-content; height: var(--brk-logo-hit); display: flex; align-items: center; }
+.brk-logo img { display: block; height: var(--brk-logo-h); width: auto; }
 .brk-logo:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk-back:focus-visible, .brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--color-ink); width: 100%; }
