@@ -49,6 +49,8 @@ const requiredPages = [
 const initialJsBudget = {
   // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
   'notebook.html': 91673,
+  // The flashcards builder (task-build/flashcards-1): React island with the editor, study, CSV and print sheets, no third-party code. Measured 2026-12-06.
+  'cards.html': 94616,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -219,6 +221,7 @@ const initialJsBudget = {
   'preview/states.html': 146752,
   'preview/survey.html': 90800,
   'privacy.html': 148122,
+  'profile.html': 108676,
   'progress.html': 153183,
   'reset-password.html': 167326,
   'resources.html': 89662,
@@ -333,8 +336,10 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
+  // breaks.html is a full-screen page (Christian, 6 Dec 2026): header, building strip and footer are all left out, like the game pages (D-207).
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
-  const fullScreenPages = new Set(['notebook.html']);
+  // Focused study screens (approved #1331 design, Label it, Flashcards) and /breaks own the top of the screen.
+  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html', 'learn/study-skills/label-it.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -510,8 +515,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/label-it.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      ...(heldBack ? [] : [expect.stringMatching(/^\{&quot;src&quot;:\[0,&quot;\/learn\/study-skills\/label-it\/study-skills-01\.json&quot;\],&quot;signInHref&quot;:\[0,&quot;[^&]+&quot;\]\}$/)]),
+      // The page passes accountsOff while the accounts gate is closed, so the flag button stays signed out.
+      expect.stringMatching(/^\{&quot;page&quot;:\[0,&quot;\/learn\/study-skills\/label-it\.html&quot;\],&quot;itemId&quot;:\[0\],&quot;itemVersionId&quot;:\[0\],&quot;variant&quot;:\[0,&quot;icon&quot;\](,&quot;accountsOff&quot;:\[0,true\])?\}$/),
     ]);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/label-it/study-skills-01.json'), 'utf8'));
     expect(served.labels.map((l: { text: string }) => l.text)).toEqual(source.labels.map((l: { text: string }) => l.text));
@@ -533,7 +539,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
     // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
+      // The study bar's settings island has no props.
+      ...(heldBack ? [] : ['{}', '{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
       footerFlag,
     ]);
     expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
@@ -568,7 +575,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     };
     // The live (drafts-closed) build holds the sample lesson back, so its vials say coming soon instead of linking to it.
     const sampleHref = (mode: string) => (draftsAllowed(draftBuildEnv(process.env)) ? `/learn/study-skills/${mode}` : undefined);
-    expect(vials).toHaveLength(11);
+    expect(vials).toHaveLength(10);
     expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
     expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
