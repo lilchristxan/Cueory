@@ -707,7 +707,7 @@
   --brk-width: 36rem;
   --brk-frame-h: calc(100dvh - 2 * var(--brk-margin) - var(--brk-spin-h) / 2);
   --brk-margin: 2.5dvh;
-  --brk-view-h: calc(var(--brk-frame-h) - 2 * var(--brk-frame-pad));
+  --brk-view-h: calc(var(--brk-frame-h) - var(--brk-frame-pad) - var(--brk-frame-pad-top));
   --brk-panel-h: calc(var(--brk-view-h) / 5);
   --brk-panel-pad: 1rem;
   --brk-panel-font: clamp(0.9375rem, min(5.5dvh, 4.2vw), 4rem);
@@ -759,8 +759,12 @@
   --brk-hover-lift: brightness(1.08);
   --brk-back-size: 2.75rem;
   --brk-back-inset: 1rem;
-  --brk-logo-h: 1.25rem; /* the Ivory logo, centred in the frame's top padding */
-  --brk-logo-inset: calc((var(--brk-frame-pad) - var(--brk-logo-h)) / 2);
+  --brk-logo-w: clamp(7.5rem, 7.44vw + 5.8rem, 12.5rem); /* the Ivory logo: ~120px phone, ~150px tablet, ~200px desktop */
+  --brk-logo-ratio: 3.168; /* the PNG's width over height (960 by 303) */
+  --brk-logo-h: calc(var(--brk-logo-w) / var(--brk-logo-ratio));
+  --brk-logo-gap: 1rem;
+  --brk-frame-pad-top: calc(var(--brk-logo-h) + 2 * var(--brk-logo-gap)); /* the taller top band that holds the logo */
+  --brk-logo-inset: var(--brk-logo-gap);
   --duration-base: 240ms;                         /* most transitions */
   --duration-slow: 400ms;                         /* larger motions */
 

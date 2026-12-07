@@ -62,3 +62,19 @@ test('the drum holds every idea before JavaScript and Spin stays disabled', asyn
     await context.close();
   }
 });
+
+test('Back returns to the page the student came from, or goes to home when opened directly', async ({ page }) => {
+  await page.goto('/privacy');
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = '/breaks'; a.id = 'to-breaks'; a.textContent = 'x'; document.body.append(a); });
+  await page.locator('#to-breaks').click();
+  await expect(page).toHaveURL(/\/breaks$/);
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+
+  await page.goto('/about');
+  await page.goto('/breaks', { waitUntil: 'domcontentloaded' });
+  const direct = await page.context().newPage();
+  await direct.goto('/breaks');
+  await direct.getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(direct).toHaveURL(/\/$/);
+});

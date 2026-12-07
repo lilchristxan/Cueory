@@ -2,7 +2,7 @@
 .brk-screen { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: var(--brk-margin); background: var(--brk-spot); }
 .brk-screen { background-color: var(--brk-night); }
 .brk-back {
-  position: absolute; top: var(--brk-back-inset); inset-inline-start: var(--brk-back-inset); z-index: 5;
+  position: absolute; top: calc(var(--brk-logo-inset) + (var(--brk-logo-h) - var(--brk-back-size)) / 2); inset-inline-start: var(--brk-back-inset); z-index: 5;
   width: var(--brk-back-size); height: var(--brk-back-size); display: grid; place-items: center; border-radius: var(--brk-pill);
   background: var(--color-page); color: var(--color-ink); border: var(--brk-border) solid var(--color-control);
 }
@@ -12,7 +12,7 @@
 .brk-back:focus-visible, .brk-spin:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
 .brk { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--color-ink); width: 100%; }
 .brk-frame {
-  position: relative; width: 100%; height: var(--brk-frame-h); padding: var(--brk-frame-pad); box-sizing: border-box;
+  position: relative; width: 100%; height: var(--brk-frame-h); padding: var(--brk-frame-pad-top) var(--brk-frame-pad) var(--brk-frame-pad); box-sizing: border-box;
   border: var(--brk-neon-width) solid var(--color-copper-shine); border-radius: var(--brk-frame-radius); box-shadow: var(--brk-neon-glow);
 }
 .brk-viewport { height: var(--brk-view-h); overflow: hidden; perspective: var(--brk-perspective); display: flex; align-items: center; justify-content: center; border-radius: var(--brk-radius-box); position: relative; border: var(--brk-border) solid var(--color-copper-glow); background: var(--brk-night); }
