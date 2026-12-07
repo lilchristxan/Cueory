@@ -126,6 +126,7 @@ const phone = platterSpots(count, 0, 'phone');
 <script>
   import {
     DESIGN,
+    createPlatterSettler,
     keyTarget,
     platterMode,
     platterScale,
@@ -138,8 +139,10 @@ const phone = platterSpots(count, 0, 'phone');
     wrap,
   } from '../scripts/platter';
 
-  /** How long the glide takes, so a late finish never leaves the platter marked "turning" (the vial transition in global.css). */
+  /** How long the glide takes, so screen-reader rest announcements wait until turning completes (the vial transition in global.css). */
   const SETTLE_MS = 700;
+  /** Safety timeout if an engine never reports finished animations (e.g. backgrounded tab); leaves room for slow CI frames under Playwright's 5 s expect. */
+  const SETTLE_CAP_MS = 3500;
   /** Where the wide layout's arrows stand, as the design's distance from the middle, and the least they may come in to. */
   const ARROW_X = 365;
   const ARROW_X_MIN = 190;
@@ -172,17 +175,22 @@ const phone = platterSpots(count, 0, 'phone');
       root.dataset.mode = kind;
     };
 
-    const settle = () => {
-      root.dataset.platterState = 'turning';
-      const finite = root
-        .getAnimations({ subtree: true })
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
-      const cap = window.setTimeout(() => (root.dataset.platterState = 'settled'), SETTLE_MS + 200);
-      void Promise.allSettled(finite.map((animation) => animation.finished)).then(() => {
-        window.clearTimeout(cap);
-        root.dataset.platterState = 'settled';
-      });
-    };
+    const settle = createPlatterSettler(
+      {
+        flush: () => { void root.offsetWidth; },
+        animations: () => (typeof root.getAnimations === 'function' ? root.getAnimations({ subtree: true }) : []).map((animation) => ({
+          finished: animation.finished,
+          playState: animation.playState,
+          infinite: animation.effect?.getComputedTiming().iterations === Infinity,
+        })),
+        onFrame: (fn) => window.requestAnimationFrame(fn),
+        cancelFrame: (id) => window.cancelAnimationFrame(id),
+        setTimer: (fn, ms) => window.setTimeout(fn, ms),
+        clearTimer: (id) => window.clearTimeout(id),
+        onState: (state) => { root.dataset.platterState = state; },
+      },
+      SETTLE_CAP_MS,
+    );
 
     const place = () => {
       const wide = platterSpots(count, active, 'wide');
