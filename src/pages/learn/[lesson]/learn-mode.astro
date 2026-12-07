@@ -9,11 +9,12 @@ import { lessonIsHeldBack } from '../../../lessons/holdback';
 import InfoTip from '../../../components/InfoTip.astro';
 import LearnSession from '../../../islands/LearnSession';
 import StudySettings from '../../../islands/StudySettings';
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Wordmark from '../../../components/Wordmark.astro';
 import { site } from '../../../config/site';
 import AdaptiveStudySession from '../../../islands/AdaptiveStudySession';
 import { adaptiveLearnEnabled } from '../../../lessons/adaptive-gate';
-import { pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
+import { HIDDEN_MODES, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { studyModes } from '../../../config/modes';
 
@@ -33,7 +34,7 @@ const learnCards = cards.map(({ front, back, blank }) => (blank ? { front, back,
 const olderLessons = (await lessonCatalog()).lessons.filter((candidate) => !candidate.curriculumId && candidate.name === lesson.name).length;
 // The other ways to study this lesson, for the menu beside the heading (Christian, 2026-11-26).
 const otherModes = lesson.modes
-  .filter((mode) => mode.id !== 'learn')
+  .filter((mode) => mode.id !== 'learn' && !HIDDEN_MODES.has(mode.id))
   .map((mode) => ({ href: mode.href, name: studyModes.find((known) => known.id === mode.id)?.name ?? mode.id }));
 const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of ${olderLessons}` : lesson.context;
 ---
@@ -65,7 +66,8 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
       <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
       <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
     </a>
-    <div class="flex flex-1 items-center justify-end gap-3">
+    <div class="flex flex-1 flex-wrap items-center justify-end gap-3">
+      <FullscreenButton />
       <div>
         <StudySettings client:only="react" />
       </div>

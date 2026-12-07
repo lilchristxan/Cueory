@@ -9,6 +9,11 @@ const tokenFile = join(srcRoot, 'styles/tokens.css');
 // Their CSS consumers document the same names in global.css, so they do not have a static declaration.
 const runtimeProperties = new Set([
   'progress',
+  // Break drum: BreakDrum.tsx sets the angle, panel step, radius and each panel's index.
+  'brk-angle',
+  'brk-step',
+  'brk-radius',
+  'brk-i',
   // Organizer diagram editor: React sets these inline per element (view pan/zoom on the canvas, size on shapes and tables).
   'dg-inv',
   'dg-pan-x',
@@ -28,6 +33,9 @@ const runtimeProperties = new Set([
   'ring-scale',
   'ring-shift',
   'ring-turn',
+  // Notebook "Save to notes" menu: notesclips.ts places it at the pointer.
+  'notes-x',
+  'notes-y',
 ]);
 
 function sourceFiles(directory: string): string[] {
