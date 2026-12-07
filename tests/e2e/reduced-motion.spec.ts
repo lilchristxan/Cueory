@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 import { trackDocumentRequests } from './document-requests';
 
@@ -104,6 +105,7 @@ test.describe('Task 222: reduced motion route sweep', () => {
       });
       const network = trackDocumentRequests(page);
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route, network);
       await expect.poll(() => motionFindings(page), { timeout: 2_000 }).toEqual([]);
     });
