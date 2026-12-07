@@ -74,7 +74,7 @@ test('a step builder answer is saved, and download and forget include the adapti
   await expect.poll(async () => (await stored(page))?.events?.length).toBe(1);
   expect((await stored(page)).events[0]).toMatchObject({ lesson: 'mm1-l01', level: 'apply', technique: 'fill in the blank', correct: false });
 
-  await ready(page, '/progress');
+  await ready(page, '/account');
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'download my progress' }).click();
   const file = await downloading;
