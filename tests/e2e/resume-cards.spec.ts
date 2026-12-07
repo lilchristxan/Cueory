@@ -153,7 +153,7 @@ test('forgetting progress in another tab clears the saved place, and the open de
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).not.toBeNull();
 
   const other = await context.newPage();
-  await other.goto('/progress');
+  await other.goto('/account');
   await other.getByRole('button', { name: 'forget my progress on this device' }).click();
   await other.getByRole('button', { name: 'yes, forget it' }).click();
   await expect(other.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
@@ -171,10 +171,10 @@ test('forgetting progress in another tab clears the saved place, and the open de
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).toBeNull();
 });
 
-test('forgetting progress on the progress page also forgets the saved place (Codex on #221)', async ({ page }) => {
+test('forgetting progress on the account page also forgets the saved place (Codex on #221)', async ({ page }) => {
   await page.goto(URL);
   await rate(page, 'Know it');
-  await page.goto('/progress');
+  await page.goto('/account');
   await page.getByRole('button', { name: 'forget my progress on this device' }).click();
   await page.getByRole('button', { name: 'yes, forget it' }).click();
   await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
@@ -193,7 +193,7 @@ test('forget stays available after undoing the only card sort (Codex on #221)', 
   expect(await page.evaluate(() => localStorage.getItem('cueory-progress'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('cueory-resume'))).not.toBeNull();
 
-  await page.goto('/progress');
+  await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
   const forget = page.getByRole('button', { name: 'forget my progress on this device' });
   await expect(forget).toBeEnabled();
