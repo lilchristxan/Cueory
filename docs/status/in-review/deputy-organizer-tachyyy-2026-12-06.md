@@ -1,1 +1,1 @@
-status: Organizer board now restarts TachyyyMode on every timeout, including an empty check; timer regressions cover empty and placed-item expiries, with focused hosted checks pending.
+status: Timer expiry and resume-prompt restart both start a fresh countdown; hosted CI is running.

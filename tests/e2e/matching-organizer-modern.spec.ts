@@ -166,6 +166,29 @@ test('organizer timeout checks placed items and restarts the clock', async ({ pa
   await expect(page.getByTestId('tachyyy-remaining')).toHaveText('5 seconds left');
 });
 
+test('organizer start over from the resume prompt starts a full Tachyyy countdown', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-07T09:00:00') });
+  await page.addInitScript(() => {
+    localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}');
+    localStorage.setItem('cueory-resume', JSON.stringify({
+      tool: 'organizer', page: '/learn/study-skills/organizer', module: 'study-skills-01',
+      step: 'checks-1', itemIndex: 1, totalItems: 8, answers: { apple: 'fruit' },
+      phase: 'working', timer: null, version: 1, savedAt: Date.now(),
+    }));
+  });
+  await page.goto('/learn/study-skills/organizer');
+  await expect(page.getByRole('button', { name: 'start over' })).toBeVisible();
+  const remaining = page.getByTestId('tachyyy-remaining');
+  await expect(remaining).toHaveText('5 seconds left');
+
+  await page.clock.pauseAt(new Date('2026-12-07T09:00:04'));
+  await expect(remaining).toHaveText('1 second left');
+  await page.getByRole('button', { name: 'start over' }).click();
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+});
+
 async function recordFeedback(page: Page) {
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
