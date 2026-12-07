@@ -117,7 +117,7 @@ test('piccline\'s larger wordmark collides with nothing: card, hub row and game 
     const tile = row.querySelector('.play-hub-pip')!.getBoundingClientRect();
     const line = row.querySelector('a')!.getBoundingClientRect();
     const r = row.getBoundingClientRect();
-    return { clearOfTile: w.left >= tile.right, clearOfLine: w.right <= line.left + 0.5 || w.top >= line.bottom || w.bottom <= line.top, inside: w.top >= r.top && w.bottom <= r.bottom };
+    return { clearOfTile: w.left >= tile.right - 0.5 || w.top >= tile.bottom - 0.5, clearOfLine: w.right <= line.left + 0.5 || w.top >= line.bottom || w.bottom <= line.top, inside: w.top >= r.top && w.bottom <= r.bottom };
   });
   expect(hub.clearOfTile, 'hub: wordmark clear of the icon tile').toBe(true);
   expect(hub.clearOfLine, 'hub: wordmark clear of the play button').toBe(true);

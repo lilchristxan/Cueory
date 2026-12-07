@@ -1,12 +1,501 @@
+@reference "./global.css";
+
 /*
-  Room for the /play hub's browser-only islands until they render (src/pages/play.astro; performance, 2026-11-19).
-  The stats panel (GameStatsPanel) is client:only, so until its script runs the footer would sit right under the game
-  rows and then jump down (layout shift 0.29 on a throttled phone). The game rows are rendered on the server, so only
-  the stats panel needs room. While it has drawn nothing yet, and only when scripts can run, its holder keeps the room
-  it will take (flow-root keeps its top margin inside the holder). The rule stops matching as soon as it renders. The same approach as the game pages
-  (gamepage.css, #921), which keep their own rule.
+  /play hub redesign (Task A, issue 1514, Source 3):
+  Glassmorphic canvas with blurred ambient orbs, today strip, 3/2/1 game tile grid, and slim stats bar.
+  Uses --play-* and palette tokens only.
 */
 @layer components {
+  .play-shell {
+    position: relative;
+    overflow: hidden;
+    background: var(--play-page);
+    color: var(--play-ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+
+  .play-orbs {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .play-orb {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    filter: blur(var(--play-orb-blur));
+    opacity: var(--play-orb-opacity);
+  }
+
+  .play-orb-copper {
+    width: 46%;
+    left: -12%;
+    top: -8%;
+    background: var(--play-orb-copper);
+  }
+
+  .play-orb-teal {
+    width: 40%;
+    right: -10%;
+    top: 6%;
+    background: var(--play-orb-teal);
+  }
+
+  .play-orb-green {
+    width: 44%;
+    left: 20%;
+    bottom: -12%;
+    background: var(--play-orb-green);
+  }
+
+  .play-orb-crimson {
+    width: 34%;
+    right: 2%;
+    bottom: -6%;
+    background: var(--play-orb-crimson);
+  }
+
+  .play-main {
+    position: relative;
+    max-width: var(--play-main-max);
+    margin: 0 auto;
+    padding: var(--play-main-pad-phone);
+    box-sizing: border-box;
+  }
+
+  @variant mathphone {
+    .play-main {
+      padding: var(--play-main-pad);
+    }
+  }
+
+  .play-glass {
+    background: var(--play-glass-bg);
+    border: var(--border-hairline) solid var(--play-glass-border);
+    backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+    -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+    box-shadow: inset 0 var(--border-hairline) 0 var(--play-glass-highlight), var(--play-glass-shadow);
+    border-radius: var(--play-glass-radius);
+  }
+
+  .play-today-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--play-strip-gap);
+    padding: var(--play-strip-pad-phone);
+  }
+
+  @variant mathphone {
+    .play-today-strip {
+      padding: var(--play-strip-pad);
+    }
+  }
+
+  .play-today-copy {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+    min-width: 0;
+  }
+
+  .play-date-line {
+    margin: 0;
+    font-size: var(--play-date-size);
+    font-weight: 500;
+    color: var(--play-ink-muted);
+  }
+
+  .play-headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: var(--play-headline-size-phone);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--play-ink);
+  }
+
+  @variant mathphone {
+    .play-headline {
+      font-size: var(--play-headline-size);
+    }
+  }
+
+  .play-sample-note {
+    margin: var(--play-note-margin);
+    font-size: var(--play-date-size);
+    color: var(--play-ink-muted);
+  }
+
+  /* Totals / account slot inside the today strip */
+  .play-hub-account-slot {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    align-items: stretch;
+    justify-content: center;
+    min-block-size: var(--play-hub-account-reserve);
+  }
+
+  @variant mathphone {
+    .play-hub-account-slot {
+      align-items: flex-end;
+    }
+  }
+
+  .play-totals-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--play-stat-gap-phone);
+    margin: 0;
+  }
+
+  @variant mathphone {
+    .play-totals-grid {
+      gap: var(--play-stat-gap);
+    }
+  }
+
+  .play-stat-box {
+    min-width: var(--play-stat-min-w-phone);
+    text-align: center;
+    padding: var(--play-stat-pad-phone);
+    border-radius: var(--play-stat-radius);
+    background: var(--play-stat-box-bg);
+    border: var(--border-hairline) solid var(--play-glass-border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  @variant mathphone {
+    .play-stat-box {
+      min-width: var(--play-stat-min-w);
+      padding: var(--play-stat-pad);
+    }
+  }
+
+  .play-stat-value {
+    order: -1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--play-stat-num-phone);
+    line-height: 1.1;
+    color: var(--play-ink);
+    text-shadow: var(--play-total-glow);
+  }
+
+  .play-stat-label {
+    margin: 0;
+    font-size: var(--play-stat-label-phone);
+    color: var(--play-ink-muted);
+  }
+
+  @variant mathphone {
+    .play-stat-value {
+      font-size: var(--play-stat-num);
+    }
+
+    .play-stat-label {
+      font-size: var(--play-stat-label);
+    }
+  }
+
+  .play-hub-account-note {
+    margin: 0;
+    color: var(--play-ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Six large glass game tiles: 1 col phone, 2 cols tablet, 3 cols desktop */
+  .play-card-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--play-grid-gap-phone);
+    margin: var(--play-grid-top) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @variant mathphone {
+    .play-card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--play-grid-gap);
+    }
+  }
+
+  @variant crm-wide {
+    .play-card-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .play-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--play-card-gap);
+    min-height: var(--play-card-min-h-phone);
+    padding: var(--play-card-pad-phone);
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  @variant mathphone {
+    .play-card {
+      min-height: var(--play-card-min-h);
+      padding: var(--play-card-pad);
+    }
+  }
+
+  .play-card-pulse {
+    background: var(--play-card-vialo-bg);
+  }
+
+  .play-card-tachyyy {
+    background: var(--play-card-tachyyy-bg);
+  }
+
+  .play-card-suture {
+    background: var(--play-card-piccline-bg);
+    gap: var(--play-card-suture-card-gap);
+  }
+
+  .play-card-cueword {
+    background: var(--play-card-crossword-bg);
+  }
+
+  .play-card-triage {
+    background: var(--play-card-sudoku-bg);
+  }
+
+  .play-card-hello-cards {
+    background: var(--play-card-hello-bg);
+  }
+
+  .play-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--play-card-inner-gap);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .play-card-suture .play-card-body {
+    gap: var(--play-card-suture-gap-phone);
+  }
+
+  @variant mathphone {
+    .play-card-suture .play-card-body {
+      gap: var(--play-card-suture-gap);
+    }
+  }
+
+  .play-hub-pip {
+    display: block;
+    flex: none;
+    inline-size: var(--play-icon-size-phone);
+    block-size: var(--play-icon-size-phone);
+    max-width: 72%;
+    object-fit: contain;
+  }
+
+  @variant mathphone {
+    .play-hub-pip {
+      inline-size: var(--play-icon-size);
+      block-size: var(--play-icon-size);
+    }
+  }
+
+  .play-hub-pip img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .play-hub-pip-pulse {
+    filter: var(--play-icon-shadow-vialo);
+  }
+
+  .play-hub-pip-tachyyy {
+    filter: var(--play-icon-shadow-tachyyy);
+  }
+
+  .play-hub-pip-suture {
+    inline-size: var(--play-icon-piccline-phone);
+    block-size: var(--play-icon-piccline-phone);
+    filter: var(--play-icon-shadow-piccline);
+  }
+
+  @variant mathphone {
+    .play-hub-pip-suture {
+      inline-size: var(--play-icon-piccline-w);
+      block-size: var(--play-icon-piccline-h);
+    }
+  }
+
+  .play-hub-pip-glyph {
+    display: grid;
+    place-items: center;
+    border-radius: var(--play-glyph-radius);
+    background: var(--play-glyph-box-bg);
+    border: var(--border-hairline) solid var(--play-glass-border);
+    color: var(--play-ink);
+    line-height: 1;
+  }
+
+  .play-hub-pip-sudoku {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: var(--play-glyph-9-size-phone);
+  }
+
+  @variant mathphone {
+    .play-hub-pip-sudoku {
+      font-size: var(--play-glyph-9-size);
+    }
+  }
+
+  .play-hub-pip-hello {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: var(--play-glyph-hi-size-phone);
+  }
+
+  @variant mathphone {
+    .play-hub-pip-hello {
+      font-size: var(--play-glyph-hi-size);
+    }
+  }
+
+  .play-hub-pip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--play-glyph-grid-gap);
+    width: 60%;
+  }
+
+  .play-hub-pip-cell-dark,
+  .play-hub-pip-cell-light {
+    aspect-ratio: 1;
+    border-radius: var(--play-glyph-cell-radius);
+  }
+
+  .play-hub-pip-cell-dark {
+    background: var(--play-glyph-grid-filled);
+  }
+
+  .play-hub-pip-cell-light {
+    background: var(--play-glyph-grid-empty);
+  }
+
+  .play-hub-wordmark {
+    display: block;
+    max-width: 100%;
+    height: var(--play-wordmark-card-h-phone);
+  }
+
+  @variant mathphone {
+    .play-hub-wordmark-pulse {
+      height: var(--play-wordmark-vialo-h);
+    }
+
+    .play-hub-wordmark-tachyyy {
+      height: var(--play-wordmark-tachy-h);
+    }
+
+    .play-hub-wordmark-suture {
+      height: var(--play-wordmark-piccline-h);
+    }
+  }
+
+  .play-hub-wordmark img {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+
+  .play-card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: var(--play-card-title-size-phone);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: var(--play-ink);
+  }
+
+  @variant mathphone {
+    .play-card-title {
+      font-size: var(--play-card-title-size);
+    }
+  }
+
+  .play-card-status {
+    margin: 0;
+    font-size: var(--play-date-size);
+    font-weight: 500;
+    color: var(--play-ink-muted);
+  }
+
+  .play-card-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--play-btn-min-h);
+    min-width: var(--play-btn-min-w);
+    padding: var(--play-btn-pad);
+    border-radius: var(--radius-pill);
+    background: var(--play-btn-bg);
+    color: var(--play-btn-ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .play-card-play:hover {
+    color: var(--play-btn-ink);
+    background: var(--play-btn-hover-bg);
+    transform: translateY(var(--play-btn-lift));
+  }
+
+  .play-card-print {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--play-btn-min-h);
+    min-width: var(--play-btn-min-w);
+    padding: var(--play-btn-pad);
+    border-radius: var(--radius-pill);
+    border: var(--border-hairline) solid var(--play-glass-border);
+    background: transparent;
+    color: var(--play-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .play-card-print:hover {
+    background: var(--play-stat-box-bg);
+  }
+
+  .play-status-note {
+    margin: var(--play-note-margin);
+    font-size: var(--play-date-size);
+    color: var(--play-ink-muted);
+  }
+
+  /* Slim glass "your stats" bar */
   .play-hub-island {
     display: flow-root;
   }
@@ -17,95 +506,27 @@
     }
   }
 
-  /* A hub row's icon tile: the home page card's pip (src/components/DailyGamesSection.astro), same radius and shadow,
-     the artwork's own rounded tile at the hub's tile size. Games with no icon file draw their glyph on the pip colour. */
-  .play-hub-pip {
-    display: block;
-    flex: none;
-    inline-size: var(--play-hub-tile);
-    block-size: var(--play-hub-tile);
-    border-radius: var(--play-hub-pip-radius);
-    box-shadow: var(--play-hub-pip-shadow);
+  .play-hub-stats section {
+    margin-top: var(--play-stats-top);
+    padding: var(--play-stats-pad-phone);
+    background: var(--play-glass-bg);
+    border: var(--border-hairline) solid var(--play-glass-border);
+    backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+    -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+    box-shadow: inset 0 var(--border-hairline) 0 var(--play-glass-highlight), var(--play-glass-shadow);
+    border-radius: var(--play-glass-radius);
   }
 
-  .play-hub-pip-glyph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--play-hub-pip-bg);
-    color: var(--play-hub-pip-ink);
-    font-family: var(--font-body);
-    line-height: 1.5;
-  }
-
-  /* Evening: the card's own alias (tokens.css, #daily-games), by the same two rules as the palettes. */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .play-hub-pip-glyph {
-      --play-hub-pip-bg: var(--color-surface);
-      --play-hub-pip-ink: var(--color-ink);
+  @variant mathphone {
+    .play-hub-stats section {
+      padding: var(--play-stats-pad);
     }
   }
 
-  :root[data-theme="dark"] .play-hub-pip-glyph {
-    --play-hub-pip-bg: var(--color-surface);
-    --play-hub-pip-ink: var(--color-ink);
-  }
-
-  .play-hub-pip-sudoku {
-    font-size: var(--play-hub-pip-sudoku-size);
-  }
-
-  .play-hub-pip-hello {
-    font-style: italic;
-    font-size: var(--play-hub-pip-hello-size);
-  }
-
-  .play-hub-pip-grid {
-    display: grid;
-    grid-template-columns: repeat(3, var(--play-hub-pip-xgrid-size));
-    gap: var(--play-hub-pip-xgrid-gap);
-  }
-
-  .play-hub-pip-cell-dark,
-  .play-hub-pip-cell-light {
-    block-size: var(--play-hub-pip-xgrid-size);
-    box-sizing: border-box;
-  }
-
-  .play-hub-pip-cell-dark {
-    background: var(--play-hub-pip-ink);
-  }
-
-  .play-hub-pip-cell-light {
-    border: var(--border-hairline) solid var(--play-hub-pip-line);
-  }
-
-  /* The left panel's foot: the totals or the account bar, in a holder that keeps the room either takes (and the room
-     they take before the session check resolves), so the rows below never move. */
-  .play-hub-account-slot {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--spacing) * 2);
-    align-items: center;
-    min-block-size: var(--play-hub-account-reserve);
-  }
-
-  .play-hub-account-slot > dl {
-    align-self: stretch;
-  }
-
-  .play-hub-account-note {
-    margin: 0;
-    color: var(--color-ink-soft);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    text-align: center;
-  }
-
-  /* Piccline's wordmark, drawn larger than its box (global.css), grows to the right from the row's left edge, not both
-     ways, so it never reaches back toward the icon. Only piccline's: vialo's Evening wordmark scales about its centre. */
-  .play-hub-wordmark img[src$="piccline-wordmark-light.svg"],
-  .play-hub-wordmark img[src$="piccline-wordmark-dark.svg"] {
-    transform-origin: left center;
+  .play-hub-stats section h2 {
+    font-family: var(--font-display);
+    font-size: var(--play-stats-heading);
+    font-weight: 500;
+    color: var(--play-ink);
   }
 }
