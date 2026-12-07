@@ -112,7 +112,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddC
                   setSearching(false);
                 }
               }}
-              ref={(node) => node?.focus()}
+              autoFocus
             />
           </div>
         ) : (

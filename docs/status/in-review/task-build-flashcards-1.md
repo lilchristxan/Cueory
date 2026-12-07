@@ -1,0 +1,1 @@
+status: Flashcards builder at /cards (#pending): build, edit and reorder cards, study with flip, CSV import and export, and print sheets. Nothing is saved yet; signed-out students see "Sign in to save".

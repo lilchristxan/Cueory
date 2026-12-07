@@ -22,6 +22,9 @@ Last updated: 2026-12-01 (snapshot for Christian's final review; the dated lists
 - Firefox release jobs green.
 - Plain "<" back buttons (1 December, Christian's request): every back control is a bare chevron, no circle or border
   (`BackButton.astro`; game frame, learn mode, unit plan, math pages and boards). The anatomy lab is changed separately.
+- Notes side panel (6 December, Christian's request): an icon button in the study bar of course, study and learning pages
+  (tablet and up) opens the Notebook docked on the right, resizable from about 25% to 75% of the page. Signed out, notes
+  last for the page view only ("Sign in to save"); nothing is stored. Pages with no study bar get the button in the corner.
 - Design clean sweep (3 December): home logo link and phone game-switcher names fixed, new `design-clean-sweep.spec.ts` guards overlaps, header/footer tap targets, one h1 per page and the removed clutter; findings in `docs/design/clean-sweep-2026-12-03.md`.
 - Merged 29 and 30 November: #1353, #1354, #1357 (Safari focus on the math page), #1359 (no sideways scroll at large
   text), #1361 (date-proof test), #1141, #1342.

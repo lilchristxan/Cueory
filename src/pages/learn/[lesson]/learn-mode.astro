@@ -9,6 +9,7 @@ import { lessonIsHeldBack } from '../../../lessons/holdback';
 import InfoTip from '../../../components/InfoTip.astro';
 import LearnSession from '../../../islands/LearnSession';
 import StudySettings from '../../../islands/StudySettings';
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Wordmark from '../../../components/Wordmark.astro';
 import { site } from '../../../config/site';
 import AdaptiveStudySession from '../../../islands/AdaptiveStudySession';
@@ -65,7 +66,8 @@ const context = !lesson.curriculumId && olderLessons > 1 ? `${lesson.context} of
       <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
       <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
     </a>
-    <div class="flex flex-1 items-center justify-end gap-3">
+    <div class="flex flex-1 flex-wrap items-center justify-end gap-3">
+      <FullscreenButton />
       <div>
         <StudySettings client:only="react" />
       </div>
