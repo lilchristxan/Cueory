@@ -140,41 +140,50 @@ test.describe('organizer templates', () => {
     await expect(page.locator('.dg-shape')).toHaveCount(0);
   });
 
-  test('tablet toolbar actions do not overlap zoom controls', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 900 });
-    await page.goto('/organizer?example=making-tea');
+  test('tablet and desktop toolbar actions do not overlap zoom controls', async ({ page }) => {
+    for (const width of [820, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/organizer?example=making-tea');
 
-    const signIn = page.getByRole('link', { name: 'Sign in to save' });
-    const exportPng = page.getByRole('button', { name: 'Export PNG' });
-    await expect(signIn).toBeVisible();
-    await expect(exportPng).toBeVisible();
-    await expect(page.locator('.dg-action-compact').filter({ hasText: 'Sign in' })).toBeVisible();
-    await expect(page.locator('.dg-action-compact').filter({ hasText: 'PNG' })).toBeVisible();
-
-    const boxes = await page.evaluate(() => {
-      const bounds = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].map((el) => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
-      });
-      return {
-        actions: bounds('.dg-bar-side[data-end] .dg-action'),
-        zoom: bounds('.dg-bar-mid .dg-btn'),
-        viewportWidth: document.documentElement.clientWidth,
-      };
-    });
-    expect(boxes.actions).toHaveLength(2);
-    expect(boxes.zoom).toHaveLength(6);
-    for (const action of boxes.actions) {
-      expect(action.width).toBeGreaterThan(0);
-      expect(action.height).toBeGreaterThanOrEqual(44);
-      expect(action.left).toBeGreaterThanOrEqual(0);
-      expect(action.right).toBeLessThanOrEqual(boxes.viewportWidth);
-      for (const control of boxes.zoom) {
-        const overlap = action.left < control.right && control.left < action.right && action.top < control.bottom && control.top < action.bottom;
-        expect(overlap).toBe(false);
+      const more = page.getByRole('button', { name: 'Diagram file' });
+      const signIn = page.getByRole('link', { name: 'Sign in to save' });
+      const exportPng = page.getByRole('button', { name: 'Export PNG' });
+      await expect(more).toBeVisible();
+      await expect(signIn).toBeVisible();
+      await expect(exportPng).toBeVisible();
+      if (width <= 1180) {
+        await expect(page.locator('.dg-action-compact').filter({ hasText: 'Sign in' })).toBeVisible();
+        await expect(page.locator('.dg-action-compact').filter({ hasText: 'PNG' })).toBeVisible();
+      } else {
+        await expect(page.locator('.dg-action-full').filter({ hasText: 'Sign in to save' })).toBeVisible();
+        await expect(page.locator('.dg-action-full').filter({ hasText: 'Export PNG' })).toBeVisible();
       }
+
+      const boxes = await page.evaluate(() => {
+        const bounds = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+        });
+        return {
+          actions: bounds('.dg-bar-side[data-end] .dg-action'),
+          zoom: bounds('.dg-bar-mid .dg-btn'),
+          viewportWidth: document.documentElement.clientWidth,
+        };
+      });
+      expect(boxes.actions).toHaveLength(3);
+      expect(boxes.zoom).toHaveLength(6);
+      for (const action of boxes.actions) {
+        expect(action.width).toBeGreaterThan(0);
+        expect(action.height).toBeGreaterThanOrEqual(44);
+        expect(action.left).toBeGreaterThanOrEqual(0);
+        expect(action.right).toBeLessThanOrEqual(boxes.viewportWidth);
+        for (const control of boxes.zoom) {
+          const overlap = action.left < control.right && control.left < action.right && action.top < control.bottom && control.top < action.bottom;
+          expect(overlap).toBe(false);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('the chooser can be reopened from the editor and keeps the current diagram when cancelled', async ({ page }) => {

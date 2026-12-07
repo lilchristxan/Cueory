@@ -9,6 +9,7 @@ import { canRedo, canUndo, commit, redo, startHistory, undo, type History } from
 import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shapeAt, snap, toWorld, zoomAt, type Point, type View } from './diagramgeometry';
 import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
+import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
 import type { SessionState } from './supabaseclient';
 import { downloadPng } from './diagramdownload';
 import type { Template } from './diagramtemplates';
@@ -69,12 +70,52 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [panel, setPanel] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetName>('none');
   const [said, setSaid] = useState('');
   const [session, setSession] = useState<SessionState | null | undefined>(undefined);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Point>());
   const focusAfter = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeMoreMenu = useCallback((refocus: boolean) => {
+    setMoreOpen(false);
+    if (refocus) moreButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onPointerDown = (e: Event) => {
+      const target = e.target as Node;
+      if (moreMenuRef.current?.contains(target) || moreButtonRef.current?.contains(target)) return;
+      setMoreOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [moreOpen]);
+
+  const moreMenuKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(moreMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMoreMenu(true);
+    } else if (event.key === 'Tab') {
+      closeMoreMenu(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    }
+  };
 
   const diagram = draft ?? hist.present;
   const viewRef = useRef(view); viewRef.current = view;
@@ -511,6 +552,35 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     </a>
   ) : null;
 
+  const exportDrawio = () => {
+    const xml = toDrawioXml(diagram);
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'organizer.drawio';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    say('Exported organizer.drawio.');
+  };
+
+  const importDrawio = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const result = parseDrawioXml(text);
+    if ('error' in result) {
+      say(result.error);
+      return;
+    }
+    apply(() => result.diagram);
+    setSelection(null);
+    setEditing(null);
+    setView(fitView(result.diagram, sizeRef.current));
+    say(`Imported ${result.diagram.shapes.length} shapes.`);
+  };
+
   return (
     <div ref={rootRef} className="dg-root" data-layout={phone ? 'phone' : 'desktop'} onKeyDown={onKeyDown}>
       <div ref={appRef} className="dg-app">
@@ -538,6 +608,43 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
               <button type="button" className="dg-btn" aria-label="Fit to screen" onClick={fit}><Icon name="fit" /></button>
             </div>
             <div className="dg-bar-side" data-end>
+              <div className="dg-more-wrap" ref={moreRef}>
+                <button
+                  ref={moreButtonRef}
+                  type="button"
+                  className="dg-action dg-more-btn"
+                  aria-label="Diagram file"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="6" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.75" fill="currentColor" />
+                    <circle cx="18" cy="12" r="1.75" fill="currentColor" />
+                  </svg>
+                </button>
+                {moreOpen && (
+                  <div ref={moreMenuRef} className="dg-more-menu" role="menu" onKeyDown={moreMenuKeys}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); fileInputRef.current?.click(); }}
+                    >
+                      <Icon name="upload" size={20} />Import .drawio
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); exportDrawio(); }}
+                    >
+                      <Icon name="download" size={20} />Export .drawio
+                    </button>
+                  </div>
+                )}
+              </div>
               {signIn}
               <button type="button" className="dg-action" aria-label="Export PNG" disabled={diagram.shapes.length === 0} onClick={exportPng}>
                 <Icon name="download" /><span className="dg-action-full">Export PNG</span><span className="dg-action-compact" aria-hidden="true">PNG</span>
@@ -587,6 +694,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
             { label: 'Templates', icon: 'template', onClick: openTemplateChooser },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
+            { label: 'Import .drawio', icon: 'upload', onClick: () => { fileInputRef.current?.click(); setSheet('none'); } },
+            { label: 'Export .drawio', icon: 'download', onClick: () => { exportDrawio(); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
           ]} />
         )}
@@ -623,6 +732,19 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         />
       )}
       {!panel && <OutlineText diagram={diagram} />}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".drawio,.xml,application/xml,text/xml"
+        className="dg-sr"
+        tabIndex={-1}
+        aria-label="Import .drawio file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          void importDrawio(file);
+        }}
+      />
       <div className="dg-sr" role="status" aria-live="polite">{said}</div>
       </div>
       {chooser && (
