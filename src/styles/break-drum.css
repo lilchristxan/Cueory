@@ -4,8 +4,14 @@
 .brk-back {
   position: absolute; top: calc(var(--brk-logo-inset) + (var(--brk-logo-h) - var(--brk-back-size)) / 2); inset-inline-start: var(--brk-back-inset); z-index: 5;
   width: var(--brk-back-size); height: var(--brk-back-size); display: grid; place-items: center; border-radius: var(--brk-pill);
-  background: var(--color-page); color: var(--color-ink); border: var(--brk-border) solid var(--color-control);
+  color: var(--brk-back-ink);
 }
+/* The 44px tap target stays; the visible disc is 25% smaller and half as opaque, the arrow stays full contrast. */
+.brk-back::before {
+  content: ''; grid-area: 1 / 1; width: var(--brk-back-dot); height: var(--brk-back-dot); border-radius: var(--brk-pill);
+  background: var(--brk-back-fill); border: var(--brk-border) solid var(--brk-back-edge);
+}
+.brk-back svg { grid-area: 1 / 1; position: relative; width: var(--brk-back-icon); height: var(--brk-back-icon); }
 .brk-logo { position: absolute; z-index: 5; top: var(--brk-logo-inset); inset-inline: 0; margin-inline: auto; width: fit-content; height: var(--brk-logo-h); display: block; }
 .brk-logo img { display: block; height: 100%; width: auto; }
 .brk-logo:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }

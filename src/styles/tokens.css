@@ -759,6 +759,11 @@
   --brk-hover-lift: brightness(1.08);
   --brk-back-size: 2.75rem;
   --brk-back-inset: 1rem;
+  --brk-back-dot: 2.0625rem; /* the visible disc: 25% smaller than the 2.75rem tap target */
+  --brk-back-icon: 1.125rem;
+  --brk-back-fill: color-mix(in srgb, var(--brk-night) 50%, transparent); /* the page is always night green, so the disc and arrow don't follow the theme */
+  --brk-back-edge: color-mix(in srgb, var(--brk-glass-text) 50%, transparent);
+  --brk-back-ink: var(--brk-glass-text);
   --brk-logo-w: clamp(7.5rem, 7.44vw + 5.8rem, 12.5rem); /* the Ivory logo: ~120px phone, ~150px tablet, ~200px desktop */
   --brk-logo-ratio: 3.168; /* the PNG's width over height (960 by 303) */
   --brk-logo-h: calc(var(--brk-logo-w) / var(--brk-logo-ratio));
