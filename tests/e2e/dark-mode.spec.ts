@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { isEveningProject, sizeOf } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -101,7 +101,7 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       // preference into the immersive route below.
       const setupRoute = immersiveAnatomy ? '/privacy' : route;
       const response = await page.goto(setupRoute);
-      if (setupRoute === '/profile') await page.waitForURL(/\/signin/, { timeout: 10_000 });
+      await settleProfileRedirect(page, setupRoute);
       const expectedStatus = setupRoute === missingPage ? 404 : 200;
       if (response?.status() !== expectedStatus) {
         findings.push(setupRoute + ': HTTP status: expected ' + expectedStatus + ', got ' + (response?.status() ?? 'none'));

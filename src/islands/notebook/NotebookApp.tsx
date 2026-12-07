@@ -81,7 +81,7 @@ function downloadText(filename: string, text: string, mime: string): void {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, onClipDone }: Props) {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -47,6 +48,7 @@ test.describe('Task 210: visible keyboard focus', () => {
 
       const response = await page.goto(route);
       expect(response?.status()).toBe(route === '/visible-focus-page-does-not-exist' ? 404 : 200);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
 
       const controls = await page.evaluate((query) => {

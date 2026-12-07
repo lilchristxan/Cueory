@@ -220,8 +220,29 @@ test.describe('/profile signed-in view', () => {
 
     await mountFixture(page, `?examDate=${future}&course=fundamentals&failWrite=1`);
     await page.getByTestId('profile-add-date').click();
+    await expect(page.getByLabel('exam date')).toBeFocused();
     await page.getByRole('button', { name: 'clear the date' }).click();
     await expect(page.getByRole('alert')).toContainText('couldn’t be cleared from your account');
+    await expect(page.getByLabel('exam date')).toBeFocused();
+  });
+
+  test('keeps keyboard focus across opening, cancelling, and saving the date editor', async ({ page }) => {
+    const future = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
+    await mountFixture(page);
+
+    const trigger = page.getByTestId('profile-add-date');
+    await trigger.click();
+    await expect(page.getByLabel('exam date')).toBeFocused();
+
+    await page.getByRole('button', { name: 'cancel' }).click();
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await expect(page.getByLabel('exam date')).toBeFocused();
+    await page.getByLabel('exam date').fill(future);
+    await page.getByRole('button', { name: 'save date' }).click();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveText('change date');
   });
 
   test('matches desktop (400px banner) and phone (240px banner) layout proportions with no overflow', async ({ page }) => {
