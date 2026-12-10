@@ -27,6 +27,15 @@ async function expect44pxTarget(control: Locator) {
   expect(box!.height).toBeGreaterThanOrEqual(44);
 }
 
+async function openOrganizerWithFiveSecondTachyyy(page: Page) {
+  await page.clock.install({ time: new Date('2026-12-07T09:00:00') });
+  await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
+  await page.goto('/learn/study-skills/organizer');
+  await expect(page.getByTestId('organizer')).toBeVisible();
+  await expect(page.getByTestId('tachyyy-clock')).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-12-07T09:05:00'));
+}
+
 test('matching has accessible cards, progress and a complete keyboard flow at three sizes', async ({ page }) => {
   for (const size of sizes) {
     await page.setViewportSize(size);
@@ -131,6 +140,86 @@ test('organizer retains the touch-friendly pick and destination controls', async
   await expect(board.getByTestId('organizer-live')).toHaveText('carrot moved to vegetable.');
   await expect(board.getByRole('list', { name: 'vegetable' }).getByRole('button', { name: /^carrot/ })).toBeVisible();
   await checkAccessible(page);
+});
+
+test('organizer timeout restarts the clock when no items were placed', async ({ page }) => {
+  await openOrganizerWithFiveSecondTachyyy(page);
+  const remaining = page.getByTestId('tachyyy-remaining');
+  await expect(remaining).toHaveText('5 seconds left');
+
+  await page.clock.runFor(5500);
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+  await expect(page.getByTestId('organizer-live')).toHaveText('place at least one item, then check.');
+});
+
+test('organizer timeout checks placed items and restarts the clock', async ({ page }) => {
+  await openOrganizerWithFiveSecondTachyyy(page);
+  const board = page.getByTestId('organizer');
+  await board.getByRole('button', { name: /^apple(?:\s|$)/ }).click();
+  await board.getByRole('button', { name: '2. vegetable', exact: true }).click();
+
+  await page.clock.runFor(5500);
+  await expect(board.getByTestId('organizer-live')).toHaveText('0 right, 1 back in the tray to try again.');
+  await expect(board.getByRole('list', { name: 'tray' }).getByRole('button', { name: /^apple(?:\s|$)/ })).toBeVisible();
+  await expect(page.getByTestId('tachyyy-remaining')).toHaveText('5 seconds left');
+});
+
+test('organizer start over from the resume prompt starts a full Tachyyy countdown', async ({ page }) => {
+  const start = new Date('2026-12-07T09:00:00');
+  await page.clock.install({ time: start });
+  await page.addInitScript(() => {
+    localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}');
+    localStorage.setItem('cueory-resume', JSON.stringify({
+      tool: 'organizer', page: '/learn/study-skills/organizer', module: 'study-skills-01',
+      step: 'checks-1', itemIndex: 1, totalItems: 8, answers: { apple: 'fruit' },
+      phase: 'working', timer: null, version: 1, savedAt: Date.now(),
+    }));
+  });
+  await page.goto('/learn/study-skills/organizer');
+  await expect(page.getByRole('button', { name: 'start over' })).toBeVisible();
+  const remaining = page.getByTestId('tachyyy-remaining');
+  // Let the island establish its first deadline while the page loads, then move to a known 5-minute mark.
+  // The due timer fires once there and starts a fresh five-second attempt at that exact mocked time.
+  await page.clock.pauseAt(new Date(start.getTime() + 5 * 60_000));
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+  await page.getByRole('button', { name: 'start over' }).click();
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+});
+
+test('organizer Tachyyy settings fit the phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/study-skills/organizer');
+  await page.getByTestId('tachyyy-chip').click();
+
+  const panel = page.getByTestId('tachyyy-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'more time' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'what tachyyy mode does' })).toBeVisible();
+  const bounds = await panel.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, width: rect.width, viewport: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };
+  });
+  const buttons = await panel.getByRole('button').evaluateAll((elements) => elements.map((element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+  }));
+  expect(bounds.width).toBe(288);
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(bounds.viewport);
+  expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.viewport);
+  expect(buttons).toHaveLength(3);
+  for (const button of buttons) {
+    expect(button.left).toBeGreaterThanOrEqual(0);
+    expect(button.right).toBeLessThanOrEqual(bounds.viewport);
+    expect(button.top).toBeGreaterThanOrEqual(0);
+    expect(button.bottom).toBeLessThanOrEqual(844);
+  }
 });
 
 async function recordFeedback(page: Page) {
