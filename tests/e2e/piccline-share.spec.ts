@@ -4,9 +4,6 @@ import { markPanelsSeen } from './clock';
 import { picclineLayout, PICCLINE_STICKER_SIZE } from '../../src/islands/picclinesticker';
 import { silenceGameSound } from './quiet-games';
 
-// Recording a DOM trace on every step costs ~40 s across 55 real taps in WebKit; record only on retry.
-test.use({ trace: 'on-first-retry' });
-
 // These tests are about the share card and the boards, not sound: start with game sound off (see quiet-games.ts).
 test.beforeEach(async ({ page }) => { await silenceGameSound(page); });
 
