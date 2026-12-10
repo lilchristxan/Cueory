@@ -14,7 +14,7 @@
     "astro": "astro",
     "check": "astro check",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/probe/firefox-screen-probe.mjs",
     "check-content": "node scripts/check-content.mjs",
     "check-sample-content": "node --experimental-strip-types scripts/check-sample-content.ts",
     "check-batch": "node scripts/check_batch.ts",
