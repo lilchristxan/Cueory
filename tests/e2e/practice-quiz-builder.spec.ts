@@ -1,0 +1,512 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { markPanelsSeen } from './clock';
+import { sizeOf } from './projects';
+
+/**
+ * The practice quiz builder (/practice-quiz). Nothing is saved: a quiz lives in the open tab, so every test starts from a
+ * fresh page. Questions here are neutral kitchen and study-skills examples, never clinical facts.
+ */
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+test.beforeEach(async ({ page }) => {
+  await markPanelsSeen(page);
+  // Headless Chromium does not open a print dialog; count the calls instead.
+  await page.addInitScript(() => {
+    (window as unknown as { __printed: number }).__printed = 0;
+    window.print = () => {
+      (window as unknown as { __printed: number }).__printed += 1;
+    };
+  });
+});
+
+async function open(page: Page, path = '/practice-quiz') {
+  await page.goto(path);
+  await expect(page.locator('.pq-app')).toBeVisible();
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+}
+
+const csv = (rows: string[][]) =>
+  `question,option 1,option 2,option 3,option 4,correct,explanation\n${rows.map((row) => row.map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(',')).join('\n')}\n`;
+
+const kitchen = csv([
+  ['Which tool beats eggs?', 'Whisk', 'Ladle', 'Tongs', 'Peeler', '1', 'A whisk adds air as it mixes.'],
+  ['Which tools can drain water?', 'Colander', 'Spatula', 'Strainer', 'Zester', '1;3', 'Both have holes that let water through.'],
+  ['Which tool flips food?', 'Spatula', 'Whisk', 'Colander', 'Zester', '1', ''],
+]);
+
+async function importCsv(page: Page, text: string) {
+  await page.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('tab', { name: 'File' }).click();
+  await page.getByLabel('Choose a file to import').setInputFiles({ name: 'quiz.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+}
+
+/** An answer row while taking the quiz (the hidden print sheet has the same words). */
+const option = (page: Page, text: string) => page.locator('label.pq-option', { hasText: text });
+
+async function importKitchen(page: Page) {
+  await importCsv(page, kitchen);
+  await page.getByRole('button', { name: 'Import 3 questions' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+test('signed out: a blank quiz with Take quiz and Sign in to save, and nothing in storage', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice quiz' })).toHaveCount(1);
+  await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Take quiz' })).toBeVisible();
+  const save = page.getByRole('link', { name: 'Sign in to save' });
+  await expect(save).toBeVisible();
+  await expect(save).toHaveAttribute('href', /(signin|signup)/);
+  await expect(page.getByRole('button', { name: /^Save/ })).toHaveCount(0);
+
+  const snapshot = () =>
+    page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort(), document.cookie]));
+  const before = await snapshot();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await option(page, 'Whisk').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  expect(await snapshot()).toBe(before);
+  const stored = await page.evaluate(async () => {
+    const names = (await indexedDB.databases?.()) ?? [];
+    return names.map((db) => db.name);
+  });
+  expect(stored.filter((name) => /quiz/i.test(name ?? ''))).toEqual([]);
+});
+
+test('signed in (preview): Save is not offered as working and Save and practice starts the quiz', async ({ page }) => {
+  await open(page, '/practice-quiz?preview=1');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Sign in to save' })).toHaveCount(0);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Save and practice' }).click();
+  await expect(page.getByText('Question 1 of 3')).toBeVisible();
+});
+
+test('builds a quiz by keyboard: type, tick with Space, add a choice with Enter, move with the arrows', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Title' }).focus();
+  await page.keyboard.type('Study habits');
+  const question = page.getByRole('textbox', { name: 'Question', exact: true }).first();
+  await question.focus();
+  await page.keyboard.type('Which habit helps you remember?');
+  const a = page.getByRole('textbox', { name: 'Choice A' });
+  await a.focus();
+  await page.keyboard.type('Spaced practice');
+  await page.keyboard.press('Tab'); // Remove choice A
+  await page.keyboard.press('Tab'); // Mark choice B as correct
+  await expect(page.getByRole('checkbox', { name: 'Mark choice B as correct' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Cramming');
+  // Enter in the last choice adds another one and moves into it.
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Choice C' })).toBeFocused();
+  await page.keyboard.type('Rereading once');
+  await page.getByRole('checkbox', { name: 'Mark choice A as correct' }).focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('checkbox', { name: 'Mark choice A as correct' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('Correct', { exact: true })).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Add question' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).nth(1)).toBeFocused();
+  await page.keyboard.type('Second question');
+
+  // Reorder from the handle with the arrow keys; focus stays on the handle.
+  const handles = page.getByRole('button', { name: 'Drag to reorder' });
+  await handles.nth(1).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Second question');
+  await expect(page.getByTestId('pq-live')).toHaveText('Question moved to position 1 of 2.');
+  await expect(page.getByRole('button', { name: 'Drag to reorder' }).first()).toBeFocused();
+  // Alt + arrow from inside a question moves it back.
+  await page.getByRole('textbox', { name: 'Question', exact: true }).first().focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which habit helps you remember?');
+});
+
+test('buttons add, move and delete questions and choices, with limits shown as disabled', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Remove choice A' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('button', { name: 'Move up' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('button', { name: 'Move down' })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: 'Add choice' }).click();
+  await expect(page.getByRole('textbox', { name: 'Choice C' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Remove choice A' })).not.toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: 'Remove choice C' }).click();
+  await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(2);
+  for (let i = 0; i < 6; i += 1) await page.getByRole('button', { name: 'Add choice' }).click();
+  await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(8);
+  await expect(page.getByRole('button', { name: 'Add choice' })).toHaveAttribute('aria-disabled', 'true');
+
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Move down' }).first().click();
+  await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(10);
+  await page.getByRole('button', { name: 'Delete question' }).first().click();
+  await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(1);
+  // Deleting the last one leaves a fresh blank question rather than an empty page.
+  await page.getByRole('button', { name: 'Delete question' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(2);
+});
+
+test('the type follows the ticks: one is a radio group for the student, two or more are checkboxes', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await expect(page.getByRole('button', { name: /type|select all|one answer/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  // Question 1 has one correct choice.
+  const options = page.getByTestId('pq-options');
+  await expect(options).toHaveAttribute('data-type', 'single');
+  await expect(options).toHaveAttribute('role', 'radiogroup');
+  await expect(page.getByRole('radio')).toHaveCount(4);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(options.getByText('Select one answer')).toBeAttached();
+  await option(page, 'Whisk').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await page.getByRole('button', { name: 'Next question' }).click();
+  // Question 2 has two.
+  await expect(page.getByTestId('pq-options')).toHaveAttribute('data-type', 'multiple');
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByTestId('pq-options').getByText('Select all that apply')).toBeAttached();
+});
+
+test('Check needs an answer, marks right and wrong with words and icons, and gives the explanation', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  const check = page.getByRole('button', { name: 'Check' });
+  await expect(check).toHaveAttribute('aria-disabled', 'true');
+  await check.click({ force: true });
+  await expect(page.getByTestId('pq-feedback')).toHaveCount(0);
+  await option(page, 'Ladle').click();
+  await check.click();
+  const feedback = page.getByTestId('pq-feedback');
+  await expect(feedback).toContainText('Not quite.');
+  await expect(feedback).toContainText('A whisk adds air as it mixes.');
+  const marked = page.locator('.pq-option');
+  await expect(marked.filter({ hasText: 'Whisk' })).toContainText('Correct');
+  await expect(marked.filter({ hasText: 'Ladle' })).toContainText('Your answer');
+  await expect(marked.filter({ hasText: 'Tongs' })).not.toContainText(/Correct|Your answer|Missed|Not correct/);
+  // Words and an icon, not colour alone.
+  await expect(marked.filter({ hasText: 'Whisk' }).locator('svg')).toHaveCount(1);
+  // Locked after checking.
+  await option(page, 'Tongs').click({ force: true });
+  await expect(marked.filter({ hasText: 'Tongs' })).not.toContainText('Your answer');
+});
+
+test('scores whole questions, shows "2 of 3 correct" for a near miss, and retakes', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  // 1 right
+  await option(page, 'Whisk').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByTestId('pq-feedback')).toContainText('Correct.');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  // 2 near miss: Colander and Zester, not Strainer
+  await option(page, 'Colander').click();
+  await option(page, 'Zester').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByTestId('pq-feedback')).toContainText('Not quite. 1 of 2 correct.');
+  const rows = page.locator('.pq-option');
+  await expect(rows.filter({ hasText: 'Strainer' })).toContainText('Missed');
+  await expect(rows.filter({ hasText: 'Zester' })).toContainText('Not correct');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  // 3 right, last button says See results
+  await option(page, 'Spatula').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await page.getByRole('button', { name: 'See results' }).click();
+  await expect(page.getByTestId('pq-score')).toHaveText('2 of 3');
+  await expect(page.getByRole('progressbar', { name: 'Score, 67 percent' })).toBeVisible();
+  await expect(page.getByText('67%')).toBeVisible();
+  await page.getByRole('button', { name: 'Retake' }).click();
+  await expect(page.getByText('Question 1 of 3')).toBeVisible();
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+});
+
+test('keyboard while taking: number keys choose, Enter checks and moves on', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('radio', { name: /Whisk/ })).toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('pq-feedback')).toContainText('Correct.');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Question 2 of 3')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('Edit quiz and the back arrow return to the builder with the quiz intact', async ({ page }, info) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  if (sizeOf(info) === 'desktop') await page.getByRole('button', { name: 'Edit quiz' }).click();
+  else await page.getByRole('button', { name: 'Back to Practice quiz' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which tool beats eggs?');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(3);
+});
+
+test('Take quiz on an unfinished question says what is missing and moves to it', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Question', exact: true }).fill('Only a question');
+  await page.getByRole('textbox', { name: 'Choice A' }).fill('One');
+  await page.getByRole('textbox', { name: 'Choice B' }).fill('Two');
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await expect(page.getByTestId('pq-problem')).toHaveText('Question 1 needs a correct choice ticked.');
+  await expect(page.getByRole('checkbox', { name: 'Mark choice A as correct' })).toBeFocused();
+  await page.getByRole('checkbox', { name: 'Mark choice B as correct' }).click();
+  await expect(page.getByTestId('pq-problem')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+});
+
+test('CSV: export has the documented columns and imports back, quotes and commas included', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Quiz, "with" quotes');
+  const tricky = csv([
+    ['Which is "best", and why?', 'Yes, always', 'He said "no"', 'Maybe', '', '2;3', 'Because, "quotes".'],
+    ['Pick one', 'First', 'Second', '', '', '1', ''],
+  ]);
+  await importCsv(page, tricky);
+  await page.getByRole('button', { name: 'Import 2 questions' }).click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.getByRole('menu', { name: 'More actions' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print']);
+  const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name: 'CSV' }).click()]);
+  expect(download.suggestedFilename()).toBe('quiz-with-quotes.csv');
+  const text = readFileSync((await download.path())!, 'utf8');
+  const lines = text.trim().split('\r\n');
+  expect(lines[0]).toBe('question,option 1,option 2,option 3,correct,explanation');
+  expect(lines[1]).toBe('"Which is ""best"", and why?","Yes, always","He said ""no""",Maybe,2;3,"Because, ""quotes""."');
+  expect(lines[2]).toBe('Pick one,First,Second,,1,');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  // Import the exported file into a fresh page: same questions, same ticks.
+  await open(page);
+  await importCsv(page, text);
+  await expect(page.getByTestId('pq-import-count')).toHaveText('2 of 2 questions');
+  await page.getByRole('button', { name: 'Import 2 questions' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which is "best", and why?');
+  await expect(page.getByRole('textbox', { name: 'Choice B' }).first()).toHaveValue('He said "no"');
+  await expect(page.getByRole('checkbox', { name: 'Mark choice B as correct' }).first()).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Mark choice C as correct' }).first()).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Mark choice A as correct' }).first()).toHaveAttribute('aria-checked', 'false');
+  // The blank question a new page starts with is replaced, not kept above the import.
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(2);
+});
+
+test('import previews what will and will not come in, from a pasted list or a file', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Import' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import questions' });
+  await expect(dialog.getByRole('button', { name: 'Import questions' })).toHaveAttribute('aria-disabled', 'true');
+  await dialog.getByRole('textbox', { name: 'Paste your questions' }).fill('Which tool beats eggs?\n*Whisk\nLadle\n\nWhich tool flips food?\nSpatula\nTongs');
+  await expect(page.getByTestId('pq-import-count')).toHaveText('1 of 2 questions');
+  await expect(dialog.getByText('Not imported: no correct answer.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import 1 question' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveValue('Which tool beats eggs?');
+
+  await importCsv(page, 'a,b\n1,2\n');
+  await expect(page.getByRole('alert').filter({ hasText: 'question' })).toContainText('The first row needs a "question" column.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
+});
+
+test('the print dialog offers the three options and prints the worksheet with the answer key last', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog.getByRole('checkbox')).toHaveText(['Answer key on the last page', 'Shuffle questions', 'Name and date lines']);
+  await expect(dialog.getByRole('checkbox', { name: 'Answer key on the last page' })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByRole('checkbox', { name: 'Shuffle questions' })).toHaveAttribute('aria-checked', 'false');
+  await expect(dialog.getByRole('checkbox', { name: 'Name and date lines' })).toHaveAttribute('aria-checked', 'true');
+  await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
+
+  // On screen the sheet is hidden. In print it is the only thing shown, and the key is its last page.
+  await expect(page.getByTestId('pq-sheet')).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  const sheet = page.getByTestId('pq-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('.pq-bar')).toBeHidden();
+  await expect(page.locator('.pq-main')).toBeHidden();
+  const parts = await sheet.locator('> section').evaluateAll((sections) => sections.map((section) => (section as HTMLElement).dataset.testid));
+  expect(parts).toEqual(['pq-sheet-questions', 'pq-sheet-key']);
+  await expect(page.getByTestId('pq-sheet-key')).toHaveCSS('break-before', 'page');
+  await expect(page.getByTestId('pq-sheet-questions')).not.toHaveCSS('break-before', 'page');
+  await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(sheet).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('.pq-sheet-fill')).toContainText('Name');
+  // A one-answer question has round boxes and a select-all question has square ones.
+  const radii = await sheet.locator('.pq-sheet-choices').evaluateAll((lists) => lists.map((list) => getComputedStyle(list.querySelector('.pq-sheet-box')!).borderRadius));
+  expect(radii[0]).toBe('50%');
+  expect(radii[1]).not.toBe('50%');
+  const key = await page.getByTestId('pq-sheet-key').locator('.pq-sheet-key-row').allInnerTexts();
+  expect(key.map((row) => row.replace(/\s+/g, ' ').trim())).toEqual(['1 A Whisk', '2 A, C Colander, Strainer', '3 A Spatula']);
+});
+
+test('the printed pages: questions first, then the answer key on page 2; options turn the key and the lines off', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'desktop', 'the paper layout does not depend on the window');
+  await open(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
+  await importKitchen(page);
+  const printPages = async () => {
+    const pdf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
+    return { pdf, pages: (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length };
+  };
+  await page.emulateMedia({ media: 'print' });
+  expect((await printPages()).pages).toBe(2);
+  await page.emulateMedia({ media: 'screen' });
+
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await dialog.getByRole('checkbox', { name: 'Answer key on the last page' }).click();
+  await dialog.getByRole('checkbox', { name: 'Name and date lines' }).click();
+  await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('pq-sheet-key')).toHaveCount(0);
+  await expect(page.locator('.pq-sheet-fill')).toHaveCount(0);
+  expect((await printPages()).pages).toBe(1);
+});
+
+test('shuffled print keeps the key in step with the questions', async ({ page }) => {
+  await open(page);
+  const many = csv(Array.from({ length: 12 }, (_, i) => [`Question number ${i + 1}`, `Right ${i + 1}`, 'Wrong', '', '', '1', '']));
+  await importCsv(page, many);
+  await page.getByRole('button', { name: 'Import 12 questions' }).click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await dialog.getByRole('checkbox', { name: 'Shuffle questions' }).click();
+  await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+  await page.emulateMedia({ media: 'print' });
+  const asked = await page.locator('.pq-sheet-q').allInnerTexts();
+  const keyed = await page.locator('.pq-sheet-key-row').allInnerTexts();
+  expect(asked).toHaveLength(12);
+  expect(keyed).toHaveLength(12);
+  // Every printed question number lines up with the key row of the same number, and its answer is that question's.
+  const sorted = [...asked.map((text) => Number(/Question number (\d+)/.exec(text)![1]))].sort((a, b) => a - b);
+  expect(sorted).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  asked.forEach((text, i) => {
+    const original = /Question number (\d+)/.exec(text)![1];
+    expect(keyed[i]!.replace(/\s+/g, ' ')).toContain(`Right ${original}`);
+  });
+});
+
+test('the keyboard shortcuts button opens a dialog that Escape closes', async ({ page }) => {
+  await open(page);
+  const button = page.getByRole('button', { name: 'Keyboard shortcuts' });
+  await button.click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(dialog).toContainText('Alt + Up or Down');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
+
+test('a picture can be added to a question and removed', async ({ page }) => {
+  await open(page);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', 'base64');
+  await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByRole('img', { name: 'Image for question 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove image' }).click();
+  await expect(page.getByRole('img', { name: 'Image for question 1' })).toHaveCount(0);
+  await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+  await expect(page.getByRole('alert')).toContainText('Use a PNG, JPEG, WebP or GIF picture.');
+});
+
+test('no horizontal scroll, and the layout follows the window', async ({ page }, info) => {
+  await open(page);
+  await importKitchen(page);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  if (sizeOf(info) === 'phone') {
+    await expect(page.locator('.pq-bottom-bar')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+  } else {
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Practice quiz');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('New quiz');
+    await expect(page.locator('.pq-bottom-bar')).toHaveCount(0);
+  }
+  const bar = await page.locator('.pq-logo img.logo-day, .pq-logo img.logo-evening').first().evaluate((img) => (img as HTMLImageElement).currentSrc);
+  expect(bar).toContain('/brand/v1/emblem-');
+});
+
+test('has no accessibility violations in the builder, the dialogs, taking the quiz and the score', async ({ page }) => {
+  test.slow(); // nine full axe scans in one test
+  const scan = async (label: string) => {
+    const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+    expect(result.violations.map((v) => `${label} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+  };
+  await open(page);
+  await scan('builder');
+  await importKitchen(page);
+  await scan('builder with questions');
+  await page.getByRole('button', { name: 'Import' }).click();
+  await scan('import paste');
+  await page.getByRole('tab', { name: 'File' }).click();
+  await scan('import file');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await scan('menu');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await scan('print dialog');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await scan('taking');
+  await option(page, 'Whisk').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await scan('checked');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await option(page, 'Colander').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await scan('checked, select all');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await option(page, 'Spatula').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await page.getByRole('button', { name: 'See results' }).click();
+  await scan('score');
+});
+
+test('dialogs trap Tab and return focus to the control that opened them', async ({ page }) => {
+  await open(page);
+  const opener = page.getByRole('button', { name: 'Import', exact: true });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Import questions' });
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+  }
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(opener).toBeFocused();
+});
+
+test('the home page vial now says practice quiz and links to the builder, with the same picture', async ({ page }) => {
+  await page.goto('/');
+  const vial = page.locator('[data-platter-vial][data-name="practice quiz"]');
+  await expect(vial).toHaveCount(1);
+  await expect(vial).toHaveAttribute('data-href', '/practice-quiz');
+  await expect(vial.locator('.platter-name')).toHaveText('practice quiz');
+  await expect(vial.locator('img.platter-img')).toHaveAttribute('src', '/vials/v2/vial-learn-mode.webp');
+  await expect(page.locator('[data-platter-vial][data-name="learn"]')).toHaveCount(0);
+});
