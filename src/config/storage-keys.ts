@@ -21,6 +21,7 @@ import { KEYS_KEY as CALC_KEYS_KEY, POS_KEY as CALC_POS_KEY } from '../lib/math-
 import { PILLO_HARD_MODE_STORAGE_KEY, VIALO_HARD_MODE_STORAGE_KEY } from '../islands/vialokeys';
 import { STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY } from '../islands/gameresults';
 import { PICCLINE_SAVE_KEY } from '../islands/picclinesave';
+import { CROSSWORD_SAVE_KEY, SUDOKU_SAVE_KEY, VIALO_SAVE_KEY } from '../islands/gamesavekeys';
 import { GAME_SETTINGS_STORAGE_KEY } from '../islands/gamesettings';
 import { GAME_HELP_STORAGE_KEY } from '../islands/gamehelpkeys';
 import { GUEST_IMPORT_MARKER_PREFIX } from '../islands/guestimportrun';
@@ -84,6 +85,9 @@ export const storageKeys: readonly StorageKey[] = Object.freeze([
   { group: 'games', name: SUDOKU_STATS_STORAGE_KEY, storage: 'local', holds: 'sudoku solve days, levels and times, when stats are on', purpose: 'show sudoku stats per level', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'the level, date and time taken for your first solve of each level each day' } },
   { group: 'games', name: TACHYYY_STORAGE_KEY, storage: 'local', holds: 'tachyyy mode on or off, and the seconds you chose per question', purpose: 'remember your countdown choice', onDeletion: 'cleared', disclosure: { section: SETTINGS, phrase: 'your tachyyy mode choice' } },
   { group: 'games', name: PICCLINE_SAVE_KEY, storage: 'local', holds: "today's word path board: answers and other words found, cues used and wrong tries", purpose: 'bring the board back after a reload and keep a finished board finished that day', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'piccline also saves the board you are playing today on this device' } },
+  { group: 'games', name: VIALO_SAVE_KEY, storage: 'local', holds: "today's word-guessing game: the words you tried", purpose: 'bring the board back after a reload and keep a finished game finished that day', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'also save the board you are playing today on this device' } },
+  { group: 'games', name: SUDOKU_SAVE_KEY, storage: 'local', holds: "today's sudoku boards, one per level: numbers, cues, marks, time and error count", purpose: 'bring the board back after a reload and keep a finished board finished that day', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'also save the board you are playing today on this device' } },
+  { group: 'games', name: CROSSWORD_SAVE_KEY, storage: 'local', holds: "today's crossword boards, one per size: letters, revealed or checked squares, help used and time", purpose: 'bring the board back after a reload and keep a finished board finished that day', onDeletion: 'cleared', disclosure: { section: GAMES, phrase: 'also save the board you are playing today on this device' } },
   { group: 'games', name: CROSSWORD_SETTINGS_KEY, storage: 'local', holds: 'crossword settings', purpose: 'remember crossword settings', onDeletion: 'cleared', disclosure: sharedSettings },
   { group: 'games', name: SUDOKU_SETTINGS_KEY, storage: 'local', holds: 'sudoku settings', purpose: 'remember sudoku settings', onDeletion: 'cleared', disclosure: sharedSettings },
   { group: 'games', name: GAME_SETTINGS_STORAGE_KEY, storage: 'local', holds: 'high contrast, reduced motion and game sounds', purpose: 'remember the shared game settings', onDeletion: 'cleared', disclosure: sharedSettings },
