@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { firefox } from '@playwright/test';
 import { describe, expect, it } from 'vitest';
 import config, { headedFirefoxLaunch } from '../../playwright.config';
@@ -32,11 +32,17 @@ describe('headed Firefox', () => {
 
   it('has a script that can be run and that gives the browser a free display of its own', () => {
     const { executablePath } = headedFirefoxLaunch({ HEADED_FIREFOX: '1' }, 'linux');
-    expect(statSync(executablePath!).mode & 0o111).not.toBe(0);
-    const script = readFileSync(executablePath!, 'utf8');
-    expect(script.startsWith('#!/bin/sh\n')).toBe(true);
-    expect(script).toContain('exec xvfb-run --auto-servernum ');
-    expect(script).toContain('"$CUEORY_REAL_BROWSER" "$@"');
+    // One open file for both looks, so the file that is checked is the file that is read.
+    const file = openSync(executablePath!, 'r');
+    try {
+      expect(fstatSync(file).mode & 0o111).not.toBe(0);
+      const script = readFileSync(file, 'utf8');
+      expect(script.startsWith('#!/bin/sh\n')).toBe(true);
+      expect(script).toContain('exec xvfb-run --auto-servernum ');
+      expect(script).toContain('"$CUEORY_REAL_BROWSER" "$@"');
+    } finally {
+      closeSync(file);
+    }
   });
 
   it('is what the firefox-desktop project launches with', () => {
