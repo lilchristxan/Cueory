@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   buildResultShareLine,
   discardPendingResultCard,
@@ -140,7 +140,7 @@ export default function GameResultsHost() {
 
   // While the dialog is open, the page behind it is inert and cannot scroll.
   const open = card !== null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !dialog.current) return;
     const restoreInert = inertOutside(dialog.current, document.body);
     const restoreScroll = lockPageScroll(document.documentElement, document.body, window);
