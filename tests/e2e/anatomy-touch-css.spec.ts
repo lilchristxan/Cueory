@@ -8,7 +8,6 @@ import { openLabPanels } from './anatomy-lab-panels';
  */
 test('anatomy canvas keeps touch-action from its stylesheet, not only inline styles', async ({ page }) => {
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
 
   const canvas = page.locator('canvas');

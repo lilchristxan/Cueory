@@ -20,6 +20,7 @@ const routes: Array<[string, string]> = [
   ['questions', '/learn/questions'],
   ['courses', '/courses'],
   ['play', '/play'],
+  ['organizer', '/organizer'],
   ['pillo', '/play/pillo'],
   ['wordpill', '/play/wordpill'],
   ['piccline', '/play/piccline'],
@@ -29,6 +30,7 @@ const routes: Array<[string, string]> = [
   ['med math', '/learn/math'],
   ['math module', '/learn/math/oral-meds'],
   ['sign in', '/signin'],
+  ['notebook', '/notebook'],
   ['account', '/account'],
   ['support', '/support'],
   ['privacy', '/privacy'],
@@ -83,16 +85,13 @@ for (const [name, path] of routes) {
   });
 }
 
-test('support: the mission line is said once and the closing line is plain upright Lato (BRAND.md)', async ({ page }) => {
+test('support: no mission panel, thanks line or card taglines (copy cut)', async ({ page }) => {
   await markPanelsSeen(page);
   await page.goto('/support');
   await expect(page.getByText('making nursing school simpler for more nursing students.')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(1);
-  const thanks = page.getByText('thank you for helping nursing students.');
-  await expect(thanks).toBeVisible();
-  const look = await thanks.evaluate((el) => ({ style: getComputedStyle(el).fontStyle, family: getComputedStyle(el).fontFamily }));
-  expect(look.style).toBe('normal');
-  expect(look.family).toMatch(/lato/i);
+  await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(0);
+  await expect(page.getByText('thank you for helping nursing students.')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4);
 });
 
 test('account (signed out): the message lines up with the heading', async ({ page }) => {

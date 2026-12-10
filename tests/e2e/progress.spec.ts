@@ -79,7 +79,7 @@ test('skipping after another tab forgets does not restore the stale answers (Cod
 
   // Another tab forgets all progress.
   const other = await context.newPage();
-  await other.goto('/progress');
+  await other.goto('/account');
   await other.getByRole('button', { name: 'forget my progress on this device' }).click();
   await other.getByRole('button', { name: 'yes, forget it' }).click();
   await expect(other.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
@@ -120,6 +120,8 @@ test('card piles and stars show on the progress page; download and forget work',
   test.slow(); // several accessibility scans in one flow
   await page.goto('/progress');
   await expect(page.getByText('nothing saved yet.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'download my progress' })).toHaveCount(0);
+  await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
 
   await page.goto('/learn/study-skills/cards');
@@ -141,6 +143,7 @@ test('card piles and stars show on the progress page; download and forget work',
   await expect(page.getByText('1 know it · 1 still learning · 1 star')).toBeVisible();
   await noSideScroll(page);
 
+  await page.goto('/account');
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'download my progress' }).click();
   const file = await downloading;
@@ -162,6 +165,7 @@ test('card piles and stars show on the progress page; download and forget work',
   await page.keyboard.press('Enter');
   await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeFocused();
   expect(await saved(page)).toBeNull();
+  await page.goto('/progress');
   await expect(page.getByText('nothing saved yet.', { exact: false })).toBeVisible();
   // The theme pick and the promo and pop-up dates aren't progress, so they stay.
   expect(await page.evaluate(() => localStorage.getItem('cueory-promo-seen'))).not.toBeNull();
@@ -186,6 +190,7 @@ test('stars kept only under old keys show on the progress page, and forget remov
   await page.goto('/progress');
   await expect(page.getByText('0 know it · 0 still learning · 1 star')).toHaveCount(2);
   await expect(page.getByText('a deck no longer on the site (retired-deck)')).toBeVisible();
+  await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeEnabled();
 
   await page.getByRole('button', { name: 'forget my progress on this device' }).click();
@@ -194,10 +199,12 @@ test('stars kept only under old keys show on the progress page, and forget remov
   expect(left).toEqual([]);
 });
 
-test('the progress page picks up what another tab saves, and the download includes it (Codex on #74)', async ({ page, context }) => {
-  await page.goto('/progress');
-  await expect(page.getByText('nothing saved yet.', { exact: false })).toBeVisible();
+test('the progress and account pages pick up what another tab saves, and the download includes it (Codex on #74)', async ({ page, context }) => {
+  await page.goto('/account');
   await expect(page.getByRole('button', { name: 'download my progress' })).toBeDisabled();
+  const view = await context.newPage();
+  await view.goto('/progress');
+  await expect(view.getByText('nothing saved yet.', { exact: false })).toBeVisible();
 
   const other = await context.newPage();
   await other.goto('/learn/study-skills/cards');
@@ -205,8 +212,9 @@ test('the progress page picks up what another tab saves, and the download includ
   await other.getByRole('button', { name: 'Know it' }).click();
   await other.close();
 
-  // The other tab's save reaches this page through the browser's storage event.
-  await expect(page.getByText('1 know it · 0 still learning · 0 stars')).toBeVisible();
+  // The other tab's save reaches both pages through the browser's storage event.
+  await expect(view.getByText('1 know it · 0 still learning · 0 stars')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'download my progress' })).toBeEnabled();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'download my progress' }).click();
   const content = JSON.parse(readFileSync((await (await downloading).path())!, 'utf8'));
@@ -221,7 +229,7 @@ test('an open card deck does not bring back stars or piles forgotten in another 
   expect((await saved(page)).decks['study-skills-01'].starred).toEqual(['ss01-c01']);
 
   const other = await context.newPage();
-  await other.goto('/progress');
+  await other.goto('/account');
   await other.getByRole('button', { name: 'forget my progress on this device' }).click();
   await other.getByRole('button', { name: 'yes, forget it' }).click();
   await expect(other.getByText('done. your progress is no longer saved on this device.')).toBeVisible();

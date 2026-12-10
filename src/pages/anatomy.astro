@@ -12,9 +12,13 @@ import { encodeAnatomySystem } from '../islands/anatomy-island-data';
 import { modelBytesFor } from '../islands/anatomymodelsize';
 import SupportLine from '../components/SupportLine.astro';
 import { publicAnatomySystems } from '../islands/anatomypublic';
+import { withSynonyms } from '../islands/anatomysynonyms';
+import synonymFile from '../../content/anatomy-synonyms/uberon-fma-synonyms.json';
 
 const files = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
-const systems = publicAnatomySystems(files);
+const gated = publicAnatomySystems(files);
+// Related names for search (Uberon, CC BY 3.0): attached only to systems this build already shows.
+const systems = withSynonyms(gated, synonymFile);
 const ready = systems.length > 0;
 // Model download size shown on the cover without loading any GLBs.
 const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.url));
@@ -22,7 +26,7 @@ const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.u
 
 <Layout title="anatomy lab" description="Learn body structures by name in a 3D anatomy lab, with a plain text list for devices that cannot run 3D or JavaScript." variant="study" noindex={!ready}>
   <div class="mx-auto max-w-page space-y-8 pt-8 pb-section">
-    <h1 class="text-2xl text-ink">anatomy lab</h1>
+    <h1 class="sr-only">anatomy lab</h1>
     {
       ready ? (
         <>

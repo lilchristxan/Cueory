@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { isEveningProject, sizeOf } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -42,7 +42,9 @@ async function checkEveningColors(page: import('@playwright/test').Page): Promis
     // Game pages have no site header (Games v2 frame): the frame's own panel and column stand in for it, so the same
     // Evening check still covers the top of the screen.
     const topRegion = document.querySelector('[data-game-page] .game-frame') ? '.game-frame' : 'header';
-    for (const regionName of ['main', topRegion, 'footer']) {
+    // /breaks is a full-screen page with no header or footer: only main is checked there.
+    const fullScreen = document.querySelector('.brk-screen') !== null;
+    for (const regionName of fullScreen ? ['main'] : ['main', topRegion, 'footer']) {
       const region = document.querySelector(regionName);
       if (!region) {
         problems.push(regionName + ': missing landmark');
@@ -84,18 +86,25 @@ test.describe('Task 94: full-site Evening palette audit', () => {
           // promo cover the page while this color-contrast audit runs.
           localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now()));
           // First verify the DEVICE-dark palette before explicitly choosing
-          // the footer's "dark" option.
-          localStorage.removeItem('cueory-theme');
+          // the footer's "dark" option. The immersive lab case chooses on a
+          // normal route, then navigates there with that saved choice intact.
+          if (window.location.pathname !== '/preview/anatomy-lab') localStorage.removeItem('cueory-theme');
         } catch {
           // Device-dark mode must still work without localStorage.
         }
       });
 
       const findings: string[] = [];
-      const response = await page.goto(route);
-      const expectedStatus = route === missingPage ? 404 : 200;
+      const immersiveAnatomy = route === '/preview/anatomy-lab';
+      // The open anatomy lab intentionally hides site chrome, including the footer theme control. Verify
+      // device-dark mode and choose the persisted Dark option on an ordinary page, then carry that real
+      // preference into the immersive route below.
+      const setupRoute = immersiveAnatomy ? '/privacy' : route;
+      const response = await page.goto(setupRoute);
+      await settleProfileRedirect(page, setupRoute);
+      const expectedStatus = setupRoute === missingPage ? 404 : 200;
       if (response?.status() !== expectedStatus) {
-        findings.push('HTTP status: expected ' + expectedStatus + ', got ' + (response?.status() ?? 'none'));
+        findings.push(setupRoute + ': HTTP status: expected ' + expectedStatus + ', got ' + (response?.status() ?? 'none'));
       }
 
       const deviceMode = await page.evaluate(() => ({
@@ -110,12 +119,29 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       const darkChoice = page.locator('footer [data-theme-picker] input[type="radio"][value="dark"]');
       // The theme switch is in the footer's links panel, behind its chevron (Task 85).
       const footerLinks = page.locator('footer [data-footer-toggle]');
-      if ((await footerLinks.getAttribute('aria-expanded')) === 'false') await footerLinks.click();
-      if ((await darkChoice.count()) !== 1) {
+      // /breaks is a full-screen page with no footer (like the game pages, D-207): choose Dark the way the picker does.
+      const noFooter = route === '/breaks';
+      if (noFooter) {
+        await page.evaluate(() => { localStorage.setItem('cueory-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
+      } else if ((await footerLinks.getAttribute('aria-expanded')) === 'false') await footerLinks.click();
+      if (noFooter) {
+        // no footer picker to check
+      } else if ((await darkChoice.count()) !== 1) {
         findings.push('footer: missing Dark theme radio');
       } else {
         await darkChoice.check();
         if (!(await darkChoice.isChecked())) findings.push('footer: Dark choice did not remain checked');
+      }
+
+      if (immersiveAnatomy) {
+        const labResponse = await page.goto(route);
+        if (labResponse?.status() !== 200) {
+          findings.push(route + ': HTTP status after persisted Dark navigation: expected 200, got ' + (labResponse?.status() ?? 'none'));
+        }
+        await expect(
+          page.locator('html.lab-open'),
+          'the anatomy lab must reach its immersive state before the palette audit',
+        ).toHaveCount(1);
       }
 
       const selected = await page.evaluate(() => ({
@@ -130,7 +156,9 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       }));
 
       if (selected.choice !== 'dark') findings.push('html[data-theme]: expected dark, got ' + selected.choice);
-      if (selected.stored !== 'dark') findings.push('footer Dark choice was not saved on this device');
+      if (selected.stored !== 'dark') {
+        findings.push(immersiveAnatomy ? 'persisted Dark choice was not saved on this device' : 'footer Dark choice was not saved on this device');
+      }
       if (selected.page !== '#1c1917') findings.push('Evening page is not Charcoal: ' + selected.page);
       if (selected.surface !== '#3a2d24') findings.push('Evening surface is not Walnut: ' + selected.surface);
       if (selected.ink !== '#f9f5ef') findings.push('Evening ink is not Ivory: ' + selected.ink);
@@ -157,15 +185,20 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       if (route === '/learn/study-skills/label-it') {
         const board = page.getByTestId('labelit');
         await expect(
-          board.getByTestId('labelit-status'),
+          board.getByTestId('card-count'),
           'the label-it diagram must finish loading before the Evening audit',
         ).toBeVisible({ timeout: 15000 });
         await expect(
-          board.locator('[data-testid^="cover-"]').first(),
-          'the diagram must show at least one cover before the Evening audit',
+          board.locator('[data-shape]').first(),
+          'the diagram must show at least one mask before the Evening audit',
         ).toBeVisible();
         await expect.poll(
-          () => board.locator('img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+          () => board.locator('.li-svg image').evaluate((node) => new Promise<boolean>((resolve) => {
+            const probe = new Image();
+            probe.onload = () => resolve(probe.naturalWidth > 0);
+            probe.onerror = () => resolve(false);
+            probe.src = node.getAttribute('href') ?? '';
+          })),
           { timeout: 15000, message: 'the diagram image must load before the Evening audit' },
         ).toBe(true);
       }

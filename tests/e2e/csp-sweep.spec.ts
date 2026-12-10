@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { withoutWebkitSelectReports } from './csp-allow';
 import { markGameRulesSeen } from './clock';
 import { trackDocumentRequests } from './document-requests';
@@ -82,6 +83,7 @@ test.describe('Task 191: every built route obeys CSP', () => {
       const pending = trackRequests(page);
       const response = await page.goto(route);
       expect(response?.status(), `${route}: HTTP response`).toBe(route === missingPage ? 404 : 200);
+      await settleProfileRedirect(page, route);
       const policy = response?.headers()['content-security-policy'] ??
         await page.locator('meta[http-equiv="content-security-policy" i]').getAttribute('content');
       expect(policy, `${route}: an enforced CSP must be present`).toBeTruthy();

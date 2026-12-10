@@ -92,6 +92,8 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
   const [pending, setPending] = useState<AuthAction | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [forgot, setForgot] = useState(false);
+  // After "create account" sends the confirmation email, the same button becomes "retry" and sends it again.
+  const [sent, setSent] = useState(false);
   const [next, setNext] = useState('/progress');
   const busy = useRef(false);
   const deadline = useRef(0);
@@ -147,6 +149,7 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
         return;
       }
       setMessage(outcome.message);
+      if (outcome.message === signInMessage('signup-sent')) setSent(true);
       if (outcome.cooldown) {
         deadline.current = Date.now() + 60_000;
         setSeconds(60);
@@ -157,6 +160,7 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
   };
 
   const locked = pending !== null || seconds > 0;
+  const retry = mode === 'signup' && sent;
   const switchForgot = (value: boolean) => {
     if (busy.current) return;
     setForgot(value);
@@ -188,11 +192,10 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
           {name.trim() && <span className="absolute -right-1 bottom-0 flex h-6 w-6 items-center justify-center rounded-pill bg-button text-sm text-on-button">+</span>}
         </div>
         <h2 className="font-display text-accent-lg leading-relaxed">create your account</h2>
-        <p className="mt-2 text-ink-soft">save your progress and pick up where you left off.</p>
       </div>}
       {forgot && <h2 className="mb-4 text-lg leading-relaxed">forgot password?</h2>}
       <form ref={form} id={`${id}-form`} noValidate onSubmit={event => {
-        event.preventDefault(); void submit(forgot ? 'forgot' : mode);
+        event.preventDefault(); void submit(forgot ? 'forgot' : retry ? 'resend' : mode);
       }} className="space-y-4 text-left">
         {mode === 'signup' && <div>
           <label htmlFor={`${id}-name`}>display name</label>
@@ -205,12 +208,12 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
         <div>
           <label htmlFor={`${id}-email`}>email</label>
           <input id={`${id}-email`} name="email" type="email" autoComplete="email" inputMode="email" required maxLength={254}
-            value={email} readOnly={pending !== null} onChange={event => { setEmail(event.target.value); setProblem(null); }}
+            value={email} readOnly={pending !== null} onChange={event => { setEmail(event.target.value); setProblem(null); setSent(false); }}
             className={authInput} aria-invalid={problem?.field === 'email' ? true : undefined}
             aria-describedby={problem?.field === 'email' ? `${id}-email-error` : undefined} />
           {problem?.field === 'email' && <p id={`${id}-email-error`} role="alert" className="mt-2 text-sm">{problem.message}</p>}
         </div>
-        {!forgot && <PasswordField id={`${id}-password`} value={password} onChange={value => { setPassword(value); setProblem(null); }}
+        {!forgot && !retry && <PasswordField id={`${id}-password`} value={password} onChange={value => { setPassword(value); setProblem(null); }}
           readOnly={pending !== null} fresh={mode === 'signup'} problem={problem?.field === 'password' ? problem.message : undefined} />}
         {mode === 'signin' && <div className="text-right">
           <button type="button" aria-expanded={forgot} aria-controls={`${id}-form`} className="min-h-12 underline"
@@ -218,7 +221,7 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
         </div>}
         <button type="submit" className={`${authButton} bg-button text-on-button hover:bg-button-hover`}
           aria-disabled={locked} aria-describedby={seconds > 0 ? `${id}-countdown` : undefined}>
-          {pending === 'google' ? 'opening google…' : pending ? 'please wait…' : forgot ? 'send reset link' : mode === 'signup' ? 'create account' : 'sign in'}
+          {pending === 'google' ? 'opening google…' : pending ? 'please wait…' : forgot ? 'send reset link' : retry ? 'retry' : mode === 'signup' ? 'create account' : 'sign in'}
         </button>
       </form>
       {seconds > 0 && <p id={`${id}-countdown`} className="mt-2 text-sm text-ink-soft">

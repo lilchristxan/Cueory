@@ -4,15 +4,17 @@ import GamePage from '../../components/GamePage.astro';
 import SutureToday from '../../islands/SutureToday';
 import { dailyGames, gamePagesBareHeader } from '../../config/games';
 import { wordPathSamples } from '../../config/gamesamples';
+import { boardPuzzles } from '../../islands/suturepath';
 
 const game = dailyGames.find((item) => item.id === 'suture')!;
-const samples = await wordPathSamples();
+// Board-format puzzles only: the older 11 x 11 search's letters are under 44 px on a phone, so it lives at /preview/word-search.
+const samples = boardPuzzles(await wordPathSamples());
 ---
 <Layout title={`${game.name} · legacy word path`} description="trace theme words through a board of letters in piccline, cueory's legacy word path route for retained bookmarks." socialImage="/share/games-scene.png" noindex={true} canonicalTo="/play/piccline" bareHeader={gamePagesBareHeader}>
 <GamePage game={game} showcase framed>
   <h1 slot="title" id="word-path-heading" class="display mt-4 text-center text-display wrap-anywhere sm:text-display-lg">{game.name}</h1>
   <section class="mt-6" aria-labelledby="word-path-heading">
-    <SutureToday client:only="react" puzzles={samples} name={game.name} framed />
+    <SutureToday client:load puzzles={samples} name={game.name} framed />
     <noscript><p>{game.name} needs JavaScript.</p></noscript>
   </section>
 </GamePage>

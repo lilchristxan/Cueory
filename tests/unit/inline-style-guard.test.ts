@@ -21,8 +21,10 @@ function quotedStyleLines(source: string): number[] {
 const jsxStyleAllowlist: Record<string, [number, string]> = {
   'islands/PulseGame.tsx': [1, 'sets only the --pillo-share custom property, which the stylesheet turns into a bar length'],
   'islands/VialoGame.tsx': [1, 'sets only the --pillo-share custom property, which the stylesheet turns into a bar length'],
-  'islands/LabelItBoard.tsx': [1, 'label boxes are positioned from submitted image percentages at runtime'],
+  'islands/labelit/Canvas.tsx': [2, 'the stage sets the picture ratio and zoom custom properties, and overlays (selection frame, group badge, text box) are placed over the picture by shares of its size, both computed at runtime'],
   'islands/AnatomyLab.tsx': [1, 'bulk-download preview boxes are positioned from measured pixel geometry at runtime'],
+  'islands/DiagramEditor.tsx': [2, 'the canvas sets the zoom and pan custom properties, and the floating format bar is placed beside the selected shape, both computed at runtime'],
+  'islands/DiagramWorld.tsx': [2, 'each shape sets its own position and size custom properties, and the connector rubber band end dot follows the pointer, all computed at runtime'],
   'islands/ShareSheet.tsx': [1, 'false positive: `style` is a card-option prop naming a share style, not CSS'],
 };
 

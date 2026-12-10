@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
+import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
 
 // The message-glove note: 30 minutes into a visit, then every 30 minutes, on every page except games (src/islands/
 // stickynote.ts has the rules; src/components/GloveNote.astro shows it). Playwright's clock jumps the 30 minutes.
@@ -23,6 +24,10 @@ async function openAt(page: Page, path: string) {
   }, SIGNUP_POPUP_STORAGE_KEY);
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
+  // Wait for startGloveNote() (dynamically imported after load) to save the visit start before jump() moves the clock.
+  if (await page.getByTestId('glove-note-region').count()) {
+    await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, VISIT_STORAGE_KEY);
+  }
 }
 
 /** Moves the page clock on, then lets its once-a-second check run a few times (loading the list, then showing). */
@@ -506,3 +511,13 @@ for (const size of centredSizes) {
     expect(box.width).toBeGreaterThanOrEqual(expected - 2);
   });
 }
+
+test('shows the note after 31 minutes even when the glovenote script takes 2 seconds to arrive', async ({ page }) => {
+  await page.route(/glovenote.*\.js/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue();
+  });
+  await openAt(page, '/');
+  await jump(page, 31);
+  await expect(note(page)).toBeVisible();
+});

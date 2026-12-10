@@ -29,7 +29,6 @@ async function watchErrors(page: Page): Promise<string[]> {
 
 async function openLab(page: Page, url = URL) {
   await page.goto(url);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'reset view' })).toBeEnabled({ timeout: 20_000 });
@@ -518,14 +517,14 @@ test.describe('anatomy lab: worksheet', () => {
 });
 
 test.describe('anatomy lab: download notes and lesson links', () => {
-  test('the cover says what the first tap downloads, and promises no size for the test shapes', async ({ page }) => {
+  test('the lab opens on its own: no cover, no download note, no sideways scroll', async ({ page }) => {
     await page.goto(URL);
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText('loads the 3D viewer, then one body system at a time.');
-    // Without the fixture the first real system is named with its measured size (a draft: this build shows drafts).
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
     await page.goto('/preview/anatomy-lab');
-    await expect(page.getByTestId('anatomy-cover-note')).toHaveText(
-      /^loads the 3D viewer, then one body system at a time\. the first, .+, is a \d+(\.\d)? (KB|MB) download\.$/,
-    );
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-cover-note')).toHaveCount(0);
     await noSidewaysScroll(page);
   });
 

@@ -5,6 +5,7 @@ import { answeredCount, newSeed, nextQuestion, restoreSitting, savedSeed, toDraf
 import { clearResume, readResume, saveResume } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import { capEvents, readAdaptive, saveAdaptive } from '../scripts/adaptivestore';
+import { LockdownButton, LockdownExits, LockdownOverlay, useLockdown } from './Lockdown';
 import { localClock, unitMasteryPercent } from '../scripts/unitmastery';
 
 /** One question as the labeled sample serves it. Real questions will arrive through the permission-checked question path instead. */
@@ -18,6 +19,7 @@ interface Loaded { unit: SampleUnit; items: SampleQuestion[] }
 const primary = 'press inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-pill bg-button px-6 py-3 text-on-button hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60';
 const secondary = 'press inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-pill border border-control px-6 py-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2';
 const PAGE = '/preview/pre-test';
+const lockButton = 'press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:bg-surface';
 
 type View = { kind: 'idle' } | { kind: 'running' } | { kind: 'stopped' } | { kind: 'results' };
 
@@ -47,6 +49,7 @@ function Body({ data }: { data: Loaded }) {
   const [seed, setSeed] = useState<string>();
   const [sitting, setSitting] = useState<Sitting>({ answers: {}, phase: 'working' });
   const [view, setView] = useState<View>({ kind: 'idle' });
+  const lock = useLockdown(view.kind === 'running');
   const [picked, setPicked] = useState<number>();
   const [percent, setPercent] = useState(0);
   const [resumable, setResumable] = useState<{ done: number; total: number }>();
@@ -98,6 +101,7 @@ function Body({ data }: { data: Loaded }) {
     setResumable(undefined);
     clearResume(browserStorage());
     setView({ kind: 'running' });
+    lock.restart();
   }
 
   function persist(next: Sitting) {
@@ -160,6 +164,7 @@ function Body({ data }: { data: Loaded }) {
                 <button type="button" className={secondary} onClick={begin}>Start over</button>
               </>
             ) : <button type="button" className={primary} onClick={begin}>Take the pre-test</button>}
+            <LockdownButton state={lock.state} onToggle={() => { void lock.toggle(); }} className={lockButton} />
           </div>
           {resumable && <p className="text-sm text-ink-soft" data-testid="pretest-resume">Saved: question {Math.min(resumable.done + 1, resumable.total)} of {resumable.total}.</p>}
         </section>
@@ -218,6 +223,7 @@ function Body({ data }: { data: Loaded }) {
         {groups.untested.length > 0 && (
           <p className="text-sm text-ink-soft" data-testid="pretest-untested">Not enough questions yet to check: {groups.untested.map((r) => titleOf(r.topic)?.title).join(', ')}.</p>
         )}
+        <LockdownExits state={lock.state} />
         <p className="text-sm text-ink-soft">A pre-test is a quick look, so your progress bar counts these answers as a start and a later practice check will still come up. Skipping is your choice, and everything stays open.</p>
         {bar}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -239,6 +245,7 @@ function Body({ data }: { data: Loaded }) {
   const last = number === total;
   return (
     <section className="space-y-5" data-testid="pretest-question" aria-label="Pre-test question">
+      <LockdownOverlay state={lock.state} onReturn={() => { void lock.back(); }} />
       <div>
         <p className="text-sm text-ink-soft" data-testid="pretest-count">Question {number} of {total}</p>
         <progress className="block h-2 w-full" max={total} value={number - 1} aria-label={`Question ${number} of ${total}`} />

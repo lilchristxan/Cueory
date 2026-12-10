@@ -117,6 +117,33 @@
     text-wrap: balance;
   }
 
+  /* D-212: headings, sub-headings and their eyebrow/kicker lines are centred everywhere, set once here. The exceptions
+     below are the only places that stay start-aligned. In doubt, centre. */
+  h1,
+  h2,
+  h3,
+  .page-title,
+  .hero-eyebrow,
+  .modes-kicker {
+    text-align: var(--heading-align);
+  }
+
+  /* Exception: headings inside running reading text (article body, legal pages) stay start-aligned for readability. */
+  :is(.reading-copy, .lesson-body, .prose) :is(h2, h3) {
+    text-align: start;
+  }
+
+  /* Exception: user content in the Notebook editor, data tables, admin CRM tables, form labels, and card titles in
+     dense grids (centring breaks scanning). */
+  :is(.nb-editor, [contenteditable="true"], table, form label, [data-dense-grid]) :is(h1, h2, h3) {
+    text-align: start;
+  }
+
+  /* Exception: everything inside the anatomy lab keeps its own layout. */
+  :is(.anatomy-lab, [data-anatomy-lab]) :is(h1, h2, h3) {
+    text-align: start;
+  }
+
   p {
     text-wrap: pretty;
   }
