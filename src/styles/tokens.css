@@ -3297,6 +3297,17 @@
   --dg-big-radius: 0.75rem;
 }
 
+/* Video library (/videos). */
+:root {
+  --vl-radius: 0.875rem;        /* 14px — tile corners */
+  --vl-dot-pitch: 1.5rem;       /* 24px — spacing of the cover's dot pattern */
+  --vl-dot-inner: 0.08rem;      /* dot core */
+  --vl-dot-outer: 0.11rem;      /* dot soft edge */
+  --vl-dot-size: var(--vl-dot-pitch) var(--vl-dot-pitch); /* cover pattern tile */
+  --vl-dots: radial-gradient(circle, var(--color-surface) var(--vl-dot-inner), transparent var(--vl-dot-outer));
+  --vl-play-size: 3rem;         /* 48px — play disc on a lesson tile */
+}
+
 /* ---------- CRM (owner dashboard, approved dark rendering, Dec 2026) ----------
    The CRM is always in the Evening palette, whatever the visitor picked, so it has its own block: the same Charcoal,
    Walnut, Bronze, Ivory and Sand as the Evening palette, plus the sizes the approved rendering uses. Used by

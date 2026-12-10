@@ -80,6 +80,7 @@ const initialJsBudget = {
   'breaks.html': 151899,
   'coming-soon.html': 90627,
   'courses.html': 90627,
+  'videos.html': 91676,
   'disclaimer.html': 148122,
   'index.html': 153943,
   // Nursing math course pages: the account corner, the footer and (on the course and module pages) the on-device
