@@ -141,7 +141,9 @@ test.describe('anatomy lab toggles', () => {
     await expect(field).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'search', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'search', exact: true }).click();
-    // Focus leaving the search bar closes it too.
+    // Focus leaving the search bar closes it too. The lab puts the keyboard in the box a moment after it opens, so
+    // wait for it: focus that has not arrived cannot leave.
+    await expect(page.getByRole('combobox', { name: 'find a structure' })).toBeFocused();
     await page.getByRole('combobox', { name: 'find a structure' }).blur();
     await expect(page.getByRole('combobox', { name: 'find a structure' })).toHaveCount(0);
     await page.getByRole('button', { name: 'search', exact: true }).click();
