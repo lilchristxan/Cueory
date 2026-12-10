@@ -6,6 +6,7 @@
  *
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
  */
+import FullscreenButton from './FullscreenButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
@@ -90,6 +91,7 @@ export default function ScratchBoard(props: BoardProps) {
             {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
             <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
+            <FullscreenButton className="mb-btn" extra={{ 'data-v': 'ghost', 'data-hide-phone': 'true' }} />
             <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} hidePhone />
             <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
           </div>

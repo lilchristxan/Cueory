@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // The study bars' full-screen icon button. Chromium may refuse real full screen headless, so the API is stubbed.
-const PAGES = ['/learn/study-skills/learn-mode', '/learn/study-skills/cards', '/notebook?preview=1'];
+const PAGES = ['/learn/study-skills/learn-mode', '/learn/study-skills/cards', '/notebook?preview=1',
+  '/learn/study-skills/fill-in', '/learn/study-skills/matching', '/learn/study-skills/organizer', '/learn/study-skills/questions',
+  '/learn/medsurg/m00', '/learn/math/oral-meds/practice/step-builder'];
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -15,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function button(page: Page) {
-  const b = page.getByRole('button', { name: 'Full screen' });
+  const b = page.getByRole('button', { name: 'Full screen', exact: true });
   await expect(b).toBeVisible();
   return b;
 }
@@ -23,6 +25,11 @@ async function button(page: Page) {
 for (const url of PAGES) {
   test(`full screen button on ${url}`, async ({ page }) => {
     await page.goto(url);
+    if (url.includes('/practice/') && page.viewportSize()!.width < 640) {
+      // The phone practice bar keeps at most three controls (practice-declutter.spec.ts), so full screen is wide screens only there.
+      await expect(page.getByTestId('fullscreen-toggle')).toBeHidden();
+      return;
+    }
     const b = await button(page);
     await expect(b).toHaveAttribute('aria-pressed', 'false');
     await expect(b).toHaveText('');

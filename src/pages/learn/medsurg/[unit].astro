@@ -4,6 +4,7 @@
  * Titles and objectives only: planning notes, statuses and unreleased lesson content stay private. Open lessons
  * link to their pages; the rest are coming soon. The unit order is a recommendation, never a lock.
  */
+import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Layout from '../../../layouts/Layout.astro';
 import Glyph from '../../../components/Glyph.astro';
 import BackButton from '../../../components/BackButton.astro';
@@ -58,6 +59,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
   variant="study"
 >
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
+    <div class="flex justify-end"><FullscreenButton /></div>
     <div class="mx-auto max-w-prose">
       <header>
         <BackButton href="/learn" label="Back to the course library" class="-ml-3" />
