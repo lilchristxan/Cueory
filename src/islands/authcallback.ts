@@ -8,7 +8,7 @@ export type CallbackResult =
   | { kind: 'error' }
   | { kind: 'nothing' };
 
-const DEFAULT_NEXT = '/progress';
+const DEFAULT_NEXT = '/profile';
 
 /** The one sentence any failed sign-in shows. Provider error text is never read or shown (Task 164). */
 export const CALLBACK_ERROR = "sign-in didn't finish. please try again.";

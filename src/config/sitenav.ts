@@ -62,7 +62,7 @@ export const aboutPageLinks: readonly DrawerLink[] = [
   { href: '/coming-soon', label: 'coming soon + mailing list' },
   { href: '/message', label: 'contact us' },
   { href: '/support#advertise', label: 'advertise with us' },
-  { href: '/progress', label: 'my progress' },
+  { href: '/profile', label: 'my progress' },
   { href: '/privacy', label: 'privacy' },
   { href: '/terms', label: 'terms' },
   { href: '/disclaimer', label: 'disclaimer' },

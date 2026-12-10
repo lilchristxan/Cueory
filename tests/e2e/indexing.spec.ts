@@ -30,7 +30,7 @@ const noindexPages = [
   '/signup',
   '/start',
   '/subscribed',
-  '/progress',
+  '/profile',
   '/account/two-factor',
   '/learn/video-sample',
   '/breaks', // until Christian approves its sample ideas

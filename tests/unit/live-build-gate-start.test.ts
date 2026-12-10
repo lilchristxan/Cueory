@@ -28,9 +28,7 @@ describe('onboarding gate', () => {
     expect(source.match(/\bnoindex\b/g)?.length).toBe(2);
   });
 
-  it('the progress page hides its link to /start when held back', () => {
-    const page = readFileSync(new URL('../../src/pages/progress.astro', import.meta.url), 'utf8');
-    expect(page).toMatch(/setupHref=\{onboardingShown\(\) \? '\/start' : null\}/);
+  it('the progress panel hides its link to /start when held back', () => {
     const panel = readFileSync(new URL('../../src/islands/ProgressPanel.tsx', import.meta.url), 'utf8');
     expect(panel).toMatch(/setupHref = '\/start'/);
     expect(panel).not.toMatch(/href="\/start"/);

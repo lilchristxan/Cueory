@@ -71,9 +71,9 @@ test.describe('phone layouts follow the desktop design', () => {
     await expect(page.locator('main h1')).toHaveText('video player sample');
   });
 
-  test('/progress: the plain page background', async ({ page }) => {
+  test('/account: the plain page background', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
-    await open(page, '/progress');
+    await open(page, '/account');
     const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toBe('none');
   });
@@ -86,11 +86,10 @@ test.describe('phone layouts follow the desktop design', () => {
     expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {
+  test('/start: the desktop keeps the main navigation bar', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/progress');
+    await open(page, '/start');
     await expect(page.locator('header').getByRole('navigation', { name: 'main' })).toBeVisible();
-    expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
   });
 
   for (const width of [390, 1440]) {

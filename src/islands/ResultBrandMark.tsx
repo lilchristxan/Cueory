@@ -6,7 +6,7 @@
  */
 interface Props {
   /** Existing route, not a made-up /<game> page. */
-  path: '/play' | '/progress';
+  path: '/play';
 }
 
 export default function ResultBrandMark({ path }: Props) {

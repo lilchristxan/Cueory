@@ -106,7 +106,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const pages = ['/', '/play', '/learn', '/support', '/resources', '/progress', '/learn/study-skills'];
+const pages = ['/', '/play', '/learn', '/support', '/resources', '/profile', '/learn/study-skills'];
 
 test.describe('touch only (no hover)', () => {
   test.beforeEach(({}, testInfo) => {

@@ -303,7 +303,7 @@ export default function Onboarding() {
         {accountSave !== 'pending' && (
           <ul className="mt-stack space-y-2">
             <li><a href="/learn/study-skills">start studying</a></li>
-            <li><a href="/progress">see what’s saved on this device</a></li>
+            <li><a href="/profile">see what’s saved on this device</a></li>
           </ul>
         )}
       </div>

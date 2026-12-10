@@ -96,7 +96,7 @@ export default function ResetPassword({ auth: suppliedAuth }: Props) {
       </button>
     </form>
     <p role="status" aria-atomic="true" className="mt-4">{message}</p>
-    <a href={done ? '/progress' : '/signin?reset=1'} className="mt-4 inline-flex min-h-12 items-center underline">
+    <a href={done ? '/profile' : '/signin?reset=1'} className="mt-4 inline-flex min-h-12 items-center underline">
       {done ? 'continue to your progress' : 'request a new reset link'}
     </a>
   </div>;

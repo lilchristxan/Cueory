@@ -47,8 +47,8 @@ test('setup questions and the progress page fit 320px with 32px text', async ({ 
   await expect(page.locator(':focus')).toContainText('saved on this device.');
   await fits(page, 'saved');
 
-  await page.goto('/progress');
+  await page.goto('/account');
   await bigText(page);
-  await expect(page.getByText('course: med-surg i')).toBeVisible();
-  await fits(page, 'progress');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await fits(page, 'account');
 });

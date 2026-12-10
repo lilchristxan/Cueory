@@ -415,9 +415,9 @@ test.describe('sign-in callback with fake shared auth', () => {
     ]);
   });
 
-  test('sends an unsafe next value to /progress', async ({ page }) => {
+  test('sends an unsafe next value to /profile', async ({ page }) => {
     await fixture(page, `mode=callback&code=fake-code-1&next=${encodeURIComponent('//evil.example')}`);
-    await page.waitForURL(url => url.pathname === '/progress');
+    await page.waitForURL(url => url.pathname === '/profile');
   });
 
   for (const [label, query, exchanged] of [
