@@ -176,6 +176,7 @@ const current = currentHref(
       return module;
     });
 
+    const make = (tag: string, className: string) => Object.assign(document.createElement(tag), { className });
     const links = () => [...list.querySelectorAll<HTMLAnchorElement>('a')];
     let latest = 0;
 
@@ -185,14 +186,11 @@ const current = currentHref(
       list.replaceChildren(
         ...results.map((result) => {
           const item = document.createElement('li');
-          const link = document.createElement('a');
-          link.className = 'menu-result';
+          const link = make('a', 'menu-result') as HTMLAnchorElement;
           link.href = cleanUrl(result.url);
-          const title = document.createElement('span');
-          title.className = 'menu-result-title';
+          const title = make('span', 'menu-result-title');
           title.textContent = result.meta.title ?? cleanUrl(result.url);
-          const excerpt = document.createElement('span');
-          excerpt.className = 'menu-result-excerpt';
+          const excerpt = make('span', 'menu-result-excerpt');
           for (const part of excerptParts(result.excerpt)) {
             if (part.mark) {
               const mark = document.createElement('mark');
@@ -268,6 +266,9 @@ const current = currentHref(
         returnFocus = true;
         opener = button;
         dialog.showModal();
+        // Fetched on the first open only, so the scroll lock is not in the script every page loads. It then locks and unlocks by itself.
+        const lock: string = '/l.js';
+        import(/* @vite-ignore */ lock);
         // Focus starts on the close button. Left to itself, the browser focuses the first focusable thing in the panel,
         // and once the links are taller than the window the panel's own scrolling box counts as one: Chromium would
         // focus that box, which comes before the close button, instead of a control.
