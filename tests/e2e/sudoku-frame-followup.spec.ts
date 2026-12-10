@@ -148,6 +148,25 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
   }
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Sudoku difficulty picker stays large at 320px with 32px root text (${colorScheme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/play/sudoku');
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
+    await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+    const picker = page.getByTestId('game-frame-sudoku-difficulty');
+    await expect(picker).toBeVisible();
+    await expect(game(page).getByRole('gridcell')).toHaveCount(81);
+    const box = await picker.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    // The existing 2.75rem tap-target token grows to 88px at this root font size.
+    expect(box!.height).toBeGreaterThanOrEqual(88);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+}
+
 test('the gear controls the current puzzle, and the Frame picker stays in sync', async ({ page }) => {
   await page.goto('/play/sudoku');
   const board = game(page);
