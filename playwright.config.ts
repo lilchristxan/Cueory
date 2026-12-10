@@ -1,4 +1,5 @@
-import { defineConfig, devices } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, devices, firefox } from '@playwright/test';
 
 export function playwrightPort(env: NodeJS.ProcessEnv = process.env): number {
   const value = env.PLAYWRIGHT_PORT;
@@ -12,6 +13,31 @@ const port = playwrightPort();
 // Safari's engine (WebKit) and Firefox run only when CI sets ALL_ENGINES=1, which it does on pull requests into `main`
 // (D-48). Without it these projects don't exist, so ordinary pull requests and `npm run test:e2e` stay Chromium only.
 const allEngines = process.env.ALL_ENGINES === '1';
+
+/**
+ * How a headed Firefox is started. CI runs Firefox with real windows under Xvfb (HEADED_FIREFOX=1) because headless
+ * Firefox has no WebGL. Two workers would then put two windows on one virtual screen, where a real pointer event from
+ * that screen reaches the other worker's page (it ended held Anatomy Lab arrows), so every headed Firefox gets a
+ * screen of its own: Playwright starts scripts/firefox-own-display.sh, which starts an X server and then the bundled
+ * Firefox. Both launch options are Playwright's own (BrowserType.launch: `executablePath` and `env`).
+ *
+ * The script does not use `xvfb-run`. Playwright drives Firefox over two inherited pipes (file descriptors 3 and 4),
+ * and the `xvfb-run` on GitHub's runners (xvfb 2:21.1.22, Ubuntu 26.04) keeps descriptor 3 for its own messages and
+ * closes it for the program it starts (`"$@" 3>&-`). Started through it, Firefox opened but never heard Playwright,
+ * and every Firefox test failed at launch (#1540, reverted in #1541).
+ */
+export function headedFirefoxLaunch(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): { executablePath?: string; env?: Record<string, string> } {
+  // Xvfb is a Linux tool: on a Mac or Windows a headed Firefox opens on the real screen, as before.
+  if (env.HEADED_FIREFOX !== '1' || platform !== 'linux') return {};
+  const passed = Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
+  return {
+    executablePath: fileURLToPath(new URL('./scripts/firefox-own-display.sh', import.meta.url)),
+    env: { ...passed, CUEORY_REAL_BROWSER: firefox.executablePath() },
+  };
+}
 // The accessibility scan (axe) takes about 30 s per page in WebKit on a Mac, which is the whole default test limit, so
 // the engine projects get a longer limit. Only the time allowed changes; no assertion is skipped or loosened.
 const engineTimeout = 90_000;
@@ -45,8 +71,14 @@ export default defineConfig({
           {
             name: 'firefox-desktop',
             timeout: engineTimeout,
-            // CI runs Firefox headed under Xvfb (HEADED_FIREFOX=1) because headless Firefox has no WebGL.
-            use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, headless: process.env.HEADED_FIREFOX !== '1' },
+            // CI runs Firefox headed under Xvfb (HEADED_FIREFOX=1) because headless Firefox has no WebGL, each on a
+            // virtual screen of its own (headedFirefoxLaunch above).
+            use: {
+              ...devices['Desktop Firefox'],
+              viewport: { width: 1440, height: 900 },
+              headless: process.env.HEADED_FIREFOX !== '1',
+              launchOptions: headedFirefoxLaunch(),
+            },
           },
         ]
       : []),
