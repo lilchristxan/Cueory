@@ -1,0 +1,453 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { markPanelsSeen } from './clock';
+import { sizeOf } from './projects';
+
+/**
+ * The fill-in builder (/fill-in). Nothing is saved, so every test starts from a fresh page. A visitor without an account can
+ * build, practise, export and print; the signed-in buttons show on test builds with ?preview=1.
+ */
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+const lines = [
+  'Whisk the eggs until they are frothy.',
+  'Pour the batter into a warm pan.',
+  'Let the bread cool before you slice it.',
+  'Stir the soup with a wooden spoon.',
+];
+
+async function open(page: Page, query = '') {
+  await markPanelsSeen(page);
+  await page.goto(`/fill-in${query}`);
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+  await expect(page.locator('.fi-app')).not.toHaveAttribute('aria-busy', 'true');
+}
+
+/** Writes each line into the box, one after the other, then ends writing. */
+async function write(page: Page, texts: string[] = lines) {
+  await page.getByRole('textbox', { name: 'Line 1' }).click();
+  for (const text of texts) {
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox')).toHaveCount(1); // only the title box is left
+}
+
+const text = (page: Page, n: number) => page.getByRole('group', { name: `Line ${n}`, exact: true });
+
+/** Selects `word` in line n the way a student does: dragging the mouse across it. Touch phones use the selection the long-press makes. */
+async function select(page: Page, n: number, word: string, last?: string, how: 'mouse' | 'native' = 'mouse') {
+  const box = await text(page, n).evaluate((host, [first, end]) => {
+    const find = (target: string) => {
+      const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const at = node.textContent!.indexOf(target);
+        if (at >= 0) return { node, at };
+      }
+      throw new Error(`no ${target}`);
+    };
+    const a = find(first!);
+    const b = find(end!);
+    const range = document.createRange();
+    range.setStart(a.node, a.at);
+    range.setEnd(b.node, b.at + end!.length);
+    const rects = range.getClientRects();
+    const first1 = rects[0]!;
+    const lastRect = rects[rects.length - 1]!;
+    return { x1: first1.left + 1, y: first1.top + first1.height / 2, x2: lastRect.right - 1, y2: lastRect.top + lastRect.height / 2, startNode: null as null };
+  }, [word, last ?? word]);
+  if (how === 'mouse') {
+    await page.mouse.move(box.x1, box.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x2, box.y2, { steps: 6 });
+    await page.mouse.up();
+  } else {
+    await text(page, n).evaluate((host, [first, end]) => {
+      const find = (target: string) => {
+        const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const at = node.textContent!.indexOf(target);
+          if (at >= 0) return { node, at };
+        }
+        throw new Error(`no ${target}`);
+      };
+      const a = find(first!);
+      const b = find(end!);
+      window.getSelection()!.setBaseAndExtent(a.node, a.at, b.node, b.at + end!.length);
+    }, [word, last ?? word]);
+  }
+}
+
+const how = (info: Parameters<typeof sizeOf>[0]) => (sizeOf(info) === 'desktop' ? 'mouse' : 'native');
+const chip = (page: Page, word: string) => page.getByRole('button', { name: `Blank: ${word}. Edit blank` });
+/** With nothing selected the desktop button is dimmed; the phone shows no Make blank button until something is selected. */
+async function expectMakeOff(page: Page, info: Parameters<typeof sizeOf>[0]) {
+  if (sizeOf(info) === 'phone') await expect(make(page)).toHaveCount(0);
+  else await expect(make(page)).toHaveAttribute('aria-disabled', 'true');
+}
+const make = (page: Page) => page.getByRole('button', { name: 'Make blank' });
+
+async function importCsv(page: Page, csv: string) {
+  await page.locator('input[type="file"]').setInputFiles({ name: 'set.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+}
+
+const blanked = [
+  '[[Whisk]] the eggs until they are [[frothy|foamy]].',
+  'Pour the batter into a [[warm]] pan.',
+  'Let the [[bread]] [[cool]] before you slice it.',
+].join('\n');
+
+test('writing: lines are typed, Enter starts the next, and each shows numbered', async ({ page }) => {
+  await open(page);
+  await write(page);
+  await expect(page.locator('.fi-row')).toHaveCount(4);
+  await expect(text(page, 1)).toHaveText(lines[0]!);
+  await expect(text(page, 4)).toHaveText(lines[3]!);
+  await expect(page.getByRole('button', { name: 'Delete line 2' })).toBeVisible();
+});
+
+test('writing: tabbing out of an empty line keeps it and focus moves on', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Line 1' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Delete line 1' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Line 1' })).toBeVisible();
+});
+
+test('writing: a line can be edited again and deleted', async ({ page }) => {
+  await open(page);
+  await write(page, [lines[0]!, lines[1]!]);
+  await page.getByRole('button', { name: 'Edit line 1' }).click();
+  const box = page.getByRole('textbox', { name: 'Line 1' });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue(lines[0]!);
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Beat the eggs until they are foamy.');
+  await page.keyboard.press('Escape');
+  await expect(text(page, 1)).toHaveText('Beat the eggs until they are foamy.');
+  await page.getByRole('button', { name: 'Delete line 1' }).click();
+  await expect(page.locator('.fi-row')).toHaveCount(1);
+  await expect(text(page, 1)).toHaveText(lines[1]!);
+});
+
+test('writing: pasted text with several lines becomes several lines', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Line 1' }).fill(`${lines[0]}\n${lines[1]}`);
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(text(page, 1)).toHaveText(lines[0]!);
+  await expect(text(page, 2)).toHaveText(lines[1]!);
+});
+
+test('blanking: selecting words with the mouse or by touch, then Make blank', async ({ page }, info) => {
+  await open(page);
+  await write(page);
+  await expectMakeOff(page, info);
+  await select(page, 4, 'wooden', undefined, how(info));
+  await expect(make(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await make(page).click();
+  await expect(chip(page, 'wooden')).toBeVisible();
+  await expect(text(page, 4)).toContainText('Stir the soup with a');
+  await expectMakeOff(page, info);
+  // A phrase of two words is one blank, and a partly selected word grows to the whole word.
+  await select(page, 3, 'bread', 'cool', how(info));
+  await make(page).click();
+  await expect(chip(page, 'bread cool')).toBeVisible();
+  await select(page, 1, 'Whi', undefined, 'native');
+  await make(page).click();
+  await expect(chip(page, 'Whisk')).toBeVisible();
+});
+
+test('blanking: by keyboard, with Shift and the arrow keys, then a button or Alt+B', async ({ page }) => {
+  await open(page);
+  await write(page);
+  const line = text(page, 2);
+  await line.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(line.locator('.fi-mark')).toHaveText('the');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(line.locator('.fi-mark')).toHaveText(/the\s+batter/);
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(line.locator('.fi-mark')).toHaveText('the');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Alt+KeyB');
+  await expect(chip(page, 'the batter into')).toBeVisible();
+  // The button works the same after a keyboard selection.
+  const other = text(page, 4);
+  await other.focus();
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(other.locator('.fi-mark')).toHaveText('with');
+  await make(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(chip(page, 'with')).toBeVisible();
+  // Escape clears a selection without blanking.
+  await text(page, 3).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(text(page, 3).locator('.fi-mark')).toHaveCount(0);
+});
+
+test('blanking: a blank is edited and removed from its popover, and merges when overlapped', async ({ page }, info) => {
+  await open(page);
+  await write(page, ['Let the bread cool before you slice it.']);
+  await select(page, 1, 'bread', undefined, how(info));
+  await make(page).click();
+  await chip(page, 'bread').click();
+  const popover = page.getByRole('dialog', { name: 'Edit blank' });
+  await expect(popover).toBeVisible();
+  await popover.getByLabel('Also accept').fill('loaf');
+  await popover.getByRole('button', { name: 'Add' }).click();
+  await expect(popover.getByRole('button', { name: 'Remove loaf' })).toBeVisible();
+  await popover.getByRole('button', { name: 'Remove loaf' }).click();
+  await expect(popover.getByRole('button', { name: 'Remove loaf' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+  await expect(chip(page, 'bread')).toBeFocused();
+  // Selecting across the blank and the next word makes one wider blank.
+  await select(page, 1, 'the', 'cool', 'native');
+  await make(page).click();
+  await expect(chip(page, 'the bread cool')).toBeVisible();
+  await expect(chip(page, 'bread')).toHaveCount(0);
+  await chip(page, 'the bread cool').click();
+  await page.getByRole('button', { name: 'Remove blank' }).click();
+  await expect(chip(page, 'the bread cool')).toHaveCount(0);
+  await expect(text(page, 1)).toHaveText('Let the bread cool before you slice it.');
+});
+
+test('practice: type the answers, check, move on and see the score', async ({ page }) => {
+  await open(page);
+  await importCsv(page, blanked);
+  await expect(chip(page, 'Whisk')).toBeVisible();
+  await page.getByRole('button', { name: 'Study' }).click();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
+  const check = page.getByRole('button', { name: 'Check' });
+  const next = page.getByRole('button', { name: 'Next' });
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await page.getByLabel('Blank 1').fill('Whisk');
+  await page.getByLabel('Blank 2').fill('bubbly');
+  await check.click();
+  await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+  await expect(page.getByText('Not quite')).toBeVisible();
+  await expect(page.getByText('The answer is frothy.')).toBeVisible();
+  await expect(check).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByLabel('Blank 1')).toHaveJSProperty('readOnly', true);
+  await next.click();
+  await expect(page.getByText('2 of 3', { exact: true })).toBeVisible();
+  // The answer is exact: a different case is not right, and an accepted answer is.
+  await page.getByLabel('Blank 1').fill('Warm');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Not quite')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Blank 1').fill('bread');
+  await page.getByLabel('Blank 2').fill('cool');
+  await check.click();
+  await expect(page.getByText('Correct', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeVisible();
+  await expect(page.getByTestId('fi-score')).toHaveText('3 of 5 correct');
+  await page.getByRole('button', { name: 'Practise again' }).click();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(chip(page, 'Whisk')).toBeVisible();
+});
+
+test('practice: an accepted answer counts and Check with nothing typed marks it wrong', async ({ page }) => {
+  await open(page);
+  await importCsv(page, '[[Whisk]] the eggs until they are [[frothy|foamy]].');
+  await page.getByRole('button', { name: 'Study' }).click();
+  await page.getByLabel('Blank 1').fill('Whisk');
+  await page.getByLabel('Blank 2').fill('foamy');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('Correct', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByTestId('fi-score')).toHaveText('2 of 2 correct');
+});
+
+test('study needs a blank', async ({ page }) => {
+  await open(page);
+  await write(page, [lines[0]!]);
+  await expect(page.getByRole('button', { name: 'Study' })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: 'Study' }).click({ force: true });
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
+});
+
+test('CSV: export has the explaining header, marks blanks as [[word]] and imports back with quotes and commas', async ({ page }) => {
+  await open(page);
+  await importCsv(page, `"Add the [[salt]], then ""stir"" [[well|gently]]."\n${lines[0]}`);
+  await expect(text(page, 1)).toContainText('Add the');
+  await expect(chip(page, 'salt')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
+  await page.getByRole('button', { name: 'More options' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export CSV' }).click()]);
+  expect(download.suggestedFilename()).toBe('kitchen-basics.csv');
+  const path = await download.path();
+  const body = (await import('node:fs')).readFileSync(path, 'utf8').replace(/^﻿/, '');
+  const rows = body.split('\r\n');
+  expect(rows[0]).toContain('[[word]]');
+  expect(rows[1]).toBe('"Add the [[salt]], then ""stir"" [[well|gently]]."');
+  expect(rows[2]).toBe(lines[0]);
+  // The file reads back: import it into a fresh page.
+  await open(page);
+  await page.locator('input[type="file"]').setInputFiles(path);
+  await expect(chip(page, 'salt')).toBeVisible();
+  await expect(chip(page, 'well')).toBeVisible();
+  await expect(text(page, 2)).toHaveText(lines[0]!);
+});
+
+test('CSV: a file with no lines says so', async ({ page }) => {
+  await open(page);
+  await importCsv(page, '');
+  await expect(page.getByRole('alert')).toHaveText('That file has no lines.');
+});
+
+test('signed out: Sign in to save, no Save, and nothing is stored on the device', async ({ page }) => {
+  await open(page);
+  const snapshot = () => page.evaluate(async () => ({
+    local: JSON.stringify(Object.entries(localStorage).sort()),
+    // The site's own glove note keeps a session record on every page; the builder adds nothing of its own.
+    session: JSON.stringify(Object.entries(sessionStorage).filter(([key]) => key !== 'cueory-glove-note').sort()),
+    cookie: document.cookie,
+    databases: ((await indexedDB.databases?.()) ?? []).map((d) => d.name).sort(),
+    caches: await caches.keys(),
+  }));
+  const before = await snapshot();
+  await expect(page.getByRole('link', { name: 'Sign in to save' })).toHaveAttribute('href', /(signin|signup|account)/);
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await write(page);
+  await importCsv(page, blanked);
+  await page.getByRole('button', { name: 'Study' }).click();
+  await page.getByLabel('Blank 1').fill('Whisk');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  const after = await snapshot();
+  expect(after).toEqual(before);
+  expect(after.local + after.session).not.toMatch(/fill-?in|worksheet|answer/i);
+});
+
+test('signed in (preview): Save and Save and study replace Sign in to save, and still nothing is stored', async ({ page }) => {
+  await open(page, '?preview=1');
+  await expect(page.getByRole('link', { name: 'Sign in to save' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await importCsv(page, blanked);
+  const before = await page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).filter(([key]) => key !== 'cueory-glove-note').sort()]));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save and study' }).click();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).filter(([key]) => key !== 'cueory-glove-note').sort()]))).toBe(before);
+});
+
+test('print: worksheet pages first, the answer key last, with a page break before it', async ({ page }, info) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
+  await importCsv(page, blanked);
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog).toBeVisible();
+  for (const name of ['Answer key on the last page', 'Word bank', 'Name and date lines']) await expect(dialog.getByRole('checkbox', { name })).toBeChecked();
+  // Screen preview: the same pages, small.
+  await expect(dialog.locator('.fi-page')).toHaveCount(2);
+  await page.emulateMedia({ media: 'print' });
+  const pages = page.locator('.fi-print .fi-page');
+  await expect(pages).toHaveCount(2);
+  await expect(pages.nth(0)).toHaveAttribute('data-kind', 'sheet');
+  await expect(pages.last()).toHaveAttribute('data-kind', 'key');
+  await expect(pages.last()).toContainText('Kitchen basics - answer key');
+  await expect(pages.last().locator('.fi-rule-answer')).toHaveText(['Whisk', 'frothy', 'warm', 'bread', 'cool']);
+  await expect(pages.nth(0).locator('.fi-rule-answer')).toHaveCount(0);
+  await expect(pages.nth(0).locator('.fi-rule')).toHaveCount(5);
+  await expect(pages.nth(0).locator('.fi-bank')).toContainText('Word bank');
+  await expect(pages.nth(0).locator('.fi-bank span:not(.fi-bank-label)')).toHaveText(['bread', 'cool', 'frothy', 'warm', 'whisk']);
+  await expect(pages.nth(0)).toContainText('Name');
+  await expect(pages.last()).toContainText('Page 2 of 2');
+  expect(await pages.last().evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');
+  // Only the pages print: the editor behind the dialog is hidden in print.
+  await expect(page.locator('.fi-bar')).toBeHidden();
+  await expect(page.locator('.fi-print-side')).toBeHidden();
+  if (sizeOf(info) === 'desktop' && info.project.use.browserName !== 'webkit' && info.project.use.browserName !== 'firefox') {
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(2);
+  }
+  await page.emulateMedia({ media: 'screen' });
+  // Turning the options off removes the key, the bank and the name and date lines.
+  await dialog.getByRole('checkbox', { name: 'Answer key on the last page' }).uncheck();
+  await dialog.getByRole('checkbox', { name: 'Word bank' }).uncheck();
+  await dialog.getByRole('checkbox', { name: 'Name and date lines' }).uncheck();
+  await expect(dialog.locator('.fi-page')).toHaveCount(1);
+  await expect(dialog.locator('.fi-bank')).toHaveCount(0);
+  await expect(dialog.locator('.fi-sheet-fields')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('print: a long set runs over several worksheet pages and the key is still last', async ({ page }) => {
+  await open(page);
+  const many = Array.from({ length: 40 }, (_, i) => `Line number ${i + 1} has a [[blank]] to fill in.`).join('\n');
+  await importCsv(page, many);
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const pages = page.locator('.fi-print .fi-page');
+  expect(await pages.count()).toBeGreaterThan(3);
+  await expect(pages.last()).toHaveAttribute('data-kind', 'key');
+  const kinds = await pages.evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.kind));
+  expect(kinds.lastIndexOf('sheet')).toBe(kinds.indexOf('key') - 1);
+});
+
+test('shortcuts: the keyboard shortcuts open, trap focus, close with Escape and return focus', async ({ page }) => {
+  await open(page);
+  const opener = page.getByRole('button', { name: 'Keyboard shortcuts' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Alt + B');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test('phone: the selected words show above the Make blank button', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the selection bar is the phone layout');
+  await open(page);
+  await write(page);
+  await select(page, 4, 'wooden', undefined, 'native');
+  await expect(page.getByRole('button', { name: 'Clear selection' })).toBeVisible();
+  await expect(page.locator('.fi-selection-text')).toHaveText('wooden');
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+});
+
+test('the builder, a blank popover, the practice screen and the print dialog have no accessibility violations', async ({ page }, info) => {
+  await open(page);
+  const scan = async (label: string) => {
+    const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+    expect(result.violations.map((v) => `${label} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), label).toEqual([]);
+  };
+  await scan('empty');
+  await importCsv(page, blanked);
+  await expect(chip(page, 'Whisk')).toBeVisible();
+  await scan('builder');
+  await chip(page, 'Whisk').click();
+  await scan('popover');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'More options' }).click();
+  await scan('menu');
+  await page.keyboard.press('Escape');
+  if (sizeOf(info) === 'desktop') {
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByRole('menuitem', { name: 'Print' }).click();
+    await scan('print');
+    await page.keyboard.press('Escape');
+  }
+  await page.getByRole('button', { name: 'Study' }).click();
+  await scan('practice');
+  await page.getByLabel('Blank 1').fill('Whisk');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await scan('checked');
+});

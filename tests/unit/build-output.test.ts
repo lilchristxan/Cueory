@@ -51,6 +51,8 @@ const initialJsBudget = {
   'notebook.html': 91673,
   // The flashcards builder (task-build/flashcards-1): React island with the editor, study, CSV and print sheets, no third-party code. Measured 2026-12-06.
   'cards.html': 94616,
+  // The fill-in builder (task-build/fill-in-1): the page and its island; every part loads together. Measured 2026-12-06.
+  'fill-in.html': 94835,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -339,7 +341,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
   // breaks.html is a full-screen page (Christian, 6 Dec 2026): header, building strip and footer are all left out, like the game pages (D-207).
   // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
   // Focused study screens (approved #1331 design, Label it, Flashcards) and /breaks own the top of the screen.
-  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html', 'learn/study-skills/label-it.html']);
+  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html', 'learn/study-skills/label-it.html', 'fill-in.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;

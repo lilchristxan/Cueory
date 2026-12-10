@@ -1,0 +1,49 @@
+import { useEffect, useRef } from 'react';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Makes a container behave like a modal dialog: focus moves in when it opens, Tab stays inside, Escape closes it, and focus
+ * goes back to what opened it. The page behind is set inert so a screen reader or a stray click cannot reach it.
+ */
+export function useModal(open: boolean, onClose: () => void) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open || !box.current) return;
+    const node = box.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const first = node.querySelector<HTMLElement>('[data-autofocus]') ?? node.querySelector<HTMLElement>(FOCUSABLE);
+    first?.focus();
+    const root = node.closest('[data-fi-root]');
+    const behind = root ? [...root.children].filter((child) => child !== node && !child.contains(node)) : [];
+    behind.forEach((child) => child.setAttribute('inert', ''));
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.offsetParent !== null || item === document.activeElement);
+      if (!items.length) return;
+      const firstItem = items[0]!;
+      const lastItem = items[items.length - 1]!;
+      if (event.shiftKey && document.activeElement === firstItem) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && document.activeElement === lastItem) {
+        event.preventDefault();
+        firstItem.focus();
+      }
+    };
+    node.addEventListener('keydown', keydown);
+    return () => {
+      node.removeEventListener('keydown', keydown);
+      behind.forEach((child) => child.removeAttribute('inert'));
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [open]);
+  return box;
+}
