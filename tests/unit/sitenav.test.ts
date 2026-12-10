@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutLinks, aboutPageLinks, drawerPrimaryLinks, navLinks, visibleAboutLinks } from '../../src/config/sitenav';
+import { drawerHomeLink, isHomePath, aboutLinks, aboutPageLinks, drawerPrimaryLinks, navLinks, visibleAboutLinks } from '../../src/config/sitenav';
 import { legalFooterRoutes } from '../../src/config/legalfooter';
 import { dailyGames } from '../../src/config/games';
 import { gamePages } from '../../src/config/game-pages';
@@ -42,5 +42,11 @@ describe('top bar links (redesign P2)', () => {
     expect(navLinks.find((link) => link.label === 'games')?.href).toBe('/play');
     expect(dailyGames.length).toBeGreaterThan(0);
     expect(Object.values(gamePages).every((page) => page.startsWith('/play/'))).toBe(true);
+  });
+
+  it('the home row is lowercase, points at /, and is left out only on the home page', () => {
+    expect(drawerHomeLink).toEqual({ href: '/', label: 'home' });
+    expect(isHomePath('/')).toBe(true);
+    expect(isHomePath('/support')).toBe(false);
   });
 });

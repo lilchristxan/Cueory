@@ -1978,6 +1978,7 @@
 }
 /* The side bar (SiteMenu.astro), as on the boards: light drawer in Daytime, dark in Evening; rows 48 px, sub rows 44 px. */
 :root {
+  --drawer-ring-room: calc(var(--focus-width) + var(--focus-offset));
   --drawer-row: 3rem;
   --drawer-row-size: 1.0625rem;
   --drawer-sub-row: 2.75rem;

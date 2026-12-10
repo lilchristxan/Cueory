@@ -1100,6 +1100,10 @@
     min-block-size: 0;
     overflow-y: auto;
     padding-block-start: max(calc(var(--spacing) * 4.5), env(safe-area-inset-top));
+    /* The scroll box clips whatever leaves it, so it is widened by the focus ring's reach on both sides: the close
+       button's ring stays a whole circle instead of being cut at the box's left edge. */
+    padding-inline: var(--drawer-ring-room);
+    margin-inline: calc(var(--drawer-ring-room) * -1);
   }
 
   .menu-panel-socials {
