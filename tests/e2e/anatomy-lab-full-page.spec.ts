@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { expandBodySystem, openLabPanels } from './anatomy-lab-panels';
 import { markPanelsSeen } from './clock';
+import { pointerTrace, startPointerTrace } from './pointer-trace';
 import { sizeOf } from './projects';
 
 /**
@@ -24,6 +25,39 @@ async function openLab(page: Page) {
 async function openControls(page: Page) {
   const remote = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
   if ((await remote.getAttribute('aria-expanded')) === 'false') await remote.click();
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** How many square pixels two boxes share. */
+function overlap(a: Box, b: Box): number {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+/**
+ * The largest part of the 3D view that is inside the window and that a floating box does not cover: the whole view
+ * when the box is elsewhere (phone and tablet, where the controls sit under the view), otherwise the strip beside,
+ * above or below the box.
+ */
+function viewClearOf(view: Box, cover: Box, viewport: { width: number; height: number }): Box {
+  const x0 = Math.max(view.x, 0);
+  const y0 = Math.max(view.y, 0);
+  const x1 = Math.min(view.x + view.width, viewport.width);
+  const y1 = Math.min(view.y + view.height, viewport.height);
+  const strip = (left: number, top: number, right: number, bottom: number): Box => ({
+    x: left, y: top, width: Math.max(right - left, 0), height: Math.max(bottom - top, 0),
+  });
+  const whole = strip(x0, y0, x1, y1);
+  if (overlap(whole, cover) === 0) return whole;
+  const clear = [
+    strip(x0, y0, Math.min(cover.x, x1), y1), // left of the box
+    strip(Math.max(cover.x + cover.width, x0), y0, x1, y1), // right of it
+    strip(x0, y0, x1, Math.min(cover.y, y1)), // above it
+    strip(x0, Math.max(cover.y + cover.height, y0), x1, y1), // below it
+  ];
+  return clear.reduce((best, next) => (next.width * next.height > best.width * best.height ? next : best));
 }
 
 test.describe('anatomy lab: full page', () => {
@@ -266,25 +300,35 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     // The window as it is, never scrolled: scrolling would slide the arrow out from under the pointer and end the hold.
     // Only the 3D view is looked at: a whole-window look also catches the arrow itself repainting its hover or focus
     // look after the pointer lifts, which Firefox does late (a 32 x 36 px patch around the turn-right arrow in the
-    // failing release run), and that is not the model moving.
+    // failing release run), and that is not the model moving. On a wide window the controls box floats over the lower
+    // right of the 3D view, arrow included, so the look stops at the box's edge (viewClearOf).
     const canvas = page.getByRole('img', { name: /^3D model:/ });
-    const picture = async () => {
-      // Looked at where it sits in the window (an element screenshot would scroll it into view and end the hold).
-      const view = (await canvas.boundingBox())!;
-      const top = Math.max(view.y, 0);
-      const clip = { x: view.x, y: top, width: view.width, height: view.y + view.height - top };
-      return createHash('sha1').update(await page.screenshot({ clip })).digest('hex');
-    };
     const right = box.getByRole('button', { name: 'turn right', exact: true });
     await right.scrollIntoViewIfNeeded();
     const at = (await right.boundingBox())!;
+    // Looked at where it sits in the window (an element screenshot would scroll it into view and end the hold).
+    const looked = async () => viewClearOf((await canvas.boundingBox())!, (await box.boundingBox())!, page.viewportSize()!);
+    const picture = async () => createHash('sha1').update(await page.screenshot({ clip: await looked() })).digest('hex');
+    // The look has no arrow in it, and enough of the model that a turn shows.
+    const view = (await canvas.boundingBox())!;
+    const [modelX, modelY, modelWidth, modelHeight] = (await canvas.getAttribute('data-model-extent'))!.split(' ').map(Number);
+    const model = { x: view.x + modelX, y: view.y + modelY, width: modelWidth, height: modelHeight };
+    expect(overlap(await looked(), at)).toBe(0);
+    expect(overlap(await looked(), model)).toBeGreaterThan((modelWidth * modelHeight) / 4);
+    // A failed check below also says what the page heard since the press (pointer-trace.ts). Nothing is checked by it.
+    const heard = () =>
+      pointerTrace(page, `Held "turn right" at ${Math.round(at.x + at.width / 2)},${Math.round(at.y + at.height / 2)}.`);
+    const changesFrom = (look: string) => expect.poll(picture).not.toBe(look).then(() => true, () => false);
     const still = await picture();
+    await startPointerTrace(page, { selector: 'canvas[data-camera-polar]', attributes: ['data-camera-polar', 'data-model-extent'] });
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
     // Held: the view has moved, and it is still moving between two looks with no new press.
-    await expect.poll(picture).not.toBe(still);
+    const moved = await changesFrom(still);
+    expect(moved, moved ? '' : `The view never moved. ${await heard()}`).toBe(true);
     const first = await picture();
-    await expect.poll(picture).not.toBe(first);
+    const moving = await changesFrom(first);
+    expect(moving, moving ? '' : `The view moved once and then stood still. ${await heard()}`).toBe(true);
     await page.mouse.up();
     // Let go: the last step finishes drawing, and then the view stays where it is. A look taken the instant the
     // pointer lifts can catch that last step half drawn (Safari), so wait for two looks in a row to match first.
@@ -300,7 +344,8 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
       .toBe(true);
     const rested = last;
     await page.waitForTimeout(600);
-    expect(await picture()).toBe(rested);
+    const after = await picture();
+    expect(after, after === rested ? '' : `The view changed after it had come to rest. ${await heard()}`).toBe(rested);
   });
 
   test('the controls box: undo, up, redo / left, play, right / zoom out, down, zoom in, with a hide button', async ({ page }) => {
