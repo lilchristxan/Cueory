@@ -1,1 +1,1 @@
-status: w14 (#1545) home-only fixed sky, typed upstream wiring, safe renderer lifecycle, pre-JS token fallback and initial ink backing; awaiting upstream staging packages and full integration verification.
+status: w14 (#1545) home-only fixed sky, upstream API wiring, reversible motion/Save-Data fallback, permanent context-loss fallback and pre-JS gradients; awaiting upstream staging packages and full integration verification.
