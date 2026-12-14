@@ -1,0 +1,1 @@
+status: w17 — #1545 package 17: locked home sky preview, reference time and weather controls, updated theme and opt-in location controls, and unit tests; draft pending shared renderer/state/fallback integration and CI.
