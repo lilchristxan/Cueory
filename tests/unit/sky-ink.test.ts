@@ -11,10 +11,10 @@ describe('home sky ink (W16)', () => {
     const home = root();
     applySkyInk(home, { ink: 'light' });
     expect(home.dataset.skyInk).toBe('light');
-    expect(home.dataset.theme).toBe('dark');
+    expect(home.dataset.theme).toBeUndefined();
     applySkyInk(home, { ink: 'dark' });
     expect(home.dataset.skyInk).toBe('dark');
-    expect(home.dataset.theme).toBe('light');
+    expect(home.dataset.theme).toBeUndefined();
     expect(readSkyThemeChoice(home)).toBe('device');
   });
 
@@ -23,6 +23,7 @@ describe('home sky ink (W16)', () => {
     applySkyInk(home, { ink: 'light' });
     applySkyInk(home, { ink: 'dark' });
     expect(readSkyThemeChoice(home)).toBe(choice);
+    expect(home.dataset.theme).toBe(choice);
   });
 
   it('notifies the clock of a footer pick without changing the current ink', () => {
@@ -34,12 +35,14 @@ describe('home sky ink (W16)', () => {
     });
     publishSkyThemeChoice(home, 'dark');
     expect(readSkyThemeChoice(home)).toBe('dark');
-    expect(home.dataset.theme).toBe('light');
+    expect(home.dataset.theme).toBe('dark');
+    expect(home.dataset.skyInk).toBe('dark');
     publishSkyThemeChoice(home, 'device');
     expect(readSkyThemeChoice(home)).toBe('device');
     expect(choices).toEqual(['dark', 'device']);
     applySkyInk(home, { ink: 'light' });
-    expect(home.dataset.theme).toBe('dark');
+    expect(home.dataset.theme).toBeUndefined();
+    expect(home.dataset.skyInk).toBe('light');
     expect(readSkyThemeChoice(home)).toBe('device');
   });
 
@@ -50,7 +53,7 @@ describe('home sky ink (W16)', () => {
     expect(page.dataset.skyInk).toBeUndefined();
     publishSkyThemeChoice(page, 'device');
     expect(page.dataset.theme).toBeUndefined();
-    expect(page.dataset.skyThemeChoice).toBeUndefined();
+    expect(page.dataset.skyInk).toBeUndefined();
     applySkyInk(page, { ink: 'light' });
     expect(readSkyThemeChoice(page)).toBe('device');
   });
