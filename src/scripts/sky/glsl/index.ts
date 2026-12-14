@@ -111,7 +111,7 @@ function ownerSource(name: ChunkName): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 const chunks: Partial<Record<ChunkName, ShaderChunk>> = {};
-for (const name of ['atmosphere', 'precipitation'] as const) {
+for (const name of ['atmosphere', 'bodies', 'precipitation'] as const) {
   const body = ownerSource(name);
   if (body !== undefined) chunks[name] = { body };
 }
@@ -119,6 +119,11 @@ const starsSource = ownerSource('stars');
 if (starsSource !== undefined) chunks.stars = { declarations: starsSource, body: 'col+=stars(uv,as,a);' };
 const lightningSource = ownerSource('lightning');
 if (lightningSource !== undefined) chunks.lightning = { declarations: lightningSource, body: 'col = applyLightning(col, uv, as, c);' };
-// Bodies and clouds retain reference stubs until W6/W7's exact export shapes
-// are confirmed. Do not mark this draft ready until they are wired and tested.
+const cloudsSource = ownerSource('clouds');
+if (cloudsSource !== undefined) chunks.clouds = {
+  declarations: cloudsSource,
+  body: 'float c = applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv);',
+};
+// Do not mark this draft ready until the six owner modules are in staging,
+// the temporary reference stubs are removed, and the real assembly is tested.
 export const fragmentShader = assembleFragmentShader(chunks);
