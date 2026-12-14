@@ -11,16 +11,16 @@ describe('sky lightning scheduler (#1545, w9)', () => {
     expect(sky.update(3103, 1, 1).FL).toBeGreaterThan(0);
   });
 
-  it('matches the reference geometry, decay and flicker for a seeded strike', () => {
+  it('matches the reference geometry and decay with a single fading pulse for a seeded strike', () => {
     const sky = createLightning(0);
     sky.update(3000, 1, 1);
     const strike = sky.update(3001, 1, 1);
     // First two outputs of the 32-bit LCG for seed 0.
     expect(strike.BX).toBeCloseTo(.15 + .7 * (1013904223 / 4294967296), 12);
     expect(strike.BS).toBeCloseTo(50 * (1196435762 / 4294967296), 12);
-    expect(strike.FL).toBeCloseTo(.02 ** .001 * (.6 + .4 * Math.sin(3001 * .09)), 12);
+    expect(strike.FL).toBeCloseTo(.02 ** .001, 12);
     const fading = sky.update(3051, 0, 0);
-    expect(fading.FL).toBeCloseTo(.02 ** .051 * (.6 + .4 * Math.sin(3051 * .09)), 12);
+    expect(fading.FL).toBeCloseTo(.02 ** .051, 12);
     expect(fading.BX).toBe(strike.BX);
     expect(fading.BS).toBe(strike.BS);
     let sample = fading;
@@ -43,9 +43,54 @@ describe('sky lightning scheduler (#1545, w9)', () => {
   it('caps the reference elapsed time at 100 ms and never uses negative decay', () => {
     const sky = createLightning(0);
     const first = sky.update(10000, 1, 1);
-    expect(first.FL).toBeCloseTo(.02 ** .1 * (.6 + .4 * Math.sin(10000 * .09)), 12);
+    expect(first.FL).toBeCloseTo(.02 ** .1, 12);
     const next = sky.update(9999, 0, 0);
-    expect(next.FL).toBeCloseTo(.02 ** .1 * (.6 + .4 * Math.sin(9999 * .09)), 12);
+    expect(next.FL).toBeCloseTo(.02 ** .1, 12);
+    expect(sky.update(10000, 0, 0).FL).toBeCloseTo(first.FL, 12);
+  });
+
+  // WCAG 2.3.1/G19: no repeated brightening during a strike. Test the
+  // scheduler independently of the renderer, without relying on a lucky
+  // sampling phase or assuming a particular display refresh rate.
+  it.each([5, 15, 24, 30, 60, 120, 144])('at %i fps, each strike has a single decay and strikes are spaced apart', (fps) => {
+    for (const seed of [0, 1, 42, 0xffffffff, 123456]) {
+      for (const rain of [.301, .5, 1]) {
+        const sky = createLightning(seed);
+        let previous = { FL: 0, BX: .5, BS: 0 };
+        let lastStrike = -Infinity;
+        let strikes = 0;
+        for (let i = 0; i <= fps * 60; i++) {
+          const now = i * 1000 / fps;
+          const next = sky.update(now, 1, rain);
+          const newStrike = next.BX !== previous.BX || next.BS !== previous.BS;
+          if (newStrike) {
+            if (now - lastStrike < 1800 / rain || next.FL <= 0) {
+              throw new Error('Unexpected strike timing or intensity');
+            }
+            lastStrike = now;
+            strikes++;
+          } else if (next.FL > previous.FL) {
+            throw new Error('Secondary flash within one strike');
+          }
+          if (next.FL < 0 || next.FL > 1) throw new Error('FL out of range');
+          previous = next;
+        }
+        expect(strikes).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('never produces a second pulse from irregular or repeated timestamps during a strike', () => {
+    const sky = createLightning(0);
+    let previous = sky.update(3001, 1, 1);
+    for (const now of [3001, 3029, 3071, 3065, 3071, 3182, 3200, 3400, 4000, 4100, 4200]) {
+      const next = sky.update(now, 1, 1);
+      expect(next.BX).toBe(previous.BX);
+      expect(next.BS).toBe(previous.BS);
+      expect(next.FL).toBeLessThanOrEqual(previous.FL);
+      previous = next;
+    }
+    expect(previous.FL).toBe(0);
   });
 
   it('replays identical weather and timestamps with the same seed', () => {

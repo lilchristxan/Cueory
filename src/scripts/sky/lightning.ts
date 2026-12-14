@@ -20,7 +20,7 @@ export function createLightning(seed: number, startMs = 0) {
     /** Storm and rain are the reference ST and RN intensities (0..1). */
     update(nowMs: number, storm: number, rain: number) {
       const dt = Math.max(0, Math.min(.1, (nowMs - last) / 1000));
-      last = nowMs;
+      last = Math.max(last, nowMs);
 
       if (storm > .8 && rain > .3 && nowMs > next) {
         flash = 1;
@@ -30,7 +30,10 @@ export function createLightning(seed: number, startMs = 0) {
       }
 
       flash *= Math.pow(.02, dt);
-      const fl = flash > .05 ? flash * (.6 + .4 * Math.sin(nowMs * .09)) : 0;
+      // Accessibility exception: one fading pulse per strike, never the
+      // reference's ~14 Hz full-screen flicker (WCAG 2.3.1). Preserve the
+      // reference peak, decay, cutoff, strike spacing and shader geometry.
+      const fl = flash > .05 ? flash : 0;
       return { FL: fl, BX: bx, BS: bs };
     },
   };
