@@ -20,6 +20,8 @@ type Probe = {
   altitude: number | null;
   violations: string[];
   locationRequests: number;
+  firstPixel: number[] | null;
+  firstDrawError: number | null;
 };
 type SkyWindow = Window & { __w18Sky: Probe };
 
@@ -30,7 +32,7 @@ async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'no
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.addInitScript(mode => {
-    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [], locationRequests: 0 };
+    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [], locationRequests: 0, firstPixel: null, firstDrawError: null };
     (window as unknown as SkyWindow).__w18Sky = probe;
     document.addEventListener('securitypolicyviolation', event => {
       probe.violations.push(event.effectiveDirective + ': ' + event.blockedURI);
@@ -85,6 +87,16 @@ async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'no
           if (!(this.canvas instanceof HTMLCanvasElement) ||
               !this.canvas.closest('[data-sky-background]')) return;
           probe.draws++;
+          // Read only once, immediately after the first native draw. A canvas
+          // with a broken shader, zero viewport or transparent framebuffer is
+          // not a rendered sky, even if drawArrays was invoked.
+          if (probe.draws === 1) {
+            const pixel = new Uint8Array(4);
+            this.readPixels(Math.floor(this.drawingBufferWidth / 2), Math.floor(this.drawingBufferHeight / 2),
+              1, 1, this.RGBA, this.UNSIGNED_BYTE, pixel);
+            probe.firstPixel = Array.from(pixel);
+            probe.firstDrawError = this.getError();
+          }
           const program = this.getParameter(this.CURRENT_PROGRAM) as WebGLProgram | null;
           const location = program && this.getUniformLocation(program, 'SA');
           if (program && location) {
@@ -163,6 +175,10 @@ async function footerTheme(page: Page, name: 'Light' | 'Dark' | 'Follow device')
   const radio = footer.getByRole('group', { name: 'Theme' }).getByRole('radio', { name: name.toLowerCase(), exact: true });
   await radio.check();
   await expect(radio).toBeChecked();
+  const choice = name === 'Follow device' ? null : name.toLowerCase();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('cueory-theme'))).toBe(choice);
+  if (choice === null) await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+  else await expect(page.locator('html')).toHaveAttribute('data-theme', choice);
 }
 
 async function expectAltitude(page: Page, min: number, max: number) {
@@ -190,6 +206,10 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
   if ((await readProbe(page)).available) {
     await expect(canvas(page)).toBeVisible();
     await expect.poll(async () => (await readProbe(page)).draws).toBeGreaterThan(1);
+    const frame = await readProbe(page);
+    expect(frame.firstDrawError, 'native WebGL first draw/readback').toBe(0);
+    expect(frame.firstPixel?.[3], 'opaque rendered sky pixel').toBe(255);
+    expect(frame.firstPixel?.slice(0, 3).some(channel => channel > 0), 'nonblank rendered sky pixel').toBe(true);
     await expectAltitude(page, 32, 35);
     await expect.poll(() => canvas(page).evaluate(element => {
       const el = element as HTMLCanvasElement;
@@ -336,4 +356,24 @@ test('changing reduced motion on a loaded home removes the animated canvas and p
   await expect(sky(page)).toHaveAttribute('data-sky-fallback', /^(night|astronomical)$/);
   await expect(canvas(page)).toHaveCount(0);
   await clean(page, errors);
+});
+
+test.describe('initial CSS sky without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the home has a legible day/night gradient before scripts run', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const response = await page.goto('/');
+    expect(response?.status()).toBe(200);
+    await expect(sky(page)).toHaveCount(1);
+    await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(sky(page)).toHaveCSS('position', 'fixed');
+    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+    await expect(canvas(page)).toHaveCount(0);
+    const day = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+    await expect(sky(page)).not.toHaveCSS('background-image', day);
+    await expect(canvas(page)).toHaveCount(0);
+  });
 });
