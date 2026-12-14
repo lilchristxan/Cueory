@@ -74,7 +74,8 @@ export default function SkyPreview() {
   }, [frame]);
 
   useEffect(() => {
-    if (!previewRenderer) return;
+    const createRenderer = previewRenderer;
+    if (!createRenderer) return;
     const backdrop = document.getElementById('sky-preview-backdrop');
     if (!backdrop) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -103,7 +104,7 @@ export default function SkyPreview() {
         stop();
       }, { once: true });
       try {
-        const cleanup = previewRenderer(candidate, () => frameRef.current, {
+        const cleanup = createRenderer(candidate, () => frameRef.current, {
           lightningSeed: 20261214,
           onFallback: () => {
             if (candidate === canvas) stop();
