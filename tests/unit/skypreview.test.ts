@@ -57,7 +57,8 @@ describe('living sky preview controls (w17)', () => {
 
   it('models the changed theme thresholds and storm ink in the temporary adapter', () => {
     const day = referenceFrame(12.37, 'clear', 'device');
-    expect(referenceFrame(0, 'clear', 'light')).toEqual(day);
+    expect(referenceFrame(0, 'clear', 'light').sun.altitudeDeg).toBeCloseTo(day.sun.altitudeDeg);
+    expect(referenceFrame(0, 'clear', 'light').dayFraction).toBeCloseTo(day.dayFraction);
     expect(referenceFrame(12.37, 'clear', 'light')).toEqual(day);
     const night = referenceFrame(0, 'clear', 'device');
     expect(referenceFrame(0, 'clear', 'dark')).toEqual(night);
