@@ -59,3 +59,20 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(samples.restored).toBe(scheme === 'dark' ? '#1c1917' : '#f9f5ef');
   });
 }
+
+test('living sky scroll entrances keep the text and its backing opaque once revealed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const result = await page.locator('#daily-games [data-reveal-section]').evaluate((section) => {
+    document.documentElement.dataset.skyInk = 'light';
+    const element = section as HTMLElement;
+    element.dataset.reveal = 'waiting';
+    const waiting = getComputedStyle(element).opacity;
+    element.dataset.reveal = 'shown';
+    const style = getComputedStyle(element);
+    return { waiting, opacity: style.opacity, transition: style.transitionProperty };
+  });
+  expect(result.waiting).toBe('0');
+  expect(result.opacity).toBe('1');
+  expect(result.transition).toBe('translate');
+});
