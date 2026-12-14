@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  previewFrame, previewRenderer, previewFallback, previewDependenciesReady, PREVIEW_TIME_ZONE,
+  previewFrame, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
   sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
@@ -132,17 +132,32 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
     };
   }, []);
 
-  // Keep palette changes local to this preview visit (not the visitor's saved footer theme).
+  // Use W16's paired backplates/ink and leave the stored footer preference
+  // alone. Before W16 lands, the temporary adapter uses the old palette attr.
   useEffect(() => {
     const root = document.documentElement;
-    const previous = root.getAttribute('data-theme');
+    const previousInk = root.getAttribute('data-sky-ink');
+    const previousTheme = root.getAttribute('data-theme');
+    const meta = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+      .map(element => ({ element, content: element.content }));
+    const onTheme = (event: Event) => {
+      const choice = (event as CustomEvent<unknown>).detail;
+      if (choice === 'light' || choice === 'dark' || choice === 'device') setTheme(choice);
+    };
+    if (previewInk) root.addEventListener(previewInk.SKY_THEME_CHANGE_EVENT, onTheme);
     return () => {
-      if (previous === null) root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', previous);
+      if (previousInk === null) root.removeAttribute('data-sky-ink');
+      else root.setAttribute('data-sky-ink', previousInk);
+      if (previewInk) root.removeEventListener(previewInk.SKY_THEME_CHANGE_EVENT, onTheme);
+      else if (previousTheme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', previousTheme);
+      for (const item of meta) item.element.content = item.content;
     };
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.theme = frame.ink === 'light' ? 'dark' : 'light';
+    const root = document.documentElement;
+    if (previewInk) previewInk.applySkyInk(root, frame);
+    else root.dataset.theme = frame.ink === 'light' ? 'dark' : 'light';
     const stage = document.getElementById('sky-preview-stage');
     if (stage) {
       stage.dataset.skyInk = frame.ink;
