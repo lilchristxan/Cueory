@@ -2,9 +2,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
+  previewFrame, previewRenderer, previewFallback, previewDependenciesReady, PREVIEW_TIME_ZONE,
+  sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
+
+type Connection = EventTarget & { readonly saveData?: boolean };
+const dataConnection = () => (navigator as Navigator & { connection?: Connection }).connection;
+// Temporary optional stylesheet import until w13 is on staging.
+const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
+const hasSkyStyles = Object.keys(fallbackStyles).length > 0;
 
 export default function SkyPreview() {
   const [hour, setHour] = useState(INITIAL_HOUR);
@@ -15,22 +22,30 @@ export default function SkyPreview() {
   const [reduced, setReduced] = useState(false);
   const [phone, setPhone] = useState(false);
   const [place, setPlace] = useState(PREVIEW_PLACE);
+  const [timeZone, setTimeZone] = useState(PREVIEW_TIME_ZONE);
   const [location, setLocation] = useState<'off' | 'pending' | 'on' | 'denied' | 'unavailable'>('off');
   const locationGeneration = useRef(0);
-  const frame = referenceFrame(hour, weather, theme, place);
+  const frame = previewFrame(hour, weather, theme, place, timeZone);
+  const frameRef = useRef(frame);
   const phase = phaseLabel(frame.dayFraction * 24, frame.weather, frame.sun.altitudeDeg);
   const altitude = Math.round(frame.sun.altitudeDeg);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const connection = dataConnection();
     const sync = () => {
-      setReduced(media.matches);
-      if (media.matches) setPlaying(false);
+      const still = media.matches || Boolean(connection?.saveData);
+      setReduced(still);
+      if (still) setPlaying(false);
     };
     sync();
-    if (!media.matches) setPlaying(true);
+    if (!media.matches && !connection?.saveData) setPlaying(true);
     media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
+    connection?.addEventListener('change', sync);
+    return () => {
+      media.removeEventListener('change', sync);
+      connection?.removeEventListener('change', sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -49,6 +64,72 @@ export default function SkyPreview() {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [playing, reduced, speed]);
+
+  // The renderer samples the newest frame. The still layer also updates when
+  // the clock is paused, scrubbed, or WebGL is unavailable.
+  useEffect(() => {
+    frameRef.current = frame;
+    const backdrop = document.getElementById('sky-preview-backdrop');
+    if (backdrop && hasSkyStyles) previewFallback?.(backdrop, frame);
+  }, [frame]);
+
+  useEffect(() => {
+    if (!previewRenderer) return;
+    const backdrop = document.getElementById('sky-preview-backdrop');
+    if (!backdrop) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const connection = dataConnection();
+    let canvas: HTMLCanvasElement | undefined;
+    let dispose: (() => void) | undefined;
+    let contextLost = false;
+    const stop = () => {
+      const old = canvas;
+      canvas = undefined;
+      try { dispose?.(); } finally {
+        dispose = undefined;
+        old?.remove();
+      }
+    };
+    const sync = () => {
+      if (media.matches || connection?.saveData || contextLost) {
+        stop();
+        return;
+      }
+      if (canvas) return;
+      const candidate = document.createElement('canvas');
+      candidate.setAttribute('aria-hidden', 'true');
+      candidate.addEventListener('webglcontextlost', () => {
+        contextLost = true;
+        stop();
+      }, { once: true });
+      try {
+        const cleanup = previewRenderer(candidate, () => frameRef.current, {
+          lightningSeed: 20261214,
+          onFallback: () => {
+            if (candidate === canvas) stop();
+          },
+        });
+        if (!cleanup || contextLost) {
+          cleanup?.();
+          return;
+        }
+        canvas = candidate;
+        dispose = cleanup;
+        backdrop.append(candidate);
+      } catch {
+        candidate.remove();
+        stop();
+      }
+    };
+    media.addEventListener('change', sync);
+    connection?.addEventListener('change', sync);
+    sync();
+    return () => {
+      media.removeEventListener('change', sync);
+      connection?.removeEventListener('change', sync);
+      stop();
+    };
+  }, []);
 
   // Keep palette changes local to this preview visit (not the visitor's saved footer theme).
   useEffect(() => {
@@ -74,6 +155,7 @@ export default function SkyPreview() {
     const generation = ++locationGeneration.current;
     if (location === 'on' || location === 'pending') {
       setPlace(PREVIEW_PLACE);
+      setTimeZone(PREVIEW_TIME_ZONE);
       setLocation('off');
       return;
     }
@@ -82,7 +164,8 @@ export default function SkyPreview() {
       return;
     }
     setLocation('pending');
-    navigator.geolocation.getCurrentPosition(
+    try {
+      navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (locationGeneration.current !== generation) return;
         const exact = validPlace(coords.latitude, coords.longitude);
@@ -91,6 +174,7 @@ export default function SkyPreview() {
           return;
         }
         setPlace(exact);
+        setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || PREVIEW_TIME_ZONE);
         setLocation('on');
       },
       (error) => {
@@ -98,7 +182,10 @@ export default function SkyPreview() {
         setLocation(error.code === 1 ? 'denied' : 'unavailable');
       },
       { timeout: 10000, maximumAge: 0 },
-    );
+      );
+    } catch {
+      if (locationGeneration.current === generation) setLocation('unavailable');
+    }
   }
 
   return (
@@ -158,8 +245,8 @@ export default function SkyPreview() {
           location === 'unavailable' ? 'Location unavailable. Using Tempe.' :
           location === 'pending' ? 'Waiting for location permission.' : 'Tempe · December 14'}
       </p>
-      {reduced && <p className="sky-preview-note">Reduced motion: use the time slider.</p>}
-      <p className="sky-preview-note">Reference controls are available. The shared sky renderer and astronomy are pending integration.</p>
+      {reduced && <p className="sky-preview-note">Motion or data-saving preference: use the time slider.</p>}
+      {!previewDependenciesReady && <p className="sky-preview-note">Reference controls are available. The shared sky renderer and astronomy are pending integration.</p>}
     </section>
   );
 }
