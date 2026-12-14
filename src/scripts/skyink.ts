@@ -1,46 +1,41 @@
 /**
- * W16 (#1545): the home document's ink follows the rendered SkyState,
- * not the visitor's saved preference. The document root wraps the hero,
- * header, footer and overlays, and already selects the full brand palette
- * (including the paired wordmarks and photos) through data-theme.
+ * W16 (#1545): keep the footer preference (data-theme) separate from
+ * the home document's rendered ink (data-sky-ink). The palette selectors
+ * use the latter only when the home sky has supplied a state.
  */
 import { applyChoice, isThemeChoice, type ThemeChoice } from './theme';
 import type { SkyState } from './sky/types';
 
 export const SKY_THEME_CHANGE_EVENT = 'cueory:sky-theme-change';
 
-type Root = Pick<HTMLElement, 'dataset'>;
+type Root = Pick<HTMLElement, 'dataset'> & Partial<Pick<HTMLElement, 'ownerDocument'>>;
 
-/** Read the requested pin, never the effective palette after sky ink starts. */
+/** Read the requested pin, never the effective palette. */
 export function readSkyThemeChoice(root: Root): ThemeChoice {
-  const choice = root.dataset.skyThemeChoice ?? root.dataset.theme;
+  const choice = root.dataset.theme;
   return isThemeChoice(choice) ? choice : 'device';
+}
+
+/** Keep browser chrome in step with the actual palette on the home page. */
+function syncSkyThemeColor(root: Root): void {
+  const doc = root.ownerDocument;
+  const page = doc?.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue('--color-page').trim();
+  if (!page) return;
+  for (const meta of doc!.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = page;
 }
 
 /** Called by the home mount for both the canvas and the still fallback. */
 export function applySkyInk(root: Root, state: Pick<SkyState, 'ink'>): void {
-  if (root.dataset.skyThemeChoice === undefined) {
-    root.dataset.skyThemeChoice = readSkyThemeChoice(root);
-  }
   if (root.dataset.skyInk === state.ink) return;
   root.dataset.skyInk = state.ink;
-  // Light ink is the Evening palette, dark ink the Daytime palette.
-  applyChoice(root, state.ink === 'light' ? 'dark' : 'light');
+  syncSkyThemeColor(root);
 }
 
-/**
- * The footer sends the requested theme to the sky clock synchronously.
- * Before the sky is mounted (and on every other page), preserve the
- * ordinary theme behavior. The sky clock owns the astronomical pin rules.
- */
+/** Save the requested pin to the normal DOM attribute and notify the sky clock. */
 export function publishSkyThemeChoice(
   root: Root & Pick<HTMLElement, 'dispatchEvent'>,
   choice: ThemeChoice,
 ): void {
-  if (root.dataset.skyInk !== undefined) {
-    root.dataset.skyThemeChoice = choice;
-  } else {
-    applyChoice(root, choice);
-  }
+  applyChoice(root, choice);
   root.dispatchEvent(new CustomEvent<ThemeChoice>(SKY_THEME_CHANGE_EVENT, { detail: choice }));
 }
