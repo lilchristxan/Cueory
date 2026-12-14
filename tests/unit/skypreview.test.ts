@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  previewFrame, previewInstant, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
+  previewFrame, previewInstant, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
 } from '../../src/islands/skypreview';
 
 describe('living sky preview controls (w17)', () => {
@@ -90,5 +90,47 @@ describe('living sky preview controls (w17)', () => {
     expect(validPlace(NaN, 0)).toBeUndefined();
     expect(validPlace(0, Infinity)).toBeUndefined();
     expect(PREVIEW_PLACE.latitudeDeg).toBe(33.4255);
+  });
+});
+
+describe('preview opt-in location (w17)', () => {
+  it('calls the supplied source only when requested and keeps full precision', () => {
+    const results: PreviewLocationResult[] = [];
+    let calls = 0;
+    const source: PreviewGeolocation = { getCurrentPosition(success, _failure, options) {
+      calls += 1;
+      expect(options).toEqual({ timeout: 10000, maximumAge: 0 });
+      success({ coords: { latitude: 33.4255123, longitude: -111.9401234 } });
+    } };
+    expect(calls).toBe(0);
+    requestPreviewPlace(source, result => results.push(result));
+    expect(calls).toBe(1);
+    expect(results).toEqual([{ status: 'on', place: { latitudeDeg: 33.4255123, longitudeDeg: -111.9401234 } }]);
+  });
+
+  it('handles denial, missing API, timeout, invalid coordinates, and synchronous failure', () => {
+    const results: PreviewLocationResult[] = [];
+    const collect = (result: PreviewLocationResult) => results.push(result);
+    requestPreviewPlace(undefined, collect);
+    requestPreviewPlace({ getCurrentPosition(_success, fail) { fail({ code: 1 }); } }, collect);
+    requestPreviewPlace({ getCurrentPosition(_success, fail) { fail({ code: 3 }); } }, collect);
+    requestPreviewPlace({ getCurrentPosition(success) {
+      success({ coords: { latitude: 95, longitude: 0 } });
+    } }, collect);
+    requestPreviewPlace({ getCurrentPosition() { throw new Error('blocked'); } }, collect);
+    expect(results).toEqual([
+      { status: 'unavailable' }, { status: 'denied' }, { status: 'unavailable' },
+      { status: 'unavailable' }, { status: 'unavailable' },
+    ]);
+  });
+
+  it('does not apply a permission result after cancellation', () => {
+    const results: PreviewLocationResult[] = [];
+    let complete: Parameters<PreviewGeolocation['getCurrentPosition']>[0] | undefined;
+    const cancel = requestPreviewPlace({ getCurrentPosition(success) { complete = success; } },
+      result => results.push(result));
+    cancel();
+    complete?.({ coords: { latitude: 0, longitude: 0 } });
+    expect(results).toEqual([]);
   });
 });
