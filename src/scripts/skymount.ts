@@ -173,7 +173,7 @@ export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
   const visibleRefresh = () => {
     if (!document.hidden) refresh();
   };
-  const timer = adapters.showFallback ? window.setInterval(visibleRefresh, 60_000) : undefined;
+  const timer = window.setInterval(visibleRefresh, 60_000);
   document.addEventListener('visibilitychange', visibleRefresh);
   document.documentElement.addEventListener('cueory:sky-theme-change', refresh);
 
