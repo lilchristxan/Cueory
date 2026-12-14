@@ -1,0 +1,16 @@
+/* W16 (#1545): the reference fades the ink overlays over 1.2 seconds.
+   Scope palette transitions to the home document after its first SkyState.
+   Keep existing component-specific interaction transitions in their layers. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(:root[data-sky-ink], :root[data-sky-ink] body, :root[data-sky-ink] body *) {
+      transition:
+        color 1.2s ease,
+        background-color 1.2s ease,
+        border-color 1.2s ease,
+        text-decoration-color 1.2s ease,
+        fill 1.2s ease,
+        stroke 1.2s ease;
+    }
+  }
+}
