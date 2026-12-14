@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mountSky, skyMountAdapters } from '../../src/scripts/skymount';
+import { homeSkySources, mountSky, skyMountAdapters, type HomeSkyModules } from '../../src/scripts/skymount';
 import type { SkyState } from '../../src/scripts/sky/types';
 
 function fixture(reduced = false, saveData = false) {
@@ -138,5 +138,64 @@ describe('W14 typed sky integration', () => {
     // A footer theme choice or explicit fallback refresh must not wait a second.
     adapters.showFallback?.(root);
     expect(readState).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('W14 real owner API wiring', () => {
+  const body = { altitudeDeg: 20, azimuthDeg: 180 };
+  const moon = { ...body, illuminatedFraction: 0.3, brightLimbAngleRad: 1 };
+  const weather = { cloud: 0.2, storm: 0, rain: 0, snow: 0, hail: 0 };
+  const place = { latitudeDeg: 33.4, longitudeDeg: -111.9 };
+  const sky: SkyState = { sun: body, moon, weather, dayFraction: 0.5, ink: 'dark' };
+  function fixtureModules() {
+    const buildSkyState = vi.fn<HomeSkyModules['state']['buildSkyState']>(() => sky);
+    const readSkyThemeChoice = vi.fn<HomeSkyModules['ink']['readSkyThemeChoice']>(() => 'device');
+    const applySkyInk = vi.fn();
+    const applySkyFallback = vi.fn();
+    const placeForTimeZone = vi.fn(() => place);
+    const fairWeather = vi.fn(() => weather);
+    const modules: HomeSkyModules = {
+      sun: { sunPosition: () => body, solarTimes: (instant) => ({ solarNoon: instant, sunset: null }) },
+      moon: { moonPosition: () => moon },
+      place: { placeForTimeZone },
+      weather: { fairWeather },
+      state: { buildSkyState },
+      fallback: { applySkyFallback },
+      renderer: { createSkyRenderer: () => null },
+      ink: { readSkyThemeChoice, applySkyInk },
+    };
+    return { modules, buildSkyState, readSkyThemeChoice, applySkyInk, applySkyFallback, placeForTimeZone, fairWeather };
+  }
+
+  it('keeps the existing ground until every upstream module is available', () => {
+    const f = fixtureModules();
+    for (const key of Object.keys(f.modules) as (keyof HomeSkyModules)[]) {
+      const partial = { ...f.modules };
+      delete (partial as Partial<HomeSkyModules>)[key];
+      expect(homeSkySources(partial, {} as HTMLElement, 'America/Phoenix')).toBeUndefined();
+    }
+    expect(f.placeForTimeZone).not.toHaveBeenCalled();
+    expect(f.readSkyThemeChoice).not.toHaveBeenCalled();
+  });
+
+  it('passes the actual instant, representative place, fair weather and latest footer theme to W12', () => {
+    const f = fixtureModules();
+    const html = {} as HTMLElement;
+    const background = {} as HTMLElement;
+    const instant = new Date('2026-12-14T19:00:00Z');
+    const sources = homeSkySources(f.modules, html, 'America/Phoenix');
+    if (!sources) throw new Error('Expected complete owner API wiring');
+    expect(f.placeForTimeZone).toHaveBeenCalledExactlyOnceWith('America/Phoenix');
+    expect(sources.readState(instant)).toBe(sky);
+    expect(f.fairWeather).toHaveBeenCalledWith(instant);
+    const ephemeris = { ...f.modules.sun, ...f.modules.moon };
+    expect(f.buildSkyState).toHaveBeenLastCalledWith(instant, place, weather, 'device', ephemeris, 'America/Phoenix');
+    f.readSkyThemeChoice.mockReturnValue('dark');
+    expect(sources.readState(instant)).toBe(sky);
+    expect(f.buildSkyState).toHaveBeenLastCalledWith(instant, place, weather, 'dark', ephemeris, 'America/Phoenix');
+    sources.applyFallback(background, sky);
+    sources.applyInk?.(sky);
+    expect(f.applySkyFallback).toHaveBeenCalledWith(background, sky);
+    expect(f.applySkyInk).toHaveBeenCalledWith(html, sky);
   });
 });
