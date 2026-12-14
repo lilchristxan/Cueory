@@ -82,7 +82,7 @@ function fixture() {
   };
   const canvas = Object.assign(new EventTarget(), {
     width: 0, height: 0, getContext: vi.fn((): typeof gl | null => gl),
-    getBoundingClientRect: () => ({ width: 390, height: 844 }),
+    getBoundingClientRect: vi.fn(() => ({ width: 390, height: 844 })),
   });
   const document = Object.assign(new EventTarget(), { hidden: false });
   const motion = Object.assign(new EventTarget(), { matches: false });
@@ -91,9 +91,16 @@ function fixture() {
   const callbacks = new Map<number, FrameRequestCallback>();
   const disconnect = vi.fn();
   vi.stubGlobal('document', document);
-  vi.stubGlobal('window', { devicePixelRatio: 3, matchMedia: () => motion });
+  const window = { devicePixelRatio: 3, matchMedia: () => motion };
+  vi.stubGlobal('window', window);
   vi.stubGlobal('navigator', { connection });
-  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); disconnect = disconnect; });
+  let resizeCallback: (() => void) | undefined;
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resizeCallback = callback; }
+    observe = vi.fn();
+    disconnect = disconnect;
+  });
+  const invalidateSize = () => resizeCallback?.();
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     callbacks.set(++next, callback);
     return next;
@@ -107,7 +114,7 @@ function fixture() {
   const getState = vi.fn(() => state);
   const onFallback = vi.fn();
   const start = () => createSkyRenderer(canvas as unknown as HTMLCanvasElement, getState, { onFallback });
-  return { gl, canvas, document, motion, connection, callbacks, disconnect, tick, getState, onFallback, start };
+  return { gl, canvas, document, window, motion, connection, callbacks, disconnect, invalidateSize, tick, getState, onFallback, start };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -187,5 +194,76 @@ describe('renderer lifecycle', () => {
     f.motion.dispatchEvent(new Event('change'));
     expect(f.onFallback).toHaveBeenCalledOnce();
     expect(f.callbacks.size).toBe(0);
+  });
+});
+
+describe('renderer resize and hidden-tab work', () => {
+  it('does not read layout or reset viewport on unchanged frames', () => {
+    const f = fixture();
+    const stop = f.start();
+    f.tick(0);
+    f.tick(34);
+    f.tick(68);
+    expect(f.canvas.getBoundingClientRect).toHaveBeenCalledOnce();
+    expect(f.gl.viewport).toHaveBeenCalledOnce();
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(3);
+    stop?.();
+  });
+
+  it('updates only on an observed resize or changed DPR, including a zero-sized canvas', () => {
+    const f = fixture();
+    const stop = f.start();
+    f.tick(0);
+    f.window.devicePixelRatio = 1.5;
+    f.tick(34);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 585, 1266);
+    f.canvas.getBoundingClientRect.mockReturnValue({ width: 0, height: 0 });
+    f.invalidateSize();
+    f.tick(68);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 0, 0);
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(2);
+    f.canvas.getBoundingClientRect.mockReturnValue({ width: 820, height: 1180 });
+    f.invalidateSize();
+    f.tick(102);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 1230, 1770);
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(3);
+    stop?.();
+  });
+
+  it('defers hidden resize work until visibility resumes and ignores late callbacks after disposal', () => {
+    const f = fixture();
+    const stop = f.start();
+    f.tick(0);
+    f.document.hidden = true;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    f.canvas.getBoundingClientRect.mockReturnValue({ width: 820, height: 1180 });
+    f.invalidateSize();
+    f.tick(1000);
+    expect(f.canvas.getBoundingClientRect).toHaveBeenCalledOnce();
+    expect(f.gl.viewport).toHaveBeenCalledOnce();
+    f.document.hidden = false;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    f.tick(2000);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 1640, 2360);
+    stop?.();
+    f.invalidateSize();
+    f.tick(2034);
+    expect(f.gl.viewport).toHaveBeenCalledTimes(2);
+    expect(f.callbacks.size).toBe(0);
+  });
+
+  it('does not draw or size a canvas initialized in a hidden document', () => {
+    const f = fixture();
+    f.document.hidden = true;
+    const stop = f.start();
+    expect(f.canvas.getBoundingClientRect).not.toHaveBeenCalled();
+    expect(f.gl.viewport).not.toHaveBeenCalled();
+    expect(f.callbacks.size).toBe(0);
+    f.document.hidden = false;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    f.tick(1000);
+    expect(f.gl.drawArrays).toHaveBeenCalledOnce();
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+    stop?.();
   });
 });

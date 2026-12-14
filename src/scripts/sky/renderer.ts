@@ -109,16 +109,34 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
   const lightning = lightningModules['./lightning.ts']?.createLightning(
     options.lightningSeed ?? Math.floor(Date.now() / 86400000), 0,
   );
+  // ResizeObserver only invalidates measurements. Never resize the drawing
+  // buffer or touch the viewport from an observer callback while hidden.
+  let sizeDirty = true;
+  let lastDpr = NaN;
+  let viewportWidth = -1;
+  let viewportHeight = -1;
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    if (active) sizeDirty = true;
+  });
   const resize = () => {
+    if (!active || document.hidden) return;
+    const dpr = window.devicePixelRatio;
+    if (observer && !sizeDirty && dpr === lastDpr) return;
     const rect = canvas.getBoundingClientRect();
-    const [width, height] = backingSize(rect.width, rect.height, window.devicePixelRatio);
-    if (canvas.width !== width || canvas.height !== height) {
+    const [width, height] = backingSize(rect.width, rect.height, dpr);
+    const bufferChanged = canvas.width !== width || canvas.height !== height;
+    if (bufferChanged) {
       canvas.width = width;
       canvas.height = height;
     }
-    context.viewport(0, 0, width, height);
+    if (bufferChanged || viewportWidth !== width || viewportHeight !== height) {
+      context.viewport(0, 0, width, height);
+      viewportWidth = width;
+      viewportHeight = height;
+    }
+    sizeDirty = false;
+    lastDpr = dpr;
   };
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
   observer?.observe(canvas);
   resize();
 
@@ -156,6 +174,7 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       request = null;
       lastDraw = null;
     } else {
+      sizeDirty = true;
       schedule();
     }
   }
