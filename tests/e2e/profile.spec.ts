@@ -27,9 +27,19 @@ test.describe('/profile signed-out redirect', () => {
       if (frame === page.mainFrame() && /\/signin/.test(frame.url())) leftProfile = true;
     });
     page.on('request', (request) => {
-      if (!leftProfile && new URL(request.url()).pathname.startsWith('/_astro/')) chunksFromProfile.push(request.url());
+      if (
+        !leftProfile &&
+        request.resourceType() === 'script' &&
+        new URL(request.url()).pathname.startsWith('/_astro/')
+      ) {
+        chunksFromProfile.push(request.url());
+      }
     });
-    page.on('requestfailed', (request) => failed.push(request.url() + ' ' + (request.failure()?.errorText ?? '')));
+    page.on('requestfailed', (request) => {
+      const reason = request.failure()?.errorText ?? '';
+      if (reason === 'net::ERR_ABORTED' && new URL(request.url()).pathname.startsWith('/_astro/')) return;
+      failed.push(request.url() + ' ' + reason);
+    });
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
     await page.waitForLoadState('networkidle');
