@@ -7,6 +7,7 @@
   --veil-alpha: var(--sky-ink-veil-alpha);
   --sky-ink-backplate: rgb(var(--veil-rgb) / var(--sky-ink-veil-alpha));
   --sky-ink-fade: 1.2s;
+  --sky-ink-reveal-duration: 600ms;
 }
 
 /* Back the previously unbacked words without painting the whole sky.
@@ -77,5 +78,15 @@
   :root[data-sky-ink] .stage-photo::before,
   :root[data-sky-ink] .stage-photo::after {
     transition: opacity var(--sky-ink-fade) ease;
+  }
+}
+
+/* D-62's scroll entrance can retain its rise, but fading the entire
+   readable group also fades its backplate. At small opacity that defeats
+   the full-gamut contrast guarantee. Keep the existing waiting/keyboard
+   state machine and make readable groups opaque as soon as revealed. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root[data-sky-ink] [data-reveal="shown"] {
+    transition: translate var(--sky-ink-reveal-duration) ease-out;
   }
 }
