@@ -1,1 +1,1 @@
-status: w14 (#1545) home-only fixed decorative sky mount, typed upstream API wiring, lifecycle and state tests; draft awaiting staging dependencies, contrast-safe ink and full verification.
+status: w14 (#1545) home-only fixed sky, typed upstream wiring, safe renderer lifecycle, pre-JS token fallback and initial ink backing; awaiting upstream staging packages and full integration verification.
