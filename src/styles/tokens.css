@@ -1396,7 +1396,7 @@
   identical: a test fails if they differ.
 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --color-page: #1c1917;      /* Charcoal      — page background */
     --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
     --share-story-dark-logo: 1;
@@ -1530,7 +1530,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --color-page: #1c1917;      /* Charcoal      — page background */
   --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
   --share-story-dark-logo: 1;
@@ -1665,14 +1666,15 @@
 /* Keep the carousel's scoped Evening aliases after both canonical palette blocks. The strict token readers consume
    the first device/picked-theme blocks as the source of truth. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #daily-games {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) #daily-games {
     --game-pip-bg: var(--color-surface);
     --game-pip-ink: var(--color-ink);
     --game-demo-active-bg: var(--color-surface);
   }
 }
 
-:root[data-theme="dark"] #daily-games {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) #daily-games ,
+:root[data-sky-ink="light"] #daily-games {
   --game-pip-bg: var(--color-surface);
   --game-pip-ink: var(--color-ink);
   --game-demo-active-bg: var(--color-surface);
@@ -1698,7 +1700,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --piccline-sky-blue: #2f4f6b;
     --piccline-sky-mist: #263a4c;
     --piccline-sky-cream: #2e2f33;
@@ -1708,7 +1710,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --piccline-sky-blue: #2f4f6b;
   --piccline-sky-mist: #263a4c;
   --piccline-sky-cream: #2e2f33;
@@ -1722,7 +1725,7 @@
    The pills and keys themselves keep their Daytime colours in Evening. Two copies, as for every Evening value: one for
    the device setting, one for the footer's Dark pick. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --wordpill-sky-mint: #053321;
     --wordpill-sky-pale-mint: #2c4a37;
     --wordpill-sky-white: #6b5243;
@@ -1732,7 +1735,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --wordpill-sky-mint: #053321;
   --wordpill-sky-pale-mint: #2c4a37;
   --wordpill-sky-white: #6b5243;
@@ -2242,7 +2246,7 @@
 
 /* palette: Evening. The same list twice (Follow device, and a Dark pick), like the brand palette above. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --math-grid: rgb(249 245 239 / 0.05);
     --math-panel: #211c19;
     --math-sunk: #2b241f;
@@ -2263,7 +2267,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --math-grid: rgb(249 245 239 / 0.05);
   --math-panel: #211c19;
   --math-sunk: #2b241f;
@@ -2374,7 +2379,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
     --mb-cap: #1c1917;
     --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
@@ -2413,7 +2418,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
   --mb-cap: #1c1917;
   --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
@@ -2539,7 +2545,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --glove-green-tint: #2f4a3f;
     --glove-blue-tint: #343a5c;
     --glove-periwinkle-tint: #3b3b5e;
@@ -2554,7 +2560,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --glove-green-tint: #2f4a3f;
   --glove-blue-tint: #343a5c;
   --glove-periwinkle-tint: #3b3b5e;
@@ -2666,7 +2673,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --play-page: #1c1917;
     --play-ink: #f9f5ef;
     --play-ink-muted: #cbb8a4;
@@ -2695,7 +2702,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --play-page: #1c1917;
   --play-ink: #f9f5ef;
   --play-ink-muted: #cbb8a4;
@@ -2953,10 +2961,11 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --loop-glow-ink: var(--color-page); }
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) { --loop-glow-ink: var(--color-page); }
 }
 
-:root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] { --loop-glow-ink: var(--color-page); }
 
 /* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
 :root {
@@ -3484,7 +3493,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --profile-page: rgb(28 25 23);
     --profile-surface: rgb(42 33 28);
     --profile-ink: rgb(249 245 239);
@@ -3523,7 +3532,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --profile-page: rgb(28 25 23);
   --profile-surface: rgb(42 33 28);
   --profile-ink: rgb(249 245 239);
