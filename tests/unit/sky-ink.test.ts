@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { applySkyInk, publishSkyThemeChoice, readSkyThemeChoice, SKY_THEME_CHANGE_EVENT } from '../../src/scripts/skyink';
+import type { ThemeChoice } from '../../src/scripts/theme';
+
+function root(theme?: string) {
+  return Object.assign(new EventTarget(), { dataset: { theme } as DOMStringMap });
+}
+
+describe('home sky ink (W16)', () => {
+  it('uses Evening for light ink and Daytime for dark ink', () => {
+    const home = root();
+    applySkyInk(home, { ink: 'light' });
+    expect(home.dataset.skyInk).toBe('light');
+    expect(home.dataset.theme).toBe('dark');
+    applySkyInk(home, { ink: 'dark' });
+    expect(home.dataset.skyInk).toBe('dark');
+    expect(home.dataset.theme).toBe('light');
+    expect(readSkyThemeChoice(home)).toBe('device');
+  });
+
+  it.each(['light', 'dark'] as const)('preserves the saved %s pin across ink changes', (choice) => {
+    const home = root(choice);
+    applySkyInk(home, { ink: 'light' });
+    applySkyInk(home, { ink: 'dark' });
+    expect(readSkyThemeChoice(home)).toBe(choice);
+  });
+
+  it('notifies the clock of a footer pick without changing the current ink', () => {
+    const home = root('light');
+    applySkyInk(home, { ink: 'dark' });
+    const choices: ThemeChoice[] = [];
+    home.addEventListener(SKY_THEME_CHANGE_EVENT, (event) => {
+      choices.push((event as CustomEvent<ThemeChoice>).detail);
+    });
+    publishSkyThemeChoice(home, 'dark');
+    expect(readSkyThemeChoice(home)).toBe('dark');
+    expect(home.dataset.theme).toBe('light');
+    publishSkyThemeChoice(home, 'device');
+    expect(readSkyThemeChoice(home)).toBe('device');
+    expect(choices).toEqual(['dark', 'device']);
+    applySkyInk(home, { ink: 'light' });
+    expect(home.dataset.theme).toBe('dark');
+    expect(readSkyThemeChoice(home)).toBe('device');
+  });
+
+  it('keeps the existing footer behavior on non-sky pages and before mount', () => {
+    const page = root();
+    publishSkyThemeChoice(page, 'dark');
+    expect(page.dataset.theme).toBe('dark');
+    expect(page.dataset.skyInk).toBeUndefined();
+    publishSkyThemeChoice(page, 'device');
+    expect(page.dataset.theme).toBeUndefined();
+    expect(page.dataset.skyThemeChoice).toBeUndefined();
+    applySkyInk(page, { ink: 'light' });
+    expect(readSkyThemeChoice(page)).toBe('device');
+  });
+
+  it('ignores repeated ink updates', () => {
+    const home = root();
+    applySkyInk(home, { ink: 'light' });
+    const before = { ...home.dataset };
+    applySkyInk(home, { ink: 'light' });
+    expect(home.dataset).toEqual(before);
+  });
+});
