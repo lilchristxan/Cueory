@@ -104,6 +104,51 @@ describe('W14 typed sky integration', () => {
     unmount();
   });
 
+  it('ignores a retired renderer callback after a preference restart', () => {
+    const f = fixture();
+    const unmount = f.mount();
+    const oldFallback = f.startRenderer.mock.calls[0]![1];
+    f.motion.matches = true;
+    f.motion.dispatchEvent(new Event('change'));
+    f.motion.matches = false;
+    f.motion.dispatchEvent(new Event('change'));
+    expect(f.startRenderer).toHaveBeenCalledTimes(2);
+    oldFallback();
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(f.canvas.remove).toHaveBeenCalledOnce();
+    expect(f.canvas.hidden).toBe(false);
+    unmount();
+    expect(f.dispose).toHaveBeenCalledTimes(2);
+  });
+
+  it('removes a failed startup exactly once even if the renderer reports failure synchronously', () => {
+    const f = fixture();
+    f.startRenderer.mockImplementation((_canvas, onFallback) => {
+      onFallback();
+      onFallback();
+      return f.dispose;
+    });
+    const unmount = f.mount();
+    expect(f.canvas.remove).toHaveBeenCalledOnce();
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(f.canvas.hidden).toBe(true);
+    expect(f.showFallback).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(f.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('does not process a duplicate notification during renderer disposal', () => {
+    const f = fixture();
+    const unmount = f.mount();
+    const onFallback = f.startRenderer.mock.calls[0]![1];
+    f.dispose.mockImplementation(() => onFallback());
+    f.canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(f.canvas.remove).toHaveBeenCalledOnce();
+    expect(f.showFallback).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+
   it('shares a coherent state between the fallback, ink and renderer and samples once per second', () => {
     const first: SkyState = {
       sun: { altitudeDeg: 20, azimuthDeg: 180 },
