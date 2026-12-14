@@ -1,16 +1,81 @@
-/* W16 (#1545): the reference fades the ink overlays over 1.2 seconds.
-   Scope palette transitions to the home document after its first SkyState.
-   Keep existing component-specific interaction transitions in their layers. */
-@layer base {
-  @media (prefers-reduced-motion: no-preference) {
-    :where(:root[data-sky-ink], :root[data-sky-ink] body, :root[data-sky-ink] body *) {
-      transition:
-        color 1.2s ease,
-        background-color 1.2s ease,
-        border-color 1.2s ease,
-        text-decoration-color 1.2s ease,
-        fill 1.2s ease,
-        stroke 1.2s ease;
-    }
+/* W16 (#1545): W19's full-gamut proof requires a matched ink and
+   at least 90% Ivory/Walnut backing. Do not interpolate opposing text
+   and background colors: the midpoint has insufficient contrast.
+   Only a home document that has received a SkyState gets these rules. */
+:root[data-sky-ink] {
+  --sky-ink-veil-alpha: 0.90;
+  --veil-alpha: var(--sky-ink-veil-alpha);
+  --sky-ink-backplate: rgb(var(--veil-rgb) / var(--sky-ink-veil-alpha));
+  --sky-ink-fade: 1.2s;
+}
+
+/* Back the previously unbacked words without painting the whole sky.
+   The existing frosted panels and corner controls inherit the same veil
+   alpha. Preserve the artwork, focus rings, layout and tap targets. */
+:root[data-sky-ink] :is(#hero-heading, #games-heading, .games-subtitle, #platter-heading, #labtease-heading, .soon-help) {
+  background-color: var(--sky-ink-backplate);
+  border-radius: var(--radius-md);
+  inline-size: fit-content;
+  margin-inline: auto;
+  box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
+:root[data-sky-ink] :is(.home-brand, .social-mark, [data-site-footer]) {
+  background-color: var(--sky-ink-backplate);
+}
+
+:root[data-sky-ink] :is(.home-brand, .social-mark) {
+  border-radius: var(--radius-pill);
+}
+
+/* The icons need a visible hover/focus state as well as the ink. */
+:root[data-sky-ink] .social-mark:is(:hover, :focus-visible) {
+  color: var(--color-ink);
+}
+
+/* Flush an atomic foreground/backplate switch, then restore normal
+   component interactions. This applies only during a changed sky frame. */
+:root[data-sky-ink-swap],
+:root[data-sky-ink-swap] *,
+:root[data-sky-ink-swap] :not(.stage-photo)::before,
+:root[data-sky-ink-swap] :not(.stage-photo)::after {
+  transition-property: none !important;
+}
+
+/* The approved 1.2 s cross-fade is applied to decorative artwork, not
+   opposing readable colors. The existing W15 mask clips the parent and
+   both children together; its geometry/compositing is unchanged. */
+:root[data-sky-ink] .stage-photo {
+  background-image: none;
+}
+
+:root[data-sky-ink] .stage-photo::before,
+:root[data-sky-ink] .stage-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+:root[data-sky-ink] .stage-photo::before {
+  background-image: url('/design/home-v3/stage-light.webp');
+  opacity: 1;
+}
+
+:root[data-sky-ink] .stage-photo::after {
+  background-image: url('/design/home-v3/stage-evening.webp');
+  opacity: 0;
+}
+
+:root[data-sky-ink="light"] .stage-photo::before { opacity: 0; }
+:root[data-sky-ink="light"] .stage-photo::after { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-sky-ink] .stage-photo::before,
+  :root[data-sky-ink] .stage-photo::after {
+    transition: opacity var(--sky-ink-fade) ease;
   }
 }
