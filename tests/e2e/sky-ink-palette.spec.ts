@@ -19,6 +19,9 @@ for (const scheme of ['light', 'dark'] as const) {
           root.dataset.skyInk = ink;
           const style = getComputedStyle(root);
           const hero = document.querySelector('.home-stage');
+          const photoLayer = document.querySelector('.stage-photo');
+          const heading = document.querySelector('#hero-heading');
+          const footer = document.querySelector('[data-site-footer]');
           values.push({
             choice, ink,
             preference: root.dataset.theme ?? 'device',
@@ -26,6 +29,12 @@ for (const scheme of ['light', 'dark'] as const) {
             page: style.getPropertyValue('--color-page').trim(),
             text: style.getPropertyValue('--color-ink').trim(),
             photo: hero ? getComputedStyle(hero).getPropertyValue('--stage-photo').trim() : '',
+            veil: style.getPropertyValue('--veil-alpha').trim(),
+            headingBacking: heading ? getComputedStyle(heading).backgroundColor : '',
+            footerBacking: footer ? getComputedStyle(footer).backgroundColor : '',
+            dayOpacity: photoLayer ? getComputedStyle(photoLayer, '::before').opacity : '',
+            nightOpacity: photoLayer ? getComputedStyle(photoLayer, '::after').opacity : '',
+            fade: photoLayer ? getComputedStyle(photoLayer, '::after').transitionProperty : '',
           });
         }
       }
@@ -39,6 +48,13 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(sample.page).toBe(evening ? '#1c1917' : '#f9f5ef');
       expect(sample.text).toBe(evening ? '#f9f5ef' : '#3e2c23');
       expect(sample.photo).toContain(evening ? 'stage-evening.webp' : 'stage-light.webp');
+      expect(Number(sample.veil)).toBe(0.90);
+      const backing = evening ? 'rgba(58, 45, 36, 0.9)' : 'rgba(249, 245, 239, 0.9)';
+      expect(sample.headingBacking).toBe(backing);
+      expect(sample.footerBacking).toBe(backing);
+      expect(sample.dayOpacity).toBe(evening ? '0' : '1');
+      expect(sample.nightOpacity).toBe(evening ? '1' : '0');
+      expect(sample.fade).toBe('none');
     }
     expect(samples.restored).toBe(scheme === 'dark' ? '#1c1917' : '#f9f5ef');
   });
