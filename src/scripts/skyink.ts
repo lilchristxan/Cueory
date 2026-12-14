@@ -51,3 +51,25 @@ export function publishSkyThemeChoice(
   applyChoice(root, choice);
   root.dispatchEvent(new CustomEvent<ThemeChoice>(SKY_THEME_CHANGE_EVENT, { detail: choice }));
 }
+
+
+/** Home-only bridge: the existing footer first saves the ordinary theme,
+ * then its bubbling change event reaches the document root. Keeping the
+ * bridge out of ThemePicker.astro preserves every non-home JS budget. */
+export function connectSkyThemePicker(root: HTMLElement): void {
+  const sync = () => {
+    if (root.dataset.skyInk !== undefined) syncSkyThemeColor(root);
+  };
+  root.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) ||
+        !input.matches('[data-theme-picker] input[name="theme"]') ||
+        !isThemeChoice(input.value)) return;
+    publishSkyThemeChoice(root, input.value);
+    // The ordinary picker may have restored the device browser-bar color.
+    // The clock listener runs synchronously, even if the ink stays the same.
+    sync();
+  });
+  sync();
+  root.ownerDocument.addEventListener('DOMContentLoaded', sync, { once: true });
+}
