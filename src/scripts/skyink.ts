@@ -27,8 +27,20 @@ function syncSkyThemeColor(root: Root): void {
 /** Called by the home mount for both the canvas and the still fallback. */
 export function applySkyInk(root: Root, state: Pick<SkyState, 'ink'>): void {
   if (root.dataset.skyInk === state.ink) return;
-  root.dataset.skyInk = state.ink;
-  syncSkyThemeColor(root);
+  // Cancel palette interpolation for this update only. Otherwise the
+  // foreground and its backing converge to nearly the same luminance.
+  root.dataset.skyInkSwap = '';
+  try {
+    const element = root.ownerDocument?.documentElement;
+    // Flush the old state with transitions disabled, then the new state.
+    // The stage photo's decorative opacity transition is exempt in CSS.
+    if (element) void element.offsetHeight;
+    root.dataset.skyInk = state.ink;
+    if (element) void element.offsetHeight;
+    syncSkyThemeColor(root);
+  } finally {
+    delete root.dataset.skyInkSwap;
+  }
 }
 
 /** Save the requested pin to the normal DOM attribute and notify the sky clock. */
