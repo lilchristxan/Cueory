@@ -100,26 +100,26 @@ export function mountSky(
   motion: MediaQueryList,
   connection?: Connection,
 ): () => void {
-  let canvas: HTMLCanvasElement | undefined;
-  let disposeRenderer: (() => void) | undefined;
+  type Instance = {
+    canvas: HTMLCanvasElement;
+    loseContext: () => void;
+    dispose?: () => void;
+  };
+  let active: Instance | undefined;
   let contextLost = false;
 
   function stop() {
-    const old = canvas;
-    canvas = undefined;
-    old?.removeEventListener('webglcontextlost', loseContext);
+    const old = active;
+    // Clear ownership before disposal: a callback from a stopped renderer
+    // must not affect a replacement or recursively dispose this instance.
+    active = undefined;
+    if (!old) return;
+    old.canvas.removeEventListener('webglcontextlost', old.loseContext);
     try {
-      disposeRenderer?.();
+      old.dispose?.();
     } finally {
-      disposeRenderer = undefined;
-      old?.remove();
+      old.canvas.remove();
     }
-  }
-
-  function loseContext() {
-    contextLost = true;
-    stop();
-    adapters.showFallback?.(root);
   }
 
   function sync() {
@@ -128,25 +128,38 @@ export function mountSky(
       stop();
       return;
     }
-    if (canvas) return;
+    if (active) return;
     const candidate = root.ownerDocument.createElement('canvas');
     candidate.setAttribute('aria-hidden', 'true');
     candidate.hidden = true;
-    candidate.addEventListener('webglcontextlost', loseContext);
-    canvas = candidate;
+    const instance: Instance = {
+      canvas: candidate,
+      loseContext() {
+        if (active !== instance) return;
+        contextLost = true;
+        stop();
+        adapters.showFallback?.(root);
+      },
+    };
+    candidate.addEventListener('webglcontextlost', instance.loseContext);
+    active = instance;
     root.append(candidate);
     try {
-      const dispose = adapters.startRenderer(candidate, loseContext);
-      if (!dispose || contextLost) {
+      const dispose = adapters.startRenderer(candidate, instance.loseContext);
+      // The renderer can report a failure synchronously while starting.
+      if (active !== instance) {
         dispose?.();
+        return;
+      }
+      if (!dispose) {
         stop();
         return;
       }
-      disposeRenderer = dispose;
+      instance.dispose = dispose;
       candidate.hidden = false;
     } catch {
       // A missing context or failed shader must never hide the still sky.
-      stop();
+      if (active === instance) stop();
     }
   }
 
