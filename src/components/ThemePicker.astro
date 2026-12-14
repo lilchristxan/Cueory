@@ -42,7 +42,10 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
 
   function syncThemeColor(choice: string) {
     const page = getComputedStyle(root).getPropertyValue('--color-page').trim();
-    for (const { meta, original } of themeColors) meta.content = (choice === 'device' && root.dataset.skyInk === undefined) || !page ? original : page;
+    for (const { meta, original } of themeColors) {
+      if (root.dataset.skyInk !== undefined && page) meta.content = page;
+      else meta.content = choice === 'device' || !page ? original : page;
+    }
   }
 
   if (picker) {
