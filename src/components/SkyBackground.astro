@@ -1,7 +1,10 @@
 ---
 /** W14 — decorative, viewport-fixed sky layer. No canvas until motion and WebGL permit it. */
+// Build-time availability only. Until W13 lands, the draft retains the old
+// ground. No browser script or current-time assumption is needed for this flag.
+const hasStillSky = Object.keys(import.meta.glob('../styles/sky.css')).length > 0;
 ---
-<div class="sky-background" data-sky-background data-sky-fallback="" aria-hidden="true"></div>
+<div class="sky-background" data-sky-background data-sky-fallback="" data-sky-initial={hasStillSky ? '' : undefined} aria-hidden="true"></div>
 
 <script>
   import { homeSkySources, initSkyBackground, skyMountAdapters, type HomeSkyModules } from '../scripts/skymount';
@@ -52,8 +55,50 @@
     background-image: var(--home-ground);
   }
 
+  /* Before JS, choose W13's actual token using the same device/picked-theme
+     rules as sky.css. The client state then replaces this placeholder with
+     the actual solar phase and weather layers. Static output cannot know the
+     visitor's local clock until the bundled script runs. */
+  body[data-living-sky] .sky-background[data-sky-initial] {
+    --sky-initial-gradient: var(--sky-day, var(--home-ground));
+    background-image: var(--sky-initial-gradient);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body[data-living-sky] .sky-background[data-sky-initial] {
+      --sky-initial-gradient: var(--sky-night, var(--home-ground));
+    }
+  }
+
+  :root[data-theme="dark"] body[data-living-sky] .sky-background[data-sky-initial] {
+    --sky-initial-gradient: var(--sky-night, var(--home-ground));
+  }
+
   body[data-living-sky] .sky-background[data-sky-active] {
     background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground));
+  }
+
+  /* Keep the initial no-JS palette/backing paired. W16 takes over when the
+     first SkyState supplies data-sky-ink. Use opaque existing veil tokens
+     here rather than interpolate opposing foreground/background colours. */
+  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) {
+    --veil-alpha: 1;
+  }
+
+  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(#hero-heading, #games-heading, .games-subtitle, #platter-heading, #labtease-heading, .soon-help) {
+    background-color: rgb(var(--veil-rgb));
+    border-radius: var(--radius-md);
+    inline-size: fit-content;
+    margin-inline: auto;
+    box-shadow: 0 0 0 var(--spacing) rgb(var(--veil-rgb));
+  }
+
+  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(.home-brand, .social-mark, [data-site-footer]) {
+    background-color: rgb(var(--veil-rgb));
+  }
+
+  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(.home-brand, .social-mark) {
+    border-radius: var(--radius-pill);
   }
 
   body[data-living-sky] .sky-background canvas {
@@ -71,7 +116,7 @@
     visibility: hidden;
   }
 
-  body[data-living-sky]:has(.sky-background[data-sky-active]) .scene::before {
+  body[data-living-sky]:has(.sky-background:is([data-sky-initial], [data-sky-active])) .scene::before {
     content: none;
   }
 </style>
