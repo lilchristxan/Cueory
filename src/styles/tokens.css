@@ -1924,10 +1924,18 @@
   --stage-height: clamp(20rem, 36vw, 26.25rem);
   --stage-photo-top: max(-22.9vw, -20.625rem);
   --stage-photo-width: min(100vw, 90rem);
-  --stage-photo-mask: linear-gradient(transparent, currentColor 14%, currentColor 82%, transparent);
-  --stage-photo-mask-x: linear-gradient(90deg, transparent, currentColor 20%, currentColor 80%, transparent); /* the sides fade too, so the photo never shows a rectangle on a wide screen (the figures and the ring sit between 28% and 72%) */
   --stage-halo-top: min(6.5vw, 5.875rem);
   --stage-halo-width: min(42vw, 37.75rem);
+  /* Both masks use the halo's nominal radius R and the photo's coordinate space (its top differs from the scene's).
+     Keep these relative to the responsive halo tokens, including the phone and landscape overrides below. */
+  --stage-halo-radius: calc(var(--stage-halo-width) / 2);
+  --stage-photo-mask-cy: calc(var(--stage-halo-top) - var(--stage-photo-top));
+  --stage-photo-mask: radial-gradient(circle var(--stage-halo-radius) at 50% var(--stage-photo-mask-cy), currentColor 100%, color-mix(in srgb, currentColor 55%, transparent) 107%, transparent 120%);
+  /* Christian's Dec 14 update (#1545): retain the platform below the circle and fade it beside and under the dock. */
+  --stage-photo-mask-platform: radial-gradient(ellipse calc(1.25 * var(--stage-halo-radius)) calc(.62 * var(--stage-halo-radius)) at 50% calc(var(--stage-photo-mask-cy) + .92 * var(--stage-halo-radius)), currentColor 50%, color-mix(in srgb, currentColor 50%, transparent) 72%, transparent 100%);
+  /* The two WebPs end before the ellipse does. Feather only the platform's source edge, not the circle,
+     so the opaque image cannot leave a horizontal seam below the frosted dock. */
+  --stage-photo-mask-edge: linear-gradient(currentColor calc(100% - .1 * var(--stage-halo-radius)), transparent 100%);
   --stage-tip-top: calc(15% - .375rem);
   --stage-tip-bottom: auto;
   --stage-tip-left: 4%;
@@ -1955,7 +1963,6 @@
     --stage-height: 28.45rem;  /* the board's stage plus the part the dock overlaps */
     --stage-photo-width: 47.5rem;
     --stage-photo-top: -3.25rem;
-    --stage-photo-mask: linear-gradient(transparent, currentColor 24%, currentColor 74%, transparent 96%);
     --stage-halo-top: 10.75rem;  /* centred on the ring painted in the photo, so the travelling light follows it */
     --stage-halo-width: 20rem;
     --stage-tip-top: auto;
