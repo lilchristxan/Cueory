@@ -167,6 +167,23 @@ async function clean(page: Page, errors: string[]) {
   expect(weatherRequests.get(page), 'default-off sky must not fetch weather locally or from candidate providers').toEqual([]);
 }
 
+// Check actual rendered gradient stops as well as the phase attribute.
+// A stale placeholder or old brand ground cannot pass solely by changing data.
+const phaseColors: Record<string, RegExp> = {
+  day: /rgb\(36(?:\s*,\s*|\s+)88(?:\s*,\s*|\s+)159\)/,
+  night: /rgb\(1(?:\s*,\s*|\s+)2(?:\s*,\s*|\s+)5\)/,
+  astronomical: /rgb\(3(?:\s*,\s*|\s+)5(?:\s*,\s*|\s+)12\)/,
+  sunset: /rgb\(21(?:\s*,\s*|\s+)40(?:\s*,\s*|\s+)88\)/,
+};
+
+async function expectActualPhase(page: Page, phase: string | RegExp) {
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', phase);
+  const actual = await sky(page).getAttribute('data-sky-fallback');
+  const color = phaseColors[actual ?? ''];
+  expect(color, 'known phase fixture: ' + actual).toBeDefined();
+  await expect(sky(page)).toHaveCSS('background-image', color!);
+}
+
 async function openHome(page: Page, phase: string) {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
@@ -175,7 +192,7 @@ async function openHome(page: Page, phase: string) {
   expect(policy, 'home must enforce a CSP, not merely report zero violations').toBeTruthy();
   await expect(sky(page)).toHaveCount(1);
   await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', phase);
+  await expectActualPhase(page, phase);
   await expect(sky(page)).toHaveCSS('position', 'fixed');
   await expect(sky(page)).toHaveCSS('pointer-events', 'none');
   await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
@@ -416,15 +433,15 @@ test('still sky follows the December 14 theme update, including restoration to r
   await expectReadableBackplates(page);
   const realNight = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
   await footerTheme(page, 'Dark');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
+  await expectActualPhase(page, 'night');
   await expect(sky(page)).toHaveCSS('background-image', realNight);
   await footerTheme(page, 'Light');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expectActualPhase(page, 'day');
   await expect(sky(page)).not.toHaveCSS('background-image', realNight);
   await expectExposedSky(page);
   await expectReadableBackplates(page);
   await footerTheme(page, 'Follow device');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
+  await expectActualPhase(page, 'night');
   await still(page);
   await clean(page, errors);
 
@@ -434,10 +451,10 @@ test('still sky follows the December 14 theme update, including restoration to r
   await footerTheme(page, 'Light');
   await expect(sky(page)).toHaveCSS('background-image', realDay);
   await footerTheme(page, 'Dark');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', /^(night|astronomical)$/);
+  await expectActualPhase(page, /^(night|astronomical)$/);
   await expect(sky(page)).not.toHaveCSS('background-image', realDay);
   await footerTheme(page, 'Follow device');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expectActualPhase(page, 'day');
   await still(page);
   await clean(page, errors);
 });
@@ -457,7 +474,7 @@ test('WebGL context loss notification removes the canvas and preserves the curre
     // driver reset or adding a browser-specific console error.
     await canvas(page).dispatchEvent('webglcontextlost', { cancelable: true });
     await expect(canvas(page)).toHaveCount(0);
-    await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+    await expectActualPhase(page, 'day');
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
   } else {
     await still(page);
@@ -481,7 +498,7 @@ for (const fixture of [
     if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     else await still(page);
     await footerTheme(page, fixture.keep);
-    await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
+    await expectActualPhase(page, fixture.phase);
     if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     await footerTheme(page, fixture.pin);
     await expect(page.locator('html')).toHaveAttribute('data-sky-ink', fixture.pin === 'Light' ? 'dark' : 'light');
@@ -491,7 +508,7 @@ for (const fixture of [
       await still(page);
     }
     await footerTheme(page, 'Follow device');
-    await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
+    await expectActualPhase(page, fixture.phase);
     if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     await clean(page, errors);
   });
@@ -511,82 +528,15 @@ test('changing reduced motion on a loaded home removes the animated canvas and p
   } else await still(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(canvas(page)).toHaveCount(0);
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expectActualPhase(page, 'day');
   await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
   await footerTheme(page, 'Dark');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', /^(night|astronomical)$/);
+  await expectActualPhase(page, /^(night|astronomical)$/);
   await expect(canvas(page)).toHaveCount(0);
   await clean(page, errors);
 });
 
-test.describe('initial CSS sky without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('the home has a legible day/night gradient before scripts run', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    const response = await page.goto('/');
-    expect(response?.status()).toBe(200);
-    await expect(sky(page)).toHaveCount(1);
-    await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
-    await expect(sky(page)).toHaveCSS('position', 'fixed');
-    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
-    await expect(canvas(page)).toHaveCount(0);
-    await expectExposedSky(page);
-    await expectReadableBackplates(page);
-    const day = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
-    // W13's approved day token starts with RGB 36 88 159. Check the
-    // computed image, not just the existence of the custom property:
-    // the old brand ground is also a gradient and must not pass.
-    expect(day).toMatch(/rgb\(36(?:\s*,\s*|\s+)88(?:\s*,\s*|\s+)159\)/);
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
-    await expect(sky(page)).not.toHaveCSS('background-image', day);
-    await expect(sky(page)).toHaveCSS('background-image', /rgb\(1(?:\s*,\s*|\s+)2(?:\s*,\s*|\s+)5\)/);
-    await expectExposedSky(page);
-    await expectReadableBackplates(page);
-    await expect(canvas(page)).toHaveCount(0);
-  });
-});
-
-test('a still home updates its sky and ink as real time passes, without a reload', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Phoenix, Dec 14: 16:50 ~5.07°, 17:00 ~3.35°, 17:05 ~2.50°.
-  // The ink threshold (4°) and the still-phase boundary (3°) are separate.
-  // Install the browser clock before loading the page; run actual app
-  // timers rather than injecting SkyState, a theme event or fake DOM data.
-  await page.clock.install({ time: new Date('2026-12-14T23:50:00Z') });
-  await markPanelsSeen(page);
-  const errors = await watch(page);
-  await openHome(page, 'day');
-  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
-  await still(page);
-
-  await page.clock.fastForward(10 * 60_000);
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
-  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
-  await still(page);
-
-  await page.clock.fastForward(5 * 60_000);
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'sunset');
-  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
-  await still(page);
-
-  await footerTheme(page, 'Light');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
-  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
-  await footerTheme(page, 'Follow device');
-  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'sunset');
-  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
-  await still(page);
-  await clean(page, errors);
-});
-
-test('evening Explore hover and keyboard focus retain AA at the brightest glint', async ({ page }) => {
-  await fixClock(page, midnight);
-  // Use the real still mount, without GPU work competing with interactions.
-  const errors = await watch(page, 'no-webgl');
-  await openHome(page, 'night');
-  await still(page);
+async function expectEveningExploreGlint(page: Page) {
   const first = page.getByTestId('explore-lessons');
   const second = page.getByTestId('explore-materials');
 
@@ -639,5 +589,78 @@ test('evening Explore hover and keyboard focus retain AA at the brightest glint'
   await expect(second).toBeFocused();
   await expect.poll(() => second.evaluate(el => el.matches(':focus-visible'))).toBe(true);
   await checkGlint(second);
+}
+
+test.describe('initial CSS sky without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the home has a legible day/night gradient before scripts run', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const response = await page.goto('/');
+    expect(response?.status()).toBe(200);
+    await expect(sky(page)).toHaveCount(1);
+    await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(sky(page)).toHaveCSS('position', 'fixed');
+    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+    await expect(canvas(page)).toHaveCount(0);
+    await expectExposedSky(page);
+    await expectReadableBackplates(page);
+    const day = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
+    // W13's approved day token starts with RGB 36 88 159. Check the
+    // computed image, not just the existence of the custom property:
+    // the old brand ground is also a gradient and must not pass.
+    expect(day).toMatch(/rgb\(36(?:\s*,\s*|\s+)88(?:\s*,\s*|\s+)159\)/);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+    await expect(sky(page)).not.toHaveCSS('background-image', day);
+    await expect(sky(page)).toHaveCSS('background-image', /rgb\(1(?:\s*,\s*|\s+)2(?:\s*,\s*|\s+)5\)/);
+    await expectExposedSky(page);
+    await expectReadableBackplates(page);
+    await expect(canvas(page)).toHaveCount(0);
+    // CSS-only controls must remain readable while the pre-state glint runs.
+    await expectEveningExploreGlint(page);
+  });
+});
+
+test('a still home updates its sky and ink as real time passes, without a reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Phoenix, Dec 14: 16:50 ~5.07°, 17:00 ~3.35°, 17:05 ~2.50°.
+  // The ink threshold (4°) and the still-phase boundary (3°) are separate.
+  // Install the browser clock before loading the page; run actual app
+  // timers rather than injecting SkyState, a theme event or fake DOM data.
+  await page.clock.install({ time: new Date('2026-12-14T23:50:00Z') });
+  await markPanelsSeen(page);
+  const errors = await watch(page);
+  await openHome(page, 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
+  await still(page);
+
+  await page.clock.fastForward(10 * 60_000);
+  await expectActualPhase(page, 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+
+  await page.clock.fastForward(5 * 60_000);
+  await expectActualPhase(page, 'sunset');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+
+  await footerTheme(page, 'Light');
+  await expectActualPhase(page, 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
+  await footerTheme(page, 'Follow device');
+  await expectActualPhase(page, 'sunset');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+  await clean(page, errors);
+});
+
+test('evening Explore hover and keyboard focus retain AA at the brightest glint', async ({ page }) => {
+  await fixClock(page, midnight);
+  // Use the real still mount, without GPU work competing with interactions.
+  const errors = await watch(page, 'no-webgl');
+  await openHome(page, 'night');
+  await still(page);
+  await expectEveningExploreGlint(page);
   await clean(page, errors);
 });
