@@ -1,0 +1,1 @@
+status: #1545 w18 browser integration coverage for the living home sky, all configured viewports, native WebGL drawing and DPR, still fallbacks, December 14 conditional theme pins, ink, CSP, console errors and horizontal overflow; draft pending renderer/state/fallback/mount/theme integration and full verification.
