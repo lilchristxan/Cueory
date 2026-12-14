@@ -28,7 +28,7 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
 
 <script>
   import { applyChoice, browserStorage, isThemeChoice, readChoice, saveChoice } from '../scripts/theme';
-  import { publishSkyThemeChoice, readSkyThemeChoice } from '../scripts/skyink';
+  import { publishSkyThemeChoice } from '../scripts/skyink';
 
   const picker = document.querySelector<HTMLFieldSetElement>('[data-theme-picker]');
   const root = document.documentElement;
@@ -42,12 +42,12 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
 
   function syncThemeColor(choice: string) {
     const page = getComputedStyle(root).getPropertyValue('--color-page').trim();
-    for (const { meta, original } of themeColors) meta.content = choice === 'device' || !page ? original : page;
+    for (const { meta, original } of themeColors) meta.content = (choice === 'device' && root.dataset.skyInk === undefined) || !page ? original : page;
   }
 
   if (picker) {
-    const current = root.dataset.skyInk === undefined ? readChoice(storage) : readSkyThemeChoice(root);
-    if (root.dataset.skyInk === undefined) applyChoice(root, current);
+    const current = readChoice(storage);
+    applyChoice(root, current);
     syncThemeColor(current);
 
     const selected = picker.querySelector<HTMLInputElement>(`input[value="${current}"]`);
