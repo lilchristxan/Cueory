@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fixClock } from './clock';
+import { fixClock, markPanelsSeen } from './clock';
 
 // w18 / #1545. These are integration assertions against the real home page,
 // not an injected sky fixture. Playwright's existing projects exercise all
@@ -374,11 +374,44 @@ test.describe('initial CSS sky without JavaScript', () => {
     // W13's approved day token starts with RGB 36 88 159. Check the
     // computed image, not just the existence of the custom property:
     // the old brand ground is also a gradient and must not pass.
-    expect(day).toMatch(/rgb\(36\s*,?\s+88\s*,?\s+159\)/);
+    expect(day).toMatch(/rgb\(36(?:\s*,\s*|\s+)88(?:\s*,\s*|\s+)159\)/);
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
     await expect(sky(page)).not.toHaveCSS('background-image', day);
-    await expect(sky(page)).toHaveCSS('background-image', /rgb\(1\s*,?\s+2\s*,?\s+5\)/);
+    await expect(sky(page)).toHaveCSS('background-image', /rgb\(1(?:\s*,\s*|\s+)2(?:\s*,\s*|\s+)5\)/);
     await expect(canvas(page)).toHaveCount(0);
   });
+});
+
+test('a still home updates its sky and ink as real time passes, without a reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Phoenix, Dec 14: 16:50 ~5.07°, 17:00 ~3.35°, 17:05 ~2.50°.
+  // The ink threshold (4°) and the still-phase boundary (3°) are separate.
+  // Install the browser clock before loading the page; run actual app
+  // timers rather than injecting SkyState, a theme event or fake DOM data.
+  await page.clock.install({ time: new Date('2026-12-14T23:50:00Z') });
+  await markPanelsSeen(page);
+  const errors = await watch(page);
+  await openHome(page, 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
+  await still(page);
+
+  await page.clock.fastForward(10 * 60_000);
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+
+  await page.clock.fastForward(5 * 60_000);
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'sunset');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+
+  await footerTheme(page, 'Light');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'dark');
+  await footerTheme(page, 'Follow device');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'sunset');
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', 'light');
+  await still(page);
+  await clean(page, errors);
 });
