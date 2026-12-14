@@ -1,0 +1,43 @@
+---
+/** W14 — decorative, viewport-fixed sky layer. No canvas until motion and WebGL permit it. */
+---
+<div class="sky-background" data-sky-background aria-hidden="true"></div>
+
+<script>
+  import { initSkyBackground } from '../scripts/skymount';
+
+  // Integration stub until W10 (renderer), W12 (state) and W13 (fallback) land.
+  // The existing home ground remains visible until their adapters are connected.
+  initSkyBackground();
+</script>
+
+<style is:global>
+  body[data-living-sky] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  body[data-living-sky] .sky-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background: var(--home-ground);
+  }
+
+  body[data-living-sky] .sky-background canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  body[data-living-sky] .sky-background canvas[hidden] {
+    display: none;
+  }
+
+  body[data-living-sky] .scene::before {
+    content: none;
+  }
+</style>
