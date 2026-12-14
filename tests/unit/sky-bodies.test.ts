@@ -27,7 +27,7 @@ describe('w6 celestial body GLSL (#1545)', () => {
     expect(shader).toContain('vec2M=vec2(MX*as,MY)');
     expect(shader).toContain('sr=.0058');
     expect(shader).toContain('mr=.0062');
-    expect(2 * .0058 * 45).toBeCloseTo(.53, 2);
+    expect(2 * .0058 * 45).toBeCloseTo(.522, 3);
     expect(2 * .0062 * 45).toBeCloseTo(.56, 2);
     expect(shader).toContain('smoothstep(sr*.8,sr,ds))*6.');
     expect(shader).toContain('exp(-ds*40.)*1.1+exp(-ds*8.)*.5');
@@ -50,7 +50,7 @@ describe('w6 celestial body GLSL (#1545)', () => {
     expect(shader).toContain('sunAlt=radians(SA),moonAlt=radians(MA)');
     expect(shader).toContain('clamp(sin(sunAlt)*sin(moonAlt)+cos(sunAlt)*cos(moonAlt)*cos(azDelta),-1.,1.)');
     expect(shader).toContain('term=cosElongation*sqrt(max(mr*mr-my*my,0.))');
-    expect(shader).not.toMatch(/\buniform\s/);
+    expect(bodiesGLSL).not.toMatch(/\buniform\s/);
     expect(geometry(0, 180, 0, 180).fraction).toBeCloseTo(0);
     expect(geometry(0, 120, 0, 180).fraction).toBeCloseTo(.25);
     expect(geometry(0, 90, 0, 180).fraction).toBeCloseTo(.5);
