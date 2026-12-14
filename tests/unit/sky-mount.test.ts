@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { homeSkySources, mountSky, skyMountAdapters, type HomeSkyModules } from '../../src/scripts/skymount';
+import { homeSkySources, initSkyBackground, mountSky, skyMountAdapters, type HomeSkyModules } from '../../src/scripts/skymount';
 import type { SkyState } from '../../src/scripts/sky/types';
 
 function fixture(reduced = false, saveData = false) {
@@ -299,5 +299,74 @@ describe('W14 initial paint contract', () => {
     expect(component).toContain('--veil-alpha: 1');
     expect(component).toContain('background-color: rgb(var(--veil-rgb))');
     expect(component).toContain('background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground))');
+  });
+});
+
+describe('W14 document lifecycle', () => {
+  it('refreshes a cached page immediately and never registers duplicate mounts or timers', () => {
+    const attrs = new Set<string>();
+    const root = {
+      hasAttribute: (name: string) => attrs.has(name),
+      setAttribute: (name: string) => { attrs.add(name); },
+      removeAttribute: (name: string) => { attrs.delete(name); },
+      ownerDocument: { createElement: vi.fn() },
+    };
+    const html = new EventTarget();
+    const doc = Object.assign(new EventTarget(), {
+      querySelector: () => root,
+      documentElement: html,
+      hidden: false,
+    });
+    const motion = Object.assign(new EventTarget(), { matches: true });
+    const win = Object.assign(new EventTarget(), {
+      matchMedia: () => motion,
+      setInterval: vi.fn((_refresh: () => void, _delay: number) => 42),
+      clearInterval: vi.fn(),
+    });
+    const refresh = vi.fn();
+    const startRenderer = vi.fn();
+    const pageEvent = (type: string, persisted: boolean) =>
+      Object.assign(new Event(type), { persisted });
+
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('navigator', {});
+    try {
+      const adapters = { showFallback: refresh, startRenderer };
+      initSkyBackground(adapters);
+      initSkyBackground(adapters);
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(win.setInterval).toHaveBeenCalledOnce();
+      expect(win.setInterval).toHaveBeenCalledWith(expect.any(Function), 60_000);
+      expect(startRenderer).not.toHaveBeenCalled();
+      expect(attrs.has('data-sky-active')).toBe(true);
+
+      win.dispatchEvent(pageEvent('pagehide', true));
+      expect(win.clearInterval).not.toHaveBeenCalled();
+      win.dispatchEvent(pageEvent('pageshow', true));
+      expect(refresh).toHaveBeenCalledTimes(2);
+      win.dispatchEvent(pageEvent('pageshow', false));
+      expect(refresh).toHaveBeenCalledTimes(2);
+
+      doc.hidden = true;
+      win.setInterval.mock.calls[0]![0]();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      doc.hidden = false;
+      doc.dispatchEvent(new Event('visibilitychange'));
+      expect(refresh).toHaveBeenCalledTimes(3);
+      html.dispatchEvent(new Event('cueory:sky-theme-change'));
+      expect(refresh).toHaveBeenCalledTimes(4);
+
+      win.dispatchEvent(pageEvent('pagehide', false));
+      expect(win.clearInterval).toHaveBeenCalledExactlyOnceWith(42);
+      expect(attrs.has('data-sky-active')).toBe(false);
+      win.dispatchEvent(pageEvent('pageshow', true));
+      doc.dispatchEvent(new Event('visibilitychange'));
+      html.dispatchEvent(new Event('cueory:sky-theme-change'));
+      motion.dispatchEvent(new Event('change'));
+      expect(refresh).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
