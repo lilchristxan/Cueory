@@ -135,17 +135,27 @@ export function mountSky(
     const instance: Instance = {
       canvas: candidate,
       loseContext() {
-        if (active !== instance) return;
-        contextLost = true;
-        stop();
-        adapters.showFallback?.(root);
+        fallback(true);
       },
     };
+
+    function fallback(permanent: boolean) {
+      if (active !== instance) return;
+      if (permanent) contextLost = true;
+      stop();
+      adapters.showFallback?.(root);
+    }
+
     candidate.addEventListener('webglcontextlost', instance.loseContext);
     active = instance;
     root.append(candidate);
     try {
-      const dispose = adapters.startRenderer(candidate, instance.loseContext);
+      // W10 also reports a reduced-motion or Save-Data change through its
+      // fallback callback. The renderer's listener may run before ours.
+      // Preferences are reversible; only an actual loss is permanent.
+      const dispose = adapters.startRenderer(candidate, () => {
+        fallback(!motion.matches && !connection?.saveData);
+      });
       // The renderer can report a failure synchronously while starting.
       if (active !== instance) {
         dispose?.();
