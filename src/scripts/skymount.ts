@@ -1,13 +1,59 @@
+import type { SkyState } from './sky/types';
+
 /**
- * W14: the home-only canvas lifecycle. The renderer owns the frame loop, DPR,
- * state and uniforms. The mount owns the element and accessibility preferences.
- * W10/W12/W13 supply the adapters once their interfaces land.
+ * W14: the home-only canvas lifecycle. The renderer owns the frame loop, DPR
+ * and uniforms. The mount owns the element and accessibility preferences.
  */
 export interface SkyMountAdapters {
   /** Keep the still background current, including while the canvas is visible. */
   showFallback?: (root: HTMLElement) => void;
-  /** Return a disposer on success, or undefined when WebGL cannot start. */
-  startRenderer?: (canvas: HTMLCanvasElement) => (() => void) | undefined;
+  /** Return a disposer on success, or null/undefined when WebGL cannot start. */
+  startRenderer?: (canvas: HTMLCanvasElement, onFallback: () => void) => (() => void) | null | undefined;
+}
+
+/** Typed integration seam for the W10/W12/W13 APIs and W16 ink. */
+export interface SkyMountSources {
+  readState: (instant: Date) => SkyState;
+  applyFallback: (root: HTMLElement, state: SkyState) => void;
+  applyInk?: (state: SkyState) => void;
+  createRenderer: (
+    canvas: HTMLCanvasElement,
+    getState: () => SkyState,
+    options: { onFallback: () => void },
+  ) => (() => void) | null;
+}
+
+/**
+ * One state supplies the canvas, the fallback and ink. Astronomy is sampled
+ * at most once per second in the animation loop (less than a pixel of solar
+ * motion between samples); a preference or explicit refresh bypasses the cache.
+ */
+export function skyMountAdapters(sources: SkyMountSources, clock = Date.now): SkyMountAdapters {
+  let root: HTMLElement | undefined;
+  let lastSecond: number | undefined;
+  let state: SkyState | undefined;
+
+  function read(force = false): SkyState {
+    const now = clock();
+    const second = Math.floor(now / 1000);
+    if (!state || force || lastSecond !== second) {
+      state = sources.readState(new Date(now));
+      lastSecond = second;
+      if (root) sources.applyFallback(root, state);
+      sources.applyInk?.(state);
+    }
+    return state;
+  }
+
+  return {
+    showFallback(element) {
+      root = element;
+      read(true);
+    },
+    startRenderer(canvas, onFallback) {
+      return sources.createRenderer(canvas, () => read(), { onFallback });
+    },
+  };
 }
 
 type Connection = EventTarget & { readonly saveData?: boolean };
@@ -54,7 +100,7 @@ export function mountSky(
     canvas = candidate;
     root.append(candidate);
     try {
-      const dispose = adapters.startRenderer(candidate);
+      const dispose = adapters.startRenderer(candidate, loseContext);
       if (!dispose || contextLost) {
         dispose?.();
         stop();
@@ -84,7 +130,25 @@ export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
   if (!root) return;
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const dispose = mountSky(root, adapters, window.matchMedia('(prefers-reduced-motion: reduce)'), connection);
-  window.addEventListener('pagehide', (event) => {
-    if (!event.persisted) dispose();
-  });
+  // The still sky changes in discrete one-minute steps, never by animation.
+  // Refresh immediately on return to the page or a footer theme choice.
+  const refresh = () => adapters.showFallback?.(root);
+  const visibleRefresh = () => {
+    if (!document.hidden) refresh();
+  };
+  const timer = adapters.showFallback ? window.setInterval(visibleRefresh, 60_000) : undefined;
+  document.addEventListener('visibilitychange', visibleRefresh);
+  document.documentElement.addEventListener('cueory:sky-theme-change', refresh);
+
+  function cleanup(event: PageTransitionEvent) {
+    // A page restored from the back/forward cache still owns its mount.
+    if (event.persisted) return;
+    window.clearInterval(timer);
+    document.removeEventListener('visibilitychange', visibleRefresh);
+    document.documentElement.removeEventListener('cueory:sky-theme-change', refresh);
+    window.removeEventListener('pagehide', cleanup);
+    dispose();
+  }
+
+  window.addEventListener('pagehide', cleanup);
 }
