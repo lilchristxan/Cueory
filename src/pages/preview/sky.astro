@@ -10,7 +10,7 @@ import SkyPreview from '../../islands/SkyPreview';
   <div class="sky-preview-page">
     <SkyPreview client:load />
     <div id="sky-preview-stage" class="sky-preview-stage" aria-label="Home page sky preview" data-phone="false">
-      <!-- w10/w13 integration attaches the shared renderer and still fallback to this backdrop. -->
+      <!-- The preview island attaches the shared renderer and still fallback here. -->
       <div id="sky-preview-backdrop" class="sky-preview-backdrop" aria-hidden="true"></div>
       <div class="sky-preview-home" role="region" aria-label="Cueory home page" tabindex="0">
         <HomeContent>
@@ -127,8 +127,17 @@ import SkyPreview from '../../islands/SkyPreview';
   }
   .sky-preview-backdrop {
     pointer-events: none;
+  }
+  .sky-preview-backdrop:not([data-sky-fallback]) {
     /* Temporary token-only backing while the w13 fallback is pending. */
     background: linear-gradient(var(--color-page), var(--color-surface));
+  }
+  .sky-preview-backdrop canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
   }
   .sky-preview-home {
     overflow-y: auto;
