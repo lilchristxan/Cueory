@@ -105,6 +105,41 @@ describe('W14 typed sky integration', () => {
     unmount();
   });
 
+  it('can resume after the renderer reports a preference change before the mount listener', () => {
+    for (const preference of ['motion', 'connection'] as const) {
+      const f = fixture();
+      const unmount = f.mount();
+      const notify = f.startRenderer.mock.calls[0]![1];
+      if (preference === 'motion') f.motion.matches = true;
+      else f.connection.saveData = true;
+      notify();
+      expect(f.dispose).toHaveBeenCalledOnce();
+      expect(f.canvas.remove).toHaveBeenCalledOnce();
+      f[preference].dispatchEvent(new Event('change'));
+      expect(f.startRenderer).toHaveBeenCalledOnce();
+      if (preference === 'motion') f.motion.matches = false;
+      else f.connection.saveData = false;
+      f[preference].dispatchEvent(new Event('change'));
+      expect(f.startRenderer).toHaveBeenCalledTimes(2);
+      expect(f.canvas.hidden).toBe(false);
+      unmount();
+      expect(f.dispose).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('does not restart after a genuine context-loss event even if a preference changed first', () => {
+    const f = fixture();
+    const unmount = f.mount();
+    f.motion.matches = true;
+    f.canvas.dispatchEvent(new Event('webglcontextlost'));
+    f.motion.matches = false;
+    f.motion.dispatchEvent(new Event('change'));
+    expect(f.startRenderer).toHaveBeenCalledOnce();
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(f.canvas.remove).toHaveBeenCalledOnce();
+    unmount();
+  });
+
   it('ignores a retired renderer callback after a preference restart', () => {
     const f = fixture();
     const unmount = f.mount();
