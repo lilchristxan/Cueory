@@ -1,0 +1,257 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fixClock } from './clock';
+
+// w18 / #1545. These are integration assertions against the real home page,
+// not an injected sky fixture. Playwright's existing projects exercise all
+// three approved sizes, both device palettes, and the release engines.
+test.use({ timezoneId: 'America/Phoenix', reducedMotion: 'no-preference' });
+
+const noon = new Date('2026-12-14T19:22:00Z');
+const midnight = new Date('2026-12-15T07:00:00Z');
+const sky = (page: Page) => page.locator('[data-sky-background]');
+const canvas = (page: Page) => sky(page).locator('canvas');
+
+type Probe = {
+  attempts: number;
+  available: boolean;
+  draws: number;
+  altitude: number | null;
+  violations: string[];
+};
+type SkyWindow = Window & { __w18Sky: Probe };
+
+async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'normal') {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.addInitScript(mode => {
+    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [] };
+    (window as unknown as SkyWindow).__w18Sky = probe;
+    document.addEventListener('securitypolicyviolation', event => {
+      probe.violations.push(event.effectiveDirective + ': ' + event.blockedURI);
+    });
+    if (mode === 'save-data') {
+      Object.defineProperty(navigator, 'connection', {
+        configurable: true,
+        value: Object.assign(new EventTarget(), { saveData: true }),
+      });
+    }
+
+    // Only instrument the living sky canvas. Existing home components are
+    // untouched, and the normal path still executes native WebGL calls.
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      writable: true,
+      value: function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+        const isSky = this.closest('[data-sky-background]') !== null &&
+          (type === 'webgl' || type === 'experimental-webgl' || type === 'webgl2');
+        if (isSky) {
+          probe.attempts++;
+          if (mode === 'no-webgl') return null;
+        }
+        const context = Reflect.apply(original, this, [type, ...args]);
+        if (isSky && context) probe.available = true;
+        return context;
+      },
+    });
+
+    // The contract uses WebGL 1, uniform SA (solar altitude in degrees),
+    // and a fullscreen triangle. Record values only from this canvas and
+    // only after an actual native draw call.
+    if (typeof WebGLRenderingContext !== 'undefined') {
+      const prototype = WebGLRenderingContext.prototype;
+      const originalDraw = prototype.drawArrays;
+      Object.defineProperty(prototype, 'drawArrays', {
+        configurable: true,
+        writable: true,
+        value: function (this: WebGLRenderingContext, ...args: Parameters<WebGLRenderingContext['drawArrays']>) {
+          originalDraw.apply(this, args);
+          if (!(this.canvas instanceof HTMLCanvasElement) ||
+              !this.canvas.closest('[data-sky-background]')) return;
+          probe.draws++;
+          const program = this.getParameter(this.CURRENT_PROGRAM) as WebGLProgram | null;
+          const location = program && this.getUniformLocation(program, 'SA');
+          if (program && location) {
+            const altitude: unknown = this.getUniform(program, location);
+            if (typeof altitude === 'number') probe.altitude = altitude;
+          }
+        },
+      });
+    }
+  }, mode);
+  return errors;
+}
+
+const readProbe = (page: Page) => page.evaluate(() => (window as unknown as SkyWindow).__w18Sky);
+
+async function clean(page: Page, errors: string[]) {
+  await page.waitForLoadState('load');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.waitForLoadState('networkidle', { timeout: 15_000 });
+  expect(errors, 'console and unhandled JavaScript errors').toEqual([]);
+  expect((await readProbe(page)).violations, 'enforced CSP violations').toEqual([]);
+}
+
+async function openHome(page: Page, phase: string) {
+  const response = await page.goto('/');
+  expect(response?.status()).toBe(200);
+  await expect(sky(page)).toHaveCount(1);
+  await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', phase);
+  await expect(sky(page)).toHaveCSS('position', 'fixed');
+  await expect(sky(page)).toHaveCSS('pointer-events', 'none');
+  await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+}
+
+async function noOverflowAndFixed(page: Page) {
+  const check = async () => {
+    const geometry = await sky(page).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return {
+        x: r.x, y: r.y, width: r.width, height: r.height,
+        viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+      };
+    });
+    expect(Math.abs(geometry.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(geometry.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(geometry.width - geometry.viewportWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(geometry.height - geometry.viewportHeight)).toBeLessThanOrEqual(1);
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.viewportWidth);
+    expect(geometry.bodyWidth).toBeLessThanOrEqual(geometry.viewportWidth);
+  };
+  await check();
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await check();
+}
+
+async function still(page: Page) {
+  // A still sky has no canvas, rather than a blank or frozen WebGL surface.
+  await expect(canvas(page)).toHaveCount(0);
+  await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+  expect((await readProbe(page)).draws).toBe(0);
+}
+
+async function footerTheme(page: Page, name: 'Light' | 'Dark' | 'Follow device') {
+  const footer = page.getByRole('contentinfo');
+  const toggle = footer.locator('[data-footer-toggle]');
+  await toggle.scrollIntoViewIfNeeded();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  const radio = footer.getByRole('group', { name: 'Theme' }).getByRole('radio', { name, exact: true });
+  await radio.check();
+  await expect(radio).toBeChecked();
+}
+
+async function expectAltitude(page: Page, min: number, max: number) {
+  await expect.poll(async () => {
+    const { altitude } = await readProbe(page);
+    return altitude !== null && altitude >= min && altitude <= max;
+  }, { message: 'SA must match the real or pinned sun, not only the palette' }).toBe(true);
+}
+
+test('home sky is viewport-fixed, drawn when WebGL is available, and home-only', async ({ page }) => {
+  await fixClock(page, noon);
+  const errors = await watch(page);
+  await openHome(page, 'day');
+
+  // A native context must actually render. An unsupported browser must still
+  // show the CSS sky. No browser project is skipped or silently passed.
+  await expect.poll(async () => {
+    const p = await readProbe(page);
+    return p.attempts > 0 || await page.evaluate(() => typeof WebGLRenderingContext === 'undefined');
+  }).toBe(true);
+  if ((await readProbe(page)).available) {
+    await expect(canvas(page)).toBeVisible();
+    await expect.poll(async () => (await readProbe(page)).draws).toBeGreaterThan(1);
+    await expectAltitude(page, 32, 35);
+    await expect.poll(() => canvas(page).evaluate((el: HTMLCanvasElement) => {
+      const rect = el.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      return el.width === Math.round(rect.width * dpr) && el.height === Math.round(rect.height * dpr);
+    })).toBe(true);
+    await footerTheme(page, 'Dark');
+    // Phoenix, Dec 14: sunset about 17:20; 90 minutes later the sun
+    // is approximately -18 degrees. The old midnight pin would be ~-79.
+    await expectAltitude(page, -22, -15);
+    await footerTheme(page, 'Follow device');
+    await expectAltitude(page, 32, 35);
+  } else {
+    await still(page);
+  }
+  await noOverflowAndFixed(page);
+  await clean(page, errors);
+  await page.goto('/privacy');
+  await expect(sky(page)).toHaveCount(0);
+});
+
+for (const mode of ['reduced-motion', 'no-webgl', 'save-data'] as const) {
+  test(mode + ': still gradient at the real local time without a canvas', async ({ page }) => {
+    await fixClock(page, midnight);
+    if (mode === 'reduced-motion') await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await watch(page, mode === 'reduced-motion' ? 'normal' : mode);
+    await openHome(page, 'night');
+    await still(page);
+    await expect.poll(async () => (await readProbe(page)).attempts).toBe(mode === 'no-webgl' ? 1 : 0);
+    await noOverflowAndFixed(page);
+    await clean(page, errors);
+  });
+}
+
+test('still sky follows the December 14 theme update, including restoration to real time', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixClock(page, midnight);
+  const errors = await watch(page);
+  await openHome(page, 'night');
+  const realNight = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
+  await footerTheme(page, 'Dark');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
+  await expect(sky(page)).toHaveCSS('background-image', realNight);
+  await footerTheme(page, 'Light');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expect(sky(page)).not.toHaveCSS('background-image', realNight);
+  await footerTheme(page, 'Follow device');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
+  await still(page);
+  await clean(page, errors);
+
+  await page.clock.setFixedTime(noon);
+  await openHome(page, 'day');
+  const realDay = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
+  await footerTheme(page, 'Light');
+  await expect(sky(page)).toHaveCSS('background-image', realDay);
+  await footerTheme(page, 'Dark');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', /^(night|astronomical)$/);
+  await expect(sky(page)).not.toHaveCSS('background-image', realDay);
+  await footerTheme(page, 'Follow device');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await still(page);
+  await clean(page, errors);
+});
+
+test('WebGL context loss notification removes the canvas and preserves the current still sky', async ({ page }) => {
+  await fixClock(page, noon);
+  const errors = await watch(page);
+  await openHome(page, 'day');
+  await expect.poll(async () => {
+    const p = await readProbe(page);
+    return p.attempts > 0 || await page.evaluate(() => typeof WebGLRenderingContext === 'undefined');
+  }).toBe(true);
+  if ((await readProbe(page)).available) {
+    await expect(canvas(page)).toBeVisible();
+    await expect.poll(async () => (await readProbe(page)).draws).toBeGreaterThan(0);
+    // Exercise the real mount's event handler without forcing an actual
+    // driver reset or adding a browser-specific console error.
+    await canvas(page).dispatchEvent('webglcontextlost', { cancelable: true });
+    await expect(canvas(page)).toHaveCount(0);
+    await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+    await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+  } else {
+    await still(page);
+  }
+  await clean(page, errors);
+});
