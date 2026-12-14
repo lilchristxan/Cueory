@@ -1,4 +1,5 @@
-import type { SkyState } from './sky/types';
+import type { Body, Moon, Place, SkyState, Weather } from './sky/types';
+import type { ThemeChoice } from './theme';
 
 /**
  * W14: the home-only canvas lifecycle. The renderer owns the frame loop, DPR
@@ -53,6 +54,41 @@ export function skyMountAdapters(sources: SkyMountSources, clock = Date.now): Sk
     startRenderer(canvas, onFallback) {
       return sources.createRenderer(canvas, () => read(), { onFallback });
     },
+  };
+}
+
+/** The published W1/W2/W3/W10/W11/W12/W13/W16 APIs, not new sky types. */
+export interface HomeSkyModules {
+  sun: { sunPosition: (instant: Date, place: Place) => Body; solarTimes: (instant: Date, place: Place) => { solarNoon: Date; sunset: Date | null } };
+  moon: { moonPosition: (instant: Date, place: Place) => Moon };
+  place: { placeForTimeZone: (timeZone?: string) => Place };
+  weather: { fairWeather: (instant: Date) => Weather };
+  state: { buildSkyState: (
+    instant: Date, place: Place, weather: Weather, theme: ThemeChoice,
+    ephemeris: HomeSkyModules['sun'] & HomeSkyModules['moon'], timeZone?: string,
+  ) => SkyState };
+  fallback: { applySkyFallback: (element: HTMLElement, state: SkyState) => void };
+  renderer: { createSkyRenderer: SkyMountSources['createRenderer'] };
+  ink: { readSkyThemeChoice: (root: HTMLElement) => ThemeChoice; applySkyInk: (root: HTMLElement, state: SkyState) => void };
+}
+
+/**
+ * Until the dependencies land, keep the original ground rather than invent
+ * solar calculations or activate a partly integrated sky. No location
+ * permission, weather fetch, or personal storage is performed here.
+ */
+export function homeSkySources(modules: Partial<HomeSkyModules>, root: HTMLElement, timeZone: string): SkyMountSources | undefined {
+  const { sun, moon, place, weather, state, fallback, renderer, ink } = modules;
+  if (!sun || !moon || !place || !weather || !state || !fallback || !renderer || !ink) return undefined;
+  const representative = place.placeForTimeZone(timeZone);
+  const ephemeris = { sunPosition: sun.sunPosition, solarTimes: sun.solarTimes, moonPosition: moon.moonPosition };
+  return {
+    readState: (instant) => state.buildSkyState(
+      instant, representative, weather.fairWeather(instant), ink.readSkyThemeChoice(root), ephemeris, timeZone,
+    ),
+    applyFallback: fallback.applySkyFallback,
+    applyInk: (sky) => ink.applySkyInk(root, sky),
+    createRenderer: renderer.createSkyRenderer,
   };
 }
 
@@ -127,9 +163,10 @@ export function mountSky(
 
 export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
   const root = document.querySelector<HTMLElement>('[data-sky-background]');
-  if (!root) return;
+  if (!root || !adapters.showFallback) return;
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const dispose = mountSky(root, adapters, window.matchMedia('(prefers-reduced-motion: reduce)'), connection);
+  root.setAttribute('data-sky-active', '');
   // The still sky changes in discrete one-minute steps, never by animation.
   // Refresh immediately on return to the page or a footer theme choice.
   const refresh = () => adapters.showFallback?.(root);
