@@ -41,6 +41,9 @@ describe('living sky preview controls (w17)', () => {
     expect(phaseLabel(7, clear, 0)).toBe('Sunrise');
     expect(phaseLabel(12.37, clear, 25)).toBe('Solar noon');
     expect(phaseLabel(17, clear, 5)).toBe('Golden hour');
+    // Civil noon controls morning/dusk labels even though solar noon is 12.37.
+    expect(phaseLabel(12.2, clear, 5)).toBe('Golden hour');
+    expect(phaseLabel(12.2, clear, -3)).toBe('Civil twilight, dusk');
     expect(phaseLabel(18, clear, 0)).toBe('Sunset');
     expect(phaseLabel(18, clear, -3)).toBe('Civil twilight, dusk');
     const mixed = { cloud: 1, storm: 1, rain: 1, snow: 1, hail: 1 };

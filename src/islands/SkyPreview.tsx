@@ -28,7 +28,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
   const frame = previewFrame(hour, weather, theme, place, timeZone);
   const frameRef = useRef(frame);
   const phase = phaseLabel(frame.dayFraction * 24, frame.weather, frame.sun.altitudeDeg);
-  const altitude = Math.round(frame.sun.altitudeDeg);
+  const altitude = frame.sun.altitudeDeg.toFixed(0);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,19 +50,37 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
 
   useEffect(() => {
     if (!playing || reduced) return;
-    let id = 0;
+    let id: number | null = null;
     let last: number | undefined;
-    const tick = (now: number) => {
+    const schedule = () => {
+      if (!document.hidden && id === null) id = requestAnimationFrame(tick);
+    };
+    function tick(now: number) {
+      id = null;
+      if (document.hidden) return;
       if (last === undefined) last = now;
       if (now - last >= 1000 / 30) {
         const elapsed = (now - last) / 1000;
         last = now;
-        if (!document.hidden) setHour(previous => advanceHour(previous, elapsed, speed));
+        setHour(previous => advanceHour(previous, elapsed, speed));
       }
-      id = requestAnimationFrame(tick);
+      schedule();
+    }
+    const stop = () => {
+      if (id !== null) cancelAnimationFrame(id);
+      id = null;
+      last = undefined;
     };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+    const visibility = () => {
+      if (document.hidden) stop();
+      else schedule();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    schedule();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      stop();
+    };
   }, [playing, reduced, speed]);
 
   // The renderer samples the newest frame. The still layer also updates when
@@ -103,6 +121,9 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
         contextLost = true;
         stop();
       }, { once: true });
+      // Attach first so W10's initial synchronous resize sees the real frame.
+      canvas = candidate;
+      backdrop.append(candidate);
       try {
         const cleanup = createRenderer(candidate, () => frameRef.current, {
           lightningSeed: 20261214,
@@ -110,13 +131,12 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
             if (candidate === canvas) stop();
           },
         });
-        if (!cleanup || contextLost) {
+        if (!cleanup || contextLost || canvas !== candidate) {
           cleanup?.();
+          if (canvas === candidate) stop();
           return;
         }
-        canvas = candidate;
         dispose = cleanup;
-        backdrop.append(candidate);
       } catch {
         candidate.remove();
         stop();

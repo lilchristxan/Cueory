@@ -75,7 +75,9 @@ function referenceBody(hour: number, transit: number, declination: number, place
   return { altitudeDeg, azimuthDeg };
 }
 export function phaseLabel(hour: number, weather: Weather, altitude: number, noon = 12.37): string {
-  const morning = hour < noon;
+  // The approved phase labels switch from morning to afternoon at civil noon;
+  // the solar-noon label itself is centered on the astronomical transit.
+  const morning = hour < 12;
   let p = altitude < -18 ? 'Night' : altitude < -12 ? 'Astronomical twilight' :
     altitude < -6 ? 'Nautical twilight' : altitude < -.83 ? (morning ? 'Civil twilight, dawn' : 'Civil twilight, dusk') :
     altitude < 3 ? (morning ? 'Sunrise' : 'Sunset') : altitude < 10 ? (morning ? 'Morning' : 'Golden hour') :
