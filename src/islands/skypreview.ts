@@ -177,3 +177,39 @@ export function previewFrame(hour: number, preset: PreviewWeather, theme: Previe
   return stateModule.buildSkyState(previewInstant(hour, timeZone), place, weatherModule.previewWeather(hour, preset),
     theme, { ...sunModule, ...moonModule }, timeZone);
 }
+
+/** A preview click may request exact coordinates; cancellation discards late callbacks. */
+export type PreviewLocationResult =
+  | { status: 'on'; place: Place }
+  | { status: 'denied' | 'unavailable' };
+export type PreviewGeolocation = {
+  getCurrentPosition(
+    success: (position: { coords: { latitude: number; longitude: number } }) => void,
+    failure: (error: { code: number }) => void,
+    options: { timeout: number; maximumAge: number },
+  ): void;
+};
+export function requestPreviewPlace(
+  source: PreviewGeolocation | undefined,
+  onResult: (result: PreviewLocationResult) => void,
+): () => void {
+  let active = true;
+  const finish = (result: PreviewLocationResult) => {
+    if (!active) return;
+    active = false;
+    onResult(result);
+  };
+  if (!source) finish({ status: 'unavailable' });
+  else {
+    try {
+      source.getCurrentPosition(({ coords }) => {
+        const place = validPlace(coords.latitude, coords.longitude);
+        finish(place ? { status: 'on', place } : { status: 'unavailable' });
+      }, error => finish({ status: error.code === 1 ? 'denied' : 'unavailable' }),
+      { timeout: 10000, maximumAge: 0 });
+    } catch {
+      finish({ status: 'unavailable' });
+    }
+  }
+  return () => { active = false; };
+}
