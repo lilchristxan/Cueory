@@ -81,7 +81,7 @@ export function phaseLabel(hour: number, weather: Weather, altitude: number, noo
   let p = altitude < -18 ? 'Night' : altitude < -12 ? 'Astronomical twilight' :
     altitude < -6 ? 'Nautical twilight' : altitude < -.83 ? (morning ? 'Civil twilight, dawn' : 'Civil twilight, dusk') :
     altitude < 3 ? (morning ? 'Sunrise' : 'Sunset') : altitude < 10 ? (morning ? 'Morning' : 'Golden hour') :
-    Math.abs(hour - noon) < 1 ? 'Solar noon' : morning ? 'Morning' : 'Afternoon';
+    Math.abs(dayHour(hour - noon + 12) - 12) < 1 ? 'Solar noon' : morning ? 'Morning' : 'Afternoon';
   if (weather.hail > .3) p += ' · hail';
   else if (weather.snow > .3) p += ' · snow';
   else if (weather.storm > .8 && weather.rain > .5) p += ' · thunderstorm';
@@ -91,8 +91,8 @@ export function phaseLabel(hour: number, weather: Weather, altitude: number, noo
 }
 
 /** Temporary local adapter matching the shared SkyState shape. No network or storage. */
-export function referenceFrame(hour: number, preset: PreviewWeather, theme: PreviewTheme, place: Place = PREVIEW_PLACE) {
-  const noon = 12.37 + (PREVIEW_PLACE.longitudeDeg - place.longitudeDeg) / 15;
+export function referenceFrame(hour: number, preset: PreviewWeather, theme: PreviewTheme, place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE) {
+  const noon = referenceSolarNoon(place, timeZone);
   let h = sliderHour(hour);
   const sun = (t: number) => referenceBody(t, noon, -23.2, place);
   const real = sun(h);
@@ -140,6 +140,31 @@ export function previewInstant(hour: number, timeZone = PREVIEW_TIME_ZONE): Date
   return new Date(instant);
 }
 
+/** Civil hour of a transit, including fractional time-zone offsets and date-line crossings. */
+export function civilHour(instant: Date, timeZone: string): number {
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const parts = clock.formatToParts(instant);
+  const part = (key: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === key)?.value);
+  return part('hour') + part('minute') / 60 + (part('second') + instant.getUTCMilliseconds() / 1000) / 3600;
+}
+
+/** Reference-only transit approximation. W1 replaces it when available. */
+export function referenceSolarNoon(place: Place, timeZone: string): number {
+  const reference = previewInstant(12.37, PREVIEW_TIME_ZONE).getTime();
+  const delta = (PREVIEW_PLACE.longitudeDeg - place.longitudeDeg) / 15 * HOUR_MS;
+  // Keep the exact fixture value; the approximation is only for the unmerged stub.
+  if (place.longitudeDeg === PREVIEW_PLACE.longitudeDeg && timeZone === PREVIEW_TIME_ZONE) return 12.37;
+  return civilHour(new Date(reference + delta), timeZone);
+}
+
+export function previewClockLabel(requestedHour: number, dayFraction: number): string {
+  const requested = formatHour(requestedHour);
+  const displayed = formatHour(dayFraction * 24);
+  return requested === displayed ? requested : `${requested} · sky at ${displayed}`;
+}
+
 // Exact API shapes read from W1/W2/W10/W11/W12/W13 branches. These optional
 // imports are temporary until those packages have landed on staging. The stub
 // keeps this branch buildable without copying any dependency-owned files.
@@ -180,9 +205,16 @@ export const previewFallback = fallbacks['../scripts/sky/fallback.ts']?.applySky
 export const previewDependenciesReady = Boolean(sunModule && moonModule && stateModule && weatherModule &&
   previewRenderer && previewFallback && previewInk);
 
+/** W1 transit for the selected preview date and location; independent of the slider. */
+export function previewSolarNoon(place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE,
+  solarTimes = sunModule?.solarTimes): number {
+  if (!solarTimes) return referenceSolarNoon(place, timeZone);
+  return civilHour(solarTimes(previewInstant(12, timeZone), place, timeZone).solarNoon, timeZone);
+}
+
 export function previewFrame(hour: number, preset: PreviewWeather, theme: PreviewTheme,
   place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE): SkyState {
-  if (!sunModule || !moonModule || !stateModule || !weatherModule) return referenceFrame(hour, preset, theme, place);
+  if (!sunModule || !moonModule || !stateModule || !weatherModule) return referenceFrame(hour, preset, theme, place, timeZone);
   return stateModule.buildSkyState(previewInstant(hour, timeZone), place, weatherModule.previewWeather(hour, preset),
     theme, { ...sunModule, ...moonModule }, timeZone);
 }

@@ -21,6 +21,8 @@ test.describe('living sky preview (w17)', () => {
     await expect(controls.getByLabel('Speed', { exact: true })).toHaveValue('600');
     await controls.getByLabel('Theme', { exact: true }).selectOption('light');
     await expect(controls.getByLabel('Theme', { exact: true })).toHaveValue('light');
+    await expect(controls.locator('.sky-preview-clock')).toContainText(/12:00 AM · sky at \d+:\d{2} PM/);
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:00 AM');
     await expect(page.locator('#sky-preview-backdrop canvas')).toHaveCount(0);
     await controls.getByRole('button', { name: 'Phone view', exact: true }).click();
     const stage = page.locator('#sky-preview-stage');

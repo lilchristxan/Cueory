@@ -1,8 +1,8 @@
 // w17 — preview controls only. No storage writes, no external weather requests.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  previewFrame, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
+  previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
   sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
@@ -27,7 +27,8 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
   const locationRequest = useRef<(() => void) | undefined>(undefined);
   const frame = previewFrame(hour, weather, theme, place, timeZone);
   const frameRef = useRef(frame);
-  const phase = phaseLabel(frame.dayFraction * 24, frame.weather, frame.sun.altitudeDeg);
+  const noon = useMemo(() => previewSolarNoon(place, timeZone), [place, timeZone]);
+  const phase = phaseLabel(frame.dayFraction * 24, frame.weather, frame.sun.altitudeDeg, noon);
   const altitude = frame.sun.altitudeDeg.toFixed(0);
 
   useEffect(() => {
@@ -210,7 +211,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
     <section className="sky-preview-controls" aria-labelledby="sky-preview-heading">
       <h2 id="sky-preview-heading" className="display">The living sky, over one full day</h2>
       <p className="sky-preview-clock">
-        <strong>{formatHour(hour)}</strong>{' · '}
+        <strong>{previewClockLabel(hour, frame.dayFraction)}</strong>{' · '}
         <span>{phase} · sun {altitude}°</span>
       </p>
       <div className="sky-preview-row">

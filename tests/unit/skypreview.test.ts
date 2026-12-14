@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  previewFrame, previewInstant, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
+  previewFrame, previewClockLabel, previewSolarNoon, previewInstant, referenceSolarNoon, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
 } from '../../src/islands/skypreview';
 
 describe('living sky preview controls (w17)', () => {
@@ -83,6 +83,32 @@ describe('living sky preview controls (w17)', () => {
     expect(atMidnight.weather.rain).toBeCloseTo(.8);
     expect(atMidnight.sun.altitudeDeg).toBeGreaterThan(6);
     expect(previewFrame(12, 'clear', 'dark').sun.altitudeDeg).toBeLessThan(-6);
+  });
+
+  it('shows the requested clock separately from the pinned sky clock', () => {
+    const frame = referenceFrame(0, 'clear', 'light');
+    expect(previewClockLabel(0, frame.dayFraction)).toBe('12:00 AM · sky at 12:22 PM');
+    expect(previewClockLabel(7.4, 7.4 / 24)).toBe('7:24 AM');
+    expect(previewClockLabel(24, 0)).toBe('12:00 AM');
+  });
+
+  it('uses the chosen civil zone and W1 transit for solar-noon labels', () => {
+    const madrid = { latitudeDeg: 40.4168, longitudeDeg: -3.7038 };
+    const zone = 'Europe/Madrid';
+    expect(referenceSolarNoon(PREVIEW_PLACE, 'America/Phoenix')).toBe(12.37);
+    expect(referenceSolarNoon(madrid, zone)).toBeGreaterThan(13);
+    const transit = new Date('2026-12-14T12:30:00Z');
+    const noon = previewSolarNoon(madrid, zone, (instant, place, timeZone) => {
+      expect(instant.toISOString()).toBe('2026-12-14T11:00:00.000Z');
+      expect(place).toEqual(madrid);
+      expect(timeZone).toBe(zone);
+      return { solarNoon: transit, sunset: null };
+    });
+    expect(noon).toBe(13.5);
+    const clear = { cloud: 0, storm: 0, rain: 0, snow: 0, hail: 0 };
+    expect(phaseLabel(13.5, clear, 24, noon)).toBe('Solar noon');
+    expect(phaseLabel(12, clear, 24, noon)).toBe('Afternoon');
+    expect(phaseLabel(.1, clear, 20, 23.8)).toBe('Solar noon');
   });
 
   it('accepts exact finite coordinates and rejects invalid positions', () => {
