@@ -7,6 +7,7 @@ const place: Place = { latitudeDeg: 33.4255, longitudeDeg: -111.94 };
 const fair: Weather = { cloud: 0.3, storm: 0, rain: 0, snow: 0, hail: 0 };
 const zone = 'America/Phoenix';
 const actual = new Date('2026-12-14T15:24:00.000Z');
+const localMidday = new Date('2026-12-14T19:00:00.000Z');
 const noon = new Date('2026-12-14T19:22:12.000Z');
 const sunset = new Date('2026-12-15T00:20:00.000Z');
 const night = new Date('2026-12-15T01:50:00.000Z');
@@ -53,7 +54,7 @@ describe('living sky state (w12)', () => {
   it.each([6, 5.9999, 0, -25])('Light pins to today’s solar noon at %s°', (altitude) => {
     const f = fixture(altitude);
     const sky = buildSkyState(actual, place, fair, 'light', f.ephemeris, zone);
-    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(actual, place, zone);
+    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(localMidday, place, zone);
     expect(f.sunPosition).toHaveBeenLastCalledWith(noon, place);
     expect(f.moonPosition).toHaveBeenCalledExactlyOnceWith(noon, place);
     expect(sky.sun.altitudeDeg).toBe(33);
@@ -72,7 +73,7 @@ describe('living sky state (w12)', () => {
   it.each([-6, -5.9999, 0, 35])('Dark pins to tonight’s real moon and sunset plus 90 min at %s°', (altitude) => {
     const f = fixture(altitude);
     const sky = buildSkyState(actual, place, fair, 'dark', f.ephemeris, zone);
-    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(actual, place, zone);
+    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(localMidday, place, zone);
     expect(f.sunPosition).toHaveBeenLastCalledWith(night, place);
     expect(f.moonPosition).toHaveBeenCalledExactlyOnceWith(night, place);
     expect(sky.moon.illuminatedFraction).toBe(0.42);
@@ -126,12 +127,28 @@ describe('living sky state (w12)', () => {
     expect(buildSkyState(after, place, fair, 'device', f.ephemeris, 'America/New_York').dayFraction).toBe(3 / 24);
   });
 
+  it('anchors the pin to the local civil date even after UTC midnight', () => {
+    const f = fixture(0);
+    const lateEvening = new Date('2026-12-15T06:30:00Z');
+    buildSkyState(lateEvening, place, fair, 'light', f.ephemeris, zone);
+    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(localMidday, place, zone);
+  });
+
+  it.each([
+    ['2026-03-08T06:59:59Z', '2026-03-08T16:00:00Z'],
+    ['2026-11-01T05:59:59Z', '2026-11-01T17:00:00Z'],
+  ])('anchors local midday across a DST transition (%s)', (before, midday) => {
+    const f = fixture(0);
+    buildSkyState(new Date(before), place, fair, 'light', f.ephemeris, 'America/New_York');
+    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(new Date(midday), place, 'America/New_York');
+  });
+
   it('passes exact coordinates through without rounding or changing the supplied instant', () => {
     const f = fixture(0);
     const exact = { latitudeDeg: 33.4255123, longitudeDeg: -111.9400123 };
     const timestamp = actual.getTime();
     buildSkyState(actual, exact, fair, 'light', f.ephemeris, zone);
-    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(actual, exact, zone);
+    expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(localMidday, exact, zone);
     expect(f.sunPosition).toHaveBeenLastCalledWith(noon, exact);
     expect(f.moonPosition).toHaveBeenCalledExactlyOnceWith(noon, exact);
     expect(actual.getTime()).toBe(timestamp);

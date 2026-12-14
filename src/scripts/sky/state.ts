@@ -2,8 +2,9 @@ import type { ThemeChoice } from '../theme';
 import type { Body, Moon, Place, SkyState, Weather } from './types';
 
 /**
- * Astronomy adapters for packages 1 and 2. The calendar day used by solarTimes
- * is the day of instant in timeZone, not the UTC calendar day.
+ * Astronomy adapters for packages 1 and 2. Pass W1's solarTimes directly:
+ * its argument is anchored to local civil midday so a mean-solar calendar
+ * date (or the UTC date) cannot accidentally select yesterday or tomorrow.
  * A missing sunset (polar day/night) is represented by null.
  * Keep this module independent of the astronomy implementations so the clock
  * and theme rules can be tested without approximating the ephemerides.
@@ -12,28 +13,27 @@ export type SkyEphemeris = {
   sunPosition: (instant: Date, place: Place) => Body;
   moonPosition: (instant: Date, place: Place) => Moon;
   solarTimes: (
-    instant: Date,
+    localMidday: Date,
     place: Place,
     timeZone: string,
   ) => { solarNoon: Date; sunset: Date | null };
 };
 
 const MINUTE_MS = 60_000;
-const DAY_SECONDS = 86_400;
+const DAY_MS = 86_400_000;
 
-/** The reference's H/24, using the displayed instant's local wall clock. */
-function dayFraction(instant: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hourCycle: 'h23',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(instant);
+function localClockMilliseconds(instant: Date, clock: Intl.DateTimeFormat): number {
+  const parts = clock.formatToParts(instant);
   const hour = Number(parts.find((part) => part.type === 'hour')?.value);
   const minute = Number(parts.find((part) => part.type === 'minute')?.value);
   const second = Number(parts.find((part) => part.type === 'second')?.value);
-  return (hour * 3600 + minute * 60 + second + instant.getUTCMilliseconds() / 1000) / DAY_SECONDS;
+  return (hour * 3600 + minute * 60 + second) * 1000 + instant.getUTCMilliseconds();
+}
+
+/** Anchor the local civil date near transit, including when DST changes before noon. */
+function localMidday(instant: Date, clock: Intl.DateTimeFormat): Date {
+  const approx = new Date(instant.getTime() + DAY_MS / 2 - localClockMilliseconds(instant, clock));
+  return new Date(approx.getTime() + DAY_MS / 2 - localClockMilliseconds(approx, clock));
 }
 
 /**
@@ -50,6 +50,13 @@ export function buildSkyState(
   ephemeris: SkyEphemeris,
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): SkyState {
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
   const actualSun = ephemeris.sunPosition(instant, place);
   let displayedInstant = instant;
 
@@ -57,7 +64,7 @@ export function buildSkyState(
     (theme === 'light' && actualSun.altitudeDeg <= 6) ||
     (theme === 'dark' && actualSun.altitudeDeg >= -6)
   ) {
-    const { solarNoon, sunset } = ephemeris.solarTimes(instant, place, timeZone);
+    const { solarNoon, sunset } = ephemeris.solarTimes(localMidday(instant, clock), place, timeZone);
     if (theme === 'light') {
       displayedInstant = solarNoon;
     } else {
@@ -74,5 +81,7 @@ export function buildSkyState(
   // Reference: dark overlay when e < 4 || w[1] > .6; ink names describe text, not background.
   const ink = sun.altitudeDeg < 4 || weather.storm > 0.6 ? 'light' : 'dark';
 
-  return { sun, moon, weather: { ...weather }, dayFraction: dayFraction(displayedInstant, timeZone), ink };
+  // The reference's H/24 uses the displayed instant's local wall clock.
+  const dayFraction = localClockMilliseconds(displayedInstant, clock) / DAY_MS;
+  return { sun, moon, weather: { ...weather }, dayFraction, ink };
 }
