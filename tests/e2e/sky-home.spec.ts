@@ -19,6 +19,7 @@ type Probe = {
   draws: number;
   altitude: number | null;
   violations: string[];
+  locationRequests: number;
 };
 type SkyWindow = Window & { __w18Sky: Probe };
 
@@ -29,11 +30,21 @@ async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'no
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.addInitScript(mode => {
-    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [] };
+    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [], locationRequests: 0 };
     (window as unknown as SkyWindow).__w18Sky = probe;
     document.addEventListener('securitypolicyviolation', event => {
       probe.violations.push(event.effectiveDirective + ': ' + event.blockedURI);
     });
+    // Count even a permission request that the browser would deny. Use a
+    // synthetic denial so the test never accesses real location.
+    const deny = (_success: PositionCallback, failure?: PositionErrorCallback | null) => {
+      probe.locationRequests++;
+      failure?.({ code: 1, message: 'w18 denied fixture', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+    };
+    if (navigator.geolocation) {
+      Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { configurable: true, value: deny });
+      Object.defineProperty(navigator.geolocation, 'watchPosition', { configurable: true, value: (...args: Parameters<typeof deny>) => { deny(...args); return 1; } });
+    }
     if (mode === 'save-data') {
       Object.defineProperty(navigator, 'connection', {
         configurable: true,
@@ -94,7 +105,9 @@ async function clean(page: Page, errors: string[]) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForLoadState('networkidle', { timeout: 15_000 });
   expect(errors, 'console and unhandled JavaScript errors').toEqual([]);
-  expect((await readProbe(page)).violations, 'enforced CSP violations').toEqual([]);
+  const probe = await readProbe(page);
+  expect(probe.violations, 'enforced CSP violations').toEqual([]);
+  expect(probe.locationRequests, 'default home must not request location').toBe(0);
 }
 
 async function openHome(page: Page, phase: string) {
@@ -115,7 +128,9 @@ async function noOverflowAndFixed(page: Page) {
       const r = el.getBoundingClientRect();
       return {
         x: r.x, y: r.y, width: r.width, height: r.height,
-        viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
+        // The layout viewport excludes non-overlay scrollbars (notably Firefox).
+        viewportWidth: document.documentElement.clientWidth,
+        viewportHeight: document.documentElement.clientHeight,
         scrollWidth: document.documentElement.scrollWidth,
         bodyWidth: document.body.scrollWidth,
       };
@@ -160,6 +175,10 @@ async function expectAltitude(page: Page, min: number, max: number) {
 test('home sky is viewport-fixed, drawn when WebGL is available, and home-only', async ({ page }) => {
   await fixClock(page, noon);
   const errors = await watch(page);
+  const liveWeatherRequests: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/sky') liveWeatherRequests.push(request.url());
+  });
   await openHome(page, 'day');
 
   // A native context must actually render. An unsupported browser must still
@@ -189,6 +208,7 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
   }
   await noOverflowAndFixed(page);
   await clean(page, errors);
+  expect(liveWeatherRequests, 'no weather fetch before location opt-in').toEqual([]);
   await page.goto('/privacy');
   await expect(sky(page)).toHaveCount(0);
 });
@@ -295,3 +315,25 @@ for (const fixture of [
     await clean(page, errors);
   });
 }
+
+test('changing reduced motion on a loaded home removes the animated canvas and preserves the still sky', async ({ page }) => {
+  await fixClock(page, noon);
+  const errors = await watch(page);
+  await openHome(page, 'day');
+  await expect.poll(async () => {
+    const p = await readProbe(page);
+    return p.attempts > 0 || await page.evaluate(() => typeof WebGLRenderingContext === 'undefined');
+  }).toBe(true);
+  if ((await readProbe(page)).available) {
+    await expect(canvas(page)).toBeVisible();
+    await expect.poll(async () => (await readProbe(page)).draws).toBeGreaterThan(0);
+  } else await still(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(canvas(page)).toHaveCount(0);
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
+  await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+  await footerTheme(page, 'Dark');
+  await expect(sky(page)).toHaveAttribute('data-sky-fallback', /^(night|astronomical)$/);
+  await expect(canvas(page)).toHaveCount(0);
+  await clean(page, errors);
+});
