@@ -21,7 +21,24 @@ sources=(
   "playwright-cli|https://github.com/microsoft/playwright-cli|08f3db174ac08d6145de6de675a1837315724b27|skills"
 )
 
-for target in "$root/.claude/skills" "$root/.agents/skills"; do mkdir -p "$target"; done
+# Install only inside this checkout. A symlinked skills folder would send the delete-and-copy below into whatever
+# shared directory it points at, so refuse symlinks and check where each folder really is before touching it.
+root_real="$(cd -P "$root" && pwd -P)"
+targets=("$root/.claude/skills" "$root/.agents/skills")
+for target in "${targets[@]}"; do
+  for path in "$(dirname "$target")" "$target"; do
+    if [ -L "$path" ]; then
+      echo "Refusing to install: $path is a symlink. Skills are installed only inside this checkout." >&2
+      exit 1
+    fi
+  done
+  mkdir -p "$target"
+  real="$(cd -P "$target" && pwd -P)"
+  if [ "$real" != "$root_real/${target#"$root"/}" ]; then
+    echo "Refusing to install: $target resolves outside this checkout ($real)." >&2
+    exit 1
+  fi
+done
 
 for entry in "${sources[@]}"; do
   IFS='|' read -r name repo commit folder <<<"$entry"
@@ -32,7 +49,7 @@ for entry in "${sources[@]}"; do
   for skill in "$dir/$folder"/*/; do
     [ -f "$skill/SKILL.md" ] || continue
     skill_name="$(basename "$skill")"
-    for target in "$root/.claude/skills" "$root/.agents/skills"; do
+    for target in "${targets[@]}"; do
       rm -rf "${target:?}/$skill_name"
       cp -R "$skill" "$target/$skill_name"
       [ -f "$dir/LICENSE" ] && cp "$dir/LICENSE" "$target/$skill_name/LICENSE.upstream"
