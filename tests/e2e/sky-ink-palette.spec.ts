@@ -78,3 +78,18 @@ test('living sky scroll entrances keep the text and its backing opaque once reve
   expect(result.opacity).toBe('1');
   expect(result.transition).toBe('translate');
 });
+
+
+test('decorative artwork fades only when motion is permitted', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const photo = page.locator('.stage-photo');
+  const readTransition = () => photo.evaluate((element) => {
+    document.documentElement.dataset.skyInk = 'light';
+    const style = getComputedStyle(element, '::after');
+    return { property: style.transitionProperty, duration: style.transitionDuration };
+  });
+  expect(await readTransition()).toEqual({ property: 'opacity', duration: '1.2s' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await readTransition()).property).toBe('none');
+});
