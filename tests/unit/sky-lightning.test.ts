@@ -83,7 +83,7 @@ describe('sky lightning scheduler (#1545, w9)', () => {
   it('never produces a second pulse from irregular or repeated timestamps during a strike', () => {
     const sky = createLightning(0);
     let previous = sky.update(3001, 1, 1);
-    for (const now of [3001, 3029, 3071, 3065, 3071, 3182, 3200, 3400, 4000, 4100, 4200]) {
+    for (const now of [3001, 3029, 3071, 3065, 3071, 3182, 3200, 3400, 4000, 4100, 4200, 4300]) {
       const next = sky.update(now, 1, 1);
       expect(next.BX).toBe(previous.BX);
       expect(next.BS).toBe(previous.BS);
