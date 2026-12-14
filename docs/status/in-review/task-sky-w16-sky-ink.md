@@ -1,0 +1,1 @@
+status: W16, #1545 home sky ink and footer theme wiring: preserve the chosen pin independently from the rendered Daytime/Evening palette, with a 1.2-second palette fade and reduced-motion support. W14 mount consumes the exported ink and theme-event helpers; W12 owns the updated solar pins.
