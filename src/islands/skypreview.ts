@@ -101,7 +101,7 @@ export function referenceFrame(hour: number, preset: PreviewWeather, theme: Prev
       (Math.cos(place.latitudeDeg * D) * Math.cos(-23.2 * D));
     h = dayHour(noon + (Number.isFinite(cosine) && Math.abs(cosine) <= 1 ? Math.acos(cosine) / D / 15 + 1.5 : 12));
   }
-  const weather = referenceWeather(h, preset);
+  const weather = referenceWeather(hour, preset);
   const body = sun(h);
   const moon = { ...referenceBody(h, noon + 3.74, -15, place), illuminatedFraction: .22, brightLimbAngleRad: 0 };
   const ink: 'light' | 'dark' = body.altitudeDeg < 4 || weather.storm > .6 ? 'light' : 'dark';
@@ -112,4 +112,68 @@ export function validPlace(latitudeDeg: number, longitudeDeg: number): Place | u
   if (!Number.isFinite(latitudeDeg) || !Number.isFinite(longitudeDeg) ||
       Math.abs(latitudeDeg) > 90 || Math.abs(longitudeDeg) > 180) return undefined;
   return { latitudeDeg, longitudeDeg };
+}
+
+/** The approved demo is December 14, 2026, initially in Tempe's civil time. */
+export const PREVIEW_TIME_ZONE = 'America/Phoenix';
+const PREVIEW_DAY = Date.UTC(2026, 11, 14);
+const HOUR_MS = 3_600_000;
+
+/** Convert the slider's civil hour into an absolute instant for the chosen zone. */
+export function previewInstant(hour: number, timeZone = PREVIEW_TIME_ZONE): Date {
+  // 24 and 0 show the same day start in the looping reference.
+  const target = PREVIEW_DAY + Math.round(dayHour(sliderHour(hour)) * HOUR_MS);
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  let instant = target;
+  for (let i = 0; i < 3; i += 1) {
+    const parts = clock.formatToParts(new Date(instant));
+    const part = (key: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === key)?.value);
+    const local = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) +
+      ((instant % 1000) + 1000) % 1000;
+    instant += target - local;
+  }
+  return new Date(instant);
+}
+
+// Exact API shapes read from W1/W2/W10/W11/W12/W13 branches. These optional
+// imports are temporary until those packages have landed on staging. The stub
+// keeps this branch buildable without copying any dependency-owned files.
+type SkyState = ReturnType<typeof referenceFrame>;
+type Body = SkyState['sun'];
+type Moon = SkyState['moon'];
+type Ephemeris = {
+  sunPosition: (instant: Date, place: Place) => Body;
+  moonPosition: (instant: Date, place: Place) => Moon;
+  solarTimes: (localMidday: Date, place: Place, timeZone: string) => { solarNoon: Date; sunset: Date | null };
+};
+type BuildState = (instant: Date, place: Place, weather: Weather, theme: PreviewTheme,
+  ephemeris: Ephemeris, timeZone?: string) => SkyState;
+type CreateRenderer = (canvas: HTMLCanvasElement, getState: () => SkyState,
+  options?: { onFallback?: () => void; lightningSeed?: number }) => (() => void) | null;
+type ApplyFallback = (element: Pick<HTMLElement, 'setAttribute'>, state: SkyState) => void;
+
+const suns = import.meta.glob<Pick<Ephemeris, 'sunPosition' | 'solarTimes'>>('../scripts/sky/sun.ts', { eager: true });
+const moons = import.meta.glob<Pick<Ephemeris, 'moonPosition'>>('../scripts/sky/moon.ts', { eager: true });
+const states = import.meta.glob<{ buildSkyState: BuildState }>('../scripts/sky/state.ts', { eager: true });
+const weathers = import.meta.glob<{ previewWeather: (hour: number, preset: PreviewWeather) => Weather }>(
+  '../scripts/sky/weather.ts', { eager: true });
+const renderers = import.meta.glob<{ createSkyRenderer: CreateRenderer }>('../scripts/sky/renderer.ts', { eager: true });
+const fallbacks = import.meta.glob<{ applySkyFallback: ApplyFallback }>('../scripts/sky/fallback.ts', { eager: true });
+const sunModule = suns['../scripts/sky/sun.ts'];
+const moonModule = moons['../scripts/sky/moon.ts'];
+const stateModule = states['../scripts/sky/state.ts'];
+const weatherModule = weathers['../scripts/sky/weather.ts'];
+export const previewRenderer = renderers['../scripts/sky/renderer.ts']?.createSkyRenderer;
+export const previewFallback = fallbacks['../scripts/sky/fallback.ts']?.applySkyFallback;
+export const previewDependenciesReady = Boolean(sunModule && moonModule && stateModule && weatherModule &&
+  previewRenderer && previewFallback);
+
+export function previewFrame(hour: number, preset: PreviewWeather, theme: PreviewTheme,
+  place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE): SkyState {
+  if (!sunModule || !moonModule || !stateModule || !weatherModule) return referenceFrame(hour, preset, theme, place);
+  return stateModule.buildSkyState(previewInstant(hour, timeZone), place, weatherModule.previewWeather(hour, preset),
+    theme, { ...sunModule, ...moonModule }, timeZone);
 }
