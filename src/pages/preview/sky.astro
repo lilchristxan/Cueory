@@ -3,12 +3,17 @@ import Layout from '../../layouts/Layout.astro';
 import HomeContent from '../../components/HomeContent.astro';
 import HomeHero from '../../components/HomeHero.astro';
 import SkyPreview from '../../islands/SkyPreview';
+import * as siteSettings from '../../config/site';
+
+// Fail closed until the shared location switch is supplied by its owner.
+// Integration must confirm the final export name before enabling real location.
+const locationEnabled = Reflect.get(siteSettings, 'skyLocationEnabled') === true;
 ---
 
 <!-- Locked preview only: scripts/prune-preview.mjs removes this route from production builds. -->
 <Layout title="living sky preview" noindex promo={false} wide overlayHeader>
   <div class="sky-preview-page">
-    <SkyPreview client:load />
+    <SkyPreview client:load locationEnabled={locationEnabled} />
     <div id="sky-preview-stage" class="sky-preview-stage" aria-label="Home page sky preview" data-phone="false">
       <!-- The preview island attaches the shared renderer and still fallback here. -->
       <div id="sky-preview-backdrop" class="sky-preview-backdrop" aria-hidden="true"></div>
@@ -147,7 +152,9 @@ import SkyPreview from '../../islands/SkyPreview';
     background: transparent;
   }
   .sky-preview-home .scene::before {
-    background: none;
+    /* The global home ground selector has higher specificity for background;
+       removing its decorative pseudo-element guarantees the sky is visible. */
+    content: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .sky-preview-page *, .sky-preview-page *::before, .sky-preview-page *::after {
