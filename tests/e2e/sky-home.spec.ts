@@ -145,7 +145,7 @@ async function footerTheme(page: Page, name: 'Light' | 'Dark' | 'Follow device')
   const toggle = footer.locator('[data-footer-toggle]');
   await toggle.scrollIntoViewIfNeeded();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  const radio = footer.getByRole('group', { name: 'Theme' }).getByRole('radio', { name, exact: true });
+  const radio = footer.getByRole('group', { name: 'Theme' }).getByRole('radio', { name: name.toLowerCase(), exact: true });
   await radio.check();
   await expect(radio).toBeChecked();
 }
@@ -277,21 +277,21 @@ for (const fixture of [
       return p.attempts > 0 || await page.evaluate(() => typeof WebGLRenderingContext === 'undefined');
     }).toBe(true);
     const hasWebGL = (await readProbe(page)).available;
-    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     else await still(page);
     await footerTheme(page, fixture.keep);
     await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
-    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     await footerTheme(page, fixture.pin);
     await expect(page.locator('html')).toHaveAttribute('data-sky-ink', fixture.pin === 'Light' ? 'dark' : 'light');
-    if (hasWebGL) await expectAltitude(page, ...fixture.target);
+    if (hasWebGL) await expectAltitude(page, fixture.target[0], fixture.target[1]);
     else {
       await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.pin === 'Light' ? /^day$/ : /^(night|astronomical)$/);
       await still(page);
     }
     await footerTheme(page, 'Follow device');
     await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
-    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    if (hasWebGL) await expectAltitude(page, fixture.real[0], fixture.real[1]);
     await clean(page, errors);
   });
 }
