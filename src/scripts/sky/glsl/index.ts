@@ -1,7 +1,8 @@
 /**
  * W10 / #1545: common shader setup and ordering.
  * Reference chunks are temporary, exact-source integration stubs until w4–w9
- * land. Replace each stub with its owning module's declarations and main body.
+ * land. Statically bundled owner exports replace stubs when present; remove
+ * the stubs and use direct imports after all owner modules have landed.
  * Keep the shared noise, coordinate setup, tone mapping and dither here.
  */
 export const vertexShader = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -99,4 +100,25 @@ export function assembleFragmentShader(chunks: Partial<Record<ChunkName, ShaderC
     mainStart, ...parts.map((part) => part.body), finish, '}'].join('\n');
 }
 
-export const fragmentShader = assembleFragmentShader();
+// The optional, compile-time Vite imports let this branch be checked before
+// the six parallel shader packages land. They never load remote code.
+const modules = import.meta.glob<Record<string, unknown>>(
+  ['./atmosphere.ts', './stars.ts', './bodies.ts', './clouds.ts', './precipitation.ts', './lightning.ts'],
+  { eager: true },
+);
+function ownerSource(name: ChunkName): string | undefined {
+  const value = modules[`./${name}.ts`]?.[`${name}GLSL`];
+  return typeof value === 'string' ? value : undefined;
+}
+const chunks: Partial<Record<ChunkName, ShaderChunk>> = {};
+for (const name of ['atmosphere', 'precipitation'] as const) {
+  const body = ownerSource(name);
+  if (body !== undefined) chunks[name] = { body };
+}
+const starsSource = ownerSource('stars');
+if (starsSource !== undefined) chunks.stars = { declarations: starsSource, body: 'col+=stars(uv,as,a);' };
+const lightningSource = ownerSource('lightning');
+if (lightningSource !== undefined) chunks.lightning = { declarations: lightningSource, body: 'col = applyLightning(col, uv, as, c);' };
+// Bodies and clouds retain reference stubs until W6/W7's exact export shapes
+// are confirmed. Do not mark this draft ready until they are wired and tested.
+export const fragmentShader = assembleFragmentShader(chunks);

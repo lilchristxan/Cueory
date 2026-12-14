@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assembleFragmentShader, fragmentShader, vertexShader } from '../../src/scripts/sky/glsl/index';
-import { backingSize, skyUniforms } from '../../src/scripts/sky/renderer';
+import { backingSize, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
 import { screenX, screenY, type SkyState } from '../../src/scripts/sky/types';
 
 const state: SkyState = {
@@ -22,7 +22,7 @@ describe('sky renderer reference mapping', () => {
   });
 
   it('maps every scalar uniform in the approved reference', () => {
-    expect(skyUniforms(state, 5, { flash: 0.8, x: 0.6, seed: 12 })).toEqual({
+    expect(skyUniforms(state, 5, { FL: 0.8, BX: 0.6, BS: 12 })).toEqual({
       T: 5, SA: 22.5, SX: screenX(110), SY: 0.5,
       MA: -9, MX: screenX(250), MY: -0.2,
       CL: 0.1, ST: 0.2, RN: 0.3, SN: 0.4, HL: 0.5,
@@ -62,5 +62,130 @@ describe('shader assembly', () => {
     const positions = parts.map((part) => shader.indexOf(part));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+});
+
+function fixture() {
+  const gl = {
+    VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
+    ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, TRIANGLES: 8,
+    createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(),
+    getShaderParameter: vi.fn(() => true), deleteShader: vi.fn(),
+    createProgram: vi.fn(() => ({})), attachShader: vi.fn(), linkProgram: vi.fn(),
+    getProgramParameter: vi.fn(() => true), deleteProgram: vi.fn(), useProgram: vi.fn(),
+    createBuffer: vi.fn(() => ({})), getAttribLocation: vi.fn(() => 0),
+    deleteBuffer: vi.fn(), bindBuffer: vi.fn(), bufferData: vi.fn(),
+    enableVertexAttribArray: vi.fn(), vertexAttribPointer: vi.fn(),
+    getUniformLocation: vi.fn((_program: unknown, name: string) => name),
+    uniform1f: vi.fn(), uniform2f: vi.fn(), viewport: vi.fn(),
+    drawArrays: vi.fn(), isContextLost: vi.fn(() => false),
+  };
+  const canvas = Object.assign(new EventTarget(), {
+    width: 0, height: 0, getContext: vi.fn((): typeof gl | null => gl),
+    getBoundingClientRect: () => ({ width: 390, height: 844 }),
+  });
+  const document = Object.assign(new EventTarget(), { hidden: false });
+  const motion = Object.assign(new EventTarget(), { matches: false });
+  const connection = Object.assign(new EventTarget(), { saveData: false });
+  let next = 0;
+  const callbacks = new Map<number, FrameRequestCallback>();
+  const disconnect = vi.fn();
+  vi.stubGlobal('document', document);
+  vi.stubGlobal('window', { devicePixelRatio: 3, matchMedia: () => motion });
+  vi.stubGlobal('navigator', { connection });
+  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); disconnect = disconnect; });
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callbacks.set(++next, callback);
+    return next;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => callbacks.delete(id));
+  const tick = (time: number) => {
+    const frames = [...callbacks.values()];
+    callbacks.clear();
+    for (const callback of frames) callback(time);
+  };
+  const getState = vi.fn(() => state);
+  const onFallback = vi.fn();
+  const start = () => createSkyRenderer(canvas as unknown as HTMLCanvasElement, getState, { onFallback });
+  return { gl, canvas, document, motion, connection, callbacks, disconnect, tick, getState, onFallback, start };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('renderer lifecycle', () => {
+  it('draws one fullscreen triangle, caps frames and pauses/resumes without hidden time', () => {
+    const f = fixture();
+    const stop = f.start();
+    expect(stop).not.toBeNull();
+    expect(f.canvas.width).toBe(780);
+    expect(f.canvas.height).toBe(1688);
+    expect(f.gl.bufferData).toHaveBeenCalledWith(f.gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), f.gl.STATIC_DRAW);
+    f.tick(0);
+    f.tick(16);
+    f.tick(34);
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(f.gl.drawArrays).toHaveBeenCalledWith(f.gl.TRIANGLES, 0, 3);
+    expect(f.gl.uniform2f).toHaveBeenCalledWith('R', 780, 1688);
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('T', 0.034);
+    f.document.hidden = true;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    expect(f.callbacks.size).toBe(0);
+    f.tick(10000);
+    expect(f.getState).toHaveBeenCalledTimes(2);
+    f.document.hidden = false;
+    f.document.dispatchEvent(new Event('visibilitychange'));
+    f.tick(10000);
+    expect(f.gl.drawArrays).toHaveBeenCalledTimes(3);
+    expect(f.gl.uniform1f).toHaveBeenCalledWith('T', 0.034);
+    stop?.();
+    expect(f.callbacks.size).toBe(0);
+    expect(f.disconnect).toHaveBeenCalledOnce();
+    expect(f.gl.deleteBuffer).toHaveBeenCalledOnce();
+    expect(f.gl.deleteProgram).toHaveBeenCalledOnce();
+  });
+
+  it('uses fallback on context loss and cleans up exactly once', () => {
+    const f = fixture();
+    const stop = f.start();
+    f.gl.isContextLost.mockReturnValue(true);
+    f.canvas.dispatchEvent(new Event('webglcontextlost'));
+    f.canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(f.onFallback).toHaveBeenCalledOnce();
+    expect(f.callbacks.size).toBe(0);
+    stop?.();
+    expect(f.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('does not initialize WebGL under reduced motion or Save-Data', () => {
+    const f = fixture();
+    f.motion.matches = true;
+    expect(f.start()).toBeNull();
+    f.motion.matches = false;
+    f.connection.saveData = true;
+    expect(f.start()).toBeNull();
+    expect(f.canvas.getContext).not.toHaveBeenCalled();
+    expect(f.callbacks.size).toBe(0);
+  });
+
+  it('falls back if WebGL is unavailable or shader compilation/linking fails', () => {
+    const f = fixture();
+    f.canvas.getContext.mockReturnValueOnce(null);
+    expect(f.start()).toBeNull();
+    f.gl.getShaderParameter.mockReturnValueOnce(false);
+    expect(f.start()).toBeNull();
+    expect(f.gl.deleteShader).toHaveBeenCalledOnce();
+    f.gl.getProgramParameter.mockReturnValueOnce(false);
+    expect(f.start()).toBeNull();
+    expect(f.gl.deleteProgram).toHaveBeenCalledOnce();
+    expect(f.callbacks.size).toBe(0);
+  });
+
+  it('switches to fallback on a preference change after mount', () => {
+    const f = fixture();
+    f.start();
+    f.motion.matches = true;
+    f.motion.dispatchEvent(new Event('change'));
+    expect(f.onFallback).toHaveBeenCalledOnce();
+    expect(f.callbacks.size).toBe(0);
   });
 });

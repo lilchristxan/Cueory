@@ -1,1 +1,1 @@
-status: W10 (#1545) living sky renderer, shared types, ordered shader assembly, DPR cap, visibility/context lifecycle and unit tests; shader owner modules and W9 strike adapter pending integration.
+status: W10 (#1545) living sky renderer, shared types, shader assembly, DPR cap, visibility/context lifecycle and unit tests; W4/W5/W8/W9 build-time adapters wired, W6/W7 interfaces and full integrated verification pending.

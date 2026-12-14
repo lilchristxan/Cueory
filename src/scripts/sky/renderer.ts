@@ -4,14 +4,19 @@ import { screenX, screenY, type SkyState } from './types';
 const scalarNames = ['T', 'SA', 'SX', 'SY', 'MA', 'MX', 'MY', 'CL', 'ST', 'RN', 'SN', 'HL', 'FL', 'BX', 'BS', 'HR'] as const;
 const frameInterval = 1000 / 30;
 
-type LightningFrame = { flash: number; x: number; seed: number };
-const noLightning: LightningFrame = { flash: 0, x: 0.5, seed: 0 };
+type LightningFrame = { FL: number; BX: number; BS: number };
+const noLightning: LightningFrame = { FL: 0, BX: 0.5, BS: 0 };
+type LightningFactory = (seed: number, startMs: number) => {
+  update(nowMs: number, storm: number, rain: number): LightningFrame;
+};
+// Optional build-time dependency on W9 until its package lands.
+const lightningModules = import.meta.glob<{ createLightning: LightningFactory }>('./lightning.ts', { eager: true });
 
 type Options = {
   /** Mount switches to its still CSS fallback on a lost context or preference change. */
   onFallback?: () => void;
-  /** W9 supplies its seeded strike scheduler here, using active elapsed seconds. */
-  getLightning?: (state: SkyState, elapsedSeconds: number) => LightningFrame;
+  /** Optional repeatable seed for preview tests; production defaults to the UTC day. */
+  lightningSeed?: number;
 };
 
 export function skyUniforms(state: SkyState, elapsedSeconds: number, lightning = noLightning): Record<typeof scalarNames[number], number> {
@@ -21,7 +26,7 @@ export function skyUniforms(state: SkyState, elapsedSeconds: number, lightning =
     MA: state.moon.altitudeDeg, MX: screenX(state.moon.azimuthDeg), MY: screenY(state.moon.altitudeDeg),
     CL: state.weather.cloud, ST: state.weather.storm, RN: state.weather.rain,
     SN: state.weather.snow, HL: state.weather.hail,
-    FL: lightning.flash, BX: lightning.x, BS: lightning.seed, HR: state.dayFraction,
+    FL: lightning.FL, BX: lightning.BX, BS: lightning.BS, HR: state.dayFraction,
   };
 }
 
@@ -101,6 +106,9 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
   let request: number | null = null;
   let lastDraw: number | null = null;
   let elapsed = 0;
+  const lightning = lightningModules['./lightning.ts']?.createLightning(
+    options.lightningSeed ?? Math.floor(Date.now() / 86400000), 0,
+  );
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
     const [width, height] = backingSize(rect.width, rect.height, window.devicePixelRatio);
@@ -133,7 +141,7 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       resize();
       if (canvas.width > 0 && canvas.height > 0) {
         const state = getState();
-        const values = skyUniforms(state, elapsed, options.getLightning?.(state, elapsed));
+        const values = skyUniforms(state, elapsed, lightning?.update(elapsed * 1000, state.weather.storm, state.weather.rain));
         context.uniform2f(resolution, canvas.width, canvas.height);
         scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
         context.drawArrays(context.TRIANGLES, 0, 3);
