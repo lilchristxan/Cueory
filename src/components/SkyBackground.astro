@@ -19,7 +19,7 @@
   const ink = import.meta.glob<HomeSkyModules['ink']>('../scripts/skyink.ts', { eager: true });
   const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
 
-  if (Object.keys(fallbackStyles).length) {
+  if (document.querySelector('[data-sky-background]') && Object.keys(fallbackStyles).length) {
     const modules = {
       sun: sun['../scripts/sky/sun.ts'],
       moon: moon['../scripts/sky/moon.ts'],
