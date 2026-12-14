@@ -13,7 +13,7 @@ const dataConnection = () => (navigator as Navigator & { connection?: Connection
 const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
 const hasSkyStyles = Object.keys(fallbackStyles).length > 0;
 
-export default function SkyPreview() {
+export default function SkyPreview({ locationEnabled = false }: { locationEnabled?: boolean }) {
   const [hour, setHour] = useState(INITIAL_HOUR);
   const [speed, setSpeed] = useState<PreviewSpeed>(INITIAL_SPEED);
   const [weather, setWeather] = useState<PreviewWeather>('auto');
@@ -153,6 +153,7 @@ export default function SkyPreview() {
   useEffect(() => () => { locationRequest.current?.(); }, []);
 
   function toggleLocation() {
+    if (!locationEnabled) return;
     locationRequest.current?.();
     if (location === 'on' || location === 'pending') {
       setPlace(PREVIEW_PLACE);
@@ -217,9 +218,9 @@ export default function SkyPreview() {
         <button type="button" aria-pressed={phone} onClick={() => setPhone(p => !p)}>
           {phone ? 'Desktop view' : 'Phone view'}
         </button>
-        <button type="button" aria-pressed={location === 'on' || location === 'pending'} onClick={toggleLocation}>
+        {locationEnabled && <button type="button" aria-pressed={location === 'on' || location === 'pending'} onClick={toggleLocation}>
           {location === 'on' ? 'Turn off location' : location === 'pending' ? 'Cancel location' : 'Turn on location'}
-        </button>
+        </button>}
       </div>
       <p role="status" className="sky-preview-note">
         {location === 'on' ? 'Location enabled for this preview only.' :
