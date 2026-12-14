@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { applySkyInk, publishSkyThemeChoice, readSkyThemeChoice, SKY_THEME_CHANGE_EVENT } from '../../src/scripts/skyink';
+import { describe, expect, it, vi } from 'vitest';
+import { applySkyInk, connectSkyThemePicker, publishSkyThemeChoice, readSkyThemeChoice, SKY_THEME_CHANGE_EVENT } from '../../src/scripts/skyink';
 import type { ThemeChoice } from '../../src/scripts/theme';
 
 function root(theme?: string) {
@@ -95,5 +95,26 @@ describe('home sky ink (W16)', () => {
     const before = { ...home.dataset };
     applySkyInk(home, { ink: 'light' });
     expect(home.dataset).toEqual(before);
+  });
+
+  it('disposes the home/preview bridge listeners and permits a fresh connection', () => {
+    const home = root();
+    const doc = new EventTarget();
+    const element = Object.assign(home, { ownerDocument: doc }) as unknown as HTMLElement;
+    const addRoot = vi.spyOn(home, 'addEventListener');
+    const removeRoot = vi.spyOn(home, 'removeEventListener');
+    const addDoc = vi.spyOn(doc, 'addEventListener');
+    const removeDoc = vi.spyOn(doc, 'removeEventListener');
+    const dispose = connectSkyThemePicker(element);
+    expect(addRoot).toHaveBeenCalledWith('change', expect.any(Function));
+    expect(addDoc).toHaveBeenCalledWith('DOMContentLoaded', expect.any(Function), { once: true });
+    dispose();
+    dispose();
+    expect(removeRoot).toHaveBeenCalledWith('change', addRoot.mock.calls[0]![1]);
+    expect(removeDoc).toHaveBeenCalledWith('DOMContentLoaded', addDoc.mock.calls[0]![1]);
+    const disposeAgain = connectSkyThemePicker(element);
+    expect(addRoot).toHaveBeenCalledTimes(2);
+    expect(addRoot.mock.calls[1]![1]).not.toBe(addRoot.mock.calls[0]![1]);
+    disposeAgain();
   });
 });
