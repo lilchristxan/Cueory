@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import * as siteSettings from '../../src/config/site';
+
+test.describe('living sky preview (w17)', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('scrubs the paused reference clock with the keyboard and selects preview presets', async ({ page }) => {
+    await page.goto('/preview/sky');
+    const controls = page.getByRole('region', { name: 'The living sky, over one full day' });
+    const slider = controls.getByRole('slider', { name: 'Time of day' });
+    await expect(slider).toHaveValue('7.4');
+    await expect(slider).toHaveAttribute('aria-valuetext', '7:24 AM');
+    await expect(controls.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+    await slider.focus();
+    await slider.press('Home');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:00 AM');
+    await controls.getByLabel('Weather', { exact: true }).selectOption('snow');
+    await expect(controls.getByLabel('Weather', { exact: true })).toHaveValue('snow');
+    await expect(controls.getByText(/· snow · sun/)).toBeVisible();
+    await controls.getByLabel('Speed', { exact: true }).selectOption('600');
+    await expect(controls.getByLabel('Speed', { exact: true })).toHaveValue('600');
+    await controls.getByLabel('Theme', { exact: true }).selectOption('light');
+    await expect(controls.getByLabel('Theme', { exact: true })).toHaveValue('light');
+    await expect(page.locator('#sky-preview-backdrop canvas')).toHaveCount(0);
+    await controls.getByRole('button', { name: 'Phone view', exact: true }).click();
+    const stage = page.locator('#sky-preview-stage');
+    await expect(stage).toHaveAttribute('data-phone', 'true');
+    const bounds = await stage.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.width).toBeLessThanOrEqual(390.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await controls.getByRole('button', { name: 'Desktop view', exact: true }).click();
+    await expect(stage).toHaveAttribute('data-phone', 'false');
+  });
+
+  test('never requests location on load, and obeys the shared default-off location gate', async ({ page }) => {
+    await page.addInitScript(() => {
+      const observed = window as Window & { previewLocationCalls?: number };
+      observed.previewLocationCalls = 0;
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition: (_success: unknown, failure: (error: { code: number }) => void) => {
+            observed.previewLocationCalls = (observed.previewLocationCalls ?? 0) + 1;
+            failure({ code: 1 });
+          },
+        },
+      });
+    });
+    await page.goto('/preview/sky');
+    const locationButton = page.getByRole('button', { name: 'Turn on location', exact: true });
+    const enabled = Reflect.get(siteSettings, 'skyLocationEnabled') === true;
+    await expect(locationButton).toHaveCount(enabled ? 1 : 0);
+    const calls = () => page.evaluate(() => (window as Window & { previewLocationCalls?: number }).previewLocationCalls);
+    expect(await calls()).toBe(0);
+    if (enabled) {
+      await locationButton.click();
+      await expect(page.getByText('Location declined. Using Tempe.')).toBeVisible();
+      expect(await calls()).toBe(1);
+    }
+    // No automatic re-prompt when a time/theme control is used.
+    await page.getByRole('slider', { name: 'Time of day' }).press('End');
+    expect(await calls()).toBe(enabled ? 1 : 0);
+  });
+});
