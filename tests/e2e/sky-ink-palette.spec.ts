@@ -93,3 +93,45 @@ test('decorative artwork fades only when motion is permitted', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect((await readTransition()).property).toBe('none');
 });
+
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`pre-state home marker protects ${scheme} device and explicit palettes without JavaScript`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/');
+    const samples = await page.evaluate(() => {
+      const root = document.documentElement;
+      // Simulate W14's SSR marker until the home mount lands on staging.
+      // W18 separately checks the actual server-rendered home markup.
+      document.body.dataset.livingSky = '';
+      delete root.dataset.skyInk;
+      const heading = document.querySelector('#hero-heading')!;
+      const values = [];
+      for (const choice of ['light', 'dark', 'device']) {
+        if (choice === 'device') delete root.dataset.theme;
+        else root.dataset.theme = choice;
+        const style = getComputedStyle(root);
+        values.push({
+          choice,
+          ink: root.dataset.skyInk,
+          veil: Number(style.getPropertyValue('--veil-alpha')),
+          glint: style.getPropertyValue('--explore-glint').trim(),
+          background: getComputedStyle(heading).backgroundColor,
+          text: style.getPropertyValue('--color-ink').trim(),
+        });
+      }
+      delete document.body.dataset.livingSky;
+      const restored = Number(getComputedStyle(root).getPropertyValue('--veil-alpha'));
+      return { values, restored };
+    });
+    for (const sample of samples.values) {
+      const evening = sample.choice === 'dark' || (sample.choice === 'device' && scheme === 'dark');
+      expect(sample.ink).toBeUndefined();
+      expect(sample.veil).toBe(0.90);
+      expect(sample.glint).toContain(evening ? '25%' : '70%');
+      expect(sample.background).toBe(evening ? 'rgba(58, 45, 36, 0.9)' : 'rgba(249, 245, 239, 0.9)');
+      expect(sample.text).toBe(evening ? '#f9f5ef' : '#3e2c23');
+    }
+    expect(samples.restored).toBe(scheme === 'dark' ? 0.78 : 0.74);
+  });
+}
