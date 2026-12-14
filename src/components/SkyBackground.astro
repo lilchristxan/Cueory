@@ -1,7 +1,7 @@
 ---
 /** W14 — decorative, viewport-fixed sky layer. No canvas until motion and WebGL permit it. */
 ---
-<div class="sky-background" data-sky-background aria-hidden="true"></div>
+<div class="sky-background" data-sky-background data-sky-fallback="" aria-hidden="true"></div>
 
 <script>
   import { initSkyBackground } from '../scripts/skymount';
@@ -23,12 +23,15 @@
     z-index: -1;
     pointer-events: none;
     overflow: hidden;
-    background: var(--home-ground);
+    /* W13 supplies the phase and weather layers; retain the existing ground\n       before those tokens/styles arrive on staging. */
+    background-color: var(--home-ground-b);
+    background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground));
   }
 
   body[data-living-sky] .sky-background canvas {
     position: absolute;
     inset: 0;
+    display: block;
     inline-size: 100%;
     block-size: 100%;
   }
