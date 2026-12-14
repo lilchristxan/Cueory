@@ -67,6 +67,26 @@ describe('living sky sun (w1)', () => {
     }
   });
 
+  // Seasonal crossings at the geographic poles can occur on either side
+  // of transit. Their labels must follow the direction of solar altitude.
+  it.each([
+    [90, '2026-09-25', 'sunset', 'sunrise', false],
+    [-90, '2026-09-20', 'sunrise', 'sunset', true],
+    [90, '2026-01-28', 'astronomicalDawn', 'astronomicalDusk', true],
+    [-90, '2026-04-05', 'civilDusk', 'civilDawn', false],
+    [-90, '2026-08-21', 'nauticalDawn', 'nauticalDusk', true],
+  ] as const)('labels the seasonal crossing at latitude %s on %s', (latitudeDeg, day, correct, wrong, rising) => {
+    const place = { latitudeDeg, longitudeDeg: 0 };
+    const events = solarTimes(new Date(day + 'T12:00:00Z'), place);
+    expect(events[wrong]).toBeNull();
+    const crossing = events[correct];
+    expect(crossing).not.toBeNull();
+    const ms = crossing!.getTime();
+    const before = sunPosition(new Date(ms - 60_000), place).altitudeDeg;
+    const after = sunPosition(new Date(ms + 60_000), place).altitudeDeg;
+    expect(after > before).toBe(rising);
+  });
+
   it('uses absolute instants and handles eastern longitude across UTC midnight', () => {
     const place = { latitudeDeg: 1.8721, longitudeDeg: -157.4278 };
     const events = solarTimes(new Date('2026-04-28T12:00:00+14:00'), place);

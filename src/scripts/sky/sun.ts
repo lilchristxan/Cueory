@@ -62,7 +62,9 @@ function transit(mean: number): number {
   return ms;
 }
 
-function crossing(start: number, end: number, place: Place, altitude: number): Date | null {
+type Crossing = { time: Date; rising: boolean };
+
+function crossing(start: number, end: number, place: Place, altitude: number): Crossing | null {
   let low = start;
   let high = end;
   const above = (ms: number) => geometricPosition(ms, place).altitudeDeg >= altitude;
@@ -73,7 +75,7 @@ function crossing(start: number, end: number, place: Place, altitude: number): D
     if (above(mid) === initial) low = mid;
     else high = mid;
   }
-  return new Date((low + high) / 2);
+  return { time: new Date((low + high) / 2), rising: !initial };
 }
 
 /**
@@ -88,13 +90,26 @@ export function solarTimes(instant: Date, place: Place) {
   const noon = transit(meanNoon);
   const morning = transit(meanNoon - DAY / 2);
   const evening = transit(meanNoon + DAY / 2);
-  const rise = (alt: number) => crossing(morning, noon, place, alt);
-  const set = (alt: number) => crossing(noon, evening, place, alt);
+  // At a pole, declination can carry the Sun across a horizon in either
+  // half of the solar day. Classify by actual crossing direction, not by
+  // which side of transit it occurred on.
+  const events = (alt: number) => {
+    const first = crossing(morning, noon, place, alt);
+    const second = crossing(noon, evening, place, alt);
+    return {
+      rise: first?.rising === true ? first.time : second?.rising === true ? second.time : null,
+      set: first?.rising === false ? first.time : second?.rising === false ? second.time : null,
+    };
+  };
+  const horizon = events(-0.833);
+  const civil = events(-6);
+  const nautical = events(-12);
+  const astronomical = events(-18);
   return {
     solarNoon: new Date(noon),
-    sunrise: rise(-0.833), sunset: set(-0.833),
-    civilDawn: rise(-6), civilDusk: set(-6),
-    nauticalDawn: rise(-12), nauticalDusk: set(-12),
-    astronomicalDawn: rise(-18), astronomicalDusk: set(-18),
+    sunrise: horizon.rise, sunset: horizon.set,
+    civilDawn: civil.rise, civilDusk: civil.set,
+    nauticalDawn: nautical.rise, nauticalDusk: nautical.set,
+    astronomicalDawn: astronomical.rise, astronomicalDusk: astronomical.set,
   };
 }
