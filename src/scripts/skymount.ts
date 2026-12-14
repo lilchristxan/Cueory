@@ -186,7 +186,7 @@ export function mountSky(
 
 export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
   const root = document.querySelector<HTMLElement>('[data-sky-background]');
-  if (!root || !adapters.showFallback) return;
+  if (!root || root.hasAttribute('data-sky-active') || !adapters.showFallback) return;
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const dispose = mountSky(root, adapters, window.matchMedia('(prefers-reduced-motion: reduce)'), connection);
   root.setAttribute('data-sky-active', '');
@@ -200,15 +200,24 @@ export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
   document.addEventListener('visibilitychange', visibleRefresh);
   document.documentElement.addEventListener('cueory:sky-theme-change', refresh);
 
+  function restore(event: PageTransitionEvent) {
+    // A restored page may have been frozen across a solar-phase boundary.
+    // Refresh even when no visibilitychange event is delivered on restore.
+    if (event.persisted) visibleRefresh();
+  }
+
   function cleanup(event: PageTransitionEvent) {
     // A page restored from the back/forward cache still owns its mount.
     if (event.persisted) return;
     window.clearInterval(timer);
     document.removeEventListener('visibilitychange', visibleRefresh);
     document.documentElement.removeEventListener('cueory:sky-theme-change', refresh);
+    window.removeEventListener('pageshow', restore);
     window.removeEventListener('pagehide', cleanup);
     dispose();
+    root.removeAttribute('data-sky-active');
   }
 
+  window.addEventListener('pageshow', restore);
   window.addEventListener('pagehide', cleanup);
 }
