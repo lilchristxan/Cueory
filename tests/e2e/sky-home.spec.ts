@@ -371,9 +371,14 @@ test.describe('initial CSS sky without JavaScript', () => {
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
     await expect(canvas(page)).toHaveCount(0);
     const day = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
+    // W13's approved day token starts with RGB 36 88 159. Check the
+    // computed image, not just the existence of the custom property:
+    // the old brand ground is also a gradient and must not pass.
+    expect(day).toMatch(/rgb\(36\s*,?\s+88\s*,?\s+159\)/);
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
     await expect(sky(page)).not.toHaveCSS('background-image', day);
+    await expect(sky(page)).toHaveCSS('background-image', /rgb\(1\s*,?\s+2\s*,?\s+5\)/);
     await expect(canvas(page)).toHaveCount(0);
   });
 });
