@@ -10,6 +10,13 @@
   --sky-ink-reveal-duration: 600ms;
 }
 
+/* Copper Shine brightens the backing during the existing Explore sweep.
+   W19's worst-case composite requires a weaker peak under light ink.
+   Daytime and all non-sky pages keep their original glint. */
+:root[data-sky-ink="light"] {
+  --explore-glint: color-mix(in srgb, var(--color-copper-shine) 25%, transparent);
+}
+
 /* Back the previously unbacked words without painting the whole sky.
    The existing frosted panels and corner controls inherit the same veil
    alpha. Preserve the artwork, focus rings, layout and tap targets. */
