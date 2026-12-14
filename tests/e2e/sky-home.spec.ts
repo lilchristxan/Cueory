@@ -13,6 +13,8 @@ const midnight = new Date('2026-12-15T07:00:00Z');
 const sky = (page: Page) => page.locator('[data-sky-background]');
 const canvas = (page: Page) => sky(page).locator('canvas');
 
+type FrameUniforms = { SA: number; SX: number; SY: number; MA: number; MX: number; MY: number; CL: number; ST: number; RN: number; SN: number; HL: number; FL: number };
+
 type Probe = {
   attempts: number;
   available: boolean;
@@ -22,6 +24,7 @@ type Probe = {
   locationRequests: number;
   firstPixel: number[] | null;
   firstDrawError: number | null;
+  uniforms: FrameUniforms | null;
 };
 type SkyWindow = Window & { __w18Sky: Probe };
 
@@ -32,7 +35,7 @@ async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'no
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.addInitScript(mode => {
-    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [], locationRequests: 0, firstPixel: null, firstDrawError: null };
+    const probe: Probe = { attempts: 0, available: false, draws: 0, altitude: null, violations: [], locationRequests: 0, firstPixel: null, firstDrawError: null, uniforms: null };
     (window as unknown as SkyWindow).__w18Sky = probe;
     document.addEventListener('securitypolicyviolation', event => {
       probe.violations.push(event.effectiveDirective + ': ' + event.blockedURI);
@@ -101,7 +104,22 @@ async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'no
           const location = program && this.getUniformLocation(program, 'SA');
           if (program && location) {
             const altitude: unknown = this.getUniform(program, location);
-            if (typeof altitude === 'number') probe.altitude = altitude;
+            if (typeof altitude === 'number') {
+              // Capture one coherent frame on a solar-state change, rather
+              // than synchronously reading every uniform on every draw.
+              if (probe.altitude !== altitude || probe.uniforms === null) {
+                const names = ['SA', 'SX', 'SY', 'MA', 'MX', 'MY', 'CL', 'ST', 'RN', 'SN', 'HL', 'FL'] as const;
+                const values: Partial<FrameUniforms> = {};
+                for (const name of names) {
+                  const loc = this.getUniformLocation(program, name);
+                  const value: unknown = loc && this.getUniform(program, loc);
+                  if (typeof value === 'number') values[name] = value;
+                }
+                if (names.every(name => typeof values[name] === 'number')) probe.uniforms = values as FrameUniforms;
+                else probe.uniforms = null;
+              }
+              probe.altitude = altitude;
+            }
           }
         },
       });
@@ -188,6 +206,25 @@ async function expectAltitude(page: Page, min: number, max: number) {
   }, { message: 'SA must match the real or pinned sun, not only the palette' }).toBe(true);
 }
 
+
+async function expectFrame(page: Page, expected: { sun: [number, number]; moon: [number, number]; sx: [number, number]; mx: [number, number] }) {
+  await expectAltitude(page, ...expected.sun);
+  await expect.poll(async () => {
+    const u = (await readProbe(page)).uniforms;
+    if (!u) return false;
+    return u.SA >= expected.sun[0] && u.SA <= expected.sun[1] &&
+      u.MA >= expected.moon[0] && u.MA <= expected.moon[1] &&
+      u.SX >= expected.sx[0] && u.SX <= expected.sx[1] &&
+      u.MX >= expected.mx[0] && u.MX <= expected.mx[1];
+  }, { message: 'real sun and moon positions must reach the same shader frame' }).toBe(true);
+  const u = (await readProbe(page)).uniforms!;
+  expect(u.SY).toBeCloseTo(u.SA / 45, 5);
+  expect(u.MY).toBeCloseTo(u.MA / 45, 5);
+  expect(u.CL).toBeGreaterThanOrEqual(0.119);
+  expect(u.CL).toBeLessThanOrEqual(0.421);
+  expect([u.ST, u.RN, u.SN, u.HL, u.FL], 'default fair weather must not precipitate or flash').toEqual([0, 0, 0, 0, 0]);
+}
+
 test('home sky is viewport-fixed, drawn when WebGL is available, and home-only', async ({ page }) => {
   await fixClock(page, noon);
   const errors = await watch(page);
@@ -210,7 +247,10 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
     expect(frame.firstDrawError, 'native WebGL first draw/readback').toBe(0);
     expect(frame.firstPixel?.[3], 'opaque rendered sky pixel').toBe(255);
     expect(frame.firstPixel?.slice(0, 3).some(channel => channel > 0), 'nonblank rendered sky pixel').toBe(true);
-    await expectAltitude(page, 32, 35);
+    // Independent Swiss Ephemeris (Moshier, topocentric, Phoenix at
+    // 33.448333 N, 112.073333 W, sea level): Sun 33.33°, az 179.70°;
+    // Moon 11.51°, az 114.59°. Allow for the approved visual ephemerides.
+    await expectFrame(page, { sun: [32, 35], moon: [9, 14], sx: [0.47, 0.53], mx: [0.04, 0.10] });
     await expect.poll(() => canvas(page).evaluate(element => {
       const el = element as HTMLCanvasElement;
       const rect = el.getBoundingClientRect();
@@ -220,9 +260,11 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
     await footerTheme(page, 'Dark');
     // Phoenix, Dec 14: sunset about 17:20; 90 minutes later the sun
     // is approximately -18 degrees. The old midnight pin would be ~-79.
-    await expectAltitude(page, -22, -15);
+    // Around 01:50–01:55 UTC the independent Moon altitude is 36–37°
+    // and azimuth 216–218°. This catches a stale noon moon or a midnight pin.
+    await expectFrame(page, { sun: [-22, -15], moon: [33, 39], sx: [0.95, 1.03], mx: [0.70, 0.79] });
     await footerTheme(page, 'Follow device');
-    await expectAltitude(page, 32, 35);
+    await expectFrame(page, { sun: [32, 35], moon: [9, 14], sx: [0.47, 0.53], mx: [0.04, 0.10] });
   } else {
     await still(page);
   }
