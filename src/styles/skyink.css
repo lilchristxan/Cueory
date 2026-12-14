@@ -88,6 +88,15 @@
   }
 }
 
+/* The global reduced-motion rule shortens transitions, but it does not
+   remove their property. Explicitly disable these decorative layers. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sky-ink] .stage-photo::before,
+  :root[data-sky-ink] .stage-photo::after {
+    transition: none;
+  }
+}
+
 /* D-62's scroll entrance can retain its rise, but fading the entire
    readable group also fades its backplate. At small opacity that defeats
    the full-gamut contrast guarantee. Keep the existing waiting/keyboard
