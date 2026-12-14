@@ -56,11 +56,12 @@ export function publishSkyThemeChoice(
 /** Home-only bridge: the existing footer first saves the ordinary theme,
  * then its bubbling change event reaches the document root. Keeping the
  * bridge out of ThemePicker.astro preserves every non-home JS budget. */
-export function connectSkyThemePicker(root: HTMLElement): void {
+export function connectSkyThemePicker(root: HTMLElement): () => void {
+  const doc = root.ownerDocument;
   const sync = () => {
     if (root.dataset.skyInk !== undefined) syncSkyThemeColor(root);
   };
-  root.addEventListener('change', (event) => {
+  const onChange = (event: Event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) ||
         !input.matches('[data-theme-picker] input[name="theme"]') ||
@@ -69,7 +70,12 @@ export function connectSkyThemePicker(root: HTMLElement): void {
     // The ordinary picker may have restored the device browser-bar color.
     // The clock listener runs synchronously, even if the ink stays the same.
     sync();
-  });
+  };
+  root.addEventListener('change', onChange);
   sync();
-  root.ownerDocument.addEventListener('DOMContentLoaded', sync, { once: true });
+  doc.addEventListener('DOMContentLoaded', sync, { once: true });
+  return () => {
+    root.removeEventListener('change', onChange);
+    doc.removeEventListener('DOMContentLoaded', sync);
+  };
 }
