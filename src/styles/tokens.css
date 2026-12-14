@@ -16,6 +16,30 @@
   dark for the background it sits on.
 */
 
+/* Living sky, issue #1545 (w13). Sky-only exception to the brand palette.
+   Samples of the reference atmosphere at the listed solar altitudes, y = 1,
+   .75, .5, .25, 0, after 1 - exp(-col * 1.25) tone mapping. Twilight
+   highlights are mirrored east/left and west/right. Still gradients omit
+   individual bodies, stars, cloud noise, particles and lightning. */
+:root {
+  --sky-night: linear-gradient(to bottom, rgb(1 2 5) 0%, rgb(2 2 6) 25%, rgb(2 3 7) 50%, rgb(3 3 8) 75%, rgb(4 5 10) 100%); /* SA -24 degrees */
+  --sky-astronomical: linear-gradient(to bottom, rgb(3 5 12) 0%, rgb(4 6 13) 25%, rgb(5 7 15) 50%, rgb(8 9 17) 75%, rgb(13 13 21) 100%); /* SA -15 degrees */
+  --sky-nautical: linear-gradient(to bottom, rgb(13 20 47) 0%, rgb(20 26 52) 25%, rgb(32 35 58) 50%, rgb(55 53 68) 75%, rgb(104 70 78) 100%); /* SA -9 degrees */
+  --sky-dawn: radial-gradient(ellipse at left bottom, rgb(200 138 122 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(17 28 67) 0%, rgb(26 35 72) 25%, rgb(41 46 79) 50%, rgb(71 68 91) 75%, rgb(135 99 109) 100%); /* SA -3.5 degrees */
+  --sky-sunrise: radial-gradient(ellipse at left bottom, rgb(201 149 137 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(21 40 88) 0%, rgb(32 49 92) 25%, rgb(48 61 99) 50%, rgb(79 83 110) 75%, rgb(143 116 126) 100%); /* SA 1 degrees */
+  --sky-day: linear-gradient(to bottom, rgb(36 88 159) 0%, rgb(53 100 162) 25%, rgb(72 113 165) 50%, rgb(94 128 169) 75%, rgb(137 158 177) 100%); /* SA 12 degrees */
+  --sky-sunset: radial-gradient(ellipse at right bottom, rgb(201 149 137 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(21 40 88) 0%, rgb(32 49 92) 25%, rgb(48 61 99) 50%, rgb(79 83 110) 75%, rgb(143 116 126) 100%); /* SA 1 degrees */
+  --sky-dusk: radial-gradient(ellipse at right bottom, rgb(200 138 122 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(17 28 67) 0%, rgb(26 35 72) 25%, rgb(41 46 79) 50%, rgb(71 68 91) 75%, rgb(135 99 109) 100%); /* SA -3.5 degrees */
+  /* Fixed overcast/storm approximations of the reference cloud mix and
+     its 1 - 0.36 * ST attenuation; no animated effects in fallback. */
+  --sky-overcast-layer: linear-gradient(rgb(95 104 117 / 0.22), rgb(95 104 117 / 0.22));
+  --sky-storm-layer: linear-gradient(rgb(9 12 20 / 0.58), rgb(9 12 20 / 0.58));
+}
+
 @theme {
   --breakpoint-crm-wide: 64rem;  /* CRM: the wide dashboard layout from here (crm.css, through @variant) */
   --container-crm-narrow: 16rem; /* CRM nav: below this width (large text) the pills wrap so none is hidden */
