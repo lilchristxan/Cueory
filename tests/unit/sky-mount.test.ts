@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { homeSkySources, mountSky, skyMountAdapters, type HomeSkyModules } from '../../src/scripts/skymount';
 import type { SkyState } from '../../src/scripts/sky/types';
@@ -242,5 +243,26 @@ describe('W14 real owner API wiring', () => {
     sources.applyInk?.(sky);
     expect(f.applySkyFallback).toHaveBeenCalledWith(background, sky);
     expect(f.applySkyInk).toHaveBeenCalledWith(html, sky);
+  });
+});
+
+describe('W14 initial paint contract', () => {
+  const component = readFileSync(new URL('../../src/components/SkyBackground.astro', import.meta.url), 'utf8');
+
+  it('emits the initial sky marker at build time and uses both W13 tokens before the client mount', () => {
+    const frontmatter = component.split('---')[1];
+    expect(frontmatter).toContain("import.meta.glob('../styles/sky.css')");
+    expect(component).toContain("data-sky-initial={hasStillSky ? '' : undefined}");
+    expect(component).toContain('--sky-initial-gradient: var(--sky-day, var(--home-ground))');
+    expect(component).toContain('--sky-initial-gradient: var(--sky-night, var(--home-ground))');
+    expect(component).toContain('background-image: var(--sky-initial-gradient)');
+    expect(component).toContain(':is([data-sky-initial], [data-sky-active])) .scene::before');
+  });
+
+  it('keeps pre-paint backing scoped to the opted-in home and releases it when the real ink arrives', () => {
+    expect(component).toContain(':root:not([data-sky-ink]):has(body[data-living-sky] .sky-background[data-sky-initial])');
+    expect(component).toContain('--veil-alpha: 1');
+    expect(component).toContain('background-color: rgb(var(--veil-rgb))');
+    expect(component).toContain('background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground))');
   });
 });
