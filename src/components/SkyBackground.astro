@@ -81,7 +81,7 @@ const hasStillSky = Object.keys(import.meta.glob('../styles/sky.css')).length > 
   /* Keep the initial no-JS palette/backing paired. W16 takes over when the
      first SkyState supplies data-sky-ink. Use opaque existing veil tokens
      here rather than interpolate opposing foreground/background colours. */
-  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) {
+  :root:not([data-sky-ink]):has(body[data-living-sky] .sky-background[data-sky-initial]) {
     --veil-alpha: 1;
   }
 
