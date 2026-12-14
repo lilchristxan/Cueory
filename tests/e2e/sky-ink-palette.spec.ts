@@ -30,6 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
             text: style.getPropertyValue('--color-ink').trim(),
             photo: hero ? getComputedStyle(hero).getPropertyValue('--stage-photo').trim() : '',
             veil: style.getPropertyValue('--veil-alpha').trim(),
+            glint: style.getPropertyValue('--explore-glint').trim(),
             headingBacking: heading ? getComputedStyle(heading).backgroundColor : '',
             footerBacking: footer ? getComputedStyle(footer).backgroundColor : '',
             dayOpacity: photoLayer ? getComputedStyle(photoLayer, '::before').opacity : '',
@@ -49,6 +50,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(sample.text).toBe(evening ? '#f9f5ef' : '#3e2c23');
       expect(sample.photo).toContain(evening ? 'stage-evening.webp' : 'stage-light.webp');
       expect(Number(sample.veil)).toBe(0.90);
+      expect(sample.glint).toContain(evening ? '25%' : '70%');
       const backing = evening ? 'rgba(58, 45, 36, 0.9)' : 'rgba(249, 245, 239, 0.9)';
       expect(sample.headingBacking).toBe(backing);
       expect(sample.footerBacking).toBe(backing);
