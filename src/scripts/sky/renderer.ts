@@ -1,0 +1,187 @@
+import { fragmentShader, vertexShader } from './glsl/index';
+import { screenX, screenY, type SkyState } from './types';
+
+const scalarNames = ['T', 'SA', 'SX', 'SY', 'MA', 'MX', 'MY', 'CL', 'ST', 'RN', 'SN', 'HL', 'FL', 'BX', 'BS', 'HR'] as const;
+const frameInterval = 1000 / 30;
+
+type LightningFrame = { flash: number; x: number; seed: number };
+const noLightning: LightningFrame = { flash: 0, x: 0.5, seed: 0 };
+
+type Options = {
+  /** Mount switches to its still CSS fallback on a lost context or preference change. */
+  onFallback?: () => void;
+  /** W9 supplies its seeded strike scheduler here, using active elapsed seconds. */
+  getLightning?: (state: SkyState, elapsedSeconds: number) => LightningFrame;
+};
+
+export function skyUniforms(state: SkyState, elapsedSeconds: number, lightning = noLightning): Record<typeof scalarNames[number], number> {
+  return {
+    T: elapsedSeconds,
+    SA: state.sun.altitudeDeg, SX: screenX(state.sun.azimuthDeg), SY: screenY(state.sun.altitudeDeg),
+    MA: state.moon.altitudeDeg, MX: screenX(state.moon.azimuthDeg), MY: screenY(state.moon.altitudeDeg),
+    CL: state.weather.cloud, ST: state.weather.storm, RN: state.weather.rain,
+    SN: state.weather.snow, HL: state.weather.hail,
+    FL: lightning.flash, BX: lightning.x, BS: lightning.seed, HR: state.dayFraction,
+  };
+}
+
+export function backingSize(width: number, height: number, dpr: number): [number, number] {
+  const scale = Math.min(dpr || 1, 2);
+  return [Math.max(0, Math.round(width * scale)), Math.max(0, Math.round(height * scale))];
+}
+
+function compile(gl: WebGLRenderingContext, kind: number, source: string): WebGLShader | null {
+  const shader = gl.createShader(kind);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  gl.deleteShader(shader);
+  return null;
+}
+
+function link(gl: WebGLRenderingContext): WebGLProgram | null {
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexShader);
+  if (!vertex) return null;
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
+  if (!fragment) {
+    gl.deleteShader(vertex);
+    return null;
+  }
+  const program = gl.createProgram();
+  if (program) {
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+  }
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!program) return null;
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  gl.deleteProgram(program);
+  return null;
+}
+
+/**
+ * Starts the renderer. Returns null if it cannot start (use the still fallback),
+ * otherwise returns a disposer. The caller owns the canvas and fallback CSS.
+ * No animation or frame callbacks while hidden; context loss ends this instance.
+ */
+export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => SkyState, options: Options = {}): (() => void) | null {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+  if (motion.matches || connection?.saveData) return null;
+
+  let gl: WebGLRenderingContext | null;
+  try {
+    gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  } catch {
+    return null;
+  }
+  if (!gl || gl.isContextLost()) return null;
+  const context = gl;
+  const program = link(context);
+  if (!program) return null;
+  const buffer = context.createBuffer();
+  const attribute = context.getAttribLocation(program, 'a');
+  if (!buffer || attribute < 0) {
+    if (buffer) context.deleteBuffer(buffer);
+    context.deleteProgram(program);
+    return null;
+  }
+  context.useProgram(program);
+  context.bindBuffer(context.ARRAY_BUFFER, buffer);
+  context.bufferData(context.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), context.STATIC_DRAW);
+  context.enableVertexAttribArray(attribute);
+  context.vertexAttribPointer(attribute, 2, context.FLOAT, false, 0, 0);
+  const resolution = context.getUniformLocation(program, 'R');
+  const uniforms = scalarNames.map((name) => context.getUniformLocation(program, name));
+
+  let active = true;
+  let request: number | null = null;
+  let lastDraw: number | null = null;
+  let elapsed = 0;
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    const [width, height] = backingSize(rect.width, rect.height, window.devicePixelRatio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.viewport(0, 0, width, height);
+  };
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+  observer?.observe(canvas);
+  resize();
+
+  function schedule() {
+    if (active && !document.hidden && request === null) request = requestAnimationFrame(frame);
+  }
+
+  function frame(now: number) {
+    request = null;
+    if (!active || document.hidden) return;
+    if (context.isContextLost()) {
+      fallback();
+      return;
+    }
+    if (lastDraw === null || now - lastDraw >= frameInterval) {
+      // Like the reference, limit time steps after stalls; hidden time never advances.
+      if (lastDraw !== null) elapsed += Math.min(0.1, (now - lastDraw) / 1000);
+      lastDraw = now;
+      // DPR can change when moving a window to another display.
+      resize();
+      if (canvas.width > 0 && canvas.height > 0) {
+        const state = getState();
+        const values = skyUniforms(state, elapsed, options.getLightning?.(state, elapsed));
+        context.uniform2f(resolution, canvas.width, canvas.height);
+        scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
+        context.drawArrays(context.TRIANGLES, 0, 3);
+      }
+    }
+    schedule();
+  }
+
+  function visibility() {
+    if (document.hidden) {
+      if (request !== null) cancelAnimationFrame(request);
+      request = null;
+      lastDraw = null;
+    } else {
+      schedule();
+    }
+  }
+
+  function dispose() {
+    if (!active) return;
+    active = false;
+    if (request !== null) cancelAnimationFrame(request);
+    request = null;
+    observer?.disconnect();
+    document.removeEventListener('visibilitychange', visibility);
+    canvas.removeEventListener('webglcontextlost', fallback);
+    motion.removeEventListener('change', preferences);
+    connection?.removeEventListener('change', preferences);
+    if (!context.isContextLost()) {
+      context.deleteBuffer(buffer);
+      context.deleteProgram(program);
+    }
+  }
+
+  function fallback() {
+    if (!active) return;
+    dispose();
+    options.onFallback?.();
+  }
+
+  function preferences() {
+    if (motion.matches || connection?.saveData) fallback();
+  }
+
+  document.addEventListener('visibilitychange', visibility);
+  canvas.addEventListener('webglcontextlost', fallback);
+  motion.addEventListener('change', preferences);
+  connection?.addEventListener('change', preferences);
+  schedule();
+  return dispose;
+}
