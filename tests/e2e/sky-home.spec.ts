@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fixClock, markPanelsSeen } from './clock';
 import { contrastRatio, luminance } from '../unit/contrast';
+import { trackDocumentRequests } from './document-requests';
 
 // w18 / #1545. These are integration assertions against the real home page,
 // not an injected sky fixture. Playwright's existing projects exercise all
@@ -28,9 +29,22 @@ type Probe = {
   uniforms: FrameUniforms | null;
 };
 type SkyWindow = Window & { __w18Sky: Probe };
+const requestTrackers = new WeakMap<Page, ReturnType<typeof trackDocumentRequests>>();
+const weatherRequests = new WeakMap<Page, string[]>();
 
 async function watch(page: Page, mode: 'normal' | 'no-webgl' | 'save-data' = 'normal') {
   const errors: string[] = [];
+  requestTrackers.set(page, trackDocumentRequests(page));
+  const weather: string[] = [];
+  weatherRequests.set(page, weather);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    // Cover the default-off endpoint and the candidate third-party providers
+    // explicitly, without treating unrelated existing site traffic as weather.
+    if (url.pathname === '/api/sky' || /(?:^|\.)(?:weather\.gov|open-meteo\.com)$/.test(url.hostname)) {
+      weather.push(url.href);
+    }
+  });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
@@ -133,17 +147,32 @@ const readProbe = (page: Page) => page.evaluate(() => (window as unknown as SkyW
 
 async function clean(page: Page, errors: string[]) {
   await page.waitForLoadState('load');
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.waitForLoadState('networkidle', { timeout: 15_000 });
+  // Use the same document-request accounting as the existing CSP sweep.
+  // A real 500ms quiet window is required; a stuck request fails with its URL.
+  // Unlike networkidle, this remains meaningful after footer-triggered lazy loads.
+  const network = requestTrackers.get(page)!;
+  const started = Date.now();
+  while (network.open.size > 0 || Date.now() - network.lastActivity < 500) {
+    if (Date.now() - started > 20_000) {
+      throw new Error('home requests did not settle: ' + ([...network.open.keys()].map(request => request.url()).join(', ') || 'still starting new requests'));
+    }
+    await page.waitForTimeout(100);
+  }
   expect(errors, 'console and unhandled JavaScript errors').toEqual([]);
   const probe = await readProbe(page);
   expect(probe.violations, 'enforced CSP violations').toEqual([]);
   expect(probe.locationRequests, 'default home must not request location').toBe(0);
+  expect(weatherRequests.get(page), 'default-off sky must not fetch weather locally or from candidate providers').toEqual([]);
 }
 
 async function openHome(page: Page, phase: string) {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
+  const policy = response?.headers()['content-security-policy'] ??
+    await page.locator('meta[http-equiv="content-security-policy" i]').getAttribute('content');
+  expect(policy, 'home must enforce a CSP, not merely report zero violations').toBeTruthy();
   await expect(sky(page)).toHaveCount(1);
   await expect(sky(page)).toHaveAttribute('aria-hidden', 'true');
   await expect(sky(page)).toHaveAttribute('data-sky-fallback', phase);
