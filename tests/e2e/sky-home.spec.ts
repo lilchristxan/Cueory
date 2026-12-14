@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fixClock, markPanelsSeen } from './clock';
+import { contrastRatio, luminance } from '../unit/contrast';
 
 // w18 / #1545. These are integration assertions against the real home page,
 // not an injected sky fixture. Playwright's existing projects exercise all
@@ -152,6 +153,90 @@ async function openHome(page: Page, phase: string) {
   await expect(page.locator('html')).toHaveAttribute('data-sky-ink', phase === 'day' ? 'dark' : 'light');
 }
 
+
+/** A correct gradient on an element buried under opaque scenes is not a visible sky. */
+async function expectExposedSky(page: Page) {
+  const scenes = page.locator('body[data-living-sky] .scene');
+  expect(await scenes.count()).toBeGreaterThan(0);
+  const blockers = await scenes.evaluateAll(elements => {
+    const scratch = document.createElement('canvas');
+    scratch.width = scratch.height = 1;
+    const ctx = scratch.getContext('2d')!;
+    const alpha = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#ff00ff';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    };
+    const blocks = (style: CSSStyleDeclaration) =>
+      style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0 &&
+      (style.backgroundImage !== 'none' || alpha(style.backgroundColor) !== 0);
+    return elements.flatMap(el => {
+      const failures: string[] = [];
+      if (blocks(getComputedStyle(el))) failures.push(el.id + ' scene background');
+      const before = getComputedStyle(el, '::before');
+      if (before.content !== 'none' && before.content !== 'normal' && blocks(before)) {
+        failures.push(el.id + ' scene::before background');
+      }
+      return failures;
+    });
+  });
+  expect(blockers, 'scene-wide backgrounds must not cover the sky').toEqual([]);
+}
+
+/**
+ * Verify actual rendered text/backplate colors, not merely a token declaration.
+ * A translucent backing is composited over both extremes of the sRGB gamut.
+ * The luminance interval is monotone; if it contains the foreground luminance,
+ * the worst contrast is 1:1, otherwise the nearer endpoint is the worst.
+ * This covers every sky color, including a lightning flash and stage artwork.
+ */
+async function expectReadableBackplates(page: Page) {
+  for (const selector of ['#hero-heading', '#hero-heading .hero-accent', '#games-heading', '.games-subtitle']) {
+    const text = page.locator(selector);
+    await expect(text).toBeVisible();
+    const sample = await text.evaluate(el => {
+      const scratch = document.createElement('canvas');
+      scratch.width = scratch.height = 1;
+      const ctx = scratch.getContext('2d')!;
+      const rgba = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = '#ff00ff';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+      };
+      const foreground = getComputedStyle(el);
+      // The accent is painted within the heading's own backplate.
+      const backing = getComputedStyle(el.closest('#hero-heading') ?? el);
+      let opacity = 1;
+      for (let current: Element | null = el; current; current = current.parentElement) {
+        opacity *= Number(getComputedStyle(current).opacity);
+      }
+      return {
+        text: rgba(foreground.getPropertyValue('-webkit-text-fill-color') || foreground.color),
+        backing: rgba(backing.backgroundColor),
+        backgroundImage: backing.backgroundImage,
+        opacity,
+      };
+    });
+    expect(sample.text[3], selector + ' opaque text').toBe(255);
+    expect(sample.opacity, selector + ' visible text and backing').toBe(1);
+    expect(sample.backgroundImage, selector + ' uniform backing').toBe('none');
+    expect(sample.backing[3], selector + ' actual protective backing').toBeGreaterThan(0);
+    const hex = (rgb: number[]) => '#' + rgb.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const alpha = sample.backing[3]! / 255;
+    const ink = hex(sample.text);
+    const over = (base: number) => hex(sample.backing.slice(0, 3).map(v => v * alpha + base * (1 - alpha)));
+    const dark = over(0), light = over(255);
+    const l = luminance(ink);
+    const worst = l >= luminance(dark) && l <= luminance(light)
+      ? 1 : Math.min(contrastRatio(ink, dark), contrastRatio(ink, light));
+    expect(worst, selector + ' worst-case actual WCAG contrast').toBeGreaterThanOrEqual(4.5);
+  }
+}
+
 async function noOverflowAndFixed(page: Page) {
   const check = async () => {
     const geometry = await sky(page).evaluate(el => {
@@ -268,6 +353,7 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
   } else {
     await still(page);
   }
+  await expectExposedSky(page);
   await noOverflowAndFixed(page);
   await clean(page, errors);
   expect(liveWeatherRequests, 'no weather fetch before location opt-in').toEqual([]);
@@ -297,6 +383,8 @@ test('still sky follows the December 14 theme update, including restoration to r
   await fixClock(page, midnight);
   const errors = await watch(page);
   await openHome(page, 'night');
+  await expectExposedSky(page);
+  await expectReadableBackplates(page);
   const realNight = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
   await footerTheme(page, 'Dark');
   await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
@@ -304,6 +392,8 @@ test('still sky follows the December 14 theme update, including restoration to r
   await footerTheme(page, 'Light');
   await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'day');
   await expect(sky(page)).not.toHaveCSS('background-image', realNight);
+  await expectExposedSky(page);
+  await expectReadableBackplates(page);
   await footerTheme(page, 'Follow device');
   await expect(sky(page)).toHaveAttribute('data-sky-fallback', 'night');
   await still(page);
@@ -412,6 +502,8 @@ test.describe('initial CSS sky without JavaScript', () => {
     await expect(sky(page)).toHaveCSS('position', 'fixed');
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
     await expect(canvas(page)).toHaveCount(0);
+    await expectExposedSky(page);
+    await expectReadableBackplates(page);
     const day = await sky(page).evaluate(el => getComputedStyle(el).backgroundImage);
     // W13's approved day token starts with RGB 36 88 159. Check the
     // computed image, not just the existence of the custom property:
@@ -421,6 +513,8 @@ test.describe('initial CSS sky without JavaScript', () => {
     await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
     await expect(sky(page)).not.toHaveCSS('background-image', day);
     await expect(sky(page)).toHaveCSS('background-image', /rgb\(1(?:\s*,\s*|\s+)2(?:\s*,\s*|\s+)5\)/);
+    await expectExposedSky(page);
+    await expectReadableBackplates(page);
     await expect(canvas(page)).toHaveCount(0);
   });
 });
