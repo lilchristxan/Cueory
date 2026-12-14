@@ -20,6 +20,26 @@ describe('sky place (w3)', () => {
     expect(placeForTimeZone('Africa/Abidjan').latitudeDeg).toBeLessThan(10);
   });
 
+  it.each([["Africa/Asmera","Africa/Asmara"],["Pacific/Ponape","Pacific/Pohnpei"],["Pacific/Truk","Pacific/Chuuk"],["Iceland","Atlantic/Reykjavik"],["Asia/Chungking","Asia/Chongqing"],["Navajo","America/Shiprock"],["Australia/ACT","Australia/Canberra"],["America/Virgin","America/St_Thomas"]] as const)(
+    'preserves the geographical alias %s for %s',
+    (alias, canonical) => {
+      expect(placeForTimeZone(alias)).toEqual(placeForTimeZone(canonical));
+      // Some ICU versions return the old spelling; both names must map to
+      // the same place regardless of which identifier this runtime exposes.
+      if (['Africa/Asmara', 'Pacific/Pohnpei', 'Pacific/Chuuk', 'Atlantic/Reykjavik'].includes(canonical)) {
+        const reported = Intl.DateTimeFormat('en-US', { timeZone: canonical }).resolvedOptions().timeZone;
+        expect(placeForTimeZone(reported)).toEqual(placeForTimeZone(canonical));
+      }
+    },
+  );
+
+  it.each([["Antarctica/South_Pole",-90,0],["Asia/Chongqing",29.566667,106.583333],["America/Yellowknife",62.45,-114.35],["America/Montreal",45.516667,-73.566667]] as const)(
+    'retains historic geographic coordinates for %s',
+    (zone, latitudeDeg, longitudeDeg) => {
+      expect(placeForTimeZone(zone)).toEqual({ latitudeDeg, longitudeDeg });
+    },
+  );
+
   it('covers the IANA geographic table and all standard Zone and Link names', () => {
     expect(zoneCoordinates.size).toBe(598);
     expect(zoneCoordinates.has('America/Coyhaique')).toBe(true);
