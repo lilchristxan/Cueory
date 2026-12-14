@@ -121,21 +121,28 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
   const resize = () => {
     if (!active || document.hidden) return;
     const dpr = window.devicePixelRatio;
-    if (observer && !sizeDirty && dpr === lastDpr) return;
-    const rect = canvas.getBoundingClientRect();
-    const [width, height] = backingSize(rect.width, rect.height, dpr);
-    const bufferChanged = canvas.width !== width || canvas.height !== height;
-    if (bufferChanged) {
-      canvas.width = width;
-      canvas.height = height;
+    let bufferChanged = false;
+    if (!observer || sizeDirty || dpr !== lastDpr) {
+      const rect = canvas.getBoundingClientRect();
+      const [width, height] = backingSize(rect.width, rect.height, dpr);
+      bufferChanged = canvas.width !== width || canvas.height !== height;
+      if (bufferChanged) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      sizeDirty = false;
+      lastDpr = dpr;
     }
+    // A browser may allocate a smaller drawing buffer than requested.
+    // gl_FragCoord and R must describe the same actual pixel grid. Treat a
+    // zero-sized CSS canvas as empty even if the driver allocates 1 pixel.
+    const width = canvas.width > 0 && canvas.height > 0 ? context.drawingBufferWidth : 0;
+    const height = canvas.width > 0 && canvas.height > 0 ? context.drawingBufferHeight : 0;
     if (bufferChanged || viewportWidth !== width || viewportHeight !== height) {
       context.viewport(0, 0, width, height);
       viewportWidth = width;
       viewportHeight = height;
     }
-    sizeDirty = false;
-    lastDpr = dpr;
   };
   observer?.observe(canvas);
   resize();
@@ -157,10 +164,10 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       lastDraw = now;
       // DPR can change when moving a window to another display.
       resize();
-      if (canvas.width > 0 && canvas.height > 0) {
+      if (viewportWidth > 0 && viewportHeight > 0) {
         const state = getState();
         const values = skyUniforms(state, elapsed, lightning?.update(elapsed * 1000, state.weather.storm, state.weather.rain));
-        context.uniform2f(resolution, canvas.width, canvas.height);
+        context.uniform2f(resolution, viewportWidth, viewportHeight);
         scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
         context.drawArrays(context.TRIANGLES, 0, 3);
       }

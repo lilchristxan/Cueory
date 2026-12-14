@@ -66,7 +66,11 @@ describe('shader assembly', () => {
 });
 
 function fixture() {
+  let canvasSize = { width: 0, height: 0 };
+  let bufferLimit = { width: Infinity, height: Infinity };
   const gl = {
+    get drawingBufferWidth() { return Math.min(canvasSize.width, bufferLimit.width); },
+    get drawingBufferHeight() { return Math.min(canvasSize.height, bufferLimit.height); },
     VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
     ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, TRIANGLES: 8,
     createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(),
@@ -84,6 +88,8 @@ function fixture() {
     width: 0, height: 0, getContext: vi.fn((): typeof gl | null => gl),
     getBoundingClientRect: vi.fn(() => ({ width: 390, height: 844 })),
   });
+  canvasSize = canvas;
+  const setBufferLimit = (width: number, height: number) => { bufferLimit = { width, height }; };
   const document = Object.assign(new EventTarget(), { hidden: false });
   const motion = Object.assign(new EventTarget(), { matches: false });
   const connection = Object.assign(new EventTarget(), { saveData: false });
@@ -114,7 +120,7 @@ function fixture() {
   const getState = vi.fn(() => state);
   const onFallback = vi.fn();
   const start = () => createSkyRenderer(canvas as unknown as HTMLCanvasElement, getState, { onFallback });
-  return { gl, canvas, document, window, motion, connection, callbacks, disconnect, invalidateSize, tick, getState, onFallback, start };
+  return { gl, canvas, document, window, motion, connection, callbacks, disconnect, invalidateSize, setBufferLimit, tick, getState, onFallback, start };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -264,6 +270,53 @@ describe('renderer resize and hidden-tab work', () => {
     f.tick(1000);
     expect(f.gl.drawArrays).toHaveBeenCalledOnce();
     expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+    stop?.();
+  });
+});
+
+describe('actual WebGL drawing-buffer resolution', () => {
+  it('uses the allocated buffer for viewport and R when a browser limits the requested size', () => {
+    const f = fixture();
+    f.setBufferLimit(390, 844);
+    const stop = f.start();
+    f.tick(0);
+    expect(f.canvas.width).toBe(780);
+    expect(f.canvas.height).toBe(1688);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 390, 844);
+    expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 390, 844);
+    expect(f.gl.drawArrays).toHaveBeenCalledOnce();
+    // The driver may change its allocation without a CSS ResizeObserver event.
+    f.setBufferLimit(585, 1266);
+    f.tick(34);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 585, 1266);
+    expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 585, 1266);
+    expect(f.canvas.getBoundingClientRect).toHaveBeenCalledOnce();
+    stop?.();
+  });
+
+  it('never divides the shader coordinates by an empty drawing buffer', () => {
+    const f = fixture();
+    f.setBufferLimit(0, 0);
+    const stop = f.start();
+    f.tick(0);
+    expect(f.gl.drawArrays).not.toHaveBeenCalled();
+    expect(f.gl.uniform2f).not.toHaveBeenCalled();
+    f.setBufferLimit(780, 1688);
+    f.tick(34);
+    expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 780, 1688);
+    expect(f.gl.drawArrays).toHaveBeenCalledOnce();
+    stop?.();
+  });
+
+  it('still resizes without ResizeObserver support', () => {
+    const f = fixture();
+    vi.stubGlobal('ResizeObserver', undefined);
+    const stop = f.start();
+    f.tick(0);
+    f.canvas.getBoundingClientRect.mockReturnValue({ width: 500, height: 600 });
+    f.tick(34);
+    expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 1000, 1200);
+    expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 1000, 1200);
     stop?.();
   });
 });
