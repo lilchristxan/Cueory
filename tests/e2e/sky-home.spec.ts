@@ -551,3 +551,64 @@ test('a still home updates its sky and ink as real time passes, without a reload
   await still(page);
   await clean(page, errors);
 });
+
+test('evening Explore hover and keyboard focus retain AA at the brightest glint', async ({ page }) => {
+  await fixClock(page, midnight);
+  // Use the real still mount, without GPU work competing with interactions.
+  const errors = await watch(page, 'no-webgl');
+  await openHome(page, 'night');
+  await still(page);
+  const first = page.getByTestId('explore-lessons');
+  const second = page.getByTestId('explore-materials');
+
+  async function checkGlint(tile: ReturnType<Page['getByTestId']>) {
+    const sample = await tile.evaluate(el => {
+      const scratch = document.createElement('canvas');
+      scratch.width = scratch.height = 1;
+      const ctx = scratch.getContext('2d')!;
+      const rgba = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = '#ff00ff';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+      };
+      const style = getComputedStyle(el);
+      const after = getComputedStyle(el, '::after');
+      return {
+        ink: rgba(style.color),
+        panel: rgba(getComputedStyle(el.closest('.explore-panel')!).backgroundColor),
+        tile: rgba(style.backgroundColor),
+        peak: rgba(style.getPropertyValue('--explore-glint').trim()),
+        animation: after.animationName,
+        gradient: after.backgroundImage,
+      };
+    });
+    // The actual pseudo-element sweeps the tile; the center of its gradient
+    // is the brightest possible backing at any animation phase.
+    expect(sample.animation).toContain('explore-glint');
+    expect(sample.gradient).toContain('linear-gradient');
+    expect(sample.peak[3]).toBeGreaterThan(0);
+    expect(sample.peak[3]).toBeLessThanOrEqual(64); // 25% alpha, rounded to 8 bits.
+    const over = (top: number[], base: number[]) => top.slice(0, 3).map((v, i) => {
+      const a = top[3]! / 255;
+      return v * a + base[i]! * (1 - a);
+    });
+    const hex = (rgb: number[]) => '#' + rgb.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const brightest = over(sample.peak, over(sample.tile, over(sample.panel, [255, 255, 255])));
+    const ink = hex(sample.ink), background = hex(brightest);
+    expect(sample.ink[3]).toBe(255);
+    expect(luminance(ink)).toBeGreaterThan(luminance(background));
+    expect(contrastRatio(ink, background)).toBeGreaterThanOrEqual(4.5);
+  }
+
+  await first.hover();
+  await checkGlint(first);
+  await page.mouse.move(0, 0);
+  await first.focus();
+  await page.keyboard.press('Tab');
+  await expect(second).toBeFocused();
+  await expect.poll(() => second.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+  await checkGlint(second);
+  await clean(page, errors);
+});
