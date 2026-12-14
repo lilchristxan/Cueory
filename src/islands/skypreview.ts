@@ -219,6 +219,64 @@ export function previewFrame(hour: number, preset: PreviewWeather, theme: Previe
     theme, { ...sunModule, ...moonModule }, timeZone);
 }
 
+/** Own exactly one preview canvas and its renderer, even during synchronous startup.
+ * Detached instances and delayed callbacks cannot stop a replacement canvas. */
+export function createPreviewCanvasLifecycle<C extends EventTarget & { remove(): void }>(
+  create: () => C,
+  attach: (canvas: C) => void,
+  start: (canvas: C, onFallback: () => void) => (() => void) | null,
+) {
+  type Instance = { canvas: C; lost: EventListener; cleanup?: () => void };
+  let active: Instance | undefined;
+  let contextLost = false;
+  let closed = false;
+
+  function stop(instance = active) {
+    if (!instance || active !== instance) return;
+    active = undefined;
+    instance.canvas.removeEventListener('webglcontextlost', instance.lost);
+    try { instance.cleanup?.(); } finally { instance.canvas.remove(); }
+  }
+
+  function sync(still: boolean) {
+    if (closed || still || contextLost) {
+      stop();
+      return;
+    }
+    if (active) return;
+    const canvas = create();
+    const instance: Instance = {
+      canvas,
+      lost: () => {
+        if (active !== instance) return;
+        contextLost = true;
+        stop(instance);
+      },
+    };
+    active = instance;
+    try {
+      canvas.addEventListener('webglcontextlost', instance.lost);
+      // W10 measures its canvas synchronously at startup.
+      attach(canvas);
+      if (active !== instance) return;
+      const cleanup = start(canvas, () => stop(instance));
+      if (active !== instance) cleanup?.();
+      else if (cleanup) instance.cleanup = cleanup;
+      else stop(instance);
+    } catch {
+      stop(instance);
+    }
+  }
+
+  return {
+    sync,
+    dispose() {
+      closed = true;
+      stop();
+    },
+  };
+}
+
 /** A preview click may request exact coordinates; cancellation discards late callbacks. */
 export type PreviewLocationResult =
   | { status: 'on'; place: Place }

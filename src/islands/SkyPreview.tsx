@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
+  createPreviewCanvasLifecycle, previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
   sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
@@ -99,57 +99,26 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
     if (!backdrop) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const connection = dataConnection();
-    let canvas: HTMLCanvasElement | undefined;
-    let dispose: (() => void) | undefined;
-    let contextLost = false;
-    const stop = () => {
-      const old = canvas;
-      canvas = undefined;
-      try { dispose?.(); } finally {
-        dispose = undefined;
-        old?.remove();
-      }
-    };
-    const sync = () => {
-      if (media.matches || connection?.saveData || contextLost) {
-        stop();
-        return;
-      }
-      if (canvas) return;
-      const candidate = document.createElement('canvas');
-      candidate.setAttribute('aria-hidden', 'true');
-      candidate.addEventListener('webglcontextlost', () => {
-        contextLost = true;
-        stop();
-      }, { once: true });
-      // Attach first so W10's initial synchronous resize sees the real frame.
-      canvas = candidate;
-      backdrop.append(candidate);
-      try {
-        const cleanup = createRenderer(candidate, () => frameRef.current, {
-          lightningSeed: 20261214,
-          onFallback: () => {
-            if (candidate === canvas) stop();
-          },
-        });
-        if (!cleanup || contextLost || canvas !== candidate) {
-          cleanup?.();
-          if (canvas === candidate) stop();
-          return;
-        }
-        dispose = cleanup;
-      } catch {
-        candidate.remove();
-        stop();
-      }
-    };
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => {
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('aria-hidden', 'true');
+        return canvas;
+      },
+      canvas => backdrop.append(canvas),
+      (canvas, onFallback) => createRenderer(canvas, () => frameRef.current, {
+        lightningSeed: 20261214,
+        onFallback,
+      }),
+    );
+    const sync = () => lifecycle.sync(media.matches || Boolean(connection?.saveData));
     media.addEventListener('change', sync);
     connection?.addEventListener('change', sync);
     sync();
     return () => {
       media.removeEventListener('change', sync);
       connection?.removeEventListener('change', sync);
-      stop();
+      lifecycle.dispose();
     };
   }, []);
 

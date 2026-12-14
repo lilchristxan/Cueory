@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
+  createPreviewCanvasLifecycle, advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
   previewFrame, previewClockLabel, previewSolarNoon, previewInstant, referenceSolarNoon, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
 } from '../../src/islands/skypreview';
 
@@ -161,5 +161,111 @@ describe('preview opt-in location (w17)', () => {
     cancel();
     complete?.({ coords: { latitude: 0, longitude: 0 } });
     expect(results).toEqual([]);
+  });
+});
+
+describe('preview renderer ownership (w17)', () => {
+  class Canvas extends EventTarget {
+    removed = 0;
+    remove() { this.removed += 1; }
+  }
+
+  it('ignores stale context loss and renderer callbacks after A is replaced by B', () => {
+    const canvases: Canvas[] = [];
+    const callbacks: (() => void)[] = [];
+    const cleaned: Canvas[] = [];
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => new Canvas(),
+      canvas => { canvases.push(canvas); },
+      (canvas, fallback) => {
+        expect(canvases.at(-1)).toBe(canvas);
+        callbacks.push(fallback);
+        return () => { cleaned.push(canvas); };
+      },
+    );
+    lifecycle.sync(false);
+    const a = canvases[0]!;
+    lifecycle.sync(true);
+    expect(a.removed).toBe(1);
+    expect(cleaned).toEqual([a]);
+    lifecycle.sync(false);
+    const b = canvases[1]!;
+    a.dispatchEvent(new Event('webglcontextlost'));
+    callbacks[0]!();
+    expect(b.removed).toBe(0);
+    expect(cleaned).toEqual([a]);
+    lifecycle.sync(false);
+    expect(canvases).toHaveLength(2);
+    b.dispatchEvent(new Event('webglcontextlost'));
+    expect(b.removed).toBe(1);
+    expect(cleaned).toEqual([a, b]);
+    lifecycle.sync(false);
+    expect(canvases).toHaveLength(2);
+    lifecycle.dispose();
+    expect(cleaned).toEqual([a, b]);
+  });
+
+  it('cleans a synchronously rejected renderer and does not retain its callbacks', () => {
+    const canvases: Canvas[] = [];
+    let cleaned = 0;
+    let starts = 0;
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => new Canvas(),
+      canvas => { canvases.push(canvas); },
+      (_canvas, fallback) => {
+        starts += 1;
+        if (starts === 1) fallback();
+        return () => { cleaned += 1; };
+      },
+    );
+    lifecycle.sync(false);
+    expect(canvases[0]!.removed).toBe(1);
+    expect(cleaned).toBe(1);
+    lifecycle.sync(false);
+    const b = canvases[1]!;
+    expect(b.removed).toBe(0);
+    lifecycle.dispose();
+    expect(b.removed).toBe(1);
+    expect(cleaned).toBe(2);
+    lifecycle.sync(false);
+    expect(starts).toBe(2);
+  });
+
+  it('removes failed candidates when startup returns null or throws', () => {
+    const canvases: Canvas[] = [];
+    let attempts = 0;
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => new Canvas(),
+      canvas => { canvases.push(canvas); },
+      () => {
+        attempts += 1;
+        if (attempts === 1) return null;
+        throw new Error('WebGL failed');
+      },
+    );
+    lifecycle.sync(false);
+    lifecycle.sync(false);
+    expect(canvases.map(canvas => canvas.removed)).toEqual([1, 1]);
+    lifecycle.dispose();
+  });
+
+  it('handles a synchronous context-loss event before the disposer is returned', () => {
+    const canvases: Canvas[] = [];
+    let cleaned = 0;
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => new Canvas(),
+      canvas => { canvases.push(canvas); },
+      canvas => {
+        canvas.dispatchEvent(new Event('webglcontextlost'));
+        return () => { cleaned += 1; };
+      },
+    );
+    lifecycle.sync(false);
+    expect(canvases[0]!.removed).toBe(1);
+    expect(cleaned).toBe(1);
+    lifecycle.sync(false);
+    lifecycle.dispose();
+    expect(canvases).toHaveLength(1);
+    expect(cleaned).toBe(1);
   });
 });
