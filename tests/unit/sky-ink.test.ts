@@ -58,6 +58,37 @@ describe('home sky ink (W16)', () => {
     expect(readSkyThemeChoice(page)).toBe('device');
   });
 
+  it('flushes both matched palettes with interpolation disabled, then restores interactions', () => {
+    const home = root('light');
+    const flushes: Array<{ ink: string | undefined; guarded: boolean }> = [];
+    const meta = { content: '' };
+    const doc = {
+      documentElement: {
+        get offsetHeight() {
+          flushes.push({ ink: home.dataset.skyInk, guarded: home.dataset.skyInkSwap !== undefined });
+          return 100;
+        },
+      },
+      defaultView: {
+        getComputedStyle: () => ({
+          getPropertyValue: () => home.dataset.skyInk === 'light' ? '#1c1917' : '#f9f5ef',
+        }),
+      },
+      querySelectorAll: () => [meta],
+    } as unknown as Document;
+    Object.assign(home, { ownerDocument: doc });
+    applySkyInk(home, { ink: 'dark' });
+    flushes.length = 0;
+    applySkyInk(home, { ink: 'light' });
+    expect(flushes).toEqual([
+      { ink: 'dark', guarded: true },
+      { ink: 'light', guarded: true },
+    ]);
+    expect(home.dataset.skyInkSwap).toBeUndefined();
+    expect(home.dataset.theme).toBe('light');
+    expect(meta.content).toBe('#1c1917');
+  });
+
   it('ignores repeated ink updates', () => {
     const home = root();
     applySkyInk(home, { ink: 'light' });
