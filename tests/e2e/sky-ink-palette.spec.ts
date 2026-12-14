@@ -135,3 +135,40 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(samples.restored).toBe(scheme === 'dark' ? 0.78 : 0.74);
   });
 }
+
+
+test('exposed home controls have adjacent contrasting focus bands before and after sky state', async ({ page }) => {
+  await page.goto('/');
+  const root = page.locator('html');
+  await root.evaluate((element) => {
+    document.body.dataset.livingSky = '';
+    delete (element as HTMLElement).dataset.skyInk;
+    (element as HTMLElement).dataset.theme = 'light';
+  });
+  await page.keyboard.press('Tab');
+  const control = page.locator('.home-brand');
+  await control.focus();
+  for (const ink of ['initial', 'light', 'dark'] as const) {
+    await root.evaluate((element, ink) => {
+      const html = element as HTMLElement;
+      if (ink === 'initial') delete html.dataset.skyInk;
+      else html.dataset.skyInk = ink;
+    }, ink);
+    const focus = await control.evaluate((element) => {
+      const css = getComputedStyle(element);
+      return {
+        visible: element.matches(':focus-visible'),
+        outline: css.outlineColor,
+        width: css.outlineWidth,
+        offset: css.outlineOffset,
+        shadow: css.boxShadow,
+      };
+    });
+    expect(focus.visible).toBe(true);
+    expect(focus.width).toBe('3px');
+    expect(focus.offset).toBe('3px');
+    expect(focus.outline).toBe(ink === 'light' ? 'rgb(249, 245, 239)' : 'rgb(62, 44, 35)');
+    expect(focus.shadow).toContain(ink === 'light' ? 'rgb(28, 25, 23)' : 'rgb(249, 245, 239)');
+    expect(focus.shadow).toContain('0px 0px 0px 3px');
+  }
+});
