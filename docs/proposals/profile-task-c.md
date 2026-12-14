@@ -89,8 +89,8 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
 ### Mastery formula (transparent, client-computable from user-owned rows)
 For each course in `courses`:
 - **Objective mastery (`O`, `0..1`):** mean mastery score across the course's objectives in `adaptive_objective_progress` (objectives not yet started count as `0`).
-- **Practice quiz score (`Q`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `quiz` attempt per module divided by total modules in that course (unattempted modules count as `0`).
-- **Module test score (`T`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `module_test` attempt per module divided by total modules in that course (unattempted modules count as `0`).
+- **Practice quiz score (`Q`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `quiz` attempt across all modules in that course (unattempted modules count as `0`).
+- **Module test score (`T`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `module_test` attempt across all modules in that course (unattempted modules count as `0`).
 - **Overall course mastery % (`0–100`):**
   - `round(100 * (0.40 * O + 0.25 * Q + 0.35 * T))`
   - Rationale: module tests (`35%`) and adaptive objective mastery (`40%`) carry the primary mastery signal because they reflect cumulative synthesis and recall, while lesson quizzes (`25%`) reward steady practice without letting early retries alone inflate mastery to 100%.
