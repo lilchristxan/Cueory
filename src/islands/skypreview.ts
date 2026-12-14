@@ -162,6 +162,13 @@ const weathers = import.meta.glob<{ previewWeather: (hour: number, preset: Previ
   '../scripts/sky/weather.ts', { eager: true });
 const renderers = import.meta.glob<{ createSkyRenderer: CreateRenderer }>('../scripts/sky/renderer.ts', { eager: true });
 const fallbacks = import.meta.glob<{ applySkyFallback: ApplyFallback }>('../scripts/sky/fallback.ts', { eager: true });
+// W16's current branch preserves data-theme as the requested footer pin and
+// selects the actual palette and contrast backplates through data-sky-ink.
+const inks = import.meta.glob<{
+  applySkyInk: (root: HTMLElement, state: Pick<SkyState, 'ink'>) => void;
+  SKY_THEME_CHANGE_EVENT: string;
+}>('../scripts/skyink.ts', { eager: true });
+export const previewInk = inks['../scripts/skyink.ts'];
 const sunModule = suns['../scripts/sky/sun.ts'];
 const moonModule = moons['../scripts/sky/moon.ts'];
 const stateModule = states['../scripts/sky/state.ts'];
@@ -169,7 +176,7 @@ const weatherModule = weathers['../scripts/sky/weather.ts'];
 export const previewRenderer = renderers['../scripts/sky/renderer.ts']?.createSkyRenderer;
 export const previewFallback = fallbacks['../scripts/sky/fallback.ts']?.applySkyFallback;
 export const previewDependenciesReady = Boolean(sunModule && moonModule && stateModule && weatherModule &&
-  previewRenderer && previewFallback);
+  previewRenderer && previewFallback && previewInk);
 
 export function previewFrame(hour: number, preset: PreviewWeather, theme: PreviewTheme,
   place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE): SkyState {
