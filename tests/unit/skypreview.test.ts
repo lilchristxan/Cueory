@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
+  previewFrame, previewInstant, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
 } from '../../src/islands/skypreview';
 
 describe('living sky preview controls (w17)', () => {
@@ -65,6 +65,21 @@ describe('living sky preview controls (w17)', () => {
     expect(referenceFrame(12.37, 'clear', 'dark').sun.altitudeDeg).toBeLessThan(-6);
     expect(referenceFrame(12.37, 'storm', 'device').ink).toBe('light');
     expect(day.ink).toBe('dark');
+  });
+
+  it('converts the reference date and civil hour without depending on the test machine zone', () => {
+    expect(previewInstant(7.4).toISOString()).toBe('2026-12-14T14:24:00.000Z');
+    expect(previewInstant(12, 'Asia/Kolkata').toISOString()).toBe('2026-12-14T06:30:00.000Z');
+    expect(previewInstant(0, 'Pacific/Auckland').toISOString()).toBe('2026-12-13T11:00:00.000Z');
+    expect(previewInstant(24)).toEqual(previewInstant(0));
+  });
+
+  it('keeps the selected weather and pins only the astronomical clock', () => {
+    const atMidnight = previewFrame(0, 'auto', 'light');
+    expect(atMidnight.weather.cloud).toBeCloseTo(.9);
+    expect(atMidnight.weather.rain).toBeCloseTo(.8);
+    expect(atMidnight.sun.altitudeDeg).toBeGreaterThan(6);
+    expect(previewFrame(12, 'clear', 'dark').sun.altitudeDeg).toBeLessThan(-6);
   });
 
   it('accepts exact finite coordinates and rejects invalid positions', () => {
