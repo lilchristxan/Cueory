@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GameSettingsDialog } from './GameSettings.tsx';
 import GearIcon from './GearIcon';
-import PrintHint from './PrintHint';
+import PrintHint from './PrintHint.tsx';
 import { requestPrint } from './gameprintevent';
 
 interface Props {
