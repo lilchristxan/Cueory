@@ -104,4 +104,4 @@ For each course in `courses`:
 > *When you complete a lesson quiz or module test while signed in, we save your score and total count so we can compute your course mastery rings. Deleting your account removes these score records.*
 
 ### $0 cost analysis
-- Computed on the client from already-fetched user-owned rows (`adaptive_objective_progress` + `assessment_attempts`) or a lightweight SQL view—zero background workers, zero AI inference, and negligible storage/egress, staying **$0/month** on Cloudflare Pages + Supabase Free tier.
+- Computed on the client from already-fetched user-owned rows (`adaptive_objective_progress` + `assessment_attempts`) or a lightweight SQL view—zero background workers, zero AI inference, and negligible storage/egress, staying **$0/month** on Cloudflare Workers + Supabase Free tier.
