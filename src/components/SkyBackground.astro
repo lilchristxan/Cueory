@@ -64,8 +64,11 @@
     block-size: 100%;
   }
 
+  /* Keep the startup canvas measurable while hiding it until the renderer
+     succeeds. W10 reads its viewport rectangle during initialization. */
   body[data-living-sky] .sky-background canvas[hidden] {
-    display: none;
+    display: block;
+    visibility: hidden;
   }
 
   body[data-living-sky]:has(.sky-background[data-sky-active]) .scene::before {
