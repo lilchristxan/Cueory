@@ -7,6 +7,9 @@
 // coordinates: https://github.com/eggert/tz/blob/2012j/zone.tab
 // For flattened links, prefer backward's documented #= geographic target
 // (e.g. Asmera -> Asmara), not a clock-equivalent distant city.
+// ICU can expose Coral_Harbour for Atikokan and Enderbury for Kanton.
+// Use their modern zone.tab representative points so the browser spelling
+// cannot move the rendered sky to another place (notably Panama).
 // All remaining Zone/Link names in the standard tzdb source are included.
 // Non-geographic Etc offsets use an equatorial representative meridian
 // (IANA's sign is reversed); UTC and Factory use (0, 0).
@@ -108,7 +111,7 @@ export const zoneCoordinates: ReadonlyMap<string, readonly [number, number]> = n
   ["America/Chicago", [41.85, -87.65]],
   ["America/Chihuahua", [28.633333, -106.083333]],
   ["America/Ciudad_Juarez", [31.733333, -106.483333]],
-  ["America/Coral_Harbour", [8.966667, -79.533333]],
+  ["America/Coral_Harbour", [48.758611, -91.621667]],
   ["America/Cordoba", [-31.4, -64.183333]],
   ["America/Costa_Rica", [9.933333, -84.083333]],
   ["America/Coyhaique", [-45.566667, -72.066667]],
@@ -549,7 +552,7 @@ export const zoneCoordinates: ReadonlyMap<string, readonly [number, number]> = n
   ["Pacific/Chuuk", [7.416667, 151.783333]],
   ["Pacific/Easter", [-27.15, -109.433333]],
   ["Pacific/Efate", [-17.666667, 168.416667]],
-  ["Pacific/Enderbury", [-3.133333, -171.083333]],
+  ["Pacific/Enderbury", [-2.783333, -171.716667]],
   ["Pacific/Fakaofo", [-9.366667, -171.233333]],
   ["Pacific/Fiji", [-18.133333, 178.416667]],
   ["Pacific/Funafuti", [-8.516667, 179.216667]],
