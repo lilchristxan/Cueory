@@ -1,1 +1,1 @@
-status: W14 (#1545) home-only fixed decorative sky mount, layout opt-in and preference/context-loss tests; draft integration awaits W10/W12/W13 adapters and full verification.
+status: w14 (#1545) home-only fixed decorative sky mount, typed upstream API wiring, lifecycle and state tests; draft awaiting staging dependencies, contrast-safe ink and full verification.
