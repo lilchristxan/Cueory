@@ -225,6 +225,7 @@ export function createPreviewCanvasLifecycle<C extends EventTarget & { remove():
   create: () => C,
   attach: (canvas: C) => void,
   start: (canvas: C, onFallback: () => void) => (() => void) | null,
+  onRunning: (running: boolean) => void = () => {},
 ) {
   type Instance = { canvas: C; lost: EventListener; cleanup?: () => void };
   let active: Instance | undefined;
@@ -235,7 +236,10 @@ export function createPreviewCanvasLifecycle<C extends EventTarget & { remove():
     if (!instance || active !== instance) return;
     active = undefined;
     instance.canvas.removeEventListener('webglcontextlost', instance.lost);
-    try { instance.cleanup?.(); } finally { instance.canvas.remove(); }
+    try { instance.cleanup?.(); } finally {
+      instance.canvas.remove();
+      if (instance.cleanup) onRunning(false);
+    }
   }
 
   function sync(still: boolean) {
@@ -261,7 +265,10 @@ export function createPreviewCanvasLifecycle<C extends EventTarget & { remove():
       if (active !== instance) return;
       const cleanup = start(canvas, () => stop(instance));
       if (active !== instance) cleanup?.();
-      else if (cleanup) instance.cleanup = cleanup;
+      else if (cleanup) {
+        instance.cleanup = cleanup;
+        onRunning(true);
+      }
       else stop(instance);
     } catch {
       stop(instance);

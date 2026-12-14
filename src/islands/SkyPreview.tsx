@@ -20,6 +20,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
   const [theme, setTheme] = useState<PreviewTheme>('device');
   const [playing, setPlaying] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [rendererActive, setRendererActive] = useState(false);
   const [phone, setPhone] = useState(false);
   const [place, setPlace] = useState(PREVIEW_PLACE);
   const [timeZone, setTimeZone] = useState(PREVIEW_TIME_ZONE);
@@ -40,7 +41,6 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
       if (still) setPlaying(false);
     };
     sync();
-    if (!media.matches && !connection?.saveData) setPlaying(true);
     media.addEventListener('change', sync);
     connection?.addEventListener('change', sync);
     return () => {
@@ -50,7 +50,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
   }, []);
 
   useEffect(() => {
-    if (!playing || reduced) return;
+    if (!playing || reduced || !rendererActive) return;
     let id: number | null = null;
     let last: number | undefined;
     const schedule = () => {
@@ -82,7 +82,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
       document.removeEventListener('visibilitychange', visibility);
       stop();
     };
-  }, [playing, reduced, speed]);
+  }, [playing, reduced, rendererActive, speed]);
 
   // The renderer samples the newest frame. The still layer also updates when
   // the clock is paused, scrubbed, or WebGL is unavailable.
@@ -99,6 +99,8 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
     if (!backdrop) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const connection = dataConnection();
+    let initial = true;
+    let mounted = true;
     const lifecycle = createPreviewCanvasLifecycle(
       () => {
         const canvas = document.createElement('canvas');
@@ -110,12 +112,20 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
         lightningSeed: 20261214,
         onFallback,
       }),
+      running => {
+        if (!mounted) return;
+        setRendererActive(running);
+        if (!running) setPlaying(false);
+        else if (initial) setPlaying(true);
+      },
     );
     const sync = () => lifecycle.sync(media.matches || Boolean(connection?.saveData));
     media.addEventListener('change', sync);
     connection?.addEventListener('change', sync);
     sync();
+    initial = false;
     return () => {
+      mounted = false;
       media.removeEventListener('change', sync);
       connection?.removeEventListener('change', sync);
       lifecycle.dispose();
@@ -185,7 +195,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
       </p>
       <div className="sky-preview-row">
         <button type="button" className="sky-preview-play" aria-pressed={playing}
-          disabled={reduced} onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : 'Play'}</button>
+          disabled={reduced || !rendererActive} onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : 'Play'}</button>
         <div className="sky-preview-slider">
           <input id="sky-preview-hour" type="range" min={0} max={24} step={0.01}
             value={hour} aria-label="Time of day" aria-valuetext={formatHour(hour)}
@@ -234,6 +244,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
           location === 'pending' ? 'Waiting for location permission.' : 'Tempe · December 14'}
       </p>
       {reduced && <p className="sky-preview-note">Motion or data-saving preference: use the time slider.</p>}
+      {!reduced && !rendererActive && previewDependenciesReady && <p className="sky-preview-note">Still sky: use the time slider.</p>}
       {!previewDependenciesReady && <p className="sky-preview-note">Reference controls are available. The shared sky renderer and astronomy are pending integration.</p>}
     </section>
   );

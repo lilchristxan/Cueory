@@ -269,3 +269,41 @@ describe('preview renderer ownership (w17)', () => {
     expect(cleaned).toBe(1);
   });
 });
+
+describe('preview playback eligibility (w17)', () => {
+  class Canvas extends EventTarget {
+    remove() {}
+  }
+
+  it('announces only a successfully started renderer and stops playback on context loss', () => {
+    const canvases: Canvas[] = [];
+    const states: boolean[] = [];
+    let attempts = 0;
+    const lifecycle = createPreviewCanvasLifecycle(
+      () => new Canvas(),
+      canvas => { canvases.push(canvas); },
+      (_canvas, fallback) => {
+        attempts += 1;
+        if (attempts === 1) return null;
+        if (attempts === 2) fallback();
+        return () => {};
+      },
+      running => { states.push(running); },
+    );
+    lifecycle.sync(true);
+    lifecycle.sync(false);
+    lifecycle.sync(false);
+    expect(states).toEqual([]);
+    lifecycle.sync(false);
+    expect(states).toEqual([true]);
+    lifecycle.sync(true);
+    expect(states).toEqual([true, false]);
+    lifecycle.sync(false);
+    expect(states).toEqual([true, false, true]);
+    canvases.at(-1)!.dispatchEvent(new Event('webglcontextlost'));
+    expect(states).toEqual([true, false, true, false]);
+    lifecycle.sync(false);
+    lifecycle.dispose();
+    expect(states).toEqual([true, false, true, false]);
+  });
+});

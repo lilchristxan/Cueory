@@ -35,6 +35,40 @@ test.describe('living sky preview (w17)', () => {
     await expect(stage).toHaveAttribute('data-phone', 'false');
   });
 
+  test('keeps the clock still without WebGL while allowing manual scrubbing', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        configurable: true,
+        value: function (this: HTMLCanvasElement, type: string, ...options: unknown[]) {
+          if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+          return Reflect.apply(original, this, [type, ...options]);
+        },
+      });
+    });
+    await page.goto('/preview/sky');
+    const controls = page.getByRole('region', { name: 'The living sky, over one full day' });
+    const slider = controls.getByRole('slider', { name: 'Time of day' });
+    await expect(controls.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+    await controls.getByLabel('Weather', { exact: true }).selectOption('snow');
+    await expect(controls.getByText(/· snow · sun/)).toBeVisible();
+    // Wait through several potential animation frames after hydration.
+    await page.evaluate(() => new Promise<void>(resolve => {
+      const start = performance.now();
+      function tick(now: number) {
+        if (now - start >= 250) resolve();
+        else requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }));
+    await expect(slider).toHaveValue('7.4');
+    await expect(page.locator('#sky-preview-backdrop canvas')).toHaveCount(0);
+    await slider.press('End');
+    await expect(slider).toHaveValue('24');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:00 AM');
+  });
+
   test('never requests location on load, and obeys the shared default-off location gate', async ({ page }) => {
     await page.addInitScript(() => {
       const observed = window as Window & { previewLocationCalls?: number };
