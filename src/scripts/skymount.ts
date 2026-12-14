@@ -206,7 +206,7 @@ export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
     if (event.persisted) visibleRefresh();
   }
 
-  function cleanup(event: PageTransitionEvent) {
+  const cleanup = (event: PageTransitionEvent) => {
     // A page restored from the back/forward cache still owns its mount.
     if (event.persisted) return;
     window.clearInterval(timer);
@@ -216,7 +216,7 @@ export function initSkyBackground(adapters: SkyMountAdapters = {}): void {
     window.removeEventListener('pagehide', cleanup);
     dispose();
     root.removeAttribute('data-sky-active');
-  }
+  };
 
   window.addEventListener('pageshow', restore);
   window.addEventListener('pagehide', cleanup);
