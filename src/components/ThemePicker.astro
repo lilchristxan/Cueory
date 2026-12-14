@@ -8,7 +8,6 @@
 // Space and Enter pick, and a tap anywhere on a segment picks it. The accessible names stay Light, Dark and Follow device
 // (aria-label). The labels come from src/islands/sitetheme.ts, which the game panel uses too.
 import { THEME_ROWS } from '../islands/sitetheme';
-import '../styles/skyink.css';
 const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'follow device' };
 ---
 
@@ -28,7 +27,6 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
 
 <script>
   import { applyChoice, browserStorage, isThemeChoice, readChoice, saveChoice } from '../scripts/theme';
-  import { publishSkyThemeChoice } from '../scripts/skyink';
 
   const picker = document.querySelector<HTMLFieldSetElement>('[data-theme-picker]');
   const root = document.documentElement;
@@ -42,10 +40,7 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
 
   function syncThemeColor(choice: string) {
     const page = getComputedStyle(root).getPropertyValue('--color-page').trim();
-    for (const { meta, original } of themeColors) {
-      if (root.dataset.skyInk !== undefined && page) meta.content = page;
-      else meta.content = choice === 'device' || !page ? original : page;
-    }
+    for (const { meta, original } of themeColors) meta.content = choice === 'device' || !page ? original : page;
   }
 
   if (picker) {
@@ -66,8 +61,8 @@ const names: Record<string, string> = { light: 'light', dark: 'dark', device: 'f
     picker.addEventListener('change', (event) => {
       const value = (event.target as HTMLInputElement).value;
       if (!isThemeChoice(value)) return;
+      applyChoice(root, value);
       saveChoice(storage, value);
-      publishSkyThemeChoice(root, value);
       syncThemeColor(value);
       syncTabStops();
     });
