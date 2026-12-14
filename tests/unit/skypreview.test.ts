@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createPreviewCanvasLifecycle, advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
+  connectPreviewTheme, createPreviewCanvasLifecycle, advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
   previewFrame, previewClockLabel, previewSolarNoon, previewInstant, referenceSolarNoon, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
 } from '../../src/islands/skypreview';
 
@@ -305,5 +305,56 @@ describe('preview playback eligibility (w17)', () => {
     lifecycle.sync(false);
     lifecycle.dispose();
     expect(states).toEqual([true, false, true, false]);
+  });
+});
+
+describe('preview footer theme bridge (w17)', () => {
+  const eventName = 'cueory:sky-theme-change';
+
+  it('subscribes before connecting, validates choices and disposes both listeners exactly once', () => {
+    const root = new EventTarget() as unknown as HTMLElement;
+    const choices: string[] = [];
+    let disconnects = 0;
+    const emit = (choice: unknown) => root.dispatchEvent(new CustomEvent(eventName, { detail: choice }));
+    const bridge = {
+      SKY_THEME_CHANGE_EVENT: eventName,
+      connectSkyThemePicker(target: HTMLElement) {
+        expect(target).toBe(root);
+        emit('dark');
+        return () => { disconnects++; emit('light'); };
+      },
+    };
+    const dispose = connectPreviewTheme(root, choice => choices.push(choice), bridge);
+    emit('device');
+    emit('invalid');
+    root.dispatchEvent(new Event(eventName));
+    emit('light');
+    expect(choices).toEqual(['dark', 'device', 'light']);
+    dispose();
+    dispose();
+    emit('dark');
+    expect(choices).toEqual(['dark', 'device', 'light']);
+    expect(disconnects).toBe(1);
+    const disposeAgain = connectPreviewTheme(root, choice => choices.push(choice), bridge);
+    emit('light');
+    disposeAgain();
+    expect(choices).toEqual(['dark', 'device', 'light', 'dark', 'light']);
+    expect(disconnects).toBe(2);
+  });
+
+  it('does not leave a listener behind when the bridge is missing or fails to start', () => {
+    const root = new EventTarget() as unknown as HTMLElement;
+    const choices: string[] = [];
+    const onChoice = (choice: string) => choices.push(choice);
+    const emit = () => root.dispatchEvent(new CustomEvent(eventName, { detail: 'dark' }));
+    connectPreviewTheme(root, onChoice)();
+    emit();
+    expect(choices).toEqual([]);
+    expect(() => connectPreviewTheme(root, onChoice, {
+      SKY_THEME_CHANGE_EVENT: eventName,
+      connectSkyThemePicker() { throw new Error('start failed'); },
+    })).toThrow('start failed');
+    emit();
+    expect(choices).toEqual([]);
   });
 });

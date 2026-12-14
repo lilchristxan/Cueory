@@ -121,20 +121,31 @@ export const PREVIEW_TIME_ZONE = 'America/Phoenix';
 const PREVIEW_DAY = Date.UTC(2026, 11, 14);
 const HOUR_MS = 3_600_000;
 
+// The slider can run at 30 fps. Reuse a formatter for the current zone instead
+// of constructing one on every frame. Keep only one zone, not a growing cache.
+let clockFormatter: { timeZone: string; formatter: Intl.DateTimeFormat } | undefined;
+function previewClockFormatter(timeZone: string): Intl.DateTimeFormat {
+  if (clockFormatter?.timeZone === timeZone) return clockFormatter.formatter;
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  clockFormatter = { timeZone, formatter };
+  return formatter;
+}
+
 /** Convert the slider's civil hour into an absolute instant for the chosen zone. */
 export function previewInstant(hour: number, timeZone = PREVIEW_TIME_ZONE): Date {
   // 24 and 0 show the same day start in the looping reference.
   const target = PREVIEW_DAY + Math.round(dayHour(sliderHour(hour)) * HOUR_MS);
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  });
+  const clock = previewClockFormatter(timeZone);
   let instant = target;
   for (let i = 0; i < 3; i += 1) {
     const parts = clock.formatToParts(new Date(instant));
     const part = (key: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === key)?.value);
     const local = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) +
       ((instant % 1000) + 1000) % 1000;
+    if (local === target) break;
     instant += target - local;
   }
   return new Date(instant);
@@ -142,21 +153,21 @@ export function previewInstant(hour: number, timeZone = PREVIEW_TIME_ZONE): Date
 
 /** Civil hour of a transit, including fractional time-zone offsets and date-line crossings. */
 export function civilHour(instant: Date, timeZone: string): number {
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  });
+  const clock = previewClockFormatter(timeZone);
   const parts = clock.formatToParts(instant);
   const part = (key: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === key)?.value);
   return part('hour') + part('minute') / 60 + (part('second') + instant.getUTCMilliseconds() / 1000) / 3600;
 }
 
+// Compute the reference transit once, even if the visitor changes zones.
+const referenceTransitInstant = previewInstant(12.37, PREVIEW_TIME_ZONE).getTime();
+
 /** Reference-only transit approximation. W1 replaces it when available. */
 export function referenceSolarNoon(place: Place, timeZone: string): number {
-  const reference = previewInstant(12.37, PREVIEW_TIME_ZONE).getTime();
-  const delta = (PREVIEW_PLACE.longitudeDeg - place.longitudeDeg) / 15 * HOUR_MS;
   // Keep the exact fixture value; the approximation is only for the unmerged stub.
   if (place.longitudeDeg === PREVIEW_PLACE.longitudeDeg && timeZone === PREVIEW_TIME_ZONE) return 12.37;
-  return civilHour(new Date(reference + delta), timeZone);
+  const delta = (PREVIEW_PLACE.longitudeDeg - place.longitudeDeg) / 15 * HOUR_MS;
+  return civilHour(new Date(referenceTransitInstant + delta), timeZone);
 }
 
 export function previewClockLabel(requestedHour: number, dayFraction: number): string {
@@ -194,6 +205,7 @@ const fallbacks = import.meta.glob<{ applySkyFallback: ApplyFallback }>('../scri
 const inks = import.meta.glob<{
   applySkyInk: (root: HTMLElement, state: Pick<SkyState, 'ink'>) => void;
   SKY_THEME_CHANGE_EVENT: string;
+  connectSkyThemePicker: (root: HTMLElement) => () => void;
 }>('../scripts/skyink.ts', { eager: true });
 export const previewInk = inks['../scripts/skyink.ts'];
 const sunModule = suns['../scripts/sky/sun.ts'];
@@ -203,7 +215,7 @@ const weatherModule = weathers['../scripts/sky/weather.ts'];
 export const previewRenderer = renderers['../scripts/sky/renderer.ts']?.createSkyRenderer;
 export const previewFallback = fallbacks['../scripts/sky/fallback.ts']?.applySkyFallback;
 export const previewDependenciesReady = Boolean(sunModule && moonModule && stateModule && weatherModule &&
-  previewRenderer && previewFallback && previewInk);
+  previewRenderer && previewFallback && previewInk?.connectSkyThemePicker);
 
 /** W1 transit for the selected preview date and location; independent of the slider. */
 export function previewSolarNoon(place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE,
@@ -217,6 +229,32 @@ export function previewFrame(hour: number, preset: PreviewWeather, theme: Previe
   if (!sunModule || !moonModule || !stateModule || !weatherModule) return referenceFrame(hour, preset, theme, place, timeZone);
   return stateModule.buildSkyState(previewInstant(hour, timeZone), place, weatherModule.previewWeather(hour, preset),
     theme, { ...sunModule, ...moonModule }, timeZone);
+}
+
+/** Bind the preview's local theme to W16's page-specific footer bridge.
+ * Subscribe before connecting and always release both listeners on teardown. */
+export function connectPreviewTheme(root: HTMLElement, onChoice: (choice: PreviewTheme) => void,
+  bridge?: Pick<NonNullable<typeof previewInk>, 'SKY_THEME_CHANGE_EVENT' | 'connectSkyThemePicker'>): () => void {
+  if (!bridge) return () => {};
+  const onTheme = (event: Event) => {
+    const choice = (event as CustomEvent<unknown>).detail;
+    if (choice === 'light' || choice === 'dark' || choice === 'device') onChoice(choice);
+  };
+  root.addEventListener(bridge.SKY_THEME_CHANGE_EVENT, onTheme);
+  let disconnect: (() => void) | undefined;
+  try {
+    disconnect = bridge.connectSkyThemePicker?.(root);
+  } catch (error) {
+    root.removeEventListener(bridge.SKY_THEME_CHANGE_EVENT, onTheme);
+    throw error;
+  }
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    root.removeEventListener(bridge.SKY_THEME_CHANGE_EVENT, onTheme);
+    disconnect?.();
+  };
 }
 
 /** Own exactly one preview canvas and its renderer, even during synchronous startup.

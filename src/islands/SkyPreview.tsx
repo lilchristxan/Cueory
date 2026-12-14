@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
-  createPreviewCanvasLifecycle, previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
+  connectPreviewTheme, createPreviewCanvasLifecycle, previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
   sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
@@ -12,6 +12,10 @@ const dataConnection = () => (navigator as Navigator & { connection?: Connection
 // Temporary optional stylesheet import until w13 is on staging.
 const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
 const hasSkyStyles = Object.keys(fallbackStyles).length > 0;
+// W16 deliberately removed its stylesheet and bridge from the shared footer.
+// Load both only for this preview, so study-page JavaScript budgets stay unchanged.
+const inkStyles = import.meta.glob('../styles/skyink.css', { eager: true });
+const activeInk = Object.keys(inkStyles).length > 0 ? previewInk : undefined;
 
 export default function SkyPreview({ locationEnabled = false }: { locationEnabled?: boolean }) {
   const [hour, setHour] = useState(INITIAL_HOUR);
@@ -140,23 +144,21 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
     const previousTheme = root.getAttribute('data-theme');
     const meta = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
       .map(element => ({ element, content: element.content }));
-    const onTheme = (event: Event) => {
-      const choice = (event as CustomEvent<unknown>).detail;
-      if (choice === 'light' || choice === 'dark' || choice === 'device') setTheme(choice);
-    };
-    if (previewInk) root.addEventListener(previewInk.SKY_THEME_CHANGE_EVENT, onTheme);
+    const disconnectTheme = connectPreviewTheme(root, setTheme, activeInk);
     return () => {
+      disconnectTheme();
       if (previousInk === null) root.removeAttribute('data-sky-ink');
       else root.setAttribute('data-sky-ink', previousInk);
-      if (previewInk) root.removeEventListener(previewInk.SKY_THEME_CHANGE_EVENT, onTheme);
-      else if (previousTheme === null) root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', previousTheme);
+      if (!activeInk) {
+        if (previousTheme === null) root.removeAttribute('data-theme');
+        else root.setAttribute('data-theme', previousTheme);
+      }
       for (const item of meta) item.element.content = item.content;
     };
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    if (previewInk) previewInk.applySkyInk(root, frame);
+    if (activeInk) activeInk.applySkyInk(root, frame);
     else root.dataset.theme = frame.ink === 'light' ? 'dark' : 'light';
     const stage = document.getElementById('sky-preview-stage');
     if (stage) {
