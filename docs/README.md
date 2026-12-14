@@ -40,6 +40,7 @@ Game guides for videos: the [games folder](games/) has one plain page per daily 
 ## For builders
 
 - [Architecture](ARCHITECTURE.md) — Find the site’s pages, data flow, and code locations. **Christian:** Usually not needed.
+- [Living sky](SKY.md) — Find the home-only sky contract, tuning guide, contrast protections, and location release gates. **Christian:** Read when approving the living sky.
 - [Accessibility](ACCESSIBILITY.md) — See keyboard, screen-reader, and accessibility test coverage. **Christian:** Read when reviewing accessibility.
 - [Offline behavior](OFFLINE.md) — Learn what the service worker stores for offline use. **Christian:** Usually not needed.
 - [Performance budget](PERFORMANCE.md) — See the per-page size limits and how to run the size check after a build. **Christian:** Usually not needed.
