@@ -1,0 +1,149 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import HomeContent from '../../components/HomeContent.astro';
+import HomeHero from '../../components/HomeHero.astro';
+import SkyPreview from '../../islands/SkyPreview';
+---
+
+<!-- Locked preview only: scripts/prune-preview.mjs removes this route from production builds. -->
+<Layout title="living sky preview" noindex promo={false} wide overlayHeader>
+  <div class="sky-preview-page">
+    <SkyPreview client:load />
+    <div id="sky-preview-stage" class="sky-preview-stage" aria-label="Home page sky preview" data-phone="false">
+      <!-- w10/w13 integration attaches the shared renderer and still fallback to this backdrop. -->
+      <div id="sky-preview-backdrop" class="sky-preview-backdrop" aria-hidden="true"></div>
+      <div class="sky-preview-home" role="region" aria-label="Cueory home page" tabindex="0">
+        <HomeContent>
+          <HomeHero slot="hero" />
+        </HomeContent>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style is:global>
+  /* Scope all preview overrides to this route; the real home page is untouched. */
+  .sky-preview-page {
+    display: grid;
+    gap: var(--spacing-stack);
+    max-width: calc(var(--spacing) * 310); /* reference's 1240px frame, using the spacing scale */
+    margin-inline: auto;
+    padding: calc(var(--tap-min) + var(--spacing-gutter)) var(--spacing-gutter) var(--spacing-section-phone);
+  }
+  .sky-preview-controls {
+    display: grid;
+    gap: calc(var(--spacing) * 3);
+    padding: var(--spacing-stack);
+    min-width: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    border: var(--border-hairline) solid var(--color-line);
+    border-radius: var(--radius-xl);
+  }
+  .sky-preview-controls h2 {
+    margin: 0;
+    font-size: var(--text-title-phone);
+  }
+  .sky-preview-clock, .sky-preview-note {
+    margin: 0;
+    color: var(--color-ink-soft);
+  }
+  .sky-preview-clock strong {
+    font-size: var(--text-lg);
+    color: var(--color-ink);
+  }
+  .sky-preview-note, .sky-preview-controls label, .sky-preview-ticks {
+    font-size: var(--text-sm);
+  }
+  .sky-preview-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+    min-width: 0;
+  }
+  .sky-preview-row label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sky-preview-controls button, .sky-preview-controls select {
+    min-height: var(--tap-min);
+    max-width: 100%;
+    padding-inline: calc(var(--spacing) * 3);
+    color: var(--color-ink);
+    background: var(--color-page);
+    border: var(--border-hairline) solid var(--color-control);
+    border-radius: var(--radius-pill);
+    font: inherit;
+  }
+  .sky-preview-controls .sky-preview-play {
+    color: var(--color-on-button);
+    background: var(--color-button);
+    font-weight: 700;
+    min-width: calc(var(--tap-min) * 2);
+  }
+  .sky-preview-slider {
+    display: grid;
+    flex: 1 1 calc(var(--tap-min) * 6);
+    min-width: 0;
+  }
+  .sky-preview-slider input {
+    width: 100%;
+    min-height: var(--tap-min);
+    accent-color: var(--color-button);
+    margin: 0;
+  }
+  .sky-preview-ticks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--spacing);
+    color: var(--color-ink-soft);
+  }
+  .sky-preview-stage {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1440 / 900;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lift);
+    background: var(--color-page);
+  }
+  .sky-preview-stage[data-phone="true"] {
+    width: min(100%, calc(var(--spacing) * 97.5)); /* reference's 390px screen */
+    aspect-ratio: 390 / 844;
+    margin-inline: auto;
+    border-radius: var(--radius-card-lg);
+  }
+  .sky-preview-backdrop, .sky-preview-home {
+    position: absolute;
+    inset: 0;
+  }
+  .sky-preview-backdrop {
+    pointer-events: none;
+    /* Temporary token-only backing while the w13 fallback is pending. */
+    background: linear-gradient(var(--color-page), var(--color-surface));
+  }
+  .sky-preview-home {
+    overflow-y: auto;
+    overflow-x: clip;
+  }
+  .sky-preview-home .scene {
+    background: transparent;
+  }
+  .sky-preview-home .scene::before {
+    background: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sky-preview-page *, .sky-preview-page *::before, .sky-preview-page *::after {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>
