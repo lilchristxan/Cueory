@@ -19,7 +19,26 @@ all packages are already deployed.
   Verify the integrated page and widget at 4.5:1, including intermediate frames. Theme pinning and ink selection
   are different rules.
 - Use eight still CSS gradients before first paint and instead of the canvas for reduced motion, Save-Data,
-  unavailable WebGL or context loss. No animation in those fallback modes.
+  unavailable WebGL or context loss. No animation in those fallback modes. Before client state arrives, the
+  initial CSS day/night gradient follows the ordinary device or explicit theme; static HTML cannot determine
+  the visitor's exact astronomical time without client JavaScript. Keep that first paint legible, including
+  when JavaScript is disabled.
+
+## Contrast-safe home surfaces
+
+The w16/w19 integration approach is a home-only exception to the standard frosted-panel opacity. Use at least
+90% Ivory (Daytime) or Walnut (Evening) backing for exposed readable text and existing veil surfaces, including
+the future widget. W19's [full-gamut proof](https://github.com/lilchristxan/Cueory/pull/1564) bounds secondary
+text at 3.54:1 / 3.43:1 with the ordinary 74% Ivory / 78% Walnut veils, versus 5.30:1 / 5.06:1 with 90% backing.
+Values are Daytime / Evening respectively. These are conservative analytical bounds, not deployed-site measurements.
+
+Activate backing on the server-rendered home marker `body[data-living-sky]` before `data-sky-ink` is set
+and retain it after state arrives. Use the ordinary matched palette until the first SkyState. Cap the Evening
+Explore hover/focus glint at 25% peak opacity on the home sky, including before client state; the nested-panel
+analytical bound is 5.65:1 (w16's isolated Chromium sample: 5.62:1). Preserve visible focus, the existing
+rise-only entrance for readable groups, and all non-home styles. See [w16](https://github.com/lilchristxan/Cueory/pull/1560).
+Do not reduce these protections when tuning the sky. Verify actual mounted text, first paint with scripts disabled,
+both inks, widget and hover/focus transitions in the integrated browser suite before release.
 
 ## Geometry and rendering
 

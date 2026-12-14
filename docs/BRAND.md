@@ -156,8 +156,13 @@ visual transition must not reduce contrast: swap matched text and backplate atom
 artwork only, with no fade under reduced motion. For the home page only, the footer's device choice follows
 real time, Light follows real time above 6° and otherwise uses solar noon, and Dark follows real time below −6°
 and otherwise uses tonight's sky (sunset + 90 minutes). The selected theme remains the visitor's choice.
-Text must meet 4.5:1 over the worst-case sky in every weather and both inks; protect it with brand-token surfaces
-where needed. The sky widget's requested invitation copy is the explicit helper-text exception: “See your live sky”
+Text must meet 4.5:1 over the worst-case sky in every weather and both inks. As the home-only exception to
+standard panel opacity, the w16/w19 integration approach uses at least 90% Ivory/Walnut backing for exposed
+text and veil surfaces, including the widget and first paint before SkyState. The ordinary 74% Ivory / 78% Walnut
+veils give secondary-text bounds of 3.54:1 / 3.43:1; 90% gives 5.30:1 / 5.06:1 (Daytime / Evening).
+Cap the home Evening Explore hover/focus glint at 25% peak opacity. Preserve focus and all non-home tokens.
+These are analytical integration bounds; verify actual mounted text and interaction states before release.
+The sky widget's requested invitation copy is the explicit helper-text exception: “See your live sky”
 and “Turn on location”. Location and live weather are default off behind the release gate. The invitation is never
 a page-load prompt. See [SKY.md](SKY.md) for the technical contract and release conditions.
 

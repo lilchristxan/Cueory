@@ -35,6 +35,17 @@ describe('living sky decision records (#1545)', () => {
     expect(guide).toContain('intermediate frames');
   });
 
+  it('records the home-only numerical contrast protections and first-paint gate', () => {
+    for (const record of [guide, exception]) {
+      for (const value of ['90% Ivory', '74% Ivory / 78% Walnut', '3.54:1 / 3.43:1', '5.30:1 / 5.06:1', '25% peak opacity', 'first paint', 'non-home']) {
+        expect(record).toContain(value);
+      }
+    }
+    expect(guide).toContain('body[data-living-sky]');
+    expect(guide).toContain('scripts disabled');
+    expect(guide).toContain('not deployed-site measurements');
+  });
+
   it('records the opt-in release boundary and minimal same-origin response', () => {
     expect(guide).toContain('default off');
     expect(guide).toContain('one shared default-off switch');
