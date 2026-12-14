@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
+  referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
+} from '../../src/islands/skypreview';
+
+describe('living sky preview controls (w17)', () => {
+  it('matches the reference defaults and selectable speeds and presets', () => {
+    expect(INITIAL_HOUR).toBe(7.4);
+    expect(INITIAL_SPEED).toBe(180);
+    expect(SPEED_OPTIONS.map(([seconds]) => seconds)).toEqual([60, 180, 600]);
+    expect(WEATHER_OPTIONS.map(([key]) => key)).toEqual(['auto', 'clear', 'cloudy', 'rain', 'storm', 'hail', 'snow']);
+    expect(THEME_OPTIONS.map(([key]) => key)).toEqual(['device', 'light', 'dark']);
+  });
+
+  it('advances at each speed and wraps across midnight', () => {
+    expect(advanceHour(7.4, .1, 60)).toBeCloseTo(7.44);
+    expect(advanceHour(7.4, .1, 180)).toBeCloseTo(7.41333333);
+    expect(advanceHour(7.4, .1, 600)).toBeCloseTo(7.404);
+    expect(advanceHour(23.99, .1, 60)).toBeCloseTo(.03);
+    expect(advanceHour(7.4, 20, 60)).toBeCloseTo(7.44);
+    expect(advanceHour(7.4, -1, 60)).toBeCloseTo(7.4);
+  });
+
+  it('clamps scrubbing and formats minutes without showing 60 or 24 o’clock', () => {
+    expect(sliderHour(-1)).toBe(0);
+    expect(sliderHour(25)).toBe(24);
+    expect(sliderHour(NaN)).toBe(INITIAL_HOUR);
+    expect(formatHour(7.4)).toBe('7:24 AM');
+    expect(formatHour(12)).toBe('12:00 PM');
+    expect(formatHour(23.999)).toBe('12:00 AM');
+    expect(formatHour(24)).toBe('12:00 AM');
+  });
+
+  it('labels twilight phases and prioritizes hail, then snow, then storm', () => {
+    const clear = { cloud: 0, storm: 0, rain: 0, snow: 0, hail: 0 };
+    expect(phaseLabel(1, clear, -19)).toBe('Night');
+    expect(phaseLabel(5, clear, -15)).toBe('Astronomical twilight');
+    expect(phaseLabel(5, clear, -8)).toBe('Nautical twilight');
+    expect(phaseLabel(6, clear, -3)).toBe('Civil twilight, dawn');
+    expect(phaseLabel(7, clear, 0)).toBe('Sunrise');
+    expect(phaseLabel(12.37, clear, 25)).toBe('Solar noon');
+    expect(phaseLabel(17, clear, 5)).toBe('Golden hour');
+    expect(phaseLabel(18, clear, 0)).toBe('Sunset');
+    expect(phaseLabel(18, clear, -3)).toBe('Civil twilight, dusk');
+    const mixed = { cloud: 1, storm: 1, rain: 1, snow: 1, hail: 1 };
+    expect(phaseLabel(15, mixed, 20)).toBe('Afternoon · hail');
+    expect(phaseLabel(15, { ...mixed, hail: 0 }, 20)).toBe('Afternoon · snow');
+    expect(phaseLabel(15, { ...mixed, hail: 0, snow: 0 }, 20)).toBe('Afternoon · thunderstorm');
+  });
+
+  it('keeps the reference full-day weather continuous at midnight and peaks hail at 15.2', () => {
+    expect(referenceFrame(0, 'auto', 'device').weather).toEqual(referenceFrame(24, 'auto', 'device').weather);
+    expect(referenceFrame(15.2, 'auto', 'device').weather).toEqual({ cloud: 1, storm: 1, rain: 1, snow: 0, hail: 1 });
+    expect(referenceFrame(13.6, 'auto', 'device').weather.cloud).toBeCloseTo(.725);
+  });
+
+  it('models the changed theme thresholds and storm ink in the temporary adapter', () => {
+    const day = referenceFrame(12.37, 'clear', 'device');
+    expect(referenceFrame(0, 'clear', 'light')).toEqual(day);
+    expect(referenceFrame(12.37, 'clear', 'light')).toEqual(day);
+    const night = referenceFrame(0, 'clear', 'device');
+    expect(referenceFrame(0, 'clear', 'dark')).toEqual(night);
+    expect(referenceFrame(12.37, 'clear', 'dark').sun.altitudeDeg).toBeLessThan(-6);
+    expect(referenceFrame(12.37, 'storm', 'device').ink).toBe('light');
+    expect(day.ink).toBe('dark');
+  });
+
+  it('accepts exact finite coordinates and rejects invalid positions', () => {
+    expect(validPlace(33.4255123, -111.9401234)).toEqual({ latitudeDeg: 33.4255123, longitudeDeg: -111.9401234 });
+    expect(validPlace(0, 0)).toEqual({ latitudeDeg: 0, longitudeDeg: 0 });
+    expect(validPlace(91, 0)).toBeUndefined();
+    expect(validPlace(0, 181)).toBeUndefined();
+    expect(validPlace(NaN, 0)).toBeUndefined();
+    expect(validPlace(0, Infinity)).toBeUndefined();
+    expect(PREVIEW_PLACE.latitudeDeg).toBe(33.4255);
+  });
+});
