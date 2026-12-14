@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
   previewFrame, previewRenderer, previewFallback, previewDependenciesReady, PREVIEW_TIME_ZONE,
-  sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS,
+  sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
 } from './skypreview';
 
@@ -24,7 +24,7 @@ export default function SkyPreview() {
   const [place, setPlace] = useState(PREVIEW_PLACE);
   const [timeZone, setTimeZone] = useState(PREVIEW_TIME_ZONE);
   const [location, setLocation] = useState<'off' | 'pending' | 'on' | 'denied' | 'unavailable'>('off');
-  const locationGeneration = useRef(0);
+  const locationRequest = useRef<(() => void) | undefined>(undefined);
   const frame = previewFrame(hour, weather, theme, place, timeZone);
   const frameRef = useRef(frame);
   const phase = phaseLabel(frame.dayFraction * 24, frame.weather, frame.sun.altitudeDeg);
@@ -150,43 +150,24 @@ export default function SkyPreview() {
     }
   }, [frame.ink, phone]);
 
-  useEffect(() => () => { locationGeneration.current += 1; }, []);
+  useEffect(() => () => { locationRequest.current?.(); }, []);
 
   function toggleLocation() {
-    const generation = ++locationGeneration.current;
+    locationRequest.current?.();
     if (location === 'on' || location === 'pending') {
       setPlace(PREVIEW_PLACE);
       setTimeZone(PREVIEW_TIME_ZONE);
       setLocation('off');
       return;
     }
-    if (!navigator.geolocation) {
-      setLocation('unavailable');
-      return;
-    }
     setLocation('pending');
-    try {
-      navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (locationGeneration.current !== generation) return;
-        const exact = validPlace(coords.latitude, coords.longitude);
-        if (!exact) {
-          setLocation('unavailable');
-          return;
-        }
-        setPlace(exact);
+    locationRequest.current = requestPreviewPlace(navigator.geolocation, result => {
+      if (result.status === 'on') {
+        setPlace(result.place);
         setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || PREVIEW_TIME_ZONE);
-        setLocation('on');
-      },
-      (error) => {
-        if (locationGeneration.current !== generation) return;
-        setLocation(error.code === 1 ? 'denied' : 'unavailable');
-      },
-      { timeout: 10000, maximumAge: 0 },
-      );
-    } catch {
-      if (locationGeneration.current === generation) setLocation('unavailable');
-    }
+      }
+      setLocation(result.status);
+    });
   }
 
   return (
