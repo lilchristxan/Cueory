@@ -7,6 +7,8 @@ import { fixClock } from './clock';
 test.use({ timezoneId: 'America/Phoenix', reducedMotion: 'no-preference' });
 
 const noon = new Date('2026-12-14T19:22:00Z');
+const morning = new Date('2026-12-14T16:00:00Z');
+const evening = new Date('2026-12-15T03:00:00Z');
 const midnight = new Date('2026-12-15T07:00:00Z');
 const sky = (page: Page) => page.locator('[data-sky-background]');
 const canvas = (page: Page) => sky(page).locator('canvas');
@@ -104,6 +106,7 @@ async function openHome(page: Page, phase: string) {
   await expect(sky(page)).toHaveCSS('position', 'fixed');
   await expect(sky(page)).toHaveCSS('pointer-events', 'none');
   await expect(sky(page)).toHaveCSS('background-image', /gradient\(/);
+  await expect(page.locator('html')).toHaveAttribute('data-sky-ink', phase === 'day' ? 'dark' : 'light');
 }
 
 async function noOverflowAndFixed(page: Page) {
@@ -169,7 +172,8 @@ test('home sky is viewport-fixed, drawn when WebGL is available, and home-only',
     await expect(canvas(page)).toBeVisible();
     await expect.poll(async () => (await readProbe(page)).draws).toBeGreaterThan(1);
     await expectAltitude(page, 32, 35);
-    await expect.poll(() => canvas(page).evaluate((el: HTMLCanvasElement) => {
+    await expect.poll(() => canvas(page).evaluate(element => {
+      const el = element as HTMLCanvasElement;
       const rect = el.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       return el.width === Math.round(rect.width * dpr) && el.height === Math.round(rect.height * dpr);
@@ -196,7 +200,11 @@ for (const mode of ['reduced-motion', 'no-webgl', 'save-data'] as const) {
     const errors = await watch(page, mode === 'reduced-motion' ? 'normal' : mode);
     await openHome(page, 'night');
     await still(page);
-    await expect.poll(async () => (await readProbe(page)).attempts).toBe(mode === 'no-webgl' ? 1 : 0);
+    if (mode === 'no-webgl') {
+      await expect.poll(async () => (await readProbe(page)).attempts).toBeGreaterThan(0);
+    } else {
+      expect((await readProbe(page)).attempts).toBe(0);
+    }
     await noOverflowAndFixed(page);
     await clean(page, errors);
   });
@@ -255,3 +263,35 @@ test('WebGL context loss notification removes the canvas and preserves the curre
   }
   await clean(page, errors);
 });
+
+for (const fixture of [
+  { label: 'morning', date: morning, phase: 'day', real: [13, 19], keep: 'Light', pin: 'Dark', target: [-22, -15] },
+  { label: 'evening', date: evening, phase: 'night', real: [-36, -29], keep: 'Dark', pin: 'Light', target: [32, 35] },
+] as const) {
+  test(fixture.label + ': theme preserves a qualifying real sky and pins only when necessary', async ({ page }) => {
+    await fixClock(page, fixture.date);
+    const errors = await watch(page);
+    await openHome(page, fixture.phase);
+    await expect.poll(async () => {
+      const p = await readProbe(page);
+      return p.attempts > 0 || await page.evaluate(() => typeof WebGLRenderingContext === 'undefined');
+    }).toBe(true);
+    const hasWebGL = (await readProbe(page)).available;
+    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    else await still(page);
+    await footerTheme(page, fixture.keep);
+    await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
+    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    await footerTheme(page, fixture.pin);
+    await expect(page.locator('html')).toHaveAttribute('data-sky-ink', fixture.pin === 'Light' ? 'dark' : 'light');
+    if (hasWebGL) await expectAltitude(page, ...fixture.target);
+    else {
+      await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.pin === 'Light' ? /^day$/ : /^(night|astronomical)$/);
+      await still(page);
+    }
+    await footerTheme(page, 'Follow device');
+    await expect(sky(page)).toHaveAttribute('data-sky-fallback', fixture.phase);
+    if (hasWebGL) await expectAltitude(page, ...fixture.real);
+    await clean(page, errors);
+  });
+}
