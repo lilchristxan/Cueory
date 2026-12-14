@@ -1905,6 +1905,9 @@
   --stage-photo-mask: radial-gradient(circle var(--stage-halo-radius) at 50% var(--stage-photo-mask-cy), currentColor 100%, color-mix(in srgb, currentColor 55%, transparent) 107%, transparent 120%);
   /* Christian's Dec 14 update (#1545): retain the platform below the circle and fade it beside and under the dock. */
   --stage-photo-mask-platform: radial-gradient(ellipse calc(1.25 * var(--stage-halo-radius)) calc(.62 * var(--stage-halo-radius)) at 50% calc(var(--stage-photo-mask-cy) + .92 * var(--stage-halo-radius)), currentColor 50%, color-mix(in srgb, currentColor 50%, transparent) 72%, transparent 100%);
+  /* The two WebPs end before the ellipse does. Feather only the platform's source edge, not the circle,
+     so the opaque image cannot leave a horizontal seam below the frosted dock. */
+  --stage-photo-mask-edge: linear-gradient(currentColor calc(100% - .1 * var(--stage-halo-radius)), transparent 100%);
   --stage-tip-top: calc(15% - .375rem);
   --stage-tip-bottom: auto;
   --stage-tip-left: 4%;

@@ -25,9 +25,16 @@ describe('living sky hero mask (w15, #1545)', () => {
     ]);
   });
 
-  it('adds the masks in the common photo rule, without palette overrides', () => {
-    expect(hero).toContain('mask-image: var(--stage-photo-mask), var(--stage-photo-mask-platform);');
-    expect(hero).toContain('-webkit-mask-composite: source-over; mask-composite: add;');
+  it('feathers only the platform at the opaque WebP source edge', () => {
+    expect(definitions('stage-photo-mask-edge')).toEqual([
+      'linear-gradient(currentColor calc(100% - .1 * var(--stage-halo-radius)), transparent 100%)',
+    ]);
+  });
+
+  it('adds the untouched circle to the platform intersected with its source-edge feather', () => {
+    expect(hero).toContain('mask-image: var(--stage-photo-mask), var(--stage-photo-mask-platform), var(--stage-photo-mask-edge);');
+    // Bottom-up composition: circle + (ellipse intersect edge), never (circle + ellipse) intersect edge.
+    expect(hero).toContain('-webkit-mask-composite: source-over, source-in; mask-composite: add, intersect;');
     expect(hero).not.toContain('mask-composite: intersect');
     expect(hero).not.toContain('var(--stage-photo-mask-x)');
   });
