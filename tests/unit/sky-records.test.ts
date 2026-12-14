@@ -26,8 +26,19 @@ describe('living sky decision records (#1545)', () => {
     }
   });
 
+  it('keeps text and its backplate matched throughout the decorative transition', () => {
+    for (const record of [guide, exception]) {
+      expect(record).toContain('text and backplate atomically');
+      expect(record).toContain('decorative');
+      expect(record).toContain('no fade under reduced motion');
+    }
+    expect(guide).toContain('intermediate frames');
+  });
+
   it('records the opt-in release boundary and minimal same-origin response', () => {
     expect(guide).toContain('default off');
+    expect(guide).toContain('one shared default-off switch');
+    expect(guide).toContain('fail closed');
     expect(exception).toContain('default off');
     expect(guide).toContain("Only a visitor's tap");
     expect(guide).toContain('rounded to 0.1°');

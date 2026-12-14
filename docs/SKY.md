@@ -14,7 +14,10 @@ all packages are already deployed.
 - Light: real sky if the sun is above 6°; otherwise today's solar noon at the visitor's place.
 - Dark: real sky if the sun is below −6°; otherwise today's sunset + 90 minutes, with the real moon at that instant.
 - Sky ink is light (Evening) if solar altitude is below 4° or storm intensity exceeds 0.6, dark (Daytime) otherwise.
-  Cross-fade for 1.2 seconds, except under reduced motion. Theme pinning and ink selection are different rules.
+  The approved visual transition is 1.2 seconds. For accessibility, the w16/w19 integration approach swaps matched
+  text and backplate atomically and cross-fades decorative artwork only, with no fade under reduced motion.
+  Verify the integrated page and widget at 4.5:1, including intermediate frames. Theme pinning and ink selection
+  are different rules.
 - Use eight still CSS gradients before first paint and instead of the canvas for reduced motion, Save-Data,
   unavailable WebGL or context loss. No animation in those fallback modes.
 
@@ -49,7 +52,7 @@ No thunder audio in production.
 | Area | Owner modules | Check |
 | --- | --- | --- |
 | Astronomy | `sun.ts`, `moon.ts`, `place.ts`, `zones.ts` | Published solar values within 0.3° and 2 minutes across six cities/dates; lunar position within 1° and illumination within 3%. |
-| Appearance | `glsl/atmosphere.ts`, `stars.ts`, `bodies.ts`, `clouds.ts`, `precipitation.ts`, `lightning.ts` under `glsl/` | Compare against the full source in #1545, not screenshot colors alone. |
+| Appearance | `atmosphere.ts`, `stars.ts`, `bodies.ts`, `clouds.ts`, `precipitation.ts`, `lightning.ts` under `glsl/` | Compare against the full source in #1545, not screenshot colors alone. |
 | Weather and timing | `weather.ts`, `lightning.ts`, `state.ts`, `renderer.ts` | Reference keyframes with smoothstep interpolation; seeded fair weather and lightning; conditional theme pins; caps and visibility lifecycle. |
 | Fallback and ink | `fallback.ts`, `src/styles/sky.css`, `src/styles/tokens.css`, `src/scripts/skyink.ts` | Still gradients, both inks and 4.5:1 worst-case contrast, including widget and fallback. |
 | Mount and hero | `SkyBackground.astro`, `skymount.ts`, `HomeHero.astro` | Home-only fixed layer, no horizontal scroll, keyboard and touch at 390×844, 820×1180 and 1440×900. |
@@ -70,7 +73,9 @@ module, add a regression test, and keep reference constants and the shared contr
 ## Location and live weather (release gated)
 
 The location button and live weather are behind a config switch, default off, until Christian approves
-the privacy wording and the sensitive changes. Never edit `/privacy` in a sky package.
+the privacy wording and the sensitive changes. Use one shared default-off switch in `src/config/site.ts` for
+home, preview, widget and weather integration; coordinate its export with the package owners and fail closed
+until it exists. Never edit `/privacy` in a sky package.
 Only a visitor's tap on the widget may call `navigator.geolocation.getCurrentPosition`. On grant, use exact
 coordinates for astronomy in page memory only. Denial or unavailable location retains the invitation,
 with no nagging. Do not store coordinates or use IP location.

@@ -151,8 +151,9 @@ Shader colors are documented constants; CSS fallback colors use `--sky-*` tokens
 surfaces, text, fonts, artwork, buttons and panels retain the existing brand tokens.
 
 The home page's ink follows the sky, including the footer and optional frosted sky widget. Use Evening (light ink)
-when the sun is below 4° or storm intensity exceeds 0.6, and Daytime (dark ink) otherwise. The transition is
-1.2 seconds, with no transition under reduced motion. For the home page only, the footer's device choice follows
+when the sun is below 4° or storm intensity exceeds 0.6, and Daytime (dark ink) otherwise. The approved 1.2-second
+visual transition must not reduce contrast: swap matched text and backplate atomically and cross-fade decorative
+artwork only, with no fade under reduced motion. For the home page only, the footer's device choice follows
 real time, Light follows real time above 6° and otherwise uses solar noon, and Dark follows real time below −6°
 and otherwise uses tonight's sky (sunset + 90 minutes). The selected theme remains the visitor's choice.
 Text must meet 4.5:1 over the worst-case sky in every weather and both inks; protect it with brand-token surfaces
