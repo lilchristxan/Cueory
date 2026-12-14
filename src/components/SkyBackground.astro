@@ -4,11 +4,35 @@
 <div class="sky-background" data-sky-background data-sky-fallback="" aria-hidden="true"></div>
 
 <script>
-  import { initSkyBackground } from '../scripts/skymount';
+  import { homeSkySources, initSkyBackground, skyMountAdapters, type HomeSkyModules } from '../scripts/skymount';
 
-  // Integration stub until W10 (renderer), W12 (state) and W13 (fallback) land.
-  // The existing home ground remains visible until their adapters are connected.
-  initSkyBackground();
+  // Temporary exact-path build-time imports: the branch remains buildable
+  // while upstream packages are under review. Replace with direct imports
+  // once the packages land and this branch is rebased.
+  const sun = import.meta.glob<HomeSkyModules['sun']>('../scripts/sky/sun.ts', { eager: true });
+  const moon = import.meta.glob<HomeSkyModules['moon']>('../scripts/sky/moon.ts', { eager: true });
+  const place = import.meta.glob<HomeSkyModules['place']>('../scripts/sky/place.ts', { eager: true });
+  const weather = import.meta.glob<HomeSkyModules['weather']>('../scripts/sky/weather.ts', { eager: true });
+  const state = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts', { eager: true });
+  const fallback = import.meta.glob<HomeSkyModules['fallback']>('../scripts/sky/fallback.ts', { eager: true });
+  const renderer = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts', { eager: true });
+  const ink = import.meta.glob<HomeSkyModules['ink']>('../scripts/skyink.ts', { eager: true });
+  const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
+
+  if (Object.keys(fallbackStyles).length) {
+    const modules = {
+      sun: sun['../scripts/sky/sun.ts'],
+      moon: moon['../scripts/sky/moon.ts'],
+      place: place['../scripts/sky/place.ts'],
+      weather: weather['../scripts/sky/weather.ts'],
+      state: state['../scripts/sky/state.ts'],
+      fallback: fallback['../scripts/sky/fallback.ts'],
+      renderer: renderer['../scripts/sky/renderer.ts'],
+      ink: ink['../scripts/skyink.ts'],
+    };
+    const sources = homeSkySources(modules, document.documentElement, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    if (sources) initSkyBackground(skyMountAdapters(sources));
+  }
 </script>
 
 <style is:global>
@@ -25,6 +49,10 @@
     overflow: hidden;
     /* W13 supplies the phase and weather layers; retain the existing ground\n       before those tokens/styles arrive on staging. */
     background-color: var(--home-ground-b);
+    background-image: var(--home-ground);
+  }
+
+  body[data-living-sky] .sky-background[data-sky-active] {
     background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground));
   }
 
@@ -40,7 +68,7 @@
     display: none;
   }
 
-  body[data-living-sky] .scene::before {
+  body[data-living-sky]:has(.sky-background[data-sky-active]) .scene::before {
     content: none;
   }
 </style>
