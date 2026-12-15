@@ -1,1 +1,1 @@
-status: w17 — #1545 package 17: locked home sky preview, reference time and weather controls, updated theme and opt-in location controls, and unit tests; draft pending shared renderer/state/fallback integration and CI.
+status: w17 — #1545 preview integration: explicit TSX import for case-insensitive filesystems, function-safe dependency readiness and explicit select names; full browser verification awaits the shared build slot.

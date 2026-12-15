@@ -215,7 +215,8 @@ const weatherModule = weathers['../scripts/sky/weather.ts'];
 export const previewRenderer = renderers['../scripts/sky/renderer.ts']?.createSkyRenderer;
 export const previewFallback = fallbacks['../scripts/sky/fallback.ts']?.applySkyFallback;
 export const previewDependenciesReady = Boolean(sunModule && moonModule && stateModule && weatherModule &&
-  previewRenderer && previewFallback && previewInk?.connectSkyThemePicker);
+  typeof previewRenderer === 'function' && typeof previewFallback === 'function' &&
+  typeof previewInk?.connectSkyThemePicker === 'function');
 
 /** W1 transit for the selected preview date and location; independent of the slider. */
 export function previewSolarNoon(place: Place = PREVIEW_PLACE, timeZone = PREVIEW_TIME_ZONE,

@@ -209,7 +209,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
       </div>
       <div className="sky-preview-row">
         <label>Weather
-          <select value={weather} onChange={event => {
+          <select aria-label="Weather" value={weather} onChange={event => {
             const value = WEATHER_OPTIONS.find(([key]) => key === event.currentTarget.value)?.[0];
             if (value) setWeather(value);
           }}>
@@ -217,7 +217,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
           </select>
         </label>
         <label>Speed
-          <select value={speed} onChange={event => {
+          <select aria-label="Speed" value={speed} onChange={event => {
             const value = SPEED_OPTIONS.find(([key]) => key === Number(event.currentTarget.value))?.[0];
             if (value) setSpeed(value);
           }}>
@@ -225,7 +225,7 @@ export default function SkyPreview({ locationEnabled = false }: { locationEnable
           </select>
         </label>
         <label>Theme
-          <select value={theme} onChange={event => {
+          <select aria-label="Theme" value={theme} onChange={event => {
             const value = THEME_OPTIONS.find(([key]) => key === event.currentTarget.value)?.[0];
             if (value) setTheme(value);
           }}>
