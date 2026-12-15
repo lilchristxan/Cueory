@@ -28,13 +28,18 @@ function solarElements(ms: number) {
   return { declination: Math.asin(sin(epsilon) * sin(lambda)) / DEG, equationMinutes };
 }
 
-function geometricPosition(ms: number, place: Place): Body {
+function solarGeometry(ms: number, place: Place) {
   const { declination, equationMinutes } = solarElements(ms);
   const ha = wrap(ms / MINUTE + equationMinutes + 4 * place.longitudeDeg, 1440) / 4 - 180;
   const lat = place.latitudeDeg;
   const vertical = sin(lat) * sin(declination) + cos(lat) * cos(declination) * cos(ha);
   const north = cos(lat) * sin(declination) - sin(lat) * cos(declination) * cos(ha);
   const east = -sin(ha) * cos(declination);
+  return { vertical, north, east };
+}
+
+function geometricPosition(ms: number, place: Place): Body {
+  const { vertical, north, east } = solarGeometry(ms, place);
   return {
     altitudeDeg: Math.asin(Math.max(-1, Math.min(1, vertical))) / DEG,
     azimuthDeg: wrap(Math.atan2(east, north) / DEG, 360),
@@ -64,6 +69,54 @@ function transit(mean: number): number {
 
 type Crossing = { time: Date; rising: boolean };
 
+// The altitude's rate can change sign twice within one side of transit near
+// the poles. Locate its extrema before looking for horizon crossings: equal
+// signs at midnight and noon do not prove that no crossing occurred between.
+function turningPoints(morning: number, noon: number, evening: number, place: Place): number[] {
+  const vertical = (ms: number) => solarGeometry(ms, place).vertical;
+  // Differentiate the sine of altitude, avoiding the asin singularity at zenith.
+  const rate = (ms: number) => vertical(ms + 30_000) - vertical(ms - 30_000);
+  const extremeRate = (start: number, end: number, maximum: boolean) => {
+    const ratio = (Math.sqrt(5) - 1) / 2;
+    let low = start, high = end;
+    let left = high - ratio * (high - low), right = low + ratio * (high - low);
+    let leftRate = rate(left), rightRate = rate(right);
+    while (high - low > 1000) {
+      if (maximum ? leftRate < rightRate : leftRate > rightRate) {
+        low = left;
+        left = right;
+        leftRate = rightRate;
+        right = low + ratio * (high - low);
+        rightRate = rate(right);
+      } else {
+        high = right;
+        right = left;
+        rightRate = leftRate;
+        left = high - ratio * (high - low);
+        leftRate = rate(left);
+      }
+    }
+    return (low + high) / 2;
+  };
+  // The daily rate has a maximum in the morning half and a minimum in the
+  // evening half; at the poles either can fall on a boundary instead.
+  const points = [morning, extremeRate(morning, noon, true), noon,
+    extremeRate(noon, evening, false), evening];
+  const turns: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    let low = points[i - 1]!, high = points[i]!;
+    const initial = rate(low);
+    if (initial * rate(high) >= 0) continue;
+    while (high - low > 1000) {
+      const mid = (low + high) / 2;
+      if ((rate(mid) >= 0) === (initial >= 0)) low = mid;
+      else high = mid;
+    }
+    turns.push((low + high) / 2);
+  }
+  return turns;
+}
+
 function crossing(start: number, end: number, place: Place, altitude: number): Crossing | null {
   let low = start;
   let high = end;
@@ -90,15 +143,14 @@ export function solarTimes(instant: Date, place: Place) {
   const noon = transit(meanNoon);
   const morning = transit(meanNoon - DAY / 2);
   const evening = transit(meanNoon + DAY / 2);
+  const intervals = [morning, ...turningPoints(morning, noon, evening, place), evening];
   // At a pole, declination can carry the Sun across a horizon in either
-  // half of the solar day. Classify by actual crossing direction, not by
-  // which side of transit it occurred on.
+  // half of the solar day. Classify by actual crossing direction.
   const events = (alt: number) => {
-    const first = crossing(morning, noon, place, alt);
-    const second = crossing(noon, evening, place, alt);
+    const crossings = intervals.slice(1).map((end, i) => crossing(intervals[i]!, end, place, alt));
     return {
-      rise: first?.rising === true ? first.time : second?.rising === true ? second.time : null,
-      set: first?.rising === false ? first.time : second?.rising === false ? second.time : null,
+      rise: crossings.find((event) => event?.rising === true)?.time ?? null,
+      set: crossings.find((event) => event?.rising === false)?.time ?? null,
     };
   };
   const horizon = events(-0.833);

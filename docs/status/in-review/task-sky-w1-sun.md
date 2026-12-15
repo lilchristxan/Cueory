@@ -1,1 +1,1 @@
-status: w1 (#1545), solar position, reference refraction and rise/set/twilight times with six-city numerical and seasonal polar crossing-direction regression tests.
+status: w1 (#1545), solar position and rise/set/twilight times include seasonal polar crossings on either side of transit; six-city and polar regression coverage is in review.

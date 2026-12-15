@@ -87,6 +87,29 @@ describe('living sky sun (w1)', () => {
     expect(after > before).toBe(rising);
   });
 
+  // A short polar day can start and end on the same side of transit. Both
+  // endpoints of that half-day are below the horizon, so transit alone is not
+  // a valid bracket for either crossing.
+  it.each([
+    [89.87, '2026-09-25', 'before'],
+    [-89.87, '2026-09-20', 'after'],
+  ] as const)('finds both horizon crossings at latitude %s on %s, %s transit', (latitudeDeg, day, side) => {
+    const place = { latitudeDeg, longitudeDeg: 0 };
+    const { sunrise, sunset, solarNoon } = solarTimes(new Date(day + 'T12:00:00Z'), place);
+    expect(sunrise).not.toBeNull();
+    expect(sunset).not.toBeNull();
+    const rise = sunrise!.getTime(), set = sunset!.getTime(), noon = solarNoon.getTime();
+    expect(rise).toBeLessThan(set);
+    if (side === 'before') expect(set).toBeLessThan(noon);
+    else expect(rise).toBeGreaterThan(noon);
+    const horizon = refractedAltitude(-0.833);
+    for (const [time, rising] of [[rise, true], [set, false]] as const) {
+      const before = sunPosition(new Date(time - 60_000), place).altitudeDeg;
+      const after = sunPosition(new Date(time + 60_000), place).altitudeDeg;
+      expect(rising ? before < horizon && after > horizon : before > horizon && after < horizon).toBe(true);
+    }
+  });
+
   it('uses absolute instants and handles eastern longitude across UTC midnight', () => {
     const place = { latitudeDeg: 1.8721, longitudeDeg: -157.4278 };
     const events = solarTimes(new Date('2026-04-28T12:00:00+14:00'), place);
