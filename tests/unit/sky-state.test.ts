@@ -139,8 +139,44 @@ describe('living sky state (w12)', () => {
     ['2026-11-01T05:59:59Z', '2026-11-01T17:00:00Z'],
   ])('anchors local midday across a DST transition (%s)', (before, midday) => {
     const f = fixture(0);
+    f.solarTimes.mockReturnValueOnce({ solarNoon: new Date(midday), sunset: null });
     buildSkyState(new Date(before), place, fair, 'light', f.ephemeris, 'America/New_York');
     expect(f.solarTimes).toHaveBeenCalledExactlyOnceWith(new Date(midday), place, 'America/New_York');
+  });
+
+  it.each([
+    ['light', -1], ['light', 1], ['dark', -1], ['dark', 1],
+  ] as const)('selects the civil-date transit for %s when the first mean-solar day is off by %s', (theme, dayOffset) => {
+    const f = fixture(0);
+    const offset = dayOffset * 86_400_000;
+    f.solarTimes.mockReturnValueOnce({
+      solarNoon: new Date(noon.getTime() + offset),
+      sunset: new Date(sunset.getTime() + offset),
+    });
+    const state = buildSkyState(actual, place, fair, theme, f.ephemeris, zone);
+    const displayed = theme === 'light' ? noon : night;
+    expect(f.solarTimes).toHaveBeenCalledTimes(2);
+    expect(f.solarTimes).toHaveBeenNthCalledWith(1, localMidday, place, zone);
+    expect(f.solarTimes).toHaveBeenNthCalledWith(2, new Date(localMidday.getTime() - offset), place, zone);
+    expect(f.sunPosition).toHaveBeenLastCalledWith(displayed, place);
+    expect(f.moonPosition).toHaveBeenCalledExactlyOnceWith(displayed, place);
+    expect(state.moon.illuminatedFraction).toBe(theme === 'light' ? 0.4 : 0.42);
+  });
+
+  it.each([
+    ['2026-12-15T07:10:00Z', '2026-12-14T06:59:00Z', '2026-12-14T06:59:00Z'],
+    ['2026-12-15T07:01:00Z', '2026-12-14T06:50:00Z', '2026-12-15T07:01:00Z'],
+  ])('uses the closer transit if neither is on the civil date (%s)', (first, adjacent, nearest) => {
+    const f = fixture(0);
+    f.solarTimes.mockReturnValueOnce({ solarNoon: new Date(first), sunset: null });
+    f.solarTimes.mockReturnValueOnce({ solarNoon: new Date(adjacent), sunset: null });
+    buildSkyState(actual, place, fair, 'dark', f.ephemeris, zone);
+    const displayed = new Date(new Date(nearest).getTime() + 12 * 3600_000);
+    expect(f.solarTimes).toHaveBeenCalledTimes(2);
+    expect(f.solarTimes).toHaveBeenNthCalledWith(1, localMidday, place, zone);
+    expect(f.solarTimes).toHaveBeenNthCalledWith(2, new Date(localMidday.getTime() - 86_400_000), place, zone);
+    expect(f.sunPosition).toHaveBeenLastCalledWith(displayed, place);
+    expect(f.moonPosition).toHaveBeenCalledExactlyOnceWith(displayed, place);
   });
 
   it('passes exact coordinates through without rounding or changing the supplied instant', () => {

@@ -64,7 +64,21 @@ export function buildSkyState(
     (theme === 'light' && actualSun.altitudeDeg <= 6) ||
     (theme === 'dark' && actualSun.altitudeDeg >= -6)
   ) {
-    const { solarNoon, sunset } = ephemeris.solarTimes(localMidday(instant, clock), place, timeZone);
+    const midday = localMidday(instant, clock);
+    let times = ephemeris.solarTimes(midday, place, timeZone);
+    const civilDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    const today = civilDate.format(instant);
+    if (civilDate.format(times.solarNoon) !== today) {
+      const adjacent = new Date(midday.getTime() + (times.solarNoon > midday ? -DAY_MS : DAY_MS));
+      const candidate = ephemeris.solarTimes(adjacent, place, timeZone);
+      if (civilDate.format(candidate.solarNoon) === today ||
+          Math.abs(+candidate.solarNoon - +midday) < Math.abs(+times.solarNoon - +midday)) {
+        times = candidate;
+      }
+    }
+    const { solarNoon, sunset } = times;
     if (theme === 'light') {
       displayedInstant = solarNoon;
     } else {
