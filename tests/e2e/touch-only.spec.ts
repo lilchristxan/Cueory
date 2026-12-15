@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { settleProfileRedirect } from './built-pages';
 import { sizeOf } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -116,6 +117,7 @@ test.describe('touch only (no hover)', () => {
   for (const path of pages) {
     test(`${path}: no hover, no title tooltips, and no hover-only reveal`, async ({ page, browserName }, testInfo) => {
       await page.goto(path);
+      await settleProfileRedirect(page, path);
       await page.evaluate(() => document.fonts.ready);
 
       const media = await page.evaluate(() => ({

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { indexablePages } from '../../src/config/routes';
+import { settleProfileRedirect } from './built-pages';
 
 const noindexPages = ['/breaks', '/profile', '/signin', '/signup', '/start', '/subscribed'];
 const routes = [...new Set([...indexablePages, ...noindexPages])];
 
 async function waitForPageInitialization(page: Page, route: string): Promise<void> {
+  await settleProfileRedirect(page, route);
   try {
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, {
       timeout: 10_000,
