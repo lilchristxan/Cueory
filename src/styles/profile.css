@@ -593,7 +593,7 @@
   }
 
   .profile-stats-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--profile-stat-min), 100%), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--profile-space-1);
   }
 
@@ -603,6 +603,12 @@
 
   .profile-stat-num {
     font-size: var(--profile-stat-num);
+  }
+}
+
+@media (min-width: 58rem) {
+  .profile-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
