@@ -1,0 +1,1 @@
+status: standing work on /learn (#1507 item 3): centered the Course practice exam badge cleanly in src/pages/learn/index.astro, anchored StudyLoop node x-coordinates around their centers and scaled below 23rem so 320px phones do not shift or clip Adapt, moved .lift/.press onto the interactive lesson start/continue links, and added Playwright regression assertions.
