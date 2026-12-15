@@ -1,0 +1,393 @@
+{
+  "id": "sample-case-study-01",
+  "module": "medsurg-render",
+  "status": "sample",
+  "label": "sample, held for nurse review",
+  "title": "Sample Case Study: Placeholder Unfolding Walkthrough",
+  "summary": "Obviously fake placeholder case study demonstrating all 8 steps, decisions, rationales, objective links, and common/uncommon stay-event branching without clinical facts.",
+  "objectiveIds": [
+    "sample-obj-1",
+    "sample-obj-2",
+    "sample-obj-3"
+  ],
+  "patient": {
+    "id": "sample-patient-1",
+    "displayName": "Sample Patient A",
+    "ageYears": 40,
+    "setting": "Sample Outpatient Desk B",
+    "chiefComplaint": "Sample arrival concern 1",
+    "historySummary": "Synthetic placeholder background for schema and branching verification only.",
+    "allergies": [
+      "Sample allergy placeholder: none recorded"
+    ]
+  },
+  "initialStepId": "step-01-arrival",
+  "steps": [
+    {
+      "id": "step-01-arrival",
+      "kind": "arrival-triage",
+      "title": "Step 1: Sample Arrival and Triage",
+      "narrative": "Sample Patient A checks in at Desk B with synthetic placeholder note 1.",
+      "objectiveIds": ["sample-obj-1"],
+      "findings": [
+        {
+          "id": "f-01-intake",
+          "kind": "note",
+          "label": "Sample intake log",
+          "value": "Sample Finding 1",
+          "flag": "abnormal"
+        }
+      ],
+      "decision": {
+        "id": "dec-01-triage",
+        "prompt": "Sample prompt 1: which synthetic triage category applies first?",
+        "objectiveIds": ["sample-obj-1"],
+        "options": [
+          {
+            "id": "opt-01-a",
+            "label": "Sample triage option A (best)",
+            "outcome": "best",
+            "rationale": "Why right (sample): matches synthetic objective sample-obj-1 priority."
+          },
+          {
+            "id": "opt-01-b",
+            "label": "Sample triage option B (wrong)",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): defers synthetic Sample Finding 1 out of order."
+          }
+        ]
+      },
+      "nextStepId": "step-02-assessment"
+    },
+    {
+      "id": "step-02-assessment",
+      "kind": "assessment",
+      "title": "Step 2: Sample Assessment",
+      "narrative": "Placeholder subjective report and synthetic objective measurements appear here.",
+      "objectiveIds": ["sample-obj-1"],
+      "findings": [
+        {
+          "id": "f-02-subj",
+          "kind": "subjective",
+          "label": "Sample subjective report",
+          "value": "Sample symptom placeholder"
+        },
+        {
+          "id": "f-02-vital",
+          "kind": "vital",
+          "label": "Sample Vital Metric X",
+          "value": "Sample Metric 100",
+          "flag": "normal"
+        },
+        {
+          "id": "f-02-obj",
+          "kind": "objective",
+          "label": "Sample objective note",
+          "value": "Sample Finding 2"
+        }
+      ],
+      "decision": {
+        "id": "dec-02-assess",
+        "prompt": "Sample prompt 2: which synthetic assessment item needs closer review?",
+        "objectiveIds": ["sample-obj-1"],
+        "options": [
+          {
+            "id": "opt-02-a",
+            "label": "Sample assessment focus A",
+            "outcome": "best",
+            "rationale": "Why right (sample): directly follows Sample Finding 2."
+          },
+          {
+            "id": "opt-02-b",
+            "label": "Sample assessment focus B",
+            "outcome": "acceptable",
+            "rationale": "Why acceptable (sample): gathers supportive baseline data first."
+          },
+          {
+            "id": "opt-02-c",
+            "label": "Sample assessment focus C",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): ignores the placeholder subjective entry."
+          }
+        ]
+      },
+      "nextStepId": "step-03-diagnostics"
+    },
+    {
+      "id": "step-03-diagnostics",
+      "kind": "diagnostics",
+      "title": "Step 3: Sample Diagnostics",
+      "narrative": "Placeholder lab panel and placeholder imaging record are reviewed together.",
+      "objectiveIds": ["sample-obj-2"],
+      "findings": [
+        {
+          "id": "f-03-lab",
+          "kind": "lab",
+          "label": "Sample Lab A",
+          "value": "12 sample units",
+          "detail": "Sample reference range: 8 to 10 units",
+          "flag": "abnormal"
+        },
+        {
+          "id": "f-03-img",
+          "kind": "imaging",
+          "label": "Sample Imaging Region 1",
+          "value": "Sample hotspot B flagged",
+          "detail": "Placeholder imaging report summary"
+        }
+      ],
+      "decision": {
+        "id": "dec-03-diag",
+        "prompt": "Sample prompt 3: which placeholder diagnostic item stands out?",
+        "objectiveIds": ["sample-obj-2"],
+        "options": [
+          {
+            "id": "opt-03-a",
+            "label": "Review Sample Lab A and Sample Imaging Region 1",
+            "outcome": "best",
+            "rationale": "Why right (sample): links both synthetic diagnostic records to sample-obj-2."
+          },
+          {
+            "id": "opt-03-b",
+            "label": "Ignore placeholder diagnostic flag",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): misses abnormal Sample Lab A indicator."
+          }
+        ]
+      },
+      "nextStepId": "step-04-diagnosis"
+    },
+    {
+      "id": "step-04-diagnosis",
+      "kind": "diagnosis-priorities",
+      "title": "Step 4: Sample Diagnosis and Priorities",
+      "narrative": "Synthetic data from arrival, assessment, and diagnostics combine into priority selection.",
+      "objectiveIds": ["sample-obj-2"],
+      "findings": [
+        {
+          "id": "f-04-summary",
+          "kind": "note",
+          "label": "Sample priority cue",
+          "value": "Placeholder cluster A > Placeholder cluster B"
+        }
+      ],
+      "decision": {
+        "id": "dec-04-priority",
+        "prompt": "Sample prompt 4: select the top synthetic priority for this sample.",
+        "objectiveIds": ["sample-obj-2"],
+        "options": [
+          {
+            "id": "opt-04-a",
+            "label": "Sample Priority 1",
+            "outcome": "best",
+            "rationale": "Why right (sample): directly matches Sample priority cue cluster A."
+          },
+          {
+            "id": "opt-04-b",
+            "label": "Sample Priority 2",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): secondary placeholder issue does not lead."
+          }
+        ]
+      },
+      "nextStepId": "step-05-plan"
+    },
+    {
+      "id": "step-05-plan",
+      "kind": "plan-interventions",
+      "title": "Step 5: Sample Plan and Interventions",
+      "narrative": "Select placeholder order/action to route into either common or uncommon stay events.",
+      "objectiveIds": ["sample-obj-2", "sample-obj-3"],
+      "findings": [
+        {
+          "id": "f-05-order",
+          "kind": "order",
+          "label": "Sample Order 1",
+          "value": "Active placeholder order"
+        },
+        {
+          "id": "f-05-med",
+          "kind": "medication",
+          "label": "Sample Med Record Item",
+          "value": "Sample Placebo Dose 1"
+        }
+      ],
+      "decision": {
+        "id": "dec-05-plan",
+        "prompt": "Sample prompt 5: pick a placeholder intervention path to test branching.",
+        "objectiveIds": ["sample-obj-2", "sample-obj-3"],
+        "options": [
+          {
+            "id": "opt-05-a",
+            "label": "Sample Plan A (leads to common event branch)",
+            "outcome": "best",
+            "rationale": "Why right (sample): follows planned order; routes to common stay event.",
+            "nextStepId": "step-06a-common-event"
+          },
+          {
+            "id": "opt-05-b",
+            "label": "Sample Plan B (leads to less-common high-yield event branch)",
+            "outcome": "acceptable",
+            "rationale": "Why acceptable (sample): alternative path triggering the less-common sample event.",
+            "nextStepId": "step-06b-uncommon-event"
+          },
+          {
+            "id": "opt-05-c",
+            "label": "Sample Plan C (wrong; also demonstrates uncommon event branch)",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): delayed response routes into high-yield sample event branch.",
+            "nextStepId": "step-06b-uncommon-event"
+          }
+        ]
+      },
+      "nextStepId": "step-06a-common-event"
+    },
+    {
+      "id": "step-06a-common-event",
+      "kind": "stay-events",
+      "eventKind": "common",
+      "title": "Step 6A: Sample Common Stay Event",
+      "narrative": "Represents a routine sample stay event branch after Plan A.",
+      "objectiveIds": ["sample-obj-3"],
+      "findings": [
+        {
+          "id": "f-06a-event",
+          "kind": "event",
+          "label": "Common Event A",
+          "value": "Sample expected change 1",
+          "flag": "normal"
+        }
+      ],
+      "decision": {
+        "id": "dec-06a-event",
+        "prompt": "Sample prompt 6A: choose placeholder follow-up for common stay event.",
+        "objectiveIds": ["sample-obj-3"],
+        "options": [
+          {
+            "id": "opt-06a-a",
+            "label": "Sample Common Follow-up A",
+            "outcome": "best",
+            "rationale": "Why right (sample): routine monitoring keeps the sample trend steady."
+          },
+          {
+            "id": "opt-06a-b",
+            "label": "Sample Common Follow-up B",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): unnecessary placeholder action."
+          }
+        ]
+      },
+      "nextStepId": "step-07-evaluation"
+    },
+    {
+      "id": "step-06b-uncommon-event",
+      "kind": "stay-events",
+      "eventKind": "uncommon",
+      "title": "Step 6B: Sample Less-Common High-Yield Event",
+      "narrative": "Represents a less-common but high-yield sample event branch.",
+      "objectiveIds": ["sample-obj-3"],
+      "findings": [
+        {
+          "id": "f-06b-event",
+          "kind": "event",
+          "label": "Uncommon Event B",
+          "value": "Sample urgent alert placeholder",
+          "flag": "critical"
+        }
+      ],
+      "decision": {
+        "id": "dec-06b-event",
+        "prompt": "Sample prompt 6B: handle synthetic high-yield alert.",
+        "objectiveIds": ["sample-obj-3"],
+        "options": [
+          {
+            "id": "opt-06b-a",
+            "label": "Sample High-Yield Action A",
+            "outcome": "best",
+            "rationale": "Why right (sample): addresses synthetic critical indicator promptly."
+          },
+          {
+            "id": "opt-06b-b",
+            "label": "Sample High-Yield Action B",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): leaves critical placeholder indicator unresolved."
+          }
+        ]
+      },
+      "nextStepId": "step-07-evaluation"
+    },
+    {
+      "id": "step-07-evaluation",
+      "kind": "evaluation-trends",
+      "title": "Step 7: Sample Evaluation and Trends",
+      "narrative": "Compare synthetic before/after sample metrics to evaluate response.",
+      "objectiveIds": ["sample-obj-2", "sample-obj-3"],
+      "findings": [
+        {
+          "id": "f-07-trend",
+          "kind": "lab",
+          "label": "Sample Lab A trend",
+          "value": "12 -> 9 sample units",
+          "flag": "normal"
+        }
+      ],
+      "decision": {
+        "id": "dec-07-eval",
+        "prompt": "Sample prompt 7: what does the synthetic trend indicate?",
+        "objectiveIds": ["sample-obj-3"],
+        "options": [
+          {
+            "id": "opt-07-a",
+            "label": "Sample positive trend toward baseline range",
+            "outcome": "best",
+            "rationale": "Why right (sample): Synthetic metric returned inside sample reference range."
+          },
+          {
+            "id": "opt-07-b",
+            "label": "Sample worsening trend",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): numbers moved back toward placeholder reference range."
+          }
+        ]
+      },
+      "nextStepId": "step-08-discharge"
+    },
+    {
+      "id": "step-08-discharge",
+      "kind": "discharge-teaching",
+      "title": "Step 8: Sample Discharge and Teaching",
+      "narrative": "Sample Patient A finishes the synthetic walkthrough with placeholder teaching points.",
+      "objectiveIds": ["sample-obj-3"],
+      "findings": [
+        {
+          "id": "f-08-teach",
+          "kind": "note",
+          "label": "Sample teaching checklist",
+          "value": "Sample takeaway 1 & takeaway 2"
+        }
+      ],
+      "decision": {
+        "id": "dec-08-discharge",
+        "prompt": "Sample prompt 8: select the clearest sample discharge reminder.",
+        "objectiveIds": ["sample-obj-3"],
+        "options": [
+          {
+            "id": "opt-08-a",
+            "label": "Sample Reminder A (clear and checkable)",
+            "outcome": "best",
+            "rationale": "Why right (sample): reinforces objective sample-obj-3 for the student.",
+            "nextStepId": null
+          },
+          {
+            "id": "opt-08-b",
+            "label": "Sample Reminder B (vague placeholder)",
+            "outcome": "wrong",
+            "rationale": "Why wrong (sample): omits key follow-up cue.",
+            "nextStepId": null
+          }
+        ]
+      },
+      "nextStepId": null
+    }
+  ]
+}

@@ -15,7 +15,8 @@
  */
 import './hooks.mjs';
 import { realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { matchesGlob } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { entryId, filesFor, isInside, readJson, repoContent, repoRoot, shown } from './files.mjs';
@@ -49,11 +50,16 @@ const { collections } = await load('src/content.config.ts');
 const { describeIssue } = await load('scripts/check-content/report.ts');
 const puzzles = await load('scripts/content/puzzles.ts');
 
-/** The collection whose folder holds a file inside the repository's content/, if any. */
+/** The collection whose folder and glob pattern match a file inside the repository's content/, if any. */
 function collectionFor(file) {
   for (const [name, collection] of Object.entries(collections)) {
-    const base = collection.loader?.glob?.base;
-    if (base && isInside(file, resolve(repoRoot, base))) return { name, collection };
+    const glob = collection.loader?.glob;
+    const base = glob?.base;
+    if (!base) continue;
+    const baseDir = resolve(repoRoot, base);
+    if (!isInside(file, baseDir)) continue;
+    const rel = relative(baseDir, file).split(sep).join('/');
+    if (!glob.pattern || matchesGlob(rel, glob.pattern)) return { name, collection };
   }
   return undefined;
 }

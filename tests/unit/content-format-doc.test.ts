@@ -77,6 +77,7 @@ function schemas(): Map<string, string[]> {
     ['videoSchema', variables('../../src/videos/schema.ts')],
     ['modulePathSchema', variables('../../src/lessons/module-path.ts')],
     ['mathCourseSchema', variables('../../src/math/course-schema.ts')],
+    ['caseStudySchema', variables('../../src/content/case-study-schema.ts')],
   ]);
   if (!exported || !ts.isObjectLiteralExpression(exported)) throw new Error('Missing collections');
   const result = new Map<string, string[]>();

@@ -168,13 +168,14 @@ describe('node scripts/check-content.mjs', () => {
 
     const repoContent = run(['content']);
     expect(repoContent.code).toBe(0);
-    expect(repoContent.out).toContain('checked 82 files in content');
+    expect(repoContent.out).toContain('checked 83 files in content');
     expect(repoContent.out).toContain('no problems found');
 
     for (const seedPath of [
       'content/samples/templates/crossword.csv',
       'content/samples/templates/word-path.csv',
       'content/samples/templates/lesson-board.json',
+      'content/samples/case-study.sample.json',
       'content/breaks/ideas.json',
       'content/gloves/messages.json',
       'content/curriculum/blocks-v4.csv',

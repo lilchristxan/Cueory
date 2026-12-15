@@ -221,6 +221,7 @@ function detectJsonByShape(data: Record<string, unknown>, file: string): JsonKin
   if ('messages' in data) return 'gloves';
   if ('files' in data && ('sourceUrl' in data || 'licence' in data || 'creditAdapted' in data || 'folder' in data)) return 'images';
   if ('modules' in data && ('scorecard' in data || 'worksheet' in data || 'modulePages' in data)) return { kind: 'collection', name: 'mathCourse' };
+  if ('patient' in data && 'steps' in data && 'initialStepId' in data) return { kind: 'collection', name: 'caseStudy' };
   if ('modules' in data && 'problems' in data && 'activities' in data) return 'mathPractice';
   if ('sentences' in data || ('course' in data && 'order' in data)) return { kind: 'collection', name: 'lessons' };
   if ('cards' in data) return { kind: 'collection', name: 'cards' };
@@ -252,6 +253,7 @@ function detectJsonByName(stem: string): JsonKind | undefined {
     [/lesson[-_]?board/, 'lessonBoard'],
     [/module[-_]?path/, 'modulePath'],
     [/math[-_]?course/, { kind: 'collection', name: 'mathCourse' }],
+    [/case[-_]?study/, { kind: 'collection', name: 'caseStudy' }],
     [/math[-_]?practice/, 'mathPractice'],
     [/fill[-_]?in/, { kind: 'collection', name: 'fill-in' }],
     [/label[-_]?it/, { kind: 'collection', name: 'label-it' }],

@@ -12,6 +12,7 @@ import { repeatedCardIndexes } from './content/card-schema';
 import { lessonSentenceProblems } from './content/lesson-validation';
 import { modulePathSchema } from './lessons/module-path';
 import { mathCourseSchema } from './math/course-schema';
+import { caseStudySchema } from './content/case-study-schema';
 import { loadModulePaths } from './lessons/module-sources';
 
 /**
@@ -460,4 +461,13 @@ const mathCourse = defineCollection({
   schema: mathCourseSchema,
 });
 
-export const collections = { mathCourse, modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, visuals, videos };
+/**
+ * Unfolding nursing case studies (r1, #1565): one labeled non-clinical sample file,
+ * content/samples/case-study.sample.json, checked by src/content/case-study-schema.ts.
+ */
+const caseStudy = defineCollection({
+  loader: glob({ base: './content/samples', pattern: 'case-study*.sample.json' }),
+  schema: caseStudySchema,
+});
+
+export const collections = { caseStudy, mathCourse, modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, visuals, videos };

@@ -89,6 +89,8 @@ const publicFiles: Record<string, PublicFile> = {
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
+  // Med-Surg Render case-study schema sample (#1565 r1): synthetic placeholder patient/findings only, zero clinical facts.
+  'samples/case-study.sample.json': { kind: 'sample', sha256: '02d433353d98826ace46a2d8e7f8c1277379986e3653adfc4888596954dbe559' },
   'samples/math-practice.json': { kind: 'sample', sha256: '1fefedd48d62d36dfc04b37855bed2760f9ec60eb3e605691208d97ee2e1c2ee' },
   'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
