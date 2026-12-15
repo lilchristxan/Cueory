@@ -13,7 +13,7 @@ import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
 import type { SessionState } from './supabaseclient';
 import { downloadPng } from './diagramdownload';
 import type { Template } from './diagramtemplates';
-import { TemplateChooser } from './DiagramTemplates';
+import { TemplateChooser } from './DiagramTemplates.tsx';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
 import { Icon } from './DiagramIcons';
 import { DiagramWorld, type Editing, type EditEnd, type Rubber } from './DiagramWorld';
