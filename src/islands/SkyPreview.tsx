@@ -5,7 +5,7 @@ import {
   connectPreviewTheme, createPreviewCanvasLifecycle, previewFrame, previewClockLabel, previewSolarNoon, previewRenderer, previewFallback, previewInk, previewDependenciesReady, PREVIEW_TIME_ZONE,
   sliderHour, SPEED_OPTIONS, THEME_OPTIONS, requestPreviewPlace, WEATHER_OPTIONS,
   type PreviewSpeed, type PreviewTheme, type PreviewWeather,
-} from './skypreview';
+} from './skypreview.ts';
 
 type Connection = EventTarget & { readonly saveData?: boolean };
 const dataConnection = () => (navigator as Navigator & { connection?: Connection }).connection;

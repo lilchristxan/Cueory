@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   connectPreviewTheme, createPreviewCanvasLifecycle, advanceHour, formatHour, INITIAL_HOUR, INITIAL_SPEED, phaseLabel, PREVIEW_PLACE,
   previewFrame, previewClockLabel, previewSolarNoon, previewInstant, referenceSolarNoon, referenceFrame, sliderHour, SPEED_OPTIONS, THEME_OPTIONS, validPlace, WEATHER_OPTIONS, requestPreviewPlace, type PreviewLocationResult, type PreviewGeolocation,
-} from '../../src/islands/skypreview';
+} from '../../src/islands/skypreview.ts';
 
 describe('living sky preview controls (w17)', () => {
   it('matches the reference defaults and selectable speeds and presets', () => {
