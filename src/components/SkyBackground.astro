@@ -1,37 +1,29 @@
 ---
 /** W14 — decorative, viewport-fixed sky layer. No canvas until motion and WebGL permit it. */
-// Build-time availability only. Until W13 lands, the draft retains the old
-// ground. No browser script or current-time assumption is needed for this flag.
-const hasStillSky = Object.keys(import.meta.glob('../styles/sky.css')).length > 0;
+import '../styles/sky.css';
 ---
-<div class="sky-background" data-sky-background data-sky-fallback="" data-sky-initial={hasStillSky ? '' : undefined} aria-hidden="true"></div>
+<div class="sky-background" data-sky-background data-sky-fallback="" data-sky-initial aria-hidden="true"></div>
 
 <script>
   import { homeSkySources, initSkyBackground, skyMountAdapters, type HomeSkyModules } from '../scripts/skymount';
 
-  // Temporary exact-path build-time imports: the branch remains buildable
-  // while upstream packages are under review. Replace with direct imports
-  // once the packages land and this branch is rebased.
-  const sun = import.meta.glob<HomeSkyModules['sun']>('../scripts/sky/sun.ts', { eager: true });
-  const moon = import.meta.glob<HomeSkyModules['moon']>('../scripts/sky/moon.ts', { eager: true });
-  const place = import.meta.glob<HomeSkyModules['place']>('../scripts/sky/place.ts', { eager: true });
-  const weather = import.meta.glob<HomeSkyModules['weather']>('../scripts/sky/weather.ts', { eager: true });
-  const state = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts', { eager: true });
-  const fallback = import.meta.glob<HomeSkyModules['fallback']>('../scripts/sky/fallback.ts', { eager: true });
-  const renderer = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts', { eager: true });
-  const ink = import.meta.glob<HomeSkyModules['ink']>('../scripts/skyink.ts', { eager: true });
-  const fallbackStyles = import.meta.glob('../styles/sky.css', { eager: true });
+  import * as sun from '../scripts/sky/sun';
+  import * as moon from '../scripts/sky/moon';
+  import * as place from '../scripts/sky/place';
+  import * as weather from '../scripts/sky/weather';
+  import * as fallback from '../scripts/sky/fallback';
+  import * as ink from '../scripts/skyink';
 
-  if (document.querySelector('[data-sky-background]') && Object.keys(fallbackStyles).length) {
+  // W10 (renderer) and W12 (state) are still in review: exact-path build-time
+  // imports keep this branch buildable until they land, then become direct.
+  const state = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts', { eager: true });
+  const renderer = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts', { eager: true });
+
+  if (document.querySelector('[data-sky-background]')) {
     const modules = {
-      sun: sun['../scripts/sky/sun.ts'],
-      moon: moon['../scripts/sky/moon.ts'],
-      place: place['../scripts/sky/place.ts'],
-      weather: weather['../scripts/sky/weather.ts'],
+      sun, moon, place, weather, fallback, ink,
       state: state['../scripts/sky/state.ts'],
-      fallback: fallback['../scripts/sky/fallback.ts'],
       renderer: renderer['../scripts/sky/renderer.ts'],
-      ink: ink['../scripts/skyink.ts'],
     };
     const sources = homeSkySources(modules, document.documentElement, Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (sources) initSkyBackground(skyMountAdapters(sources));
@@ -57,8 +49,10 @@ const hasStillSky = Object.keys(import.meta.glob('../styles/sky.css')).length > 
 
   /* Before JS, choose W13's actual token using the same device/picked-theme
      rules as sky.css. The client state then replaces this placeholder with
-     the actual solar phase and weather layers. Static output cannot know the
-     visitor's local clock until the bundled script runs. */
+     the actual solar phase and weather layers. Static output has no visitor
+     clock or time zone, and a lookup or permission request is not allowed, so
+     without JavaScript only the day or night bucket of the theme can be shown;
+     the real phase applies as soon as the script runs, before the renderer. */
   body[data-living-sky] .sky-background[data-sky-initial] {
     --sky-initial-gradient: var(--sky-day, var(--home-ground));
     background-image: var(--sky-initial-gradient);

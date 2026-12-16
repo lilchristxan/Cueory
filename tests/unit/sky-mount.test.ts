@@ -286,8 +286,8 @@ describe('W14 initial paint contract', () => {
 
   it('emits the initial sky marker at build time and uses both W13 tokens before the client mount', () => {
     const frontmatter = component.split('---')[1];
-    expect(frontmatter).toContain("import.meta.glob('../styles/sky.css')");
-    expect(component).toContain("data-sky-initial={hasStillSky ? '' : undefined}");
+    expect(frontmatter).toContain("import '../styles/sky.css';");
+    expect(component).toContain('data-sky-fallback="" data-sky-initial aria-hidden="true"');
     expect(component).toContain('--sky-initial-gradient: var(--sky-day, var(--home-ground))');
     expect(component).toContain('--sky-initial-gradient: var(--sky-night, var(--home-ground))');
     expect(component).toContain('background-image: var(--sky-initial-gradient)');
