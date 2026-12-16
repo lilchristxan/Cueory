@@ -3,7 +3,7 @@ import { attachResumeLifecycle, clearResume, readResume, saveResume, type Resume
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
-import TachyyyMode from './TachyyyMode';
+import TachyyyMode from './TachyyyMode.tsx';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
 interface Props { set: OrganizerSet; page?: string }
