@@ -206,6 +206,7 @@ const inks = import.meta.glob<{
   applySkyInk: (root: HTMLElement, state: Pick<SkyState, 'ink'>) => void;
   SKY_THEME_CHANGE_EVENT: string;
   connectSkyThemePicker: (root: HTMLElement) => () => void;
+  readSkyThemeChoice: (root: HTMLElement) => PreviewTheme;
 }>('../scripts/skyink.ts', { eager: true });
 export const previewInk = inks['../scripts/skyink.ts'];
 const sunModule = suns['../scripts/sky/sun.ts'];
@@ -235,13 +236,18 @@ export function previewFrame(hour: number, preset: PreviewWeather, theme: Previe
 /** Bind the preview's local theme to W16's page-specific footer bridge.
  * Subscribe before connecting and always release both listeners on teardown. */
 export function connectPreviewTheme(root: HTMLElement, onChoice: (choice: PreviewTheme) => void,
-  bridge?: Pick<NonNullable<typeof previewInk>, 'SKY_THEME_CHANGE_EVENT' | 'connectSkyThemePicker'>): () => void {
+  bridge?: Pick<NonNullable<typeof previewInk>, 'SKY_THEME_CHANGE_EVENT' | 'connectSkyThemePicker'> &
+  Partial<Pick<NonNullable<typeof previewInk>, 'readSkyThemeChoice'>>): () => void {
   if (!bridge) return () => {};
   const onTheme = (event: Event) => {
     const choice = (event as CustomEvent<unknown>).detail;
     if (choice === 'light' || choice === 'dark' || choice === 'device') onChoice(choice);
   };
   root.addEventListener(bridge.SKY_THEME_CHANGE_EVENT, onTheme);
+  // connectSkyThemePicker only publishes later changes, so start from the saved pin.
+  // Read before connecting so any choice a bridge emits on connect still wins.
+  const saved = bridge.readSkyThemeChoice?.(root);
+  if (saved === 'light' || saved === 'dark' || saved === 'device') onChoice(saved);
   let disconnect: (() => void) | undefined;
   try {
     disconnect = bridge.connectSkyThemePicker?.(root);

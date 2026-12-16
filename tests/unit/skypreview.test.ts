@@ -342,6 +342,24 @@ describe('preview footer theme bridge (w17)', () => {
     expect(disconnects).toBe(2);
   });
 
+  it('starts pinned to a Light or Dark choice already saved in the footer', () => {
+    const root = new EventTarget() as unknown as HTMLElement;
+    const choices: string[] = [];
+    const bridge = {
+      SKY_THEME_CHANGE_EVENT: eventName,
+      connectSkyThemePicker: () => () => {},
+      readSkyThemeChoice: (target: HTMLElement) => {
+        expect(target).toBe(root);
+        return 'dark' as const;
+      },
+    };
+    const dispose = connectPreviewTheme(root, choice => choices.push(choice), bridge);
+    expect(choices).toEqual(['dark']);
+    root.dispatchEvent(new CustomEvent(eventName, { detail: 'light' }));
+    expect(choices).toEqual(['dark', 'light']);
+    dispose();
+  });
+
   it('does not leave a listener behind when the bridge is missing or fails to start', () => {
     const root = new EventTarget() as unknown as HTMLElement;
     const choices: string[] = [];
