@@ -958,7 +958,8 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await expect(vialoStats(other)).toContainText('played 1 day, solved 1.');
 
     await other.getByRole('button', { name: 'forget all my stats' }).click();
-    // This tab shows it at once.
+    // Return to this tab as the student would; background-page throttling must not stand in for a lost storage event.
+    await page.bringToFront();
     await expect(vialoStats(page)).toHaveCount(0);
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();
