@@ -47,6 +47,17 @@ describe('shader assembly', () => {
     expect(fragmentShader).toContain('(h1(gl_FragCoord.xy+T)-.5)/255.');
   });
 
+  it('assembles the w4-w8 owner chunks directly, in compositing order', () => {
+    const positions = ['col+=stars(uv,as,a);', 'vec2 S = vec2(SX * as, SY);', 'applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv)', 'col+=FL*vec3']
+      .map((part) => fragmentShader.indexOf(part));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(fragmentShader).not.toContain('float z=1./(uv.y+.22);');
+    expect(fragmentShader).toContain('vec2 S = vec2(SX * as, SY);');
+    expect(fragmentShader).toContain('applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv)');
+    expect(fragmentShader).toContain('col+=stars(uv,as,a);');
+  });
+
   it('inserts declarations before main and composes bodies in order', () => {
     const shader = assembleFragmentShader({
       atmosphere: { declarations: '/* atmosphere helper */', body: '/* atmosphere body */' },
