@@ -44,3 +44,7 @@ content/batches/*
 
 # wrangler dev keeps its local state here: never commit it
 .wrangler/
+
+# third-party agent skills, installed locally by scripts/install-agent-skills.sh (never committed)
+.claude/skills/
+.agents/skills/
