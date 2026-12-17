@@ -81,7 +81,7 @@ test('dragging the handle moves it, keeps it on screen, and does not draw on the
 test('arrow keys on the handle move it, Shift moves further, and it cannot leave the window', async ({ page }) => {
   await openCalc(page);
   const grab = page.getByTestId('calc-grab');
-  await expect(grab).toHaveAccessibleName('calculator, move with arrow keys');
+  await expect(grab).toHaveAccessibleName('Calculator, move with arrow keys');
   await grab.focus();
   const a = await box(page);
   await page.keyboard.press('ArrowLeft');

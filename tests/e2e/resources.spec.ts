@@ -35,7 +35,7 @@ test('is a coming-soon page, hidden from search and the sitemap', async ({ page,
 test('asks visitors to support development, linking to the configured Ko-fi page', async ({ page }) => {
   await page.goto('/resources');
   const line = page.locator('main').getByTestId('support-line');
-  await expect(line).toContainText("we're still building. please support (opens in a new tab) our development.");
+  await expect(line).toContainText("We're still building. Please support (opens in a new tab) our development.");
   const link = line.getByRole('link', { name: /^support/ });
   await expect(link).toHaveAttribute('href', site.tipPageUrl);
   await expect(link).toHaveAttribute('target', '_blank');

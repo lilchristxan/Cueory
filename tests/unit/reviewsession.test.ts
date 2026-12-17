@@ -78,22 +78,22 @@ describe('review session words', () => {
     const deck = Array.from({ length: 12 }, (_, i) => ({ id: String(i), front: 'front', back: 'back' }));
     let state = startSession(deck, {}, today, undefined, 12);
     for (let i = 0; i < 12; i++) state = answer(state, i < 9 ? 'knew' : 'missed');
-    expect(summaryInWords(state)).toBe('you reviewed 12 cards: 9 you knew, 3 come back tomorrow. next review: tomorrow.');
+    expect(summaryInWords(state)).toBe('You reviewed 12 cards: 9 you knew, 3 come back tomorrow. Next review: tomorrow.');
   });
   it('uses singular card and comes, and a three-day interval for a newly known card', () => {
     const state = startSession(cards.slice(0, 1), {}, today);
-    expect(summaryInWords(answer(state, 'knew'))).toBe('you reviewed 1 card: 1 you knew, 0 come back tomorrow. next review: in 3 days.');
-    expect(summaryInWords(answer(state, 'missed'))).toBe('you reviewed 1 card: 0 you knew, 1 comes back tomorrow. next review: tomorrow.');
+    expect(summaryInWords(answer(state, 'knew'))).toBe('You reviewed 1 card: 1 you knew, 0 come back tomorrow. Next review: in 3 days.');
+    expect(summaryInWords(answer(state, 'missed'))).toBe('You reviewed 1 card: 0 you knew, 1 comes back tomorrow. Next review: tomorrow.');
   });
   it('says nothing due and names the next review when there is one', () => {
-    expect(summaryInWords(startSession([], {}, today))).toBe('nothing to review today.');
+    expect(summaryInWords(startSession([], {}, today))).toBe('Nothing to review today.');
     const state = startSession(cards.slice(0, 1), { red: [knew('2026-10-31')] }, today);
-    expect(summaryInWords(state)).toBe('nothing to review today. next review: in 2 days.');
+    expect(summaryInWords(state)).toBe('Nothing to review today. Next review: in 2 days.');
   });
   it('uses the session exam date, or an explicit summary override', () => {
     const state = answer(startSession(cards.slice(0, 1), {}, today, '2026-11-03'), 'knew');
-    expect(summaryInWords(state)).toContain('next review: tomorrow.');
-    expect(summaryInWords(state, '2026-11-20')).toContain('next review: in 3 days.');
+    expect(summaryInWords(state)).toContain('Next review: tomorrow.');
+    expect(summaryInWords(state, '2026-11-20')).toContain('Next review: in 3 days.');
   });
 
   it('validates an explicit summary exam date even for an empty session', () => {

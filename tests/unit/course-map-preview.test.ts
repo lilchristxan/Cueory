@@ -64,6 +64,6 @@ describe('course map preview view model', () => {
     expect(lessonWord('coming soon')).toBe('coming soon');
     expect(lessonWord('complete')).toBe('complete');
     expect(lessonWord('ready')).toBe('ready');
-    expect(lessonWord('practice')).toMatch(/^in progress: /);
+    expect(lessonWord('practice')).toMatch(/^In progress: /);
   });
 });

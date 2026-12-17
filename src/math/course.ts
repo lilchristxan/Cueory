@@ -29,8 +29,8 @@ export function totals(course: MathCourse) {
 /** The status chip on a module card of the course home. */
 export function moduleChip(module: MathModule, isCurrent: boolean): { text: string; tone: 'good' | 'ink' | 'accent' } | undefined {
   const total = module.lessons.length;
-  if (module.done === total) return { text: 'done', tone: 'good' };
-  if (isCurrent) return { text: "you're here", tone: 'ink' };
+  if (module.done === total) return { text: 'Done', tone: 'good' };
+  if (isCurrent) return { text: "You're here", tone: 'ink' };
   if (module.done > 0) return { text: `${module.done} of ${total}`, tone: 'accent' };
   return undefined;
 }
