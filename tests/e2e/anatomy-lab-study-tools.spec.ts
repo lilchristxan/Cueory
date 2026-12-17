@@ -234,8 +234,8 @@ test.describe('anatomy lab study tools', () => {
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
-    // The legend goes in the same render that turns recall off, but the overlay redraws its labels in the effect after
-    // it, so wait for the names to replace the numbers before reading (the count is the same before and after).
+    // The overlay's label text is rebuilt in an effect after the switch re-renders, so the label count (4 before and
+    // after) cannot signal it: poll the exact names until the effect has run, rather than reading one stale frame.
     await expect
       .poll(async () => (await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort())
       .toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
