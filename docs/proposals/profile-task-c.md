@@ -97,15 +97,16 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
 ### Mastery formula (transparent, client-computable from user-owned rows)
 For each course in `courses`:
 - **Objective mastery (`O`, `0..1`):** mean of per-objective scores over every objective id the course's curriculum lists. `adaptive_objective_progress` stores only counters, so each objective's score is computed from its row as `o = right_count / greatest(right_count + wrong_count, 3)`: plain accuracy, except that fewer than 3 answers cannot reach `1`. An objective with no row scores `0`. This replaces the event replay in `src/scripts/unitmastery.ts` for the profile figure only, so it works from server rows on any device.
-- **Practice quiz score (`Q`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `quiz` attempt across all modules in that course (unattempted modules count as `0`).
-- **Module test score (`T`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `module_test` attempt across all modules in that course (unattempted modules count as `0`).
+- **Practice quiz score (`Q`, `0..1`):** the sum, over every module in the course, of the accuracy (`score / total`) of the student's **latest** `quiz` attempt in that module, divided by the total number of modules in the course. A module with no attempt adds `0`.
+- **Module test score (`T`, `0..1`):** the sum, over every module in the course, of the accuracy (`score / total`) of the student's **latest** `module_test` attempt in that module, divided by the total number of modules in the course. A module with no attempt adds `0`.
 - **Overall course mastery % (`0–100`):**
   - `round(100 * (0.40 * O + 0.25 * Q + 0.35 * T))`
   - Rationale: module tests (`35%`) and adaptive objective mastery (`40%`) carry the primary mastery signal because they reflect cumulative synthesis and recall, while lesson quizzes (`25%`) reward steady practice without letting early retries alone inflate mastery to 100%.
 
 ### RLS & lifecycle
 - Enable RLS on `public.assessment_attempts`.
-- Owner-only `SELECT`, `INSERT`, `DELETE` (`auth.uid() = user_id`), no `UPDATE` needed (append-only attempts, or delete on account deletion via `on delete cascade`).
+- Owner-only `SELECT` and `DELETE` (`auth.uid() = user_id`); no direct `INSERT` or `UPDATE` from the browser.
+- Attempts are written only through a `SECURITY DEFINER` RPC (for example `record_assessment_attempt(p_kind, p_ref, p_answers)`) with `search_path = ''` and execute granted to `authenticated` only. It scores the submitted answers on the server against the answer keys, so a student cannot store a score they did not earn, and it rate-limits writes like `record_study_seconds`. Rows are removed on account deletion via `on delete cascade`.
 - Exported in Download my data alongside study progress.
 
 ### Proposed `/privacy` wording
