@@ -3,7 +3,6 @@ import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import ProgressPanel from '../islands/ProgressPanel';
 import GuestImportOffer from '../islands/GuestImportOffer.tsx';
-import BrandMark from '../components/BrandMark.astro';
 import { onboardingShown } from '../lessons/draftgate';
 
 const decks = (await getCollection('cards'))
@@ -29,7 +28,6 @@ const decks = (await getCollection('cards'))
       <noscript>
         <p>this page needs javascript turned on to read what your browser saved.</p>
       </noscript>
-      <BrandMark path="/progress" />
     </div>
   </div>
 </Layout>

@@ -256,6 +256,38 @@ test('pages: duplicate, move, delete to Trash and restore', async ({ page }, inf
   await expect(side.getByRole('group', { name: 'Search results' }).getByRole('button')).toHaveCount(1);
 });
 
+test('Markdown export keeps its object URL live after the download starts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = { created: [] as string[], revoked: [] as string[] };
+    (window as Window & { __notebookBlobUrls?: typeof state }).__notebookBlobUrls = state;
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      const url = create(blob);
+      state.created.push(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      state.revoked.push(url);
+      revoke(url);
+    };
+  });
+  await openEditor(page);
+  await write(page, 'A note for export.');
+
+  const downloadStarted = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Export Markdown' }).click();
+  const download = await downloadStarted;
+  expect(download.suggestedFilename()).toMatch(/\.md$/);
+  expect(await download.failure()).toBeNull();
+  const urls = await page.evaluate(() => (window as Window & {
+    __notebookBlobUrls?: { created: string[]; revoked: string[] };
+  }).__notebookBlobUrls);
+  expect(urls?.created).toHaveLength(1);
+  expect(urls?.revoked).not.toContain(urls?.created[0]);
+});
+
 test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'the simultaneous sidebar and editor need a docked layout');
   // The portrait tablet uses a drawer that intentionally blocks editor clicks.

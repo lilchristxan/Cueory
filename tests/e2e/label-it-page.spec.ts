@@ -292,6 +292,24 @@ test.describe('Label it page', () => {
     const transition = await page.getByRole('button', { name: 'Good', exact: true }).evaluate((node) => getComputedStyle(node).transitionDuration);
     expect(Number.parseFloat(transition)).toBeLessThan(0.001);
   });
+
+  test('"Toggle masks" is readable from its first frame after "Show answer"', async ({ page }) => {
+    await page.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
+    // Read inside the page, one frame after the press: a check from outside comes too late to see a 0.15 s fade.
+    const first = await page.evaluate(() => new Promise<{ words: string; color: string; background: string; fades: number }>((done) => {
+      const show = document.querySelector<HTMLButtonElement>('.li-foot .li-pill')!;
+      show.addEventListener('click', () => requestAnimationFrame(() => {
+        const button = document.querySelector<HTMLButtonElement>('.li-foot .li-pill')!;
+        const style = getComputedStyle(button);
+        done({ words: button.textContent!.trim(), color: style.color, background: style.backgroundColor, fades: button.getAnimations().length });
+      }));
+      show.click();
+    }));
+    expect(first.words).toBe('Toggle masks');
+    expect(first.background).not.toBe(first.color);
+    expect(first.fades).toBe(0);
+  });
 });
 
 test.describe('label it without JavaScript', () => {

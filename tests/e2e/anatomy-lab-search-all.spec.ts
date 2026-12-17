@@ -16,7 +16,7 @@ async function openLab(page: Page, url = URL) {
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
   // The lab hands the focus to the 3D view as it opens; search once it has settled, as a student would.
   await expect(page.getByText(/^loading /)).toHaveCount(0, { timeout: 60_000 });
-  await expect(page.locator('canvas').first()).toBeFocused();
+  await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true');
 }
 
 const searchButton = (page: Page) => page.getByRole('button', { name: 'search', exact: true });

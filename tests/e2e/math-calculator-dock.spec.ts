@@ -32,9 +32,13 @@ test('the calculator is fixed, stays in view when the page scrolls, and the note
   // keep mouse.wheel everywhere else and assert actual scroll movement on every engine.
   if (!(browserName === 'webkit' && isMobile)) await page.mouse.wheel(0, 400);
   // The page must actually have scrolled, all the way to its end (a short desktop page may only scroll a few pixels).
-  const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-  expect(maxScroll).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(maxScroll - 1);
+  // The page can still grow after the first scroll (late layout on desktop WebKit), so each poll scrolls to the current
+  // end again and checks that the viewport really reaches it.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    return window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  })).toBe(true);
   const after = await box(page);
   expect(after.x).toBe(before.x);
   expect(after.y).toBe(before.y);

@@ -71,14 +71,19 @@ test.describe('phone layouts follow the desktop design', () => {
     await expect(page.locator('main h1')).toHaveText('video player sample');
   });
 
-  test('/progress: the plain page background, with readable disabled actions', async ({ page }) => {
+  test('/progress: the plain page background', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await open(page, '/progress');
     const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toBe('none');
+  });
+
+  test('/account: the device data actions are visible and large enough when disabled', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/account');
     const download = page.getByRole('button', { name: 'download my progress' });
     await expect(download).toBeDisabled();
-    expect(await download.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
   test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {

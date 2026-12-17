@@ -514,6 +514,7 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
   };
   /** Where the camera stands and where the model lands on screen, as plain attributes the browser tests read. */
   function publishView() {
+    camera.updateMatrixWorld(); // a render does this; a turn that has not rendered yet must publish the same view
     const offset = camera.position.clone().sub(controls.target);
     canvas.dataset.cameraPolar = ((Math.acos(Math.min(1, Math.max(-1, offset.y / (offset.length() || 1)))) * 180) / Math.PI).toFixed(1);
     const box = root ? extentWith(camera, canvas.clientWidth, canvas.clientHeight) : null;
@@ -892,6 +893,10 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     camera.position.copy(home.target).add(dir.setLength(distance));
     camera.up.copy(UP);
     controls.update();
+    // The view has landed: check which labels are hidden behind other structures on the very next frame, not after the
+    // idle wait, so the label layout is final when the view is (a slow engine otherwise settles it a beat later).
+    lastMove = 0;
+    visibilityDirty = true;
     requestRender();
   }
 
@@ -1210,6 +1215,8 @@ export function createLabScene({ canvas, reducedMotion, colors: initialColors, p
     }
     camera.position.copy(controls.target).add(offset);
     controls.update();
+    // Publish now, not at the next frame: a slow engine may render late, and what the page reports must not lag a turn.
+    publishView();
     requestRender();
   }
 
