@@ -30,7 +30,7 @@ export default function ConceptMap({ items }: Props) {
         onClick={() => setFilter(status)}
       >{status}</button>)}
     </div>
-    <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? 'concept shown.' : 'Concepts shown.'}</p>
+    <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? 'concept shown.' : 'concepts shown.'}</p>
     <ul className="mt-3 flex min-w-0 flex-col gap-3" aria-label="concepts">
       {visible.map((item) => <li key={item.concept} className="flex min-w-0 items-start gap-3 rounded-md border border-line p-4">
         <StatusIcon status={item.status} />

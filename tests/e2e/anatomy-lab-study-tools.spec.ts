@@ -180,7 +180,7 @@ test.describe('anatomy lab study tools', () => {
     await expect(lying).toHaveAttribute('aria-checked', 'false');
     await lying.click();
     await expect(lying).toHaveAttribute('aria-checked', 'true');
-    await expect(live(page)).toHaveText('the model lies down, seen from above.');
+    await expect(live(page)).toHaveText('The model lies down, seen from above.');
     // Lying on its back and seen from above, the model shows its front: every shape is labeled, nothing is behind.
     await expect(overlay.locator(':scope > span')).toHaveCount(NAMES.length - 1);
     await expect(overlay.locator(':scope > span[data-behind]')).toHaveCount(0);
@@ -234,8 +234,11 @@ test.describe('anatomy lab study tools', () => {
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
-    const names = await overlay.locator(':scope > span').allTextContents();
-    expect([...names].map((t) => t.trim()).sort()).toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
+    // The legend goes in the same render that turns recall off, but the overlay's labels are placed by an effect after
+    // that render (updateLabels runs on recallOn), so one read can land between the two renders and still see numbers.
+    // Wait for the labels the same way the reads above wait for their count, then hold them to the exact names.
+    await expect.poll(async () => (await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort())
+      .toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
   });
 
   test('the tools fit the screen: no sideways scrolling, every control at least 44 px, and no accessibility violations', async ({ page }) => {

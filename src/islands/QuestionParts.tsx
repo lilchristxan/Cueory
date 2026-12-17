@@ -87,7 +87,7 @@ export function ReadAloudButton({ text }: { text: string }) {
       </span>
     );
   }
-  const label = playing ? 'stop reading' : 'Read aloud';
+  const label = playing ? 'Stop reading' : 'Read aloud';
   return (
     <button type="button" aria-pressed={playing} aria-label={label} data-testid="read-aloud"
       onClick={() => player.current?.toggle(text)} className={`read-aloud ${iconPlain}`}>

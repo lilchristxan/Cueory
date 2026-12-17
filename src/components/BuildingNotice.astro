@@ -1,7 +1,7 @@
 ---
 import { site } from '../config/site';
 
-const { before, please, link, linkShort, after, more } = site.buildingNotice;
+const { before, please, link, linkShort, afterShort, after, more } = site.buildingNotice;
 ---
 
 {
@@ -14,7 +14,7 @@ const { before, please, link, linkShort, after, more } = site.buildingNotice;
       <span class="building-strip-icon" aria-hidden="true"></span>
       <span class="building-strip-text">
         {before}
-        {/* Phones show the short form: "We're still building. Support ↗ our development." (site.ts). */}
+        {/* Phones show the short form, one line: "We're still building. Support ↗ us." (site.ts). */}
         <span class="max-sm:hidden">{please}</span>
         {site.tipPageUrl ? (
           <a
@@ -34,8 +34,8 @@ const { before, please, link, linkShort, after, more } = site.buildingNotice;
             <span class="max-sm:hidden">{link}</span>
           </>
         )}
-        {after}
-        <span class="max-sm:hidden">{more}</span>
+        <span class="sm:hidden">{afterShort}</span>
+        <span class="max-sm:hidden">{after}{more}</span>
       </span>
       <span class="building-strip-icon" aria-hidden="true"></span>
     </div>

@@ -129,7 +129,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(speaker).toHaveAttribute('aria-pressed', 'false');
       await speaker.click();
       await expect(speaker).toHaveAttribute('aria-pressed', 'true');
-      await expect(speaker).toHaveAccessibleName('stop reading');
+      await expect(speaker).toHaveAccessibleName('Stop reading');
       const spoken = await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
       expect(spoken).toHaveLength(1);
       expect(spoken[0]).toContain('[sample question 1]');

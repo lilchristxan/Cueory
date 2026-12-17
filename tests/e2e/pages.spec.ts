@@ -370,7 +370,7 @@ for (const path of [...new Set(pages)]) {
     const narrow = (page.viewportSize()?.width ?? 1440) < 640;
     await expect(notice).toHaveText(
       narrow
-        ? "We're still building. Support (opens in a new tab) our development."
+        ? "We're still building. Support (opens in a new tab) us."
         : "We're still building. Please support (opens in a new tab) our development. More coming soon!",
       { useInnerText: true },
     );

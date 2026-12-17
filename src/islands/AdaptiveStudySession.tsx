@@ -159,7 +159,7 @@ function AdaptiveStudySessionBody({
     return (
       <QuestionBoard><section className="space-y-4 rounded-xl border border-line bg-surface p-6">
         <h2 ref={heading} tabIndex={-1} className="text-xl">
-          {session.answered >= SESSION_LIMIT ? 'session limit reached' : 'Nothing else due now'}
+          {session.answered >= SESSION_LIMIT ? 'Session limit reached' : 'Nothing else due now'}
         </h2>
         <p>{session.answered} {session.answered === 1 ? 'card' : 'cards'} answered this session.</p>
         <p>{mastered} of {cards.length} cards meet the spaced mastery rule.</p>

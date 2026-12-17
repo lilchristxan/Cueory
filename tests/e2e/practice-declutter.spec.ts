@@ -32,8 +32,8 @@ const samples = {
 
 const screens: Array<{ name: string; route: string; row: string; action: string; mock?: boolean }> = [
   ...mathRoutes.map((route) => ({ name: route, route, row: '.mb-choicerow', action: '[data-testid="primary-action"]' })),
-  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]', mock: true },
-  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]' },
+  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]', mock: true },
+  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]' },
 ];
 
 async function open(page: Page, screen: (typeof screens)[number]) {
@@ -154,7 +154,7 @@ for (const screen of screens) {
       await expect(more).toHaveAttribute('aria-expanded', 'true');
       const pop = page.getByTestId('more-tools-pop');
       await expect(pop).toBeVisible();
-      for (const name of ['redo', 'zoom out: more room to write', 'zoom in', 'wipe the board clean']) {
+      for (const name of ['Redo', 'Zoom out: more room to write', 'Zoom in', 'Wipe the board clean']) {
         const item = pop.getByRole('button', { name, exact: true });
         await expect(item).toBeVisible();
         const box = (await item.boundingBox())!;

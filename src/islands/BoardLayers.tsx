@@ -273,7 +273,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
               <Tog label="Marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
               <Tog label={toolName('hi', 'Highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
               <Tog label={toolName('eraser', 'Eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
-              <button type="button" className="mb-tog" aria-label={`change color: ${INK_NAMES[m.ink]}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
+              <button type="button" className="mb-tog" aria-label={`Change color: ${INK_NAMES[m.ink].toLowerCase()}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="Undo" variant="bare" onClick={act(() => m.undo())} />
               <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} hidePhone />

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // The "still building" strip must read as a proper sentence at every width (Christian, 2 Dec 2026).
 const WIDE = "We're still building. Please support (opens in a new tab) our development. More coming soon!";
-const NARROW = "We're still building. Support (opens in a new tab) our development.";
+const NARROW = "We're still building. Support (opens in a new tab) us.";
 
 for (const [name, width, expected] of [
   ['phone 390px', 390, NARROW],

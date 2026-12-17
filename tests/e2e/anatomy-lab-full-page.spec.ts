@@ -431,7 +431,7 @@ test.describe('anatomy lab: the view remote, the stage and the tree', () => {
     const dock = page.getByRole('group', { name: 'Panels' });
     const stage = (await page.getByTestId('anatomy-stage').boundingBox())!;
     const bone = dock.getByRole('button', { name: 'Body systems', exact: true });
-    const learn = dock.getByRole('button', { name: 'learn', exact: true });
+    const learn = dock.getByRole('button', { name: 'Learn', exact: true });
     const remote = dock.getByRole('button', { name: 'Controls', exact: true });
     const [b, l, r] = await Promise.all([bone, learn, remote].map(async (button) => (await button.boundingBox())!));
     for (const box of [b, l, r]) {

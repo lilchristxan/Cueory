@@ -2742,7 +2742,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           {bulkPrompt?.systemKey === system.key && (
             <div
               role="group"
-              aria-label={bulkPrompt.kind === 'all' ? 'confirm loading every body layer' : 'Confirm opening saved view'}
+              aria-label={bulkPrompt.kind === 'all' ? 'Confirm loading every body layer' : 'Confirm opening saved view'}
               className="lab-glass space-y-3 p-4"
               data-testid={bulkPrompt.kind === 'all' ? 'anatomy-bulk-confirm' : 'anatomy-saved-view-confirm'}
               onKeyDown={(event) => {
@@ -2760,7 +2760,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </p>
               <div className="flex flex-wrap gap-2">
                 <button ref={confirmBulkButtonRef} type="button" className={primaryButton} onClick={() => finishBulkPrompt(true)}>
-                  {bulkPrompt.kind === 'all' ? 'load every layer' : 'Load this saved view'}
+                  {bulkPrompt.kind === 'all' ? 'Load every layer' : 'Load this saved view'}
                 </button>
                 <button type="button" className={secondaryButton} onClick={() => finishBulkPrompt(false)}>
                   Keep current view
@@ -2914,7 +2914,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   {/* Hidden, the box is a bone in a circle (Christian, 2026-11-27): an icon for this box, not decoration. */}
                   {treeMin ? <BoneIcon /> : <span aria-hidden="true">−</span>}
-                  <span className="sr-only">{treeMin ? 'show the body systems box' : 'Hide the body systems box'}</span>
+                  <span className="sr-only">{treeMin ? 'Show the body systems box' : 'Hide the body systems box'}</span>
                 </button>
               </div>
               {/* The box's body is what scrolls (a scroller that ignores the pointer cannot be wheeled or dragged). */}
@@ -3082,7 +3082,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               >
                 {/* Hidden, the box is a remote control in a circle (Christian, 2026-11-27). */}
                 {remoteMin ? <RemoteIcon /> : <span aria-hidden="true">−</span>}
-                <span className="sr-only">{remoteMin ? 'show the controls' : 'Hide the controls'}</span>
+                <span className="sr-only">{remoteMin ? 'Show the controls' : 'Hide the controls'}</span>
               </button>
             </div>
             <div id="lab-remote-view" role="group" aria-label="View" hidden={remoteShut}>
@@ -3337,7 +3337,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       comparison.setPosture(p);
                       if (sceneRef.current) comparison.applyCameraState(sceneRef.current.cameraState());
                     }
-                    setAnnounce(p === 'lying' ? 'the model lies down, seen from above.' : 'The model stands, in the anterior view.');
+                    setAnnounce(p === 'lying' ? 'The model lies down, seen from above.' : 'The model stands, in the anterior view.');
                   }}
                 />
                 <LabSwitch

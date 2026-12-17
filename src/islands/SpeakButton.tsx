@@ -71,7 +71,7 @@ export default function SpeakButton({ text, what = 'This card' }: Props) {
       type="button"
       onClick={toggle}
       aria-pressed={speaking}
-      aria-label={speaking ? 'stop reading' : `Read ${what} aloud`}
+      aria-label={speaking ? 'Stop reading' : `Read ${what} aloud`}
       data-testid="speak-button"
       className="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill text-ink-soft hover:text-ink"
     >

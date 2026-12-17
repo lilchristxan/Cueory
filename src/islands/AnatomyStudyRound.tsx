@@ -86,7 +86,7 @@ export function StudyRoundSide({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="anatomy-study-title" className="lab-name m-0">{groupName} · {test ? 'Test it' : 'Learn it'}</h2>
-          <p className="lab-cap">{test ? 'type the name from memory' : 'Type the name to move on'}</p>
+          <p className="lab-cap">{test ? 'Type the name from memory' : 'Type the name to move on'}</p>
         </div>
         <button type="button" className="lab-btn lab-round shrink-0" aria-label="Stop the round" onClick={onClose}>×</button>
       </div>

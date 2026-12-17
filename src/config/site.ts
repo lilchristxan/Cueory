@@ -24,8 +24,9 @@ export const site = {
    * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
    */
   /**
-   * The "still building" strip. On phones `before`, the capitalized link and `after` show ("We're still building. Support our development."), so the
-   * strip stays on one line; `please` and `more` join them from 40 rem up (Christian, 1 Dec 2026: declutter phones).
+   * The "still building" strip. On phones `before`, `linkShort` and `afterShort` show ("We're still building. Support
+   * us."), a whole sentence that still fits on one line, so the page below does not move (Christian, 1 Dec 2026:
+   * declutter phones). From 40 rem up `please`, `link`, `after` and `more` show instead.
    */
   buildingNotice: {
     before: "We're still building. ",
@@ -33,6 +34,8 @@ export const site = {
     link: 'support',
     /** The link's word where "Please" is hidden (phones), so the short form is still a sentence. */
     linkShort: 'Support',
+    /** The phone sentence's end: " our development." would wrap the strip onto a second line at 390 px. */
+    afterShort: ' us.',
     after: ' our development.',
     more: ' More coming soon!',
   },

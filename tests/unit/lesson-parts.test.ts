@@ -8,8 +8,8 @@ import PlaceholderBlock from '../../src/components/PlaceholderBlock.astro';
 import { site } from '../../src/config/site';
 
 const kinds = [
-  ['note', 'note'],
-  ['remember', 'remember'],
+  ['note', 'Note'],
+  ['remember', 'Remember'],
   ['try-it', 'Try it'],
 ] as const;
 
