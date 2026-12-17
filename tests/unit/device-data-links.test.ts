@@ -16,6 +16,12 @@ describe('device-data links after /progress was retired', () => {
     expect(privacy).not.toContain('href="/progress"');
   });
 
+  it('points the onboarding "see what\u2019s saved on this device" link at /account', () => {
+    const onboarding = read('src/islands/Onboarding.tsx');
+    expect(onboarding).toContain('<a href="/account">see what\u2019s saved on this device</a>');
+    expect(onboarding).not.toContain('<a href="/profile">see what');
+  });
+
   it('mounts the device-data controls on /account outside the sign-in-gated settings', () => {
     const account = read('src/pages/account.astro');
     expect(account).toContain('<DeviceProgressData client:only="react"');
@@ -23,7 +29,7 @@ describe('device-data links after /progress was retired', () => {
 
   it('mounts the guest import offer on the profile page, only once the student is signed in', () => {
     const profile = read('src/islands/ProfilePage.tsx');
-    expect(profile).toContain("import GuestImportOffer from './GuestImportOffer';");
+    expect(profile).toContain("lazy(() => import('./GuestImportOffer.tsx'))");
     const ready = profile.indexOf('{ready && (');
     const offer = profile.indexOf('<GuestImportOffer />');
     expect(ready).toBeGreaterThan(-1);

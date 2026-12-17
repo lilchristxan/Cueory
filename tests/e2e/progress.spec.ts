@@ -26,7 +26,7 @@ const noSideScroll = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 };
 
-test('onboarding answers are saved on this device and link to /profile', async ({ page }) => {
+test('onboarding answers are saved on this device and link to /account', async ({ page }) => {
   test.slow(); // several accessibility scans in one flow
   await page.goto('/start');
   await expect(page.locator('h1')).toHaveText('get started');
@@ -43,9 +43,10 @@ test('onboarding answers are saved on this device and link to /profile', async (
   expect((await saved(page)).onboarding).toEqual({ course: 'med-surg-1', examDate: '2027-05-12', done: true });
 
   const link = page.getByRole('link', { name: 'see what’s saved on this device' });
-  await expect(link).toHaveAttribute('href', '/profile');
+  await expect(link).toHaveAttribute('href', '/account');
   await link.click();
-  await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
+  await expect(page).toHaveURL(/\/account\/?$/);
+  await expect(page.getByRole('button', { name: 'download my progress' })).toBeVisible();
   await axe(page);
 
   // The answers come back pre-filled on their own screens.
@@ -137,12 +138,12 @@ test('card piles and stars link to /profile; download and forget work on /accoun
   await page.getByRole('button', { name: 'Still learning' }).click();
 
   const clearLink = page.getByRole('link', { name: 'See or clear them' });
-  await expect(clearLink).toHaveAttribute('href', '/profile');
+  await expect(clearLink).toHaveAttribute('href', '/account');
   await clearLink.click();
-  await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
+  await expect(page).toHaveURL(/\/account\/?$/);
+  await expect(page.getByRole('button', { name: 'forget my progress on this device' })).toBeVisible();
   await noSideScroll(page);
 
-  await page.goto('/account');
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'download my progress' }).click();
   const file = await downloading;

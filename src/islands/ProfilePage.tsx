@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { browserStorage, type KeyValueStorage } from '../scripts/storage';
 import { localDay } from '../scripts/localday';
 import { examPlanRow } from './examplanimport';
@@ -26,7 +26,8 @@ import {
   type ExamPlanSyncDb,
 } from './examplansync';
 import { getSupabase, type SessionState } from './supabaseclient';
-import GuestImportOffer from './GuestImportOffer';
+// Loaded after the first paint so the offer's import code stays out of the page's initial JavaScript budget.
+const GuestImportOffer = lazy(() => import('./GuestImportOffer.tsx'));
 import {
   PROFILE_SIGNIN_REDIRECT,
   countdownParts,
@@ -415,7 +416,9 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
         {ready && (
           <>
             {/* Sign-in lands here: the offer shows only to a signed-in student with saved progress to bring in. */}
-            <GuestImportOffer />
+            <Suspense fallback={null}>
+              <GuestImportOffer />
+            </Suspense>
             <section className="profile-glass profile-days-card" aria-labelledby="days-h">
               <div className="profile-card-head">
                 <h2 id="days-h" className="profile-days-heading">
