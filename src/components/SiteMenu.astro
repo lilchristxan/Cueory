@@ -29,6 +29,7 @@ const drafts = draftsAllowed({
 // "anatomy lab" row appears only once the founder has approved a system.
 const anatomyFiles = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
 const anatomyPublic = publicAnatomySystems(anatomyFiles).length > 0;
+// The account row below is hidden until AccountCorner.astro sees a signed-in session (signed-in students only).
 const primary = [...(isHomePath(Astro.url.pathname) ? [] : [drawerHomeLink]), ...drawerPrimaryLinks]
   .map((link) => (anatomyPublic && link.label === 'anatomy lab' ? { href: '/anatomy', label: link.label } : link))
   .filter((link) => ('draft' in link && link.draft === true ? drafts : true))
@@ -74,7 +75,6 @@ const current = currentHref(
       }
     </nav>
 
-    <!-- Signed-in students only: AccountCorner.astro unhides this row once the session it already reads says signed in; until then it is hidden (not focusable). -->
     <div class="mt-4" hidden data-drawer-account>
       <a href="/account" class="drawer-row">account settings</a>
     </div>
@@ -259,7 +259,6 @@ const current = currentHref(
   }
 
   const dialog = document.querySelector<HTMLDialogElement>('#site-menu');
-
   // ☰ and, on wide screens, the round search button in the top bar: both open this panel.
   const openButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-open]')];
   const openButton = openButtons[0];
