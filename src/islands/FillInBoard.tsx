@@ -473,9 +473,9 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
         {previous.length > 0 && (
           <section className="mt-6" aria-labelledby={`${id}-submitted`}>
             <h2 id={`${id}-submitted`} className="text-sm font-medium">Your submitted answers</h2>
-            <ol className="mt-2 space-y-1 text-sm text-ink-soft">
+            <ol className="mt-2 space-y-1 text-sm text-ink-soft wrap-anywhere">
               {previous.map(({ key, position, word }) => (
-                <li key={key} className="wrap-anywhere">Item {position}: {word}</li>
+                <li key={key}>Item {position}: {word}</li>
               ))}
             </ol>
           </section>
