@@ -33,6 +33,9 @@ function release() {
 if (dialog) {
   dialog.addEventListener('toggle', () => (dialog.open ? lock() : release()));
   dialog.addEventListener('close', release);
-  for (const link of dialog.querySelectorAll('a')) link.addEventListener('click', release);
+  // Delegated, so result links the search draws later release the page too.
+  dialog.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) release();
+  });
   lock();
 }

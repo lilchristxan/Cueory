@@ -114,7 +114,7 @@ describe('the page behind the open side panel', () => {
     expect(lock).toContain("root.style.overflow = 'hidden'");
     expect(lock).toContain('window.scrollTo(x, y)');
     expect(lock).toMatch(/dialog\.addEventListener\('close', release\)/);
-    // A menu link releases the lock before the browser follows it, so a same-page link is not undone by the release.
-    expect(lock).toMatch(/link\.addEventListener\('click', release\)/);
+    // A menu link, including a search result drawn later, releases the lock before the browser follows it, so a same-page link is not undone by the release.
+    expect(lock).toMatch(/dialog\.addEventListener\('click'[\s\S]*closest\('a'\)\) release\(\)/);
   });
 });
