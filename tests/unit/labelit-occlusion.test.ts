@@ -7,6 +7,9 @@ import {
   createHistory,
   defaultPolygon,
   expandToGroups,
+  MAX_PICTURE_CHARS,
+  MAX_PICTURE_SIDE,
+  capPictureSize,
   fitSize,
   groupShapes,
   isFinished,
@@ -234,5 +237,13 @@ describe('picture fit and zoom', () => {
     expect(zoomBy(1, -1)).toBe(0.75);
     expect(zoomBy(3, 1)).toBe(3);
     expect(zoomBy(0.5, -1)).toBe(0.5);
+  });
+
+  it('caps uploaded picture dimensions to MAX_PICTURE_SIDE without enlarging smaller images', () => {
+    expect(MAX_PICTURE_SIDE).toBe(1280);
+    expect(MAX_PICTURE_CHARS).toBe(2_000_000);
+    expect(capPictureSize(2560, 1280)).toEqual({ width: 1280, height: 640 });
+    expect(capPictureSize(800, 600)).toEqual({ width: 800, height: 600 });
+    expect(capPictureSize(0, 500)).toEqual({ width: 0, height: 0 });
   });
 });

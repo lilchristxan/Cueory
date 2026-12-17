@@ -6,6 +6,8 @@ import { Editor, ModeChoice } from './Editor';
 import { Icon } from './icons';
 import { Review } from './Review';
 import {
+  MAX_PICTURE_CHARS,
+  capPictureSize,
   cardWords,
   cardsOf,
   createHistory,
@@ -69,10 +71,38 @@ function readPicture(file: File): Promise<Picture> {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('read'));
     reader.onload = () => {
+      const raw = String(reader.result);
       const image = new Image();
       image.onerror = () => reject(new Error('open'));
-      image.onload = () => resolve({ src: String(reader.result), alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
-      image.src = String(reader.result);
+      image.onload = () => {
+        const size = capPictureSize(image.naturalWidth, image.naturalHeight);
+        if (size.width === 0 || size.height === 0) {
+          reject(new Error('open'));
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = size.width;
+        canvas.height = size.height;
+        const context = canvas.getContext('2d');
+        if (!context) {
+          resolve({ src: raw, alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
+          return;
+        }
+        // Lay see-through pictures on white paper (--picture-paper) before keeping as JPEG in tab memory only.
+        const paper = getComputedStyle(document.documentElement).getPropertyValue('--picture-paper').trim();
+        if (paper) {
+          context.fillStyle = paper;
+          context.fillRect(0, 0, size.width, size.height);
+        }
+        context.drawImage(image, 0, 0, size.width, size.height);
+        const scaled = canvas.toDataURL('image/jpeg', 0.85);
+        if (scaled.length > MAX_PICTURE_CHARS) {
+          reject(new Error('size'));
+          return;
+        }
+        resolve({ src: scaled, alt: 'Your picture', width: size.width, height: size.height });
+      };
+      image.src = raw;
     };
     reader.readAsDataURL(file);
   });
