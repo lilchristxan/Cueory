@@ -27,6 +27,13 @@ export function BlankPopover({ blank, onClose, onAdd, onRemoveAlt, onRemove }: P
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Closes the popover and hands focus back to the blank's chip, for Escape and the close button alike. */
+  const close = () => {
+    const chip = box.current?.parentElement?.querySelector<HTMLElement>('.fi-chip');
+    onClose();
+    requestAnimationFrame(() => chip?.focus());
+  };
+
   const add = () => {
     if (!value.trim()) return;
     onAdd(value);
@@ -44,15 +51,13 @@ export function BlankPopover({ blank, onClose, onAdd, onRemoveAlt, onRemove }: P
         if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          const chip = box.current?.parentElement?.querySelector<HTMLElement>('.fi-chip');
-          onClose();
-          requestAnimationFrame(() => chip?.focus());
+          close();
         }
       }}
     >
       <div className="fi-popover-head">
         <div className="fi-popover-word">{blank.word}</div>
-        <button type="button" className="fi-icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+        <button type="button" className="fi-icon-button" aria-label="Close" onClick={close}><Icon name="close" /></button>
       </div>
       <div className="fi-popover-field">
         <label className="fi-label" htmlFor={`${fieldId}`}>Also accept</label>

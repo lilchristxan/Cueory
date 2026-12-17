@@ -15,7 +15,7 @@ interface Props {
   /** Position of the blank whose popover is open, in the line's segments. */
   openBlank: number | null;
   onStartEdit: (id: string) => void;
-  onCommit: (id: string, raw: string, next: boolean) => void;
+  onCommit: (id: string, raw: string, next: boolean) => boolean;
   onDelete: (id: string) => void;
   onOpenBlank: (id: string, segIndex: number | null) => void;
   onKeyboard: (id: string, range: KeyboardRange | null) => void;
@@ -139,7 +139,7 @@ export function LineRow(props: Props) {
   );
 }
 
-function LineEditor({ number, initial, focus, onCommit }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, next: boolean) => void }) {
+function LineEditor({ number, initial, focus, onCommit }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, next: boolean) => boolean | void }) {
   const [value, setValue] = useState(initial);
   const box = useRef<HTMLTextAreaElement>(null);
   const done = useRef(false);
@@ -153,8 +153,9 @@ function LineEditor({ number, initial, focus, onCommit }: { number: number; init
     if (done.current) return;
     // Tabbing out of an empty line leaves it where it is, so focus is never lost with it; Enter or Escape on an empty line removes it.
     if (blurred && !value.trim()) return;
+    // Set before committing so a blur during unmount cannot commit twice; reset when the line is rejected (too long) so it stays editable.
     done.current = true;
-    onCommit(value, next);
+    if (onCommit(value, next) === false) done.current = false;
   };
   return (
     <div className="fi-grow" data-value={`${value} `}>

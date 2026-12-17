@@ -223,3 +223,18 @@ describe('long word banks', () => {
     expect(pages.slice(0, 2).map((page) => page.length)).toEqual([5, 8]);
   });
 });
+
+describe('splitEdited', () => {
+  it('splits on newlines, keeps the first id and drops empty lines', async () => {
+    const { splitEdited } = await import('../../src/islands/fillin/model');
+    const made = splitEdited('one [[two]]\n\n  three ', 'keep', 500)!;
+    expect(made.map((line) => line.id)[0]).toBe('keep');
+    expect(made).toHaveLength(2);
+  });
+  it('rejects a line over the limit, and accepts the shortened text afterwards', async () => {
+    const { splitEdited } = await import('../../src/islands/fillin/model');
+    expect(splitEdited('a'.repeat(501), 'x', 500)).toBeNull();
+    expect(splitEdited('[[' + 'a'.repeat(501) + ']]', 'x', 500)).toBeNull();
+    expect(splitEdited('a'.repeat(500), 'x', 500)).toHaveLength(1);
+  });
+});

@@ -93,6 +93,13 @@ export function blankSpans(line: Line): Span[] {
 }
 
 export const blanksOf = (line: Line): BlankSeg[] => line.segs.filter((seg): seg is BlankSeg => seg.kind === 'blank');
+/** Splits the text of a line editor into lines, the first keeping `id`. Null when any line is longer than `max` characters. */
+export function splitEdited(raw: string, id: string, max: number): Line[] | null {
+  const parts = raw.split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
+  const made = parts.map((part, i) => parseLine(part, i === 0 ? id : newId()));
+  return made.some((line) => flatText(line).length > max) ? null : made;
+}
+
 export const hasText = (line: Line): boolean => flatText(line).trim().length > 0;
 
 const isWordChar = (char: string | undefined): boolean => char !== undefined && /[\p{L}\p{N}'’-]/u.test(char);

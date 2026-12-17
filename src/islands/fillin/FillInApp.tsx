@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { LineRow, type KeyboardRange } from './LineRow';
 import { MoreMenu } from './MoreMenu';
 import {
-  addAlt, blanksOf, flatText, hasText, markableRange, markRange, newId, parseLine, practiceLines, removeAlt, unmarkBlank, type Line,
+  addAlt, blanksOf, flatText, hasText, markableRange, markRange, newId, practiceLines, removeAlt, splitEdited, unmarkBlank, type Line,
 } from './model';
 import { Practice } from './Practice';
 import { PrintDialog } from './PrintDialog';
@@ -149,12 +149,12 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setFocusId(line.id);
   };
 
-  const commit = (id: string, raw: string, next: boolean) => {
-    const parts = raw.split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
-    const made = parts.map((part, i) => parseLine(part, i === 0 ? id : newId()));
-    if (made.some((line) => flatText(line).length > MAX_LINE)) {
+  /** Returns false when the line is rejected, so the editor stays open and can commit again. */
+  const commit = (id: string, raw: string, next: boolean): boolean => {
+    const made = splitEdited(raw, id, MAX_LINE);
+    if (!made) {
       setMessage(`A line can have at most ${MAX_LINE} characters`);
-      return;
+      return false;
     }
     const follow = next && made.length ? emptyLine() : null;
     setLines((previous) => {
@@ -166,6 +166,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
     if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
+    return true;
   };
 
   const remove = (id: string) => {

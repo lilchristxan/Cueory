@@ -206,6 +206,11 @@ test('blanking: a blank is edited and removed from its popover, and merges when 
   await page.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
   await expect(chip(page, 'bread')).toBeFocused();
+  // The close button hands focus back to the chip as well.
+  await chip(page, 'bread').click();
+  await popover.getByRole('button', { name: 'Close' }).click();
+  await expect(popover).toHaveCount(0);
+  await expect(chip(page, 'bread')).toBeFocused();
   // Selecting across the blank and the next word makes one wider blank.
   await select(page, 1, 'the', 'cool', 'native');
   await make(page).click();
