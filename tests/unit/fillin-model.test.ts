@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAlt, applyEdit, blankSpans, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
+  addAlt, appendImport, applyEdit, blankSpans, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
   serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank,
 } from '../../src/islands/fillin/model';
 
@@ -221,6 +221,26 @@ describe('long word banks', () => {
     const pages = paginate(many, { bankRows: [10, 10] });
     expect(pages.flat().map((l) => l.id)).toEqual(many.map((l) => l.id));
     expect(pages.slice(0, 2).map((page) => page.length)).toEqual([5, 8]);
+  });
+});
+
+describe('importing lines', () => {
+  const many = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => parseLine(`${prefix} ${i + 1}`, `${prefix}${i}`));
+  it('adds every imported line after the lines with text, dropping empty lines', () => {
+    const result = appendImport([parseLine('kept', 'a'), parseLine('', 'empty')], many(2, 'new'), 300);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.lines.map(flatText)).toEqual(['kept', 'new 1', 'new 2']);
+    expect(result.added).toBe(2);
+  });
+  it('fills the set exactly to the limit', () => {
+    const result = appendImport(many(290, 'old'), many(10, 'new'), 300);
+    expect(result.ok && result.lines).toHaveLength(300);
+  });
+  it('rejects an import past the room left and reports that room, rather than cutting it off', () => {
+    expect(appendImport(many(290, 'old'), many(20, 'new'), 300)).toEqual({ ok: false, room: 10 });
+    expect(appendImport(many(300, 'old'), many(1, 'new'), 300)).toEqual({ ok: false, room: 0 });
+    expect(appendImport([], many(301, 'new'), 300)).toEqual({ ok: false, room: 300 });
   });
 });
 

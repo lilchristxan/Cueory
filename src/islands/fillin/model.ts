@@ -125,6 +125,19 @@ export function applyEdit(
   return { ok: true, lines: [...lines.slice(0, at), ...made, ...(follow ? [follow] : []), ...lines.slice(at + 1)], follow };
 }
 
+export type ImportResult = { ok: true; lines: Line[]; added: number } | { ok: false; room: number };
+
+/**
+ * Adds imported lines after the lines that have text (empty lines are dropped). Nothing changes, and the room left comes back,
+ * when the import would take the set past maxLines, so an import is never cut off part way.
+ */
+export function appendImport(lines: readonly Line[], imported: readonly Line[], maxLines: number): ImportResult {
+  const kept = lines.filter(hasText);
+  const room = Math.max(0, maxLines - kept.length);
+  if (imported.length > room) return { ok: false, room };
+  return { ok: true, lines: [...kept, ...imported], added: imported.length };
+}
+
 /** Whether leaving the page would lose writing: a line with text, or text still in the open line editor. */
 export const hasUnsavedWork = (lines: readonly Line[], draft: string): boolean => lines.some(hasText) || draft.trim().length > 0;
 

@@ -140,6 +140,44 @@ test('writing: pasted text with several lines becomes several lines', async ({ p
   await expect(text(page, 2)).toHaveText(lines[1]!);
 });
 
+test('writing: Escape ends writing and returns focus to the line, or to Add line when the empty line goes', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Line 1' }).click();
+  await page.keyboard.type(lines[0]!);
+  await page.keyboard.press('Escape');
+  await expect(text(page, 1)).toHaveText(lines[0]!);
+  await expect(text(page, 1)).toBeFocused();
+  // The student keeps their place: the arrow keys pick words in the line straight away.
+  await page.keyboard.press('ArrowRight');
+  await expect(text(page, 1).locator('.fi-mark')).toHaveText('Whisk');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.getByRole('textbox', { name: 'Line 2' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.fi-row')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeFocused();
+});
+
+test('writing: a line over the limit keeps its text and stays open when Add line is pressed', async ({ page }) => {
+  await open(page);
+  const box = page.getByRole('textbox', { name: 'Line 1' });
+  const long = 'a'.repeat(501);
+  await box.fill(long);
+  await box.blur();
+  await expect(page.getByRole('alert')).toHaveText('A line can have at most 500 characters.');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(box).toHaveValue(long);
+  await expect(box).toBeFocused();
+  await expect(page.locator('.fi-row')).toHaveCount(1);
+  // Once shortened, the line commits and Add line starts the next one.
+  await box.fill('a'.repeat(500));
+  await box.blur();
+  await expect(page.locator('.fi-error')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.locator('.fi-row')).toHaveCount(2);
+  await expect(page.getByRole('textbox', { name: 'Line 2' })).toBeFocused();
+  await expect(text(page, 1)).toHaveText('a'.repeat(500));
+});
+
 test('blanking: selecting words with the mouse or by touch, then Make blank', async ({ page }, info) => {
   await open(page);
   await write(page);
@@ -306,6 +344,24 @@ test('CSV: a file with no lines says so', async ({ page }) => {
   await open(page);
   await importCsv(page, '');
   await expect(page.getByRole('alert')).toHaveText('That file has no lines.');
+});
+
+test('CSV: a file with more lines than the set has room for is refused whole, not cut off', async ({ page }) => {
+  await open(page);
+  const numbered = (n: number, word: string) => Array.from({ length: n }, (_, i) => `${word} line ${i + 1}`).join('\n');
+  await importCsv(page, numbered(290, 'Old'));
+  await expect(page.locator('.fi-row')).toHaveCount(290);
+  await importCsv(page, numbered(20, 'New'));
+  await expect(page.getByRole('alert')).toHaveText('That file has 20 lines, but the set only has room for 10 more.');
+  await expect(page.locator('.fi-row')).toHaveCount(290);
+  await expect(page.getByText('New line 1', { exact: true })).toHaveCount(0);
+  await importCsv(page, numbered(10, 'New'));
+  await expect(page.locator('.fi-row')).toHaveCount(300);
+  await expect(page.locator('.fi-error')).toHaveCount(0);
+  await expect(page.locator('.fi-app p[role="status"]')).toHaveText('10 lines added');
+  await importCsv(page, numbered(1, 'Extra'));
+  await expect(page.getByRole('alert')).toHaveText('The set already has 300 lines, the most a set can hold.');
+  await expect(page.locator('.fi-row')).toHaveCount(300);
 });
 
 test('signed out: Sign in to save, no Save, and nothing is stored on the device', async ({ page }) => {

@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { LineRow, type KeyboardRange } from './LineRow';
 import { MoreMenu } from './MoreMenu';
 import {
-  addAlt, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, unmarkBlank, type Line,
+  addAlt, appendImport, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, unmarkBlank, type Line,
 } from './model';
 import { Practice } from './Practice';
 import { PrintDialog } from './PrintDialog';
@@ -64,6 +64,8 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
   const draft = useRef('');
+  /** True while the open line editor holds text it could not commit (too long, or too many lines), until it commits or closes. */
+  const rejected = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -137,7 +139,18 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     clearSelection();
   }, [sel, selectedLine, range, selectedText, clearSelection]);
 
+  /**
+   * True when the open editor holds rejected text, which closing it would lose. Focus goes back to it, and the action that
+   * would close it (another line, Add line, Import, Study) does nothing, so the student can shorten the text first.
+   */
+  const editorHeld = (): boolean => {
+    if (!rejected.current || editingId === null) return false;
+    document.querySelector<HTMLTextAreaElement>('[data-fi-root] .fi-line-input')?.focus();
+    return true;
+  };
+
   const startEdit = (id: string) => {
+    if (id !== editingId && editorHeld()) return;
     clearSelection();
     setBlank(null);
     setEditingId(id);
@@ -145,6 +158,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   };
 
   const addLine = () => {
+    if (editorHeld()) return;
     const line = emptyLine();
     clearSelection();
     setLines((previous) => (previous.length >= MAX_LINES ? previous : [...previous, line]));
@@ -152,9 +166,15 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setFocusId(line.id);
   };
 
-  /** Returns false when the text is rejected (a line too long, or more lines than the set has room for), so the editor stays open with nothing lost. */
-  const commit = (id: string, raw: string, next: boolean): boolean => {
+  /**
+   * Returns false when the text is rejected (a line too long, or more lines than the set has room for), so the editor stays open
+   * with nothing lost. `how` says what ended the writing: Escape hands focus back to the line (or to Add line when the empty line
+   * was removed), so a keyboard student keeps their place; a blur leaves focus where it went.
+   */
+  const commit = (id: string, raw: string, how: 'next' | 'escape' | 'blur'): boolean => {
+    const next = how === 'next';
     const result = applyEdit(lines, id, raw, { maxLines: MAX_LINES, maxLine: MAX_LINE, next });
+    rejected.current = !result.ok;
     if (!result.ok) {
       setEditError(result.reason === 'line' ? `A line can have at most ${MAX_LINE} characters.` : `A set can have at most ${MAX_LINES} lines.`);
       return false;
@@ -165,6 +185,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
     if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
+    if (how === 'escape') {
+      requestAnimationFrame(() => (document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current)?.focus());
+    }
     return true;
   };
 
@@ -175,6 +198,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     if (editingId === id) {
       setEditingId(null);
       setEditError('');
+      rejected.current = false;
     }
     requestAnimationFrame(() => addButton.current?.focus());
   };
@@ -199,7 +223,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   };
 
   const study = () => {
-    if (!studyLines.length) return;
+    if (!studyLines.length || editorHeld()) return;
     clearSelection();
     setBlank(null);
     setView('practise');
@@ -224,20 +248,28 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   };
 
   const importFile = async (chosen: File | undefined) => {
-    if (!chosen) return;
+    if (!chosen || editorHeld()) return;
     setError('');
     if (chosen.size > MAX_FILE) {
       setError('That file is too large.');
       return;
     }
-    const imported = fromCsv(await chosen.text()).slice(0, MAX_LINES);
+    const imported = fromCsv(await chosen.text());
     if (!imported.length) {
       setError('That file has no lines.');
       return;
     }
-    setLines((previous) => [...previous.filter(hasText), ...imported].slice(0, MAX_LINES));
+    // The whole file goes in or none of it: a set over the limit is refused rather than cut off with lines lost.
+    const result = appendImport(lines, imported, MAX_LINES);
+    if (!result.ok) {
+      setError(result.room === 0
+        ? `The set already has ${MAX_LINES} lines, the most a set can hold.`
+        : `That file has ${imported.length} lines, but the set only has room for ${result.room} more.`);
+      return;
+    }
+    setLines(result.lines);
     setEditingId(null);
-    setMessage(`${imported.length} ${imported.length === 1 ? 'line' : 'lines'} added`);
+    setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
   };
 
   const closePractice = () => setView('edit');
@@ -251,7 +283,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       entries={[
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
         { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
-        { id: 'import', label: 'Import CSV', icon: <Icon name="upload" />, onSelect: () => file.current?.click() },
+        { id: 'import', label: 'Import CSV', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
       ]}
     />
   );
