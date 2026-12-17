@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { csvTemplate, csvToQuestions, parseDelimited, pasteToQuestions, quizToCsv } from '../../src/islands/practicequiz/csv';
 import {
   blankChoice,
+  mergeImported,
   blankQuestion,
+  LIMITS,
   inferType,
   keyAnswers,
   keyLetters,
@@ -231,5 +233,21 @@ describe('pasted text', () => {
   it('handles Windows line endings and extra blank lines', () => {
     const result = pasteToQuestions(text.replace(/\n/g, '\r\n').replace('\r\n\r\n', '\r\n\r\n\r\n'));
     expect(result.questions).toHaveLength(2);
+  });
+});
+
+describe('importing into a nearly full quiz', () => {
+  const many = (count: number) => Array.from({ length: count }, () => ({ ...blankQuestion(), text: 'Q' }));
+  it('adds what fits and counts what was left out', () => {
+    const quiz = { title: 'T', questions: many(LIMITS.questions - 1) };
+    const result = mergeImported(quiz, many(3));
+    expect(result.added).toHaveLength(1);
+    expect(result.left).toBe(2);
+    expect(result.quiz.questions).toHaveLength(LIMITS.questions);
+  });
+  it('adds nothing to a full quiz', () => {
+    const result = mergeImported({ title: 'T', questions: many(LIMITS.questions) }, many(2));
+    expect(result.added).toEqual([]);
+    expect(result.left).toBe(2);
   });
 });

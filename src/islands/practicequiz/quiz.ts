@@ -98,6 +98,14 @@ export function problemsOfQuiz(quiz: Quiz): Problem[] {
 }
 
 /** True when nothing has been written yet (a fresh page, or only blank fields). */
+/** Adds imported questions up to the quiz limit; a lone blank question is replaced. `left` counts those that did not fit. */
+export function mergeImported(quiz: Quiz, imported: Question[]): { quiz: Quiz; added: Question[]; left: number } {
+  const blankOnly = quiz.questions.length === 1 && isEmptyQuiz({ ...quiz, title: '' });
+  const kept = blankOnly ? [] : quiz.questions;
+  const added = imported.slice(0, Math.max(0, LIMITS.questions - kept.length));
+  return { quiz: { ...quiz, questions: [...kept, ...added] }, added, left: imported.length - added.length };
+}
+
 export function isEmptyQuiz(quiz: Quiz): boolean {
   return quiz.title.trim() === '' && quiz.questions.every((question) => question.text.trim() === '' && question.explanation.trim() === '' && question.image === '' && question.choices.every((choice) => choice.text.trim() === ''));
 }

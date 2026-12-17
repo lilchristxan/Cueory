@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from './icons';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -13,13 +13,15 @@ interface DialogProps {
   size?: 'small' | 'large';
   /** What to focus on open. Defaults to the first control in the body. */
   initialFocus?: string;
+  /** A control that stays on the page, for when the opener is gone by the time the dialog closes. */
+  returnFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
  * A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the control that opened it. Full screen
  * on a phone (practice-quiz.css).
  */
-export function Dialog({ title, onClose, children, footer, tabs, size = 'small', initialFocus }: DialogProps) {
+export function Dialog({ title, onClose, children, footer, tabs, size = 'small', initialFocus, returnFocus }: DialogProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
@@ -28,7 +30,7 @@ export function Dialog({ title, onClose, children, footer, tabs, size = 'small',
     const target = initialFocus ? box.current?.querySelector<HTMLElement>(initialFocus) : box.current?.querySelector<HTMLElement>(`.pq-dialog-body ${FOCUSABLE.split(', ').join(', .pq-dialog-body ')}`);
     (target ?? box.current?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
     const back = opener.current;
-    return () => back?.focus();
+    return () => (returnFocus?.current ?? back)?.focus();
     // Focus moves once, when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

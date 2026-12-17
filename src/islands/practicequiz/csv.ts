@@ -1,3 +1,4 @@
+import templateCsv from '../../../content/samples/templates/practice-quiz.csv?raw';
 import { blankQuestion, filledChoices, LIMITS, newId, type Question, type Quiz } from './quiz';
 
 /**
@@ -110,21 +111,9 @@ export function quizToCsv(quiz: Quiz): string {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-/** The template people download: the header and two neutral sample rows. */
+/** The template people download: the header and two neutral sample rows, kept as a labeled sample in /content. */
 export function csvTemplate(): string {
-  const sample = (text: string, explanation: string, choices: [string, boolean][]) => ({
-    ...blankQuestion(),
-    text,
-    explanation,
-    choices: choices.map(([choice, correct]) => ({ id: newId('c'), text: choice, correct })),
-  });
-  return quizToCsv({
-    title: '',
-    questions: [
-      sample('Which tool beats eggs?', 'A whisk adds air as it mixes.', [['Whisk', true], ['Ladle', false], ['Tongs', false], ['Peeler', false]]),
-      sample('Which tools can drain water?', 'Both have holes that let water through.', [['Colander', true], ['Spatula', false], ['Strainer', true], ['Zester', false]]),
-    ],
-  });
+  return templateCsv;
 }
 
 function correctNumbers(cell: string): number[] {

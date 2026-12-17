@@ -8,7 +8,7 @@ import { Icon } from './icons';
 import { ImportDialog } from './ImportDialog';
 import { MoreMenu } from './MoreMenu';
 import { PrintSheet, defaultPrintOptions, type PrintOptions } from './PrintSheet';
-import { blankQuiz, isEmptyQuiz, LIMITS, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
+import { blankQuiz, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
 import { quizStore } from './quizstore';
 import { Taker } from './Taker';
 
@@ -102,6 +102,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
   const [live, setLive] = useState('');
   const moreButton = useRef<HTMLButtonElement>(null);
+  const printFromMenu = useRef(false);
+  const moreReturn = { get current() { return printFromMenu.current ? moreButton.current : null; } };
   const importButton = useRef<HTMLButtonElement>(null);
   const keysButton = useRef<HTMLButtonElement>(null);
 
@@ -182,6 +184,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const openPrint = () => {
     setMenu(false);
     if (!check()) return;
+    printFromMenu.current = true;
     setDialog('print');
   };
 
@@ -194,13 +197,15 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   };
 
   const importQuestions = (questions: Question[]) => {
-    setQuiz((current) => {
-      const blankOnly = current.questions.length === 1 && isEmptyQuiz({ ...current, title: '' });
-      const room = LIMITS.questions - (blankOnly ? 0 : current.questions.length);
-      return { ...current, questions: [...(blankOnly ? [] : current.questions), ...questions.slice(0, room)] };
-    });
+    const merged = mergeImported(quiz, questions);
+    setQuiz(() => merged.quiz);
+    const { added, left } = merged;
     setDialog(null);
-    setLive(`${questions.length} ${questions.length === 1 ? 'question' : 'questions'} imported.`);
+    const noun = (count: number) => (count === 1 ? 'question' : 'questions');
+    setLive(
+      `${added.length} ${noun(added.length)} imported.` +
+        (left > 0 ? ` ${left} ${noun(left)} not imported: a quiz holds up to ${LIMITS.questions} questions.` : ''),
+    );
   };
 
   const requestFocused = useCallback(() => setFocusRequest(null), []);
@@ -286,7 +291,10 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
             key={round}
             quiz={used.quiz}
             onEdit={() => setView('build')}
-            onPrint={() => setDialog('print')}
+            onPrint={() => {
+              printFromMenu.current = false;
+              setDialog('print');
+            }}
             onPhase={onPhase}
           />
         ) : (
@@ -329,6 +337,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
       {dialog === 'print' ? (
         <Dialog
           title="Print"
+          returnFocus={moreReturn}
           onClose={() => setDialog(null)}
           footer={
             <>
