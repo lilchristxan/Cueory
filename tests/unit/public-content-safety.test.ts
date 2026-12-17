@@ -96,6 +96,8 @@ const publicFiles: Record<string, PublicFile> = {
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
   'samples/templates/pillo.csv': { kind: 'sample', sha256: '9dc222f7565cab3fe61db7e2641e246d2aed26d4d10b3b215c9058b9b436d832' },
   'samples/templates/word-path.csv': { kind: 'sample', sha256: 'b88754a0fbd4b4ffba1fe95bfdc2a9104a213031af3a72d6a08acc5e4a307fa8' },
+  'samples/video-scene.illustrated.sample.json': { kind: 'sample', sha256: 'dd7a1fe5cbddc4159fa79c97df400651a4ebd714598f22e97a35aeaa228260ad' },
+  'samples/video-scene.worked.sample.json': { kind: 'sample', sha256: '917f2f7692887660ed600e8dfffbac12795a8785aecd111cf4499bc86c854817' },
   'videos/study-skills-01.json': { kind: 'empty-video-placeholder', sha256: '81ea27e6b2ef303ee616d2f5a59ed78a71bc8b09c9b93599628bc659ee2a4893' },
   'visuals/anatomy-digestive.json': { kind: 'visual-source-metadata', sha256: 'c9d7b0661f72c54847e6b09dd41a2f603015b7e134388d5285e6e90b16e412bb' },
   'visuals/anatomy-heart.json': { kind: 'visual-source-metadata', sha256: 'f28ff59cd2313cef04d1a3cef51e668d51b940c9460c694f686c9c51d8f7f0e1' },
