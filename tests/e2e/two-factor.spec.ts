@@ -228,6 +228,9 @@ test.describe('two-factor with a fake auth client', () => {
   });
 
   test('an outside next address is never followed', async ({ page }) => {
+    // /profile is for signed-in students and sends a signed-out visitor to sign-in; this fixture's session lives only
+    // in the fake client, so stand in for the page and check the landing address alone.
+    await page.route('**/profile', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>profile</title><p>arrived</p>' }));
     await fixture(page, 'state=needs-code&next=https%3A%2F%2Fevil.example%2F');
     await codeField(page).fill('123456');
     await page.getByRole('button', { name: 'continue' }).click();
