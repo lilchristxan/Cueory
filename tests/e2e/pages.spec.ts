@@ -1091,12 +1091,13 @@ test.describe('☰ side panel and account corner (D-46)', () => {
       await expect(initialFocus).toBeFocused();
 
       const nav = panel.getByRole('navigation', { name: 'site' });
-      // The bar holds exactly study, anatomy lab (drafts builds only), games, support and about; the other pages,
-      // legal pages included, are linked from the about page (checked in about.spec.ts).
-      for (const name of ['study', 'games', 'support', 'about']) {
+      // The bar holds exactly home (every page but the home page), study, anatomy lab (drafts builds only), games,
+      // support and about; the other pages, legal pages included, are linked from the about page (about.spec.ts).
+      const names = path === '/' ? ['study', 'games', 'support', 'about'] : ['home', 'study', 'games', 'support', 'about'];
+      for (const name of names) {
         await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
       }
-      await expect(nav.getByRole('link')).toHaveCount(5); // the drafts build also shows the anatomy lab
+      await expect(nav.getByRole('link')).toHaveCount(names.length + 1); // the drafts build also shows the anatomy lab
       await expect(panel.getByRole('link', { name: 'privacy' })).toHaveCount(0);
 
       // Tab never leaves the panel while it is open.
