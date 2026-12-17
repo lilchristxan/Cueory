@@ -1,7 +1,7 @@
 /**
  * Colours for the videos come from the site's design tokens, read by name from src/styles/tokens.css at render time.
  * Nothing in video/ types a colour value: the Evening palette is the first dark block in that file (the one the site
- * uses when the device is in dark mode), and the copper accents are the :root values.
+ * uses when the device is in dark mode), and everything else (copper, fonts, line spacing) comes from the @theme block.
  */
 
 export type TokenMap = Record<string, string>;
@@ -37,7 +37,9 @@ export function resolve(value: string, map: TokenMap, depth = 0): string {
 
 /** The Evening palette, with the same copper tokens Daytime uses, every value resolved to a plain colour. */
 export function eveningTokens(css: string): TokenMap {
-  const base = declarations(blockAt(css, css.indexOf(':root {')));
+  const theme = css.indexOf('@theme {');
+  if (theme < 0) throw new Error('tokens.css has no @theme block');
+  const base = declarations(blockAt(css, theme));
   const dark = css.indexOf('@media (prefers-color-scheme: dark)');
   if (dark < 0) throw new Error('tokens.css has no Evening block');
   const media = blockAt(css, dark);
@@ -77,4 +79,15 @@ export function boardColours(css: string): BoardColours {
     unknown: need('--color-copper'),
     units: need('--color-copper-glow'),
   };
+}
+
+/** The type the board uses, read from the same tokens: the first family of the body font and the least line spacing the site allows. */
+export interface BoardType { family: string; leading: number }
+
+export function boardType(css: string): BoardType {
+  const t = eveningTokens(css);
+  const body = t['--font-body'];
+  const leading = Number(t['--text-sm--line-height']);
+  if (!body || !(leading >= 1.5)) throw new Error('tokens.css is missing --font-body or a line height of at least 1.5');
+  return { family: body.split(',')[0].trim().replace(/^["']|["']$/g, ''), leading };
 }

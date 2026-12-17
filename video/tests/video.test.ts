@@ -7,6 +7,8 @@ import { captions, stamp } from '../src/narration/vtt.ts';
 import { mix, readWav, seconds, writeWav } from '../src/narration/wav.ts';
 import { pronunciationDoubts } from '../src/narration/pronounce.ts';
 import { muxArgs, outroArgs } from '../src/lib/ffmpeg.ts';
+import { estimateSeconds, sampleProps } from '../src/lib/studio-props.ts';
+import { boardType } from '../src/lib/tokens.ts';
 
 const sample = JSON.parse(readFileSync(new URL('../fixtures/sample-board.scene.json', import.meta.url), 'utf8'));
 const tokens = readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8');
@@ -105,5 +107,20 @@ describe('ffmpeg arguments', () => {
     const args = outroArgs('m.mp4', 'o.mp4', { width: 1280, height: 720, fps: 30 }, 'x.mp4').join(' ');
     expect(args).toContain('scale=1280:720');
     expect(args).toContain('concat=n=2:v=1:a=1');
+  });
+});
+
+describe('studio defaults and type tokens', () => {
+  it('builds a valid timeline from the sample scene', () => {
+    const props = sampleProps(sample, tokens);
+    expect(props.timeline.lines).toHaveLength(4);
+    expect(props.timeline.total).toBeGreaterThan(props.timeline.lines[3].end);
+    expect(props.colours.board).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(estimateSeconds('one')).toBe(1);
+  });
+  it('reads the font family and a line spacing of at least 1.5 from the tokens', () => {
+    const t = boardType(tokens);
+    expect(t.family).toBe('Lato');
+    expect(t.leading).toBeGreaterThanOrEqual(1.5);
   });
 });

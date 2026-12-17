@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { parseScene } from '../src/lib/scene.ts';
-import { boardColours } from '../src/lib/tokens.ts';
+import { boardColours, boardType } from '../src/lib/tokens.ts';
 import { muxArgs, outroArgs } from '../src/lib/ffmpeg.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -31,8 +31,8 @@ const fps = 30;
 
 const scene = parseScene(JSON.parse(readFileSync(scenePath, 'utf8')));
 const timeline = JSON.parse(readFileSync(join(dir, 'timeline.json'), 'utf8'));
-const colours = boardColours(readFileSync(join(repo, 'src/styles/tokens.css'), 'utf8'));
-const inputProps = { scene, timeline, colours, width, height };
+const css = readFileSync(join(repo, 'src/styles/tokens.css'), 'utf8');
+const inputProps = { scene, timeline, colours: boardColours(css), type: boardType(css), width, height };
 
 // The only static file is the site's own Lato, copied from public/fonts into a folder next to the clips.
 const staged = join(dir, 'public');

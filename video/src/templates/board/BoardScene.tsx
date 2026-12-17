@@ -2,19 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { BoardItem, BoardScene as Scene } from '../../lib/scene.ts';
 import { momentOf, stepAt, type Timeline } from '../../lib/timeline.ts';
-import type { BoardColours } from '../../lib/tokens.ts';
+import type { BoardColours, BoardType } from '../../lib/tokens.ts';
+import { SIZES, SINGLE_LINE_HEIGHT } from '../../lib/board-sizes.ts';
 
 export const DESIGN_W = 1920;
 export const DESIGN_H = 1080;
-/** Type sizes in the 1920 x 1080 design space. */
-const SIZES = { title: 96, big: 150, body: 112, label: 56 } as const;
 const FONT_FILE = 'lato-latin-400-normal.woff2';
-const FAMILY = 'Lato';
 
 export interface BoardProps {
   scene: Scene;
   timeline: Timeline;
   colours: BoardColours;
+  type: BoardType;
   width: number;
   height: number;
 }
@@ -22,20 +21,20 @@ export interface BoardProps {
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (v: number) => { const c = clamp(v); return c * c * (3 - 2 * c); };
 
-function useLato() {
-  const [handle] = useState(() => delayRender('Loading Lato'));
+function useFont(family: string) {
+  const [handle] = useState(() => delayRender('Loading the board font'));
   useEffect(() => {
-    const face = new FontFace(FAMILY, `url(${staticFile(FONT_FILE)})`);
+    const face = new FontFace(family, `url(${staticFile(FONT_FILE)})`);
     face.load().then(() => { document.fonts.add(face); continueRender(handle); }).catch(err => { throw err; });
-  }, [handle]);
+  }, [handle, family]);
 }
 
 function inkColour(c: BoardColours, ink: 'white' | 'unknown' | 'units') {
   return ink === 'unknown' ? c.unknown : ink === 'units' ? c.units : c.ink;
 }
 
-export const BoardScene: React.FC<BoardProps> = ({ scene, timeline, colours, width, height }) => {
-  useLato();
+export const BoardScene: React.FC<BoardProps> = ({ scene, timeline, colours, type, width, height }) => {
+  useFont(type.family);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -59,7 +58,7 @@ export const BoardScene: React.FC<BoardProps> = ({ scene, timeline, colours, wid
       nodes.push(
         <div key={i} style={{ position: 'absolute', left: item.x, top: item.y, transform: `translateX(${tx})`, whiteSpace: 'pre' }}>
           <div style={{
-            fontFamily: FAMILY, fontSize: px, lineHeight: 1.2, color: colour, fontVariantNumeric: 'tabular-nums lining-nums',
+            fontFamily: type.family, fontSize: px, lineHeight: item.text.includes('\n') ? type.leading : SINGLE_LINE_HEIGHT, color: colour, fontVariantNumeric: 'tabular-nums lining-nums',
             padding: item.boxed ? `${px * 0.1}px ${px * 0.3}px` : 0,
             border: item.boxed ? `${Math.max(5, px * 0.05)}px solid ${p >= 1 ? colour : 'transparent'}` : 'none',
             borderRadius: px * 0.22,
@@ -75,7 +74,7 @@ export const BoardScene: React.FC<BoardProps> = ({ scene, timeline, colours, wid
         <div key={i} style={{
           position: 'absolute', left: DESIGN_W / 2, top: DESIGN_H / 2, transform: 'translate(-50%, -50%)',
           background: colours.panel, border: `6px solid ${colours.line}`, borderRadius: 40, padding: '60px 110px',
-          fontFamily: FAMILY, fontSize: SIZES.big, color: colours.ink, opacity: ease(p) * fadeOut, whiteSpace: 'pre',
+          fontFamily: type.family, fontSize: SIZES.big, lineHeight: item.text.includes('\n') ? type.leading : SINGLE_LINE_HEIGHT, color: colours.ink, opacity: ease(p) * fadeOut, whiteSpace: 'pre',
         }}>{item.text}</div>,
       );
     } else {

@@ -7,7 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "studio": "remotion studio src/index.ts",
+    "studio": "node scripts/studio-props.ts && remotion studio src/index.ts --props=.work/studio-props.json",
     "render": "node --experimental-strip-types scripts/render.ts"
   },
   "dependencies": {
