@@ -16,8 +16,8 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
 
 ### Tables & Storage
 - Add nullable columns to `public.profiles`:
-  - `avatar_path text null check (avatar_path is null or avatar_path ~ ('^' || id::text || '/avatar\\.(webp|jpg|png)$'))`
-  - `cover_path text null check (cover_path is null or cover_path ~ ('^' || id::text || '/cover\\.(webp|jpg|png)$'))`
+  - `avatar_path text null check (avatar_path is null or avatar_path ~ ('^' || id::text || '/avatar[.](webp|jpg|png)$'))`
+  - `cover_path text null check (cover_path is null or cover_path ~ ('^' || id::text || '/cover[.](webp|jpg|png)$'))`
   - Optional nullable `school text null check (school is null or char_length(school) <= 120)` if Christian wants the nursing-school line enabled alongside Task C.
 - Create one private Supabase Storage bucket `profile-media` with `public = false`, `file_size_limit = 2097152`, and `allowed_mime_types = ['image/jpeg', 'image/png', 'image/webp']`.
 - Read URLs: short-lived signed URLs created only for the authenticated owner's session (`createSignedUrl(..., 3600)`), never unauthenticated public URLs.
@@ -95,7 +95,7 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
 
 ### Mastery formula (transparent, client-computable from user-owned rows)
 For each course in `courses`:
-- **Objective mastery (`O`, `0..1`):** mean mastery score across the course's objectives in `adaptive_objective_progress` (objectives not yet started count as `0`).
+- **Objective mastery (`O`, `0..1`):** mean of per-objective scores over every objective id the course's curriculum lists. `adaptive_objective_progress` stores only counters, so each objective's score is computed from its row as `o = right_count / greatest(right_count + wrong_count, 3)`: plain accuracy, except that fewer than 3 answers cannot reach `1`. An objective with no row scores `0`. This replaces the event replay in `src/scripts/unitmastery.ts` for the profile figure only, so it works from server rows on any device.
 - **Practice quiz score (`Q`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `quiz` attempt across all modules in that course (unattempted modules count as `0`).
 - **Module test score (`T`, `0..1`):** mean accuracy (`score / total`) of the student's **latest** `module_test` attempt across all modules in that course (unattempted modules count as `0`).
 - **Overall course mastery % (`0–100`):**
