@@ -254,9 +254,9 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     <div className="pq-app" data-phone={phone ? '' : undefined} data-view={view}>
       <header className="pq-bar" data-study-bar>
         {taking ? (
-          <button type="button" className="pq-icon-button" aria-label="Back to Practice quiz" onClick={edit}><Icon name="left" /></button>
+          <button type="button" className="pq-icon-button" aria-label="Back to editing" onClick={edit}><Icon name="left" /></button>
         ) : (
-          <a className="pq-icon-button" href="/" aria-label="Back to Practice quiz"><Icon name="left" /></a>
+          <a className="pq-icon-button" href="/" aria-label="Back to home"><Icon name="left" /></a>
         )}
         {phone ? null : (
           <nav aria-label="Breadcrumb" className="pq-crumbs">

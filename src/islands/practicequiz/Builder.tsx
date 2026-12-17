@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icon } from './icons';
 import { blankChoice, blankQuestion, letter, LIMITS, moveItem, type Problem, type Question, type Quiz } from './quiz';
 
@@ -22,11 +22,21 @@ interface BuilderProps {
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const IMAGE_MAX_BYTES = 1_500_000;
 
+/** A pointer drag of one question card: which card, which pointer, its last height on screen, and whether a swap waits to render. */
+interface DragState {
+  id: string;
+  pointerId: number;
+  y: number;
+  pending: boolean;
+  stop: () => void;
+}
+
 /** The builder screen body: the title, the questions and the dashed Add question button. */
 export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem, focusRequest, onFocused }: BuilderProps) {
   const titleId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const drag = useRef<DragState | null>(null);
 
   const update = (id: string, change: (question: Question) => Question) =>
     onQuiz((current) => ({ ...current, questions: current.questions.map((question) => (question.id === id ? change(question) : question)) }));
@@ -58,12 +68,65 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-qid="${made.id}"] textarea`)?.focus());
   };
 
-  // A pointer drag over another question's card swaps their places; the keyboard route is the arrows on the handle.
-  const dragOver = (event: PointerEvent<HTMLButtonElement>, index: number) => {
-    if (!dragging) return;
-    const under = document.elementsFromPoint(event.clientX, event.clientY).map((el) => el.closest<HTMLElement>('[data-qid]')).find(Boolean);
-    const target = quiz.questions.findIndex((question) => question.id === under?.dataset.qid);
-    if (target >= 0 && target !== index) move(index, target);
+  // The document listeners below outlive a render, so they read the newest quiz and move through these refs. A swap sets
+  // `pending` until it has rendered, so the next pointer move is judged against the order that is on screen.
+  const latest = useRef({ quiz, move });
+  useLayoutEffect(() => {
+    latest.current = { quiz, move };
+    if (drag.current) drag.current.pending = false;
+  });
+  useEffect(() => () => drag.current?.stop(), []);
+
+  // A pointer drag over another question's card swaps their places; the keyboard route is the arrows on the handle. The
+  // drag is followed on the document, not on the handle: a swap can move the handle's node, which drops its pointer
+  // capture, and the drag must still run across several cards and always end on release.
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    drag.current?.stop();
+    const pointerId = event.pointerId;
+    const onMove = (moved: globalThis.PointerEvent) => {
+      const state = drag.current;
+      if (!state || moved.pointerId !== pointerId) return;
+      const down = moved.clientY > state.y;
+      const up = moved.clientY < state.y;
+      state.y = moved.clientY;
+      if (state.pending) return;
+      const questions = latest.current.quiz.questions;
+      const from = questions.findIndex((question) => question.id === state.id);
+      const under = document
+        .elementsFromPoint(moved.clientX, moved.clientY)
+        .map((el) => el.closest<HTMLElement>('[data-qid]'))
+        .find((card) => card && root.current?.contains(card));
+      const to = questions.findIndex((question) => question.id === under?.dataset.qid);
+      // Only swap toward the way the pointer is going, so a taller card sliding under a still pointer cannot swap back.
+      if (from < 0 || to < 0 || to === from || (to > from && !down) || (to < from && !up)) return;
+      state.pending = true;
+      latest.current.move(from, to);
+    };
+    const onEnd = (ended: globalThis.PointerEvent) => {
+      if (ended.pointerId === pointerId) stop();
+    };
+    const stop = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onEnd);
+      document.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('blur', stop);
+      if (drag.current?.pointerId === pointerId) drag.current = null;
+      setDragging(null);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onEnd);
+    document.addEventListener('pointercancel', onEnd);
+    window.addEventListener('blur', stop);
+    drag.current = { id, pointerId, y: event.clientY, pending: false, stop };
+    // Capture keeps the release coming even outside the window; if a swap moves the handle and drops it, the document
+    // listeners still see every move and the release.
+    try {
+      event.currentTarget.setPointerCapture(pointerId);
+    } catch {
+      // A pointer that is already gone cannot be captured; the document listeners cover it.
+    }
+    setDragging(id);
   };
 
   useEffect(() => {
@@ -104,9 +167,7 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
             onChange={(change) => update(question.id, change)}
             onMove={(to) => move(index, to)}
             onRemove={() => remove(index)}
-            onDragStart={() => setDragging(question.id)}
-            onDragOver={(event) => dragOver(event, index)}
-            onDragEnd={() => setDragging(null)}
+            onDragStart={(event) => startDrag(event, question.id)}
             onAnnounce={onAnnounce}
           />
         ))}
@@ -129,13 +190,11 @@ interface CardProps {
   onChange: (change: (question: Question) => Question) => void;
   onMove: (to: number) => void;
   onRemove: () => void;
-  onDragStart: () => void;
-  onDragOver: (event: PointerEvent<HTMLButtonElement>) => void;
-  onDragEnd: () => void;
+  onDragStart: (event: PointerEvent<HTMLButtonElement>) => void;
   onAnnounce: (message: string) => void;
 }
 
-function QuestionCard({ question, index, total, problem, dragging, onChange, onMove, onRemove, onDragStart, onDragOver, onDragEnd, onAnnounce }: CardProps) {
+function QuestionCard({ question, index, total, problem, dragging, onChange, onMove, onRemove, onDragStart, onAnnounce }: CardProps) {
   const base = useId();
   const choicesLabel = `${base}-choices`;
   const file = useRef<HTMLInputElement>(null);
@@ -208,13 +267,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
           className="pq-icon-button pq-handle"
           aria-label="Drag to reorder"
           onKeyDown={onHandleKey}
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            onDragStart();
-          }}
-          onPointerMove={onDragOver}
-          onPointerUp={onDragEnd}
-          onPointerCancel={onDragEnd}
+          onPointerDown={onDragStart}
         >
           <Icon name="grip" />
         </button>

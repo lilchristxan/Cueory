@@ -139,6 +139,45 @@ test('builds a quiz by keyboard: type, tick with Space, add a choice with Enter,
   await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
 });
 
+test('dragging a card by its handle moves it across several cards, down and then up, and lets go on release', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  const questions = page.getByRole('textbox', { name: 'Question', exact: true });
+  await expect(questions).toHaveCount(3);
+  const order = () => questions.evaluateAll((fields) => fields.map((field) => (field as HTMLTextAreaElement).value));
+  // Make the window tall enough for every card, at this project's width, so each point of the drag is on screen.
+  const width = page.viewportSize()?.width ?? 1440;
+  const bottom = await page.getByRole('button', { name: 'Add question' }).evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+  await page.setViewportSize({ width, height: Math.ceil(bottom) + 40 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const cards = page.locator('.pq-card');
+  const handles = page.getByRole('button', { name: 'Drag to reorder' });
+
+  // Press the handle of one card, move in small steps to the middle of another card, and let go.
+  const drag = async (handle: number, card: number) => {
+    const from = await handles.nth(handle).boundingBox();
+    const to = await cards.nth(card).boundingBox();
+    if (!from || !to) throw new Error('A card is not on screen.');
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + to.height / 2, { steps: 24 });
+    await page.mouse.up();
+  };
+
+  // Down past two cards: the first question ends up last.
+  await drag(0, 2);
+  await expect.poll(order).toEqual(['Which tools can drain water?', 'Which tool flips food?', 'Which tool beats eggs?']);
+  await expect(page.locator('.pq-card[data-dragging]')).toHaveCount(0);
+  await expect(page.getByTestId('pq-live')).toHaveText('Question moved to position 3 of 3.');
+
+  // Up past two cards: the same question goes back to the top.
+  await drag(2, 0);
+  await expect.poll(order).toEqual(['Which tool beats eggs?', 'Which tools can drain water?', 'Which tool flips food?']);
+  await expect(page.locator('.pq-card[data-dragging]')).toHaveCount(0);
+  await expect(page.getByTestId('pq-live')).toHaveText('Question moved to position 1 of 3.');
+});
+
 test('buttons add, move and delete questions and choices, with limits shown as disabled', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('button', { name: 'Remove choice A' })).toHaveAttribute('aria-disabled', 'true');
@@ -292,9 +331,11 @@ test('keyboard while taking: number keys choose, Enter checks and moves on', asy
 test('Edit quiz and the back arrow return to the builder with the quiz intact', async ({ page }, info) => {
   await open(page);
   await importKitchen(page);
+  // In the builder the back arrow goes home; while taking the quiz it goes back to editing.
+  await expect(page.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
   await page.getByRole('button', { name: 'Take quiz' }).click();
   if (sizeOf(info) === 'desktop') await page.getByRole('button', { name: 'Edit quiz' }).click();
-  else await page.getByRole('button', { name: 'Back to Practice quiz' }).click();
+  else await page.getByRole('button', { name: 'Back to editing' }).click();
   await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which tool beats eggs?');
   await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toBeFocused();
   await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(3);
