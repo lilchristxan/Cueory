@@ -470,6 +470,7 @@ test('has no accessibility violations in the builder, the dialogs, taking the qu
   await page.getByRole('menuitem', { name: 'Print' }).click();
   await scan('print dialog');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
   await page.getByRole('button', { name: 'Take quiz' }).click();
   await scan('taking');
   await option(page, 'Whisk').click();

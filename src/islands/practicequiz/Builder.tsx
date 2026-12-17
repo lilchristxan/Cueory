@@ -273,8 +273,10 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
                   aria-disabled={!canRemoveChoice || undefined}
                   onClick={() => {
                     if (!canRemoveChoice) return;
+                    const neighbour = question.choices[c + 1] ?? question.choices[c - 1];
                     onChange((current) => ({ ...current, choices: current.choices.filter((item) => item.id !== choice.id) }));
                     onAnnounce(`Choice ${letter(c)} removed.`);
+                    requestAnimationFrame(() => (neighbour ? document.getElementById(`${base}-${neighbour.id}`) : null)?.focus());
                   }}
                 >
                   <Icon name="close" size={18} />

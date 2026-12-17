@@ -175,7 +175,7 @@ export function csvToQuestions(text: string, delimiter?: string): Imported {
     questions.push(made);
     items.push({ question: made });
   });
-  return { questions: questions.slice(0, LIMITS.questions), skipped, items };
+  return { questions, skipped, items };
 }
 
 /**
@@ -213,5 +213,5 @@ export function pasteToQuestions(text: string): Imported {
     questions.push(made);
     items.push({ question: made });
   });
-  return { questions: questions.slice(0, LIMITS.questions), skipped, items };
+  return { questions, skipped, items };
 }

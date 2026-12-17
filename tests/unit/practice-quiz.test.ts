@@ -77,11 +77,11 @@ describe('scoring', () => {
   it('marks choices after checking: text and icon, never colour alone', () => {
     const [a, b, c] = strain.choices;
     const picked = [a!.id, strain.choices[3]!.id];
-    expect(markChoice(strain, a!, picked)).toBe('correct');
+    expect(markChoice(strain, a!, picked)).toBe('right');
     expect(markChoice(strain, c!, picked)).toBe('missed');
     expect(markChoice(strain, strain.choices[3]!, picked)).toBe('wrong');
     expect(markChoice(strain, b!, picked)).toBe('none');
-    expect(markChoice(pens, pens.choices[0]!, [pens.choices[1]!.id])).toBe('correct');
+    expect(markChoice(pens, pens.choices[0]!, [pens.choices[1]!.id])).toBe('right');
     expect(markChoice(pens, pens.choices[1]!, [pens.choices[1]!.id])).toBe('yours');
   });
 });
@@ -237,6 +237,17 @@ describe('pasted text', () => {
 });
 
 describe('importing into a nearly full quiz', () => {
+  it('returns every valid question from a file or paste over the limit, so the excess is counted', () => {
+    const count = LIMITS.questions + 1;
+    const csv = ['question,option 1,option 2,correct', ...Array.from({ length: count }, (_, i) => `Q${i},A,B,1`)].join('\n');
+    const fromCsv = csvToQuestions(csv);
+    expect(fromCsv.questions).toHaveLength(count);
+    expect(mergeImported({ title: '', questions: [blankQuestion()] }, fromCsv.questions)).toMatchObject({ left: 1 });
+    const pasted = pasteToQuestions(Array.from({ length: count }, (_, i) => `Q${i}\n*A\nB`).join('\n\n'));
+    expect(pasted.questions).toHaveLength(count);
+    expect(mergeImported({ title: '', questions: [blankQuestion()] }, pasted.questions).left).toBe(1);
+  });
+
   const many = (count: number) => Array.from({ length: count }, () => ({ ...blankQuestion(), text: 'Q' }));
   it('adds what fits and counts what was left out', () => {
     const quiz = { title: 'T', questions: many(LIMITS.questions - 1) };

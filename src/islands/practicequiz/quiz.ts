@@ -164,10 +164,10 @@ export type ChoiceMark = 'correct' | 'yours' | 'missed' | 'wrong' | 'none';
 export function markChoice(question: Question, choice: Choice, picked: readonly string[]): ChoiceMark {
   const chosen = picked.includes(choice.id);
   if (inferType(question) === 'single') {
-    if (choice.correct) return 'correct';
+    if (choice.correct) return 'right';
     return chosen ? 'yours' : 'none';
   }
-  if (choice.correct) return chosen ? 'correct' : 'missed';
+  if (choice.correct) return chosen ? 'right' : 'missed';
   return chosen ? 'wrong' : 'none';
 }
 

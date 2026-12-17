@@ -95,6 +95,7 @@ const publicFiles: Record<string, PublicFile> = {
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
   'samples/templates/pillo.csv': { kind: 'sample', sha256: '9dc222f7565cab3fe61db7e2641e246d2aed26d4d10b3b215c9058b9b436d832' },
+  'samples/templates/practice-quiz.csv': { kind: 'sample', sha256: '90016af7ea583c271cb01e1275f8af104580d8e788934371f1a1e9eb0cf26b7e' },
   'samples/templates/word-path.csv': { kind: 'sample', sha256: 'b88754a0fbd4b4ffba1fe95bfdc2a9104a213031af3a72d6a08acc5e4a307fa8' },
   'videos/study-skills-01.json': { kind: 'empty-video-placeholder', sha256: '81ea27e6b2ef303ee616d2f5a59ed78a71bc8b09c9b93599628bc659ee2a4893' },
   'visuals/anatomy-digestive.json': { kind: 'visual-source-metadata', sha256: 'c9d7b0661f72c54847e6b09dd41a2f603015b7e134388d5285e6e90b16e412bb' },

@@ -3,7 +3,7 @@ import { Icon, type IconName } from './icons';
 import { inferType, letter, markChoice, scoreQuestion, scoreQuiz, type ChoiceMark, type Quiz } from './quiz';
 
 const MARK_TEXT: Record<Exclude<ChoiceMark, 'none'>, { text: string; icon: IconName }> = {
-  correct: { text: 'Correct', icon: 'check' },
+  right: { text: 'Correct', icon: 'check' },
   yours: { text: 'Your answer', icon: 'close' },
   missed: { text: 'Missed', icon: 'minus' },
   wrong: { text: 'Not correct', icon: 'close' },

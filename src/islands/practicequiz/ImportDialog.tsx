@@ -24,7 +24,7 @@ function Preview({ result }: { result: Imported }) {
         <h3 className="pq-preview-title">Preview</h3>
         <span className="pq-preview-count" data-testid="pq-import-count">{result.questions.length} of {found} questions</span>
       </div>
-      <ol className="pq-preview-list">
+      <ol className="pq-preview-list" tabIndex={0} aria-label="Questions to import">
         {result.items.map((item, i) => (
           <li key={i} className="pq-preview-item">
             <span className="pq-preview-n">{i + 1}</span>
