@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sceneFiles, sceneProblems } from '../../scripts/check-video-scene.mjs';
 
-const load = (name: string) => JSON.parse(readFileSync(new URL(`../../content/samples/video-scene.${name}.sample.json`, import.meta.url), 'utf8'));
+const load = (name: string) => JSON.parse(readFileSync(new URL(`../../tests/fixtures/video-scene/video-scene.${name}.sample.json`, import.meta.url), 'utf8'));
 
 describe('video scene checker', () => {
   it('finds and accepts both fake samples', () => {

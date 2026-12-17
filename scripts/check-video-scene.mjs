@@ -98,9 +98,9 @@ export function sceneProblems(raw) {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Every video-scene sample file under content/samples. */
+/** Every video-scene sample file under tests/fixtures/video-scene. */
 export function sceneFiles(base = root) {
-  const dir = join(base, 'content', 'samples');
+  const dir = join(base, 'tests', 'fixtures', 'video-scene');
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter(name => /^video-scene\..+\.sample\.json$/.test(name)).map(name => join(dir, name));
 }
