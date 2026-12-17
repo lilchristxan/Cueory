@@ -60,7 +60,7 @@ test('setup course: arrows move and pick with a visible ring, and Enter still co
   await ringed(notSure);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
-  await ringed(page.getByRole('radio', { name: 'med-surg i', exact: true }));
+  await ringed(page.getByRole('radio', { name: 'Med-surg I', exact: true }));
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('setup-step')).toHaveText('question 2 of 2');
 });

@@ -489,9 +489,12 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).toContain("we&#39;re still building. ");
-      expect(html).toContain('please ');
-      expect(html).toContain(' our development. more coming soon!');
+      expect(html).toContain("We&#39;re still building. ");
+      expect(html).toContain('Please ');
+      expect(html).toContain(' our development.');
+      expect(html).toContain(' More coming soon!');
+      expect(html).toContain('>Support<');
+      expect(html).toContain('> us.<');
     },
   );
 
@@ -499,7 +502,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s (a game page) has no building strip and no site menu bar',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).not.toContain("we&#39;re still building. ");
+      expect(html).not.toContain("We&#39;re still building. ");
       expect(html).not.toContain('<header');
       expect(html).toContain('skip to content');
     },

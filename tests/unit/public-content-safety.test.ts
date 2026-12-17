@@ -85,12 +85,12 @@ const publicFiles: Record<string, PublicFile> = {
   'games/triage/sample-07.json': { kind: 'sample', sha256: 'f8a943ea37ae9494ba3bf1815c0158d7ed6dbf18a9011697c47040cc8215fbb5' },
   'label-it/study-skills-01.json': { kind: 'sample', sha256: '380109a1c13c28116d9f0cc58a2bbf42a1c8279d93500f84d6c0183eaa6b59f9' },
   'lessons/study-skills-01.json': { kind: 'placeholder', sha256: '9eff10936cdd78a2686350bc9e364c7eaab818d2d4da12c1c90afb3e1057bc03' },
-  'organizer/study-skills-01.json': { kind: 'sample', sha256: 'fc9c698f5fa9461d52a5ad7cde7183aa00d50a9153197b83d86114916bf7823d' },
+  'organizer/study-skills-01.json': { kind: 'sample', sha256: 'ed3b40af0748275c18d7213608584c7ff8b0631d6ee41a962b63913ca0f1e94c' },
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
-  'samples/math-practice.json': { kind: 'sample', sha256: '3a98fa605f2848e5c1a4953a33adef8ec1f7a99a98b91723bfe9e96693f08f8c' },
-  'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
+  'samples/math-practice.json': { kind: 'sample', sha256: '045bb5edc61cfb5016f900eca157ad184413a6f7b57065448c249eed6c2535a9' },
+  'samples/math-course/course.json': { kind: 'sample', sha256: '28345529b431e47a03a800a4ab5c747c984a573f16195ac337ce3c54f6ed8760' },
   // Math case studies: made-up drugs, patients and orders (samplamide, practisol and the like), held for nurse review.
   'samples/math-cases.json': { kind: 'sample', sha256: '0dfe164635e03921fee589d3094d4de20e08dca926fb1942e6757c509c58a6b5' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },

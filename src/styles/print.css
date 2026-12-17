@@ -18,7 +18,7 @@
 
   /* Print the reading, not the study-mode choices, video player, or form controls. */
   body:has(main [data-testid="study-reader"]) main section[aria-labelledby="study-modes-heading"],
-  body:has(main [data-testid="study-reader"]) main section[aria-label="lesson video"],
+  body:has(main [data-testid="study-reader"]) main section[aria-label="Lesson video"],
   body:has(main [data-testid="study-reader"]) main :is(button, [role="button"], [role="tab"], input, select, textarea) {
     display: none !important;
   }

@@ -49,7 +49,7 @@
 .mk-chart-rows { margin: 0; display: grid; gap: 0; }
 .mk-chart-row { display: grid; grid-template-columns: var(--mk-chart-row-grid-template-columns) minmax(0, 1fr); gap: var(--mk-chart-row-gap); align-items: baseline; padding: var(--mk-chart-row-padding) 0; border-bottom: var(--mk-chart-row-border-bottom) solid var(--mk-chart-line); }
 .mk-chart-row dt { font-size: var(--mk-chart-row-dt-size); font-weight: 700; color: var(--mk-chart-mute); }
-.mk-chart-row dd { margin: 0; font-size: var(--mk-chart-row-dd-size); font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
+.mk-chart-row dd { margin: 0; font-size: var(--mk-chart-row-dd-size); font-weight: 900; line-height: var(--mk-chart-row-dd-lead); overflow-wrap: anywhere; }
 .mk-chart-more { display: none; }
 .mk-chart-more summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; font-size: var(--mk-chart-more-summary-size); font-weight: 900; color: var(--mk-chart-accent); }
 .mk-chart-more summary:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }

@@ -172,7 +172,7 @@ describe('makeFlagSend', () => {
   });
 
   it('asks a signed-out student to sign in when accounts are off, without calling anything', async () => {
-    expect(await makeFlagSend(async () => null)(good)).toEqual({ message: 'please sign in to send a report.' });
+    expect(await makeFlagSend(async () => null)(good)).toEqual({ message: 'Please sign in to send a report.' });
   });
 
   it('fails quietly when the client cannot load', async () => {
@@ -185,12 +185,12 @@ describe('makeFlagSend', () => {
   });
 
   it.each([
-    ['sign in to send a report', 'please sign in to send a report.'],
-    ['confirm your email to use this', 'please confirm your email to send a report — look for the link in your inbox.'],
-    ['the page must be an address on this site', 'something went wrong — please try again from the page you were on.'],
-    ['pick what is wrong from the list', 'choose what is wrong from the list.'],
-    ['the comment is up to 1,000 characters of plain text', 'keep the comment to 1,000 characters or fewer.'],
-    ['that question was not found', 'that question could not be found — it may have been removed.'],
+    ['sign in to send a report', 'Please sign in to send a report.'],
+    ['confirm your email to use this', 'Please confirm your email to send a report — look for the link in your inbox.'],
+    ['the page must be an address on this site', 'Something went wrong — please try again from the page you were on.'],
+    ['pick what is wrong from the list', 'Choose what is wrong from the list.'],
+    ['the comment is up to 1,000 characters of plain text', 'Keep the comment to 1,000 characters or fewer.'],
+    ['that question was not found', 'That question could not be found — it may have been removed.'],
   ])('maps "%s" to its plain sentence', async (raw, sentence) => {
     const { load } = fakeClient({ reply: { data: null, error: { message: raw } } });
     expect(await makeFlagSend(load)(good)).toEqual({ message: sentence });

@@ -18,6 +18,28 @@
 }
 .mk-label--sm { max-width: var(--mk-label-w-sm); }
 .mk-label--lg { max-width: var(--mk-label-w-lg); }
+.mk-label-wrap { position: relative; width: 100%; max-width: var(--mk-label-w-md); }
+.mk-label-wrap.mk-label--sm { max-width: var(--mk-label-w-sm); }
+.mk-label-wrap.mk-label--lg { max-width: var(--mk-label-w-lg); }
+.mk-lb-btn {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--mk-lb-btn-radius);
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mk-lb-btn:hover { background: var(--mk-label-hover); }
+}
+.mk-lb-btn:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.mk-lb-btn[data-field="drug"] { left: var(--mk-lb-btn-left); top: var(--mk-lb-btn-top-drug); width: var(--mk-lb-btn-w-wide); height: var(--mk-lb-btn-h); }
+.mk-lb-btn[data-field="form"] { left: var(--mk-lb-btn-left); top: var(--mk-lb-btn-top-form); width: var(--mk-lb-btn-w-wide); height: var(--mk-lb-btn-h); }
+.mk-lb-btn[data-field="strength"] { left: var(--mk-lb-btn-left); top: var(--mk-lb-btn-top-strength); width: var(--mk-lb-btn-w-wide); height: var(--mk-lb-btn-h-strength); }
+.mk-lb-btn[data-field="route"] { left: var(--mk-lb-btn-left); top: var(--mk-lb-btn-top-route); width: var(--mk-lb-btn-w-route); height: var(--mk-lb-btn-h); }
+.mk-lb-btn[data-field="exp"] { left: var(--mk-lb-btn-left-exp); top: var(--mk-lb-btn-top-route); width: var(--mk-lb-btn-w-exp); height: var(--mk-lb-btn-h); }
 
 .mk-lb-paper { fill: var(--mk-label-paper); }
 .mk-lb-stock { stroke: var(--mk-label-rule); stroke-width: 1; }

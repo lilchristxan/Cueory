@@ -44,12 +44,12 @@ test('fill-in choices provide 4 options by default and allow toggling to type in
   // Textbox is now visible
   const input = board.getByRole('textbox', { name: 'the missing word' });
   await expect(input).toBeVisible();
-  await expect(board.getByRole('button', { name: 'choose from options' })).toBeVisible();
+  await expect(board.getByRole('button', { name: 'Choose from options' })).toBeVisible();
 
   // An answer typed outside the available options must not be submitted
   // invisibly when the student switches back to the choices.
   await input.fill('not a dropdown option');
-  await board.getByRole('button', { name: 'choose from options' }).click();
+  await board.getByRole('button', { name: 'Choose from options' }).click();
   await expect(dropdown).toBeVisible();
   await expect(dropdown.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(board.getByRole('button', { name: 'check' })).toBeDisabled();
@@ -60,7 +60,7 @@ test('fill-in choices provide 4 options by default and allow toggling to type in
   await board.getByRole('button', { name: 'check' }).click();
 
   // Spoken feedback and next button appear
-  await expect(board.getByText('right.', { exact: true })).toBeVisible();
+  await expect(board.getByText('Right.', { exact: true })).toBeVisible();
   const next = board.getByRole('button', { name: 'next' });
   await expect(next).toBeVisible();
 
@@ -97,7 +97,7 @@ test('a resumed free-text typo cannot be checked as a hidden dropdown answer', a
   await dropdown.getByRole('radio', { name: 'honey' }).check();
   await expect(check).toBeEnabled();
   await check.click();
-  await expect(board.getByText('right.', { exact: true })).toBeVisible();
+  await expect(board.getByText('Right.', { exact: true })).toBeVisible();
 });
 
 
@@ -174,7 +174,7 @@ test('S6 pre-existing n/h saved submissions resume with the same result', async 
   await page.reload();
   const board = page.getByTestId('fill-in');
   await page.getByRole('button', { name: 'continue question 1' }).click();
-  await expect(board.getByText('right.', { exact: true })).toBeVisible();
+  await expect(board.getByText('Right.', { exact: true })).toBeVisible();
   await board.getByRole('button', { name: 'next' }).click();
   await expect(board.getByText('round 1 · item 2 of 4')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null'));

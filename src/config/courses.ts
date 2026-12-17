@@ -47,17 +47,17 @@ export interface RoadmapItem {
 export const roadmap: readonly RoadmapItem[] = [
   {
     id: 'notebook',
-    title: 'clinical notebook',
+    title: 'Clinical notebook',
     description: 'Personal study notes, bookmarking, and concept sheets.',
   },
   {
     id: 'name-it-quiz',
-    title: 'name-it quiz',
+    title: 'Name-it quiz',
     description: 'Rapid identification practice for terms and anatomy landmarks.',
   },
   {
     id: 'label-it-lab',
-    title: 'label-it from the lab',
+    title: 'Label-it from the lab',
     description: 'Structure labeling directly based on 3D anatomy models.',
   },
 ] as const;

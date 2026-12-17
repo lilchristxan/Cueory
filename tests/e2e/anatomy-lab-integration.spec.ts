@@ -44,11 +44,11 @@ test.describe('anatomy lab study tools, integration', () => {
     await expect(list(page).getByRole('button', { name: /^fixture cube B/ })).toContainText('(hidden)');
     await expect(list(page).getByRole('button', { name: /^fixture slab E/ })).toContainText('(hidden)');
 
-    await cardA.getByRole('button', { name: 'show nearby' }).click();
-    await expect(live(page)).toHaveText('showed 4 nearby structures.');
+    await cardA.getByRole('button', { name: 'Show nearby' }).click();
+    await expect(live(page)).toHaveText('Showed 4 nearby structures.');
     await expect(list(page).getByText('(hidden)')).toHaveCount(0);
 
-    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'undo', exact: true }).click();
+    await page.getByTestId('anatomy-remote').getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(list(page).getByRole('button', { name: /^fixture cube B/ })).toContainText('(hidden)');
     await expect(list(page).getByRole('button', { name: /^fixture cube A/ })).not.toContainText('(hidden)');
   });
@@ -64,7 +64,7 @@ test.describe('anatomy lab study tools, integration', () => {
     await search.fill('b cube fixture');
     await expect(list(page).getByText('1 structure', { exact: true })).toBeVisible();
     await expect(list(page).getByRole('button', { name: 'fixture cube B', exact: true })).toBeVisible();
-    // A word the name does not hold lists nothing: "cube" alone is not enough for "fixture cube A" when "z" is asked too.
+    // A word the name does not hold lists Nothing: "cube" alone is not enough for "fixture cube A" when "z" is asked too.
     await search.fill('cube z');
     await expect(list(page).getByText('0 structures', { exact: true })).toBeVisible();
     await search.fill('FIX-003');
@@ -91,25 +91,25 @@ test.describe('anatomy lab study tools, integration', () => {
   test('compare with… shows a second model that turns with the main view, and closes cleanly', async ({ page }) => {
     await openLab(page);
     const width = page.viewportSize()?.width ?? 1440;
-    const pick = tools(page).getByLabel('compare with…');
+    const pick = tools(page).getByLabel('Compare with…');
     await expect(pick).toBeEnabled();
     const options = await pick.locator('option').allTextContents();
-    expect(options[0]).toBe('nothing');
+    expect(options[0]).toBe('Nothing');
     expect(options).not.toContain('whole body');
     expect(options.length).toBeGreaterThan(1);
     await pick.selectOption({ index: 1 });
     const compare = page.getByTestId('anatomy-compare');
     await expect(compare).toBeVisible();
-    await expect(compare.getByRole('img')).toHaveAccessibleName(/^compare: 3D model of /);
-    await expect(live(page)).toHaveText(/^comparing with .*: \d+ structures loaded\.$/, { timeout: 30_000 });
+    await expect(compare.getByRole('img')).toHaveAccessibleName(/^Compare: 3D model of /);
+    await expect(live(page)).toHaveText(/^Comparing with .*: \d+ structures loaded\.$/, { timeout: 30_000 });
     await expect(compare.locator('figcaption')).toContainText('turns with the main view');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     // Turning the main view keeps the page responsive and both canvases on screen.
-    await page.getByRole('button', { name: 'turn left' }).click();
+    await page.getByRole('button', { name: 'Turn left' }).click();
     await expect(page.locator('canvas')).toHaveCount(2);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
 
-    await tools(page).getByRole('button', { name: 'close comparison' }).click();
+    await tools(page).getByRole('button', { name: 'Close comparison' }).click();
     await expect(compare).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);
     await expect(pick).toHaveValue('');
@@ -117,12 +117,12 @@ test.describe('anatomy lab study tools, integration', () => {
 
   test('switching to whole body disposes comparison and does not offer a second WebGL view', async ({ page }) => {
     await openLab(page);
-    const comparison = tools(page).getByLabel('compare with…');
+    const comparison = tools(page).getByLabel('Compare with…');
     await comparison.selectOption({ index: 1 });
     await expect(page.getByTestId('anatomy-compare')).toBeVisible();
-    await page.getByRole('button', { name: 'whole body', exact: true }).click();
+    await page.getByRole('button', { name: 'Whole body', exact: true }).click();
     await expect(page.getByTestId('anatomy-compare')).toHaveCount(0);
-    await expect(tools(page).getByLabel('compare with…')).toHaveCount(0);
+    await expect(tools(page).getByLabel('Compare with…')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);
   });
 
@@ -139,7 +139,7 @@ test.describe('anatomy lab study tools, integration', () => {
       expect(box!.width, `card button ${i} width`).toBeGreaterThanOrEqual(44);
       expect(box!.height, `card button ${i} height`).toBeGreaterThanOrEqual(44);
     }
-    const pick = tools(page).getByLabel('compare with…');
+    const pick = tools(page).getByLabel('Compare with…');
     expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);

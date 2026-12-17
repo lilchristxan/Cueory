@@ -128,7 +128,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     if (state.locked.includes(id)) return;
     const next = picked === id ? undefined : id;
     setPicked(next);
-    setSaid(next ? `${set.items.find((item) => item.id === id)!.text} picked. choose a group or the tray.` : 'item put back.');
+    setSaid(next ? `${set.items.find((item) => item.id === id)!.text} picked. Choose a group or the tray.` : 'Item put back.');
     if (next && event.detail === 0) firstGroup.current?.focus();
   };
 
@@ -152,7 +152,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
       current.active = true;
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragged(current.id);
-      setSaid('item picked up. release it over a group or the tray.');
+      setSaid('Item picked up. Release it over a group or the tray.');
     }
     if (current.active) { event.preventDefault(); setHovered(dropPlace(event.clientX, event.clientY)); }
   };
@@ -167,14 +167,14 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
       const destination = dropPlace(event.clientX, event.clientY);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       if (destination) moveItem(current.id, destination);
-      else setSaid('move cancelled. the item stayed where it was.');
+      else setSaid('Move cancelled. The item stayed where it was.');
     }
     setDragged(undefined); setHovered(undefined);
   };
 
   const destination = (place: string) => {
     if (picked) moveItem(picked, place);
-    else setSaid('pick an item first.');
+    else setSaid('Pick an item first.');
   };
 
   const itemsAt = (place: string) => state.order.filter((id) => state.positions[id] === place).map((id) => {
@@ -207,7 +207,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     previousLocked.current = [];
     const next = startOrganizer(set, ++seed.current);
     focusItem.current = next.order[0];
-    setState(next); setPicked(undefined); setSaid('all items are back in the tray.');
+    setState(next); setPicked(undefined); setSaid('All items are back in the tray.');
   };
 
   const continueSaved = (snapshot: ResumeSnapshot) => {
@@ -243,14 +243,14 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     }
   };
 
-  return <section aria-label="organizer" data-testid="organizer">
+  return <section aria-label="Organizer" data-testid="organizer">
     <ResumePrompt page={page} onContinue={continueSaved} onStartOver={restart} />
     {/* Keep the board inactive until a saved session is continued or discarded. */}
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
-    <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
+    <p id={help} className="mt-2 text-sm text-ink-soft">Pick an item, then a group or the tray. On an item, press 1 to {set.groups.length} for a group, or 0 for the tray. You can also drag with a mouse. Check when you are ready.</p>
     <div className="mt-2 flex items-center gap-2">
-      <ReadAloudButton text={`${set.title}. pick an item, then a group or the tray. check when you are ready.`} />
+      <ReadAloudButton text={`${set.title}. Pick an item, then a group or the tray. Check when you are ready.`} />
     </div>
     <div className="mt-3">
       <TachyyyMode
@@ -267,7 +267,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     </div>
     <p className="mt-4 text-sm text-ink-soft">{state.locked.length} of {set.items.length} sorted correctly</p>
     <div
-      role="progressbar" aria-label="organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
+      role="progressbar" aria-label="Organizer progress" aria-valuemin={0} aria-valuemax={set.items.length}
       aria-valuenow={state.locked.length} aria-valuetext={`${state.locked.length} of ${set.items.length} sorted correctly`}
       className="progress-track mt-2"
     >
@@ -275,8 +275,8 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     </div>
     <div className="mt-4 min-w-0 rounded-md border border-line p-3" data-drop-place="tray">
       <h3><button type="button" className={`${chip} w-full break-words text-left font-medium ${hovered === 'tray' ? 'outline outline-2 outline-ink' : ''}`} onClick={() => destination('tray')}>0. tray</button></h3>
-      <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label="tray">{itemsAt('tray')}</ul>
-      {state.order.every((id) => state.positions[id] !== 'tray') && <p className="mt-2 text-sm text-ink-soft">the tray is empty.</p>}
+      <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label="Tray">{itemsAt('tray')}</ul>
+      {state.order.every((id) => state.positions[id] !== 'tray') && <p className="mt-2 text-sm text-ink-soft">The tray is empty.</p>}
     </div>
     <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
       {set.groups.map((group, index) => <div key={group.id} className="min-w-0 rounded-md border border-line p-3" data-drop-place={group.id}>
@@ -284,11 +284,11 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
         <ul className="mt-3 flex min-w-0 flex-col gap-2" aria-label={group.name}>{itemsAt(group.id)}</ul>
       </div>)}
     </div>
-    {!done && <button type="button" className={`${control} press mt-4 disabled:opacity-50`} disabled={!canCheck(state)} onClick={checkAndSave}>check</button>}
+    {!done && <button type="button" className={`${control} press mt-4 disabled:opacity-50`} disabled={!canCheck(state)} onClick={checkAndSave}>Check</button>}
     <p className="mt-3 text-sm text-ink-soft" aria-live="polite" aria-atomic="true" data-testid="organizer-live">{said}</p>
     {done && <div ref={result} tabIndex={-1} className="mt-4 rounded-md border border-control p-4" data-testid="organizer-result">
       <p className="font-medium">{summary(state)}</p>
-      <button type="button" className={`${control} press mt-3`} onClick={restart}>sort again</button>
+      <button type="button" className={`${control} press mt-3`} onClick={restart}>Sort again</button>
     </div>}
     </div>
   </section>;
@@ -298,5 +298,5 @@ export default function OrganizerBoard({ set, page }: Props) {
   try {
     const parsed = parseSet(set);
     return <Board key={JSON.stringify(parsed)} set={parsed} page={page} />;
-  } catch { return <p role="alert">this set could not be loaded. please try again later.</p>; }
+  } catch { return <p role="alert">This set could not be loaded. Please try again later.</p>; }
 }
