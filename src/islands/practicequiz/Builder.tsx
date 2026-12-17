@@ -33,8 +33,12 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= quiz.questions.length || from === to) return;
+    // Reordering moves card nodes in the page, and a moved node loses focus. Put focus back on the control that had it
+    // (Move up or down, the handle, or the field used with Alt + arrow), which is the same node, now in its new place.
+    const had = document.activeElement instanceof HTMLElement && root.current?.contains(document.activeElement) ? document.activeElement : null;
     onQuiz((current) => ({ ...current, questions: moveItem(current.questions, from, to) }));
     onAnnounce(`Question moved to position ${to + 1} of ${quiz.questions.length}.`);
+    if (had) requestAnimationFrame(() => had.isConnected && document.activeElement !== had && had.focus());
   };
 
   const remove = (index: number) => {

@@ -128,6 +128,15 @@ test('builds a quiz by keyboard: type, tick with Space, add a choice with Enter,
   await page.getByRole('textbox', { name: 'Question', exact: true }).first().focus();
   await page.keyboard.press('Alt+ArrowDown');
   await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which habit helps you remember?');
+  // The moved card's node is reinserted in the page; focus stays in the field that moved with it.
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).nth(1)).toHaveValue('Second question');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).nth(1)).toBeFocused();
+  // The same for the handle going down.
+  await page.getByRole('button', { name: 'Drag to reorder' }).nth(1).focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).nth(1)).toHaveValue('Second question');
+  await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
 });
 
 test('buttons add, move and delete questions and choices, with limits shown as disabled', async ({ page }) => {
@@ -147,8 +156,11 @@ test('buttons add, move and delete questions and choices, with limits shown as d
 
   await page.getByRole('button', { name: 'Add question' }).click();
   await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Move down' }).first().click();
+  await page.getByRole('button', { name: 'Move down' }).first().focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(10);
+  // The card moved with focus on its Move down button: focus stays on that button, now in the second card.
+  await expect(page.getByRole('button', { name: 'Move down' }).nth(1)).toBeFocused();
   await page.getByRole('button', { name: 'Delete question' }).first().click();
   await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(1);
   // Deleting the last one leaves a fresh blank question rather than an empty page.
@@ -324,6 +336,19 @@ test('CSV: export has the documented columns and imports back, quotes and commas
   expect(lines[2]).toBe('Pick one,First,Second,,1,');
   await expect(page.getByRole('menu')).toHaveCount(0);
 
+  // Tab closes the menu and carries on from More actions, rather than dropping focus to the top of the page.
+  await page.getByRole('button', { name: 'More actions' }).press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'CSV' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  // The next stop after More actions (the logo link, or the title field where the browser skips links on Tab).
+  const afterMore = await page.evaluate(() => {
+    const more = document.querySelector('[aria-label="More actions"][aria-haspopup="menu"]');
+    const active = document.activeElement;
+    return Boolean(more && active && active !== document.body && more.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(afterMore).toBe(true);
+
   // Import the exported file into a fresh page: same questions, same ticks.
   await open(page);
   await importCsv(page, text);
@@ -356,10 +381,15 @@ test('import previews what will and will not come in, from a pasted list or a fi
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
 
-  // "Choose another file" clears the preview and leaves focus on "Choose file", inside the dialog.
-  await importCsv(page, kitchen);
+  // Choosing a file from the focused "Choose file" button swaps the drop zone for the preview; focus moves to the preview.
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
   const fileDialog = page.getByRole('dialog', { name: 'Import questions' });
+  await fileDialog.getByRole('tab', { name: 'File' }).click();
+  await fileDialog.getByRole('button', { name: 'Choose file', exact: true }).focus();
+  await page.getByLabel('Choose a file to import').setInputFiles({ name: 'quiz.csv', mimeType: 'text/csv', buffer: Buffer.from(kitchen) });
   await expect(page.getByTestId('pq-import-count')).toHaveText('3 of 3 questions');
+  await expect(fileDialog.getByRole('list', { name: 'Questions to import' })).toBeFocused();
+  // "Choose another file" clears the preview and leaves focus on "Choose file", inside the dialog.
   await fileDialog.getByRole('button', { name: 'Choose another file' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('pq-import-count')).toHaveCount(0);

@@ -46,7 +46,12 @@ export function MoreMenu({ label, heading, items, opener, onClose }: Props) {
     else if (event.key === 'Escape') {
       event.preventDefault();
       onClose(true);
-    } else if (event.key === 'Tab') onClose(false);
+    } else if (event.key === 'Tab') {
+      // The menu unmounts before the browser moves focus, so hand focus to the opener first: Tab then carries on from
+      // there, as if the menu had never been open, instead of restarting from the top of the page.
+      opener.current?.focus();
+      onClose(false);
+    }
   };
 
   return (

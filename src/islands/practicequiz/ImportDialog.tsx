@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import { csvTemplate, csvToQuestions, MAX_FILE_BYTES, pasteToQuestions, type Imported } from './csv';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
@@ -16,7 +16,7 @@ interface Loaded {
   result: Imported;
 }
 
-function Preview({ result }: { result: Imported }) {
+function Preview({ result, listRef }: { result: Imported; listRef?: RefObject<HTMLOListElement | null> }) {
   const found = result.items.length;
   return (
     <div className="pq-preview">
@@ -24,7 +24,7 @@ function Preview({ result }: { result: Imported }) {
         <h3 className="pq-preview-title">Preview</h3>
         <span className="pq-preview-count" data-testid="pq-import-count">{result.questions.length} of {found} questions</span>
       </div>
-      <ol className="pq-preview-list" tabIndex={0} aria-label="Questions to import">
+      <ol ref={listRef} className="pq-preview-list" tabIndex={0} aria-label="Questions to import">
         {result.items.map((item, i) => (
           <li key={i} className="pq-preview-item">
             <span className="pq-preview-n">{i + 1}</span>
@@ -59,11 +59,17 @@ export function ImportDialog({ onClose, onImport }: Props) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
-  // "Choose another file" unmounts itself; once the drop zone is back, focus its "Choose file" button so focus stays in the dialog.
+  const previewList = useRef<HTMLOListElement>(null);
+  // Loading a file swaps the drop zone (and its focused Choose file button) for the preview, and "Choose another file"
+  // swaps them back, unmounting itself. Each time, focus moves to what replaced it, so it never falls out of the dialog.
   const refocusChoose = useRef(false);
 
   useEffect(() => {
-    if (loaded || !refocusChoose.current) return;
+    if (loaded) {
+      previewList.current?.focus();
+      return;
+    }
+    if (!refocusChoose.current) return;
     refocusChoose.current = false;
     chooseButton.current?.focus();
   }, [loaded]);
@@ -162,7 +168,7 @@ export function ImportDialog({ onClose, onImport }: Props) {
           {loaded ? (
             <>
               <p className="pq-file-name"><Icon name="file" />{loaded.name}</p>
-              <Preview result={loaded.result} />
+              <Preview result={loaded.result} listRef={previewList} />
             </>
           ) : (
             <div className="pq-drop" data-over={over ? '' : undefined} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
