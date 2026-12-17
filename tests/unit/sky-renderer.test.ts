@@ -47,8 +47,8 @@ describe('shader assembly', () => {
     expect(fragmentShader).toContain('(h1(gl_FragCoord.xy+T)-.5)/255.');
   });
 
-  it('assembles the w4-w8 owner chunks directly, in compositing order', () => {
-    const positions = ['col+=stars(uv,as,a);', 'vec2 S = vec2(SX * as, SY);', 'applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv)', 'col+=FL*vec3']
+  it('assembles the w4-w9 owner chunks directly, in compositing order', () => {
+    const positions = ['col+=stars(uv,as,a);', 'vec2 S = vec2(SX * as, SY);', 'applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv)', 'col = applyLightning(col, uv, as, c);']
       .map((part) => fragmentShader.indexOf(part));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
@@ -56,6 +56,16 @@ describe('shader assembly', () => {
     expect(fragmentShader).toContain('vec2 S = vec2(SX * as, SY);');
     expect(fragmentShader).toContain('applyClouds(col, uv, as, P, d, glow, nt, sc, ds, sv)');
     expect(fragmentShader).toContain('col+=stars(uv,as,a);');
+  });
+
+  it('compiles every real chunk with no stub and declares every reference uniform', () => {
+    expect(fragmentShader).toContain('vec3 applyLightning(');
+    expect(fragmentShader).toContain('col = applyLightning(col, uv, as, c);');
+    expect(fragmentShader).not.toContain('col+=FL*vec3(.75,.8,1.)*(.25+c*.9);');
+    for (const name of ['R', 'T', 'SA', 'SX', 'SY', 'MA', 'MX', 'MY', 'CL', 'ST', 'RN', 'SN', 'HL', 'FL', 'BX', 'BS', 'HR']) {
+      expect(fragmentShader).toMatch(new RegExp(`uniform [a-z0-9]+ [^;]*\\b${name}\\b`));
+    }
+    expect(f_main(fragmentShader)).toBe(1);
   });
 
   it('inserts declarations before main and composes bodies in order', () => {
@@ -75,6 +85,8 @@ describe('shader assembly', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 });
+
+const f_main = (source: string) => source.split('void main(){').length - 1;
 
 function fixture() {
   let canvasSize = { width: 0, height: 0 };
@@ -130,7 +142,8 @@ function fixture() {
   };
   const getState = vi.fn(() => state);
   const onFallback = vi.fn();
-  const start = () => createSkyRenderer(canvas as unknown as HTMLCanvasElement, getState, { onFallback });
+  const start = (options: { lightningSeed?: number } = {}) =>
+    createSkyRenderer(canvas as unknown as HTMLCanvasElement, getState, { onFallback, ...options });
   return { gl, canvas, document, window, motion, connection, callbacks, disconnect, invalidateSize, setBufferLimit, tick, getState, onFallback, start };
 }
 
@@ -328,6 +341,44 @@ describe('actual WebGL drawing-buffer resolution', () => {
     f.tick(34);
     expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 1000, 1200);
     expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 1000, 1200);
+    stop?.();
+  });
+});
+
+describe('real lightning scheduler through the renderer', () => {
+  it('draws one decaying pulse per strike from the seeded scheduler', () => {
+    const f = fixture();
+    f.getState.mockReturnValue({ ...state, weather: { cloud: 1, storm: 1, rain: 1, snow: 0, hail: 0 } });
+    const stop = f.start({ lightningSeed: 7 });
+    const flashes: number[] = [];
+    let bolt: number[] = [];
+    for (let time = 0; time <= 5500; time += 34) {
+      f.gl.uniform1f.mockClear();
+      f.tick(time);
+      const value = (name: string) => f.gl.uniform1f.mock.calls.find((call) => call[0] === name)?.[1] as number;
+      flashes.push(value('FL'));
+      if (value('FL') > 0 && !bolt.length) bolt = [value('BX'), value('BS')];
+    }
+    const first = flashes.findIndex((value) => value > 0);
+    expect(first).toBeGreaterThan(Math.floor(3000 / 34));
+    expect(flashes.slice(0, first).every((value) => value === 0)).toBe(true);
+    expect(bolt[0]).toBeGreaterThanOrEqual(0.15);
+    expect(bolt[0]).toBeLessThanOrEqual(0.85);
+    const pulse = flashes.slice(first, first + 40);
+    const end = pulse.findIndex((value) => value === 0);
+    expect(end).toBeGreaterThan(1);
+    for (let i = 1; i < end; i += 1) expect(pulse[i]).toBeLessThanOrEqual(pulse[i - 1] ?? 0);
+    stop?.();
+  });
+
+  it('never strikes in fair weather', () => {
+    const f = fixture();
+    f.getState.mockReturnValue({ ...state, weather: { cloud: 0.2, storm: 0, rain: 0, snow: 0, hail: 0 } });
+    const stop = f.start({ lightningSeed: 7 });
+    for (let time = 0; time <= 6000; time += 34) f.tick(time);
+    const flashes = f.gl.uniform1f.mock.calls.filter((call) => call[0] === 'FL').map((call) => call[1]);
+    expect(flashes.length).toBeGreaterThan(100);
+    expect(flashes.every((value) => value === 0)).toBe(true);
     stop?.();
   });
 });

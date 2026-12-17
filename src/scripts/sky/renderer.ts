@@ -1,3 +1,4 @@
+import { createLightning } from './lightning';
 import { fragmentShader, vertexShader } from './glsl/index';
 import { screenX, screenY, type SkyState } from './types';
 
@@ -6,11 +7,6 @@ const frameInterval = 1000 / 30;
 
 type LightningFrame = { FL: number; BX: number; BS: number };
 const noLightning: LightningFrame = { FL: 0, BX: 0.5, BS: 0 };
-type LightningFactory = (seed: number, startMs: number) => {
-  update(nowMs: number, storm: number, rain: number): LightningFrame;
-};
-// Optional build-time dependency on W9 until its package lands.
-const lightningModules = import.meta.glob<{ createLightning: LightningFactory }>('./lightning.ts', { eager: true });
 
 type Options = {
   /** Mount switches to its still CSS fallback on a lost context or preference change. */
@@ -106,9 +102,7 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
   let request: number | null = null;
   let lastDraw: number | null = null;
   let elapsed = 0;
-  const lightning = lightningModules['./lightning.ts']?.createLightning(
-    options.lightningSeed ?? Math.floor(Date.now() / 86400000), 0,
-  );
+  const lightning = createLightning(options.lightningSeed ?? Math.floor(Date.now() / 86400000), 0);
   // ResizeObserver only invalidates measurements. Never resize the drawing
   // buffer or touch the viewport from an observer callback while hidden.
   let sizeDirty = true;
@@ -166,7 +160,7 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       resize();
       if (viewportWidth > 0 && viewportHeight > 0) {
         const state = getState();
-        const values = skyUniforms(state, elapsed, lightning?.update(elapsed * 1000, state.weather.storm, state.weather.rain));
+        const values = skyUniforms(state, elapsed, lightning.update(elapsed * 1000, state.weather.storm, state.weather.rain));
         context.uniform2f(resolution, viewportWidth, viewportHeight);
         scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
         context.drawArrays(context.TRIANGLES, 0, 3);
