@@ -18,6 +18,8 @@ export interface GameImageLogo {
   card: { icon: string; wordmark: string };
   /** An icon the game deck draws instead of `icon`, where tests/e2e/game-deck.spec.ts still pins another file. */
   deckIcon?: { day: string; evening: string };
+  /** A hub icon override (e.g. tachyyy without its square background on the /play glass tile). */
+  hubIcon?: { day: string; evening: string };
 }
 /** A game with no image: a glyph in the tile (a drawn grid, a "9", an italic "hi") and its name in the serif font. */
 export interface GameGlyphLogo {
@@ -42,6 +44,7 @@ export const gameLogos = {
     // The official icon (stopwatch with racing hearts): the Light file by day, the Evening file at night (Christian, 2026-11-28,
     // after the 2026-11-25 "light tile in both" rule). Never redrawn.
     icon: { day: '/brand/games/tachyyy-light.svg', evening: '/brand/games/tachyyy-dark.svg' },
+    hubIcon: { day: '/brand/games/tachyyy-bare-light.svg', evening: '/brand/games/tachyyy-bare-dark.svg' },
     wordmark: { day: '/brand/games/tachyyy-wordmark-light.svg', evening: '/brand/games/tachyyy-wordmark-dark.svg', width: 5729, height: 2100 },
     // The home carousel's cards are cream in both palettes, so its tile is always the Light file.
     card: { icon: '/brand/games/tachyyy-light.svg', wordmark: '/brand/games/tachyyy-wordmark-light.svg' },

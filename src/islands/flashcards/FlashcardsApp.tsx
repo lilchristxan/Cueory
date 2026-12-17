@@ -8,7 +8,7 @@ import { Editor } from './Editor';
 import { Icon } from './icons';
 import { Logo } from './Logo';
 import { PrintSheets } from './PrintSheets';
-import { Study } from './Study';
+import { Study } from './Study.tsx';
 
 interface Props {
   /** Where Sign in and Sign in to save go. */

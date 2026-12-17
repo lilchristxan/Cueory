@@ -29,7 +29,10 @@ describe('tokens.css motion tokens', () => {
     // Both dark blocks (media query and data-theme) should override the shadows.
     const darkMediaBlock =
       tokens.match(/@media\s*\(prefers-color-scheme:\s*dark\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? '';
-    const darkThemeBlock = tokens.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    const darkThemeBlock =
+      tokens.match(/:root\[data-theme="dark"\]:where\(:not\(\[data-sky-ink\]\)\)\s*,\s*:root\[data-sky-ink="light"\]\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    // A device's Evening override must also defer to an active sky's ink.
+    expect(darkMediaBlock).toContain(':root:not([data-theme="light"]):where(:not([data-sky-ink]))');
 
     expect(darkMediaBlock).toContain('--shadow-card');
     expect(darkMediaBlock).toContain('--shadow-card-hover');

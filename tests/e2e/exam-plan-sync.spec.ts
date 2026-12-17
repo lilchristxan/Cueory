@@ -177,7 +177,7 @@ test.describe('exam date, signed in', () => {
     expect(await deviceAnswers(page)).toEqual({ course: 'both', examDate: NEW_DATE, done: true });
   });
 
-  test("the progress page shows the account's date and says it is saved to the account", async ({ page }) => {
+  test("the progress page shows the account's date", async ({ page }) => {
     await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, '', [
       { course: 'med-surg-1', exam_date: SERVER_DATE },
     ]);
@@ -186,22 +186,16 @@ test.describe('exam date, signed in', () => {
       return `${new Date(y, m - 1, d).toLocaleString('en-US', { month: 'long' }).toLowerCase()} ${d}, ${y}`;
     }, SERVER_DATE);
     await expect(page.getByText(`exam: ${words}`)).toBeVisible();
-    await expect(page.getByText('an exam date you set is also saved to your account.')).toBeVisible();
     expect(await deviceAnswers(page)).toEqual({ course: 'med-surg-1', examDate: SERVER_DATE, done: true });
   });
 
-  test('forgetting while the account load is on its way stays forgotten (Codex on #232)', async ({ page }) => {
-    await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, '&slow=list', [
+  test('the progress page no longer offers download or forget (they moved to the account page)', async ({ page }) => {
+    await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, '', [
       { course: 'med-surg-1', exam_date: SERVER_DATE },
     ]);
-    await page.getByRole('button', { name: 'forget my progress on this device' }).click();
-    await page.getByRole('button', { name: 'yes, forget it' }).click();
-    await expect(page.getByText('done. your progress is no longer saved on this device.')).toBeVisible();
-    await expect.poll(() => calls(page)).toEqual(['list course,exam_date 10']);
-    await page.waitForTimeout(1800);
-    expect(await deviceAnswers(page)).toBeUndefined();
-    await expect(page.getByText('you haven’t answered them yet.')).toBeVisible();
-    await expect(page.getByText('exam:')).toHaveCount(0);
+    await expect(page.getByText('your setup answers')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'forget my progress on this device' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'download my progress' })).toHaveCount(0);
   });
 
   test('a course skipped before the account load finishes stays skipped (Codex on #232)', async ({ page }) => {
@@ -427,7 +421,7 @@ for (const [name, query] of [['signed out', '&signed-out'], ['accounts off', '&a
     expect(await deviceAnswers(page)).toEqual({ course: 'med-surg-1', examDate: NEW_DATE, done: true });
 
     await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, query);
-    await expect(page.getByText('all of this is saved in this browser only. cueory never receives it.')).toBeVisible();
+    await expect(page.getByText('your setup answers')).toBeVisible();
     expect(await calls(page)).toEqual([]);
   });
 }

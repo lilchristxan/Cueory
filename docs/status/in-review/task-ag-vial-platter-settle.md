@@ -1,0 +1,1 @@
+status: Fix #1434 VialPlatter settle race (firefox-desktop part 4) by flushing styles before querying animations, checking finished transitions on the following frame, invalidating superseded turns, and raising the safety cap above slow CI frame pauses.
