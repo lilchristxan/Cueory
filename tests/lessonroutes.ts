@@ -8,6 +8,7 @@ import { parseLessonMap } from '../src/islands/lessonmap';
 import {
   buildCatalog, contentEntryId, generatedRoutes, type Catalog, type CompanionFile, type LessonFile,
 } from '../src/lessons/catalog';
+import { parseV4Directory } from '../src/lessons/curriculum-v4';
 
 const root = new URL('../', import.meta.url);
 
@@ -28,6 +29,7 @@ export function contentCatalog(): Catalog {
     fillIn: files<CompanionFile['data']>('fill-in'),
     organizer: files<CompanionFile['data']>('organizer'),
     units,
+    v4: parseV4Directory(readFileSync(new URL('content/curriculum/blocks-v4.csv', root), 'utf8')),
   });
 }
 

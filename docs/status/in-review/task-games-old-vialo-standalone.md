@@ -1,0 +1,1 @@
+status: the old /play/vialo forwarding page is now a small standalone page (no shared layout, no site CSS or scripts), so Firefox and Safari no longer fetch site bundles before it leaves; Christian approved this one-page exception on 2026-11-29 (option a), with matching one-page exceptions in the layout guard tests. real visitors are still sent by the edge redirect. done.

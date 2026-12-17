@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { kitFormAction, newsletter, site } from './src/config/site.ts';
 import { themeHeadScript } from './src/scripts/theme.ts';
 import { connectSrc } from './src/islands/supabasecsp.ts';
@@ -11,6 +12,17 @@ import { supabaseBuildCheck } from './src/islands/supabasebuildcheck.ts';
 import { loadEnv } from 'vite';
 import { pruneDraftModelsIntegration } from './src/visuals/prunedrafts.ts';
 import { cspHeaderIntegration } from './src/security/cspheader.ts';
+
+/** The deploy's commit (Cloudflare or GitHub), else git, else 'unknown'. Letters, digits and dashes only. */
+function buildId() {
+  const fromEnvironment = process.env.WORKERS_CI_COMMIT_SHA ?? process.env.GITHUB_SHA;
+  if (fromEnvironment && /^[0-9a-f]{7,64}$/i.test(fromEnvironment)) return fromEnvironment.slice(0, 12);
+  try {
+    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
 
 // The signup form posts to Kit, so the CSP must allow that one address. Only a valid Kit address (https on kit.com or a
 // subdomain, no sign-in details) counts, so a mistaken host can never widen form-action.
@@ -70,6 +82,8 @@ export default defineConfig({
   },
 
   vite: {
+    // The build's commit, shown to the student and sent with a flag report so a problem can be matched to a deploy.
+    define: { 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(buildId()) },
     plugins: [tailwindcss()],
   },
 });

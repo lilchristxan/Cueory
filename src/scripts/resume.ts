@@ -14,7 +14,7 @@ export const MAX_RESUME_LENGTH = 32_768;
 
 export const RESUME_TOOLS = [
   'cards', 'learn', 'matching', 'organizer', 'fill-in', 'label-it',
-  'questions', 'review', 'sharpening', 'game',
+  'questions', 'review', 'sharpening', 'game', 'pretest',
 ] as const;
 export type ResumeTool = (typeof RESUME_TOOLS)[number];
 
@@ -55,7 +55,7 @@ export interface ResumeSnapshot extends ResumeDraft {
   savedAt: number;
 }
 
-const ROUTE = /^\/(?:learn(?:\/[a-z0-9_-]+)*|play|review(?:\/[a-z0-9_-]+)*|sharpen(?:ing)?(?:\/[a-z0-9_-]+)*)(?:#[a-z0-9_-]+)?$/i;
+const ROUTE = /^\/(?:learn(?:\/[a-z0-9_-]+)*|preview\/pre-test|play|review(?:\/[a-z0-9_-]+)*|sharpen(?:ing)?(?:\/[a-z0-9_-]+)*)(?:#[a-z0-9_-]+)?$/i;
 const ID = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
 const MAX_ITEMS = 500;
 const MAX_ANSWERS = 500;

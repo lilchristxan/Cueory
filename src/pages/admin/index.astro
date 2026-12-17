@@ -1,0 +1,22 @@
+---
+/**
+ * Cueory's owner-only CRM (docs/crm/PLAN.md). Not linked from anywhere, kept out of search engines, and never in the
+ * sitemap (only the pages listed in config/routes.ts are). Nothing is pre-rendered: the island asks the database at
+ * visit time, and anyone but the signed-in owner sees only "this page is for the site owner."
+ */
+import Layout from '../../layouts/Layout.astro';
+import BackButton from '../../components/BackButton.astro';
+import CrmApp from '../../islands/crm/CrmApp.tsx';
+---
+
+<Layout title="crm" description="cueory's private owner dashboard: audience, traffic, reports, money and the sponsor kit. Sign-in required." variant="study" noindex promo={false}>
+  <div class="mx-auto max-w-page py-8">
+    <div class="print:hidden"><BackButton href="/" label="back to the site" /></div>
+    <div class="mt-4">
+      <CrmApp client:only="react" live />
+      <noscript>
+        <p>this page needs javascript turned on.</p>
+      </noscript>
+    </div>
+  </div>
+</Layout>

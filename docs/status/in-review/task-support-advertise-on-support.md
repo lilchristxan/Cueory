@@ -1,0 +1,2 @@
+status: Advertise with us lives only on the Support page (title plus an "email us" link); /advertise page removed and redirected to /support#advertise; footer, about menu and about page link there. Stacked on #1380.
+decision: D-pending (support) Support us and advertise with us stay together on /support, with a simple "email us" hyperlink (Christian, 2026-11-30). Reason: one place to help, one place to reach us; /advertise redirects to /support#advertise.

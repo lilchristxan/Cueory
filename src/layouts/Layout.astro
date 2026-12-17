@@ -5,9 +5,12 @@ import '../styles/reduced-motion.css';
 import BuildingNotice from '../components/BuildingNotice.astro';
 import PromoPanel from '../components/PromoPanel.astro';
 import SignupPopup from '../components/SignupPopup.astro';
+import GloveNote from '../components/GloveNote.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { offline, promo as promoSettings, site } from '../config/site';
+import NotesDock from '../components/NotesDock.astro';
+import { accountHref, accountsOpen, offline, promo as promoSettings, site } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 import { socialImageMeta } from '../config/socialimages';
 import { popupAllowedOn } from '../scripts/signuppopup';
 import { themeHeadScript } from '../scripts/theme';
@@ -21,8 +24,12 @@ interface Props {
    * (D-46). Every other page gets the marketing look (D-41).
    */
   variant?: 'default' | 'study' | 'home';
+  /** The study screens' plain background on a page that keeps the full site header (for example /progress). */
+  plainBackground?: boolean;
   /** Keep this page out of search engines. */
   noindex?: boolean;
+  /** Site path of the page this one duplicates (a retained legacy route); the canonical link points there. Default: this page. */
+  canonicalTo?: string;
   /**
    * The once-only promo panel (D-59). Marketing pages show it unless they turn it off (the signup thank-you page does,
    * because its visitor has just joined); study screens never do.
@@ -42,15 +49,26 @@ interface Props {
    * flag button stay signed out and never load the Supabase client.
    */
   accountsOff?: boolean;
+  /**
+   * Leaves out the "still building" strip and the site menu bar, so a full-page game board (the Games v2 frame) owns
+   * the top of the screen. One switch for every game page: src/components/GamePage.astro passes it. Off by default.
+   */
+  bareHeader?: boolean;
+  /** Leaves out the site footer too (a full-screen page, D-207's rule extended: /breaks). Off by default. */
+  bareFooter?: boolean;
+  /** The page lays out its own full width (the /play hub, option B): no page-width cap or side padding on <main>. */
+  wide?: boolean;
+  /** Place the centered overlay SiteHeader above a full-bleed cover banner (e.g. /profile). */
+  overlayHeader?: boolean;
 }
 
-const { title, description = site.description, variant = 'default', noindex = false, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false } = Astro.props;
+const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, bareFooter = false, wide = false, plainBackground = false, overlayHeader = false } = Astro.props;
 // Browser-tab titles use the lowercase brand voice: "privacy · cueory" (D-47).
 const fullTitle = title === site.name || title === site.wordmarkName ? site.wordmarkName : `${title} · ${site.wordmarkName}`;
 // Astro's static file build may expose /index.html or /privacy.html as the pathname.
 // Canonical URLs must match the public extensionless routes served by Workers.
 const canonicalPath = (Astro.url.pathname.replace(/\/index\.html$/, '') || '/').replace(/\.html$/, '');
-const canonical = new URL(canonicalPath, site.url).href;
+const canonical = new URL(canonicalTo ?? canonicalPath, site.url).href;
 const socialImage = new URL(socialImagePath, site.url).href;
 // The share card's size, type and words for link previews. Only our own cards in public/share/ are allowed, so an
 // unknown image fails the build instead of shipping a preview without a size or a text alternative.
@@ -64,6 +82,10 @@ const showPromo = promoSettings.show && promo && !isStudy;
 const showSignupPopup = promo && !isStudy && popupAllowedOn(Astro.url.pathname);
 // The title a page has in site search results (D-49): its own title, and "home" for the home page.
 const searchTitle = isHome ? 'home' : title;
+// The Notes side panel (tablet and up) on course, study and learning pages.
+// Not on the pre-tests: they are assessments, and their pages sit right at the study JavaScript budget.
+const showNotes = isStudy && Astro.url.pathname.startsWith('/learn') && !Astro.url.pathname.startsWith('/learn/pretest');
+const notesSignIn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env)) ? `/signin?next=${encodeURIComponent(canonicalPath)}` : accountHref;
 ---
 
 <!doctype html>
@@ -100,6 +122,7 @@ const searchTitle = isHome ? 'home' : title;
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <!-- Applies a saved Light or Dark pick before the page paints (ThemePicker.astro, src/scripts/theme.ts). -->
     <script is:inline set:html={themeHeadScript} />
+    <slot name="head" />
     <!-- Every page sets its text in these two Lato files (the only weights in use), so fetch them alongside the
          stylesheet instead of after it. They stay font-display: swap (global.css). -->
     <link rel="preload" href="/fonts/lato-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -111,17 +134,17 @@ const searchTitle = isHome ? 'home' : title;
       )
     }
   </head>
-  <body class:list={['flex flex-col', isStudy ? 'bg-page' : 'silk-quiet']}>
+  <body class:list={['flex flex-col', isStudy || plainBackground ? 'bg-(--study-page)' : 'silk-quiet']}>
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-surface focus:px-4 focus:py-2"
     >
       skip to content
     </a>
-    <BuildingNotice />
+    {!bareHeader && <BuildingNotice />}
     {
-      isHome ? (
-        <div class="relative z-20 h-0">
+      bareHeader ? <slot name="header" /> : isHome || overlayHeader ? (
+        <div class="home-header-wrap relative z-20 h-0">
           <SiteHeader overlay accountsOff={accountsOff} />
         </div>
       ) : (
@@ -134,15 +157,17 @@ const searchTitle = isHome ? 'home' : title;
     -->
     <main
       id="main"
-      class:list={['w-full flex-1', !isHome && 'mx-auto max-w-page px-gutter']}
+      class:list={['w-full flex-1', !isHome && !bareHeader && !wide && 'mx-auto max-w-page px-gutter']}
       data-pagefind-body={noindex ? undefined : ''}
       data-pagefind-meta={noindex ? undefined : `title:${searchTitle}`}
     >
       <slot />
     </main>
-    <SiteFooter hideFlag={hideFlag} flagItem={flagItem} accountsOff={accountsOff} />
+    {!bareFooter && <SiteFooter hideFlag={hideFlag} flagItem={flagItem} accountsOff={accountsOff} />}
     {showPromo && <PromoPanel />}
     {showSignupPopup && <SignupPopup />}
+    <GloveNote />
+    {showNotes && <NotesDock signInHref={notesSignIn} />}
     <!--
       Offline copies of pages (ROADMAP Task 5): an external file (built from src/scripts/offline.ts) that registers
       /sw.js after the page has loaded, in a built site only and while `offline.enabled` (src/config/site.ts) is true.

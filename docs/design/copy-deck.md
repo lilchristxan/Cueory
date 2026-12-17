@@ -48,7 +48,7 @@ and decorative letters in demo animations (board letters, "term" chips) are plac
 | hero quiet link | (none) | (none) | as drawn; the old quiet "join the launch list" link goes away with the new hero. The launch-updates form is lower on the page |
 | value row 1 | structured learning / from basics to med-surg | structured learning / from basics to med-surg | same, true today (courses.ts) |
 | value row 2 | multiple ways to study / learn the way that works for you | same | same, true (11 study modes) |
-| value row 3 | adhd friendly / less overwhelm, more focus | hold (not shipped) | rule [T]: not true / no support for the claim. default (lead, 18 Nov), Christian may change |
+| value row 3 | adhd friendly / less overwhelm, more focus | shipped (Christian approved, 23 Nov) | D-190 resolved: Christian approved "adhd friendly / less overwhelm, more focus" on the hero |
 | support card | support on Ko-fi | support on Ko-fi | as drawn (Christian, 11:30) |
 | support card body | support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | as drawn (Christian, 11:30) |
 | explore label | EXPLORE | EXPLORE | as drawn (Christian, 11:30) |
@@ -183,7 +183,7 @@ and decorative letters in demo animations (board letters, "term" chips) are plac
 
 ## /support (Message board + support.astro)
 
-The renderings have no board for the tip page. /support ships as is (approved D-94 wording). The Message board is the
+/support ships Christian's approved "four ways to help" rendering (2026-11-30): eyebrow, h1 "supporting our mission", the italic line, four glove cards (give / partner / share / improve), the "our mission" panel and "thank you for helping nursing students." Words are the rendering's own; the Ko-fi logo is left out until Christian supplies it. The Message board is the
 contact page; default 5 keeps it email-only.
 
 | Route | Section | Rendering text | Ship | Reason / source |
@@ -198,14 +198,14 @@ contact page; default 5 keeps it email-only.
 
 ## /about (About)
 
-Default 6: only true claims. The page today holds `[Christian writes this]` placeholders and is noindex.
+Default 6: only true claims. The page is noindex.
 
 | Section | Rendering text | Ship | Reason / source |
 |---|---|---|---|
 | breadcrumb | / about us | / about us | same |
 | eyebrow | by nursing students, for nursing students | by nursing students, for nursing students | KEEP: Christian's motto. default (lead, 18 Nov), Christian may change |
 | h1 | we know nursing school is hard. | we know nursing school is hard. | use this About heading. default (lead, 18 Nov), Christian may change |
-| story | [Christian's story: why Cueory exists, in his own words.] | [Christian's story: why Cueory exists, in his own words.] | rule [S]: placeholder; only Christian writes it |
+| story | [Christian's story: why Cueory exists, in his own words.] | Christian's approved founder statement under the h2 "about the founder" (shipped verbatim; see `src/pages/about.astro`) | approved by Christian; no placeholder marker remains |
 | our mission h2 | our mission | our mission | same |
 | mission text | To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price. | To make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price. | as drawn; same words as the approved mission lines in `support.astro` (D-94) |
 | lessons h2 | how we make our lessons | how we make our lessons | same (about.astro) |
@@ -216,7 +216,7 @@ Default 6: only true claims. The page today holds `[Christian writes this]` plac
 | coming text | Mental Health I and Med Math are next, then Med-Surg II. | Mental Health I and Med Math are next, then Med-Surg II. | as drawn (Christian, 11:30). Order is Christian's plan (default (lead, 18 Nov), Christian may change) |
 | coming link | join the mailing list | join the mailing list | as drawn (Christian, 11:30); links to /#signup |
 | support aria | Support our mission | Support our mission | as drawn (Christian, 11:30) |
-| support h2 | help keep cueory free. | help keep cueory free. | same (about.astro) |
+| support h2 | help keep cueory accessible. | help keep cueory accessible. | same (about.astro) |
 | support text | Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | Support our mission to expand our resources, help nursing students struggling in class, and keep building ways we can help students and nurses. | as drawn (Christian, 11:30) |
 | support button | support on Ko-fi ↗ | support on Ko-fi ↗ | as drawn (Christian, 11:30) |
 
@@ -230,6 +230,7 @@ Christian, 11:30: everything else ships as drawn. Not shipped as drawn, by rule:
 5. [F] social share buttons and "play sound on solve": not brought back. (The three support-modal cards are back, as drawn, per Christian 11:30.)
 6. [B] message form: email-only page until a backend exists.
 7. [S] sample vial names, sample words, "NURSE", "[a question]", dates and times: replaced with real or generated data.
+8. Crossword size names: the board said mini, midi, full and the build said easy, mid, hard. The crossword's three choices are named small, medium, large (Christian, 23 Nov 2026). Sudoku keeps easy, mid, hard. Internal ids stay easy, mid, hard.
 
 ## Needs Christian or the lead (open)
 

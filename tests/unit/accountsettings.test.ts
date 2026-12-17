@@ -37,6 +37,9 @@ function reader({ fails = false, events = [] as unknown[] } = {}): ExportReader 
     attempts: [],
     exam_plans: [{ id: eventId, course: 'med-surg-1', exam_date: '2026-12-15', created_at: when }],
     review_state: [],
+    adaptive_block_progress: [],
+    adaptive_objective_progress: [],
+    adaptive_study_days: [],
   };
   return {
     select: async (table) => fails && table === 'attempts' ? { data: null, error: { message: 'private detail' } } : { data: rows[table], error: null },
@@ -162,6 +165,26 @@ describe('download my data', () => {
     if (!files.ok) return;
     expect(JSON.parse(await files.json.blob.text()).resume).toMatchObject({ tool: 'fill-in', answers: { 'item-2': 'student answer' } });
     expect(files.csv.map(file => file.fileName)).toContain(`cueory-data-${today}-resume.csv`);
+  });
+
+  it('includes the on-device adaptive history in JSON and CSV, and omits it when there is none', async () => {
+    const local = new MemoryStorage();
+    const empty = await gatherExport(reader(), { email: '', storage: local, today });
+    expect(empty.ok && 'adaptive' in empty.data).toBe(false);
+    const event = {
+      course: 'fundamentals', module: 'module-1', lesson: 'lesson-1', concept: 'concept-1', level: 'apply', item: 'item-1',
+      correct: true, day: '2026-11-17', at: 1_795_200_000_000,
+    };
+    local.setItem('cueory-adaptive', JSON.stringify({ version: 1, events: [event] }));
+    const result = await gatherExport(reader(), { email: '', storage: local, today });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.adaptive).toEqual({ version: 1, events: [event] });
+    const files = downloadFiles(result.data, today);
+    expect(files.ok).toBe(true);
+    if (!files.ok) return;
+    expect(JSON.parse(await files.json.blob.text()).adaptive.events).toEqual([event]);
+    expect(files.csv.map(file => file.fileName)).toContain(`cueory-data-${today}-adaptive.csv`);
   });
 
   it("builds the JSON file and the spreadsheet files from loadExport's pages", async () => {

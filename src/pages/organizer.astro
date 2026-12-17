@@ -1,0 +1,12 @@
+---
+/** The organizer: a small diagram editor (flowcharts, concept maps, cause-and-effect chains). Nothing here is saved. */
+import Layout from '../layouts/Layout.astro';
+import DiagramEditor from '../islands/DiagramEditor';
+---
+
+<Layout title="organizer" description="draw a flowchart, concept map or cause-and-effect chain." variant="study" bareHeader wide>
+  <h1 class="sr-only">organizer</h1>
+  {/* client:only: the editor is drawn in the browser, so without JavaScript only the note below shows. */}
+  <DiagramEditor client:only="react" title="Organizer" parent="Study" backHref="/learn" />
+  <noscript><p>the organizer needs JavaScript. you can still read the <a href="/learn">lessons</a>.</p></noscript>
+</Layout>

@@ -1,0 +1,1 @@
+status: /progress drops the brand credit line, and "download my progress" and "forget my progress on this device" move to /account as a privacy section (same behaviour, D-69). The games page loses the "kept on this device, never sent to us." line. nothing needs christian's hands.

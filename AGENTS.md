@@ -25,6 +25,15 @@ Read [CLAUDE.md](CLAUDE.md) (project rules) and [SECURITY.md](SECURITY.md) first
    review of the head commit has no findings, the staging auto-merge merges it into `staging` (D-39). Anything that
    should stop a merge must be posted as a finding, not only mentioned in prose.
 
+## Temporary stand-in: Claude review (until Friday 2026-12-04)
+
+Codex is unavailable until Friday 2026-12-04 (Christian's decision, 2026-11-30). Until 2026-12-05T07:00:00Z (end of
+Friday in Arizona), the staging auto-merge also accepts a clean review by an independent Claude agent: a pull request
+comment from `lilchristxan` containing
+`<!-- claude-review-state:v1 {"commit_sha":"<full 40-character head sha>","status":"completed","has_findings":false} -->`.
+Only the newest such comment counts, and after the cutoff markers are ignored and Codex is required again. Sensitive
+paths, CI and the preview build are unchanged.
+
 ## Review guidelines
 
 ### Security (any failure is a Blocker)
@@ -77,6 +86,8 @@ Read [CLAUDE.md](CLAUDE.md) (project rules) and [SECURITY.md](SECURITY.md) first
   script. The logo stays lowercase "cueory", never retyped in another font, never narrower than 96px.
 - Study screens stay plain: no texture, embossing or frosted panels behind lesson or question text (D-41). Text on
   marketing backgrounds must pass the worst-case contrast tests in `tests/unit/tokens.test.ts`.
+- Copy: cut taglines, helper text and secondary labels on every page. If a screen needs them to make sense, fix the layout (clearer heading, grouping, order, one primary action), not more words. Keep accessible names, error and confirmation messages, non-colour right/wrong signals, and legal or safety text.
+- Make each change raise the user, developer and agent experience together, without breaking anything.
 - Content (lessons, items, cards, scripts) lives in the database, or in `/content` as labeled samples and approved
   public text, never hard-coded in components.
 - No clinical facts written by an engineer or an AI without a source and review record.
@@ -115,3 +126,29 @@ npm run verify   # type check, build, unit tests, browser tests
 
 Astro dev server: `astro dev --background` (manage with `astro dev stop`, `astro dev status`, `astro dev logs`).
 Astro docs: https://docs.astro.build
+
+## Agent skills
+
+Four sets of design and browser skills help every agent (Claude Code, Codex, Antigravity, Gemini CLI). Install them into
+your checkout once, and again after this section changes:
+
+```
+bash scripts/install-agent-skills.sh
+```
+
+They land in `.claude/skills/` and `.agents/skills/`, which are gitignored: nothing third-party is committed. Each
+source is pinned to one commit in the script.
+
+| Skill | Use it for |
+| --- | --- |
+| `design-taste-frontend` (Taste Skill) | Layout, typography, spacing and motion quality on new or reworked screens |
+| Emil Kowalski's skills (`animate`, `review-animations`, `fix-layout-shift`, `apple-design` and others) | Animation, interaction and polish |
+| `impeccable` | Design vocabulary, critique and anti-pattern checks (`/impeccable audit`, `polish`, `typeset`, `layout`) |
+| `playwright-cli` | Opening a page, clicking through it and taking screenshots to check your own work visually |
+
+Our rules always win over a skill:
+- `docs/BRAND.md`, the brand guide and `src/styles/tokens.css` come first. Use brand tokens only: no new fonts, colors, CDNs or third-party scripts (GSAP included) that a skill suggests.
+- Christian's approved renderings are built exactly as drawn. A skill may improve craft inside them, never change the design.
+- Study screens stay plain.
+- Accessibility rules and reduced motion stay as they are.
+- Use a skill's own scripts only on your machine, never in the site or in CI.

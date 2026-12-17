@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { site } from '../../src/config/site';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function tabTo(page: Page, target: Locator) {
@@ -39,6 +40,16 @@ test.describe('coming soon page', () => {
     await expect(page.getByRole('heading', { level: 3, name: 'clinical notebook' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'name-it quiz' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'label-it from the lab' })).toBeVisible();
+  });
+
+  test('asks visitors to support development, linking to the configured Ko-fi page', async ({ page }) => {
+    await page.goto('/coming-soon');
+    const line = page.locator('main').getByTestId('support-line');
+    await expect(line).toContainText("we're still building. please support (opens in a new tab) our development.");
+    const link = line.getByRole('link', { name: /^support/ });
+    await expect(link).toHaveAttribute('href', site.tipPageUrl);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /\bnoopener\b/);
   });
 
   test('explore available lessons receives natural keyboard focus and Enter opens its existing destination', async ({ page }) => {

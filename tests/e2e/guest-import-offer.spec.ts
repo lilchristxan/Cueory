@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 
+
 const USER = '550e8400-e29b-41d4-a716-446655440001';
 const OTHER = '550e8400-e29b-41d4-a716-446655440002';
 const MARKER = `cueory-guest-imported:${USER}`;
@@ -79,13 +80,15 @@ test.beforeAll(async () => {
         // The tables behave like the database's: rows are kept in localStorage (so two tabs share them) and the
         // unique keys are enforced. exam_plans is unique per (user_id, course); review_state per (user_id, item_id),
         // and a bulk insert with any duplicate is refused as a whole, as Postgres does. A duplicate answers with
-        // code 23505, the code the real client sees. The writing account is whoever is signed in when the
-        // request is made (auth.uid()), never a column the page sends.
+        // code 23505, the code the real client sees. An explicit exam-plan owner must match the account
+        // signed in when the request is made (auth.uid()). Unbound legacy rows use that account by default.
         const readRows = () => JSON.parse(localStorage.getItem('fixture-db-rows') || '{"exam_plans":[],"review_state":[]}');
         const keyOf = (table, row) => table === 'review_state' ? row.user_id + '|' + row.item_id : row.user_id + '|' + row.course;
         const insertRows = (table, input) => {
           const rows = readRows();
-          const added = (Array.isArray(input) ? input : [input]).map(row => ({ ...row, user_id: signedInAs() }));
+          const user = signedInAs();
+          const added = (Array.isArray(input) ? input : [input]).map(row => ({ ...row, user_id: row.user_id ?? user }));
+          if (added.some(row => row.user_id !== user)) return { error: { code: '42501', message: 'owner mismatch' } };
           const taken = new Set(rows[table].map(row => keyOf(table, row)));
           const seen = new Set();
           for (const row of added) {
@@ -214,7 +217,9 @@ test.describe('guest import offer after sign-in', () => {
     const writes = (await dbCalls(page)).filter(call => call[0] === 'insert' || call[0] === 'update');
     expect(writes).toHaveLength(1);
     expect(writes[0]!.slice(0, 2)).toEqual(['insert', 'exam_plans']);
-    expect(Object.keys(writes[0]![2] as object).sort()).toEqual(['course', 'exam_date']);
+    expect(writes[0]![2]).toEqual({
+      course: 'fundamentals', exam_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), user_id: USER,
+    });
     expect(await marker(page)).toBe('1');
 
     await open(page, 'x=1');

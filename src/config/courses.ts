@@ -4,6 +4,8 @@ export interface Course {
   status: 'available' | 'coming-soon';
   description: string;
   href?: string;
+  /** A planned course whose built structure is open as an honest preview at `href` (Christian, 2026-11-30): lessons and practice still say coming soon there. */
+  preview?: boolean;
 }
 
 export const courses: readonly Course[] = [
@@ -31,6 +33,8 @@ export const courses: readonly Course[] = [
     title: 'Med Math',
     status: 'coming-soon',
     description: 'Dosage calculations, conversions, and IV infusion rates.',
+    href: '/learn/math',
+    preview: true,
   },
 ] as const;
 

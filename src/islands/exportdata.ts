@@ -2,7 +2,7 @@
  * A download DTO, not a database reader. The caller supplies only their own data and the export date.
  *
  * Sections (JSON key and CSV file share the name): profile, onboarding, progress, reviewState, gameStats and
- * sudokuStats come from the account page or this browser; attempts, examPlans and reviewRows mirror the student's own rows in the database
+ * sudokuStats (and adaptive, the on-device answered-practice-question history, CSV adaptive.csv) come from the account page or this browser; attempts, examPlans and reviewRows mirror the student's own rows in the database
  * tables `attempts`, `exam_plans` and `review_state` (supabase/migrations 20261101100000 and 20261101110000), and
  * reports holds the student's own "Flag or comment" reports as the database function `my_flags()` returns them (D-88):
  * never the admin fields (user, status, handled time), which are dropped by name like any other unknown field.
@@ -24,8 +24,10 @@
  * studyEvents has no cap: the whole history is exported.
  */
 import { dailyGames } from '../config/games';
+import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
 import { isCourse, isExamDate, PROGRESS_VERSION, type DeckProgress, type Progress } from '../scripts/progress';
 import { MAX_ANSWER_TEXT } from '../scripts/resume';
+import { ADAPTIVE_LEVELS, ADAPTIVE_TECHNIQUES, ADAPTIVE_VERSION, MAX_PRETEST_ASKED, type AdaptiveRecord } from '../scripts/adaptivestore';
 import type { GameStats } from './gamestats';
 import type { SudokuSolves } from './sudokustats';
 
@@ -66,9 +68,22 @@ export interface ExportData {
   examPlans?: readonly { course: string; examDate: string; createdAt: string }[];
   /** The signed-in student's `review_state` rows; the guest `reviewState` section is separate. */
   reviewRows?: readonly { itemId: string; level: number; lastReviewed: string; nextReview: string; updatedAt: string }[];
+  /** The student's own `adaptive_block_progress` rows: the stage reached per lesson block (curriculum draft 4 ids). */
+  adaptiveBlocks?: readonly {
+    blockId: string; moduleId: string; stage: string; wantsDeeper: boolean; lastActivityAt: string; createdAt: string; updatedAt: string;
+  }[];
+  /** The student's own `adaptive_objective_progress` rows: right and wrong counts per objective. */
+  adaptiveObjectives?: readonly {
+    objectiveId: string; blockId: string; rightCount: number; wrongCount: number; lastCorrect: boolean;
+    lastActivityAt: string; createdAt: string; updatedAt: string;
+  }[];
+  /** The student's own `adaptive_study_days` rows: the days they studied. */
+  adaptiveDays?: readonly { day: string; createdAt: string }[];
   /** The student's own "Flag or comment" reports, as `my_flags()` returns them. */
   reports?: readonly {
-    id: string; page: string; itemId: string | null; itemVersionId: string | null; reason: string; comment: string | null; createdAt: string;
+    id: string; page: string; itemId: string | null; itemVersionId: string | null; reason: string; comment: string | null;
+    /** The exact page address the report was sent from (no query string) and the device details sent with it. */
+    pageUrl?: string | null; context?: JsonObject | null; createdAt: string;
   }[];
   /** The student's own sign-in sessions, as `my_sessions()` returns them. */
   sessions?: readonly SessionRow[];
@@ -79,6 +94,8 @@ export interface ExportData {
   studyEvents?: readonly StudyEventRow[] | StudyEventPages;
   /** The validated device-local study checkpoint, including only the student's submitted answers. */
   resume?: JsonObject;
+  /** The on-device adaptive study history (answered practice questions), as adaptivestore.ts validates it. */
+  adaptive?: AdaptiveRecord;
 }
 export interface StudyEventRow {
   itemId: string; itemVersionId: string; kind: string; msOnItem: number; mark: string | null; at: string; createdAt: string;
@@ -147,7 +164,12 @@ const reportComment = (value: unknown) =>
   value === null || (typeof value === 'string' && [...value].length >= 1 && [...value].length <= 1000 && !/[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value));
 const reportSchema: Schema = {
   id: uuid, page: sitePath, itemId: value => value === null || uuid(value), itemVersionId: value => value === null || uuid(value),
-  reason: value => typeof value === 'string' && reportReasons.includes(value), comment: reportComment, createdAt: date,
+  reason: value => typeof value === 'string' && reportReasons.includes(value), comment: reportComment,
+  pageUrl: value => value === null || (typeof value === 'string' && value.length <= FLAG_PAGE_URL_MAX && FLAG_PAGE_URL_PATTERN.test(value)),
+  context: value => value === null || (plain(value) && Object.keys(value).length <= FLAG_CONTEXT_KEYS.length &&
+    Object.keys(value).every(key => (FLAG_CONTEXT_KEYS as readonly string[]).includes(key) &&
+      ['string', 'number', 'boolean'].includes(typeof own(value, key)))),
+  createdAt: date,
 };
 /** The database's own rules for a study event (study_events in 20261102100000_study_events.sql). */
 const studyEventKinds = ['answered', 'marked', 'skipped'];
@@ -160,6 +182,18 @@ const studyEventSchema: Schema = {
   at: date, createdAt: date,
 };
 const reviewRowSchema: Schema = { itemId: uuid, level, lastReviewed: day, nextReview: day, updatedAt: date };
+const adaptiveStages = ['input', 'practice', 'diagnostic', 'adaptive', 'ready', 'deeper', 'exam', 'complete'];
+const adaptivePattern = (expected: RegExp) => (value: unknown) => typeof value === 'string' && expected.test(value);
+const adaptiveBlockSchema: Schema = {
+  blockId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d$/), moduleId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)$/),
+  stage: value => typeof value === 'string' && adaptiveStages.includes(value), wantsDeeper: bool,
+  lastActivityAt: date, createdAt: date, updatedAt: date,
+};
+const adaptiveObjectiveSchema: Schema = {
+  objectiveId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d-O\d\d$/), blockId: adaptivePattern(/^(M\d\d|MH\d|MM\d|X1)-L\d\d$/),
+  rightCount: whole, wrongCount: whole, lastCorrect: bool, lastActivityAt: date, createdAt: date, updatedAt: date,
+};
+const adaptiveDaySchema: Schema = { day, createdAt: date };
 const reviewSchema: Schema = { id: value => text(value) && !!(value as string).trim(), nextDueDate: day, interval: whole };
 const gameOptionalKeys: ReadonlySet<string> = new Set(['streak', 'hints', 'specialFirst', 'offDay']);
 const gameSchema: Schema = {
@@ -253,10 +287,26 @@ const resumeSchema: Schema = {
   version: whole, tool: text, page: text, module: text, step: text, itemIndex: whole, itemId: text,
   totalItems: whole, answers: resumeAnswers, timer: value => value === null || jsonObject(value), phase: text, savedAt: whole,
 };
-const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'reports', 'sessions', 'resume', 'studyEvents'] as const;
+/** One answered practice question kept on this device (adaptivestore.ts cleanEvent): the same fields, in order. */
+const adaptiveSchema: Schema = {
+  course: text, module: text, lesson: text, concept: text,
+  level: value => (ADAPTIVE_LEVELS as readonly unknown[]).includes(value), item: text,
+  activity: value => typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value), correct: bool, day, at: whole,
+  technique: value => (ADAPTIVE_TECHNIQUES as readonly unknown[]).includes(value),
+  options: value => typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 8,
+};
+/** One lesson's latest unit pre-test result kept on this device (adaptivestore.ts cleanPretestRow). */
+const adaptivePretestSchema: Schema = {
+  lesson: value => typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value),
+  asked: value => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_PRETEST_ASKED,
+  right: value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_PRETEST_ASKED,
+  day,
+};
+const adaptiveOptionalKeys: ReadonlySet<string> = new Set(['activity', 'technique', 'options']);
+const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
 const rowCaps: Partial<Record<Section, number>> = {
   signInDetails: 100,
-  attempts: 50_000, examPlans: 10, reviewRows: 50_000, reports: 10_000, sessions: 10_000,
+  attempts: 50_000, examPlans: 10, reviewRows: 50_000, adaptiveBlocks: 500, adaptiveObjectives: 3_000, adaptiveDays: 3_700, reports: 10_000, sessions: 10_000,
 };
 const IDENTITY_CAP = 20;
 type Section = typeof sections[number];
@@ -278,9 +328,13 @@ interface Sections {
   attempts: Row[];
   examPlans: Row[];
   reviewRows: Row[];
+  adaptiveBlocks: Row[];
+  adaptiveObjectives: Row[];
+  adaptiveDays: Row[];
   reports: Row[];
   sessions: Row[];
   resume?: Row;
+  adaptive?: { version: number; events: Row[]; pretests?: Row[] };
   studyEvents: StudyEventText;
 }
 /** Study events already written out: JSON array elements and CSV lines, as text or as one Blob per page. */
@@ -350,6 +404,19 @@ function cleanList(
     if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) dropped.add(`${path}.${key}`);
   }
   return rows;
+}
+
+function cleanAdaptive(value: unknown, dropped: Set<string>): { version: number; events: Row[]; pretests?: Row[] } {
+  if (!plain(value)) { dropped.add('adaptive'); return { version: ADAPTIVE_VERSION, events: [] }; }
+  for (const key of Object.keys(value)) if (key !== 'version' && key !== 'events' && key !== 'pretests') dropped.add(`adaptive.${key}`);
+  if (own(value, 'version') !== ADAPTIVE_VERSION) dropped.add('adaptive.version');
+  const events = cleanList(own(value, 'events'), adaptiveSchema, 'adaptive.events', dropped, Infinity, 0, adaptiveOptionalKeys);
+  const pretests = Object.hasOwn(value, 'pretests')
+    ? cleanList(own(value, 'pretests'), adaptivePretestSchema, 'adaptive.pretests', dropped, Infinity, 0)
+      // A row cannot say more right than asked.
+      .filter(row => (row.right as number) <= (row.asked as number))
+    : [];
+  return { version: ADAPTIVE_VERSION, events, ...(pretests.length ? { pretests } : {}) };
 }
 
 function cleanGuest(value: unknown, dropped: Set<string>): GuestSnapshot | undefined {
@@ -459,10 +526,16 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
   }
   const examPlans = listSection('examPlans', examPlanSchema);
   for (const row of examPlans) row.createdAt = utcDate(row.createdAt)!;
-  const reports = listSection('reports', reportSchema);
-  for (const row of reports) row.createdAt = utcDate(row.createdAt)!;
+  const reports = listSection('reports', reportSchema, new Set(['pageUrl', 'context']));
+  for (const row of reports) { row.createdAt = utcDate(row.createdAt)!; row.pageUrl ??= null; row.context ??= null; }
   const reviewRows = listSection('reviewRows', reviewRowSchema);
   for (const row of reviewRows) row.updatedAt = utcDate(row.updatedAt)!;
+  const adaptiveBlocks = listSection('adaptiveBlocks', adaptiveBlockSchema);
+  for (const row of adaptiveBlocks) for (const key of ['lastActivityAt', 'createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+  const adaptiveObjectives = listSection('adaptiveObjectives', adaptiveObjectiveSchema);
+  for (const row of adaptiveObjectives) for (const key of ['lastActivityAt', 'createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+  const adaptiveDays = listSection('adaptiveDays', adaptiveDaySchema);
+  for (const row of adaptiveDays) row.createdAt = utcDate(row.createdAt)!;
   const sessions = listSection('sessions', sessionSchema);
   for (const row of sessions) {
     for (const key of ['createdAt', 'updatedAt', 'notAfter']) if (typeof row[key] === 'string') row[key] = utcDate(row[key])!;
@@ -506,9 +579,13 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
       attempts,
       examPlans,
       reviewRows,
+      adaptiveBlocks,
+      adaptiveObjectives,
+      adaptiveDays,
       reports,
       sessions,
       ...(Object.hasOwn(source, 'resume') ? { resume: recordSection('resume', resumeSchema) } : {}),
+      ...(Object.hasOwn(source, 'adaptive') ? { adaptive: cleanAdaptive(own(source, 'adaptive'), dropped) } : {}),
       studyEvents,
     },
     dropped: [...dropped].sort(),
@@ -615,12 +692,17 @@ function csvParts(data: unknown): { fileName: string; parts: (string | Blob)[] }
     file('attempts.csv', Object.keys(attemptSchema), clean.data.attempts),
     file('examPlans.csv', Object.keys(examPlanSchema), clean.data.examPlans),
     file('reviewRows.csv', Object.keys(reviewRowSchema), clean.data.reviewRows),
+    file('adaptiveBlocks.csv', Object.keys(adaptiveBlockSchema), clean.data.adaptiveBlocks),
+    file('adaptiveObjectives.csv', Object.keys(adaptiveObjectiveSchema), clean.data.adaptiveObjectives),
+    file('adaptiveDays.csv', Object.keys(adaptiveDaySchema), clean.data.adaptiveDays),
     file('reports.csv', Object.keys(reportSchema), clean.data.reports),
     file('sessions.csv', Object.keys(sessionSchema), clean.data.sessions),
     { fileName: 'studyEvents.csv', parts: [csv(studyEventHeaders, []), ...clean.data.studyEvents.csv] },
     file('dropped.csv', ['dropped'], clean.dropped.map(dropped => ({ dropped }))),
   ];
   if (clean.data.resume) files.splice(-1, 0, file('resume.csv', Object.keys(resumeSchema), recordRows(clean.data.resume)));
+  if (clean.data.adaptive) files.splice(-1, 0, file('adaptive.csv', Object.keys(adaptiveSchema), clean.data.adaptive.events));
+  if (clean.data.adaptive?.pretests) files.splice(-1, 0, file('adaptivePretests.csv', Object.keys(adaptivePretestSchema), clean.data.adaptive.pretests));
   return files;
 }
 

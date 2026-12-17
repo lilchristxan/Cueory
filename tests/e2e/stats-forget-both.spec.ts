@@ -44,7 +44,7 @@ async function open(page: Page, records: { shared?: unknown[]; sudoku?: unknown[
 test('"forget sudoku" clears its shared results and its per-level solve times', async ({ page }) => {
   await open(page, { shared: [{ game: 'triage', day: today, solved: true, tries: 0 }], sudoku: [solve] });
   await sudokuRow(page).getByRole('button', { name: 'forget sudoku' }).click();
-  await expect(sudokuRow(page)).toContainText('not played yet.');
+  await expect(sudokuRow(page)).toHaveCount(0);
   // Nothing left, so the shared record is deleted, not written empty (Codex on #831).
   expect(await stored(page, 'cueory-game-stats')).toBeNull();
   expect(await stored(page, 'cueory-sudoku-stats')).toBeNull();

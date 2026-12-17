@@ -7,7 +7,7 @@
  * only used to decide which panel to show: submit_flag checks the signed token itself.
  */
 import type { FlagArgs } from './flagsubmit';
-import { makeSend, type SendResult } from './flagsend';
+import { makeSend, type FlagContextArgs, type FlagRpc, type SendResult } from './flagsend';
 import { studentMessage } from './rpcerrors';
 import { sessionStateFrom, type SessionReader } from './supabaseclient';
 import type { FlagReport } from './flag';
@@ -20,7 +20,7 @@ export interface FlagClient extends SessionReader {
   auth: SessionReader['auth'] & {
     onAuthStateChange?(callback: AuthListener): { data: { subscription: { unsubscribe(): void } } };
   };
-  rpc(name: 'submit_flag', args: FlagArgs): PromiseLike<{ data: unknown; error: unknown }>;
+  rpc(name: 'submit_flag' | 'submit_flag_with_context', args: FlagArgs | FlagContextArgs): PromiseLike<{ data: unknown; error: unknown }>;
 }
 export type LoadFlagClient = () => Promise<FlagClient | null>;
 
@@ -102,7 +102,7 @@ export function makeFlagSend(load: LoadFlagClient): (report: FlagReport) => Prom
     }
     if (!client) return { message: studentMessage('submit_flag', { message: 'sign in to send a report' }) };
     // Called on the client itself: supabase-js's rpc needs its receiver.
-    return makeSend((name, args) => client.rpc(name, args))(report);
+    return makeSend(((name: 'submit_flag' | 'submit_flag_with_context', args: FlagArgs | FlagContextArgs) => client.rpc(name, args)) as FlagRpc)(report);
   };
 }
 

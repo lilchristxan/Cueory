@@ -1,0 +1,16 @@
+status: Task math-v2 (sitewide question pages): existing question pages now keep check/next, read-aloud and flag in a bottom row inside the question box; every multiple-choice option has a cross-out (Shift+1..9; 1..9 pick); read-aloud reads the question and choices with the best voice and shows a playing state; study-page disclaimer labels removed; tachyyy icon uses the Evening file in Evening.
+decision: D-pending (math-v2) The tachyyy icon follows the theme: tachyyy-light.svg in Light, tachyyy-dark.svg in Evening (Christian, 2026-11-28), replacing the 2026-11-25 "light tile in both" rule. The home carousel's cards are cream in both themes, so they keep the Light file. Reason: the approved canvas.
+decision: D-pending (math-v2) Icon buttons use aria-label only, no title="" tooltip: tests/unit/touch-affordances.test.ts forbids title tooltips (no hover-only information), which wins over the brief's "aria-label + title".
+decision: D-pending (math-v2) One flag per page: on the question pages the flag sits in the question box (footer flag hidden with hideFlag); on pages without a question box the footer flag stays.
+
+Changed
+- New: src/islands/crossout.ts, readaloud.ts (builds on anatomyspeech.ts, the one speech layer; added optional `voice` and `onEnd`), QuestionParts.tsx (IconButton, QuestionActions, ReadAloudButton, CrossOutButton, useChoiceShortcuts), tokens block "sitewide question pages" (placed before the anatomy-lab block, which a test scans to the end of the file), `.read-aloud` and `.choice-crossed` in global.css.
+- Islands: QuestionsPlayer, LearnSession, FillInBoard, AdaptiveStudySession, ReviewSession.
+- Pages: learn-mode, fill-in, cards, matching, organizer, label-it, study-skills/questions (ContentLabel removed), learn-mode / fill-in / both questions pages use hideFlag.
+- tachyyy: src/config/gamelogos.ts (icon.evening), GameFrame.astro. Game deck and /play hub read the config, so they follow.
+- Tests: crossout, readaloud, question-box-source (Vitest); question-box.spec.ts (Playwright + axe, Light/Evening, all projects). Updated for the new rules: content-label, game-logos, build-output (no footer flag island on the question pages), learn-modern (answer buttons exclude cross-outs).
+
+Left, and why
+- Scratch board: not built here. Islands that should adopt it later: QuestionsPlayer, LearnSession, FillInBoard, AdaptiveStudySession, ReviewSession (the QuestionActions row is already counter-scale ready: one row, 44 px buttons).
+- Kept (not sure they are required): the "these are labeled samples" chip and sample notes on the question and fill-in pages (truth-in-labeling of sample content); ContentLabel on the lesson reading page; the footer's disclaimer link; LessonVisuals picture credits and print-cards "picture credits" (CC attribution; a credits page is part of the course PR); "Nothing is saved yet." in learn mode.
+- Not changed: CardDeck, MatchingBoard, OrganizerBoard, LabelItBoard (no multiple-choice question box; only their disclaimer label was removed). StatGame (tachyyy game) timer chip: no "tachyyy mode" chip exists on current study pages; build it per Christian's chip rules (wordmark on hover, description behind "?", no done button, "10s") with the course PR.

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const missingPage = '/task-188-phone-page-does-not-exist';
 const pages = builtPages(missingPage);
@@ -11,6 +14,7 @@ for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       const response = await page.goto(route);
       expect(response?.status()).toBe(route === missingPage ? 404 : 200);
+      await settleProfileRedirect(page, route);
       // Include client-only study screens and their fetched sample content.
       await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
       await page.waitForLoadState('networkidle');

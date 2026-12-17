@@ -9,7 +9,8 @@ import { draftsAllowed } from '../../src/islands/anatomylab';
  * Pages that carry labeled "[sample ...]" or "[... pending]" text must only build where drafts may show (staging,
  * previews, local and test builds). The live build (Workers Build of main) gets a plain coming-soon page instead.
  */
-const pages = ['src/pages/resources.astro', 'src/pages/preview/concept-map.astro'];
+// (/resources is a plain coming-soon page in every build since 2026-11-30, so it no longer carries placeholder text.)
+const pages = ['src/pages/preview/concept-map.astro'];
 
 for (const path of pages) {
   it(`${path} gates its placeholder text on draftsAllowed`, () => {
@@ -83,8 +84,8 @@ it.runIf(closed)('a drafts-closed build has no link or data-href to any held les
 });
 
 // Menu, mode previews and the library all use the same gate.
-it('the menu, mode previews and library read the same draft gate', () => {
-  for (const path of ['src/components/SiteMenu.astro', 'src/components/ModesCarousel.astro', 'src/pages/learn/index.astro']) {
+it('the mode previews and library read the same draft gate (the side bar no longer lists the sample lesson)', () => {
+  for (const path of ['src/components/VialPlatter.astro', 'src/pages/learn/index.astro']) {
     expect(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'), path).toMatch(/sampleLessonShown\(\)/);
   }
 });

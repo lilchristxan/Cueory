@@ -1,0 +1,9 @@
+---
+/** The tachyyy brand tile (public/brand/games/tachyyy-{light,dark}.svg), the file for the palette in use. Never redrawn. */
+interface Props { size: 'small' | 'large' }
+const { size } = Astro.props;
+---
+<span class:list={['logo mc-tach', size === 'large' ? 'mc-tach-large' : 'mc-tach-small']} aria-hidden="true">
+  <img class="logo-day" src="/brand/games/tachyyy-light.svg" alt="" aria-hidden="true" width="100" height="100" loading="lazy" decoding="async" />
+  <img class="logo-evening" src="/brand/games/tachyyy-dark.svg" alt="" aria-hidden="true" width="100" height="100" loading="lazy" decoding="async" />
+</span>

@@ -2,6 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
+
+/** Exactly one page-level flag control in every state (the footer's is hidden; the island supplies the one). */
+const oneFlag = (page: Page) => expect(page.getByRole('button', { name: 'flag or comment' })).toHaveCount(1);
 
 /**
  * Task 172: the real questions page (/learn/questions?concept=<slug>).
@@ -36,7 +42,8 @@ let fixtureCode: string;
 let fixtureCss: string;
 test.beforeAll(async () => {
   const html = readFileSync('dist/learn/questions.html', 'utf8');
-  fixtureCss = html.match(/<link[^>]+href="([^"]+\.css)"/)?.[1] ?? '';
+  // Every production stylesheet of the page (the site's, and the board's, which the page imports on its own).
+  fixtureCss = [...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map((match) => match[1]!).join('"><link rel="stylesheet" href="');
   if (!fixtureCss) throw new Error('The production stylesheet was not found. Run npm run build.');
   const result = await build({
     stdin: { contents: `
@@ -52,19 +59,20 @@ test.beforeAll(async () => {
         await client.auth._notifyAllSubscribers('SIGNED_IN', value);
       };
       import PublishedQuestions from './src/islands/PublishedQuestions.tsx';
-      import FlagMount from './src/islands/FlagMount.tsx';
       import { onFlagItem } from './src/islands/flagitem.ts';
+      import FlagMount from './src/islands/FlagMount.tsx';
       function FlagProbe() {
         const [item, setItem] = useState('none');
         useEffect(() => onFlagItem(next => setItem(next ? next.itemId + ' ' + next.itemVersionId : 'none')), []);
         return <p data-testid="flag-probe">{item}</p>;
       }
-      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{new URLSearchParams(location.search).has('flag') && <div className="mt-section pt-section"><div className="mt-section pt-section"><FlagMount page="/learn/questions" variant="icon" /></div></div>}</>);
+      createRoot(document.getElementById('fixture')).render(<><PublishedQuestions /><FlagProbe />{/* The page's own footer flag (the question box adds none here), as in SiteFooter.astro. */}<FlagMount page="/learn/questions" /></>);
     `, resolveDir: process.cwd(), loader: 'tsx' },
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', logLevel: 'silent',
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.env.PUBLIC_BUILD_ID': '"fixture"',
       'import.meta.env.PUBLIC_SUPABASE_URL': JSON.stringify(PROJECT),
       'import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(FAKE_KEY),
     },
@@ -86,7 +94,7 @@ async function mockProject(page: Page, options: { checkReply?: unknown; empty?: 
     seen.push({ method: request.method(), path: url.pathname, query: url.searchParams, auth: request.headers()['authorization'] ?? null, body });
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (url.pathname === '/rest/v1/rpc/submit_flag' && request.method() === 'POST') {
+    if (url.pathname === '/rest/v1/rpc/submit_flag_with_context' && request.method() === 'POST') {
       return route.fulfill({ status: 200, headers, body: JSON.stringify(uuid(99)) });
     }
     if (url.pathname === '/rest/v1/rpc/check_answer' && request.method() === 'POST') {
@@ -146,6 +154,7 @@ test.describe('Task 172: real questions page as built (accounts off)', () => {
     await page.goto('/learn/questions?concept=sample-concept');
     await expect(page.getByRole('heading', { level: 1, name: 'questions', exact: true })).toBeVisible();
     await expect(page.getByTestId('questions-closed')).toHaveText('real questions open soon.');
+    await oneFlag(page);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations.map(result => `${result.id}: ${result.help}`)).toEqual([]);
@@ -162,6 +171,7 @@ test.describe('Task 172: real questions with a fake project', () => {
 
     await expect(page.getByTestId('questions-concept')).toHaveText('sample concept (fixture)');
     await expect(page.getByText('question 1 of 2')).toBeVisible();
+    await oneFlag(page);
     await expect(page.getByTestId('flag-probe')).toHaveText(`${uuid(11)} ${uuid(21)}`);
 
     // Reads: only the four public tables, only granted columns, nothing about answers, all signed in.
@@ -243,12 +253,14 @@ test.describe('Task 172: real questions with a fake project', () => {
       links.map(link => link.getBoundingClientRect().height));
     expect(linkHeights.every(height => height >= 44)).toBe(true);
     await expect(page.getByTestId('flag-probe')).toHaveText('none');
+    await oneFlag(page);
   });
 
   test('an unknown concept says so, without asking for its items', async ({ page }) => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=sample-missing' });
-    await expect(page.getByTestId('questions-not-found')).toContainText('there are no published questions for this topic yet.');
+    await expect(page.getByTestId('questions-not-found')).toContainText('questions for this lesson are coming soon.');
+    await oneFlag(page);
     expect(seen.filter(request => request.path.startsWith('/rest/')).map(request => request.path)).toEqual(['/rest/v1/concepts']);
   });
 });
@@ -277,7 +289,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page, { empty: true });
     await openFixture(page, { signedIn: true });
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('there are no published questions for this topic yet.');
+    await expect(empty).toContainText('questions for this lesson are coming soon.');
     await expect(empty).toHaveAttribute('role', 'status');
     await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
     await expect(page.locator('fieldset')).toHaveCount(0);
@@ -300,6 +312,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     });
     await openFixture(page, { signedIn: true });
     await expect(page.getByRole('alert')).toHaveText("couldn't load questions. please try again.");
+    await oneFlag(page);
     await expect(page.getByText('sample private server detail')).toHaveCount(0);
     const retry = page.getByRole('button', { name: 'try again', exact: true });
     await expect(retry).toBeVisible();
@@ -347,7 +360,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     await expect(retry).toBeFocused();
     await page.keyboard.press('Enter');
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('there are no published questions for this topic yet.');
+    await expect(empty).toContainText('questions for this lesson are coming soon.');
     await expect(empty).toBeFocused();
     const back = empty.getByRole('link', { name: 'back to the course library' });
     await expect(back).toHaveAttribute('href', '/learn');
@@ -386,7 +399,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       await retry.tap();
 
       const empty = touchPage.getByTestId('questions-not-found');
-      await expect(empty).toContainText('there are no published questions for this topic yet.');
+      await expect(empty).toContainText('questions for this lesson are coming soon.');
       await expect(empty).toBeFocused();
       await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
       await expect(touchPage.getByText('sample private server detail')).toHaveCount(0);
@@ -401,7 +414,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=bad%20slug' });
     await expect(page.getByTestId('questions-not-found'))
-      .toContainText('there are no published questions for this topic yet.');
+      .toContainText('questions for this lesson are coming soon.');
     expect(seen.filter(request => request.path.startsWith('/rest/v1/'))).toEqual([]);
   });
 
@@ -439,15 +452,18 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=sample-concept&flag=1' });
     await expect(page.getByText('question 1 of 2')).toBeVisible();
+    // Exactly one flag on the page while a question is showing: the page's, not a second one in the question box.
+    await expect(page.getByRole('button', { name: 'flag or comment', exact: true })).toHaveCount(1);
+    await expect(page.getByTestId('question-actions').getByRole('button', { name: /flag/ })).toHaveCount(0);
 
     const send = async (words: string) => {
       await page.getByRole('button', { name: 'flag or comment', exact: true }).click();
-      await page.getByRole('radio', { name: 'something confusing' }).check();
-      await page.getByLabel('anything to add? (optional)').fill(words);
-      await page.getByRole('button', { name: 'send', exact: true }).click();
-      await expect(page.getByTestId('flag-result')).toHaveText('thank you. your report is in.');
+      await page.getByRole('radio', { name: 'Something confusing' }).check();
+      await page.getByLabel('Your comment (optional)').fill(words);
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(page.getByTestId('flag-result')).toHaveText('Thanks, we got it.');
     };
-    const flags = () => seen.filter(request => request.path === '/rest/v1/rpc/submit_flag').map(request => request.body);
+    const flags = () => seen.filter(request => request.path === '/rest/v1/rpc/submit_flag_with_context').map(request => request.body);
 
     await send('first question');
     await page.getByLabel('sample circle').check();

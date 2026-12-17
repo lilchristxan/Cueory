@@ -170,10 +170,20 @@ If Christian prefers no new setup in Oracle, option B works today, accepting tha
 These steps follow Supabase's restore guide ([Backup and restore using the CLI][sb-restore]).
 
 1. Choose the backup: in the Oracle bucket, under `prod/`, the newest file from before the problem. Download it.
-2. In GitHub **Actions**, open that night's **Production backup** run and check its SHA-256 matches the file's
-   (Claude runs `shasum -a 256` on it). Run logs are kept 90 days.
-3. Decrypt it on your Mac: Claude runs `age --decrypt -i <your key file> <backup> | tar -xzf -`, giving `roles.sql`,
-   `schema.sql` and `data.sql`. Delete the key file afterwards.
+2. In GitHub **Actions**, open that night's **Production backup** run and get the SHA-256 from its upload step.
+   Run logs are kept 90 days. With Python 3.11 or newer and `age` installed, verify the downloaded archive using
+   your local key file and the hash from that run.
+
+   ```sh
+   python3 scripts/check-backup-archive.py /path/to/backup.tar.gz.age --identity /path/to/key.txt --sha256 HASH_FROM_RUN
+   ```
+
+   The check compares the encrypted file's hash, authenticates and decrypts the stream, and verifies that it
+   contains exactly three non-empty regular SQL files. It writes no decrypted files. A passing check verifies
+   the archive. Complete the practice restore below to verify that the SQL can restore the database.
+3. When ready to restore, decrypt on your Mac in a private working directory: Claude runs
+   `age --decrypt -i <your key file> <backup> | tar -xzf -` after the archive check has passed.
+   Delete the temporary key file afterwards.
 4. Make the project to restore into. Supabase's guide restores into a **new** project. The Free plan allows two active
    projects, so pause `cueory-staging` first if needed, then create `cueory-prod-restore` in a West US region and
    enable any extensions the old project used.

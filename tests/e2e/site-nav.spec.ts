@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 /**
  * Redesign P2: the persistent top bar. A pill of links and an "about" dropdown on wide screens; phones and tablets keep
@@ -39,7 +42,8 @@ test.describe('wide screen', () => {
   });
 
   test('every control is at least 44 by 44 px, dropdown links included, and nothing scrolls sideways', async ({ page }) => {
-    await page.goto('/');
+    // Not the home page: its header has no link bar any more (boards of 2026-11-24; tests/e2e/home-header-menu.spec.ts).
+    await page.goto('/support');
     await page.locator('[data-about-menu] summary').click();
     await expect(page.locator('[data-about-menu]')).toHaveAttribute('open', '');
     for (const control of [
@@ -74,13 +78,13 @@ test.describe('wide screen', () => {
     await expect(summary).toBeFocused();
   });
 
-  test('with the dropdown open, Tab visits about, then privacy, terms and disclaimer, each with a visible focus ring', async ({ page }) => {
+  test('with the dropdown open, Tab visits about, then privacy, terms, disclaimer and advertise with us, each with a visible focus ring', async ({ page }) => {
     await page.goto('/support');
     const menu = page.locator('[data-about-menu]');
     await page.locator('[data-about-menu] summary').focus();
     await page.keyboard.press('Enter');
     await expect(menu).toHaveAttribute('open', '');
-    for (const name of ['privacy', 'terms', 'disclaimer']) {
+    for (const name of ['privacy', 'terms', 'disclaimer', 'advertise with us']) {
       await page.keyboard.press('Tab');
       const link = menu.getByRole('link', { name, exact: true });
       await expect(link).toBeFocused();

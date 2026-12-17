@@ -1,0 +1,2 @@
+status: Learn, unit pre-test (stacked on #1419): ask 4 questions per gate level per topic (understand and apply) and tolerate 1 miss across the topic, keeping the 6-topic sitting cap.
+decision: D-pending (Learn) Pre-test marks a topic "already solid" at 4 questions per gate level with at most 1 miss across the 8 topic questions (up from 2 per level, 0 misses), keeping the 6-topic sitting cap. Reason: raises synthetic placement agreement from 78.2% to 82.4% while lowering false "already solid" (4.4% to 3.9%) and pure guesser passes (0.8% to 0.0%).

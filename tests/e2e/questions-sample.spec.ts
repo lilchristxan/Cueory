@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// Firefox reports sizes in 1/60 px steps, so a 44 px box can read 43.99997. Allow that rounding in Firefox only
+// (Christian approved 2026-11-29, as for pages.spec.ts on 2026-11-25).
+const FIREFOX_ROUNDING_PX = 0.01;
+
 const route = '/learn/study-skills/questions';
 const dataRoute = '**/learn/study-skills/questions/study-skills-01.json';
 
@@ -178,7 +182,8 @@ test('answers by real touch taps on labels and actions, with feedback and final 
   }
 });
 
-test('is accessible and fits 390, 820 and 1440 in Light and Evening with reduced motion', async ({ page }) => {
+test('is accessible and fits 390, 820 and 1440 in Light and Evening with reduced motion', async ({ page, browserName }) => {
+  const minimum = browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44;
   await fulfillSamples(page);
   await page.goto(route);
   await expect(page.getByTestId('sample-questions-ready')).toBeVisible();
@@ -204,8 +209,8 @@ test('is accessible and fits 390, 820 and 1440 in Light and Evening with reduced
       // Both dimensions matter. A tall but narrow target fails the 44 x 44 px rule.
       for (const target of [...await page.getByTestId('questions').locator('fieldset label').all(), check]) {
         const bounds = await target.boundingBox();
-        expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(44);
-        expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect(bounds?.width ?? 0).toBeGreaterThanOrEqual(minimum);
+        expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(minimum);
       }
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map(result => result.id + ': ' + result.help)).toEqual([]);
@@ -215,8 +220,8 @@ test('is accessible and fits 390, 820 and 1440 in Light and Evening with reduced
       const nextButton = page.getByRole('button', { name: 'next question' });
       await expect(nextButton).toBeVisible();
       const nextBounds = await nextButton.boundingBox();
-      expect(nextBounds?.width ?? 0).toBeGreaterThanOrEqual(44);
-      expect(nextBounds?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(nextBounds?.width ?? 0).toBeGreaterThanOrEqual(minimum);
+      expect(nextBounds?.height ?? 0).toBeGreaterThanOrEqual(minimum);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
     expect(pageColors.size).toBe(2);

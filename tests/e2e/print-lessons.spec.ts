@@ -54,9 +54,8 @@ test.describe('Task 216: printed lesson pages', () => {
     const response = await page.goto('/learn/study-skills');
     expect(response?.status()).toBe(200);
 
-    // On screen with JS disabled, noscript is visible and print reader is hidden
+    // On screen the lesson text is hidden (the reader is being redesigned, 1 Dec 2026); it still prints.
     await expect(page.getByTestId('print-lesson-reader')).toBeHidden();
-    await expect(page.locator('noscript ol')).toBeVisible();
 
     // Emulate print media
     await page.emulateMedia({ media: 'print' });

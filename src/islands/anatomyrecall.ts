@@ -130,3 +130,82 @@ export function nextRecall(state: RecallState, catalog: RecallCatalog, random: (
   const target = pickTarget(state.pool, state.asked, random);
   return ask({ pool: state.pool, target, asked: target ? [...state.asked, target] : state.asked }, catalog, random);
 }
+
+/** The two ways to answer a "name it" question: write the name letter by letter, or pick it from four names. */
+export type AnswerWay = 'type' | 'choose';
+
+/** The letters of a name as the student writes them: capitals, accents, spacing and punctuation never count. */
+function nameLetters(value: string): string {
+  return normalizeSearch(value).replace(/ /g, '');
+}
+
+/**
+ * How many blanks the answer line has for this name: one per letter or digit. Zero means the name has nothing to
+ * write (then only picking is offered).
+ */
+export function letterCount(official: string): number {
+  return nameLetters(official).length;
+}
+
+/** The ways this question can be answered. Typing needs a name with letters; picking needs other names to pick from. */
+export function answerWays(state: RecallState, catalog: RecallCatalog): AnswerWay[] {
+  if (!state.target) return [];
+  const ways: AnswerWay[] = [];
+  if (letterCount(catalog.names.get(state.target) ?? state.target) > 0) ways.push('type');
+  if (state.choices.length > 0) ways.push('choose');
+  return ways;
+}
+
+/** Whether the typed text still fits on the line of blanks: a letter past the last blank is not taken. */
+export function typedFits(typed: string, official: string): boolean {
+  return nameLetters(typed).length <= letterCount(official);
+}
+
+export interface LetterSlot {
+  /** The letter in this blank, in lower case, or '' while it is empty. */
+  letter: string;
+  /** Typed by the student, or filled in by "show me". */
+  from: 'typed' | 'shown' | 'empty';
+  /** The next blank to fill. */
+  current: boolean;
+}
+
+/**
+ * The answer line: the name's words, one blank per letter, filled from what is typed (or all of it, once the answer is
+ * shown). Spaces between words are the gaps between the returned words.
+ */
+export function letterSlots(official: string, typed: string, shown: boolean): LetterSlot[][] {
+  const words = normalizeSearch(official).split(' ').filter((word) => word.length > 0);
+  const given = nameLetters(typed);
+  let position = 0;
+  return words.map((word) =>
+    [...word].map((char) => {
+      const index = position++;
+      if (shown) return { letter: char, from: 'shown' as const, current: false };
+      const letter = given[index] ?? '';
+      return { letter, from: letter ? ('typed' as const) : ('empty' as const), current: index === given.length };
+    }),
+  );
+}
+
+/** "1 / 5": the question being asked and how many this round has. */
+export function recallPosition(state: RecallState): { number: number; total: number } {
+  return { number: state.asked.length, total: state.pool.length };
+}
+
+/**
+ * What the student wrote on the line of blanks, as words laid out like the name's own (the line has no space key: the
+ * gaps are fixed). This is what gets checked and echoed back.
+ */
+export function typedAsName(official: string, typed: string): string {
+  const lengths = normalizeSearch(official).split(' ').filter((word) => word.length > 0).map((word) => word.length);
+  const given = nameLetters(typed);
+  const words: string[] = [];
+  let at = 0;
+  for (const length of lengths) {
+    if (at >= given.length) break;
+    words.push(given.slice(at, at + length));
+    at += length;
+  }
+  return words.join(' ');
+}

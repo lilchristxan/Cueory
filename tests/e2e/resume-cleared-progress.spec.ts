@@ -75,7 +75,7 @@ for (const mode of modes) {
     await expect.poll(() => saved(page)).toMatchObject({ tool: mode.tool, page: mode.path, answers: mode.answers });
 
     const progress = await context.newPage();
-    await progress.goto('/progress');
+    await progress.goto('/account');
     await progress.getByRole('button', { name: 'forget my progress on this device' }).click();
     await progress.getByRole('button', { name: 'yes, forget it' }).click();
     await expect(progress.getByText('done. your progress is no longer saved on this device.')).toBeVisible();

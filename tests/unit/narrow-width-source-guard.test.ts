@@ -95,6 +95,7 @@ describe('320px fixed-width source guard', () => {
       ['src/islands/AdminFlags.tsx', 'table cells sit in a max-w-full overflow-x-auto wrapper'],
       ['src/islands/AnatomyLab.tsx', 'short absolutely positioned labels'],
       ['src/components/HomeHero.astro', 'sm:flex-nowrap is breakpoint-gated'],
+      ['src/islands/crm/CrmApp.tsx', 'the screen switcher is one row inside its own overflow-x-auto list'],
     ]);
     const found = new Set<string>();
     for (const file of files) {
@@ -103,5 +104,7 @@ describe('320px fixed-width source guard', () => {
     expect([...found].filter((f) => !allowed.has(f))).toEqual([]);
     const admin = readFileSync(join(root, 'islands/AdminFlags.tsx'), 'utf8');
     expect(admin).toMatch(/max-w-full overflow-x-auto/);
+    const crm = readFileSync(join(root, 'islands/crm/CrmApp.tsx'), 'utf8');
+    expect(crm).toMatch(/flex-nowrap[^"`]*overflow-x-auto/);
   });
 });

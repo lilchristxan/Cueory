@@ -1,0 +1,19 @@
+{
+  "lesson": "sample-house",
+  "title": "Parts of a bicycle (everyday sample)",
+  "status": "sample",
+  "cards": [
+    {
+      "id": "card-pedal",
+      "front": "What part do your feet push to turn the chain?",
+      "back": "The pedal drives the chain forward.",
+      "blank": "pedal"
+    },
+    {
+      "id": "card-bell",
+      "front": "What warns people on a shared bike path?",
+      "back": "The bell gives a clear ring.",
+      "blank": "bell"
+    }
+  ]
+}

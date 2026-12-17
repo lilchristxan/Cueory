@@ -1,0 +1,1 @@
+status: Task 1459 (ChatGPT Worker 8): deduplicate pre-test topic ids in coverage, planning and results; count each item once in scoring and event emission. Regression tests cover repeated topic definitions and malformed plans. Independent review and required checks pending.

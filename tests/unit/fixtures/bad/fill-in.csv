@@ -1,0 +1,3 @@
+id,sentence,distractors
+f1,A sunny day brings bright [[light]] through the glass.,shadow;frost
+f2,Warm bread smells fresh from the oven without brackets.,stone;paper

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSpeak, speak, stop, type SpeechLike } from '../../src/islands/anatomyspeech';
+import { canSpeak, pickVoice, speak, stop, type SpeechLike } from '../../src/islands/anatomyspeech';
 
 /** A fake speechSynthesis that records what it was asked to say. */
 function fakeSynthesis(): SpeechLike & { spoken: { text: string; lang: string; rate: number }[]; cancels: number } {
@@ -39,11 +39,41 @@ describe('canSpeak', () => {
 });
 
 describe('speak', () => {
-  it('says the exact text in English, cancelling anything still being said first', () => {
+  it('says the exact text in English, cancelling only when something is still being said', () => {
     const synthesis = fakeSynthesis();
     expect(speak('left ventricle', { lang: 'en' }, synthesis, Utterance)).toBe(true);
     expect(synthesis.spoken).toEqual([{ text: 'left ventricle', lang: 'en', rate: 1 }]);
-    expect(synthesis.cancels).toBe(1);
+    // An idle engine is not cancelled: on iOS Safari cancel() straight before speak() can swallow the utterance.
+    expect(synthesis.cancels).toBe(0);
+    const busy = Object.assign(fakeSynthesis(), { speaking: true });
+    speak('aorta', {}, busy, Utterance);
+    expect(busy.cancels).toBe(1);
+    expect(busy.spoken).toHaveLength(1);
+  });
+
+  it('wakes a paused engine and speaks in the same call (no waiting, as iOS needs)', () => {
+    let resumed = 0;
+    const synthesis = Object.assign(fakeSynthesis(), { paused: true, resume: () => { resumed++; } });
+    expect(speak('aorta', {}, synthesis, Utterance)).toBe(true);
+    expect(resumed).toBe(1);
+    expect(synthesis.spoken).toHaveLength(1);
+  });
+
+  it('uses a listed voice that fits the language', () => {
+    const voices = [
+      { lang: 'fr-FR', localService: true, default: false, name: 'fr' },
+      { lang: 'en-GB', localService: false, default: false, name: 'remote' },
+      { lang: 'en-US', localService: true, default: false, name: 'local' },
+    ] as SpeechSynthesisVoice[];
+    expect(pickVoice(voices, 'en')?.name).toBe('local');
+    expect(pickVoice(voices, 'en-GB')?.name).toBe('remote');
+    expect(pickVoice(voices, 'de')).toBeNull();
+    expect(pickVoice([], 'en')).toBeNull();
+    const synthesis = Object.assign(fakeSynthesis(), { getVoices: () => voices });
+    const spoken: string[] = [];
+    synthesis.speak = (u) => { spoken.push(`${(u.voice as unknown as { name: string }).name}:${u.lang}`); };
+    speak('aorta', { lang: 'en' }, synthesis, Utterance);
+    expect(spoken).toEqual(['local:en-US']);
   });
 
   it('defaults the language to en and clamps the rate', () => {

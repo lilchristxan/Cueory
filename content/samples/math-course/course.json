@@ -1,0 +1,676 @@
+{
+  "status": "sample",
+  "label": "sample, held for nurse review",
+  "title": "nursing math",
+  "intro": "dosage calculations from conversions to critical-care drips. 10 modules, 50 lessons, built for med-surg, clinicals and your exit exam.",
+  "referenceLessonCount": 16,
+  "current": {
+    "module": "oral-meds",
+    "lesson": 3
+  },
+  "finalExam": "med math exit check",
+  "modules": [
+    {
+      "id": "math-refresh",
+      "number": "01",
+      "name": "math refresh",
+      "blurb": "place value, decimals, fractions, percents, ratios and the rounding rules nurses use.",
+      "done": 6,
+      "reference": "reference lessons 1–6, 16",
+      "lessons": [
+        {
+          "title": "place value and whole-number math",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "decimals",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "fractions",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "percents",
+          "addedByCueory": false,
+          "minutes": 12
+        },
+        {
+          "title": "ratios, rates and proportions",
+          "addedByCueory": false,
+          "minutes": 12
+        },
+        {
+          "title": "rounding rules nurses use",
+          "addedByCueory": false,
+          "minutes": 12
+        }
+      ]
+    },
+    {
+      "id": "units-conversions",
+      "number": "02",
+      "name": "units & conversions",
+      "blurb": "metric, household, pounds to kilograms, 24-hour time and temperature.",
+      "done": 5,
+      "reference": "reference lesson 7",
+      "lessons": [
+        {
+          "title": "the metric ladder",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "household measures",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "pounds and kilograms",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "24-hour time",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "temperature, °C and °F",
+          "addedByCueory": false,
+          "minutes": 12
+        }
+      ]
+    },
+    {
+      "id": "intake-output",
+      "number": "03",
+      "name": "intake & output",
+      "blurb": "fluid balance over a shift, what counts as intake, and reading nutrition labels.",
+      "done": 4,
+      "reference": "reference lessons 8, 9",
+      "lessons": [
+        {
+          "title": "what counts as intake and output",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "fluid balance for a shift",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "replacing losses and fluid needs",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "reading a nutrition label",
+          "addedByCueory": false,
+          "minutes": 12
+        }
+      ]
+    },
+    {
+      "id": "orders-labels",
+      "number": "04",
+      "name": "orders & labels",
+      "blurb": "reading orders, drug labels and the MAR, plus the do-not-use abbreviations.",
+      "done": 3,
+      "reference": "reference lesson 10",
+      "lessons": [
+        {
+          "title": "parts of a drug order",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "abbreviations and the do-not-use list",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "reading a drug label",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "reading the MAR",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "the rights of giving a medication",
+          "addedByCueory": true,
+          "minutes": 12
+        }
+      ]
+    },
+    {
+      "id": "oral-meds",
+      "number": "05",
+      "name": "oral meds",
+      "blurb": "tablets, capsules and liquids, solved three ways.",
+      "done": 2,
+      "pathStep": 2,
+      "reference": "reference lessons 11, 16",
+      "lessons": [
+        {
+          "title": "reading an oral order",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "tablets and capsules",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "oral liquids",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "rounding, and when not to split a tablet",
+          "addedByCueory": false,
+          "minutes": 12
+        },
+        {
+          "title": "mixed practice",
+          "addedByCueory": false,
+          "minutes": 15
+        }
+      ]
+    },
+    {
+      "id": "injections-syringes",
+      "number": "06",
+      "name": "injections & syringes",
+      "blurb": "reading syringes, reconstitution, insulin and other unit doses.",
+      "done": 0,
+      "note": "best after module 5",
+      "reference": "reference lesson 13",
+      "lessons": [
+        {
+          "title": "choosing and reading a syringe",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "doses in mL",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "reconstituting a powder",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "insulin",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "other unit doses",
+          "addedByCueory": false,
+          "minutes": 12
+        },
+        {
+          "title": "mixed practice",
+          "addedByCueory": false,
+          "minutes": 15
+        }
+      ]
+    },
+    {
+      "id": "weight-based-dosing",
+      "number": "07",
+      "name": "weight-based dosing",
+      "blurb": "mg/kg doses, divided daily doses and safe-range checks.",
+      "done": 0,
+      "reference": "reference lesson 12",
+      "lessons": [
+        {
+          "title": "mg/kg doses",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "pounds first: convert, then dose",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "divided daily doses",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "safe-range checks",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "mixed practice",
+          "addedByCueory": false,
+          "minutes": 15
+        }
+      ]
+    },
+    {
+      "id": "iv-fluids-infusions",
+      "number": "08",
+      "name": "IV fluids & infusions",
+      "blurb": "mL/hr, drops per minute, infusion time and programming a pump.",
+      "done": 0,
+      "reference": "reference lesson 14",
+      "lessons": [
+        {
+          "title": "mL per hour",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "drops per minute",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "infusion time and end time",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "programming a pump",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "mixed practice",
+          "addedByCueory": false,
+          "minutes": 15
+        }
+      ]
+    },
+    {
+      "id": "piggybacks-iv-push",
+      "number": "09",
+      "name": "piggybacks & IV push",
+      "blurb": "secondary infusions, dose per minute and timing an IV push.",
+      "done": 0,
+      "note": "best after module 8",
+      "reference": "reference lesson 15",
+      "lessons": [
+        {
+          "title": "how a piggyback runs",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "piggyback rates",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "dose per minute and per hour",
+          "addedByCueory": false,
+          "minutes": 10
+        },
+        {
+          "title": "timing an IV push",
+          "addedByCueory": true,
+          "minutes": 12
+        }
+      ]
+    },
+    {
+      "id": "critical-care-drips",
+      "number": "10",
+      "name": "critical-care drips",
+      "blurb": "mcg/kg/min, units/hr and titrating to an order.",
+      "done": 0,
+      "note": "best after module 8",
+      "reference": "added by cueory",
+      "lessons": [
+        {
+          "title": "mcg/kg/min",
+          "addedByCueory": true,
+          "minutes": 10
+        },
+        {
+          "title": "units per hour",
+          "addedByCueory": true,
+          "minutes": 10
+        },
+        {
+          "title": "mg per hour from a bag",
+          "addedByCueory": true,
+          "minutes": 10
+        },
+        {
+          "title": "titrating to an order",
+          "addedByCueory": true,
+          "minutes": 12
+        },
+        {
+          "title": "mixed practice",
+          "addedByCueory": true,
+          "minutes": 15
+        }
+      ]
+    }
+  ],
+  "moduleEnds": [
+    {
+      "icon": "safe",
+      "label": "is this safe? cases"
+    },
+    {
+      "icon": "notes",
+      "label": "practice exam"
+    },
+    {
+      "icon": "sheet",
+      "label": "printable worksheet"
+    },
+    {
+      "icon": "tachyyy",
+      "label": "tachyyy mode"
+    }
+  ],
+  "inEveryModule": [
+    "step builder",
+    "measure it",
+    "is this safe?",
+    "cards",
+    "learn",
+    "read the label",
+    "worksheet",
+    "tachyyy",
+    "quiz",
+    "practice exam"
+  ],
+  "modulePages": [
+    {
+      "module": "oral-meds",
+      "intro": "work out how many tablets or how many mL to give, then check that the answer makes sense before it reaches the patient.",
+      "threeWays": {
+        "title": "one problem, three ways",
+        "hint": "pick the method your school teaches",
+        "art": "bottle",
+        "order": "order: Drug X 500 mg by mouth · on hand: 250 mg per 5 mL",
+        "methods": [
+          {
+            "name": "dimensional analysis",
+            "work": [
+              "500 mg × 5 mL ⁄ 250 mg = 10 mL"
+            ]
+          },
+          {
+            "name": "desired over have",
+            "work": [
+              "(500 mg ÷ 250 mg) × 5 mL = 10 mL"
+            ]
+          },
+          {
+            "name": "ratio & proportion",
+            "work": [
+              "250 mg : 5 mL = 500 mg : x",
+              "x = 10 mL"
+            ]
+          }
+        ],
+        "sense": {
+          "lead": "does it make sense?",
+          "rest": "the order is double the strength on hand, so the volume doubles too: 2 × 5 mL."
+        }
+      }
+    }
+  ],
+  "tiles": [
+    {
+      "key": "step-builder",
+      "label": "step builder",
+      "tip": "build the setup, watch units cancel",
+      "icon": "step",
+      "activity": "step-builder"
+    },
+    {
+      "key": "measure-it",
+      "label": "measure it",
+      "tip": "fill the cup or the oral syringe",
+      "icon": "measure",
+      "activity": "measure-it"
+    },
+    {
+      "key": "is-this-safe",
+      "label": "is this safe?",
+      "tip": "give, hold or call about an order",
+      "icon": "safe",
+      "activity": "is-this-safe"
+    },
+    {
+      "key": "cards",
+      "label": "cards",
+      "tip": "conversions and rounding rules",
+      "icon": "cards",
+      "activity": null
+    },
+    {
+      "key": "learn",
+      "label": "learn",
+      "tip": "pick, then type the answer",
+      "icon": "learn",
+      "activity": "quiz"
+    },
+    {
+      "key": "read-the-label",
+      "label": "read the label",
+      "tip": "find the strength that matters",
+      "icon": "label",
+      "activity": null
+    },
+    {
+      "key": "worksheet",
+      "label": "worksheet",
+      "tip": "print it, answer key included",
+      "icon": "sheet",
+      "activity": null,
+      "href": "/learn/math/worksheet"
+    },
+    {
+      "key": "tachyyy",
+      "label": "tachyyy",
+      "tip": "beat the clock on any of these",
+      "activity": null
+    }
+  ],
+  "scorecard": {
+    "overall": 71,
+    "overallState": "getting there",
+    "summary": "ready for the oral meds practice exam. IV drops need a little more work first.",
+    "streak": 5,
+    "problemsDone": 212,
+    "skills": [
+      {
+        "name": "conversions",
+        "percent": 95
+      },
+      {
+        "name": "rounding",
+        "percent": 88
+      },
+      {
+        "name": "tablets",
+        "percent": 92
+      },
+      {
+        "name": "reading labels",
+        "percent": 81
+      },
+      {
+        "name": "oral liquids",
+        "percent": 74
+      },
+      {
+        "name": "mL/hr",
+        "percent": 66
+      },
+      {
+        "name": "syringes",
+        "percent": 58
+      },
+      {
+        "name": "drops per minute",
+        "percent": 42
+      },
+      {
+        "name": "weight-based",
+        "percent": 36
+      },
+      {
+        "name": "reconstitution",
+        "percent": null
+      },
+      {
+        "name": "drip titration",
+        "percent": null
+      }
+    ],
+    "nextUp": [
+      {
+        "title": "drops per minute",
+        "problems": 8,
+        "minutes": 6,
+        "module": "iv-fluids-infusions",
+        "activity": "pump"
+      },
+      {
+        "title": "weight-based doses",
+        "problems": 6,
+        "minutes": 5,
+        "module": "weight-based-dosing",
+        "activity": null
+      },
+      {
+        "title": "reading syringes",
+        "problems": 6,
+        "minutes": 4,
+        "module": "injections-syringes",
+        "activity": "measure-it"
+      }
+    ],
+    "slips": [
+      {
+        "title": "rounding too early",
+        "detail": "3 of your last 5 misses. round only the final answer."
+      },
+      {
+        "title": "pounds left as pounds",
+        "detail": "2 misses. convert to kg before mg/kg."
+      }
+    ]
+  },
+  "worksheet": {
+    "title": "nursing math · worksheet A",
+    "subtitle": "mixed review · modules 1–5 + IV preview",
+    "instructions": "show your setup for every problem. round only the final answer: liquids to the nearest tenth of a mL, drops to a whole number, and use half tablets only when the tablet is scored. check each one on screen when you finish.",
+    "problems": [
+      {
+        "prompt": "0.25 g = _____ mg",
+        "setup": "0.25 g × 1,000 mg/g",
+        "answer": "250 mg"
+      },
+      {
+        "prompt": "a patient weighs 154 lb. what is their weight in kg?",
+        "unit": "kg",
+        "setup": "154 lb ÷ 2.2 lb/kg",
+        "answer": "70 kg"
+      },
+      {
+        "prompt": "a dose is due at 2300. write it in 12-hour time.",
+        "setup": "2300 − 1200 = 11, past noon",
+        "answer": "11:00 pm"
+      },
+      {
+        "prompt": "order: metoprolol tartrate 25 mg by mouth. on hand: 50 mg scored tablets.",
+        "unit": "tablet(s)",
+        "setup": "25 mg × 1 tablet ⁄ 50 mg · scored, so it can be split",
+        "answer": "½ tablet"
+      },
+      {
+        "prompt": "order: Drug A 650 mg by mouth. on hand: 325 mg tablets.",
+        "unit": "tablet(s)",
+        "setup": "650 mg × 1 tablet ⁄ 325 mg",
+        "answer": "2 tablets"
+      },
+      {
+        "prompt": "order: Drug X 400 mg by mouth. on hand: 250 mg per 5 mL.",
+        "unit": "mL",
+        "setup": "400 mg × 5 mL ⁄ 250 mg",
+        "answer": "8 mL"
+      },
+      {
+        "prompt": "order: ondansetron 4 mg IV push. on hand: 2 mg per mL.",
+        "unit": "mL",
+        "setup": "4 mg × 1 mL ⁄ 2 mg",
+        "answer": "2 mL"
+      },
+      {
+        "prompt": "order: Drug C 40 mg IV push. on hand: 10 mg per mL.",
+        "unit": "mL",
+        "setup": "40 mg × 1 mL ⁄ 10 mg",
+        "answer": "4 mL"
+      },
+      {
+        "prompt": "infuse 500 mL over 4 hours on a pump. what rate do you set?",
+        "unit": "mL/hr",
+        "setup": "500 mL ÷ 4 hr",
+        "answer": "125 mL/hr"
+      },
+      {
+        "prompt": "infuse 1,000 mL over 10 hours by gravity. tubing: 20 drops per mL.",
+        "unit": "gtt/min",
+        "setup": "1,000 mL ÷ 10 hr = 100 mL/hr · 100 mL/hr × 20 gtt/mL ÷ 60 min = 33.3, round to whole drops",
+        "answer": "33 gtt/min"
+      }
+    ],
+    "bonus": {
+      "title": "bonus · is this safe?",
+      "prompt": "order: Drug W 1 mg/kg subcut every 12 hours. the patient weighs 198 lb. on hand: 100 mg per mL. how many mL do you give, and does the order make sense for this patient?",
+      "unit": "mL",
+      "setup": "198 lb ÷ 2.2 = 90 kg · 90 kg × 1 mg/kg = 90 mg · 90 mg × 1 mL ⁄ 100 mg. the dose matches the order's mg/kg for this weight, so the numbers agree. sample numbers only, not clinical guidance.",
+      "answer": "0.9 mL"
+    },
+    "keyNote": "each answer above links to a short lesson on cueory.app. log your score in the course and adaptive practice will pick up where you slipped."
+  },
+  "credits": {
+    "art": [
+      {
+        "name": "syrup bottle",
+        "file": "/images/servier/math-objects/sma-syrup-bottle.png",
+        "source": "https://smart.servier.com/smart_image/syrup/"
+      },
+      {
+        "name": "injection vial",
+        "file": "/images/servier/math-objects/sma-vial.png",
+        "source": "https://smart.servier.com/smart_image/injectable/"
+      },
+      {
+        "name": "tablet",
+        "file": "/images/servier/math-objects/sma-tablet.png",
+        "source": "https://smart.servier.com/smart_image/tablet-ov/"
+      },
+      {
+        "name": "IV bag",
+        "file": "/images/servier/math-objects/sma-iv-bag.png",
+        "source": "https://smart.servier.com/smart_image/perfusion-overview/"
+      }
+    ]
+  }
+}

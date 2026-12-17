@@ -1,0 +1,1 @@
+status: Firefox release-check fixes: play and print buttons on /play get a 45 px minimum so Firefox no longer reads 43.9999 px at fractional row positions; account-menu hover test waits for the underline to settle; glove-note never-appears tests skip the retry minute so they fit 30 s.
