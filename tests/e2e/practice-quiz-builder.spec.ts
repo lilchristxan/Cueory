@@ -140,6 +140,7 @@ test('buttons add, move and delete questions and choices, with limits shown as d
   await expect(page.getByRole('button', { name: 'Remove choice A' })).not.toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('button', { name: 'Remove choice C' }).click();
   await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(2);
+  await expect(page.getByRole('textbox', { name: 'Choice B' })).toBeFocused();
   for (let i = 0; i < 6; i += 1) await page.getByRole('button', { name: 'Add choice' }).click();
   await expect(page.getByRole('textbox', { name: /^Choice [A-Z]$/ })).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Add choice' })).toHaveAttribute('aria-disabled', 'true');
@@ -232,6 +233,20 @@ test('scores whole questions, shows "2 of 3 correct" for a near miss, and retake
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
 });
 
+test('Edit quiz on the results screen moves focus into the first question', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  for (const pick of [['Whisk'], ['Colander', 'Strainer'], ['Spatula']]) {
+    for (const name of pick) await option(page, name).click();
+    await page.getByRole('button', { name: 'Check' }).click();
+    await page.getByRole('button', { name: /Next question|See results/ }).click();
+  }
+  await expect(page.getByTestId('pq-score')).toHaveText('3 of 3');
+  await page.getByRole('button', { name: 'Edit quiz' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toBeFocused();
+});
+
 test('keyboard while taking: number keys choose, Enter checks and moves on', async ({ page }) => {
   await open(page);
   await importKitchen(page);
@@ -252,6 +267,7 @@ test('Edit quiz and the back arrow return to the builder with the quiz intact', 
   if (sizeOf(info) === 'desktop') await page.getByRole('button', { name: 'Edit quiz' }).click();
   else await page.getByRole('button', { name: 'Back to Practice quiz' }).click();
   await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toHaveValue('Which tool beats eggs?');
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true }).first()).toBeFocused();
   await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveCount(3);
 });
 

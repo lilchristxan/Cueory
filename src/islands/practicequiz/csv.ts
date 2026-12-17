@@ -27,6 +27,7 @@ export interface Imported {
 }
 
 const REASON_NO_CORRECT = 'Not imported: no correct answer.';
+const REASON_MISSING_CORRECT = 'Not imported: a correct answer points to a blank choice.';
 
 /** Splits text into rows of cells (RFC 4180 style: "" is a quote inside quotes). */
 export function parseDelimited(text: string, delimiter = ','): string[][] {
@@ -169,6 +170,8 @@ export function csvToQuestions(text: string, delimiter?: string): Imported {
     if (options.length > LIMITS.choices) return skip(row, text, `Not imported: more than ${LIMITS.choices} choices.`);
     if (long) return skip(row, text, long);
     const wanted = new Set(correctNumbers((cells[correctCol] ?? '').trim()));
+    // Every listed answer must be a filled option, or the key would quietly change.
+    if ([...wanted].some((number) => !options.some((option) => option.number === number))) return skip(row, text, REASON_MISSING_CORRECT);
     const choices = options.map((option) => ({ id: newId('c'), text: option.text, correct: wanted.has(option.number) }));
     if (!choices.some((choice) => choice.correct)) return skip(row, text, REASON_NO_CORRECT);
     const made = { ...blankQuestion(), text, explanation, choices };

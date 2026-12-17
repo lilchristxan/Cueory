@@ -168,6 +168,13 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     return true;
   };
 
+  /** Back to the builder from taking the quiz: focus follows into the first question, not back to the page. */
+  const edit = () => {
+    setView('build');
+    const first = quiz.questions[0];
+    if (first) setFocusRequest({ questionId: first.id, field: 'text' });
+  };
+
   const take = () => {
     if (!check()) return;
     setRound((value) => value + 1);
@@ -245,7 +252,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     <div className="pq-app" data-phone={phone ? '' : undefined} data-view={view}>
       <header className="pq-bar" data-study-bar>
         {taking ? (
-          <button type="button" className="pq-icon-button" aria-label="Back to Practice quiz" onClick={() => setView('build')}><Icon name="left" /></button>
+          <button type="button" className="pq-icon-button" aria-label="Back to Practice quiz" onClick={edit}><Icon name="left" /></button>
         ) : (
           <a className="pq-icon-button" href="/" aria-label="Back to Practice quiz"><Icon name="left" /></a>
         )}
@@ -260,7 +267,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
         {shortcutsButton}
         {!phone && !taking ? saveButtons : null}
         {!phone && taking && !done ? (
-          <button type="button" className="pq-button pq-button-quiet" onClick={() => setView('build')}>
+          <button type="button" className="pq-button pq-button-quiet" onClick={edit}>
             <Icon name="edit" />
             Edit quiz
           </button>
@@ -290,7 +297,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
           <Taker
             key={round}
             quiz={used.quiz}
-            onEdit={() => setView('build')}
+            onEdit={edit}
             onPrint={() => {
               printFromMenu.current = false;
               setDialog('print');

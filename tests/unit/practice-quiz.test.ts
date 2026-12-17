@@ -186,11 +186,22 @@ describe('CSV', () => {
     expect(result.questions).toHaveLength(1);
     expect(result.skipped.map((s) => [s.row, s.reason])).toEqual([
       [3, 'Not imported: no correct answer.'],
-      [4, 'Not imported: no correct answer.'],
+      [4, 'Not imported: a correct answer points to a blank choice.'],
       [5, 'Not imported: needs at least two choices.'],
       [6, 'Not imported: no question.'],
     ]);
     expect(result.items).toHaveLength(5);
+  });
+
+  it('skips a row whose correct column also names a blank or missing option, so the key never changes quietly', () => {
+    const csv = ['question,option 1,option 2,option 3,correct', 'Blank third,A,B,,1;3', 'Past the end,A,B,C,1;4', 'Both filled,A,B,,1;2'].join('\n');
+    const result = csvToQuestions(csv);
+    expect(result.skipped.map((s) => [s.row, s.question, s.reason])).toEqual([
+      [2, 'Blank third', 'Not imported: a correct answer points to a blank choice.'],
+      [3, 'Past the end', 'Not imported: a correct answer points to a blank choice.'],
+    ]);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]!.choices).toMatchObject([{ text: 'A', correct: true }, { text: 'B', correct: true }]);
   });
 
   it('uses the option numbers in the file even when an option in the middle is blank', () => {

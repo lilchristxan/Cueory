@@ -159,7 +159,7 @@ export function scoreQuiz(quiz: Quiz, answers: Readonly<Record<string, readonly 
 }
 
 /** What each choice shows after a student checks an answer. */
-export type ChoiceMark = 'correct' | 'yours' | 'missed' | 'wrong' | 'none';
+export type ChoiceMark = 'right' | 'yours' | 'missed' | 'wrong' | 'none';
 
 export function markChoice(question: Question, choice: Choice, picked: readonly string[]): ChoiceMark {
   const chosen = picked.includes(choice.id);
