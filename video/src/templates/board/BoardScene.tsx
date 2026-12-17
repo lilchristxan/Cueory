@@ -96,6 +96,10 @@ export const BoardScene: React.FC<BoardProps> = ({ scene, timeline, colours, wid
       } else if (item.kind === 'ring') {
         const cx = item.x, cy = item.y, rx = item.x2, ry = item.y2;
         strokes.push(path(`M${cx - rx} ${cy} A${rx} ${ry} 0 1 1 ${cx + rx} ${cy} A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}`, `s${i}`));
+      } else if (item.kind === 'approx') {
+        const s = item.x2;
+        const wave = (dy: number) => `M${item.x} ${item.y + dy} Q${item.x + s / 4} ${item.y + dy - s / 5} ${item.x + s / 2} ${item.y + dy} T${item.x + s} ${item.y + dy}`;
+        strokes.push(path(`${wave(0)} ${wave(s / 3)}`, `s${i}`));
       } else if (item.kind === 'check') {
         const s = item.x2;
         strokes.push(path(`M${item.x} ${item.y} L${item.x + s * 0.35} ${item.y + s * 0.4} L${item.x + s} ${item.y - s * 0.45}`, `s${i}`));

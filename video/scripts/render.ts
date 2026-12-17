@@ -3,7 +3,7 @@
  * src/styles/tokens.css, the font from public/fonts, the browser from --browser.
  *
  * usage: node scripts/render.ts SCENE.json CLIPS_DIR OUT.mp4 --browser PATH [--size 1920x1080] [--concurrency 2]
- *        [--outro FILE.mp4] [--silent] [--still SECONDS --png OUT.png] [--clip START:END]
+ *        [--outro FILE.mp4] [--silent] [--still S1,S2 --png FILE_OR_PREFIX] [--clip START:END]
  * CLIPS_DIR is the folder plan.ts wrote (timeline.json, captions.vtt, narration.wav). The caption file is copied
  * beside the MP4 with the same name and .vtt.
  */
@@ -44,8 +44,13 @@ const composition = await selectComposition({ serveUrl, id: 'Board', inputProps,
 
 const still = flag('still');
 if (still !== undefined) {
-  await renderStill({ composition, serveUrl, inputProps, browserExecutable: browser, output: flag('png')!, frame: Math.round(Number(still) * fps) });
-  console.log('still written');
+  // --still takes one or more times in seconds, separated by commas; --png is a file name, or a prefix when there are several.
+  const times = still.split(',').map(Number);
+  for (const sec of times) {
+    const output = times.length === 1 ? flag('png')! : `${flag('png')}-${String(Math.round(sec * 10)).padStart(5, '0')}.png`;
+    await renderStill({ composition, serveUrl, inputProps, browserExecutable: browser, output, frame: Math.round(sec * fps) });
+  }
+  console.log('stills written');
   process.exit(0);
 }
 

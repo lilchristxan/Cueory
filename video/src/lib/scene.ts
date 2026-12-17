@@ -40,8 +40,8 @@ export const textItem = z.object({
   ...common,
 });
 export const lineItem = z.object({
-  kind: z.enum(['rule', 'arrow', 'cross', 'ring', 'check']),
-  /** rule and arrow: from (x, y) to (x2, y2). cross: the box x, y to x2, y2. ring: centre x, y with radii x2, y2. check: x, y and size x2. */
+  kind: z.enum(['rule', 'arrow', 'cross', 'ring', 'check', 'approx']),
+  /** rule and arrow: from (x, y) to (x2, y2). cross: the box x, y to x2, y2. ring: centre x, y with radii x2, y2. check: x, y and size x2. approx: the two wavy lines of the approximately-equal sign, from x, y with width x2 (Lato has no such glyph, so it is drawn). */
   x: z.number(),
   y: z.number(),
   x2: z.number(),
