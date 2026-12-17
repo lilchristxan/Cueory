@@ -362,7 +362,7 @@ describe('database adapters', () => {
   it('inserts a new exam plan without an update', async () => {
     const { client, calls } = fakeClient(null);
     expect(await plansDbFrom(client, USER).upsert('exam_plans', row, 'user_id,course')).toEqual({ error: null });
-    expect(calls).toEqual([['insert', 'exam_plans', row]]);
+    expect(calls).toEqual([['insert', 'exam_plans', { ...row, user_id: USER }]]);
   });
 
   it('updates only exam_date, only on the accepting account row, when the course already has a plan', async () => {

@@ -27,8 +27,9 @@ import { dayLabel } from './daily';
 import { heldRounds, loadStats, localDay, reportProgress, reportRound } from './gameresults';
 import { dailyStats, recordResult, type DailyStats, type GameStats } from './gamestats';
 import { loadWordList } from './pillowords';
+import { useStatsVisible } from './gamestatsgate';
 import ResultBrandMark from './ResultBrandMark';
-import { GameHelpCard, useGameHelp } from './GameHelp';
+import { useGameHelp } from './GameHelp';
 import GameHeader from './GameHeader';
 import { gameName } from '../config/games';
 import { useSharedGameSettings } from './GameSettings.tsx';
@@ -42,6 +43,8 @@ interface Puzzle {
 interface Props {
   /** Sample puzzles: the page picks one for the visitor's own date. */
   puzzles: Puzzle[];
+  /** The page's Frame owns the gear and the "?" (GameFrame, top right of the play area); this game keeps only the dialogs. */
+  framed?: boolean;
 }
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
@@ -135,7 +138,9 @@ function Pocket({ letter, mark, typed, next }: { letter?: string; mark?: Mark; t
  * for screen readers, never by color alone. Type in the field that lies over the row being typed, or tap the letter
  * keys. Rendered only in the browser (client:only); without JavaScript the page shows its <noscript> note instead.
  */
-export default function PulseGame({ puzzles }: Props) {
+export default function PulseGame({ puzzles, framed = false }: Props) {
+  // The finish screen's played, win % and streak numbers are for signed-in players only; they are still recorded here.
+  const statsVisible = useStatsVisible();
   const today = useMemo(() => new Date(), []);
   const puzzle = useMemo(() => puzzleForDay(playablePuzzles(puzzles), dayNumber(today)), [puzzles, today]);
   const [state, setState] = useState<PulseState>(() => startPulse(puzzle?.word ?? ''));
@@ -272,6 +277,7 @@ export default function PulseGame({ puzzles }: Props) {
           "?" at the top right how to play. The guesses left are no longer shown on the box, but screen readers still
           hear them here. */}
       <GameHeader
+        framed={framed}
         name={gameName('pulse')}
         help={howToPlay}
         helpExtra={<PilloLegend />}
@@ -305,7 +311,6 @@ export default function PulseGame({ puzzles }: Props) {
         }
       />
       <p className="sr-only" data-testid="pulse-status">guess the {WORD_LENGTH}-letter word · {leftWords}</p>
-      <GameHelpCard help={howToPlay} name={gameName('pulse')} extra={<PilloLegend />} />
 
       <div className="pillo-pack mt-4">
         <ol className="pillo-board" aria-label="your guesses">
@@ -420,7 +425,7 @@ export default function PulseGame({ puzzles }: Props) {
           </button>
           {copied && <p className="mt-2 text-sm text-ink-soft">{copied}</p>}
 
-          <section className="pillo-stats mt-6" aria-labelledby="pillo-stats-heading" data-testid="pulse-stats">
+          {statsVisible && <section className="pillo-stats mt-6" aria-labelledby="pillo-stats-heading" data-testid="pulse-stats">
             <h3 id="pillo-stats-heading" className="font-semibold">
               your pillo stats
             </h3>
@@ -473,7 +478,7 @@ export default function PulseGame({ puzzles }: Props) {
                 and the guesses each game took can't be shown.
               </p>
             )}
-          </section>
+          </section>}
 
           <p className="mt-4 text-sm text-ink-soft">a new word comes tomorrow.</p>
           <p className="mt-1 text-sm text-ink-soft" data-testid="pulse-next">

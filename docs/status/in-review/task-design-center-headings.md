@@ -1,0 +1,2 @@
+status: Headings, sub-headings and eyebrow lines are centred site-wide from one rule in global.css (token --heading-align); reading text, editors, tables, dense grids and the anatomy lab stay start-aligned.
+decision: D-pending (design) Headings and sub-headings are centred, except inside reading text, editors, tables and dense grids. Reason: Christian's standing request that headers be middle aligned. Requested number: D-212 (D-210 and D-211 are pending in #1489).

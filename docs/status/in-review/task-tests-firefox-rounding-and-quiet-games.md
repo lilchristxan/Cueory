@@ -1,0 +1,1 @@
+status: release check test fixes Christian approved on 2026-11-29: Firefox tap-size checks in four specs allow 0.01 px of rounding (as pages.spec.ts does since 2026-11-25), and the share and sudoku specs start with game sound off (test setup only, as wordpill-input does). No site code changed.

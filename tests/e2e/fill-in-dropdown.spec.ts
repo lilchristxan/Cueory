@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// Firefox reports sizes in 1/60 px steps, so a 44 px box can read 43.99997. Allow that rounding in Firefox only
+// (Christian approved 2026-11-29, as for pages.spec.ts on 2026-11-25).
+const FIREFOX_ROUNDING_PX = 0.01;
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try {
@@ -102,7 +106,7 @@ test.describe('S6 keyboard and touch coverage', () => {
 
 for (const [size, width, height] of [['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900]] as const) {
   for (const scheme of ['light', 'dark'] as const) {
-    test('S6 dropdown keyboard and tap at ' + size + ' in ' + scheme, async ({ page }) => {
+    test('S6 dropdown keyboard and tap at ' + size + ' in ' + scheme, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto('/learn/study-skills/fill-in');
@@ -146,7 +150,7 @@ for (const [size, width, height] of [['phone', 390, 844], ['tablet', 820, 1180],
       }
       const next = board.getByRole('button', { name: 'next' });
       const box = await next.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(browserName === 'firefox' ? 44 - FIREFOX_ROUNDING_PX : 44);
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(axe.violations.map((entry) => entry.id)).toEqual([]);

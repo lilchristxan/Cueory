@@ -229,12 +229,13 @@ export type GatherResult = { ok: true; data: ExportData } | { ok: false; message
  * load is never returned.
  */
 export async function gatherExport(reader: ExportReader, { email, signInDetails, storage, today }: GatherOptions): Promise<GatherResult> {
-  const [{ loadExport }, { loadStats, STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY }, { loadSudokuStats }, { migrateLegacyStars }, { readResume }] = await Promise.all([
+  const [{ loadExport }, { loadStats, STATS_STORAGE_KEY, SUDOKU_STATS_STORAGE_KEY }, { loadSudokuStats }, { migrateLegacyStars }, { readResume }, { readAdaptive, isEmptyAdaptive }] = await Promise.all([
     import('./exportload'),
     import('./gameresults'),
     import('./sudokustats'),
     import('../scripts/progress'),
     import('../scripts/resume'),
+    import('../scripts/adaptivestore'),
   ]);
   const loaded = await loadExport(reader);
   if (!loaded.ok) return { ok: false, message: loaded.message };
@@ -243,6 +244,7 @@ export async function gatherExport(reader: ExportReader, { email, signInDetails,
   const stats = loadStats(storage, today);
   const sudoku = loadSudokuStats(storage, today);
   const resume = readResume(storage);
+  const adaptive = readAdaptive(storage);
   const stored = (key: string): boolean => {
     try { return storage?.getItem(key) != null; } catch { return false; }
   };
@@ -257,6 +259,8 @@ export async function gatherExport(reader: ExportReader, { email, signInDetails,
       ...(stats.on && stored(STATS_STORAGE_KEY) ? { gameStats: stats.stats } : {}),
       ...(sudoku.on && stored(SUDOKU_STATS_STORAGE_KEY) ? { sudokuStats: sudoku.solves } : {}),
       ...(resume ? { resume: JSON.parse(JSON.stringify(resume)) as ExportData['resume'] } : {}),
+      // The same record /progress downloads: answered practice questions, only when this browser holds some.
+      ...(isEmptyAdaptive(adaptive) ? {} : { adaptive }),
     },
   };
 }

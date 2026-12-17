@@ -7,19 +7,25 @@
  * After idle, an enabled Supabase client may show the student's initials,
  * own profile name, and account actions. Task 84 owns the surrounding header.
  */
-import { accountHref, accountsOpen } from '../config/site';
+import { accountLaunch, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 
 interface Props {
   /** Study screens: the same button without the frosted circle. */
   quiet?: boolean;
   /** The page's accounts gate is closed (/signin, /signup): keep the signed-out menu and never load Supabase. */
   accountsOff?: boolean;
+  /** Home v3: signed-out visitors on wide screens also see the words "sign in" beside the icon (the pill in the board). */
+  pill?: boolean;
 }
 
-const { quiet = false, accountsOff = false } = Astro.props;
+const { quiet = false, accountsOff = false, pill = false } = Astro.props;
+// Same gate as /signup and /signin, so preview builds (staging) link to the real pages while the live site waits for launch.
+const gateOpen = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const { accountHref } = accountLaunch(gateOpen);
 const items = [
   { label: 'create free account', href: accountHref },
-  { label: 'sign in', href: accountsOpen ? '/signin' : accountHref },
+  { label: 'sign in', href: gateOpen ? '/signin' : accountHref },
 ];
 ---
 
@@ -27,7 +33,8 @@ const items = [
   <button
     type="button"
     class:list={['corner-button invisible', quiet && 'corner-button-quiet']}
-    aria-label="open account menu"
+    aria-label={pill ? 'sign in, open account menu' : 'open account menu'}
+    data-sign-in-words={pill ? '' : undefined}
     aria-expanded="false"
     aria-controls="account-menu"
     data-account-toggle
@@ -37,7 +44,18 @@ const items = [
       <path d="M4.75 19.5c1.2-3.6 4-5.25 7.25-5.25s6.05 1.65 7.25 5.25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
     </svg>
     <span class="font-body text-base font-semibold" data-account-initials aria-hidden="true" hidden></span>
+    {pill && <span class="account-pill-label" data-account-label aria-hidden="true">sign in</span>}
   </button>
+
+  <a
+    href="/profile"
+    class:list={['corner-button', quiet && 'corner-button-quiet']}
+    aria-label="your profile"
+    hidden
+    data-account-link
+  >
+    <span class="font-body text-base font-semibold" data-account-initials aria-hidden="true"></span>
+  </a>
 
   <div id="account-menu" class="account-menu" hidden data-testid="account-menu">
     <ul class="flex flex-col" data-account-items>
@@ -46,7 +64,7 @@ const items = [
           <li>
             <a href={item.href} class="account-link">
               {item.label}
-              {!accountsOpen && <span class="menu-note">coming soon</span>}
+              {!gateOpen && <span class="menu-note">coming soon</span>}
             </a>
           </li>
         ))
@@ -62,20 +80,25 @@ const items = [
 
   const corner = document.querySelector<HTMLElement>('[data-account]');
   const toggle = corner?.querySelector<HTMLButtonElement>('[data-account-toggle]');
+  const profileLink = corner?.querySelector<HTMLAnchorElement>('[data-account-link]');
   const menu = corner?.querySelector<HTMLElement>('#account-menu');
-  const icon = toggle?.querySelector<SVGSVGElement>('[data-account-icon]');
-  const initials = toggle?.querySelector<HTMLElement>('[data-account-initials]');
+  const initials = corner?.querySelector<HTMLElement>('[data-account-link] [data-account-initials]');
   const items = menu?.querySelector<HTMLUListElement>('[data-account-items]');
   const message = menu?.querySelector<HTMLElement>('[data-account-message]');
 
-  if (corner && toggle && menu && icon && initials && items && message) {
+  if (corner && toggle && profileLink && menu && initials && items && message) {
     let pending: CornerView | null = null;
 
     // Keep a link's keyboard focus intact if auth finishes while the menu is open.
+    // The pill shows the words "sign in" while signed out, so the name starts with them (WCAG 2.5.3, label in name).
+    const setLabel = (open: boolean) => {
+      const words = toggle.hasAttribute('data-sign-in-words') && !toggle.hasAttribute('data-signed-in') ? 'sign in, ' : '';
+      toggle.setAttribute('aria-label', `${words}${open ? 'close' : 'open'} account menu`);
+    };
     const setOpen = (open: boolean) => {
       menu.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'close account menu' : 'open account menu');
+      setLabel(open);
       if (!open && pending) {
         const next = pending;
         pending = null;
@@ -103,9 +126,11 @@ const items = [
     function showCorner(view: CornerView) {
       if (!view.accountsEnabled) return; // Preserve the exact accounts-off menu.
 
-      icon!.classList.toggle('hidden', view.account.signedIn);
-      initials!.hidden = !view.account.signedIn;
+      const signedIn = view.account.signedIn;
+      profileLink!.hidden = !(toggle!.hidden = signedIn);
+      setLabel(toggle!.getAttribute('aria-expanded') === 'true');
       initials!.textContent = view.initials ?? '';
+      if (signedIn) profileLink!.ariaLabel = `${view.account.displayName}, your profile`;
       message!.textContent = '';
 
       const rows = view.items.map((item) => {

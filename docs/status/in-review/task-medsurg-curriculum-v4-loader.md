@@ -1,0 +1,2 @@
+status: Curriculum draft 4 loader for med-surg I (modules M00 to M17, block ids like M05-L02) with a MapUnit adapter, tests on the real files and a README section. Data only; the course pages switch to it in the next pull request.
+decision: D-pending (curriculum) Med-surg I pages and the question bank use curriculum draft 4 (modules M00–M17, block ids like M05-L02) as the default, replacing the legacy 19-unit map, pending Christian's confirmation.

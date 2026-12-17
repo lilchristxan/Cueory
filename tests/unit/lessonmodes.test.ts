@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { studyModes } from '../../src/config/modes';
 import {
-  buildCatalog, HUB_ORDER, type CatalogInput, type CompanionFile, type LessonFile,
+  buildCatalog, SHOWN_HUB_ORDER, type CatalogInput, type CompanionFile, type LessonFile,
 } from '../../src/lessons/catalog';
 import { lessonModeTiles } from '../../src/lessons/lessonmodes';
 
@@ -26,7 +26,7 @@ const input = (overrides: Partial<CatalogInput> = {}): CatalogInput => ({
 });
 
 describe('lessonModeTiles', () => {
-  it('links all seven modes when the visible catalog contains every companion', () => {
+  it('links all six shown modes when the visible catalog contains every companion', () => {
     const catalog = buildCatalog(input({
       lessons: [lesson('study-skills-01', 'placeholder')],
       cards: [companion('deck', 'study-skills-01', 'sample')],
@@ -35,10 +35,10 @@ describe('lessonModeTiles', () => {
     }));
     expect(catalog.problems).toEqual([]);
     const tiles = lessonModeTiles(catalog.lessons[0]!, studyModes);
-    expect(tiles.map(({ mode }) => mode.id)).toEqual(HUB_ORDER);
+    expect(tiles.map(({ mode }) => mode.id)).toEqual(SHOWN_HUB_ORDER);
     expect(tiles.map(({ href }) => href)).toEqual([
       '/learn/study-skills/cards', '/learn/study-skills/learn-mode',
-      '/learn/study-skills/matching', '/learn/study-skills/organizer',
+      '/learn/study-skills/organizer',
       '/learn/study-skills/fill-in', '/learn/study-skills/label-it', '/learn/study-skills/questions',
     ]);
     expect(tiles.every(({ linkLabel }) => linkLabel.length > 0)).toBe(true);
@@ -51,15 +51,15 @@ describe('lessonModeTiles', () => {
       fillIn: [companion('blank', 'u00-t01-l01', 'in_review')],
     }));
     const tiles = lessonModeTiles(catalog.lessons[0]!, studyModes);
-    expect(tiles.filter(({ href }) => href).map(({ mode }) => mode.id)).toEqual(['cards', 'learn', 'matching']);
+    expect(tiles.filter(({ href }) => href).map(({ mode }) => mode.id)).toEqual(['cards', 'learn']);
     expect(tiles.filter(({ href }) => !href).map(({ mode }) => mode.id))
       .toEqual(['organizer', 'fill-in', 'label-it', 'questions']);
   });
 
-  it('shows seven unavailable modes when no companion is visible', () => {
+  it('shows six unavailable modes when no companion is visible', () => {
     const catalog = buildCatalog(input());
     const tiles = lessonModeTiles(catalog.lessons[0]!, studyModes);
-    expect(tiles).toHaveLength(HUB_ORDER.length);
+    expect(tiles).toHaveLength(SHOWN_HUB_ORDER.length);
     expect(tiles.every(({ href }) => href === undefined)).toBe(true);
     // Existing home-page links must never be reused as a fallback.
     expect(studyModes.some(({ link }) => !!link)).toBe(true);

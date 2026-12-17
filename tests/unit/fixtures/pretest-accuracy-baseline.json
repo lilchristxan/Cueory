@@ -1,0 +1,7 @@
+{
+  "note": "Pre-test accuracy ratchet. Change only by running `npm run accuracy -- --baseline` and getting the edit reviewed.",
+  "seeds": 300,
+  "falseSolid": 0.0393,
+  "agreement": 0.8243,
+  "endFalseCleared": 0.0246
+}

@@ -1,0 +1,30 @@
+---
+/**
+ * Small outline icons for study screens (24 px grid, 2 px stroke, same drawing style as the study-loop icons).
+ * Decorative: the button or link that holds one carries the accessible name.
+ */
+interface Props {
+  name: 'back' | 'next' | 'play';
+  size?: number;
+}
+const { name, size = 20 } = Astro.props;
+const paths = {
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  play: 'M8 5.5v13l11-6.5z',
+} as const;
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  class="glyph"
+><path d={paths[name]} /></svg>

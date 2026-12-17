@@ -1,0 +1,22 @@
+---
+/**
+ * One US Letter page of the printable nursing math worksheet (approved board "worksheet", 2026-11-28). The paper is always the Daytime look on white, whatever the screen's palette, so it prints the same.
+ * The logo is Christian's brand artwork (Espresso on transparent), shown as it is.
+ */
+interface Props {
+  testid: string;
+  /** The sample label in the footer: only where drafts may show. The live build shows the address alone. */
+  sampleLabel?: boolean;
+}
+const { testid, sampleLabel = true } = Astro.props;
+---
+<section class="mc-sheet" data-testid={testid} aria-label="worksheet">
+  <div class="mc-sheet-top">
+    <img class="mc-sheet-logo" src="/brand/v1/logo-full-light-480.png" srcset="/brand/v1/logo-full-light-480.png 480w, /brand/v1/logo-full-light-960.png 960w" sizes="6.5rem" alt="cueory" width="960" height="303" loading="lazy" decoding="async" />
+    <div class="mc-sheet-top-right"><slot name="top" /></div>
+  </div>
+  <slot />
+  <div class="mc-sheet-foot">
+    <span>{sampleLabel ? 'sample, held for nurse review · cueory.app' : 'cueory.app'}</span>
+  </div>
+</section>

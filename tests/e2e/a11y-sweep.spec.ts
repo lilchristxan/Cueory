@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { isEveningProject } from './projects';
+import { markGameRulesSeen } from './clock';
+
+test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 /**
  * Task 74: audit every built HTML page, including 404 and preview pages.
@@ -11,6 +14,11 @@ import { isEveningProject } from './projects';
 const missingPage = '/a11y-sweep-page-does-not-exist';
 const pages = builtPages(missingPage);
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+// The anatomy lab opens by itself and then fills the window: the site header, skip link and footer are hidden on purpose
+// (src/styles/anatomy-lab.css), so the skip-link and page-wide Tab walk cannot apply while it is open. The lab's own
+// keyboard order, focus and 44 px targets are covered by tests/e2e/anatomy-lab-*.spec.ts; this sweep still checks the
+// status, the single h1 and axe for it. If the lab cannot open, the page is ordinary again and gets every check.
+const labRoutes = new Set(['/preview/anatomy-lab', '/anatomy']);
 
 /**
  * Task 129: wait until every Astro island has hydrated (Astro removes `ssr` from an `astro-island` once it has), and
@@ -49,7 +57,12 @@ function keyboardNavigationKey(browserName: string): 'Tab' | 'Alt+Tab' {
   return isMacOSWebKit(browserName) ? 'Alt+Tab' : 'Tab';
 }
 
-async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = false): Promise<{ problems: string[]; signupFocusTimeline?: unknown[] }> {
+async function tabAudit(
+  page: Page,
+  key = 'Tab',
+  waitForNativeFocusScroll = false,
+  afterTab?: (count: number) => Promise<void>,
+): Promise<{ problems: string[]; signupFocusTimeline?: unknown[] }> {
   const problems: string[] = [];
   let signupFocusTimeline: unknown[] | undefined;
   const selector = 'a[href], button, input, select, textarea, [tabindex], details > summary:first-of-type';
@@ -58,6 +71,11 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
   // count as a keyboard focus indicator if it looks identical when focused.
   const eligible = await page.evaluate((query) => {
     const controls = [...document.querySelectorAll<HTMLElement>(query)];
+    const registry = {
+      ids: new WeakMap<HTMLElement, number>(),
+      elements: new Map<number, HTMLElement>(),
+      nextId: controls.length,
+    };
     const isReachable = (el: HTMLElement) => {
       // Links inside a closed <details> are in the page but no browser tabs to them: only its summary is a stop.
       const closedDetails = el.closest('details:not([open])');
@@ -69,8 +87,10 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
       getComputedStyle(el).visibility === 'visible';
     };
 
-    return controls.flatMap((el, index) => {
+    const eligible = controls.flatMap((el, index) => {
       if (!isReachable(el)) return [];
+      registry.ids.set(el, index);
+      registry.elements.set(index, el);
       // A native radio group is one Tab stop, even with several radio inputs.
       if (el instanceof HTMLInputElement && el.type === 'radio' && el.name) {
         const group = controls.filter(
@@ -94,6 +114,8 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
         boxShadow: style.boxShadow,
       }];
     });
+    (window as Window & { __cueoryTabAudit?: typeof registry }).__cueoryTabAudit = registry;
+    return eligible;
   }, selector);
 
   const seen = new Set<number>();
@@ -111,8 +133,22 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
     if (!(el instanceof HTMLElement) || el === document.body || el === document.documentElement) return null;
 
     const candidates = [...document.querySelectorAll<HTMLElement>(query)];
-    const index = candidates.indexOf(el);
-    const previous = baselines.find((control) => control.index === index);
+    const state = (window as Window & {
+      __cueoryTabAudit?: {
+        ids: WeakMap<HTMLElement, number>;
+        elements: Map<number, HTMLElement>;
+        nextId: number;
+      };
+    }).__cueoryTabAudit;
+    const inTabSelector = candidates.includes(el);
+    let index = state?.ids.get(el);
+    if (index === undefined && state && inTabSelector) {
+      index = state.nextId++;
+      state.ids.set(el, index);
+      state.elements.set(index, el);
+    }
+    const stableIndex = index ?? -1;
+    const previous = baselines.find((control) => control.index === stableIndex);
     const style = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
 
@@ -131,7 +167,8 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
     const shadowChanged = style.boxShadow !== 'none' && style.boxShadow !== previous?.boxShadow;
 
     return {
-      index,
+      index: stableIndex,
+      inTabSelector,
       name: el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''),
       inputType: el instanceof HTMLInputElement ? el.type : null,
       visibleFocus: (el.matches(':focus-visible') || (el instanceof HTMLInputElement && ['date', 'time', 'datetime-local', 'month', 'week'].includes(el.type) && el.matches(':focus-within'))) && ((outlineIsVisible && outlineChanged) || shadowChanged),
@@ -217,7 +254,12 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
         const el = document.activeElement;
         if (!(el instanceof HTMLElement)) return true;
         const candidates = [...document.querySelectorAll<HTMLElement>(query)];
-        if (candidates.indexOf(el) !== expectedIndex) return true;
+        const registry = (window as Window & {
+          __cueoryTabAudit?: { ids: WeakMap<HTMLElement, number> };
+        }).__cueoryTabAudit;
+        // expectedIndex is the registered identity, not the element's current
+        // selector position: temporary controls can shift that position.
+        if (!candidates.includes(el) || registry?.ids.get(el) !== expectedIndex) return true;
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 &&
           rect.top < innerHeight && rect.bottom > 0 &&
@@ -279,13 +321,29 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
     }
 
     seen.add(focused.index);
-    if (focused.index === -1) problems.push(focused.name + ': focus target not in the page tab-order elements');
+    if (!focused.inTabSelector) problems.push(focused.name + ': focus target not in the page tab-order elements');
     if (!hasIndicator) problems.push(focused.name + ': keyboard focus has no visible outline');
     if (!focused.inViewport) problems.push(focused.name + ': focus is outside the visible viewport');
+    await afterTab?.(step + 1);
   }
 
   if (!seen.size) problems.push('Tab did not reach an interactive element');
-  const missing = eligible.filter((control) => !seen.has(control.index));
+  const stillReachable = await page.evaluate((ids) => {
+    const state = (window as Window & {
+      __cueoryTabAudit?: { elements: Map<number, HTMLElement> };
+    }).__cueoryTabAudit;
+    const isReachable = (el: HTMLElement) => {
+      const closedDetails = el.closest('details:not([open])');
+      if (closedDetails && !(el.matches('summary') && el.parentElement === closedDetails)) return false;
+      return el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+        el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    };
+    return ids.filter((id) => {
+      const element = state?.elements.get(id);
+      return !!element && element.isConnected && isReachable(element);
+    });
+  }, eligible.map((control) => control.index));
+  const missing = eligible.filter((control) => stillReachable.includes(control.index) && !seen.has(control.index));
   if (missing.length) {
     problems.push('Tab did not reach ' + missing.length + ' eligible controls: ' +
       missing.map((control) => control.label).join(', '));
@@ -293,6 +351,50 @@ async function tabAudit(page: Page, key = 'Tab', waitForNativeFocusScroll = fals
   if (!finished) problems.push('Tab traversal did not finish within ' + maxTabs + ' presses');
   return { problems, signupFocusTimeline };
 }
+
+test('tab audit keeps control identity when a temporary button enters and leaves the tab order', async ({ page, browserName }) => {
+  await page.setContent(`
+    <style>
+      #first:focus-visible { outline: 3px solid rgb(255, 0, 0); }
+      #second { outline: 3px solid rgb(255, 0, 0); }
+      #second:focus-visible { outline: 3px solid rgb(255, 0, 0); box-shadow: 3px 0 0 rgb(0, 0, 255); }
+      #third { outline: 3px solid rgb(255, 0, 0); box-shadow: 3px 0 0 rgb(0, 0, 255); }
+      #third:focus-visible { outline: 3px solid rgb(255, 0, 0); box-shadow: 4px 0 0 rgb(0, 255, 0); }
+    </style>
+    <button id="first">first</button>
+    <button id="second">second</button>
+    <button id="third">third</button>
+  `);
+  await page.locator('#second').evaluate((element) => {
+    const button = element as HTMLButtonElement & { __realRect?: () => DOMRect };
+    const realRect = button.getBoundingClientRect.bind(button);
+    let focusedAt: number | undefined;
+    button.addEventListener('focus', () => { focusedAt = performance.now(); });
+    button.getBoundingClientRect = () => {
+      const rect = realRect();
+      if (focusedAt !== undefined && performance.now() - focusedAt < 80) {
+        return new DOMRect(rect.x, innerHeight + 20, rect.width, rect.height);
+      }
+      return rect;
+    };
+  });
+
+  let temporary: Locator | undefined;
+  const result = await tabAudit(page, keyboardNavigationKey(browserName), true, async (count) => {
+    if (count === 1) {
+      await page.locator('#second').evaluate((second) => {
+        const close = document.createElement('button');
+        close.id = 'temporary-close';
+        close.textContent = 'close';
+        second.before(close);
+      });
+      temporary = page.locator('#temporary-close');
+    }
+    if (count === 4) await temporary?.evaluate((button) => button.remove());
+  });
+
+  expect(result.problems).toEqual([]);
+});
 
 test.describe('Task 74: full-site accessibility sweep', () => {
   for (const route of pages) {
@@ -310,6 +412,7 @@ test.describe('Task 74: full-site accessibility sweep', () => {
       const webkitFocusScroll = waitsForWebKitFocusScroll(browserName);
       const tabKey = keyboardNavigationKey(browserName);
       const response = await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
       const expectedStatus = route === missingPage ? 404 : 200;
       if (response?.status() !== expectedStatus) {
@@ -317,10 +420,14 @@ test.describe('Task 74: full-site accessibility sweep', () => {
       }
       const headings = await page.locator('h1').count();
       if (headings !== 1) problems.push(`Expected one h1; found ${headings}`);
+      const labOpen = labRoutes.has(route)
+        && await page.waitForSelector('html.lab-open', { state: 'attached', timeout: 20_000 }).then(() => true, () => false);
 
       const skip = page.locator('a[href="#main"]', { hasText: 'skip to content' });
       const main = page.locator('main#main');
-      if (await skip.count() !== 1 || await main.count() !== 1) {
+      if (labOpen) {
+        // Open lab: no skip link or page-wide Tab walk (see labRoutes).
+      } else if (await skip.count() !== 1 || await main.count() !== 1) {
         problems.push('Missing or duplicated skip link / main#main target');
       } else {
         await page.keyboard.press(tabKey);
@@ -336,11 +443,20 @@ test.describe('Task 74: full-site accessibility sweep', () => {
 
       // Reset navigation after the skip-link check, so the tab sweep starts
       // at the first interactive element rather than halfway down the page.
-      await page.goto(route);
-      await waitForIslands(page, route);
-      const tabResult = await tabAudit(page, tabKey, webkitFocusScroll);
+      const tabResult = labOpen
+        ? { problems: [] as string[], signupFocusTimeline: undefined }
+        : await (async () => {
+          await page.goto(route);
+          await settleProfileRedirect(page, route);
+          await waitForIslands(page, route);
+          return tabAudit(page, tabKey, webkitFocusScroll);
+        })();
       problems.push(...tabResult.problems);
 
+      // Pages loop decorative animations for ever (the /learn study loop fades its centre labels in and out). Axe measures
+      // text contrast as drawn at that instant, so a label caught mid-fade failed one run in a while for no reason in the
+      // page. A visitor who asks for reduced motion gets the finished, still version of those pieces, so scan that state.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       const results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
       for (const violation of results.violations) {
         const targets = violation.nodes.flatMap((node) => node.target).join(', ');

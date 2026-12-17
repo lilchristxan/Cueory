@@ -1,0 +1,2 @@
+status: Task math, floating calculator: the practice calculator is a fixed panel you drag by its handle (or move with the arrow keys), can hide its keys to leave a small display strip, remembers both for the session, and no longer shows the "your setup still counts" note.
+decision: D-pending (task-math) The calculator floats (position fixed) and stays inside the window; its position and hidden-keys choice live in sessionStorage only. Reason: Christian wants to compare the working with his writing and the choices while the page scrolls.

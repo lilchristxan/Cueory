@@ -5,11 +5,12 @@
  * dimmed page; focus then returns to ☰. With reduced motion it simply appears. Without JavaScript the button stays
  * hidden (its space is kept, so nothing moves) and the footer links still work.
  */
-import { menuLinks, menuSmallLinks } from '../config/site';
-import { visibleFooterLinks } from '../config/legalfooter';
+import { drawerPrimaryLinks } from '../config/sitenav';
 import SocialLinks from './SocialLinks.astro';
-import { currentHref, groupMenuLinks } from '../scripts/menu';
-import { SAMPLE_LESSON_HREF, sampleLessonShown } from '../lessons/draftgate';
+import { currentHref } from '../scripts/menu';
+import { draftsAllowed } from '../islands/anatomylab';
+import { ABOUT_HREF, aboutShown } from '../lessons/draftgate';
+import { publicAnatomySystems } from '../islands/anatomypublic';
 
 interface Props {
   /** Study screens: the same button, without the frosted circle. */
@@ -17,15 +18,25 @@ interface Props {
 }
 
 const { quiet = false } = Astro.props;
-// #747: a legal page that isn't approved yet gets no menu link either (Privacy always shows).
-const smallLinks = visibleFooterLinks(menuSmallLinks);
-// The live build holds the sample lesson back, so the panel doesn't link to it there.
-const sampleShown = sampleLessonShown();
-const links = menuLinks.filter((link) => sampleShown || link.href !== SAMPLE_LESSON_HREF);
-const grouped = groupMenuLinks(links, smallLinks);
+// Drafts (the anatomy lab preview, the resources page) show only where this build may show drafts (staging, previews, local).
+const drafts = draftsAllowed({
+  WORKERS_CI: process.env.WORKERS_CI,
+  WORKERS_CI_BRANCH: process.env.WORKERS_CI_BRANCH,
+  CUEORY_ANATOMY_DRAFTS: process.env.CUEORY_ANATOMY_DRAFTS,
+});
+// Public navigation reads the SAME source/build gate as /anatomy. Preview opt-in
+// never makes an unapproved model eligible for a public menu link: the public
+// "anatomy lab" row appears only once the founder has approved a system.
+const anatomyFiles = import.meta.glob('../../content/visuals/anatomy-*.json', { eager: true, import: 'default' });
+const anatomyPublic = publicAnatomySystems(anatomyFiles).length > 0;
+const primary = drawerPrimaryLinks
+  .map((link) => (anatomyPublic && link.label === 'anatomy lab' ? { href: '/anatomy', label: link.label } : link))
+  .filter((link) => ('draft' in link && link.draft === true ? drafts : true))
+  // The live build has no /about page yet (aboutShown), so the menu leaves its row out too.
+  .filter((link) => aboutShown() || link.href !== ABOUT_HREF);
 const current = currentHref(
   Astro.url.pathname,
-  [...links, ...smallLinks].map((link) => link.href),
+  primary.map((link) => link.href),
 );
 ---
 
@@ -37,14 +48,15 @@ const current = currentHref(
   aria-controls="site-menu"
   data-menu-open
 >
-  <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
-    <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+  <svg viewBox="0 0 24 24" class="menu-open-icon" aria-hidden="true" focusable="false">
+    <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
   </svg>
 </button>
 
 <dialog id="site-menu" class="menu-panel" aria-label="site menu" data-testid="site-menu">
   <div class="menu-panel-inner">
-    <div class="flex justify-end">
+   <div class="menu-panel-scroll">
+    <div class="mb-2.5 flex justify-start">
       <button type="button" class="corner-button corner-button-panel" aria-label="close site menu" data-menu-close>
         <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
@@ -52,8 +64,18 @@ const current = currentHref(
       </button>
     </div>
 
+    <nav aria-label="site" class="flex flex-col gap-0.5">
+      {
+        primary.map((link) => (
+          <a href={link.href} class="drawer-row" aria-current={link.href === current ? 'page' : undefined}>
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+
     <!-- Site search (D-49): results appear as you type; the index loads only once the field is used. -->
-    <div role="search" class="mt-4" data-site-search>
+    <div role="search" class="mt-6" data-site-search>
       <div class="menu-search">
         <label for="site-search" class="sr-only">search the site</label>
         <input
@@ -78,44 +100,27 @@ const current = currentHref(
       </ul>
     </div>
 
-    <nav aria-label="site" class="my-auto py-section">
-      <ul class="flex flex-col gap-7">
-        {
-          grouped.home.map((link) => (
-            <li>
-              <a href={link.href} class="menu-link" aria-current={link.href === current ? 'page' : undefined}>
-                {link.label}
-              </a>
-            </li>
-          ))
-        }
-        {
-          grouped.sections.map((section) => (
-            <li>
-              <h2 class="menu-section-heading mb-3">{section.heading}</h2>
-              <ul class="flex flex-col gap-3">
-                {section.links.map((link) => (
-                  <li>
-                    <a href={link.href} class="menu-link" aria-current={link.href === current ? 'page' : undefined}>
-                      {link.label}
-                      {link.note && <span class="menu-note">{link.note}</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+   </div>
 
-    <div class="mb-4">
+    <!-- The social icons stay fixed at the bottom edge of the bar; only the rows above them scroll (on a short, wide screen
+         the whole bar scrolls instead, so the icons never cover a row). -->
+    <div class="menu-panel-socials">
       <SocialLinks panel />
     </div>
   </div>
 </dialog>
 
 <style>
+  /* The round 44 px three-line button of the approved rendering (2026-11-30): a 20 px drawing, and on study screens a
+     page-coloured fill inside its hairline border. Home sets its own sizes in SiteHeader.astro. */
+  .menu-open-icon {
+    inline-size: var(--menu-button-icon);
+    block-size: var(--menu-button-icon);
+  }
+  :global(.corner-button-quiet[data-menu-open]) {
+    background-color: var(--color-page);
+  }
+
   .menu-section-heading {
     color: var(--color-panel-ink-soft);
     font-size: var(--text-sm);

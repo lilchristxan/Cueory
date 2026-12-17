@@ -4,41 +4,41 @@
   "format": "path",
   "clue": "a calm study break",
   "grid": [
-    "UNIGHB",
-    "SLCTSR",
-    "TERIEU",
-    "AHBKAM",
-    "EZTEDP",
-    "ZILCOF",
-    "UDMASR",
-    "PENEIT"
+    "LEILNU",
+    "ZGHUSS",
+    "ZPDTMI",
+    "URINRC",
+    "FMEBAE",
+    "EITKDC",
+    "HEBPOA",
+    "TAERTS"
   ],
   "words": [
     {
       "answer": "BREAKTIME",
       "path": [
         [
-          0,
-          5
-        ],
-        [
-          1,
-          5
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          3,
-          4
-        ],
-        [
-          3,
+          4,
           3
         ],
         [
+          3,
+          4
+        ],
+        [
           4,
+          5
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
           2
         ],
         [
@@ -46,12 +46,12 @@
           1
         ],
         [
-          6,
-          2
+          4,
+          1
         ],
         [
-          7,
-          1
+          5,
+          0
         ]
       ],
       "special": true
@@ -61,23 +61,15 @@
       "path": [
         [
           1,
-          0
+          5
         ],
         [
           0,
-          0
+          5
         ],
         [
           0,
-          1
-        ],
-        [
-          1,
-          1
-        ],
-        [
-          0,
-          2
+          4
         ],
         [
           0,
@@ -85,10 +77,18 @@
         ],
         [
           0,
-          4
+          2
         ],
         [
           1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
           3
         ]
       ]
@@ -97,32 +97,32 @@
       "answer": "BREATHE",
       "path": [
         [
-          3,
+          6,
           2
         ],
         [
-          2,
+          7,
+          3
+        ],
+        [
+          7,
           2
         ],
         [
-          2,
+          7,
           1
         ],
         [
-          3,
+          7,
           0
         ],
         [
-          2,
+          6,
           0
         ],
         [
-          3,
+          6,
           1
-        ],
-        [
-          4,
-          0
         ]
       ]
     },
@@ -130,32 +130,32 @@
       "answer": "PODCAST",
       "path": [
         [
-          4,
+          6,
+          3
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
           5
         ],
         [
-          5,
-          4
-        ],
-        [
-          4,
-          4
-        ],
-        [
-          5,
-          3
-        ],
-        [
           6,
-          3
-        ],
-        [
-          6,
-          4
+          5
         ],
         [
           7,
           5
+        ],
+        [
+          7,
+          4
         ]
       ]
     },
@@ -163,28 +163,28 @@
       "answer": "FRIEND",
       "path": [
         [
-          5,
-          5
+          4,
+          0
         ],
         [
-          6,
-          5
+          3,
+          1
         ],
         [
-          7,
-          4
-        ],
-        [
-          7,
-          3
-        ],
-        [
-          7,
+          3,
           2
         ],
         [
-          6,
-          1
+          4,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
         ]
       ]
     },
@@ -192,28 +192,28 @@
       "answer": "PUZZLE",
       "path": [
         [
-          7,
-          0
-        ],
-        [
-          6,
-          0
-        ],
-        [
-          5,
-          0
-        ],
-        [
-          4,
+          2,
           1
         ],
         [
-          5,
-          2
+          3,
+          0
         ],
         [
-          4,
-          3
+          2,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
         ]
       ]
     },
@@ -221,12 +221,12 @@
       "answer": "MUSIC",
       "path": [
         [
-          3,
-          5
+          2,
+          4
         ],
         [
-          2,
-          5
+          1,
+          3
         ],
         [
           1,
@@ -234,80 +234,34 @@
         ],
         [
           2,
-          3
+          5
         ],
         [
-          1,
-          2
+          3,
+          5
         ]
       ]
     }
   ],
   "extras": [
     "BEAT",
-    "BELT",
-    "BEST",
-    "BIKE",
     "BITE",
-    "CALM",
-    "CAME",
-    "CASE",
     "CAST",
-    "CLAM",
     "CODE",
     "COST",
-    "DOSE",
-    "EAST",
-    "FOAM",
-    "FORT",
     "HEAT",
-    "HERB",
     "ITEM",
-    "LACE",
-    "LANE",
-    "LEAP",
-    "MAKE",
-    "MALT",
-    "MANE",
-    "MEAL",
-    "MILD",
-    "MILE",
-    "NAME",
-    "NEST",
-    "NICE",
-    "PAIR",
     "PORT",
-    "POSE",
     "POST",
     "READ",
-    "REST",
     "RICE",
-    "RISE",
-    "ROAM",
-    "ROSE",
-    "RUST",
-    "SALT",
-    "SAME",
-    "SEAL",
-    "SEAT",
-    "SITE",
     "SORT",
-    "STEM",
     "STIR",
-    "TEAM",
-    "TIDE",
-    "TILE",
     "TIME",
     "BREAD",
     "BREAK",
-    "BRUSH",
-    "FROST",
     "LIGHT",
-    "NIGHT",
     "ROAST",
-    "SLICE",
-    "STEAM",
-    "TREAT",
-    "CANDLE"
+    "TREAT"
   ]
 }

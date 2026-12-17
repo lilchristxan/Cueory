@@ -1,0 +1,1 @@
+status: in review — diagnostic coverage and anchored adaptive practice for #1281. Missing diagnostic follow-ups, unavailable practice and session breaks are reported explicitly. No learner-facing switch is enabled.

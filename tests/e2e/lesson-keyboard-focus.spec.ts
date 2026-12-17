@@ -83,9 +83,9 @@ function checkpointFor(page: Page, mode: (typeof modes)[number]): Checkpoint {
       } };
     }
     case 'label-it': {
-      const trigger = page.getByTestId('labelit').getByTestId('cover-1');
+      const trigger = page.getByTestId('labelit').locator('[data-shape]').first();
       return { trigger, verify: async () => {
-        await expect(trigger).toHaveAccessibleName('label 1: roof');
+        await expect(trigger).toHaveAttribute('aria-pressed', 'true');
         await expect(trigger).toBeFocused();
       } };
     }

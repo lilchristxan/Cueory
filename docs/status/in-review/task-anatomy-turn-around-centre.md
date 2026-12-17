@@ -1,0 +1,1 @@
+status: Anatomy lab turns about the model's own centre: tilt stops 30 degrees short of the poles, a second arrow no longer cancels a hold, the fit follows the stage size, and controls are not selectable text.

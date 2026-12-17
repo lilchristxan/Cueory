@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseLessonMap } from '../islands/lessonmap';
 import { buildCatalog, type Catalog } from './catalog';
+import { loadV4Directory } from './curriculum-v4-load';
 
 let cached: Promise<Catalog> | undefined;
 
@@ -18,7 +19,7 @@ async function load(): Promise<Catalog> {
   const [lessons, cards, fillIn, organizer] = await Promise.all([
     getCollection('lessons'), getCollection('cards'), getCollection('fill-in'), getCollection('organizer'),
   ]);
-  const catalog = buildCatalog({ lessons, cards, fillIn, organizer, units });
+  const catalog = buildCatalog({ lessons, cards, fillIn, organizer, units, v4: loadV4Directory() });
   if (catalog.problems.length) throw new Error('the lessons in /content cannot be built:\n- ' + catalog.problems.join('\n- '));
   return catalog;
 }

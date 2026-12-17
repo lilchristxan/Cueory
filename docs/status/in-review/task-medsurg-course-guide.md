@@ -1,0 +1,1 @@
+status: course guide: pure logic that turns the med-surg I map, open lessons and module progress into per-lesson stages, unit status and a recommended next lesson (never a lock); not wired into pages yet.

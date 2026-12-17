@@ -25,6 +25,8 @@ export const linkHosts = new Set([
   'cueory.kit.com', // Kit landing page for launch updates (plain link)
   'app.kit.com', // Kit form address the launch-updates email box posts to (plain HTML form, no Kit script)
   'creativecommons.org', 'dbarchive.biosciencedbc.jp', // licence and source credits for the anatomy models
+  'smart.servier.com', 'tlp-lpa.ca', // art and reference-course credits on the nursing math credits page
+  'commons.wikimedia.org', // photo credit for the About page's lagoon background (CC BY-SA 4.0 asks for the source)
 ]);
 /** Hosts the page itself may load from (only the click-to-play lesson video frame). */
 export const embedHosts = new Set(['www.youtube-nocookie.com']);

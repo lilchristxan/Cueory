@@ -1,0 +1,102 @@
+---
+/** My math card (approved board "scorecard", 2026-11-28). Every number is a sample until accounts track real practice. */
+import Layout from '../../../layouts/Layout.astro';
+import MathFrame from '../../../components/math/MathFrame.astro';
+import MathTop from '../../../components/math/MathTop.astro';
+import MathIcon from '../../../components/math/MathIcon.astro';
+import MathIconButton from '../../../components/math/MathIconButton.astro';
+import { mathSamplesShown } from '../../../math/gate';
+import { loadCourse, practiceHref, ringArc, skillState } from '../../../math/course';
+
+const course = await loadCourse();
+// Every number on the card is a sample, so the live build holds the whole page (like the worksheet) and shows none of it.
+const shown = mathSamplesShown();
+const card = course.scorecard;
+const arc = ringArc(card.overall, 176, 12);
+const tone = { strong: 'good', 'getting there': 'accent', 'needs work': 'bad', 'not started': 'none' } as const;
+const toneIcon = { strong: 'check', 'getting there': 'arrow', 'needs work': 'alert', 'not started': 'minus' } as const;
+---
+<Layout title="my math card · nursing math" description={shown ? "your nursing math card: overall score, skill by skill, what to practice next and where points slip. sample numbers." : "your nursing math card is coming soon, with your score, your skills and what to practice next."} variant="study" bareHeader wide noindex promo={false}>
+<MathTop slot="header" crumbs={['nursing math', 'my math card']}>
+  {shown && <Fragment slot="actions">
+    <MathIconButton icon="download" label="download as a pdf" />
+    <MathIconButton icon="send" label="send to my instructor" />
+  </Fragment>}
+</MathTop>
+<MathFrame>
+  <h1 class="mc-title mc-title-sm mc-card-title">my math card</h1>
+  {!shown && <p class="mc-lede mc-lede-sm" data-testid="card-coming-soon">Your math card is coming soon.</p>}
+  {shown && <div class="mc-score">
+    <section class="mc-panel mc-gauge" aria-label="overall" data-testid="math-overall">
+      <p class="mc-label">overall · sample numbers</p>
+      <div class="mc-gauge-ring">
+        <span class="mc-ring mc-ring-lg">
+          <svg width="176" height="176" viewBox="0 0 176 176" role="img" aria-label={`overall ${card.overall} percent, ${card.overallState}, sample`}>
+            <circle class="mc-ring-track" cx="88" cy="88" r={arc.radius} fill="none" stroke-width="12"></circle>
+            <circle class="mc-ring-fill" cx="88" cy="88" r={arc.radius} fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray={`${arc.dash.toFixed(1)} ${arc.circumference.toFixed(1)}`} transform="rotate(-90 88 88)"></circle>
+          </svg>
+          <span class="mc-ring-text" aria-hidden="true">{card.overall}%</span>
+        </span>
+      </div>
+      <p class="mc-gauge-state"><span class="mc-chip mc-chip-accent"><MathIcon name="arrow" size={14} weight={2.2} />{card.overallState}</span></p>
+      <p class="mc-gauge-summary">{card.summary}</p>
+      <dl class="mc-stats">
+        <div class="mc-stat"><dt>day streak</dt><dd>{card.streak}</dd></div>
+        <div class="mc-stat"><dt>problems done</dt><dd>{card.problemsDone}</dd></div>
+      </dl>
+    </section>
+
+    <section class="mc-panel mc-skillpanel" aria-labelledby="mc-skill-title">
+      <h2 id="mc-skill-title" class="mc-h2">by skill</h2>
+      <ol class="mc-skills" data-testid="math-skills">
+        {card.skills.map((skill) => {
+          const state = skillState(skill.percent);
+          return (
+            <li class="mc-skill" data-state={state}>
+              <span class="mc-skill-name">{skill.name}</span>
+              <progress class:list={['mc-meter', `mc-meter-${tone[state]}`]} max="100" value={skill.percent ?? 0} aria-hidden="true">{skill.percent ?? 0}%</progress>
+              <span class="mc-skill-pct">{skill.percent === null ? '–' : `${skill.percent}%`}<span class="sr-only">{skill.percent === null ? ' not started' : ''}</span></span>
+              <span class:list={['mc-skill-state', `mc-skill-state-${tone[state]}`]}><MathIcon name={toneIcon[state]} size={15} weight={2.2} />{state}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+
+    <div class="mc-score-side">
+      <section class="mc-panel mc-sidepanel" aria-labelledby="mc-next-title">
+        <h2 id="mc-next-title" class="mc-h2">next up for you</h2>
+        <ul class="mc-next">
+          {card.nextUp.map((item) => {
+            const href = item.activity ? practiceHref(item.module, item.activity) : undefined;
+            const inner = (
+              <>
+                <span class="mc-next-text"><span class="mc-next-title">{item.title}</span><span class="mc-next-meta">{item.problems} problems · about {item.minutes} min</span></span>
+                <MathIcon name="arrow" size={18} weight={2.2} />
+              </>
+            );
+            return (
+              <li>
+                {href
+                  ? <a class="mc-next-row" href={href}>{inner}</a>
+                  : <button type="button" class="mc-next-row" aria-disabled="true" data-soon>{inner}<span class="sr-only"> (coming soon)</span></button>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section class="mc-panel mc-sidepanel mc-slips" aria-labelledby="mc-slip-title">
+        <h2 id="mc-slip-title" class="mc-h2">where points slip</h2>
+        <ul>
+          {card.slips.map((slip) => (
+            <li class="mc-slip">
+              <p class="mc-slip-title"><MathIcon name="alert" size={16} weight={2.2} />{slip.title}</p>
+              <p class="mc-slip-detail">{slip.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </div>}
+</MathFrame>
+</Layout>

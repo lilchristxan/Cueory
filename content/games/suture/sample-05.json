@@ -3,31 +3,25 @@
   "format": "path",
   "clue": "things you cook with",
   "grid": [
-    "KHITST",
-    "RSWOAE",
-    "IECHER",
-    "KTXIPN",
-    "EKENML",
-    "TLOATA",
-    "ETPREO",
-    "NVOLWB"
+    "RRXMIW",
+    "ETEISH",
+    "SAPKNN",
+    "ATROEO",
+    "OTCHTV",
+    "IKLAEE",
+    "BKEPLN",
+    "OWLTTE"
   ],
   "words": [
-    { "answer": "KITCHEN", "path": [[3,0],[2,0],[3,1],[2,2],[2,3],[2,4],[3,5]], "special": true },
-    { "answer": "TOASTER", "path": [[0,3],[1,3],[1,4],[0,4],[0,5],[1,5],[2,5]] },
-    { "answer": "KETTLE", "path": [[4,1],[4,0],[5,0],[6,1],[5,1],[4,2]] },
-    { "answer": "PLATE", "path": [[3,4],[4,5],[5,5],[5,4],[6,4]] },
-    { "answer": "WHISK", "path": [[1,2],[0,1],[0,2],[1,1],[0,0]] },
-    { "answer": "APRON", "path": [[5,3],[6,2],[6,3],[5,2],[4,3]] },
-    { "answer": "MIXER", "path": [[4,4],[3,3],[3,2],[2,1],[1,0]] },
-    { "answer": "OVEN", "path": [[7,2],[7,1],[6,0],[7,0]] },
-    { "answer": "BOWL", "path": [[7,5],[6,5],[7,4],[7,3]] }
+    { "answer": "KITCHEN", "path": [[6,1],[5,0],[4,1],[4,2],[4,3],[3,4],[2,5]], "special": true },
+    { "answer": "TOASTER", "path": [[3,1],[4,0],[3,0],[2,0],[1,1],[1,0],[0,0]] },
+    { "answer": "KETTLE", "path": [[5,1],[6,2],[7,3],[7,4],[6,4],[7,5]] },
+    { "answer": "PLATE", "path": [[6,3],[5,2],[5,3],[4,4],[5,4]] },
+    { "answer": "WHISK", "path": [[0,5],[1,5],[0,4],[1,4],[2,3]] },
+    { "answer": "APRON", "path": [[2,1],[2,2],[3,2],[3,3],[2,4]] },
+    { "answer": "MIXER", "path": [[0,3],[1,3],[0,2],[1,2],[0,1]] },
+    { "answer": "OVEN", "path": [[3,5],[4,5],[5,5],[6,5]] },
+    { "answer": "BOWL", "path": [[6,0],[7,0],[7,1],[7,2]] }
   ],
-  "extras": [
-    "AREA", "BEAN", "BEAR", "BEAT", "BOAT", "CHAT", "CHIN", "COAT", "COST", "EARL", "EARN", "EASE",
-    "EAST", "HARE", "HARP", "HEAT", "HERE", "HINT", "HOSE", "HOST", "KELP", "LAMP", "LATE", "LEAN",
-    "LEAP", "LOVE", "MALT", "MANE", "MARE", "MINT", "NEAR", "NEAT", "NICE", "NOTE", "OATS", "PART",
-    "PINE", "POLE", "PORT", "RATE", "REAL", "REST", "RISE", "ROAM", "ROLE", "SEAT", "SITE", "STAR",
-    "TEAM", "TENT", "TEST", "TONE", "WEAR", "WISE", "WISH", "MAPLE", "TOAST", "TOWER", "WHEAT"
-  ]
+  "extras": ["CHAT","EASE","EAST","HEAT","KELP","LATE","LEAP","NEAT","NOTE","OATS","PART","PINE","PORT","RATE","REST","SEAT","STAR","TENT","TEST","TONE","WISH","TOAST"]
 }

@@ -22,6 +22,10 @@ export interface ImportItem {
   key: ChoiceId[];
   rationales: Partial<Record<ChoiceId, string>>;
   sourceIds: string[];
+  /** Adaptive-path tags, carried through as written. Present only when the batch filled them in. */
+  concept?: string;
+  thinkingLevel?: string;
+  technique?: string;
   version: 1;
 }
 export interface ImportProblem {
@@ -102,6 +106,9 @@ function itemFromRows(item: CsvRow, key: CsvRow, itemRow: number, keyRow: number
   return {
     id: item.item_id, conceptId: item.concept_id, type, stem: item.stem, rationale: item.rationale, choices,
     key: answer.letters.map(letter => letter.toLowerCase() as ChoiceId), rationales, sourceIds, version: 1,
+    ...(item.concept ? { concept: item.concept } : {}),
+    ...(item.thinking_level ? { thinkingLevel: item.thinking_level } : {}),
+    ...(item.technique ? { technique: item.technique } : {}),
   };
 }
 

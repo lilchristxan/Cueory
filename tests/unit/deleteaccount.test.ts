@@ -240,7 +240,7 @@ describe('afterDeletion', () => {
 
   it('separates tab-only keys and leaves the auth key to Task 59', () => {
     const keys = afterDeletion(new MemoryStorage());
-    expect(keys.sessionKeys).toEqual([VISIT_STORAGE_KEY, BREAK_STORAGE_KEY]);
+    expect(keys.sessionKeys).toEqual([VISIT_STORAGE_KEY, BREAK_STORAGE_KEY, 'cueory.calc.pos', 'cueory.calc.keys']);
     expect(new Set(keys.sessionKeys).size).toBe(keys.sessionKeys.length);
     expect(keys).not.toContain(VISIT_STORAGE_KEY);
     expect(keys).not.toContain(BREAK_STORAGE_KEY);

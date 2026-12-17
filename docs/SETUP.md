@@ -216,7 +216,7 @@ You should see both projects, `cueory-staging` and `cueory-prod`, on your Supaba
 This puts the empty tables and their locks into **`cueory-staging` only**. No questions and no student data go in.
 **Don't do this on `cueory-prod`.** Prod comes later, with the same steps, only when Claude says so.
 
-There are **seventeen SQL migration files in the `staging` repository** as verified on November 4, 2026. A file appearing on GitHub does **not** mean it ran on the hosted `cueory-staging` database. Before running SQL, verify the exact versions already applied to that project. Run only approved and not-yet-applied migrations, once each, in timestamp order. Files 14–17 affect accounts, privacy, or database authorization and require Christian's specific approval and successful staging tests before production use. Later files build on earlier ones (questions need
+There are **26 SQL migration files in the `staging` repository** as verified on December 6, 2026. A file appearing on GitHub does **not** mean it ran on the hosted `cueory-staging` database. Before running SQL, verify the exact versions already applied to that project. Run only approved and not-yet-applied migrations, once each, in timestamp order. Files 14–26 affect accounts, privacy, or database authorization and require Christian's specific approval and successful staging tests before production use. See GO-LIVE section 1.5 for each file's production gate. Later files build on earlier ones (questions need
 topics, attempts need questions), and the first file's "locked by default" rule only covers what is made after it. A
 file run out of order or twice fails or leaves a gap.
 
@@ -239,18 +239,26 @@ file run out of order or twice fails or leaves a gap.
 | 15 | [fresh_sign_in_and_name_rules](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261102160000_fresh_sign_in_and_name_rules.sql) | Checks recent sign-in for account deletion and applies one display-name rule |
 | 16 | [my_sessions](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261102170000_my_sessions.sql) | Restricts students' session-history export to their own sessions, subject to MFA |
 | 17 | [enforce_opt_in_mfa](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261104170500_enforce_opt_in_mfa.sql) | Enforces verified-factor MFA at the database boundary on personal data and protected functions |
+| 18 | [restate_delete_my_account_mfa](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261112020000_restate_delete_my_account_mfa.sql) | Restates the account-deletion MFA protections to repair migration drift |
+| 19 | [delete_my_account_identity_and_mfa](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261114151643_delete_my_account_identity_and_mfa.sql) | Binds account deletion to the expected account and enforces MFA |
+| 20 | [delete_account_recent_amr_proof](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261116235000_delete_account_recent_amr_proof.sql) | Requires recent sign-in proof for account deletion |
+| 21 | [bind_exam_plan_inserts_to_owner](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261129030137_bind_exam_plan_inserts_to_owner.sql) | Binds exam-plan inserts to their owner |
+| 22 | [crm_schema](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261129093700_crm_schema.sql) | Adds the CRM schema |
+| 23 | [adaptive_progress](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261129120000_adaptive_progress.sql) | Adds adaptive study progress |
+| 24 | [crm_stats_sponsor_kit](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261202090000_crm_stats_sponsor_kit.sql) | Adds CRM statistics and sponsor/Kit data functions |
+| 25 | [flag_page_context](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261205090000_flag_page_context.sql) | Adds page and device context to flag reports |
+| 26 | [crm_traffic_dim_allow_spaces](https://raw.githubusercontent.com/lilchristxan/Cueory/staging/supabase/migrations/20261206090000_crm_traffic_dim_allow_spaces.sql) | Allows ordinary spaces in validated CRM traffic labels while preserving the control-character and delimiter checks |
 
 ### Open the right project
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
-   You should see exactly the seventeen files above. The admin RPC file was added by merged PR #338, but its presence in GitHub does not confirm it has run on the hosted database. If any version is missing, added, or named differently, stop for a new reviewed migration plan before running anything.
+   You should see exactly the 26 files above. Their presence in GitHub does not confirm they have run on the hosted database. If any version is missing, added, or named differently, stop for a new reviewed migration plan before running anything.
 2. Open https://supabase.com/dashboard and click the **cueory-staging** project.
 3. Check that the project name near the top of the page says `cueory-staging`. If it says `cueory-prod`, go back and
    pick `cueory-staging`. If it says the project is paused, stop and tell Claude.
 4. Go to the **SQL Editor** section of the project.
 
 ### Run only verified, not-yet-applied files (steps 5 to 9, once per file)
-5. Click file 1's link in the table above. A new tab shows plain text whose first line names its subject, like
-   `-- Locked by default`.
+5. After Claude verifies the migration history for this project, click the first approved, not-yet-applied file's link in the table above. If an earlier unapplied file has not been approved, stop and ask Claude rather than skipping it. If all 26 files are verified as applied, go to step 10 instead. A new tab shows the SQL file as plain text.
 6. Press **Cmd+A**, then **Cmd+C**, to copy all of it.
 7. Back in the SQL Editor, click **New Query**.
 8. Click in the empty editor and press **Cmd+V**.
@@ -280,13 +288,13 @@ file run out of order or twice fails or leaves a gap.
     order by kind desc, name;
     ```
 
-11. **Only if all seventeen migrations actually passed on this database**, the public-schema query should show 33 rows: 14 tables with `RLS on` and 19 public functions. The tables are admins, attempts, concepts, exam_plans, flags, item_answers, item_choices, item_versions, items, profiles, review_state, rights_records, sources, and study_events. The functions are admin_list_flags, admin_mark_flag_handled, admin_reopen_flag, check_answer, delete_my_account, display_name_ok, exam_plans_guard, handle_new_user, is_admin, item_parts_guard, item_versions_guard, items_guard, my_flags, my_sessions, publish_item_version, record_study_events, review_state_guard, submit_flag, and update_display_name.
+11. **Only after all 26 migrations are verified as successfully applied to this database**, compare the public-schema query results with the reviewed migration definitions and expected schema. Every public table must show `RLS on`. The old 17-migration totals (14 tables and 19 public functions) are not an acceptance target for the current schema.
     The additional `app_private.mfa_access_allowed()` helper is not listed by this public-schema query. Function counts alone do not prove MFA, row isolation, grants, or deletion safety. Verify the actual policies and pgTAP results. If any count, name, or RLS setting differs, stop and tell Claude.
-12. Tell Claude "staging database done".
+12. Tell Claude "staging database done" only after step 11 passes. Otherwise report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Do not report the database as ready.
 
 Supabase's docs prefer the command-line tool for migrations; the SQL Editor is used here because it needs no terminal.
 Running SQL there skips Supabase's migration history, so before anyone uses the command-line tool on this project,
-Claude marks only migrations confirmed to have **succeeded in the specific hosted project** as applied (`supabase migration repair <version> --status applied`). Seventeen files exist in Git, but the hosted database may have fewer applied versions. Never mark a failed, pending, or unrun migration as applied. Sources:
+Claude marks only migrations confirmed to have **succeeded in the specific hosted project** as applied (`supabase migration repair <version> --status applied`). 26 files exist in Git, but the hosted database may have fewer applied versions. Never mark a failed, pending, or unrun migration as applied. Sources:
 [Supabase: Database functions](https://supabase.com/docs/guides/database/functions) (SQL Editor, **New Query**,
 **Run**), [Supabase: Use Supabase with Next.js](https://supabase.com/docs/guides/getting-started/quickstarts/nextjs)
 (paste into the SQL Editor, then **Run**),

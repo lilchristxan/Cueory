@@ -1,0 +1,1 @@
+status: the older word search on the legacy /play/word-path route (shown one day in six) is narrowed and centred from 1120 to 1279 px, so the game deck's front card no longer covers its last column; game-deck.spec.ts failed on those days (2026-11-30) on every branch. Squares stay above 44 px (47.8 px). CSS and one token only; no test changed.

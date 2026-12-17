@@ -1,0 +1,19 @@
+---
+/**
+ * The body of every nursing math course screen (the approved boards, Claude Design canvas of 2026-11-28): a grid-paper
+ * page and the content. The top bar is MathTop.astro, passed to Layout's header slot by each page (Layout variant study,
+ * bareHeader, wide, noindex), so the skip link, the footer and the theme come with it.
+ */
+import '../../styles/math-course.css';
+
+interface Props {
+  /** Printable pages: the paper sheet stands alone. */
+  paper?: boolean;
+}
+const { paper = false } = Astro.props;
+---
+  <div class:list={['mc-page', paper && 'mc-page-paper']} data-math-page>
+    <div class="mc-wrap">
+      <slot />
+    </div>
+  </div>

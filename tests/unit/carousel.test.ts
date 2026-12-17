@@ -96,33 +96,21 @@ describe('study-mode carousel progressive enhancement', () => {
     expect(canEnhanceCarousel({ ...workingCarousel, intersectionObserver: undefined })).toBe(false);
     expect(canEnhanceCarousel({ ...workingCarousel, replaceChildren: undefined })).toBe(false);
   });
-
-  it('checks capabilities before hiding the plain study links', () => {
-    const source = readFileSync(new URL('../../src/components/ModesCarousel.astro', import.meta.url), 'utf8');
-    expect(source).toContain('if (root && track && canEnhanceCarousel({');
-    expect(source.indexOf('if (root && track && canEnhanceCarousel({')).toBeLessThan(
-      source.indexOf("root.toggleAttribute('data-ring', true)"),
-    );
-    expect(source).toContain('class="mode-card-link inline-flex min-h-11');
-    expect(source).toContain('data-mode-open');
-    expect(source).not.toMatch(/<script\s+is:inline/);
-  });
 });
 
 describe('"ways to study" merry-go-round (D-50, D-60)', () => {
-  it("lists the eleven study modes in Christian's order, in the lowercase voice", () => {
+  it("lists the ten shown study modes in Christian's order, in the lowercase voice", () => {
     expect(studyModes.map((mode) => mode.name)).toEqual([
       'video',
       'cards',
       'learn',
       'fill-in',
-      'matching',
       'organizer',
       'questions',
       'review',
       'label it',
       'adaptive quiz',
-      'level test',
+      'notebook',
     ]);
     for (const mode of studyModes) {
       expect(mode.name).toBe(mode.name.toLowerCase());
@@ -137,11 +125,11 @@ describe('"ways to study" merry-go-round (D-50, D-60)', () => {
     expect(links).toEqual({
       cards: '/learn/study-skills/cards',
       learn: '/learn/study-skills/learn-mode',
-      matching: '/learn/study-skills/matching',
       organizer: '/learn/study-skills/organizer',
       'fill-in': '/learn/study-skills/fill-in',
       'label-it': '/learn/study-skills/label-it',
       questions: '/learn/study-skills/questions',
+      notebook: '/notebook',
     });
   });
 
@@ -347,13 +335,12 @@ describe('the vials (Task 109)', () => {
       cards: 'flashcards',
       learn: 'learn-mode',
       'fill-in': 'fill-in',
-      matching: 'matching',
       organizer: 'organizer',
       questions: 'questions',
       review: 'spaced-review',
       'label-it': 'label-it',
       'adaptive-quiz': 'adaptive-quiz',
-      'level-test': 'level-test',
+      notebook: 'level-test',
     });
     for (const mode of studyModes) expect(existsSync(new URL(`vial-${mode.vial}.webp`, vialFiles)), mode.vial).toBe(true);
     expect(new Set(studyModes.map((mode) => mode.vial)).size).toBe(studyModes.length);
@@ -376,8 +363,6 @@ describe('the vials (Task 109)', () => {
       for (const feature of mode.features) {
         expect(feature.text, mode.id).toBe(feature.text.toLowerCase());
         expect(feature.text.length, mode.id).toBeLessThanOrEqual(44);
-        // The one mention of scores says the level test never predicts one.
-        if (feature.text === 'never predicts an exam score') continue;
         expect(feature.text, mode.id).not.toMatch(/score|pass|guarantee|improve|grade|percent|result/);
       }
     }

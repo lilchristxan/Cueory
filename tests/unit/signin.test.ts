@@ -63,6 +63,7 @@ const makeAuth = (): SignInAuth => ({
   signUp: vi.fn().mockResolvedValue({ error: null }),
   signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
   resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
+  resend: vi.fn().mockResolvedValue({ error: null }),
 });
 
 describe('password validation', () => {
@@ -92,6 +93,23 @@ describe('auth request contracts', () => {
     const auth = makeAuth();
     expect(await performAuthAction(auth, 'signup', input, origin, '/progress')).toMatchObject({ kind: 'invalid', field });
     expect(auth.signUp).not.toHaveBeenCalled();
+  });
+  it('retry resends the signup confirmation without a password and with the same copy and cooldown', async () => {
+    const auth = makeAuth();
+    const result = await performAuthAction(auth, 'resend', { ...valid, password: '' }, origin, '//outside.test');
+    expect(auth.resend).toHaveBeenCalledExactlyOnceWith({ type: 'signup', email: valid.email.trim(),
+      options: { emailRedirectTo: callbackUrl(origin, '/progress') } });
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(result).toEqual({ kind: 'feedback', message: signInMessage('signup-sent'), cooldown: true });
+  });
+  it('retry stays generic when the provider fails or is rate limited', async () => {
+    const auth = makeAuth();
+    vi.mocked(auth.resend!).mockResolvedValueOnce({ error: { status: 429 } });
+    expect(await performAuthAction(auth, 'resend', valid, origin, '/progress')).toEqual({ kind: 'feedback', message: signInMessage('too-many'), cooldown: true });
+    vi.mocked(auth.resend!).mockResolvedValueOnce({ error: { status: 500 } });
+    expect(await performAuthAction(auth, 'resend', valid, origin, '/progress')).toEqual({ kind: 'feedback', message: signInMessage('signup-failed'), cooldown: false });
+    expect(await performAuthAction(auth, 'resend', { ...valid, email: 'bad' }, origin, '/progress')).toMatchObject({ kind: 'invalid', field: 'email' });
+    expect(auth.resend).toHaveBeenCalledTimes(2);
   });
   it('uses email/password sign-in and returns a bounded local destination', async () => {
     const auth = makeAuth();

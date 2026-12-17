@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const PAGES_ROOT = resolve('src/pages');
 const ADMIN_FLAGS_PATH = resolve('src/islands/AdminFlags.tsx');
+const CRM_APP_PATH = resolve('src/islands/crm/CrmApp.tsx');
 
 function astroPages(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -11,6 +12,9 @@ function astroPages(folder: string): string[] {
     return entry.isDirectory() ? astroPages(file) : file.endsWith('.astro') ? [file] : [];
   }).sort();
 }
+
+// Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout, so no Layout h1 rule).
+const STANDALONE_PAGES = new Set(['play/vialo.astro']);
 
 // Pages whose single Layout holds mutually exclusive branches (coming-soon vs shown), each with its own h1.
 const EXCLUSIVE_BRANCH_H1 = new Set(['preview/prose.astro', 'resources.astro']);
@@ -23,6 +27,12 @@ const h1Count = (markup: string) => (markup.match(/<h1\b/g) ?? []).length;
 function componentHeadingCount(file: string, source: string): number {
   const markup = strip(source);
   const count = h1Count(markup);
+  if (file === CRM_APP_PATH) {
+    // CrmApp returns one view at a time: refused, first load failed, a screen that failed, or the screen itself.
+    // Each of the four returns holds exactly one h1 (the kit's title and every other screen's title share the last).
+    if (count !== 4) throw new Error('CrmApp heading branches changed: check the refused, failed and screen views');
+    return 1;
+  }
   if (file !== ADMIN_FLAGS_PATH) return count;
 
   // AdminFlags returns separate refusal, failure and reports views. The transient loading view has no h1.
@@ -145,8 +155,13 @@ describe('page source: one h1 per rendered page, main landmark owned by Layout',
     expect(readFileSync('src/layouts/Layout.astro', 'utf8')).toMatch(/<main\b[^>]*\bid="main"/);
     const offenders = pages
       .filter((file) => /<main\b/i.test(strip(readFileSync(file, 'utf8'))))
-      .map((file) => relative(PAGES_ROOT, file));
+      .map((file) => relative(PAGES_ROOT, file))
+      .filter((name) => !STANDALONE_PAGES.has(name));
     expect(offenders).toEqual([]);
+    // The standalone forwarding page has no Layout, so it renders its own single main landmark.
+    for (const name of STANDALONE_PAGES) {
+      expect(strip(readFileSync(join(PAGES_ROOT, name), 'utf8')).match(/<main\b[^>]*\bid="main"/gi)?.length, name).toBe(1);
+    }
   });
 
   it.each(['admin/flags.astro', 'preview/admin-flags.astro'])('counts one heading from the audited AdminFlags views in %s', (page) => {
@@ -158,6 +173,11 @@ describe('page source: one h1 per rendered page, main landmark owned by Layout',
     const name = relative(PAGES_ROOT, file);
     it(`${name} gives every Layout it renders an h1, and never two in one Layout`, () => {
       const source = readFileSync(file, 'utf8');
+      if (STANDALONE_PAGES.has(name)) {
+        expect(source).not.toMatch(/<Layout\b/);
+        expect(h1Count(strip(source.replace(/^---[\s\S]*?\n---/, ' ')))).toBe(1);
+        return;
+      }
       expect(headingProblems(name, source, componentHeadings(file, source))).toEqual([]);
     });
   }

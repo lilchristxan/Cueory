@@ -4,7 +4,7 @@
 -- only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(41);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'one@example.com'),
@@ -41,6 +41,16 @@ insert into public.exam_plans (user_id, course, exam_date)
   select u, c, current_date + 30
   from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u,
        unnest(array['fundamentals', 'med-surg-1']) c;
+insert into public.adaptive_block_progress (user_id, block_id, stage)
+  select u, 'M05-L02', 'adaptive'
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
+insert into public.adaptive_objective_progress (user_id, objective_id, right_count, wrong_count, last_correct)
+  select u, 'M05-L02-O01', 2, 1, true
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
+insert into public.adaptive_study_days (user_id, day)
+  select u, current_date - n
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u,
+       generate_series(0, 1) n;
 insert into public.flags (user_id, page, item_id, item_version_id, reason, comment)
   select u, '/learn/sample', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000f1', 'typo', 'sample'
   from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
@@ -114,7 +124,8 @@ select results_eq(
 -- reviewer sees that delete-my-account covers it.
 select results_eq(
   $$ select array_agg(relation order by relation) from pg_temp.rows_for('00000000-0000-4000-8000-000000000001') $$,
-  $$ values (array['public.admins', 'public.attempts', 'public.exam_plans', 'public.flags', 'public.profiles', 'public.review_state',
+  $$ values (array['public.adaptive_block_progress', 'public.adaptive_objective_progress', 'public.adaptive_study_days',
+                   'public.admins', 'public.attempts', 'public.exam_plans', 'public.flags', 'public.profiles', 'public.review_state',
                    'public.study_events']) $$,
   'the tables that reference auth.users are exactly the ones this test covers'
 );
@@ -241,11 +252,15 @@ select is_empty($$ select 1 from public.review_state where user_id = '00000000-0
 select is_empty($$ select 1 from public.exam_plans where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their exam plans are gone');
 select is_empty($$ select 1 from public.flags where user_id = '00000000-0000-4000-8000-000000000001' $$, 'the reports they sent are gone');
 select is_empty($$ select 1 from public.study_events where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their study events are gone');
+select is_empty($$ select 1 from public.adaptive_block_progress where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive block progress is gone');
+select is_empty($$ select 1 from public.adaptive_objective_progress where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive objective progress is gone');
+select is_empty($$ select 1 from public.adaptive_study_days where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive study days are gone');
 
 -- ---- Student two is untouched.
 select results_eq(
   $$ select relation, n::int from pg_temp.rows_for('00000000-0000-4000-8000-000000000002') order by relation $$,
-  $$ values ('public.admins', 1), ('public.attempts', 2), ('public.exam_plans', 2), ('public.flags', 1), ('public.profiles', 1),
+  $$ values ('public.adaptive_block_progress', 1), ('public.adaptive_objective_progress', 1), ('public.adaptive_study_days', 2),
+            ('public.admins', 1), ('public.attempts', 2), ('public.exam_plans', 2), ('public.flags', 1), ('public.profiles', 1),
             ('public.review_state', 1), ('public.study_events', 3) $$,
   'another student keeps every row they had'
 );

@@ -159,8 +159,8 @@ describe('makeFlagSend', () => {
     const send = makeFlagSend(load);
     expect(await send({ ...good, itemId, itemVersionId: versionId })).toBe('sent');
     expect(calls).toEqual([{
-      name: 'submit_flag',
-      args: { page: good.page, item_id: itemId, item_version_id: versionId, reason: 'confusing', comment: good.comment },
+      name: 'submit_flag_with_context',
+      args: { page: good.page, item_id: itemId, item_version_id: versionId, reason: 'confusing', comment: good.comment, page_url: null, context: null },
       receiver: client,
     }]);
   });
@@ -168,7 +168,7 @@ describe('makeFlagSend', () => {
   it('sends a page-only report with null item context', async () => {
     const { calls, load } = fakeClient();
     expect(await makeFlagSend(load)(good)).toBe('sent');
-    expect(calls[0]!.args).toEqual({ page: good.page, item_id: null, item_version_id: null, reason: 'confusing', comment: good.comment });
+    expect(calls[0]!.args).toEqual({ page: good.page, item_id: null, item_version_id: null, reason: 'confusing', comment: good.comment, page_url: null, context: null });
   });
 
   it('asks a signed-out student to sign in when accounts are off, without calling anything', async () => {

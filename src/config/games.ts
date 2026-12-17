@@ -25,8 +25,8 @@ export const forbiddenGameWords = ['wordle', 'connections', 'strands', 'spangram
 
 const baseDailyGames: readonly DailyGame[] = [
   {
-    id: 'vialo',
-    name: 'vialo',
+    id: 'vialo', // the id stays `vialo` (saved stats, storage keys and events use it); players see the name below
+    name: 'wordpill',
     subtitle: 'daily word',
     line: 'guess the five-letter word in six tries. each guess marks every letter: in place, elsewhere in the word, or not in it.',
     ready: true,
@@ -34,7 +34,7 @@ const baseDailyGames: readonly DailyGame[] = [
   {
     id: 'cueword',
     name: 'crossword',
-    line: 'choose an easy, mid or hard crossword, then solve each crossing cue.',
+    line: 'choose a small, medium or large crossword, then solve each crossing cue.',
     ready: true,
   },
   {
@@ -56,7 +56,7 @@ export const dailyGames: readonly DailyGame[] = baseDailyGames;
 
 /** The name visitors see for a game. */
 export function gameName(id: DailyGame['id'] | 'vialo' | 'pillo' | 'piccline' | 'tachyyy' | 'stat'): string {
-  if (id === 'vialo') return 'vialo';
+  if (id === 'vialo') return 'wordpill';
   if (id === 'pulse' || id === 'pillo') return 'pillo';
   if (id === 'piccline') return 'piccline';
   if (id === 'tachyyy' || id === 'stat') return 'tachyyy';
@@ -88,3 +88,9 @@ export const statGame = {
 
 /** Keep the hello cards page out of search until Christian says otherwise, even once its wording is approved. */
 export const helloCardsIndexWhenApproved = false;
+
+/**
+ * Game pages hide the site's "still building" strip and menu bar when this is true, as Christian's Games v2 boards show
+ * (a full-page frame). On (Christian, 23 Nov: game pages match the Games v2 boards, no menu bar or building strip); every game page reads it, so it is one switch.
+ */
+export const gamePagesBareHeader = true;

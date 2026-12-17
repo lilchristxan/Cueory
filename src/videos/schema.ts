@@ -13,7 +13,7 @@ const linkOrPath = z
   .regex(/^(https:\/\/[^\s/]\S*|\/(?!\/)[^\s\\]*)$/, 'must be an https address or a path on this site starting with /');
 
 export const videoSchema = z.object({
-  lesson: z.string().regex(/^[a-z0-9-]+$/),
+  lesson: z.string().regex(/^([a-z0-9-]+|M\d{2}-L\d{2})$/),
   title: z.string().min(1).max(120),
   status: z.enum(['placeholder', 'draft', 'in_review', 'published']),
   videoId,

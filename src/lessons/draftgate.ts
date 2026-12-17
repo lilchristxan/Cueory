@@ -41,11 +41,11 @@ export function lessonEntryHref(source: Record<string, string | undefined> = pro
 }
 
 /**
- * Where the home hero's "start studying for free" button goes, or null while the build has no open lesson (the live
- * build holds the sample lesson back), when the hero shows it closed and tagged "coming soon" instead of a link.
+ * Where the home hero's one "start studying for free" button goes: the sample lesson where it shows, the lesson library
+ * (/learn, a public page that itself holds the sample back) on the live build.
  */
-export function heroStartHref(source: Record<string, string | undefined> = process.env): string | null {
-  return sampleLessonShown(source) ? lessonEntryHref(source) : null;
+export function heroStartHref(source: Record<string, string | undefined> = process.env): string {
+  return lessonEntryHref(source);
 }
 
 /**
@@ -55,4 +55,16 @@ export function heroStartHref(source: Record<string, string | undefined> = proce
  */
 export function onboardingShown(source: Record<string, string | undefined> = process.env): boolean {
   return draftsAllowed(draftBuildEnv(source));
+}
+
+/** The about page's address. */
+export const ABOUT_HREF = '/about';
+
+/**
+ * Does this build show the about page? Yes, every build: Christian wrote his story and turned the page on for the live
+ * site on 30 November 2026 (D-201). Before that the live build left /about out. The footer, the side menu and the
+ * sitemap still ask here, so the page can be held back again in one place.
+ */
+export function aboutShown(_source: Record<string, string | undefined> = process.env): boolean {
+  return true;
 }

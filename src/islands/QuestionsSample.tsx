@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QuestionsPlayer from './QuestionsPlayer';
+import { BoxFlagContext } from './QuestionParts';
 import {
   isSampleQuestionsPath, sampleQuestionsFailed, sampleQuestionsFromData, sampleQuestionsLoading,
   type SampleQuestionsView,
@@ -72,7 +73,10 @@ export default function QuestionsSample({ src }: { src: string }) {
   return (
     <div data-testid="sample-questions-ready">
       <p ref={resultRef} tabIndex={-1} role="status" className="sr-only">sample questions ready.</p>
-      <QuestionsPlayer questions={shown.questions} check={shown.check} />
+      {/* The page keeps its footer flag in every state, so the question box adds none. */}
+      <BoxFlagContext.Provider value={false}>
+        <QuestionsPlayer questions={shown.questions} check={shown.check} />
+      </BoxFlagContext.Provider>
     </div>
   );
 }

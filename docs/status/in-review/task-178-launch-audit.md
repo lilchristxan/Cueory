@@ -1,0 +1,5 @@
+status: Task 178 launch-audit (consolidates #625, #694, #695): production builds fail closed on unapproved models, draft IDs, fixtures, disguised raw meshes and standalone WASM; draft-enabled previews unchanged. Christian approved for staging on 2026-11-29. All 11 models stay draft; models and labels go live only after Christian signs the review sheets.
+
+- #694 P1 fixed: valid binary STL hidden under media suffixes (jpg/png/mp3 with media magic in the 80-byte STL header) is now detected by content (size == 84 + 50 x triangle count), not by extension. Media scan now decodes as latin1 with printable-boundary record starts, so binary prefixes cannot hide OBJ/PLY/ASCII STL records, and keeps sticky evidence across scan windows. Added regressions.
+- #695: standalone .wasm is no longer an accepted output suffix (held for review); #625's deeper WASM payload checks still run for extra detail. One #625 test that accepted a clean standalone WASM now expects the hold.
+- package.json: postbuild audit and deploy:production were merged onto staging's current build script (keeps prune-preview).

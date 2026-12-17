@@ -1,0 +1,2 @@
+status: in review. Med math on the live build shows structure only (no sample progress, scorecard or planning board, no dead-end buttons) and is linked from /courses as a preview.
+D-pending: med math launches as an honest preview on the built 10-module course (Christian, 2026-11-30). Every sample-driven view is held on drafts-closed builds by `mathSamplesShown()` (src/math/gate.ts); staging, previews and e2e builds are unchanged.

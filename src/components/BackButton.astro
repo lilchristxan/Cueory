@@ -1,0 +1,19 @@
+---
+/**
+ * The site's back control (Christian, 2026-12-01): a plain "<" chevron, no circle, border or fill, so every screen
+ * stays decluttered. The 44 px tap target is padding, not a visible shape. The destination and the accessible name
+ * come from the page. Style: `.back-plain` in global.css (the math pages and the math boards reuse the same drawing).
+ */
+interface Props {
+  href: string;
+  /** The accessible name, e.g. "back to the lesson". */
+  label: string;
+  class?: string;
+  testid?: string;
+}
+const { href, label, class: extra, testid } = Astro.props;
+---
+
+<a href={href} aria-label={label} class:list={['back-plain', extra]} data-back-plain data-testid={testid}>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+</a>

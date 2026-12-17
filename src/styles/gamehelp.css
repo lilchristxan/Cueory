@@ -61,17 +61,6 @@
     overflow-wrap: anywhere;
   }
 
-  .game-help-first {
-    margin-block: calc(var(--spacing) * 4);
-    padding: calc(var(--spacing) * 5);
-    border: var(--border-game-settings) solid var(--color-line);
-    border-radius: var(--radius-lg);
-    background: var(--color-page);
-    color: var(--color-ink);
-    text-align: start;
-    overflow-wrap: anywhere;
-  }
-
   .game-help-subheading {
     margin-block-start: calc(var(--spacing) * 5);
     font-size: var(--text-lg);
@@ -79,20 +68,21 @@
     font-weight: 600;
   }
 
-  .game-help-first .game-help-subheading {
-    margin-block-start: 0;
-    text-align: center;
-  }
-
   .game-help-line {
     margin-block-start: calc(var(--spacing) * 2);
     color: var(--color-ink-soft);
-    text-align: center;
   }
 
+  /* "got it" stays pinned to the bottom of the rules, so the one action never waits at the end of a long scroll. */
   .game-help-actions {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--spacing) * 5);
+    z-index: 1;
     display: flex;
     justify-content: center;
+    margin-inline: calc(-1 * var(--spacing) * 4);
+    padding-block-end: calc(var(--spacing) * 4);
+    background: var(--color-page);
   }
 
   .game-help-steps {
@@ -148,12 +138,5 @@
 
   .game-help-action:hover {
     background: var(--color-surface);
-  }
-}
-
-/* The rules card is for the screen; a printed puzzle stays the puzzle. */
-@media print {
-  .game-help-first {
-    display: none !important;
   }
 }

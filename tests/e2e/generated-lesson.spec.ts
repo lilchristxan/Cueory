@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { GENERATED_MODES } from '../../src/lessons/catalog';
+import { GENERATED_MODES, HIDDEN_MODES } from '../../src/lessons/catalog';
 import { contentCatalog } from '../lessonroutes';
 
 /*
@@ -11,6 +11,9 @@ import { contentCatalog } from '../lessonroutes';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const lesson = contentCatalog().lessons[0]!;
 const generated = lesson.modes.filter((mode) => GENERATED_MODES.some((candidate) => candidate.id === mode.id));
+// Hidden modes (matching) keep their pages but have no hub link.
+const shownModes = lesson.modes.filter((mode) => !HIDDEN_MODES.has(mode.id));
+const shownGenerated = generated.filter((mode) => !HIDDEN_MODES.has(mode.id));
 const routes = [lesson.href, ...generated.map((mode) => mode.href)];
 
 test.beforeEach(async ({ page }) => {
@@ -29,8 +32,8 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
   await page.goto(lesson.href);
   await expect(page.locator('main header p').first()).toHaveText(lesson.context);
   const links = page.getByTestId('mode-grid').getByRole('link');
-  await expect(links).toHaveCount(lesson.modes.length);
-  expect(await links.evaluateAll((items) => items.map((item) => item.getAttribute('href')))).toEqual(lesson.modes.map((mode) => mode.href));
+  await expect(links).toHaveCount(shownModes.length);
+  expect(await links.evaluateAll((items) => items.map((item) => item.getAttribute('href')))).toEqual(shownModes.map((mode) => mode.href));
 
   // Generated lesson tiles must preserve the accessible explanation control
   // from the existing study-mode hub while using lesson-specific links.
@@ -47,7 +50,7 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
 });
 
 test('keyboard: from the hub into each generated page and back to the lesson', async ({ page }) => {
-  for (const mode of generated) {
+  for (const mode of shownGenerated) {
     await page.goto(lesson.href);
     const link = page.getByTestId('mode-grid').locator(`a[href="${mode.href}"]`);
     await link.focus();

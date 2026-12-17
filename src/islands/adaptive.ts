@@ -37,7 +37,7 @@ function uniqueQuestions(questions: readonly AdaptiveQuestion[]): AdaptiveQuesti
 }
 
 /** The level earned from this concept's known attempts, read oldest first. */
-function earnedLevel(
+export function earnedLevel(
   attempts: readonly { attempt: AdaptiveAttempt; question: AdaptiveQuestion }[],
 ): 1 | 2 | 3 {
   let level: 1 | 2 | 3 = 1;
@@ -176,6 +176,10 @@ export function conceptStatus(
       status = 'learning';
       description = `'${concept}' is still learning.`;
     } else if (summary.level === 2) {
+      status = 'getting there';
+      description = `'${concept}' is getting there.`;
+    } else if (!summary.attempts.some(({ attempt, question }) => attempt.right && question.level === 3)) {
+      // Level 3 is earned from lower levels; "got it" also needs a right answer at level 3 itself.
       status = 'getting there';
       description = `'${concept}' is getting there.`;
     } else {
