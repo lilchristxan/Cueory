@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './icons';
 import { inferType, letter, markChoice, scoreQuestion, scoreQuiz, type ChoiceMark, type Quiz } from './quiz';
 
@@ -33,7 +33,8 @@ export function Taker({ quiz, onEdit, onPrint, onPhase }: TakerProps) {
   const picked = (question && answers[question.id]) || [];
   const multiple = question ? inferType(question) === 'multiple' : false;
 
-  useEffect(() => {
+  // Before paint, so the header's Edit quiz button goes in the same frame the results screen (with its own) comes in.
+  useLayoutEffect(() => {
     onPhase(done);
   }, [done, onPhase]);
 
