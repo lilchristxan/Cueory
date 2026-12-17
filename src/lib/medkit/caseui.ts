@@ -81,7 +81,7 @@ export function feedOpener(right: boolean): string {
 
 /** Card names for screen readers (the picture shows the same thing). */
 export function supplyName(l: DrugLabelData): string {
-  return [l.generic, l.form, l.strength, l.contents].filter(Boolean).join(', ');
+  return [l.generic, l.form, l.strength, l.contents, l.exp ? `expires ${l.exp}` : ''].filter(Boolean).join(', ');
 }
 
 export function patientName(p: PatientBand): string {

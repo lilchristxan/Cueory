@@ -83,6 +83,6 @@ describe('spoken text', () => {
     expect(labelFields(l).map((f) => f.field)).toEqual(['drug', 'strength', 'form', 'route', 'exp']);
     expect(fieldSpoken({ ...base, strength: '250 mg/5 mL' }, 'strength')).toBe('Strength: 250 mg/5 mL');
     expect(fieldSpoken(l, 'exp')).toBe('Expiration date: 01/2080');
-    expect(labelSpoken(base)).toBe('samplamide Injection, 5,000 units per mL, 1 mL single-dose vial');
+    expect(labelSpoken(base)).toBe('samplamide Injection, 5,000 units per mL, 1 mL single-dose vial, expires 01/2080');
   });
 });

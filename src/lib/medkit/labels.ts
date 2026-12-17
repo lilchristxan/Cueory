@@ -148,10 +148,11 @@ export function fieldSpoken(label: DrugLabelData, field: LabelField): string {
   return f ? `${f.name}: ${f.text}` : FIELD_NAMES[field];
 }
 
-/** A whole label read aloud: "samplamide Injection, 5,000 units per mL, 1 mL single-dose vial". */
+/** A whole label read aloud: "samplamide Injection, 5,000 units per mL, 1 mL single-dose vial, expires 03/2028". */
 export function labelSpoken(label: DrugLabelData): string {
   const strength = label.strength.replace(/\s*\/\s*/g, ' per ');
-  return `${label.generic} ${label.form}, ${strength}, ${label.contents}`;
+  const expiry = label.exp ? `, expires ${label.exp}` : '';
+  return `${label.generic} ${label.form}, ${strength}, ${label.contents}${expiry}`;
 }
 
 export const CONTAINER_NAMES = { vial: 'Vial', bottle: 'Bottle', blister: 'Blister card' } as const;

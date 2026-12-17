@@ -63,6 +63,9 @@ describe('words on screen', () => {
   it('names cards for screen readers', () => {
     const l = { generic: 'samplamide', form: 'Injection', strength: '5,000 units/mL', contents: '1 mL single-dose vial' } as DrugLabelData;
     expect(supplyName(l)).toBe('samplamide, Injection, 5,000 units/mL, 1 mL single-dose vial');
+    // The expiry is part of the name, so an expired vial and a good one never sound the same to a screen reader.
+    expect(supplyName({ ...l, exp: '03/2028' })).toBe('samplamide, Injection, 5,000 units/mL, 1 mL single-dose vial, expires 03/2028');
+    expect(supplyName({ ...l, exp: '03/2028' })).not.toBe(supplyName({ ...l, exp: '01/2024' }));
     expect(patientName({ id: 'p', name: 'DOE, Jan A.', dob: '01/02/1980', mrn: '1', allergies: [] })).toBe('DOE, Jan A., born 01/02/1980');
     expect(clockName({ id: 'c', hour24: 21, minute: 0, face: 'wall' })).toBe('Wall clock showing 9:00');
     expect(clockName({ id: 'c', hour24: 0, minute: 5, face: 'digital' })).toBe('Digital clock showing 12:05 AM');
