@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { dayLabel } from './daily';
 import { showFocusRing } from './focusring';
 import { playGameCue } from './gamesound';
-import { useSharedGameSettings } from './GameSettings';
+import { useSharedGameSettings } from './GameSettings.tsx';
 import { helloResultCard, showResultCard } from './gameresults';
 import {
   HELLO_CATEGORY_LABELS,

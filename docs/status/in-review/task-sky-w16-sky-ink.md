@@ -1,0 +1,1 @@
+status: W16, #1545 home sky ink and footer theme wiring: independent saved pin, 90% Ivory/Walnut home text backplates, atomic readable palette swaps and 1.2-second decorative stage cross-fade disabled under reduced motion. W14 consumes the ink helpers and W12 owns solar pins; full integrated verification pending.

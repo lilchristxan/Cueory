@@ -69,7 +69,9 @@ test.describe('anatomy lab: top bar', () => {
     for (const shown of [back, logo, gear]) await expect(shown).toBeVisible();
 
     await searchButton.click();
-    await expect(search).toBeVisible();
+    // The lab puts the keyboard in the box a moment after it opens, and the box closes when focus leaves it: a click
+    // elsewhere before that moment takes no focus away, so it would leave the box open.
+    await expect(search).toBeFocused();
     await page.mouse.click(5, (await page.viewportSize())!.height - 5);
     await expect(search).toHaveCount(0);
     for (const shown of [back, logo, gear]) await expect(shown).toBeVisible();
