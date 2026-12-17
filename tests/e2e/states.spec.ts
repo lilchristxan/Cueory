@@ -21,7 +21,7 @@ test.describe('Task 91: loading and empty states', () => {
       if (message.type() === 'error') errors.push(message.text());
     });
     await page.goto(preview);
-    await expect(page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'show sample error' })).toBeVisible();
+    await expect(page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'Show sample error' })).toBeVisible();
     await expect(page.locator('[data-error-fallback]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -33,7 +33,7 @@ test.describe('Task 91: loading and empty states', () => {
     for (const group of await groups.all()) {
       await expect(group).toHaveAttribute('role', 'status');
       await expect(group.locator('.sr-only')).toHaveCount(1);
-      await expect(group.locator('.sr-only')).toHaveText('loading');
+      await expect(group.locator('.sr-only')).toHaveText('Loading');
       await expect(group.locator('[aria-hidden="true"]')).toHaveCount(1);
     }
   });
@@ -126,7 +126,7 @@ test.describe('Task 91: loading and empty states', () => {
   test('a crashed interactive part shows a private fallback without hiding the rest of the page', async ({ page }) => {
     await page.goto(preview);
     const demo = page.locator('[data-error-boundary-demo]');
-    const trigger = demo.getByRole('button', { name: 'show sample error' });
+    const trigger = demo.getByRole('button', { name: 'Show sample error' });
     const fallback = demo.locator('[data-error-fallback]');
     await expect(trigger).toBeVisible();
     await expect(fallback).toHaveCount(0);
@@ -154,7 +154,7 @@ test.describe('Task 91: loading and empty states', () => {
       page.keyboard.press('Enter'),
     ]);
     await expect(page.locator('[data-error-boundary-demo] [data-error-fallback]')).toHaveCount(0);
-    const triggerAgain = page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'show sample error' });
+    const triggerAgain = page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'Show sample error' });
     await expect(triggerAgain).toBeVisible();
     await triggerAgain.click();
     const secondFallback = page.locator('[data-error-boundary-demo] [data-error-fallback]');
@@ -164,7 +164,7 @@ test.describe('Task 91: loading and empty states', () => {
       secondFallback.getByRole('button', { name: 'reload page' }).click(),
     ]);
     await expect(page.locator('[data-error-boundary-demo] [data-error-fallback]')).toHaveCount(0);
-    await expect(page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'show sample error' })).toBeVisible();
+    await expect(page.locator('[data-error-boundary-demo]').getByRole('button', { name: 'Show sample error' })).toBeVisible();
     await page.getByRole('link', { name: 'browse lessons' }).click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/?$/);
   });
@@ -173,7 +173,7 @@ test.describe('Task 91: loading and empty states', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(preview);
     const demo = page.locator('[data-error-boundary-demo]');
-    const trigger = demo.getByRole('button', { name: 'show sample error' });
+    const trigger = demo.getByRole('button', { name: 'Show sample error' });
     await expect(trigger).toBeVisible();
     await trigger.click();
     const fallback = demo.locator('[data-error-fallback]');
@@ -206,7 +206,7 @@ test.describe('Task 91: loading and empty states', () => {
           expect(box?.width).toBeGreaterThanOrEqual(44);
         }
         const demo = page.locator('[data-error-boundary-demo]');
-        const trigger = demo.getByRole('button', { name: 'show sample error' });
+        const trigger = demo.getByRole('button', { name: 'Show sample error' });
         await expect(trigger).toBeVisible();
         await expect(demo.locator('[data-error-fallback]')).toHaveCount(0);
         await trigger.click();
