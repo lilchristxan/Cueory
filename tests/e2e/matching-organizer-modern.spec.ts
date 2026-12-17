@@ -295,7 +295,7 @@ test('organizer keeps keyboard focus on the board after a check that turns the c
   await expect(board.getByTestId('organizer-live')).toHaveText('1 right, 1 back in the tray to try again.');
   await expect(checkButton).toBeDisabled();
   await expect(item('apple')).toBeFocused();
-  await expect(item('apple')).toContainText('back in the tray to try again');
+  await expect(item('apple')).toContainText('Back in the tray to try again');
 
   // All placed items right but others still waiting: focus goes to the first item left in the tray.
   await item('apple').focus();

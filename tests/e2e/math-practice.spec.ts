@@ -131,7 +131,7 @@ test.describe('keyboard', () => {
     await page.keyboard.press(`Digit${wrong + 1}`);
     await expect(page.getByTestId(`choice-${wrong + 1}`)).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId(`choice-${wrong + 1}`)).toContainText('not this one');
+    await expect(page.getByTestId(`choice-${wrong + 1}`)).toContainText('Not this one');
     await page.keyboard.press(`Digit${right + 1}`);
     await page.keyboard.press('Enter');
     await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('right');
@@ -194,7 +194,7 @@ test.describe('tools', () => {
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 15_000 });
     const settings = page.getByTestId('math-rounding');
     await settings.getByText('rounding settings').click();
-    await expect(settings).toContainText("set to this course's defaults. your instructor's rule wins.");
+    await expect(settings).toContainText("Set to this course's defaults. Your instructor's rule wins.");
     for (const unit of ['kg', 'oral', 'injUnder1', 'inj1Up', 'gtt', 'mlhr']) {
       const box = await page.getByTestId(`round-${unit}`).boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
