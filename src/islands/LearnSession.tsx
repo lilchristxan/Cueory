@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import QuestionBoard from './QuestionBoard';
 import SpeakButton from './SpeakButton';
-import TachyyyMode from './TachyyyMode';
+import TachyyyMode from './TachyyyMode.tsx';
 import {
   advance,
   canAdvance,

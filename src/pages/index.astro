@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import HomeContent from '../components/HomeContent.astro';
 import HomeHero from '../components/HomeHero.astro';
 import { site } from '../config/site';
+import '../styles/skyink.css';
 ---
 
 <Layout title={site.name} variant="home">
@@ -10,3 +11,10 @@ import { site } from '../config/site';
     <HomeHero slot="hero" />
   </HomeContent>
 </Layout>
+
+
+<script>
+  import { connectSkyThemePicker } from '../scripts/skyink';
+
+  connectSkyThemePicker(document.documentElement);
+</script>

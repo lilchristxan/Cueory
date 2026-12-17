@@ -189,10 +189,10 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
                 return (
                   <div key={choice.id}>
                     <div className="flex items-start gap-2">
-                      {/* The native radio or checkbox is 24 px (WebKit's own is smaller, under the WCAG 2.2 target size), and the
+                      {/* The native radio or checkbox is 26 px, giving 2 px of headroom over the strict 24 px target; the
                           whole label is a 44 px tap area. */}
                       <label className={`${struck ? 'choice-crossed ' : ''}flex min-h-(--tap-min) min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-md border border-control px-4 py-3`}>
-                        <input className="size-6 shrink-0" type={question.type === 'single' ? 'radio' : 'checkbox'} name={`${id}-answer`}
+                        <input className="size-6.5 shrink-0" type={question.type === 'single' ? 'radio' : 'checkbox'} name={`${id}-answer`}
                           value={choice.id} checked={picked} aria-keyshortcuts={pickShortcut(index)}
                           onChange={() => pickChoice(choice.id)} />
                         <span className="choice-text min-w-0 break-words">{choice.text}</span>

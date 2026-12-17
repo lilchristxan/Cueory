@@ -37,7 +37,7 @@ function uniqueQuestions(questions: readonly AdaptiveQuestion[]): AdaptiveQuesti
 }
 
 /** The level earned from this concept's known attempts, read oldest first. */
-function earnedLevel(
+export function earnedLevel(
   attempts: readonly { attempt: AdaptiveAttempt; question: AdaptiveQuestion }[],
 ): 1 | 2 | 3 {
   let level: 1 | 2 | 3 = 1;

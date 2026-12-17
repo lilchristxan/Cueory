@@ -1,0 +1,1 @@
+status: Release checks, Firefox only: #1540 is taken out again. Started through `scripts/firefox-own-display.sh`, Firefox opened but lost its connection to the test runner on GitHub's machines, so every Firefox test failed at launch (release run 48569427508). Firefox starts as before; the cause that #1540 was for is proven and still open.

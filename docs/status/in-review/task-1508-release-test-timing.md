@@ -1,0 +1,3 @@
+status: In review. Two browser tests that failed in the release run only because of timing. Nothing on the site changes.
+- `visible-focus.spec.ts` ran out of its 30 seconds on the anatomy lab page on a slow machine (release run 47792468239, part 8). Its recording no longer saves a copy of the page at every key press, so it takes about 8.5 seconds instead of 20. It checks the same things.
+- `old-vialo-address.spec.ts` in Firefox blamed the old page for files the new page asked for, because Firefox can report those before it reports the move to the new page. The test now reads which page asked for each file.

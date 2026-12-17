@@ -116,6 +116,13 @@
   .crm-btn[data-primary] { border-color: var(--crm-accent); background: var(--crm-accent); color: var(--crm-on-accent); font-weight: 700; }
   .crm-status { color: var(--crm-ink-soft); }
 
+  /* Sponsor kit on a phone: same look, tighter rhythm. Wide screens and print keep the normal spacing. */
+  [data-crm-kit] .crm-section, [data-crm-kit] .crm-section-grid { margin-block-start: var(--crm-kit-gap-phone); }
+  [data-crm-kit] .crm-section-grid { gap: var(--crm-kit-gap-phone); }
+  [data-crm-kit] .crm-card { padding: var(--crm-kit-pad-phone); }
+  [data-crm-kit] .crm-table :where(th, td) { padding-block: var(--crm-kit-cell-y-phone); }
+  [data-crm-kit] .crm-figure, [data-crm-kit] .crm-chip { margin-block-start: var(--crm-len-0p25rem); }
+
   @variant crm-mid {
     .crm-grid-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
@@ -134,6 +141,10 @@
     .crm-card { padding: var(--crm-pad-tile-y) var(--crm-pad-tile-x); }
     .crm-card-focal .crm-value { font-size: var(--crm-text-focal); }
     .crm-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--crm-gap) calc(var(--crm-gap) * 1.5); }
+    [data-crm-kit] .crm-section, [data-crm-kit] .crm-section-grid { margin-block-start: var(--crm-gap); }
+    [data-crm-kit] .crm-section-grid { gap: var(--crm-gap) calc(var(--crm-gap) * 1.5); }
+    [data-crm-kit] .crm-card { padding: var(--crm-pad-tile-y) var(--crm-pad-tile-x); }
+    [data-crm-kit] .crm-table :where(th, td) { padding-block: var(--crm-len-0p375rem); }
   }
   @media print {
     body:has(.crm) { background: none; }

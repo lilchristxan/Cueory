@@ -130,3 +130,63 @@ export function vialLabel(name: string, state: 'front-open' | 'front-soon' | 'si
   return `show ${name}`;
 }
 
+export interface PlatterAnimation {
+  finished: Promise<unknown>;
+  playState: string;
+  infinite: boolean;
+}
+
+export interface PlatterSettleDriver {
+  flush(): void;
+  animations(): ReadonlyArray<PlatterAnimation>;
+  onFrame(fn: () => void): number;
+  cancelFrame(id: number): void;
+  setTimer(fn: () => void, ms: number): number;
+  clearTimer(id: number): void;
+  onState(state: 'turning' | 'settled'): void;
+}
+
+/**
+ * Tracks when the platter's CSS transitions actually finish: flushes style right after `data-offset` updates, waits an
+ * animation frame so deferred transitions are active before querying `getAnimations()`, cancels stale turns/timers, and
+ * keeps `'turning'` until the active transitions resolve rather than cutting them short on a tight timer.
+ */
+export function createPlatterSettler(driver: PlatterSettleDriver, capMs = 3500): () => void {
+  let token = 0;
+  let timer = 0;
+  let frame = 0;
+
+  return () => {
+    const myTurn = ++token;
+    driver.clearTimer(timer);
+    driver.cancelFrame(frame);
+    driver.onState('turning');
+    driver.flush();
+
+    const finish = () => {
+      if (token !== myTurn) return;
+      driver.clearTimer(timer);
+      driver.cancelFrame(frame);
+      driver.onState('settled');
+    };
+
+    const check = () => {
+      if (token !== myTurn) return;
+      const active = driver.animations().filter(
+        (animation) => !animation.infinite && (animation.playState === 'running' || animation.playState === 'pending'),
+      );
+      if (!active.length) {
+        finish();
+        return;
+      }
+      void Promise.allSettled(active.map((animation) => animation.finished)).then(() => {
+        if (token !== myTurn) return;
+        frame = driver.onFrame(check);
+      });
+    };
+
+    timer = driver.setTimer(finish, capMs);
+    frame = driver.onFrame(check);
+  };
+}
+
