@@ -1,0 +1,27 @@
+{
+  "name": "cueory-video",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Local video renderer for Cueory lesson videos. Not part of the site build.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "studio": "remotion studio src/index.ts",
+    "render": "node --experimental-strip-types scripts/render.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.550",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}
