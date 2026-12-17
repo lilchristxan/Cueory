@@ -26,8 +26,17 @@ for (const url of PAGES) {
   test(`full screen button on ${url}`, async ({ page }) => {
     await page.goto(url);
     if (url.includes('/practice/') && page.viewportSize()!.width < 640) {
-      // The phone practice bar keeps at most three controls (practice-declutter.spec.ts), so full screen is wide screens only there.
+      // The phone practice bar keeps at most three controls (practice-declutter.spec.ts), so full screen lives in the More menu there.
       await expect(page.getByTestId('fullscreen-toggle')).toBeHidden();
+      await page.getByTestId('practice-more').click();
+      const item = page.getByTestId('practice-more-fullscreen');
+      await expect(item).toBeVisible();
+      await expect(item).toHaveAccessibleName('Full screen');
+      await expect(item).toHaveAttribute('aria-pressed', 'false');
+      await item.click();
+      await page.getByTestId('practice-more').click();
+      await expect(page.getByTestId('practice-more-fullscreen')).toHaveAccessibleName('Exit full screen');
+      await expect(page.getByTestId('practice-more-fullscreen')).toHaveAttribute('aria-pressed', 'true');
       return;
     }
     const b = await button(page);
