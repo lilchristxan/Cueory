@@ -1,0 +1,1 @@
+status: Med Math Builder takes r15, the video exporters (plain `.ts` in `video/src/export/`): a scene file becomes lesson-board clauses, line-by-line study cards and question skeletons tagged by objective id, with tests. Label it cards wait for the scene regions of r11 and the illustrated template (r13).
