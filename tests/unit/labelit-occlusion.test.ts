@@ -245,5 +245,10 @@ describe('picture fit and zoom', () => {
     expect(capPictureSize(2560, 1280)).toEqual({ width: 1280, height: 640 });
     expect(capPictureSize(800, 600)).toEqual({ width: 800, height: 600 });
     expect(capPictureSize(0, 500)).toEqual({ width: 0, height: 0 });
+    expect(capPictureSize(1000, 4000)).toEqual({ width: 320, height: 1280 });
+    expect(capPictureSize(5000, 1)).toEqual({ width: 1280, height: 1 });
+    expect(capPictureSize(500, 0)).toEqual({ width: 0, height: 0 });
+    expect(capPictureSize(-10, 50)).toEqual({ width: 0, height: 0 });
+    expect(capPictureSize(Number.NaN, 50)).toEqual({ width: 0, height: 0 });
   });
 });
