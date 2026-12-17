@@ -36,12 +36,15 @@ export function sceneProblems(raw) {
   const lines = Array.isArray(raw.lines) ? raw.lines : [];
   if (lines.length === 0) problems.push(`${where} needs narration lines`);
   const lineIds = new Set();
+  /** Only the lines that passed the shape check, in order, so a later lookup never meets a null entry. */
+  const goodLines = [];
   let previousEnd = 0;
   for (const line of lines) {
     if (!isRecord(line) || !isText(line.id) || !isText(line.text)) { problems.push(`${where}: every line needs an id and its words`); continue; }
     if (lineIds.has(line.id)) problems.push(`${where}: line "${line.id}" appears twice`);
     lineIds.add(line.id);
-    const timed = typeof line.start === 'number' && typeof line.end === 'number' && line.start >= 0 && line.end > line.start;
+    goodLines.push(line);
+    const timed = Number.isFinite(line.start) && Number.isFinite(line.end) && line.start >= 0 && line.end > line.start;
     if (!timed) problems.push(`${where}: line "${line.id}" needs a start and an end in seconds, end after start`);
     else {
       if (line.start < previousEnd) problems.push(`${where}: line "${line.id}" starts before the previous line ends`);
@@ -86,7 +89,7 @@ export function sceneProblems(raw) {
       if (step.ink !== undefined && !INKS.includes(step.ink)) problems.push(`${where}: step "${step.id}" ink must be white, unknown or units`);
       if (!lineIds.has(step.line)) problems.push(`${where}: step "${step.id}" is tied to a line that does not exist`);
       else {
-        const index = lines.findIndex(line => line.id === step.line);
+        const index = goodLines.findIndex(line => line.id === step.line);
         if (index < lastLine) problems.push(`${where}: step "${step.id}" is out of order against the narration`);
         lastLine = index;
       }

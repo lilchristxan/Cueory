@@ -41,4 +41,16 @@ describe('video scene checker', () => {
     expect(sceneProblems(scene).join()).toMatch(/not steps/);
     expect(sceneProblems({ ...load('worked'), kind: 'oops' }).join()).toMatch(/kind of/);
   });
+  it('rejects times that parse to Infinity', () => {
+    const scene = JSON.parse(readFileSync(new URL('../fixtures/video-scene/video-scene.worked.sample.json', import.meta.url), 'utf8'));
+    scene.lines[0].end = Infinity;
+    expect(sceneProblems(scene).join()).toMatch(/needs a start and an end/);
+    expect(sceneProblems(JSON.parse('{"id":"x","status":"sample","kind":"worked","objectives":["o"],"lines":[{"id":"a","text":"t","start":0,"end":1e400}],"steps":[]}')).join()).toMatch(/needs a start and an end/);
+  });
+  it('reports a null line instead of throwing', () => {
+    const scene = JSON.parse(readFileSync(new URL('../fixtures/video-scene/video-scene.worked.sample.json', import.meta.url), 'utf8'));
+    scene.lines.unshift(null);
+    expect(() => sceneProblems(scene)).not.toThrow();
+    expect(sceneProblems(scene).join()).toMatch(/every line needs an id/);
+  });
 });
