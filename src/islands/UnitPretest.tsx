@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import QuestionsPlayer from './QuestionsPlayer';
-import { BoxFlagContext } from './QuestionParts';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { setFlagItem } from './flagitem';
 import { openPretest, type PretestLesson, type PretestView } from './pretestdata';
 import { applyPretest, scorePretest, splitResults, type LessonResult } from './adaptive-learning/pretest';
@@ -8,6 +6,9 @@ import { watchQuestionAccount, type QuestionAccount, type QuestionAccountClient 
 import { getSupabase, sessionStateFrom } from './supabaseclient';
 import { readAdaptive, saveAdaptive } from '../scripts/adaptivestore';
 import { browserStorage } from '../scripts/storage';
+
+// The player loads only when a signed-in student's questions are ready, so it stays out of the page's initial JavaScript.
+const PretestPlayer = lazy(() => import('./PretestPlayer'));
 
 const link = 'inline-flex min-h-11 items-center rounded-sm underline underline-offset-4';
 const button = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
@@ -117,9 +118,9 @@ export default function UnitPretest({ unitHref, lessons }: Props) {
       <p ref={settled} tabIndex={-1} className="mb-6 text-sm font-medium text-ink-soft" data-testid="pretest-intro">
         {ready.questions.length} questions from {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'}.
       </p>
-      <BoxFlagContext.Provider value={false}>
-        <QuestionsPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} onFinish={onFinish} hideRetry />
-      </BoxFlagContext.Provider>
+      <Suspense fallback={<p role="status" className="text-sm text-ink-soft">loading the pre-test…</p>}>
+        <PretestPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} onFinish={onFinish} hideRetry />
+      </Suspense>
     </div>
   );
 }
