@@ -5,28 +5,33 @@ import '../styles/sky.css';
 <div class="sky-background" data-sky-background data-sky-fallback="" data-sky-initial aria-hidden="true"></div>
 
 <script>
-  import { homeSkySources, initSkyBackground, skyMountAdapters, type HomeSkyModules } from '../scripts/skymount';
-
-  import * as sun from '../scripts/sky/sun';
-  import * as moon from '../scripts/sky/moon';
-  import * as place from '../scripts/sky/place';
-  import * as weather from '../scripts/sky/weather';
-  import * as fallback from '../scripts/sky/fallback';
-  import * as ink from '../scripts/skyink';
-
-  // W10 (renderer) and W12 (state) are still in review: exact-path build-time
-  // imports keep this branch buildable until they land, then become direct.
-  const state = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts', { eager: true });
-  const renderer = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts', { eager: true });
+  import type { HomeSkyModules } from '../scripts/skymount';
 
   if (document.querySelector('[data-sky-background]')) {
-    const modules = {
-      sun, moon, place, weather, fallback, ink,
-      state: state['../scripts/sky/state.ts'],
-      renderer: renderer['../scripts/sky/renderer.ts'],
-    };
-    const sources = homeSkySources(modules, document.documentElement, Intl.DateTimeFormat().resolvedOptions().timeZone);
-    if (sources) initSkyBackground(skyMountAdapters(sources));
+    // W10 (renderer) and W12 (state) are still in review: lazy globs keep
+    // this branch buildable until they land and keep initial home JS within budget.
+    const stateGlob = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts');
+    const rendererGlob = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts');
+
+    void Promise.all([
+      import('../scripts/skymount'),
+      import('../scripts/sky/sun'),
+      import('../scripts/sky/moon'),
+      import('../scripts/sky/place'),
+      import('../scripts/sky/weather'),
+      import('../scripts/sky/fallback'),
+      import('../scripts/skyink'),
+      stateGlob['../scripts/sky/state.ts']?.() ?? Promise.resolve(undefined),
+      rendererGlob['../scripts/sky/renderer.ts']?.() ?? Promise.resolve(undefined),
+    ]).then(([mount, sun, moon, place, weather, fallback, ink, state, renderer]) => {
+      const modules = { sun, moon, place, weather, fallback, ink, state, renderer };
+      const sources = mount.homeSkySources(
+        modules,
+        document.documentElement,
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      );
+      if (sources) mount.initSkyBackground(mount.skyMountAdapters(sources));
+    });
   }
 </script>
 

@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { homeSkySources, initSkyBackground, mountSky, skyMountAdapters, type HomeSkyModules } from '../../src/scripts/skymount';
+import * as sunModule from '../../src/scripts/sky/sun';
+import * as moonModule from '../../src/scripts/sky/moon';
+import * as placeModule from '../../src/scripts/sky/place';
+import * as weatherModule from '../../src/scripts/sky/weather';
+import * as stateModule from '../../src/scripts/sky/state';
+import * as fallbackModule from '../../src/scripts/sky/fallback';
+import * as inkModule from '../../src/scripts/skyink';
 import type { SkyState } from '../../src/scripts/sky/types';
 
 function fixture(reduced = false, saveData = false) {
@@ -278,6 +285,54 @@ describe('W14 real owner API wiring', () => {
     sources.applyInk?.(sky);
     expect(f.applySkyFallback).toHaveBeenCalledWith(background, sky);
     expect(f.applySkyInk).toHaveBeenCalledWith(html, sky);
+  });
+
+  it('distinguishes day, night and sunrise phases for still fallback when WebGL is unavailable or motion is reduced', () => {
+    const attrs = new Map<string, string>();
+    const html = {
+      dataset: {} as Record<string, string | undefined>,
+      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
+      getAttribute: (name: string) => attrs.get(`html:${name}`) ?? null,
+      setAttribute: (name: string, value: string) => { attrs.set(`html:${name}`, value); },
+      removeAttribute: (name: string) => { attrs.delete(`html:${name}`); },
+    } as unknown as HTMLElement;
+    const canvas = Object.assign(new EventTarget(), {
+      hidden: false,
+      setAttribute: vi.fn(),
+      remove: vi.fn(),
+    });
+    const root = {
+      ownerDocument: { createElement: () => canvas },
+      append: vi.fn(),
+      setAttribute: (name: string, value: string) => { attrs.set(`root:${name}`, value); },
+    } as unknown as HTMLElement;
+    const sources = homeSkySources(
+      {
+        sun: sunModule,
+        moon: moonModule,
+        place: placeModule,
+        weather: weatherModule,
+        state: stateModule,
+        fallback: fallbackModule,
+        renderer: { createSkyRenderer: () => null },
+        ink: inkModule,
+      },
+      html,
+      'America/Phoenix',
+    );
+    if (!sources) throw new Error('Expected real owner API wiring');
+
+    const cases: Array<[string, string, boolean]> = [
+      ['day', '2026-06-21T19:00:00Z', false],
+      ['night', '2026-06-21T07:00:00Z', false],
+      ['sunrise', '2026-06-21T12:25:00Z', true],
+    ];
+    for (const [expectedPhase, iso, reduced] of cases) {
+      const motion = Object.assign(new EventTarget(), { matches: reduced });
+      const unmount = mountSky(root, skyMountAdapters(sources, () => Date.parse(iso)), motion as unknown as MediaQueryList);
+      expect(attrs.get('root:data-sky-fallback')).toBe(expectedPhase);
+      unmount();
+    }
   });
 });
 
