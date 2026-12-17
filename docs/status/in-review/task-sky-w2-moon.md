@@ -1,0 +1,1 @@
+status: w2, living sky (#1545) package 2: lunar altitude and azimuth with observer parallax and reference refraction, illuminated fraction and bright-limb angle, with published USNO and Meeus fixtures; pending CI and independent review.

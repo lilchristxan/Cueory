@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import ProfilePage from '../islands/ProfilePage.tsx';
+import '../styles/profile.css';
+
+const decks = (await getCollection('cards'))
+  .map((deck) => ({ id: deck.id, title: deck.data.title, cardIds: deck.data.cards.map((card) => card.id) }))
+  .sort((a, b) => a.id.localeCompare(b.id));
+---
+
+<Layout
+  title="profile"
+  description="Your cueory student profile: study days, exam countdown, course mastery, and your daily numbers."
+  noindex
+  wide
+  overlayHeader
+  promo={false}
+>
+  <ProfilePage client:load decks={decks} />
+  <noscript>
+    <p class="mx-auto max-w-prose px-gutter py-8">
+      profile needs javascript turned on. <a href="/signin?next=%2Fprofile" class="underline">sign in</a>
+    </p>
+  </noscript>
+</Layout>

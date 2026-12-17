@@ -80,6 +80,8 @@ export interface SignInAuth {
   }): Promise<AuthResult>;
   signInWithPassword(credentials: { email: string; password: string }): Promise<AuthResult>;
   resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<AuthResult>;
+  /** Sends the sign-up confirmation email again (the "retry" button after "create account"). */
+  resend?(credentials: { type: 'signup'; email: string; options: { emailRedirectTo: string } }): Promise<AuthResult>;
   /** On the real client. Read only to send a two-factor account to its code page after signing in (Task 301). */
   mfa?: {
     getAuthenticatorAssuranceLevel?(): Promise<{ data: { currentLevel: string | null; nextLevel: string | null } | null; error: unknown }>;
@@ -89,7 +91,7 @@ export interface ResetPasswordAuth {
   getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }>;
   updateUser(attributes: { password: string }): Promise<AuthResult>;
 }
-export type AuthAction = 'signin' | 'signup' | 'google' | 'forgot';
+export type AuthAction = 'signin' | 'signup' | 'google' | 'forgot' | 'resend';
 export type AuthOutcome =
   | { kind: 'invalid'; field: 'email' | 'password' | 'name'; message: string }
   | { kind: 'feedback'; message: string; cooldown: boolean }
@@ -116,7 +118,7 @@ export async function performAuthAction(auth: SignInAuth | null, action: AuthAct
     }
     const emailProblem = checkEmail(input.email);
     if (emailProblem) return { kind: 'invalid', field: 'email', message: emailProblem };
-    if (action !== 'forgot') {
+    if (action !== 'forgot' && action !== 'resend') {
       const passwordProblem = checkPassword(input.password);
       if (passwordProblem) return { kind: 'invalid', field: 'password', message: passwordProblem };
     }
@@ -128,6 +130,14 @@ export async function performAuthAction(auth: SignInAuth | null, action: AuthAct
       // The link returns to /reset-password, which exchanges the recovery code itself (recovery.ts, Task 165).
       await auth.resetPasswordForEmail(email, { redirectTo: new URL('/reset-password', origin).href });
       return feedback('reset-sent', true);
+    }
+    if (action === 'resend') {
+      // Same copy and cooldown as the first send. Never reveal whether an email exists or is already confirmed.
+      const { error } = auth.resend
+        ? await auth.resend({ type: 'signup', email, options: { emailRedirectTo: callbackUrl(origin, next) } })
+        : { error: {} };
+      return error ? feedback(error.status === 429 ? 'too-many' : 'signup-failed', error.status === 429)
+        : feedback('signup-sent', true);
     }
     if (action === 'google') {
       const { error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callbackUrl(origin, next) } });

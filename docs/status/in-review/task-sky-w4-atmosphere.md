@@ -1,0 +1,1 @@
+status: Task sky w4 (#1545), atmosphere GLSL: reference day, twilight, night, solar glow, Belt of Venus and Earth shadow with unit and WebGL pixel tests. Main-body chunk exports atmosphereGLSL for w10. Full verify pending CI.

@@ -67,10 +67,8 @@ test('crossword completion adds the mark to its finished card, not the clues', a
   await expect(board.locator('.crossword-print-clues').getByTestId('result-brand-mark')).toHaveCount(0);
 });
 
-test('progress is a share-worthy summary, with a mark that remains decorative', async ({ page }) => {
+test('the progress page carries no brand mark', async ({ page }) => {
   await page.goto('/progress');
-  await expect(mark(page)).toHaveCount(1);
-  await expect(mark(page)).toHaveText('cueory.app/progress');
-  await expect(mark(page)).toHaveAttribute('aria-hidden', 'true');
-  await expect(mark(page)).toHaveClass(/print:hidden/);
+  await expect(page.getByRole('heading', { name: 'your progress on this device' })).toBeVisible();
+  await expect(mark(page)).toHaveCount(0);
 });

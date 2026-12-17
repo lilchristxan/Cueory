@@ -1,0 +1,1 @@
+status: Label it rebuilt as image occlusion at /learn/study-skills/label-it (#pending): draw rectangle, ellipse, polygon and text masks, group them, undo and redo, zoom, then review one card per mask or group in "Hide all, guess one" or "Hide one, guess one". Nothing is saved or uploaded; signed-out students see "Sign in to save". Supersedes #1261.

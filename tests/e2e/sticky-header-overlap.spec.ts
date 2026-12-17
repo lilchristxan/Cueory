@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -65,6 +66,7 @@ test.describe('Task 270: sticky header overlap', () => {
   for (const route of routes) {
     test(`${route}: first heading and focused controls stay below the header`, async ({ page }) => {
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
 
       const header = page.locator('header[data-scroll-header]');
@@ -128,6 +130,13 @@ test.describe('Task 270: sticky header overlap', () => {
       if (await page.locator('header[data-study-bar]').count() > 0) {
         await expect(header, `${route}: a focused study screen must not have a sticky site header`).toHaveCount(0);
         await expect(page.locator('header'), `${route}: the study bar is the only header`).toHaveCount(1);
+        return;
+      }
+      // The break-idea drum (/breaks) is a full-screen screen with a back arrow and no header at all (Christian-approved rendering).
+      if (route === '/breaks') {
+        await expect(header, 'the break drum must not have a sticky site header').toHaveCount(0);
+        await expect(page.locator('header'), 'the break drum has no header').toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Back' }), 'the break drum keeps its back link').toHaveAttribute('href', '/');
         return;
       }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);

@@ -37,22 +37,24 @@ interface Props {
   games: readonly Row[];
 }
 
-const BUTTON = 'inline-flex min-h-(--play-hub-button-min) min-w-20 items-center justify-center rounded-pill border-2 px-5 font-bold no-underline after:absolute after:inset-0';
-const PLAY = `${BUTTON} border-button bg-button text-on-button hover:border-button-hover hover:bg-button-hover`;
+const BUTTON = 'play-card-play';
+const PLAY = BUTTON;
 /** A game played today is not replayed (Christian, 2026-11-25): its row offers its paper sheet instead. D-pending. */
 export const PRINT = 'print for a patient';
 /** The print button sits above the row's whole-row link so it stays its own target. */
-const PRINT_BUTTON = 'relative z-10 inline-flex min-h-(--play-hub-button-min) min-w-24 items-center justify-center py-1 text-center leading-tight @4xl:whitespace-nowrap rounded-pill border-2 border-ink bg-transparent px-6 font-bold text-ink hover:bg-surface';
+const PRINT_BUTTON = 'play-card-print';
 
 /** The game's tile: its icon, or the glyph it draws for a game with none. */
 function Tile({ row }: { row: Row }) {
   const art = row.art ? gameLogos[row.art] : undefined;
+  const pipClass = `play-hub-pip play-hub-pip-${row.testId}`;
   if (art?.kind === 'image') {
-    const { day, evening } = art.icon;
+    const icon = 'hubIcon' in art ? art.hubIcon : art.icon;
+    const { day, evening } = icon;
     // One file when the game's icon reads the same in both palettes; otherwise Daytime and Evening swap (global.css .logo).
-    if (day === evening) return <img className="play-hub-pip" src={day} alt="" aria-hidden="true" loading="lazy" width="100" height="100" decoding="async" />;
+    if (day === evening) return <img className={pipClass} src={day} alt="" aria-hidden="true" loading="lazy" width="100" height="100" decoding="async" />;
     return (
-      <span className="logo play-hub-pip" aria-hidden="true">
+      <span className={`logo ${pipClass}`} aria-hidden="true">
         <img className="logo-day" src={day} alt="" aria-hidden="true" loading="lazy" width="100" height="100" decoding="async" />
         <img className="logo-evening" src={evening} alt="" aria-hidden="true" loading="lazy" width="100" height="100" decoding="async" />
       </span>
@@ -60,7 +62,7 @@ function Tile({ row }: { row: Row }) {
   }
   if (art?.kind === 'grid') {
     return (
-      <span aria-hidden="true" className="play-hub-pip play-hub-pip-glyph">
+      <span aria-hidden="true" className={`${pipClass} play-hub-pip-glyph`}>
         <span className="play-hub-pip-grid">
           {crosswordGridCells.map((dark, index) => (
             <span key={index} className={dark ? 'play-hub-pip-cell-dark' : 'play-hub-pip-cell-light'} />
@@ -71,13 +73,13 @@ function Tile({ row }: { row: Row }) {
   }
   if (art?.kind === 'text') {
     return (
-      <span aria-hidden="true" className={`play-hub-pip play-hub-pip-glyph ${'italic' in art && art.italic ? 'play-hub-pip-hello' : 'play-hub-pip-sudoku'}`}>
+      <span aria-hidden="true" className={`${pipClass} play-hub-pip-glyph ${'italic' in art && art.italic ? 'play-hub-pip-hello' : 'play-hub-pip-sudoku'}`}>
         {art.text}
       </span>
     );
   }
   return (
-    <span aria-hidden="true" className="play-hub-pip play-hub-pip-glyph play-hub-pip-hello">
+    <span aria-hidden="true" className={`${pipClass} play-hub-pip-glyph play-hub-pip-hello`}>
       {row.name.slice(0, 1)}
     </span>
   );
@@ -87,14 +89,14 @@ function Tile({ row }: { row: Row }) {
 function Name({ row }: { row: Row }) {
   const art = row.art ? gameLogos[row.art] : undefined;
   if (art?.kind !== 'image') {
-    return <span className="display text-(length:--play-hub-name-size-phone) leading-none text-ink wrap-anywhere @4xl:text-(length:--play-hub-name-size)">{row.name}</span>;
+    return <span className="display play-card-title">{row.name}</span>;
   }
   const { wordmark } = art;
   // Only one of the two images is displayed at a time (global.css .logo), so the name is read out once, as on the card.
   return (
-    <span className="logo play-hub-wordmark block h-(--play-hub-wordmark-height-phone) @4xl:h-(--play-hub-wordmark-height)">
-      <img className="logo-day h-full w-auto max-w-full object-contain object-left" src={wordmark.day} alt={row.name} loading="lazy" width={wordmark.width} height={wordmark.height} decoding="async" />
-      <img className="logo-evening h-full w-auto max-w-full object-contain object-left" src={wordmark.evening} alt={row.name} loading="lazy" width={wordmark.width} height={wordmark.height} decoding="async" />
+    <span className={`logo play-hub-wordmark play-hub-wordmark-${row.testId}`}>
+      <img className="logo-day" src={wordmark.day} alt={row.name} loading="lazy" width={wordmark.width} height={wordmark.height} decoding="async" />
+      <img className="logo-evening" src={wordmark.evening} alt={row.name} loading="lazy" width={wordmark.width} height={wordmark.height} decoding="async" />
     </span>
   );
 }
@@ -169,12 +171,12 @@ export default function PlayStatus({ games }: Props) {
   return (
     <section aria-labelledby="today-status-heading" data-testid="play-status">
       <h2 id="today-status-heading" className="sr-only">today</h2>
-      <ul className="flex flex-col gap-3 @4xl:gap-0 @4xl:border-b @4xl:border-line">
+      <ul className="play-card-grid">
         {games.map((row) => {
           const daily = row.id !== 'hello-cards';
           const status = loaded && daily && row.open ? statusFor(row.id as GameId, today, saved.stats, heard) : undefined;
           const result = status === 'done' ? saved.stats.find((entry) => entry.day === today && sameGame(entry.game, row.id)) : undefined;
-          // What the status column says: coming soon, the card count, today's status, or a dash until the page has loaded.
+          // What the status column says: coming soon, today's status, or nothing until the page has loaded.
           let words: string | undefined;
           if (!row.open) words = 'coming soon';
           else if (status && status !== 'not-started') words = statusWords(status, playedLabel(row.id, result));
@@ -188,36 +190,33 @@ export default function PlayStatus({ games }: Props) {
               data-testid={`play-status-${row.testId}`}
               data-status={status}
               data-closed={row.open ? undefined : 'true'}
-              className="relative grid grid-cols-(--play-hub-cols-stacked) bg-page items-center gap-x-3 gap-y-3 rounded-xl border border-line p-4 @4xl:grid-cols-(--play-hub-cols) @4xl:gap-x-6 @4xl:rounded-none @4xl:border-0 @4xl:border-t @4xl:px-0 @4xl:py-5"
+              className={`play-glass play-card play-card-${row.testId}`}
             >
-              <Tile row={row} />
-              <span className="min-w-0 @4xl:col-span-1">
+              <div className="play-card-body">
+                <Tile row={row} />
                 <Name row={row} />
-              </span>
-              {/* A new game shows only its play button beside the name; a started or finished game adds a status line beneath. */}
-              {words && (
-                <p className="col-span-3 text-sm font-medium text-ink-soft @4xl:col-span-1 @4xl:col-start-3 @4xl:row-start-1" data-testid="play-status-words">
-                  {words}
-                </p>
-              )}
+                {words && (
+                  <p className="play-card-status" data-testid="play-status-words">
+                    {words}
+                  </p>
+                )}
+              </div>
               {showPlay && (
-                <a href={row.href} className={`${PLAY} col-span-3 row-start-2 @xs:col-span-1 @xs:col-start-3 @xs:row-start-1 @4xl:col-start-4 @4xl:justify-self-end`} aria-label={`play ${row.name}`} data-testid={row.linkTestId}>
+                <a href={row.href} className={PLAY} aria-label={`play ${row.name}`} data-testid={row.linkTestId}>
                   play
                 </a>
               )}
               {showPrint && (
-                <div className="col-span-3 justify-self-end @4xl:col-span-1 @4xl:col-start-4 @4xl:row-start-1">
-                  <button type="button" className={PRINT_BUTTON} aria-label={`${PRINT} (${row.name})`} data-testid={`print-${row.testId}`} onClick={() => print(row)}>
-                    {PRINT}
-                  </button>
-                </div>
+                <button type="button" className={PRINT_BUTTON} aria-label={`${PRINT} (${row.name})`} data-testid={`print-${row.testId}`} onClick={() => print(row)}>
+                  {PRINT}
+                </button>
               )}
             </li>
           );
         })}
       </ul>
       {loaded && !saved.on && (
-        <p className="mt-4 text-sm text-ink-soft" data-testid="play-status-note">
+        <p className="play-status-note" data-testid="play-status-note">
           checked on this device only. this browser won't keep stats, so finished games aren't marked after you leave.
         </p>
       )}

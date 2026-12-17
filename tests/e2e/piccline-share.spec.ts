@@ -30,22 +30,44 @@ const game = (page: Page) => page.getByTestId('suture');
 /**
  * `direct` sends the click event straight to each letter. Use it when a test starts after gameplay and measures the
  * share card: the complete real-input flow is kept in the first test, while board taps, saves and completion are also
- * covered by piccline-autosave.spec.ts and word-path-tap.spec.ts. A full solve uses 55 locator clicks; a WebKit trace
- * measured 86.6 seconds in click actionability alone, leaving too little of the 90-second test budget for share checks.
+ * covered by piccline-autosave.spec.ts and word-path-tap.spec.ts. Real input scrolls the board into view, reads each
+ * letter's center once per word, and sends real touch/mouse taps without Playwright's per-click actionability checks,
+ * waiting on each letter's `data-look` state so a lost tap fails at that cell.
  */
-async function playWord(page: Page, index: number, direct = false) {
-  const tap = async (row: number, col: number) => {
-    const letter = game(page).locator(`button[data-cell="${row},${col}"]`);
-    if (direct) await letter.dispatchEvent('click');
-    else await letter.click();
-  };
-  for (const [row, col] of sample.words[index]!.path) await tap(row, col);
+async function playWord(page: Page, index: number, direct = false, hasTouch = false) {
+  const path = sample.words[index]!.path;
+  if (direct) {
+    const tap = async (row: number, col: number) => {
+      await game(page).locator(`button[data-cell="${row},${col}"]`).dispatchEvent('click');
+    };
+    for (const [row, col] of path) await tap(row, col);
+    // Tapping the last letter again checks the word.
+    const last = path.at(-1)!;
+    await tap(last[0], last[1]);
+    return;
+  }
+
+  await game(page).scrollIntoViewIfNeeded();
+  const points = await Promise.all(
+    path.map(async ([row, col]) => {
+      const letter = game(page).locator(`button[data-cell="${row},${col}"]`);
+      const box = await letter.boundingBox();
+      if (!box) throw new Error(`Missing cell ${row},${col}`);
+      return { letter, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }),
+  );
+  const press = (x: number, y: number) => (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  for (const { letter, x, y } of points) {
+    await press(x, y);
+    await expect(letter).toHaveAttribute('data-look', 'picked');
+  }
   // Tapping the last letter again checks the word.
-  const last = sample.words[index]!.path.at(-1)!;
-  await tap(last[0], last[1]);
+  const last = points.at(-1)!;
+  await press(last.x, last.y);
+  await expect(last.letter).toHaveAttribute('data-look', /^(theme|special)$/);
 }
-async function finish(page: Page, direct = false) {
-  for (const index of order) await playWord(page, index, direct);
+async function finish(page: Page, direct = false, hasTouch = false) {
+  for (const index of order) await playWord(page, index, direct, hasTouch);
   await expect(page.getByTestId('suture-result')).toBeVisible();
   const card = page.getByTestId('share-dialog');
   await expect(card).toBeVisible();
@@ -78,10 +100,10 @@ async function download(page: Page, button: string) {
   return { name: file.suggestedFilename(), path: (await file.path())! };
 }
 
-test('finishing the board opens the share card, and the card is not shown before', async ({ page }) => {
+test('finishing the board opens the share card, and the card is not shown before', async ({ page, hasTouch }) => {
   await open(page);
   await expect(page.getByTestId('share-dialog')).toHaveCount(0);
-  const card = await finish(page);
+  const card = await finish(page, false, hasTouch);
   await expect(card).toHaveAttribute('role', 'dialog');
   await expect(card).toBeFocused();
   await expect(page.getByTestId('share-dialog-countdown')).toHaveText(/^next piccline in \d\d:\d\d:\d\d$/);
