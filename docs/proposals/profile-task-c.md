@@ -50,16 +50,23 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
   - `active_seconds integer not null default 0 check (active_seconds >= 0 and active_seconds <= 86400)`
   - `updated_at timestamptz not null default now()`
   - `primary key (user_id, study_date)`
+- `public.study_time_budget` (one row per user, server-written only):
+  - `user_id uuid primary key references auth.users(id) on delete cascade`
+  - `last_credited_at timestamptz not null`
 - Server RPC `public.record_study_seconds(p_study_date date, p_delta_seconds integer)`:
   - `security definer`, `set search_path = public`.
   - Requires `auth.uid()` (refuses anonymous callers).
-  - Clamps `p_delta_seconds` to `1..120` per call and limits `p_study_date` to `[current_date - 1, current_date + 1]` (prevents backdating/forging streaks or inflated counters).
-  - Upserts `(auth.uid(), p_study_date)` adding `p_delta_seconds` capped at `86400`.
+  - Limits `p_study_date` to `[current_date - 1, current_date + 1]` (prevents backdating or forging streaks).
+  - Atomic per-user elapsed-time budget: in one transaction, lock the caller's `study_time_budget` row (`insert ... on conflict do nothing`, then `select ... for update`), compute `elapsed = floor(extract(epoch from now() - last_credited_at))`, and credit only `least(p_delta_seconds, 120, elapsed)` seconds (`0` if negative). A user's first call has no budget row yet, so it credits `0` and only starts the clock.
+  - Advances `last_credited_at` to `now()` whenever it credits, so the same wall-clock seconds can never be credited twice.
+  - Upserts `(auth.uid(), p_study_date)` adding the credited seconds, capped at `86400`.
+  - Effect: total credited time can never exceed real elapsed server time. Fifteen immediate calls of `120` seconds credit `0` seconds, not 30 minutes, and several visible tabs or devices share one budget instead of each counting the same minute.
 
 ### RLS & lifecycle
 - Enable RLS on `public.study_days`.
 - Owner-only `SELECT` and `DELETE` (`auth.uid() = user_id`). Direct client `INSERT`/`UPDATE` denied so increments go only through `record_study_seconds`.
-- `user_id ... on delete cascade` cleans up all rows on account deletion; included as `study_days` CSV/JSON in Download my data.
+- Enable RLS on `public.study_time_budget` with no client policies; only `record_study_seconds` reads or writes it.
+- `user_id ... on delete cascade` (on both tables) cleans up all rows on account deletion; included as `study_days` CSV/JSON in Download my data.
 
 ### Proposed `/privacy` wording
 > *While you are signed in and actively studying, we count your daily study minutes so your profile's study-days board stays up to date across your devices. We store only daily minute totals, not a log of every page click. Deleting your account removes these totals.*
