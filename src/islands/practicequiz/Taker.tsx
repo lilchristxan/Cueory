@@ -37,7 +37,11 @@ export function Taker({ quiz, onEdit, onPrint, onPhase }: TakerProps) {
     onPhase(done);
   }, [done, onPhase]);
 
+  // A new question or the score starts at the top: the scroll area keeps its position otherwise, which would leave the
+  // new question above the screen after a long answer, or after starting from a scrolled builder.
   useEffect(() => {
+    const main = heading.current?.closest<HTMLElement>('.pq-main');
+    if (main) main.scrollTop = 0;
     heading.current?.focus({ preventScroll: true });
   }, [index, done, round]);
 

@@ -186,6 +186,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setMenu(false);
     if (!check()) return;
     download(`${slug(quiz.title)}.csv`, quizToCsv(used.quiz));
+    // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
+    moreButton.current?.focus();
   };
 
   const openPrint = () => {

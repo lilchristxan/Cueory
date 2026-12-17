@@ -95,6 +95,8 @@
 .pq-main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: var(--pq-rem-1500) var(--pq-rem-1000) var(--pq-rem-5000); }
 .pq-app[data-phone] .pq-main { padding: var(--pq-rem-1000) var(--pq-rem-1000) var(--pq-rem-2000); }
 .pq-app[data-phone][data-view='build'] .pq-main { padding-bottom: calc(var(--pq-bottom-bar) + var(--pq-rem-2000)); }
+/* The fixed bar would cover the site footer at the end of the page, so the page keeps its height free below the footer. */
+body:has(.pq-bottom-bar) { padding-bottom: var(--pq-bottom-bar); }
 .pq-bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: var(--pq-rem-500); box-sizing: border-box; height: var(--pq-bottom-bar); padding: var(--pq-rem-1000); background: var(--color-surface); border-top: var(--pq-px-1) solid var(--color-line); }
 .pq-bottom-bar > :first-child { min-width: var(--pq-rem-6000); }
 .pq-bottom-bar > :last-child { flex: 1; }

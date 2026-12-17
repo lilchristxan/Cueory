@@ -233,6 +233,23 @@ test('scores whole questions, shows "2 of 3 correct" for a near miss, and retake
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
 });
 
+test('the next question starts at the top of the screen, even after scrolling down to Next question', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await option(page, 'Whisk').click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  const main = page.locator('.pq-main');
+  await main.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Next question' }).click();
+  const heading = page.getByRole('heading', { level: 1, name: 'Which tools can drain water?' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  expect(await main.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
 test('Edit quiz on the results screen moves focus into the first question', async ({ page }) => {
   await open(page);
   await importKitchen(page);
@@ -299,6 +316,7 @@ test('CSV: export has the documented columns and imports back, quotes and commas
   await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print']);
   const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name: 'CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('quiz-with-quotes.csv');
+  await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
   const text = readFileSync((await download.path())!, 'utf8');
   const lines = text.trim().split('\r\n');
   expect(lines[0]).toBe('question,option 1,option 2,option 3,correct,explanation');
@@ -443,6 +461,7 @@ test('a picture can be added to a question and removed', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Image for question 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Remove image' }).click();
   await expect(page.getByRole('img', { name: 'Image for question 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add image to question' })).toBeFocused();
   await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
   await expect(page.getByRole('alert')).toContainText('Use a PNG, JPEG, WebP or GIF picture.');
 });

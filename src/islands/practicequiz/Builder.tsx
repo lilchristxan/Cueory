@@ -135,6 +135,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
   const base = useId();
   const choicesLabel = `${base}-choices`;
   const file = useRef<HTMLInputElement>(null);
+  const imageButton = useRef<HTMLButtonElement>(null);
   const [imageError, setImageError] = useState('');
   const atTop = index === 0;
   const atBottom = index === total - 1;
@@ -221,13 +222,18 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
           <label htmlFor={`${base}-q`} className="pq-label">Question</label>
           <div className="pq-with-action">
             <textarea id={`${base}-q`} className="pq-input pq-textarea pq-textarea-q" value={question.text} maxLength={LIMITS.question} aria-invalid={problem?.field === 'text' || undefined} onChange={(event) => onChange((current) => ({ ...current, text: event.target.value }))} />
-            <button type="button" className="pq-icon-button pq-corner" aria-label={question.image ? 'Change image for question' : 'Add image to question'} onClick={() => file.current?.click()}><Icon name="image" /></button>
+            <button ref={imageButton} type="button" className="pq-icon-button pq-corner" aria-label={question.image ? 'Change image for question' : 'Add image to question'} onClick={() => file.current?.click()}><Icon name="image" /></button>
             <input ref={file} type="file" className="pq-file" accept={IMAGE_TYPES.join(',')} tabIndex={-1} aria-label={`Image file for question ${index + 1}`} onChange={pickImage} />
           </div>
           {question.image ? (
             <div className="pq-picture">
               <img className="pq-picture-img" src={question.image} width={question.imageWidth ?? 1} height={question.imageHeight ?? 1} loading="lazy" decoding="async" alt={`Image for question ${index + 1}`} />
-              <button type="button" className="pq-button pq-button-quiet pq-button-small" onClick={() => onChange((current) => ({ ...current, image: '', imageWidth: undefined, imageHeight: undefined }))}>
+              <button type="button" className="pq-button pq-button-quiet pq-button-small" onClick={() => {
+                  onChange((current) => ({ ...current, image: '', imageWidth: undefined, imageHeight: undefined }));
+                  // The Remove image button goes with the picture; the image button stays, so focus waits there.
+                  imageButton.current?.focus();
+                }}
+              >
                 <Icon name="close" size={18} />
                 Remove image
               </button>

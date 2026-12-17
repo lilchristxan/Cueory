@@ -234,8 +234,11 @@ test.describe('anatomy lab study tools', () => {
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
-    const names = await overlay.locator(':scope > span').allTextContents();
-    expect([...names].map((t) => t.trim()).sort()).toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
+    // The legend goes in the same render that turns recall off, but the overlay redraws its labels in the effect after
+    // it, so wait for the names to replace the numbers before reading (the count is the same before and after).
+    await expect
+      .poll(async () => (await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort())
+      .toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
   });
 
   test('the tools fit the screen: no sideways scrolling, every control at least 44 px, and no accessibility violations', async ({ page }) => {
