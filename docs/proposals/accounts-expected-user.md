@@ -52,6 +52,8 @@ If you prefer zero-downtime rollout instead of a coordinated cutover, split the 
 -- Binds update_display_name, submit_flag, and submit_flag_with_context to expected_user_id.
 -- Keeps search_path = '', existing grants (D-73), MFA/confirmed-account rules, and RLS unchanged.
 
+-- Single atomic cutover only. For the zero-downtime rollout in section 6, leave these three drop lines out of
+-- Migration A and put them in Migration B (contract).
 drop function if exists public.submit_flag_with_context(text, uuid, uuid, text, text, text, jsonb);
 drop function if exists public.submit_flag(text, uuid, uuid, text, text);
 drop function if exists public.update_display_name(text);
@@ -299,7 +301,7 @@ Update every caller on `origin/staging`:
   - Include `expected_user_id` on both the `submit_flag_with_context` call (line 57) and the `MISSING_FUNCTION` fallback `submit_flag` call (line 61).
   - Double-check fallback behavior: `PGRST202`/`42883` fallback should only trigger when `submit_flag_with_context` does not exist yet, never on `28000` (account-changed refusal).
 - **`src/islands/flagconnect.ts`**:
-  - Capture the account id shown when the flag dialog opens/submits and pass `expected_user_id` through `makeFlagSend` into `makeSend`.
+  - Capture `expected_user_id` synchronously when the flag dialog opens (the account it is showing), before any `await`, and pass it through `makeFlagSend` into `makeSend`. Never re-read the active session's user id after an async boundary: reading it after awaiting the Supabase client is the account-switch race that broke #796 (`flagconnect.ts`).
 - **`src/islands/FlagMount.tsx`**:
   - Pass the shown signed-in user id into the flag send callback so a later tab switch cannot change which id is sent.
 - **`src/islands/rpcerrors.ts`**:
