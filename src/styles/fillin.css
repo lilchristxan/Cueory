@@ -126,12 +126,12 @@
 .fi-line-input { grid-area: 1 / 1; width: 100%; min-width: 0; box-sizing: border-box; padding: var(--fi-rem-375) var(--fi-rem-625); resize: none; overflow: hidden; border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius); background: var(--color-page); color: var(--color-ink); font-size: var(--fi-rem-1250); line-height: var(--fi-rem-2000); white-space: pre-wrap; overflow-wrap: anywhere; }
 .fi-app[data-phone] .fi-grow::after, .fi-app[data-phone] .fi-line-input { font-size: var(--fi-rem-1125); line-height: var(--fi-rem-2250); }
 
-.fi-chip-wrap { position: relative; display: inline-block; vertical-align: middle; margin: 0 var(--fi-rem-125); user-select: none; }
-.fi-chip { display: inline-flex; align-items: center; gap: var(--fi-rem-250); height: var(--fi-rem-2500); padding: 0 var(--fi-rem-625); border: var(--fi-rem-94) solid var(--color-control); border-radius: var(--fi-rem-500); background: var(--color-page); color: var(--color-ink); font-size: var(--fi-rem-1250); font-weight: 700; line-height: 1.2; }
+.fi-chip-wrap { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; margin: 0 var(--fi-rem-125); user-select: none; }
+.fi-chip { display: inline-flex; align-items: center; gap: var(--fi-rem-250); max-width: 100%; min-height: var(--fi-rem-2500); padding: 0 var(--fi-rem-625); border: var(--fi-rem-94) solid var(--color-control); border-radius: var(--fi-rem-500); background: var(--color-page); color: var(--color-ink); font-size: var(--fi-rem-1250); font-weight: 700; line-height: 1.2; }
 .fi-chip[data-open] { outline: var(--fi-px-2) solid var(--color-copper); outline-offset: var(--fi-px-2); }
 .fi-bracket { color: var(--color-ink-soft); font-weight: 400; }
 .fi-chip-word { text-decoration: underline; text-decoration-thickness: var(--fi-px-2); text-underline-offset: var(--fi-rem-250); }
-.fi-app[data-phone] .fi-chip { height: var(--fi-rem-2250); font-size: var(--fi-rem-1125); }
+.fi-app[data-phone] .fi-chip { min-height: var(--fi-rem-2250); font-size: var(--fi-rem-1125); }
 
 .fi-add { display: flex; align-items: center; justify-content: center; gap: var(--fi-rem-500); width: 100%; height: var(--fi-rem-3250); border: var(--fi-rem-94) dashed var(--color-control); border-radius: var(--fi-radius-lg); background: transparent; color: var(--color-ink); font-size: var(--fi-rem-1000); font-weight: 700; }
 .fi-add:hover { background: var(--fi-hover); }
@@ -147,7 +147,7 @@
 .fi-popover-add .fi-input { flex: 1; min-width: 0; padding: 0 var(--fi-rem-750); }
 .fi-popover-add .fi-button { padding: 0 var(--fi-rem-875); }
 .fi-alts { display: flex; flex-wrap: wrap; gap: var(--fi-rem-500); margin: var(--fi-rem-500) 0 0; padding: 0; list-style: none; }
-.fi-alt { display: inline-flex; align-items: center; gap: var(--fi-rem-125); height: var(--fi-rem-2250); padding: 0 var(--fi-rem-250) 0 var(--fi-rem-750); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-rem-500); background: var(--color-page); font-weight: 700; }
+.fi-alt { display: inline-flex; align-items: center; gap: var(--fi-rem-125); max-width: 100%; box-sizing: border-box; min-height: var(--fi-rem-2250); padding: 0 var(--fi-rem-250) 0 var(--fi-rem-750); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-rem-500); background: var(--color-page); font-weight: 700; }
 .fi-alt-remove { display: flex; align-items: center; justify-content: center; width: var(--fi-rem-2250); height: var(--fi-rem-2250); padding: 0; border: 0; background: transparent; color: var(--color-ink-soft); }
 .fi-popover-rule { margin: var(--fi-rem-750) calc(-1 * var(--fi-rem-750)) var(--fi-rem-500); border-top: var(--fi-px-1) solid var(--color-line); }
 
@@ -230,7 +230,15 @@ main:has(.fi-app[data-phone]) + [data-site-footer] { margin-block-end: var(--fi-
 .fi-sheet-row > div { flex: 1; min-width: 0; }
 .fi-rule { display: inline-block; width: min(calc(var(--fi-ch) * 1ch), 100%); max-width: 100%; height: var(--fi-rem-1250); border-bottom: var(--fi-rem-94) solid var(--fi-paper-ink); vertical-align: baseline; }
 .fi-rule-answer { min-width: min(calc(var(--fi-ch) * 1ch), 100%); width: auto; overflow-wrap: anywhere; white-space: normal; box-sizing: border-box; height: auto; text-align: center; font-weight: 700; line-height: var(--fi-rem-1500); }
-.fi-sheet-foot { position: absolute; left: var(--fi-rem-4500); right: var(--fi-rem-4500); bottom: var(--fi-rem-2500); display: flex; justify-content: space-between; padding-top: var(--fi-rem-500); border-top: var(--fi-px-1) solid var(--fi-paper-ink); font-size: var(--fi-rem-750); line-height: var(--fi-rem-1125); }
+.fi-sheet-foot { position: absolute; left: var(--fi-rem-4500); right: var(--fi-rem-4500); bottom: var(--fi-rem-2500); display: flex; justify-content: space-between; gap: var(--fi-rem-1000); padding-top: var(--fi-rem-500); border-top: var(--fi-px-1) solid var(--fi-paper-ink); font-size: var(--fi-rem-750); line-height: var(--fi-rem-1125); }
+.fi-sheet-foot > :last-child { flex: none; }
+
+/*
+ * A student's text can hold a long unbroken run, such as a web address, up to the 500 characters a line may have. Every box that
+ * shows their text, on screen and on paper, wraps such a run anywhere instead of running past its edge (a printed page clips it
+ * for good). The page estimate in model.ts (rowsFor) counts a long run as the rows it wraps onto, so pagination matches.
+ */
+.fi-chip-word, .fi-popover-word, .fi-alt, .fi-results-text, .fi-feedback-text, .fi-sheet-row > div, .fi-sheet-title, .fi-sheet-foot > :first-child, .fi-bank > span { min-width: 0; overflow-wrap: anywhere; }
 
 @media print {
   @page { size: letter; margin: 0; }

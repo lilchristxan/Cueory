@@ -131,13 +131,30 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   const update = (id: string, change: (line: Line) => Line) => setLines((previous) => previous.map((line) => (line.id === id ? change(line) : line)));
 
+  /** Focuses a line, after the render that may have unmounted the control that had focus. */
+  const focusLine = (id: string) => requestAnimationFrame(() => (document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current)?.focus());
+
+  /** True when focus is in the phone's selection bar, which goes away once nothing is selected. */
+  const inSelectionBar = (): boolean => Boolean(document.activeElement?.closest('.fi-selection-bar'));
+
   const make = useCallback(() => {
     if (!sel || !selectedLine || !range) return;
     const made = markRange(selectedLine, sel.start, sel.end);
+    const fromBar = inSelectionBar();
     setLines((previous) => previous.map((line) => (line.id === made.id ? made : line)));
     setMessage(`Blank made: ${selectedText}`);
     clearSelection();
+    // On a phone the Make blank button goes with the selection bar, so focus moves to the line that now has the blank.
+    if (fromBar) focusLine(made.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, selectedLine, range, selectedText, clearSelection]);
+
+  /** The phone's Clear selection button goes with the bar it sits in, so focus goes back to the line. */
+  const clearFromBar = () => {
+    const id = sel?.lineId;
+    clearSelection();
+    if (id) focusLine(id);
+  };
 
   /**
    * True when the open editor holds rejected text, which closing it would lose. Focus goes back to it, and the action that
@@ -169,9 +186,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   /**
    * Returns false when the text is rejected (a line too long, or more lines than the set has room for), so the editor stays open
    * with nothing lost. `how` says what ended the writing: Escape hands focus back to the line (or to Add line when the empty line
-   * was removed), so a keyboard student keeps their place; a blur leaves focus where it went.
+   * was removed), so a keyboard student keeps their place; a blur leaves focus where it went, unless it went to a control in the
+   * line's own row (its Delete button) and the cleared line is removed with it: then focus goes to Add line.
    */
-  const commit = (id: string, raw: string, how: 'next' | 'escape' | 'blur'): boolean => {
+  const commit = (id: string, raw: string, how: 'next' | 'escape' | 'blur', toOwnRow = false): boolean => {
     const next = how === 'next';
     const result = applyEdit(lines, id, raw, { maxLines: MAX_LINES, maxLine: MAX_LINE, next });
     rejected.current = !result.ok;
@@ -185,6 +203,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
     if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
+    if (how === 'blur' && toOwnRow && !result.lines.some((line) => line.id === id)) requestAnimationFrame(() => addButton.current?.focus());
     if (how === 'escape') {
       requestAnimationFrame(() => (document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current)?.focus());
     }
@@ -274,7 +293,14 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
   };
 
-  const closePractice = () => setView('edit');
+  /**
+   * Back to editing and Close unmount the control that had focus, so focus moves to the button that started practice (Study, or
+   * Save and study) and a keyboard or screen reader student carries on from where they left the editor.
+   */
+  const closePractice = () => {
+    setView('edit');
+    requestAnimationFrame(() => (document.querySelector<HTMLElement>('[data-fi-root] [data-fi-study]') ?? addButton.current)?.focus());
+  };
 
   const menu = (
     <MoreMenu
@@ -294,11 +320,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     access === 'checking' ? null : signedIn ? (
       <>
         <button type="button" className={`fi-button fi-button-quiet ${className}`} onClick={() => void save(false)}>Save</button>
-        <button type="button" className="fi-button fi-button-primary fi-button-wide fi-grow-button" aria-disabled={studyLines.length ? undefined : 'true'} onClick={() => void save(true)}>Save and study</button>
+        <button type="button" className="fi-button fi-button-primary fi-button-wide fi-grow-button" data-fi-study aria-disabled={studyLines.length ? undefined : 'true'} onClick={() => void save(true)}>Save and study</button>
       </>
     ) : (
       <>
-        <button type="button" className={`fi-button fi-button-quiet ${className}`} aria-disabled={studyLines.length ? undefined : 'true'} onClick={study}>Study</button>
+        <button type="button" className={`fi-button fi-button-quiet ${className}`} data-fi-study aria-disabled={studyLines.length ? undefined : 'true'} onClick={study}>Study</button>
         <a className="fi-button fi-button-primary fi-button-wide fi-grow-button" href={signInHref}>Sign in to save</a>
       </>
     );
@@ -402,7 +428,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
           {sel && range ? (
             <div className="fi-selection-bar" data-keep-selection>
               <span className="fi-selection-text"><span className="fi-mark">{selectedText}</span></span>
-              <button type="button" className="fi-icon-button fi-outlined" aria-label="Clear selection" onClick={clearSelection}><Icon name="close" /></button>
+              <button type="button" className="fi-icon-button fi-outlined" aria-label="Clear selection" onClick={clearFromBar}><Icon name="close" /></button>
               {makeButton}
             </div>
           ) : null}

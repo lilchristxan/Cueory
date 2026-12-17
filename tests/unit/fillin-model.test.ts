@@ -305,6 +305,11 @@ describe('printed rows of a line', () => {
     expect(rowsFor(long)).toBeLessThanOrEqual(2);
     expect(rowsFor(long, 0, true)).toBeGreaterThanOrEqual(4);
   });
+  it('counts a long unbroken run of plain text (a web address) as the rows it wraps onto, as the printed row wraps it anywhere', () => {
+    const url = line(`See https://example.org/${'a'.repeat(200)} first`);
+    // The run alone is more than three full rows of 58 characters, so it can never be counted as one row and run off the page.
+    expect(rowsFor(url)).toBeGreaterThanOrEqual(4);
+  });
   it('never puts more rows on a worksheet page than it holds, with no bank or name lines', () => {
     const many = Array.from({ length: 15 }, (_, i) => shortBlanks(27, `l${i}`));
     const pages = paginate(many, { bankRows: [0] });

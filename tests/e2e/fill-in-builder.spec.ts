@@ -324,6 +324,144 @@ test('practice: an accepted answer counts and Check with nothing typed marks it 
   await expect(page.getByTestId('fi-score')).toHaveText('2 of 2 correct');
 });
 
+test('practice: Back to editing and Close hand focus back to the button that started practice', async ({ page }) => {
+  await open(page);
+  await importCsv(page, blanked);
+  const studyButton = page.getByRole('button', { name: 'Study', exact: true });
+  // The top bar's Back to editing, from a line being practised.
+  await studyButton.click();
+  await expect(page.getByLabel('Blank 1')).toBeFocused();
+  await page.getByRole('button', { name: 'Back to editing' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(chip(page, 'Whisk')).toBeVisible();
+  await expect(studyButton).toBeFocused();
+  // Close, from a line being practised.
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Blank 1')).toBeFocused();
+  await page.getByRole('button', { name: 'Close' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(studyButton).toBeFocused();
+  // Back to editing and Close from the results.
+  for (const leave of ['Back to editing', 'Close'] as const) {
+    await page.keyboard.press('Enter');
+    for (const label of ['Next', 'Next', 'Finish']) {
+      await page.getByRole('button', { name: 'Check' }).click();
+      await page.getByRole('button', { name: label }).click();
+    }
+    await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeFocused();
+    await page.getByRole('button', { name: leave }).last().focus();
+    await page.keyboard.press('Enter');
+    await expect(chip(page, 'Whisk')).toBeVisible();
+    await expect(studyButton).toBeFocused();
+  }
+});
+
+test('practice: signed in (preview), leaving practice focuses Save and study', async ({ page }) => {
+  await open(page, '?preview=1');
+  await importCsv(page, blanked);
+  const saveAndStudy = page.getByRole('button', { name: 'Save and study' });
+  await saveAndStudy.click();
+  await expect(page.getByLabel('Blank 1')).toBeFocused();
+  await page.getByRole('button', { name: 'Back to editing' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(saveAndStudy).toBeFocused();
+});
+
+test('focus: clearing a line and tabbing to its Delete button removes the line and focus goes to Add line', async ({ page }) => {
+  await open(page);
+  await write(page, [lines[0]!, lines[1]!]);
+  await page.getByRole('button', { name: 'Edit line 1' }).click();
+  const box = page.getByRole('textbox', { name: 'Line 1' });
+  await expect(box).toBeFocused();
+  await box.fill('');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.fi-row')).toHaveCount(1);
+  await expect(text(page, 1)).toHaveText(lines[1]!);
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeFocused();
+});
+
+test('focus: every way of closing the More options menu hands focus back to its button', async ({ page }) => {
+  await open(page);
+  await importCsv(page, blanked);
+  const trigger = page.getByRole('button', { name: 'More options' });
+  // Tab closes the menu.
+  await trigger.click();
+  await expect(page.getByRole('menuitem', { name: 'Print' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  // Export CSV, chosen by keyboard, closes the menu.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Export CSV' })).toBeFocused();
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('Enter');
+  await download;
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  // Print opens its dialog, and closing it comes back to the button too.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test('focus: making a blank or clearing the selection by keyboard keeps focus on the line or its button', async ({ page }, info) => {
+  await open(page);
+  await write(page, [lines[0]!]);
+  await text(page, 1).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(text(page, 1).locator('.fi-mark')).toHaveText('Whisk');
+  await make(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(chip(page, 'Whisk')).toBeVisible();
+  if (sizeOf(info) === 'phone') {
+    // The phone's Make blank button goes with its selection bar, so focus moves to the line.
+    await expect(text(page, 1)).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(text(page, 1).locator('.fi-mark')).toHaveText('the');
+    await page.getByRole('button', { name: 'Clear selection' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+    await expect(text(page, 1)).toBeFocused();
+  } else {
+    // The desktop button stays in the toolbar, dimmed, and keeps focus.
+    await expect(make(page)).toBeFocused();
+    await expect(make(page)).toHaveAttribute('aria-disabled', 'true');
+  }
+});
+
+test('wrapping: a long web address wraps inside the builder, the blank chip, the results and the printed pages', async ({ page }) => {
+  await open(page);
+  const url = `https://example.org/${'a'.repeat(200)}`;
+  await importCsv(page, `Read ${url} first and then [[${'b'.repeat(120)}]] it.`);
+  const inside = (outer: string, inner: string) =>
+    page.evaluate(([o, i]) => {
+      const pairs: boolean[] = [];
+      for (const box of document.querySelectorAll<HTMLElement>(o!)) {
+        const edge = box.getBoundingClientRect().right;
+        for (const item of box.querySelectorAll<HTMLElement>(i!)) pairs.push(item.getBoundingClientRect().right <= edge + 1);
+      }
+      return pairs;
+    }, [outer, inner]);
+  // The builder: the line and its blank stay inside the row.
+  expect(await inside('.fi-row', '.fi-text, .fi-chip')).not.toContain(false);
+  expect(await page.locator('.fi-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // The printed rows wrap rather than run past the paper, where the page would clip them.
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const rows = page.locator('.fi-print .fi-sheet-row > div');
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.evaluateAll((all) => all.map((el) => el.scrollWidth <= el.clientWidth + 1))).not.toContain(false);
+  expect(await inside('.fi-page', '.fi-sheet-row span')).not.toContain(false);
+  await page.emulateMedia({ media: 'screen' });
+  await page.keyboard.press('Escape');
+});
+
 test('study needs a blank', async ({ page }) => {
   await open(page);
   await write(page, [lines[0]!]);

@@ -16,7 +16,7 @@ interface Props {
   openBlank: number | null;
   onStartEdit: (id: string) => void;
   /** `how` is what ended the writing: Enter (next), Escape, or focus leaving the box (blur). */
-  onCommit: (id: string, raw: string, how: 'next' | 'escape' | 'blur') => boolean;
+  onCommit: (id: string, raw: string, how: 'next' | 'escape' | 'blur', toOwnRow?: boolean) => boolean;
   /** The open editor's current text, on every change, and '' once the editor closes. */
   onDraft?: (value: string) => void;
   onDelete: (id: string) => void;
@@ -124,7 +124,7 @@ export function LineRow(props: Props) {
     <div className="fi-row" data-editing={editing ? '' : undefined}>
       <span className="fi-num" aria-hidden="true">{number}</span>
       {editing ? (
-        <LineEditor key={`${line.id}-edit`} number={number} initial={serializeLine(line)} focus={props.focusEdit} onCommit={(raw, how) => props.onCommit(line.id, raw, how)} onDraft={props.onDraft} />
+        <LineEditor key={`${line.id}-edit`} number={number} initial={serializeLine(line)} focus={props.focusEdit} onCommit={(raw, how, toOwnRow) => props.onCommit(line.id, raw, how, toOwnRow)} onDraft={props.onDraft} />
       ) : (
         <div className="fi-text" data-line={line.id} role="group" aria-label={`Line ${number}`} tabIndex={0} onKeyDown={onKeyDown}>
           {content}
@@ -142,7 +142,7 @@ export function LineRow(props: Props) {
   );
 }
 
-function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, how: 'next' | 'escape' | 'blur') => boolean | void; onDraft?: (value: string) => void }) {
+function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, how: 'next' | 'escape' | 'blur', toOwnRow?: boolean) => boolean | void; onDraft?: (value: string) => void }) {
   const [value, setValue] = useState(initial);
   const box = useRef<HTMLTextAreaElement>(null);
   const done = useRef(false);
@@ -159,14 +159,15 @@ function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: num
     const end = box.current.value.length;
     box.current.setSelectionRange(end, end);
   }, [focus]);
-  const finish = (how: 'next' | 'escape' | 'blur') => {
+  /** `toOwnRow`: focus left for a control in this line's own row, which goes too if the line is removed. */
+  const finish = (how: 'next' | 'escape' | 'blur', toOwnRow = false) => {
     if (done.current) return;
     // Tabbing out of a new empty line leaves it where it is, so focus is never lost with it; Enter or Escape on an empty line
     // removes it, and so does a blur after an existing line was cleared, so the clearing is never undone.
     if (how === 'blur' && blurKeepsEditorOpen(initial, value)) return;
     // Set before committing so a blur during unmount cannot commit twice; reset when the line is rejected (too long) so it stays editable.
     done.current = true;
-    if (onCommit(value, how) === false) done.current = false;
+    if (onCommit(value, how, toOwnRow) === false) done.current = false;
   };
   return (
     <div className="fi-grow" data-value={`${value} `}>
@@ -177,7 +178,7 @@ function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: num
         value={value}
         aria-label={`Line ${number}`}
         onChange={(event) => setValue(event.target.value)}
-        onBlur={() => finish('blur')}
+        onBlur={(event) => finish('blur', Boolean(event.relatedTarget && event.currentTarget.closest('.fi-row')?.contains(event.relatedTarget as Node)))}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
