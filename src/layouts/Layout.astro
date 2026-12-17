@@ -58,9 +58,11 @@ interface Props {
   bareFooter?: boolean;
   /** The page lays out its own full width (the /play hub, option B): no page-width cap or side padding on <main>. */
   wide?: boolean;
+  /** Place the centered overlay SiteHeader above a full-bleed cover banner (e.g. /profile). */
+  overlayHeader?: boolean;
 }
 
-const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, bareFooter = false, wide = false, plainBackground = false } = Astro.props;
+const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, bareFooter = false, wide = false, plainBackground = false, overlayHeader = false } = Astro.props;
 // Browser-tab titles use the lowercase brand voice: "privacy · cueory" (D-47).
 const fullTitle = title === site.name || title === site.wordmarkName ? site.wordmarkName : `${title} · ${site.wordmarkName}`;
 // Astro's static file build may expose /index.html or /privacy.html as the pathname.
@@ -141,7 +143,7 @@ const notesSignIn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env)
     </a>
     {!bareHeader && <BuildingNotice />}
     {
-      bareHeader ? <slot name="header" /> : isHome ? (
+      bareHeader ? <slot name="header" /> : isHome || overlayHeader ? (
         <div class="home-header-wrap relative z-20 h-0">
           <SiteHeader overlay accountsOff={accountsOff} />
         </div>
