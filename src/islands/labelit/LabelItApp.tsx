@@ -85,6 +85,10 @@ function readPicture(file: File): Promise<Picture> {
         canvas.height = size.height;
         const context = canvas.getContext('2d');
         if (!context) {
+          if (raw.length > MAX_PICTURE_CHARS) {
+            reject(new Error('size'));
+            return;
+          }
           resolve({ src: raw, alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
           return;
         }
@@ -95,7 +99,8 @@ function readPicture(file: File): Promise<Picture> {
           context.fillRect(0, 0, size.width, size.height);
         }
         context.drawImage(image, 0, 0, size.width, size.height);
-        const scaled = canvas.toDataURL('image/jpeg', 0.85);
+        // Without the paper token a JPEG would turn see-through parts black, so keep PNG then.
+        const scaled = paper ? canvas.toDataURL('image/jpeg', 0.85) : canvas.toDataURL('image/png');
         if (scaled.length > MAX_PICTURE_CHARS) {
           reject(new Error('size'));
           return;
