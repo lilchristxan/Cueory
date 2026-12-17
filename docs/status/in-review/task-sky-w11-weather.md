@@ -1,0 +1,1 @@
+status: w11 (#1545) weather model: exact seven preview presets and reference smoothstep interpolation, deterministic light-cloud fair weather without precipitation, unit tests; integration exports fairWeather(date) and previewWeather(hour, preset).
