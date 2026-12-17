@@ -326,8 +326,10 @@ export function rowsFor(line: Line, extra = 0, answers = false): number {
 }
 
 /**
- * Splits the lines across printed pages. bankRows is the rows the header and word bank use on the first page, or a list with
- * the rows used on each page (a long word bank carries over to the next pages). Pages are added for any bank left over.
+ * Splits the lines across printed pages. bankRows is the rows the word bank (and the name and date lines) use on the first page,
+ * or a list with the rows used on each page (a long word bank carries over to the next pages). Pages are added for any bank left
+ * over. No page gets more than ROWS_PER_PAGE rows: a line that does not fit under what a page already holds, lines or bank, moves
+ * on to the next page. Only a line taller than a whole page is placed where it overflows, and then alone on a page with no bank.
  */
 export function paginate(
   lines: readonly Line[],
@@ -335,13 +337,15 @@ export function paginate(
 ): Line[][] {
   const reserved = (page: number): number =>
     typeof options.bankRows === 'number' ? (page === 0 ? options.bankRows : 0) : (options.bankRows[page] ?? 0);
+  const startRows = (page: number): number => (page === 0 ? HEADER_ROWS : 0) + reserved(page);
   const pages: Line[][] = [[]];
-  let used = HEADER_ROWS + reserved(0);
+  let used = startRows(0);
   for (const line of lines) {
     const rows = rowsFor(line, options.extraChars ? options.extraChars(line) : 0, options.answers);
-    if (used + rows > ROWS_PER_PAGE && pages[pages.length - 1]!.length > 0) {
+    // A page with neither lines nor bank takes any line, so a line taller than a page still lands, and lands alone.
+    while (used + rows > ROWS_PER_PAGE && (pages[pages.length - 1]!.length > 0 || reserved(pages.length - 1) > 0)) {
       pages.push([]);
-      used = reserved(pages.length - 1);
+      used = startRows(pages.length - 1);
     }
     pages[pages.length - 1]!.push(line);
     used += rows;
@@ -350,8 +354,11 @@ export function paginate(
   return pages;
 }
 
-/** The most rows a word bank may use on one printed page, so a question always fits under it. */
-export const BANK_ROWS_PER_PAGE = ROWS_PER_PAGE - HEADER_ROWS - 3;
+/** The printed rows the name and date lines add to the first page. */
+export const NAME_DATE_ROWS = 1;
+
+/** The most rows a word bank may use on one printed page, so a short question still fits under it with the header and name lines. */
+export const BANK_ROWS_PER_PAGE = ROWS_PER_PAGE - HEADER_ROWS - NAME_DATE_ROWS - 3;
 
 /** Splits a word bank into groups that each fit on one printed page. */
 export function splitBank(words: readonly string[]): string[][] {

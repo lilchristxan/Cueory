@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bankRowsFor, blankWidth, blanksOf, paginate, practiceLines, splitBank, wordBank, type Line } from './model';
+import { NAME_DATE_ROWS, bankRowsFor, blankWidth, blanksOf, paginate, practiceLines, splitBank, wordBank, type Line } from './model';
 import { Icon } from './icons';
 import { useModal } from './dialog';
 
@@ -44,7 +44,7 @@ export function PrintPages({ title, lines, answerKey: withKey, bank, nameDate }:
   const name = named(title);
   const words = bank ? wordBank(lines) : [];
   const bankGroups = splitBank(words);
-  const bankRows = (bankGroups.length ? bankGroups : [[]]).map((group, i) => bankRowsFor(group) + (i === 0 && nameDate ? 1 : 0));
+  const bankRows = (bankGroups.length ? bankGroups : [[]]).map((group, i) => bankRowsFor(group) + (i === 0 && nameDate ? NAME_DATE_ROWS : 0));
   const sheetPages = paginate(lines, { bankRows });
   const keyPages = paginate(lines, { bankRows: 0, answers: true });
   const total = sheetPages.length + (withKey ? keyPages.length : 0);

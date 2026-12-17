@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAlt, appendImport, applyEdit, blankSpans, blurKeepsEditorOpen, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
-  serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank,
+  addAlt, appendImport, applyEdit, blankSpans, blurKeepsEditorOpen, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, NAME_DATE_ROWS, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
+  serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank, type Line,
 } from '../../src/islands/fillin/model';
 
 const line = (raw: string) => parseLine(raw, 'x');
@@ -221,6 +221,58 @@ describe('long word banks', () => {
     const pages = paginate(many, { bankRows: [10, 10] });
     expect(pages.flat().map((l) => l.id)).toEqual(many.map((l) => l.id));
     expect(pages.slice(0, 2).map((page) => page.length)).toEqual([5, 8]);
+  });
+
+  // The print model: 18 rows a page, 3 of them the first page's header, plus the bank (and name and date) rows each page reserves.
+  const budgetCheck = (pages: Line[][], bankRows: readonly number[], answers = false) =>
+    pages.forEach((page, i) => {
+      const start = (i === 0 ? 3 : 0) + (bankRows[i] ?? 0);
+      const used = start + page.reduce((sum, l) => sum + rowsFor(l, 0, answers), 0);
+      // Only a line taller than a whole page may overflow, and then it is alone on a page with no bank.
+      if (used > 18) expect({ page: i, lines: page.length, bank: bankRows[i] ?? 0, alone: start + rowsFor(page[0]!, 0, answers) > 18 }).toEqual({ page: i, lines: 1, bank: 0, alone: true });
+    });
+  const tall = (words: number, id: string) => parseLine(`${'abcd '.repeat(words)}[[x]]`, id);
+  const bankFor = (count: number, nameDate: boolean) => {
+    const groups = splitBank(Array.from({ length: count }, (_, i) => `term${i}`));
+    return (groups.length ? groups : [[]]).map((group, i) => bankRowsFor(group) + (i === 0 && nameDate ? NAME_DATE_ROWS : 0));
+  };
+  it('moves a tall first line off a full bank page instead of cutting it off', () => {
+    const first = tall(40, 'first');
+    expect(rowsFor(first)).toBeGreaterThanOrEqual(4);
+    const bankRows = [13, 7];
+    const pages = paginate([first, line('Then a [[word]]')], { bankRows });
+    expect(pages[0]).toEqual([]);
+    expect(pages[1]!.map((l) => l.id)[0]).toBe('first');
+    budgetCheck(pages, bankRows);
+    // The same with a real bank of about 90 words and the name and date lines.
+    const real = bankFor(90, true);
+    expect(real[0]! + 3).toBeGreaterThan(18 - rowsFor(first));
+    const realPages = paginate([first], { bankRows: real });
+    expect(realPages.flat().map((l) => l.id)).toEqual(['first']);
+    budgetCheck(realPages, real);
+  });
+  it('keeps every page within its rows for any bank size and line height', () => {
+    const giant = parseLine(`[[${'a'.repeat(1100)}]]`, 'giant');
+    expect(rowsFor(giant, 0, true)).toBeGreaterThan(18);
+    for (const count of [0, 5, 20, 45, 90, 150, 300]) {
+      for (const nameDate of [false, true]) {
+        const bankRows = bankFor(count, nameDate);
+        for (const words of [1, 10, 25, 50, 99]) {
+          const lines = Array.from({ length: 12 }, (_, i) => tall(i % 3 === 0 ? words : 2, `${count}-${words}-${i}`));
+          const pages = paginate(lines, { bankRows });
+          expect(pages.flat().map((l) => l.id)).toEqual(lines.map((l) => l.id));
+          expect(pages.length).toBeGreaterThanOrEqual(bankRows.filter((rows) => rows > 0).length);
+          // Every page holds a line or bank rows: no empty pages.
+          pages.forEach((page, i) => expect(page.length > 0 || (bankRows[i] ?? 0) > 0).toBe(true));
+          budgetCheck(pages, bankRows);
+        }
+        const withGiant = [line('A [[word]]'), giant, line('After [[it]]')];
+        const keyPages = paginate(withGiant, { bankRows, answers: true });
+        expect(keyPages.flat().map((l) => l.id)).toEqual(withGiant.map((l) => l.id));
+        expect(keyPages.find((page) => page.some((l) => l.id === 'giant'))!.length).toBe(1);
+        budgetCheck(keyPages, bankRows, true);
+      }
+    }
   });
 });
 
