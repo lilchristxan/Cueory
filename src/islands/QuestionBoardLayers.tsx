@@ -8,6 +8,7 @@ import type { CalcState } from '../lib/math-board/calculator';
 import BoardLayers from './BoardLayers';
 import { CalculatorPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, TachyyyTile } from './ScratchBoardParts';
+import PracticeMoreMenu from './PracticeMoreMenu';
 
 export interface QuestionBoardOptions {
   /** Show the calculator button and panel. Only for math questions. */
@@ -34,9 +35,10 @@ export default function QuestionBoardLayers({ calculator = false, startCalc, roo
       top={({ focus, toggleFocus, race, clock, toggleRace }) => (
         <div className="mb-top qb-top" data-testid="board-top">
           {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
-          <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" />
+          <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} testId="focus" hidePhone />
           {calculator ? <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" /> : null}
-          <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} testId="tachyyy-button"><TachyyyTile /></IconButton>
+          <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} testId="tachyyy-button" hidePhone><TachyyyTile /></IconButton>
+          <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} race={race} toggleRace={toggleRace} />
         </div>
       )}
       panels={({ focus }) => (

@@ -15,7 +15,6 @@ const URL = '/preview/anatomy-lab?fixture';
 async function openClosedLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   // The slider is on screen at every size and comes alive with the model (labels now sits in the controls box).
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });

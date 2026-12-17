@@ -3,7 +3,7 @@
  * A globally available mode may be unavailable for this lesson.
  */
 import type { StudyMode } from '../config/modes';
-import { GENERATED_MODES, HUB_ORDER, type CatalogLesson, type ModeId } from './catalog';
+import { GENERATED_MODES, SHOWN_HUB_ORDER, type CatalogLesson, type ModeId } from './catalog';
 
 export interface LessonModeTile {
   mode: StudyMode;
@@ -25,7 +25,7 @@ export function lessonModeTiles(
   lesson: Pick<CatalogLesson, 'href' | 'modes'>,
   modes: readonly StudyMode[],
 ): LessonModeTile[] {
-  return HUB_ORDER.map((id) => {
+  return SHOWN_HUB_ORDER.map((id) => {
     const mode = modes.find((candidate) => candidate.id === id);
     if (!mode) throw new Error('Study mode is missing from src/config/modes.ts: ' + id);
     const route = lesson.modes.find((candidate) => candidate.id === id)?.href;

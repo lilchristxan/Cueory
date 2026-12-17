@@ -104,7 +104,8 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
     drag.current = null;
     if (d.moved && posRef.current) writePos(posRef.current);
   };
-  const onGrabKey = (e: React.KeyboardEvent) => {
+  const onGrabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    e.currentTarget.dataset.kb = 'true';
     if (!posRef.current) return;
     const { size, vp, inset } = measure();
     const next = moveByKey(posRef.current, e.key, e.shiftKey, size, vp, inset);
@@ -121,7 +122,7 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
     <section ref={panelRef} className="mb-panel" data-p="calc" data-keys={keysHidden ? 'hidden' : 'shown'} aria-label="calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
       <div className="mb-panel-head">
         <button type="button" className="mb-grab" aria-label="calculator, move with arrow keys" data-testid="calc-grab"
-          onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd} onKeyDown={onGrabKey}>
+          onPointerDown={(e) => { delete e.currentTarget.dataset.kb; onGrabDown(e); }} onBlur={(e) => { delete e.currentTarget.dataset.kb; }} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd} onKeyDown={onGrabKey}>
           <svg className="mb-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
             <circle cx="4" cy="3" r="1.3" /><circle cx="10" cy="3" r="1.3" /><circle cx="4" cy="7" r="1.3" /><circle cx="10" cy="7" r="1.3" /><circle cx="4" cy="11" r="1.3" /><circle cx="10" cy="11" r="1.3" />
           </svg>

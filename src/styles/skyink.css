@@ -1,0 +1,133 @@
+/* W16 (#1545): W19's full-gamut proof requires a matched ink and
+   at least 90% Ivory/Walnut backing. Do not interpolate opposing text
+   and background colors: the midpoint has insufficient contrast.
+   The SSR home marker activates backing before the first SkyState.
+   Effective palette selection and decorative fades still require SkyState. */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) {
+  --sky-ink-veil-alpha: 0.90;
+  --veil-alpha: var(--sky-ink-veil-alpha);
+  --sky-ink-backplate: rgb(var(--veil-rgb) / var(--sky-ink-veil-alpha));
+  --sky-ink-fade: 1.2s;
+  --sky-ink-reveal-duration: 600ms;
+}
+
+/* Copper Shine brightens the backing during the existing Explore sweep.
+   W19's worst-case composite requires a weaker peak under light ink.
+   Daytime and all non-sky pages keep their original glint. */
+:root[data-sky-ink="light"],
+:root[data-theme="dark"]:not([data-sky-ink]):has(> body[data-living-sky]) {
+  --explore-glint: color-mix(in srgb, var(--color-copper-shine) 25%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-sky-ink]):has(> body[data-living-sky]) {
+    --explore-glint: color-mix(in srgb, var(--color-copper-shine) 25%, transparent);
+  }
+}
+
+/* Back the previously unbacked words without painting the whole sky.
+   The existing frosted panels and corner controls inherit the same veil
+   alpha. Preserve the artwork, focus rings, layout and tap targets. */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) :is(#hero-heading, #games-heading, .games-subtitle, #platter-heading, #labtease-heading, .soon-help) {
+  background-color: var(--sky-ink-backplate);
+  border-radius: var(--radius-md);
+  inline-size: fit-content;
+  margin-inline: auto;
+  box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
+:root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark, [data-site-footer]) {
+  background-color: var(--sky-ink-backplate);
+}
+
+:root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark) {
+  border-radius: var(--radius-pill);
+}
+
+/* The icons need a visible hover/focus state as well as the ink. */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .social-mark:is(:hover, :focus-visible) {
+  color: var(--color-ink);
+}
+
+
+/* W19: the exposed controls need a focus indicator distinguishable from
+   any sky color, even before the first state. Fill the existing outline
+   gap with the opposite palette color, then use the text ink for the
+   outer band. The two adjacent opaque bands contrast with each other.
+   Keep the original geometry and native forced-colors focus treatment. */
+@media (forced-colors: none) {
+  :root:is([data-sky-ink], :has(> body[data-living-sky]))
+    :is(.home-brand, .corner-button, [data-menu-search], [data-account-toggle],
+      .stage-tip, .copper-button, .explore-tile, .social-mark, .platter-vial,
+      .gs-nav, .games-dot, .games-stage-action, .gcard):focus-visible {
+    outline: var(--focus-width) solid var(--color-ink);
+    outline-offset: var(--focus-offset);
+    box-shadow: 0 0 0 var(--focus-offset) var(--color-page);
+  }
+}
+
+/* Flush an atomic foreground/backplate switch, then restore normal
+   component interactions. This applies only during a changed sky frame. */
+:root[data-sky-ink-swap],
+:root[data-sky-ink-swap] *,
+:root[data-sky-ink-swap] :not(.stage-photo)::before,
+:root[data-sky-ink-swap] :not(.stage-photo)::after {
+  transition-property: none !important;
+}
+
+/* The approved 1.2 s cross-fade is applied to decorative artwork, not
+   opposing readable colors. The existing W15 mask clips the parent and
+   both children together; its geometry/compositing is unchanged. */
+:root[data-sky-ink] .stage-photo {
+  background-image: none;
+}
+
+:root[data-sky-ink] .stage-photo::before,
+:root[data-sky-ink] .stage-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+:root[data-sky-ink] .stage-photo::before {
+  background-image: url('/design/home-v3/stage-light.webp');
+  opacity: 1;
+}
+
+:root[data-sky-ink] .stage-photo::after {
+  background-image: url('/design/home-v3/stage-evening.webp');
+  opacity: 0;
+}
+
+:root[data-sky-ink="light"] .stage-photo::before { opacity: 0; }
+:root[data-sky-ink="light"] .stage-photo::after { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-sky-ink] .stage-photo::before,
+  :root[data-sky-ink] .stage-photo::after {
+    transition: opacity var(--sky-ink-fade) ease;
+  }
+}
+
+/* The global reduced-motion rule shortens transitions, but it does not
+   remove their property. Explicitly disable these decorative layers. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sky-ink] .stage-photo::before,
+  :root[data-sky-ink] .stage-photo::after {
+    transition: none;
+  }
+}
+
+/* D-62's scroll entrance can retain its rise, but fading the entire
+   readable group also fades its backplate. At small opacity that defeats
+   the full-gamut contrast guarantee. Keep the existing waiting/keyboard
+   state machine and make readable groups opaque as soon as revealed. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:is([data-sky-ink], :has(> body[data-living-sky])) [data-reveal="shown"] {
+    transition: translate var(--sky-ink-reveal-duration) ease-out;
+  }
+}

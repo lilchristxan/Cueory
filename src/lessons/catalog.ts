@@ -80,6 +80,11 @@ export type CompanionKind = 'cards' | 'fill-in' | 'organizer';
 /** The hub's order of every mode (Task 81). */
 export const HUB_ORDER: readonly ModeId[] = ['cards', 'learn', 'matching', 'organizer', 'fill-in', 'label-it', 'questions'];
 
+/** Modes kept in the code but not offered to students (matching, Christian 2026-12-06). Their pages still build. */
+export const HIDDEN_MODES: ReadonlySet<ModeId> = new Set<ModeId>(['matching']);
+/** The hub's order without the hidden modes: what a student can choose. */
+export const SHOWN_HUB_ORDER: readonly ModeId[] = HUB_ORDER.filter((id) => !HIDDEN_MODES.has(id));
+
 export interface LessonFile {
   id: string;
   data: { title: string; summary: string; status: string; course: string; order: number };

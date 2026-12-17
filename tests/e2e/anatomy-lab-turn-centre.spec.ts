@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
+import { pointerTrace, startPointerTrace } from './pointer-trace';
 
 /**
  * The controls turn the body about its own centre (Christian, 2026-12-05): the arrows never swing the model off the
@@ -10,7 +11,7 @@ import { markPanelsSeen } from './clock';
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
+  // The lab now opens on page load; wait for its stage instead of the removed cover button.
   await expect(page.getByTestId('anatomy-stage')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
   const drawer = page.getByRole('group', { name: 'panels' }).getByRole('button', { name: 'controls', exact: true });
@@ -58,31 +59,35 @@ test.describe('anatomy lab: turning about the centre', () => {
   test('holding tilt up then down stops short of the poles, stays centred and stops on release', async ({ page }) => {
     const canvas = await openLab(page);
     const box = page.getByRole('region', { name: 'controls' });
+    // A failed check below says what the page heard during that hold (pointer-trace.ts). Nothing is checked by it.
+    let heard = '';
     const hold = async (name: string) => {
       const button = box.getByRole('button', { name, exact: true });
       await button.scrollIntoViewIfNeeded();
       const at = (await button.boundingBox())!;
+      await startPointerTrace(page, { selector: 'canvas[data-camera-polar]', attributes: ['data-camera-polar'] });
       await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
       await page.mouse.down();
       await page.waitForTimeout(2000);
       const during = await read(canvas);
+      heard = await pointerTrace(page, `Held "${name}" at ${Math.round(at.x + at.width / 2)},${Math.round(at.y + at.height / 2)} for 2000 ms.`);
       await page.mouse.up();
       return during;
     };
     const during = await hold('tilt up');
     // Each button runs to one end of the range and stops there: never past the margin from straight above or below.
-    expect(during.polar).toBeGreaterThanOrEqual(29);
-    expect(during.polar).toBeLessThanOrEqual(151);
-    expect(Math.abs(during.polar - 90)).toBeGreaterThan(50);
+    expect(during.polar, heard).toBeGreaterThanOrEqual(29);
+    expect(during.polar, heard).toBeLessThanOrEqual(151);
+    expect(Math.abs(during.polar - 90), heard).toBeGreaterThan(50);
     await expectCentred(canvas);
     const still = await read(canvas);
     await page.waitForTimeout(500);
     expect(await read(canvas)).toEqual(still);
 
     const down = await hold('tilt down');
-    expect(down.polar).toBeGreaterThanOrEqual(29);
-    expect(down.polar).toBeLessThanOrEqual(151);
-    expect(Math.abs(down.polar - during.polar)).toBeGreaterThan(40); // it turned back, and did not jump past the end
+    expect(down.polar, heard).toBeGreaterThanOrEqual(29);
+    expect(down.polar, heard).toBeLessThanOrEqual(151);
+    expect(Math.abs(down.polar - during.polar), heard).toBeGreaterThan(40); // it turned back, and did not jump past the end
     await expectCentred(canvas);
     const rest = await read(canvas);
     await page.waitForTimeout(500);

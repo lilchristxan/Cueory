@@ -8,7 +8,9 @@ import SignupPopup from '../components/SignupPopup.astro';
 import GloveNote from '../components/GloveNote.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { offline, promo as promoSettings, site } from '../config/site';
+import NotesDock from '../components/NotesDock.astro';
+import { accountHref, accountsOpen, offline, promo as promoSettings, site } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
 import { socialImageMeta } from '../config/socialimages';
 import { popupAllowedOn } from '../scripts/signuppopup';
 import { themeHeadScript } from '../scripts/theme';
@@ -52,11 +54,15 @@ interface Props {
    * the top of the screen. One switch for every game page: src/components/GamePage.astro passes it. Off by default.
    */
   bareHeader?: boolean;
+  /** Leaves out the site footer too (a full-screen page, D-207's rule extended: /breaks). Off by default. */
+  bareFooter?: boolean;
   /** The page lays out its own full width (the /play hub, option B): no page-width cap or side padding on <main>. */
   wide?: boolean;
+  /** Place the centered overlay SiteHeader above a full-bleed cover banner (e.g. /profile). */
+  overlayHeader?: boolean;
 }
 
-const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, wide = false, plainBackground = false } = Astro.props;
+const { title, description = site.description, variant = 'default', noindex = false, canonicalTo, promo = true, flagItem, hideFlag = false, socialImage: socialImagePath = '/share/study-ivory.png', accountsOff = false, bareHeader = false, bareFooter = false, wide = false, plainBackground = false, overlayHeader = false } = Astro.props;
 // Browser-tab titles use the lowercase brand voice: "privacy · cueory" (D-47).
 const fullTitle = title === site.name || title === site.wordmarkName ? site.wordmarkName : `${title} · ${site.wordmarkName}`;
 // Astro's static file build may expose /index.html or /privacy.html as the pathname.
@@ -76,6 +82,10 @@ const showPromo = promoSettings.show && promo && !isStudy;
 const showSignupPopup = promo && !isStudy && popupAllowedOn(Astro.url.pathname);
 // The title a page has in site search results (D-49): its own title, and "home" for the home page.
 const searchTitle = isHome ? 'home' : title;
+// The Notes side panel (tablet and up) on course, study and learning pages.
+// Not on the pre-tests: they are assessments, and their pages sit right at the study JavaScript budget.
+const showNotes = isStudy && Astro.url.pathname.startsWith('/learn') && !Astro.url.pathname.startsWith('/learn/pretest');
+const notesSignIn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env)) ? `/signin?next=${encodeURIComponent(canonicalPath)}` : accountHref;
 ---
 
 <!doctype html>
@@ -133,7 +143,7 @@ const searchTitle = isHome ? 'home' : title;
     </a>
     {!bareHeader && <BuildingNotice />}
     {
-      bareHeader ? <slot name="header" /> : isHome ? (
+      bareHeader ? <slot name="header" /> : isHome || overlayHeader ? (
         <div class="home-header-wrap relative z-20 h-0">
           <SiteHeader overlay accountsOff={accountsOff} />
         </div>
@@ -153,10 +163,11 @@ const searchTitle = isHome ? 'home' : title;
     >
       <slot />
     </main>
-    <SiteFooter hideFlag={hideFlag} flagItem={flagItem} accountsOff={accountsOff} />
+    {!bareFooter && <SiteFooter hideFlag={hideFlag} flagItem={flagItem} accountsOff={accountsOff} />}
     {showPromo && <PromoPanel />}
     {showSignupPopup && <SignupPopup />}
     <GloveNote />
+    {showNotes && <NotesDock signInHref={notesSignIn} />}
     <!--
       Offline copies of pages (ROADMAP Task 5): an external file (built from src/scripts/offline.ts) that registers
       /sw.js after the page has loaded, in a built site only and while `offline.enabled` (src/config/site.ts) is true.

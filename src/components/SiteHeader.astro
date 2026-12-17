@@ -172,6 +172,11 @@ const bar = !quiet;
     transition: transform var(--duration-base, 240ms) var(--ease-soft, ease);
   }
 
+  /* The open anatomy lab lifts the hidden header clear at once (anatomy-lab.css), without the slide. */
+  :global(html.lab-open) header.site-header-sticky {
+    transition: none;
+  }
+
   header.site-header-sticky.is-tucked {
     transform: translateY(-100%);
     pointer-events: none;

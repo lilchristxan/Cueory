@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { toggleTools } from './board-tools';
 
 /**
  * Practice declutter (design audit findings 2 and 3, Dec 2026).
@@ -187,13 +188,8 @@ for (const screen of screens) {
       expect(Math.min(...buttons.map((b) => b.left))).toBeGreaterThanOrEqual(0);
       expect(Math.max(...buttons.map((b) => b.right))).toBeLessThanOrEqual(360);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      // Hide the tools: the dock is gone (math pages: the menu's item; study pages: the eye).
-      if (screen.route.includes('/practice/')) {
-        await page.getByTestId('practice-more').tap();
-        await page.getByTestId('practice-more-list').getByRole('button', { name: 'Hide the tools' }).tap();
-      } else {
-        await page.getByTestId('focus').tap();
-      }
+      // Hide the tools: the dock is gone (the More menu's item on a phone).
+      await toggleTools(page);
       await expect(dock).toHaveCount(0);
       await expect(page.getByTestId('more-tools')).toHaveCount(0);
     });

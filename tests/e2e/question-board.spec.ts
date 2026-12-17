@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openMoreTools } from './board-tools';
+import { expectMenuItem, openMoreTools, toggleRace, toggleTools } from './board-tools';
 
 /**
  * The scratch board around the question box on the ordinary study pages (28 Nov 2026): the background outside the box is a
@@ -222,8 +222,16 @@ for (const theme of ['light', 'dark'] as const) {
       // The phone and tablet strip is the approved short set (no pencil); the side palette has all five tools.
       const tools = page.viewportSize()!.width >= 960 ? ['marker', 'pencil'] : ['marker'];
       await openMoreTools(page); // on a phone redo, zoom and clear are in the dock's More tools popover
-      for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in', 'hide the tools for a clean board']) {
+      for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in']) {
         await expect(page.getByRole('button', { name }).first()).toBeAttached();
+      }
+      // The eye: its own button, or on a phone the More menu's item.
+      if (page.viewportSize()!.width < 640) {
+        await page.getByTestId('practice-more').click();
+        await expect(page.getByRole('button', { name: 'Hide the tools' })).toBeVisible();
+        await page.keyboard.press('Escape');
+      } else {
+        await expect(page.getByRole('button', { name: 'hide the tools for a clean board' }).first()).toBeAttached();
       }
       // Pressing a tool with the keyboard works.
       const marker = page.getByRole('button', { name: 'highlighter' }).first();
@@ -247,28 +255,35 @@ for (const theme of ['light', 'dark'] as const) {
     test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {
       await open(page, questionsRoute, theme);
       await page.getByRole('button', { name: 'highlighter' }).first().click();
-      await page.getByTestId('focus').click();
+      await toggleTools(page);
       await page.getByRole('radio').first().click({ timeout: 5000 });
       await expect(page.getByRole('radio').first()).toBeChecked();
-      await page.getByTestId('focus').click();
+      await toggleTools(page);
       await expect(page.getByRole('button', { name: 'highlighter' }).first()).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('hide tools (the eye) clears the board for writing room, and tachyyy shows a clock', async ({ page }) => {
       await open(page, learnRoute, theme);
       const eye = page.getByTestId('focus');
+      const phone = page.viewportSize()!.width < 640;
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
-      await eye.click();
-      await expect(eye).toHaveAttribute('aria-pressed', 'true');
+      await toggleTools(page);
+      // The eye's own button is hidden on a phone, where the More menu's item does the same job and shows the state in its name.
+      if (phone) await expectMenuItem(page, 'Show the tools');
+      else await expect(eye).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByRole('button', { name: 'marker' })).toHaveCount(0);
       await expect(page.locator('[data-testid="zoom-out"]:visible')).toHaveCount(0);
-      await eye.click();
+      await toggleTools(page);
+      if (phone) await expectMenuItem(page, 'Hide the tools');
       await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
       const tach = page.getByTestId('tachyyy-button');
-      await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
-      await tach.click();
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', false);
+      else await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
+      await toggleRace(page);
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', true);
       await expect(page.getByTestId('race-clock')).toHaveText(/^0:0\d$/);
-      await tach.click();
+      await toggleRace(page);
+      if (phone) await expectMenuItem(page, 'Tachyyy mode', false);
       await expect(page.getByTestId('race-clock')).toHaveCount(0);
     });
 

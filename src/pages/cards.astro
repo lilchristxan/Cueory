@@ -1,0 +1,20 @@
+---
+/**
+ * The flashcards builder (Christian's approved boards, 2026-12-06): build a set of cards, study it, export it as CSV and
+ * print it. Nothing is saved yet: a signed-out student sees "Sign in to save", and the set lives in the open tab only.
+ * Saving to an account is a later pull request.
+ */
+import Layout from '../layouts/Layout.astro';
+import FlashcardsApp from '../islands/flashcards/FlashcardsApp';
+import { accountHref, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
+import '../styles/flashcards.css';
+
+const accountsOn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const signInHref = accountsOn ? '/signin?next=%2Fcards' : accountHref;
+---
+
+<Layout title="Cards" description="Make your own flashcards, study them, and print or export them." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
+  <FlashcardsApp client:only="react" signInHref={signInHref} />
+  <noscript><p class="mx-auto max-w-page px-gutter py-section">The cards builder needs JavaScript.</p></noscript>
+</Layout>

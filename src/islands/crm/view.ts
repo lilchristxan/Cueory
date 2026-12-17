@@ -56,6 +56,10 @@ export interface StatView {
   notes: Note[];
   /** True when the value was withheld (fewer than the floor) or is not collected yet. */
   withheld: boolean;
+  /** Daily points for a small trend line, when the screen's database answer carries them. */
+  spark?: Point[];
+  /** In and out bars (money this month): `fraction` is the share of the larger amount. */
+  bars?: Array<{ label: string; value: string; fraction: number; tone: 'in' | 'out' }>;
 }
 
 export interface TableRow { label: string; value: string; share: string; fraction: number; other: boolean; /** Extra number columns (money by month); when set they replace value and share on screen. */ cells?: string[] }
@@ -171,13 +175,23 @@ export function overviewView(d: StatsOverview): ScreenView {
   const focalMetric = pick(d.headline, 'visits') ?? d.headline[0];
   const rest = d.headline.filter((m) => m !== focalMetric);
   const money = d.money_this_month[0];
-  const supporting = rest.map((m) => statOf(m, days));
+  const sparkFor: Record<string, SeriesPoint[] | undefined> = { pageviews: d.series.pageviews, launch_new: d.series.launch_signups };
+  const supporting = rest.map((m) => {
+    const sv = statOf(m, days);
+    const pts = toPoints(sparkFor[m.key]);
+    return pts.length > 1 && !sv.withheld ? { ...sv, spark: pts } : sv;
+  });
   if (money) {
+    const top = Math.max(1, money.in, money.out);
     supporting.push({
       id: 'money-month', label: `Money this month (${money.currency})`, value: formatMoney(money.net, money.currency),
       meaning: `In ${formatMoney(money.in, money.currency)}, out ${formatMoney(money.out, money.currency)}.`,
       trend: fromContractTrend(null), reading: `Net this month is ${formatMoney(money.net, money.currency)}: in ${formatMoney(money.in, money.currency)}, out ${formatMoney(money.out, money.currency)}.`,
       notes: [], withheld: false,
+      bars: [
+        { label: 'In', value: formatMoney(money.in, money.currency), fraction: money.in / top, tone: 'in' },
+        { label: 'Out', value: formatMoney(money.out, money.currency), fraction: money.out / top, tone: 'out' },
+      ],
     });
   }
   return {

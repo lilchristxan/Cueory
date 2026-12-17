@@ -65,9 +65,9 @@ test.describe('/preview/admin-crm', () => {
     await page.goto('/preview/admin-crm#traffic');
     await expect(page.locator('main')).not.toContainText('Counted');
     await page.goto('/preview/admin-crm#sponsor-kit');
-    await expect(page.getByTestId('kit-range')).toContainText('last 30 days');
+    await expect(page.getByTestId('kit-range')).toContainText('Last 30 days');
     await page.getByRole('radio', { name: '90 days' }).check();
-    await expect(page.getByTestId('kit-range')).toContainText('last 90 days');
+    await expect(page.getByTestId('kit-range')).toContainText('Last 90 days');
   });
 
   test('every chart has a text alternative and a table of its numbers', async ({ page }) => {

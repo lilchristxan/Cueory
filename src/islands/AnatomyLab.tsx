@@ -12,13 +12,14 @@ import {
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { createHoldRepeat } from './holdrepeat';
+import { createHoldRepeat, HOLD_EVERY_MS } from './holdrepeat';
 import { createGeneration, createOnDemandLoader, publishAnatomyFile, knownMissingStructureIds, filesForLayer, idsForFiles, initialLayerPlan, firstLayer, layerNeedsReveal, visibilityAfterLayerDownload, lazyPeel, lazyRestore, needsBulkLayerConfirmation, needsSavedViewConsent, showAllPlan, structureLoadNote, type OnDemandLoader } from './anatomylazy';
 import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscene';
 import { createAnatomyOpenGate } from './anatomyopen';
 import { buildSearchIndex, searchAllSystems, type SearchHit, type SearchIndex } from './anatomyallsearch';
 import '../styles/anatomy-lab.css';
 import AnatomyLabCover from './AnatomyLabCover';
+import AnatomyTextRecall from './AnatomyTextRecall';
 import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
@@ -211,7 +212,7 @@ const plainButton =
 const MORE_PEEK_PX = 160;
 
 const STEP = Math.PI / 24; // 7.5° a press
-const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
+const HOLD_STEP = STEP / 3; // 2.5° per HOLD_EVERY_MS while an arrow is held: 50° a second, whatever the timer cadence (holdrepeat.ts)
 const ZOOM_IN = 0.85;
 /** How many nearby structures "show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
@@ -308,6 +309,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // It is never duplicated in the unopened page's hydration data. Keep the fixture first.
     return systemsForView(baseSystems, phase === 'open' || phase === 'error', wantsFixture ? fixture : null);
   }, [baseSystems, fixture, phase]);
+  // The text "name it" practice offered when 3D cannot run: individual systems only, as the page's own list.
+  const recallSystems = useMemo(() => {
+    const wantsFixture = fixture && new URLSearchParams(window.location.search).has('fixture');
+    return systemsForView(baseSystems, false, wantsFixture ? fixture : null);
+  }, [baseSystems, fixture]);
   // A lesson can link straight to a system and structure: ?system=heart&structure=FMA7204 (src/islands/anatomyviews.ts).
   const focus = useMemo(() => focusFromSearch(window.location.search), []);
   const focusSystemDone = useRef(false);
@@ -496,6 +502,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const loaderRef = useRef<OnDemandLoader<LoadResult> | null>(null);
 
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusFallbackOnNextError = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controlsButtonRef = useRef<HTMLButtonElement>(null);
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
@@ -722,11 +729,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   useEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
 
   // ── Open: load three.js and the scene module only now ─────────────────────────────────────────────────────────────
-  const open = useCallback(async () => {
+  const open = useCallback(async (focusError = true) => {
     // A double tap must not start two competing WebGL scenes. An unmount invalidates the
     // ticket before either the dynamic import or the next animation frame can finish.
     const attempt = openGate.begin();
     if (attempt === null) return;
+    focusFallbackOnNextError.current = focusError;
     setBulkPrompt(null);
     setPosture('standing');
     postureRef.current = 'standing';
@@ -1369,13 +1377,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
-    if (autoOpen) void openRef.current();
+    if (autoOpen) void openRef.current(false);
   }, [autoOpen]);
 
   useEffect(() => {
-    if (phase === 'open') canvasRef.current?.focus();
-    if (phase === 'error') fallbackHeadingRef.current?.focus();
-  }, [phase]);
+    // A lab that opens by itself on page load never moves focus: keyboard students start at the skip link. Only an open
+    // the student asked for (the cover button) hands focus to the 3D view.
+    if (phase === 'open') {
+      if (!autoOpen) canvasRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+    // A passive startup failure is announced by role=alert; only move focus after the student explicitly retries.
+    if (phase === 'error' && focusFallbackOnNextError.current) {
+      fallbackHeadingRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+  }, [phase, autoOpen]);
 
   // The skin system is drawn as a glowing outline while anything else is showing (src/islands/anatomyscene.ts).
   const skinIds = useMemo(
@@ -1612,27 +1629,42 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }));
   useEffect(() => {
     const hold = holdRef.current;
-    return () => hold.stop();
+    return () => { hold.stop(); releaseHold.current(); };
   }, []);
   // One hold at a time. Only the arrow that started it may end it: pressing a second arrow moves focus, and the blur
   // of the first arrow used to stop the new hold before it began (the view then sat still, or jumped on release).
   const heldArrow = useRef<string | null>(null);
+  const releaseHold = useRef<() => void>(() => {});
   const holdToTurn = (yaw: number, pitch: number) => {
     const key = `${yaw}:${pitch}`;
     const release = () => {
       if (heldArrow.current !== key) return;
       heldArrow.current = null;
       holdRef.current.stop();
+      releaseHold.current();
+      releaseHold.current = () => {};
     };
     return {
       onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
         if (event.button !== 0 || !ready) return;
         heldArrow.current = key;
-        holdRef.current.start(() => turnRef.current(yaw, pitch));
+        // The release is also heard on the window, so letting go ends the hold in every engine, even when the
+        // pointer has left the button or the browser never sends the button its own pointerup.
+        releaseHold.current();
+        const ends = ['pointerup', 'pointercancel', 'mouseup', 'blur'] as const;
+        for (const type of ends) window.addEventListener(type, release);
+        releaseHold.current = () => { for (const type of ends) window.removeEventListener(type, release); };
+        // Each repeat turns by the time that has passed, so the speed is the same however often the timer runs.
+        holdRef.current.start((elapsedMs) => {
+          const share = elapsedMs / HOLD_EVERY_MS;
+          turnRef.current(yaw * share, pitch * share);
+        });
       },
       onPointerUp: release,
       onPointerLeave: release,
       onPointerCancel: release,
+      onLostPointerCapture: release,
+      onMouseUp: release,
       onBlur: release,
     };
   };
@@ -1975,6 +2007,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </div>
           </fieldset>
         )}
+
+        <AnatomyTextRecall systems={recallSystems} drafts={drafts} />
 
         <section aria-labelledby="anatomy-text-fallback-heading" className="space-y-3">
           <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">structure names: {system.title}</h2>
@@ -2639,7 +2673,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
         </div>
 
-        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage">
+        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage" data-ready={phase === 'open' ? 'true' : 'false'}>
           <div ref={ringRef} className="lab-selring" aria-hidden="true" data-testid="anatomy-selection-ring" />
           <svg className="lab-leader hidden lg:block" aria-hidden="true" data-testid="anatomy-leader"><line ref={leaderRef} /></svg>
           <div className={`relative ${recall ? 'h-(--lab-nameit-view-height)' : 'h-(--lab-stage-height-small)'} lg:absolute lg:inset-0 lg:h-auto`}>
@@ -3803,7 +3837,15 @@ function LabFullPage() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('lab-open');
-    return () => root.classList.remove('lab-open');
+    // The lab opens by itself and focuses the viewer. Its focus ring waits for the first key press, so a student who
+    // has not touched the keyboard sees no stray ring, and Tab or an arrow key shows it (anatomy-lab.css).
+    const onKey = () => { root.dataset.labKeys = ''; };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      root.classList.remove('lab-open');
+      delete root.dataset.labKeys;
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, []);
   return null;
 }

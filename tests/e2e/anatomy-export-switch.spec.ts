@@ -27,7 +27,6 @@ test('switching systems invalidates the previous PNG before React effects', asyn
   });
 
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   const fixture = page.getByRole('button', { name: 'fixture cube A', exact: true });
   await expect(fixture).toBeEnabled({ timeout: 20_000 });
@@ -61,7 +60,6 @@ test('switching systems invalidates the previous PNG before React effects', asyn
 test('switching systems during font preparation skips the obsolete PNG render', async ({ page }, info) => {
   test.skip(!isDesktopOfEachEngine(info), 'one font-preparation race check per browser engine');
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
     .toBeEnabled({ timeout: 20_000 });

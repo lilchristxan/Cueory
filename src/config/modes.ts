@@ -24,6 +24,8 @@ export interface StudyMode {
   text: string;
   /** Where the mode is open now, with the words on its link. */
   link?: { href: string; label: string };
+  /** Kept in the code but shown nowhere a student chooses a mode (Christian, 2026-12-06: matching is scrapped for now). */
+  hidden?: true;
   /** Links on every build, including the live site that holds the sample lesson back. */
   alwaysOpen?: true;
   /**
@@ -81,7 +83,7 @@ export interface StudyFeature {
   text: string;
 }
 
-export const studyModes: readonly StudyMode[] = [
+const allStudyModes: readonly StudyMode[] = [
   {
     id: 'video',
     name: 'video',
@@ -143,6 +145,7 @@ export const studyModes: readonly StudyMode[] = [
   },
   {
     id: 'matching',
+    hidden: true,
     name: 'matching',
     text: 'pair terms with what they mean.',
     link: { href: '/learn/study-skills/matching', label: 'try matching' },
@@ -248,3 +251,6 @@ export const studyModes: readonly StudyMode[] = [
     ],
   },
 ];
+
+/** Every mode a student can choose: the list above without the hidden ones. */
+export const studyModes: readonly StudyMode[] = allStudyModes.filter((mode) => !mode.hidden);

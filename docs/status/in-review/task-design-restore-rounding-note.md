@@ -1,0 +1,1 @@
+status: Task design, restore the rounding settings note ("set to this course's defaults. your instructor's rule wins.") that #1452 removed, with its style rule and the test assertion, exactly as before #1452 (it is safety-relevant guidance).

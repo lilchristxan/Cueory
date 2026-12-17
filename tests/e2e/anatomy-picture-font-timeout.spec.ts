@@ -50,7 +50,6 @@ test('exports an Anatomy Lab PNG when both browser font requests stall', async (
     return spy?.supported === true && document.fonts.load === spy.load;
   });
   expect(fontSpyInstalled, 'FontFaceSet.load spy stays installed after navigation').toBe(true);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
     .toBeEnabled({ timeout: 20_000 });

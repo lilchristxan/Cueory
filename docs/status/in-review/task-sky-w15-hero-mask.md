@@ -1,0 +1,1 @@
+status: w15, #1545 hero mask: approved responsive circle plus platform ellipse, with a source-edge-only feather on the opaque WebPs to prevent a horizontal seam below the dock. Unit contract tests and isolated Chromium pixel validation; full integrated verification pending.

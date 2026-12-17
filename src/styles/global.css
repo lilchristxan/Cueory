@@ -87,11 +87,13 @@
   }
 
   /* A Light or Dark pick (footer theme switch) also sets scrollbars and form controls. */
-  :root[data-theme="light"] {
+  :root[data-theme="light"]:where(:not([data-sky-ink])) ,
+  :root[data-sky-ink="dark"] {
     color-scheme: light;
   }
 
-  :root[data-theme="dark"] {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+  :root[data-sky-ink="light"] {
     color-scheme: dark;
   }
 
@@ -115,6 +117,33 @@
     font-weight: 600;
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  /* D-212: headings, sub-headings and their eyebrow/kicker lines are centred everywhere, set once here. The exceptions
+     below are the only places that stay start-aligned. In doubt, centre. */
+  h1,
+  h2,
+  h3,
+  .page-title,
+  .hero-eyebrow,
+  .modes-kicker {
+    text-align: var(--heading-align);
+  }
+
+  /* Exception: headings inside running reading text (article body, legal pages) stay start-aligned for readability. */
+  :is(.reading-copy, .lesson-body, .prose) :is(h2, h3) {
+    text-align: start;
+  }
+
+  /* Exception: user content in the Notebook editor, data tables, admin CRM tables, form labels, and card titles in
+     dense grids (centring breaks scanning). */
+  :is(.nb-editor, [contenteditable="true"], table, form label, [data-dense-grid]) :is(h1, h2, h3) {
+    text-align: start;
+  }
+
+  /* Exception: everything inside the anatomy lab keeps its own layout. */
+  :is(.anatomy-lab, [data-anatomy-lab]) :is(h1, h2, h3) {
+    text-align: start;
   }
 
   p {
@@ -463,12 +492,13 @@
     user-select: none;
   }
 
-  :root[data-theme="dark"] .hero-figure {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-figure ,
+  :root[data-sky-ink="light"] .hero-figure {
     filter: brightness(var(--hero-figure-evening-dim));
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-figure {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-figure {
       filter: brightness(var(--hero-figure-evening-dim));
     }
   }
@@ -493,13 +523,14 @@
     color: var(--hero-accent-base);
   }
 
-  :root[data-theme="dark"] .hero-accent {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-accent ,
+  :root[data-sky-ink="light"] .hero-accent {
     --hero-accent-base: var(--color-copper);
     --hero-accent-peak: color-mix(in srgb, var(--color-copper) 50%, var(--color-copper-glow));
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-accent {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-accent {
       --hero-accent-base: var(--color-copper);
       --hero-accent-peak: color-mix(in srgb, var(--color-copper) 50%, var(--color-copper-glow));
     }
@@ -550,7 +581,8 @@
     box-shadow: var(--shadow-soft);
   }
 
-  :root[data-theme="dark"] .hero-support {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-support ,
+  :root[data-sky-ink="light"] .hero-support {
     background-image: linear-gradient(
       110deg,
       color-mix(in srgb, var(--color-copper-deep) 26%, transparent),
@@ -559,7 +591,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-support {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-support {
       background-image: linear-gradient(
         110deg,
         color-mix(in srgb, var(--color-copper-deep) 26%, transparent),
@@ -824,20 +856,22 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .logo .logo-day {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .logo .logo-day {
       display: none;
     }
 
-    :root:not([data-theme="light"]) .logo .logo-evening {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .logo .logo-evening {
       display: block;
     }
   }
 
-  :root[data-theme="dark"] .logo .logo-day {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .logo .logo-day ,
+  :root[data-sky-ink="light"] .logo .logo-day {
     display: none;
   }
 
-  :root[data-theme="dark"] .logo .logo-evening {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .logo .logo-evening ,
+  :root[data-sky-ink="light"] .logo .logo-evening {
     display: block;
   }
 

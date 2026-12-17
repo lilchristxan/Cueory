@@ -93,7 +93,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('keys 1 to 9 do nothing while focus is on the board toolbar or outside the question box', async ({ page }) => {
       await open(page, theme);
-      const toolbarButton = page.locator('[data-testid="board-root"] .mb-top button, [data-testid="board-root"] .mb-palette button, [data-testid="board-root"] .mb-strip button').first();
+      const toolbarButton = page.locator('[data-testid="board-root"] .mb-top button:visible, [data-testid="board-root"] .mb-palette button:visible, [data-testid="board-root"] .mb-strip button:visible').first();
       await toolbarButton.focus();
       await expect(toolbarButton).toBeFocused();
       await page.keyboard.press('1');

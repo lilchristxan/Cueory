@@ -9,6 +9,8 @@ import { sizeOf } from './projects';
 
 async function open(page: Page, query = '') {
   await page.goto(`/organizer${query}`);
+  // A new organizer opens on "Start from a template" (PR 2); these tests want the canvas.
+  if (!query) await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('group', { name: 'Diagram canvas' })).toBeVisible();
 }
 const shape = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first();
