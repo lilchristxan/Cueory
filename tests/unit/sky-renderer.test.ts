@@ -371,6 +371,18 @@ describe('real lightning scheduler through the renderer', () => {
     stop?.();
   });
 
+  it('repeats the same strike for the same seed', () => {
+    const run = () => {
+      const f = fixture();
+      f.getState.mockReturnValue({ ...state, weather: { cloud: 1, storm: 1, rain: 1, snow: 0, hail: 0 } });
+      const stop = f.start({ lightningSeed: 11 });
+      for (let time = 0; time <= 4000; time += 34) f.tick(time);
+      stop?.();
+      return f.gl.uniform1f.mock.calls.filter((call) => call[0] === 'BX' || call[0] === 'BS').map((call) => call[1]);
+    };
+    expect(run()).toEqual(run());
+  });
+
   it('never strikes in fair weather', () => {
     const f = fixture();
     f.getState.mockReturnValue({ ...state, weather: { cloud: 0.2, storm: 0, rain: 0, snow: 0, hail: 0 } });
