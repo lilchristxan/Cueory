@@ -121,7 +121,7 @@ function CountTablets({ step, ui, set, onHold, locked, label, wide }: { step: Ex
   return (
     <div className="mk-case-body mk-case-tray">
       {label ? <div className="mk-case-drawlabel"><DrugLabel label={label} size={wide ? 'md' : 'sm'} /></div> : null}
-      <PillTray pill={step.pill} splittable={step.splittable} halves={ui.halves}
+      <PillTray pill={step.pill} splittable={step.splittable} halves={ui.halves} locked={locked}
         onChange={(halves) => { if (!locked) { setRefused(false); set({ halves }); } }}
         onSplitRefused={() => setRefused(true)} />
       {refused ? <Feedback tone="info" testId="case-split-refused">{step.splitRefused}</Feedback> : null}

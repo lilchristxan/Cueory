@@ -212,6 +212,12 @@ test('the tablet case that needs one and a half tablets: a whole, a split, a hal
       await expect(page.getByTestId('tray-count')).toContainText(/1\s*(1\/2|½|and a half)|1\.5/);
       await page.getByTestId('case-check').click();
       await expect(page.getByTestId('case-feedback')).toHaveAttribute('data-tone', 'good');
+      const counted = await page.getByTestId('tray-count').innerText();
+      for (const t of ['tray-add-whole', 'tray-split', 'tray-add-half', 'tray-remove']) {
+        await expect(page.getByTestId(t)).toBeDisabled();
+      }
+      await page.getByTestId('tray-add-whole').click({ force: true });
+      await expect(page.getByTestId('tray-count')).toHaveText(counted);
       await page.getByTestId('case-next').click();
       continue;
     }

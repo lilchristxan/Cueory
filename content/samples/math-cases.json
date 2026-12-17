@@ -533,13 +533,13 @@
           "title": "Pick the medication",
           "prompt": "Which vial matches the order for samplamide 1,750 units subcut?",
           "options": [
-            "samplamide-10000",
+            "samplamide-5000-expired",
             "samplamide-5000",
             "demozine-100"
           ],
           "answer": "samplamide-5000",
           "feedRight": "Samplamide 5,000 units in each mL: the drug on the order, in a single-dose vial.",
-          "feedWrong": "The order is for samplamide. Read the strength twice: 5,000 units/mL and 10,000 units/mL look alike."
+          "feedWrong": "The order is for samplamide. Read the whole label, including the expiration date: one of these vials is expired, and another is a different drug."
         },
         {
           "id": "inj-samplamide-syringe",
@@ -719,13 +719,13 @@
           "title": "Pick the medication",
           "prompt": "Which vial matches the order for practisol 70 mg IM?",
           "options": [
-            "practisol-100-inj",
+            "demozine-100",
             "practisol-25-tab",
             "practisol-50-inj"
           ],
           "answer": "practisol-50-inj",
           "feedRight": "Practisol injection, 50 mg in each mL, for intramuscular use: it matches the order.",
-          "feedWrong": "The order is practisol 70 mg IM. Check the form and the strength: 50 mg/mL, not 100 mg/mL, and an injection, not tablets."
+          "feedWrong": "The order is practisol 70 mg IM. Read the drug name, the form and the route on each label: the order is practisol, an injection for intramuscular use, not another drug and not tablets."
         },
         {
           "id": "inj-practisol-syringe",
@@ -906,12 +906,12 @@
           "prompt": "Which vial matches the order for trainoxin 184 mg IM?",
           "options": [
             "trainoxin-40-inj",
-            "trainoxin-80-inj",
+            "trainoxin-30-tab",
             "practisol-100-inj"
           ],
           "answer": "trainoxin-40-inj",
           "feedRight": "Trainoxin, 40 mg in each mL: the drug and strength this case uses.",
-          "feedWrong": "The order is for trainoxin. Use the 40 mg/mL vial; 80 mg/mL is a different strength."
+          "feedWrong": "The order is for trainoxin. Read the form and the drug name: the order is trainoxin as an injection for intramuscular use, not tablets and not another drug."
         },
         {
           "id": "inj-trainoxin-syringe",

@@ -10,6 +10,8 @@ export interface PillTrayProps {
   halves: number;
   onChange: (halves: number) => void;
   onSplitRefused?: () => void;
+  /** True once the step is answered correctly: every control is disabled so the cup cannot change. */
+  locked?: boolean;
   testId?: string;
 }
 
@@ -39,7 +41,7 @@ function Icon({ children }: { children: React.ReactNode }) {
   return <svg viewBox="0 0 24 24" className="mk-tray-btn-icon" aria-hidden="true" focusable="false">{children}</svg>;
 }
 
-export function PillTray({ pill, splittable, halves, onChange, onSplitRefused, testId = 'pill-tray' }: PillTrayProps) {
+export function PillTray({ pill, splittable, halves, onChange, onSplitRefused, locked = false, testId = 'pill-tray' }: PillTrayProps) {
   const uid = useId().replace(/:/g, '');
   const id = (n: string) => `mkt-${uid}-${n}`;
   const [state, setState] = useState<TrayState>(() => trayFromHalves(halves));
@@ -50,6 +52,7 @@ export function PillTray({ pill, splittable, halves, onChange, onSplitRefused, t
   }, [halves]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = (action: TrayAction) => {
+    if (locked) return;
     const r = trayReduce(state, action, splittable);
     if (r.refused) onSplitRefused?.();
     if (r.state === state) return;
@@ -173,19 +176,19 @@ export function PillTray({ pill, splittable, halves, onChange, onSplitRefused, t
       </p>
 
       <div className="mk-tray-actions">
-        <button type="button" className="mk-tray-btn" data-testid="tray-add-whole" onClick={() => act({ type: 'addWhole' })}>
+        <button type="button" className="mk-tray-btn" data-testid="tray-add-whole" disabled={locked} onClick={() => act({ type: 'addWhole' })}>
           <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 8v8M8 12h8" /></Icon>
           Add a whole tablet
         </button>
-        <button type="button" className="mk-tray-btn" data-testid="tray-split" onClick={() => act({ type: 'split' })}>
+        <button type="button" className="mk-tray-btn" data-testid="tray-split" disabled={locked} onClick={() => act({ type: 'split' })}>
           <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17" strokeDasharray="2 2.4" /></Icon>
           Split a tablet
         </button>
-        <button type="button" className="mk-tray-btn" data-testid="tray-add-half" disabled={state.spare < 1} onClick={() => act({ type: 'addHalf' })}>
+        <button type="button" className="mk-tray-btn" data-testid="tray-add-half" disabled={locked || state.spare < 1} onClick={() => act({ type: 'addHalf' })}>
           <Icon><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" /><path d="M17.5 9v6M14.5 12h6" /></Icon>
           Add a half tablet
         </button>
-        <button type="button" className="mk-tray-btn" data-testid="tray-remove" disabled={state.cup.length === 0} onClick={() => act({ type: 'removeLast' })}>
+        <button type="button" className="mk-tray-btn" data-testid="tray-remove" disabled={locked || state.cup.length === 0} onClick={() => act({ type: 'removeLast' })}>
           <Icon><path d="M9 7 4.5 11.5 9 16" /><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11" transform="translate(0 -3)" /></Icon>
           Take the last one out
         </button>
