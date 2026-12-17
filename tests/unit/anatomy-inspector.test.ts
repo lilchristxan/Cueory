@@ -15,14 +15,14 @@ describe('inspectorRows', () => {
       { label: 'system', value: 'skeleton' },
       { label: 'group', value: 'set a' },
       { label: 'dataset', value: 'release 1' },
-      { label: 'source id', value: 'T1' },
+      { label: 'Source id', value: 'T1' },
     ]);
   });
   it('falls back to the body system title when the source gives no layer', () => {
     expect(inspectorRows({ id: 'T1' }, 'test system', 'release 1', undefined)[0]).toEqual({ label: 'system', value: 'test system' });
   });
   it('leaves out a group or dataset that is not there', () => {
-    expect(inspectorRows({ id: 'T4' }, 'test system', undefined, undefined).map((row) => row.label)).toEqual(['system', 'source id']);
+    expect(inspectorRows({ id: 'T4' }, 'test system', undefined, undefined).map((row) => row.label)).toEqual(['system', 'Source id']);
   });
   it('shows the group it is given, not always the structure\'s own', () => {
     expect(inspectorRows({ id: 'T1', group: 'set a' }, 's', 'r', undefined).some((row) => row.label === 'group')).toBe(false);

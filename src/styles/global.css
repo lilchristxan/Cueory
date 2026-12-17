@@ -87,11 +87,13 @@
   }
 
   /* A Light or Dark pick (footer theme switch) also sets scrollbars and form controls. */
-  :root[data-theme="light"] {
+  :root[data-theme="light"]:where(:not([data-sky-ink])) ,
+  :root[data-sky-ink="dark"] {
     color-scheme: light;
   }
 
-  :root[data-theme="dark"] {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+  :root[data-sky-ink="light"] {
     color-scheme: dark;
   }
 
@@ -490,12 +492,13 @@
     user-select: none;
   }
 
-  :root[data-theme="dark"] .hero-figure {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-figure ,
+  :root[data-sky-ink="light"] .hero-figure {
     filter: brightness(var(--hero-figure-evening-dim));
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-figure {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-figure {
       filter: brightness(var(--hero-figure-evening-dim));
     }
   }
@@ -520,13 +523,14 @@
     color: var(--hero-accent-base);
   }
 
-  :root[data-theme="dark"] .hero-accent {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-accent ,
+  :root[data-sky-ink="light"] .hero-accent {
     --hero-accent-base: var(--color-copper);
     --hero-accent-peak: color-mix(in srgb, var(--color-copper) 50%, var(--color-copper-glow));
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-accent {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-accent {
       --hero-accent-base: var(--color-copper);
       --hero-accent-peak: color-mix(in srgb, var(--color-copper) 50%, var(--color-copper-glow));
     }
@@ -577,7 +581,8 @@
     box-shadow: var(--shadow-soft);
   }
 
-  :root[data-theme="dark"] .hero-support {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .hero-support ,
+  :root[data-sky-ink="light"] .hero-support {
     background-image: linear-gradient(
       110deg,
       color-mix(in srgb, var(--color-copper-deep) 26%, transparent),
@@ -586,7 +591,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hero-support {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .hero-support {
       background-image: linear-gradient(
         110deg,
         color-mix(in srgb, var(--color-copper-deep) 26%, transparent),
@@ -851,20 +856,22 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .logo .logo-day {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .logo .logo-day {
       display: none;
     }
 
-    :root:not([data-theme="light"]) .logo .logo-evening {
+    :root:not([data-theme="light"]):where(:not([data-sky-ink])) .logo .logo-evening {
       display: block;
     }
   }
 
-  :root[data-theme="dark"] .logo .logo-day {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .logo .logo-day ,
+  :root[data-sky-ink="light"] .logo .logo-day {
     display: none;
   }
 
-  :root[data-theme="dark"] .logo .logo-evening {
+  :root[data-theme="dark"]:where(:not([data-sky-ink])) .logo .logo-evening ,
+  :root[data-sky-ink="light"] .logo .logo-evening {
     display: block;
   }
 
@@ -1100,6 +1107,10 @@
     min-block-size: 0;
     overflow-y: auto;
     padding-block-start: max(calc(var(--spacing) * 4.5), env(safe-area-inset-top));
+    /* The scroll box clips whatever leaves it, so it is widened by the focus ring's reach on both sides: the close
+       button's ring stays a whole circle instead of being cut at the box's left edge. */
+    padding-inline: var(--drawer-ring-room);
+    margin-inline: calc(var(--drawer-ring-room) * -1);
   }
 
   .menu-panel-socials {

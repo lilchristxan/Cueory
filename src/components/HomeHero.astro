@@ -52,11 +52,12 @@ h1 { margin: var(--stage-heading-gap) auto 0; max-width: var(--stage-heading-wid
 .stage-underline { position: absolute; z-index: 1; inset: auto -2% var(--stage-underline-drop); width: 104%; height: .22em; color: var(--color-copper-deep); }
 .stage-actions { gap: calc(2 * var(--spacing)); flex-wrap: wrap; margin: var(--stage-action-margin); }
 .stage-scene { position: relative; width: var(--stage-width); margin: var(--stage-margin); height: var(--stage-height); }
-.stage-photo { position: absolute; inset-inline-start: 50%; transform: translateX(-50%); top: var(--stage-photo-top); width: var(--stage-photo-width); aspect-ratio: 2880/1607; background: var(--stage-photo) center / contain no-repeat; -webkit-mask-image: var(--stage-photo-mask), var(--stage-photo-mask-x); mask-image: var(--stage-photo-mask), var(--stage-photo-mask-x); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.stage-photo { position: absolute; inset-inline-start: 50%; transform: translateX(-50%); top: var(--stage-photo-top); width: var(--stage-photo-width); aspect-ratio: 2880/1607; background: var(--stage-photo) center / contain no-repeat; -webkit-mask-image: var(--stage-photo-mask), var(--stage-photo-mask-platform), var(--stage-photo-mask-edge); mask-image: var(--stage-photo-mask), var(--stage-photo-mask-platform), var(--stage-photo-mask-edge); -webkit-mask-composite: source-over, source-in; mask-composite: add, intersect; }
 .home-stage { --stage-accent-ink: color-mix(in srgb, var(--color-ink) 75%, var(--color-copper-deep)); --stage-photo: url('/design/home-v3/stage-light.webp'); }
-:global(:root[data-theme="dark"]) .home-stage { --stage-accent-ink: color-mix(in srgb, var(--color-copper-glow) 75%, var(--color-copper)); --stage-photo: url('/design/home-v3/stage-evening.webp'); }
+:global(:root[data-theme="dark"]:where(:not([data-sky-ink]))) .home-stage,
+:global(:root[data-sky-ink="light"]) .home-stage { --stage-accent-ink: color-mix(in srgb, var(--color-copper-glow) 75%, var(--color-copper)); --stage-photo: url('/design/home-v3/stage-evening.webp'); }
 @media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .home-stage { --stage-accent-ink: color-mix(in srgb, var(--color-copper-glow) 75%, var(--color-copper)); --stage-photo: url('/design/home-v3/stage-evening.webp'); }
+  :global(:root:not([data-theme="light"]):where(:not([data-sky-ink]))) .home-stage { --stage-accent-ink: color-mix(in srgb, var(--color-copper-glow) 75%, var(--color-copper)); --stage-photo: url('/design/home-v3/stage-evening.webp'); }
 }
 .stage-halo { position: absolute; left: 50%; top: var(--stage-halo-top); width: var(--stage-halo-width); aspect-ratio: 1; transform: translate(-50%, -50%); clip-path: inset(0 0 19%); mask-image: radial-gradient(closest-side, transparent 93%, currentColor 96%, currentColor 97%, transparent); pointer-events: none; }
 .stage-halo i { display: block; width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(transparent 250deg, var(--color-copper-glow) 325deg, var(--color-copper-shine) 355deg, transparent); }
@@ -74,6 +75,6 @@ h1 { margin: var(--stage-heading-gap) auto 0; max-width: var(--stage-heading-wid
 :global(.scene-hero + .scene-play.scene) { --scene-fade-top: var(--stage-bottom-gap); }
 /* The header lies over the top of the page. When the "continue studying" strip is there it sits below the header and the
    hero then starts right under it, so the header never covers the strip. */
-:global(main aside[aria-label="continue studying"]) { margin-top: var(--hero-top-clear); }
-:global(main:has(aside[aria-label="continue studying"])) .scene-hero > div { padding-top: var(--spacing); }
+:global(main aside[aria-label="Continue studying"]) { margin-top: var(--hero-top-clear); }
+:global(main:has(aside[aria-label="Continue studying"])) .scene-hero > div { padding-top: var(--spacing); }
 </style>
