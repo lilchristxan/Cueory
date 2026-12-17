@@ -101,6 +101,6 @@ export function resultInWords(state: OrganizerState): string {
     : 'place at least one item, then check.';
 }
 export function summary(state: OrganizerState): string {
-  const count = isDone(state) ? `all ${state.order.length}` : `${state.locked.length} of ${state.order.length}`;
+  const count = isDone(state) ? `All ${state.order.length}` : `${state.locked.length} of ${state.order.length}`;
   return `${count} sorted in ${state.tries} ${state.tries === 1 ? 'try' : 'tries'}.`;
 }
