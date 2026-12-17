@@ -20,6 +20,8 @@ import { loadCourse, practiceHref, lessonState } from '../../../../math/course';
 import { mathSamplesShown } from '../../../../math/gate';
 import { draftsAllowed } from '../../../../islands/anatomylab';
 import { draftBuildEnv } from '../../../../lessons/draftgate';
+import caseSamples from '../../../../../content/samples/math-cases.json';
+import '../../../../styles/medkit/case-list.css';
 
 export async function getStaticPaths() {
   const course = await loadCourse();
@@ -46,6 +48,8 @@ const artFile: Record<string, { src: string; width: number; height: number; alt:
   ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', width: 418, height: 540, alt: 'IV bag on a pole with a drip chamber' },
   tablet: { src: '/images/servier/math-objects/sma-tablet.png', width: 343, height: 305, alt: 'round tablet' },
 };
+// Case studies are labeled samples: links only where samples show, so the live build gains nothing.
+const cases = shown ? (caseSamples as unknown as { cases: Array<{ id: string; module: string; title: string }> }).cases.filter((c) => c.module === module.id) : [];
 const art = ways ? artFile[ways.art]! : undefined;
 ---
 <Layout title={`${module.name} · nursing math`} description={`${module.name}, module ${module.number} of the nursing math course: ${module.blurb}`} variant="study" bareHeader wide noindex promo={false}>
@@ -153,6 +157,15 @@ const art = ways ? artFile[ways.art]! : undefined;
           );
         })}
       </ul>
+
+      {cases.length > 0 && (
+        <section class="mk-case-list" aria-labelledby="mk-case-list-title" data-testid="case-list">
+          <h2 id="mk-case-list-title" class="mc-h2 mk-case-list-title">Case studies</h2>
+          <ul class="mk-case-list-items">
+            {cases.map((c) => <li><a class="mk-case-list-link" href={`/learn/math/${module.id}/case/${c.id}`}>{c.title}</a></li>)}
+          </ul>
+        </section>
+      )}
     </div>
   </div>
 </MathFrame>

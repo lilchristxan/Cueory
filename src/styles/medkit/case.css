@@ -1,0 +1,124 @@
+@reference "../global.css";
+/*
+  Case-study screens (src/islands/medkit/CaseStudy.tsx, CaseSteps.tsx, ChoiceGrid.tsx), on the math scratch board.
+  Sizes follow math-board.css: calc(N * var(--u)), where --u is the board's pixel. Colours are the --mb-* and
+  --mk-case-* tokens. Phones are below 40rem; the chart sits beside the step from 60rem.
+*/
+
+/* The box is wider on a case, and the board's own main button is replaced by Back, Check and Next in the same row. */
+.mb-root:has(.mk-case) { --mb-box-w: var(--mk-case-box-w); }
+.mb-card:has(.mk-case) [data-testid="primary-action"] { display: none; }
+
+.mk-case { display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
+
+/* ---------- rights tracker ---------- */
+.mk-case-rights { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--u)); margin: 0; padding: 0; list-style: none; }
+.mk-case-right {
+  display: inline-flex; align-items: center; gap: calc(6 * var(--u)); min-height: calc(28 * var(--u)); padding: 0 calc(10 * var(--u)) 0 calc(6 * var(--u));
+  border-radius: calc(14 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line); background: var(--mb-panel);
+  font-size: calc(12.5 * var(--u)); font-weight: 600; line-height: 1.5; color: var(--mb-mute); white-space: nowrap;
+}
+.mk-case-right-tick {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(16 * var(--u)); height: calc(16 * var(--u));
+  border-radius: 50%; border: calc(1.5 * var(--u)) solid var(--mb-line2);
+}
+.mk-case-right[data-done="true"] { color: var(--mb-goodink); background: var(--mb-goodbg); border-color: transparent; }
+.mk-case-right[data-done="true"] .mk-case-right-tick { border-color: transparent; background: var(--mb-good); color: var(--mk-case-tick-ink); }
+.mk-case-right[aria-current="step"] { color: var(--mb-ink); border-color: var(--mb-ink); font-weight: 800; }
+
+/* ---------- chart + step ---------- */
+.mk-case-main { display: flex; flex-direction: column; gap: calc(14 * var(--u)); }
+.mk-case-chart { min-width: 0; }
+.mk-case-chart-toggle {
+  display: inline-flex; align-items: center; gap: calc(8 * var(--u)); min-height: var(--mb-target); padding: 0 calc(14 * var(--u));
+  border-radius: calc(12 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line); background: var(--mb-sunk);
+  color: var(--mb-ink); font: inherit; font-size: calc(14 * var(--u)); font-weight: 700; cursor: pointer;
+}
+.mk-case-chev { display: inline-flex; transform: rotate(-90deg); }
+.mk-case-chev[data-open="true"] { transform: rotate(90deg); }
+.mk-case-sheet { display: none; margin-top: calc(10 * var(--u)); }
+.mk-case-sheet[data-open="true"] { display: block; }
+
+.mk-case-step, .mk-case-done { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u)); }
+.mk-case-title { margin: 0; text-align: center; font-size: calc(24 * var(--u)); font-weight: 800; line-height: 1.3; color: var(--mb-ink); }
+.mk-case-title:focus { outline: none; }
+.mk-case-title:focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(4 * var(--u)); border-radius: calc(6 * var(--u)); }
+.mk-case-prompt { margin: 0; max-width: calc(560 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); line-height: 1.5; color: var(--mb-mute); }
+.mk-case-body { width: 100%; max-width: var(--mk-case-step-max); display: flex; flex-direction: column; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(4 * var(--u)); }
+.mk-case-body > * { max-width: 100%; }
+.mk-case-zoom { display: flex; justify-content: center; width: 100%; padding-top: calc(4 * var(--u)); }
+.mk-case-draw { gap: calc(18 * var(--u)); }
+.mk-case-drawlabel { display: flex; justify-content: center; }
+.mk-case-site { max-width: calc(420 * var(--u)); }
+/* Syringes are long and thin: one per row, so each reads at a useful size. */
+.mk-case-syrs .mk-choices, .mk-case-syrs .mk-choices[data-cols] { grid-template-columns: minmax(0, 1fr); }
+.mk-case-syrs .mk-choice { padding: calc(12 * var(--u)) calc(44 * var(--u)) calc(12 * var(--u)) calc(16 * var(--u)); }
+.mk-case-caption { margin: 0; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); letter-spacing: 0.06em; color: var(--mb-atext); text-align: center; }
+.mk-case-feed { width: 100%; max-width: var(--mk-case-step-max); }
+.mk-case-feed:empty { display: none; }
+
+/* A quiet text button: "Everything matches", the hold choice and "Next case". */
+.mk-case-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); min-height: var(--mb-target); padding: calc(8 * var(--u)) calc(18 * var(--u));
+  border-radius: calc(22 * var(--u)); border: calc(1.5 * var(--u)) solid var(--mb-line2); background: var(--mb-panel);
+  color: var(--mb-ink); font: inherit; font-size: calc(15 * var(--u)); font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; cursor: pointer;
+}
+.mk-case-btn:hover:not(:disabled) { border-color: var(--mb-accent); }
+.mk-case-btn[aria-pressed="true"] { background: var(--mb-sel); border-color: var(--mk-case-sel-ring); box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--mk-case-sel-ring); }
+.mk-case-btn[aria-pressed="true"]::before { content: "✓"; font-weight: 900; color: var(--mb-atext); }
+.mk-case-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- action row (inside the board's row, after the flag) ---------- */
+.mk-case-actions { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
+.mk-case-check, .mk-case-next { display: inline-flex; }
+.mk-case-actions .mb-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+
+/* ---------- end screen ---------- */
+.mk-case-done { padding: calc(28 * var(--u)) 0 calc(12 * var(--u)); }
+.mk-case-done-row { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); flex-wrap: wrap; }
+
+/* ---------- choice grid ---------- */
+.mk-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(10 * var(--u)); width: 100%; }
+.mk-choice {
+  position: relative; box-sizing: border-box; min-width: 0; min-height: var(--mb-target); display: flex; align-items: center; justify-content: center;
+  padding: calc(14 * var(--u)) calc(10 * var(--u)); border-radius: calc(16 * var(--u)); border: calc(1.5 * var(--u)) solid var(--mb-line);
+  background: var(--mb-panel); color: var(--mb-ink); cursor: pointer; overflow: hidden;
+}
+.mk-choice:hover { border-color: var(--mb-line2); background: var(--mb-sunk); }
+.mk-choice[aria-checked="true"] { border-color: var(--mk-case-sel-ring); background: var(--mb-sel); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--mk-case-sel-ring); }
+.mk-choice-art { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; max-width: 100%; }
+.mk-choice-art svg { max-width: 100%; height: auto; }
+.mk-choice-tick {
+  display: none; position: absolute; top: calc(8 * var(--u)); right: calc(8 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u));
+  align-items: center; justify-content: center; border-radius: 50%; background: var(--mk-case-tick); color: var(--mk-case-tick-ink);
+}
+.mk-choice[aria-checked="true"] .mk-choice-tick { display: inline-flex; }
+.mk-case-syr { display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); width: 100%; }
+.mk-case-cap { font-size: calc(15 * var(--u)); font-weight: 700; color: var(--mb-ink); }
+.mk-case-text { display: block; width: 100%; padding-right: calc(22 * var(--u)); text-align: left; font-size: calc(15.5 * var(--u)); line-height: 1.5; color: var(--mb-ink); overflow-wrap: anywhere; }
+
+@variant mathphone {
+  .mk-choices[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mk-choices[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Wide screens: the chart is always open, beside the step. */
+@variant mathpal {
+  .mk-case-main { display: grid; grid-template-columns: var(--mk-case-chart-w) minmax(0, 1fr); gap: calc(24 * var(--u)); align-items: start; }
+  .mk-case-chart-toggle { display: none; }
+  .mk-case-sheet, .mk-case-sheet[data-open="false"] { display: block; margin-top: 0; }
+}
+
+@variant max-mathphone {
+  .mk-case { gap: calc(14 * var(--u)); }
+  .mk-case-title { font-size: calc(20 * var(--u)); }
+  .mk-case-prompt { font-size: calc(15 * var(--u)); }
+  .mk-case-right { font-size: calc(12 * var(--u)); }
+  .mk-choice { padding: calc(10 * var(--u)) calc(6 * var(--u)); }
+  .mk-case-actions { margin-left: auto; }
+}
+
+@media (forced-colors: active) {
+  .mk-choice[aria-checked="true"], .mk-case-btn[aria-pressed="true"] { outline: calc(3 * var(--u)) solid Highlight; }
+  .mk-case-right[aria-current="step"] { outline: calc(2 * var(--u)) solid Highlight; }
+}

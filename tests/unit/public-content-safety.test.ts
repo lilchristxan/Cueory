@@ -91,6 +91,8 @@ const publicFiles: Record<string, PublicFile> = {
   // Math course question pages: made-up sample problems, held for nurse review.
   'samples/math-practice.json': { kind: 'sample', sha256: '1fefedd48d62d36dfc04b37855bed2760f9ec60eb3e605691208d97ee2e1c2ee' },
   'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
+  // Math case studies: made-up drugs, patients and orders (samplamide, practisol and the like), held for nurse review.
+  'samples/math-cases.json': { kind: 'sample', sha256: '72a4ca410c600739f88277a90ba0acab2492fb845422ec506a04c10d1b9abf6a' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },

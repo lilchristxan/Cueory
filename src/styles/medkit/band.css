@@ -1,0 +1,62 @@
+@reference "../global.css";
+/* Medication kit: patient identification band. Every colour is a --mk-band-* token. */
+.mk-band { display: inline-block; line-height: 0; max-width: 100%; flex: none; }
+.mk-band[data-size="sm"] { width: var(--mk-band-sm); }
+.mk-band[data-size="md"] { width: min(100%, var(--mk-band-md)); }
+.mk-band-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.mk-band-sa { stop-color: var(--mk-band-strap-a); }
+.mk-band-sb { stop-color: var(--mk-band-strap-b); }
+.mk-band-sc { stop-color: var(--mk-band-strap-c); }
+.mk-band-ra { stop-color: var(--mk-band-allergy-a); }
+.mk-band-rb { stop-color: var(--mk-band-allergy-b); }
+.mk-band-sheen-0 { stop-color: var(--mk-band-sheen); stop-opacity: 0; }
+.mk-band-sheen-1 { stop-color: var(--mk-band-sheen); stop-opacity: 0.55; }
+.mk-band-snap-a { stop-color: var(--mk-band-snap-a); }
+.mk-band-snap-b { stop-color: var(--mk-band-snap-b); }
+
+.mk-band-shadow { fill: var(--mk-band-shadow); }
+.mk-band-edge { stroke: var(--mk-band-edge); }
+.mk-band-alert-edge { stroke: var(--mk-band-allergy-b); }
+.mk-band-panel { fill: var(--mk-band-strap-a); stroke: var(--mk-band-rule); stroke-width: 0.8; opacity: 0.9; }
+.mk-band-hole { fill: var(--mk-band-hole-fill); stroke: var(--mk-band-hole); stroke-width: 1.2; }
+.mk-band-hole-hi { stroke: var(--mk-band-strap-a); stroke-width: 0.8; opacity: 0.9; transform: translate(var(--mk-band-hole-hi-transform-1), var(--mk-band-hole-hi-transform-2)); }
+.mk-band-snap-ring { fill: var(--mk-band-strap-c); stroke: var(--mk-band-edge); stroke-width: 1; }
+
+.mk-band-name { fill: var(--mk-band-ink); font-family: var(--mk-band-font); font-weight: 900; letter-spacing: 0.01em; }
+.mk-band-dob { fill: var(--mk-band-ink); font-family: var(--mk-band-font); font-weight: 900; }
+.mk-band-mrn { fill: var(--mk-band-ink-soft); font-family: var(--mk-band-mono); font-weight: 700; }
+.mk-band-rule { stroke: var(--mk-band-rule); stroke-width: 1; }
+.mk-band-bars rect { fill: var(--mk-band-ink); }
+.mk-band-alert { fill: var(--mk-band-allergy-ink); font-family: var(--mk-band-font); font-weight: 700; }
+.mk-band-alert-word { font-weight: 900; letter-spacing: 0.06em; }
+
+/* Chart panel (OrderSheet). Every colour is a --mk-chart-* token. */
+.mk-chart { background: var(--mk-chart-bg); color: var(--mk-chart-ink); border: var(--mk-chart-border) solid var(--mk-chart-line); border-radius: var(--mk-chart-radius); box-shadow: var(--mk-chart-shadow); overflow: hidden; font-family: var(--mk-band-font); text-align: left; }
+.mk-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mk-chart-head-gap-1) var(--mk-chart-head-gap-2); padding: var(--mk-chart-head-padding-1) var(--mk-chart-head-padding-2); background: var(--mk-chart-head); color: var(--mk-chart-head-ink); }
+.mk-chart-who { display: flex; flex-direction: column; gap: var(--mk-chart-who-gap); min-width: 0; }
+.mk-chart-name { font-size: var(--mk-chart-name-size); font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
+.mk-chart-ids { display: flex; flex-wrap: wrap; gap: var(--mk-chart-ids-gap-1) var(--mk-chart-ids-gap-2); font-size: var(--mk-chart-ids-size); font-weight: 700; color: var(--mk-chart-head-soft); }
+.mk-chart-allergy { font-size: var(--mk-chart-allergy-size); font-weight: 900; padding: var(--mk-chart-allergy-padding-1) var(--mk-chart-allergy-padding-2); border-radius: var(--mk-chart-allergy-border-radius); background: var(--mk-chart-allergy-bg); color: var(--mk-chart-allergy-ink); border: var(--mk-chart-allergy-border) solid var(--mk-chart-allergy-ink); }
+.mk-chart-allergy[data-none="true"] { background: var(--mk-chart-chip); color: var(--mk-chart-mute); border-color: var(--mk-chart-line); font-weight: 700; }
+.mk-chart-order { padding: var(--mk-chart-order-padding-1) var(--mk-chart-order-padding-2) var(--mk-chart-order-padding-3); display: flex; flex-direction: column; gap: var(--mk-chart-order-gap); background: var(--mk-chart-active); border-top: var(--mk-chart-order-border-top) solid var(--mk-chart-accent); }
+.mk-chart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mk-chart-bar-gap-1) var(--mk-chart-bar-gap-2); }
+.mk-chart-tag { font-size: var(--mk-chart-tag-size); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mk-chart-accent); }
+.mk-chart-times { display: flex; gap: var(--mk-chart-times-gap); flex-wrap: wrap; }
+.mk-chart-due, .mk-chart-now { font-size: var(--mk-chart-due-size); font-weight: 900; padding: var(--mk-chart-due-padding-1) var(--mk-chart-due-padding-2); border-radius: var(--mk-chart-due-border-radius); font-variant-numeric: tabular-nums; }
+.mk-chart-due { background: var(--mk-chart-head); color: var(--mk-chart-head-ink); }
+.mk-chart-now { background: var(--mk-chart-bg); color: var(--mk-chart-ink); border: var(--mk-chart-now-border) solid var(--mk-chart-mute); }
+.mk-chart-rows { margin: 0; display: grid; gap: 0; }
+.mk-chart-row { display: grid; grid-template-columns: var(--mk-chart-row-grid-template-columns) minmax(0, 1fr); gap: var(--mk-chart-row-gap); align-items: baseline; padding: var(--mk-chart-row-padding) 0; border-bottom: var(--mk-chart-row-border-bottom) solid var(--mk-chart-line); }
+.mk-chart-row dt { font-size: var(--mk-chart-row-dt-size); font-weight: 700; color: var(--mk-chart-mute); }
+.mk-chart-row dd { margin: 0; font-size: var(--mk-chart-row-dd-size); font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
+.mk-chart-more { display: none; }
+.mk-chart-more summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; font-size: var(--mk-chart-more-summary-size); font-weight: 900; color: var(--mk-chart-accent); }
+.mk-chart-more summary:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+@variant max-mathphone {
+  .mk-chart-wide { display: none; }
+  .mk-chart-more { display: block; }
+  .mk-chart-row { grid-template-columns: var(--mk-chart-row-grid-template-columns2) minmax(0, 1fr); }
+}
+
+.mk-chart-wide .mk-chart-row:last-child, .mk-chart-more .mk-chart-row:last-child { border-bottom: 0; }

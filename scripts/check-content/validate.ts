@@ -18,6 +18,7 @@ import { BLOCK_COLUMNS, OBJECTIVE_COLUMNS, parseCurriculumV4, parseV4Directory }
 import { modulePathSchema } from '../../src/lessons/module-path.ts';
 import { loadModulePaths } from '../../src/lessons/module-sources.ts';
 import { ACTIVITY_IDS, type PracticeSamples } from '../../src/lib/math-board/problems.ts';
+import { validateSamples as validateMathCases } from '../../src/lib/medkit/casestudy.ts';
 import { TECHNIQUES, THINKING_LEVELS } from '../../src/islands/adaptive-learning/module-tags.ts';
 import {
   checkBatch, FACT_COLUMNS, ITEM_COLUMNS, KEY_COLUMNS, linkProblem, REVIEWER_COLUMNS, SOURCE_COLUMNS, type BatchInput,
@@ -198,7 +199,8 @@ type JsonKind =
   | 'anatomyFunction'
   | 'anatomySynonyms'
   | 'lessonBoard'
-  | 'mathPractice';
+  | 'mathPractice'
+  | 'mathCases';
 
 function detectJsonByFolder(file: string): JsonKind | undefined {
   const parts = resolve(file).split(sep).slice(0, -1).reverse();
@@ -222,6 +224,7 @@ function detectJsonByShape(data: Record<string, unknown>, file: string): JsonKin
   if ('files' in data && ('sourceUrl' in data || 'licence' in data || 'creditAdapted' in data || 'folder' in data)) return 'images';
   if ('modules' in data && ('scorecard' in data || 'worksheet' in data || 'modulePages' in data)) return { kind: 'collection', name: 'mathCourse' };
   if ('modules' in data && 'problems' in data && 'activities' in data) return 'mathPractice';
+  if ('cases' in data && 'rights' in data && 'labels' in data && 'patients' in data) return 'mathCases';
   if ('sentences' in data || ('course' in data && 'order' in data)) return { kind: 'collection', name: 'lessons' };
   if ('cards' in data) return { kind: 'collection', name: 'cards' };
   if ('oddOne' in data) return { kind: 'collection', name: 'triage' };
@@ -253,6 +256,7 @@ function detectJsonByName(stem: string): JsonKind | undefined {
     [/module[-_]?path/, 'modulePath'],
     [/math[-_]?course/, { kind: 'collection', name: 'mathCourse' }],
     [/math[-_]?practice/, 'mathPractice'],
+    [/math[-_]?cases/, 'mathCases'],
     [/fill[-_]?in/, { kind: 'collection', name: 'fill-in' }],
     [/label[-_]?it/, { kind: 'collection', name: 'label-it' }],
     [/hello[-_]?cards/, { kind: 'collection', name: 'hello-cards' }],
@@ -537,6 +541,12 @@ async function validateJson(file: string, shown: string, knownKind?: JsonKind): 
   if (resolved === 'mathPractice') {
     if (!isRecord(data)) return { data, problems: [`${shown}: math practice file must be a JSON object.`] };
     return { data, problems: checkMathPracticeJson(data, shown) };
+  }
+  if (resolved === 'mathCases') {
+    // Math case studies (content/samples/math-cases.json): made-up sample orders, held for nurse review. The page
+    // builder runs the same check, so a file that passes here builds.
+    try { validateMathCases(data); return { data, problems: [] }; }
+    catch (error) { return { data, problems: [`${shown}: ${error instanceof Error ? error.message : 'invalid math case studies'}`] }; }
   }
   return { data, problems: [] };
 }
