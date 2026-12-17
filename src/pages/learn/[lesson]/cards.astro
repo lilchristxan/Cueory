@@ -8,6 +8,7 @@ import CardDeck from '../../../islands/CardDeck';
 import { HIDDEN_MODES, pathsFor, statusNotice, type CatalogLesson } from '../../../lessons/catalog';
 import { lessonCatalog } from '../../../lessons/load';
 import { studyModes } from '../../../config/modes';
+import { modeLabel } from '../../../lib/sentence-case';
 import FullscreenButton from '../../../components/FullscreenButton.astro';
 import Wordmark from '../../../components/Wordmark.astro';
 import { site } from '../../../config/site';
@@ -30,21 +31,21 @@ const otherModes = lesson.modes
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title={title} description={`cards for ${lesson.about}.`} variant="study" bareHeader>
+<Layout title={title} description={`Cards for ${lesson.about}.`} variant="study" bareHeader>
   {/* A focused screen, as in Christian's approved render (2026-11-26): the mode and its menu, the count and deck, close. */}
   <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-gutter pt-4 sm:pt-5" data-testid="cards-bar" data-study-bar>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-      <span class="min-w-0 text-lg font-bold">cards</span>
+      <span class="min-w-0 text-lg font-bold">Cards</span>
       {otherModes.length > 0 && (
         <details class="relative" data-testid="cards-switch">
-          <summary aria-label="other ways to study this lesson" class="-ms-1 inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-start rounded-pill text-ink">
+          <summary aria-label="Other ways to study this lesson" class="-ms-1 inline-flex size-(--tap-min) cursor-pointer list-none items-center justify-start rounded-pill text-ink">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 9l6 6 6-6" />
             </svg>
           </summary>
           <ul class="absolute start-0 top-full z-10 w-max min-w-(--learn-menu-min) max-w-(--learn-menu-max) rounded-xl border border-line bg-page p-2 shadow-card">
             {otherModes.map((mode) => (
-              <li><a href={mode.href} class="flex min-h-(--tap-min) items-center rounded-lg px-3 no-underline hover:bg-surface">{mode.name}</a></li>
+              <li><a href={mode.href} class="flex min-h-(--tap-min) items-center rounded-lg px-3 no-underline hover:bg-surface">{modeLabel(mode.name)}</a></li>
             ))}
           </ul>
         </details>
@@ -59,7 +60,7 @@ const otherModes = lesson.modes
     <FullscreenButton />
     <a
       href={lesson.href}
-      aria-label="close cards"
+      aria-label="Close cards"
       data-testid="cards-close"
       class="press inline-flex size-(--tap-min) shrink-0 items-center justify-center rounded-pill border border-line text-ink no-underline"
     >
@@ -96,8 +97,8 @@ const otherModes = lesson.modes
     {/* 48 px, one step above the 44 px tap minimum: at exactly 44 px Firefox measured 43.99994 (engine run 44460645965). */}
     {cardsNotice && <p class="mt-section text-sm text-ink-soft">{cardsNotice}</p>}
     <ul class="mt-3 space-y-2 text-sm">
-      <li><a class="inline-flex min-h-12 items-center" href={`${lesson.href}/learn-mode`}>learn these cards in learn mode</a></li>
-      <li><a class="inline-flex min-h-12 items-center" href={lesson.href}>back to the lesson</a></li>
+      <li><a class="inline-flex min-h-12 items-center" href={`${lesson.href}/learn-mode`}>Learn these cards in learn mode</a></li>
+      <li><a class="inline-flex min-h-12 items-center" href={lesson.href}>Back to the lesson</a></li>
     </ul>
   </div>
 </Layout>

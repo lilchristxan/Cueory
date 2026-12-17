@@ -12,10 +12,10 @@ const practice = samples.pages[0]!;
 
 const pages: Array<{ route: string; back: string; name: RegExp; board?: boolean }> = [
   { route: '/play/wordpill', back: '[data-testid="all-games-link"]', name: /^all games$/ },
-  { route: '/learn/study-skills/learn-mode', back: '[data-testid="learn-back"]', name: /^back to the lesson$/ },
+  { route: '/learn/study-skills/learn-mode', back: '[data-testid="learn-back"]', name: /^Back to the lesson$/ },
   { route: '/learn/medsurg/m00', back: 'main header a[href="/learn"]', name: /^back to the course library$/i },
-  { route: '/learn/math/lesson-map', back: '.mc-top-left a.mc-ibtn', name: /^back to the course$/ },
-  { route: `/learn/math/${practice.module}/practice/${practice.activity}`, back: '.mb-top-l a.mb-btn', name: /^back to the module$/, board: true },
+  { route: '/learn/math/lesson-map', back: '.mc-top-left a.mc-ibtn', name: /^Back to the course$/ },
+  { route: `/learn/math/${practice.module}/practice/${practice.activity}`, back: '.mb-top-l a.mb-btn', name: /^Back to the module$/, board: true },
 ];
 
 async function ready(page: Page) {

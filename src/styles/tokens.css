@@ -2013,6 +2013,7 @@
 }
 /* The side bar (SiteMenu.astro), as on the boards: light drawer in Daytime, dark in Evening; rows 48 px, sub rows 44 px. */
 :root {
+  --drawer-ring-room: calc(var(--focus-width) + var(--focus-offset));
   --drawer-row: 3rem;
   --drawer-row-size: 1.0625rem;
   --drawer-sub-row: 2.75rem;
@@ -3335,6 +3336,17 @@
   --dg-big-pad: 1.5rem;
   --dg-big-pad-primary: 1.75rem;
   --dg-big-radius: 0.75rem;
+}
+
+/* Video library (/videos). */
+:root {
+  --vl-radius: 0.875rem;        /* 14px — tile corners */
+  --vl-dot-pitch: 1.5rem;       /* 24px — spacing of the cover's dot pattern */
+  --vl-dot-inner: 0.08rem;      /* dot core */
+  --vl-dot-outer: 0.11rem;      /* dot soft edge */
+  --vl-dot-size: var(--vl-dot-pitch) var(--vl-dot-pitch); /* cover pattern tile */
+  --vl-dots: radial-gradient(circle, var(--color-surface) var(--vl-dot-inner), transparent var(--vl-dot-outer));
+  --vl-play-size: 3rem;         /* 48px — play disc on a lesson tile */
 }
 
 /* ---------- CRM (owner dashboard, approved dark rendering, Dec 2026) ----------
