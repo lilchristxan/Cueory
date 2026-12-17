@@ -134,7 +134,7 @@ test.describe('keyboard', () => {
     await expect(page.getByTestId(`choice-${wrong + 1}`)).toContainText('Not this one');
     await page.keyboard.press(`Digit${right + 1}`);
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('right');
+    await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('Right');
   });
 
   test('measure it: left and right arrows nudge the plunger a hundredth, Enter checks', async ({ page }) => {
@@ -162,7 +162,7 @@ test.describe('after submitting', () => {
     await page.getByTestId(`choice-${right + 1}`).focus();
     await page.keyboard.press(`Digit${right + 1}`);
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('right');
+    await expect(page.getByTestId(`choice-${right + 1}`)).toContainText('Right');
     await expect(page.getByRole('button', { name: 'next question' })).toHaveCount(0);
     await page.getByRole('button', { name: 'try again' }).click();
     await expect(page.getByTestId(`choice-${right + 1}`)).toHaveAttribute('aria-pressed', 'false');

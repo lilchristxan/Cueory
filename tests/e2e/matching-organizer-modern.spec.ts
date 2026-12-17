@@ -55,7 +55,7 @@ test('matching has accessible cards, progress and a complete keyboard flow at th
       await term.focus();
       await page.keyboard.press('Enter');
       await expect(term).toHaveAttribute('aria-pressed', 'true');
-      await expect(term).toContainText('selected');
+      await expect(term).toContainText('Selected');
       await meaning.focus();
       await page.keyboard.press('Enter');
       await expect(meaning).toBeFocused();
@@ -93,7 +93,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await item('apple').focus();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toHaveAttribute('aria-pressed', 'true');
-    await expect(item('apple')).toContainText('selected');
+    await expect(item('apple')).toContainText('Selected');
     await expect(group('1. fruit')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toBeFocused();
