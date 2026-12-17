@@ -2675,6 +2675,7 @@
   --mk-chart-row-border-bottom: 1px;
   --mk-chart-row-dt-size: 0.8125rem;
   --mk-chart-row-dd-size: 1rem;
+  --mk-chart-row-dd-lead: 1.5;
   --mk-chart-more-summary-size: 0.9375rem;
   --mk-chart-row-grid-template-columns2: 5.5rem;
   --mk-band-shadow: rgba(30, 36, 44, 0.35);
@@ -2749,6 +2750,18 @@
   --mk-body-outline-w: 2.25px;
   /* medkit:case */
   --mk-case-list-link-focus-visible-outline-offset: 2px;
+  --mk-lb-btn-left: calc(14 / 700 * 100%);
+  --mk-lb-btn-w-wide: calc(458 / 700 * 100%);
+  --mk-lb-btn-w-route: calc(262 / 700 * 100%);
+  --mk-lb-btn-left-exp: calc(276 / 700 * 100%);
+  --mk-lb-btn-w-exp: calc(196 / 700 * 100%);
+  --mk-lb-btn-top-drug: calc(48 / 440 * 100%);
+  --mk-lb-btn-top-form: calc(128 / 440 * 100%);
+  --mk-lb-btn-top-strength: calc(208 / 440 * 100%);
+  --mk-lb-btn-top-route: calc(292 / 440 * 100%);
+  --mk-lb-btn-h: calc(80 / 440 * 100%);
+  --mk-lb-btn-h-strength: calc(84 / 440 * 100%);
+  --mk-lb-btn-radius: 8px;
   --mk-case-box-w: calc(1100 * var(--mb-px)); /* the question box on a case study, wide enough for the chart beside the step */
   --mk-case-chart-w: calc(320 * var(--mb-px));
   --mk-case-step-max: calc(720 * var(--mb-px));

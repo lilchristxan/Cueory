@@ -35,7 +35,7 @@ export function OrderSheet({ order, patient, now, testId }: { order: CaseOrder; 
   const allergies = patient.allergies.join(', ');
   return (
     <section className="mk-chart" aria-label="Chart" data-testid={testId}>
-      <header className="mk-chart-head">
+      <div className="mk-chart-head">
         <div className="mk-chart-who">
           <span className="mk-chart-name">{patient.name}</span>
           <span className="mk-chart-ids">
@@ -47,7 +47,7 @@ export function OrderSheet({ order, patient, now, testId }: { order: CaseOrder; 
         <span className="mk-chart-allergy" data-none={allergies ? undefined : 'true'}>
           {allergies ? `Allergy: ${allergies}` : 'No allergies listed'}
         </span>
-      </header>
+      </div>
       <div className="mk-chart-order">
         <div className="mk-chart-bar">
           <span className="mk-chart-tag">Active order</span>

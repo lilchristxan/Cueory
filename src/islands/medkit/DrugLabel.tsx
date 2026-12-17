@@ -1,7 +1,9 @@
 /** A flat prescription-product label (carton front panel plus a small-print side panel), drawn as SVG. Practice only. */
-import { useId, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { barcodeBars, eachContains, EM, fieldSpoken, fitText, labelSpoken, splitMarks, textWidth, wrapText } from '../../lib/medkit/labels';
 import type { DrugLabelData, LabelField } from '../../lib/medkit/types';
+
+const PICKABLE_FIELDS: readonly LabelField[] = ['drug', 'form', 'strength', 'route', 'exp'];
 
 export const LABEL_W = 700;
 export const LABEL_H = 440;
@@ -58,16 +60,11 @@ const HIT: Record<LabelField, { x: number; y: number; w: number; h: number }> = 
   exp: { x: 276, y: 292, w: FRONT - 284, h: 80 },
 };
 
-function Field(props: { field: LabelField; label: DrugLabelData; pickable: boolean; picked: boolean; onPick?: (f: LabelField) => void; children: ReactNode }) {
+function Field(props: { field: LabelField; pickable: boolean; picked: boolean; children: ReactNode }) {
   if (!props.pickable) return <g>{props.children}</g>;
   const r = HIT[props.field];
-  const pick = () => props.onPick?.(props.field);
-  const onKey = (e: KeyboardEvent<SVGGElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
-  };
   return (
-    <g className={`mk-lb-field${props.picked ? ' is-picked' : ''}`} role="button" tabIndex={0} aria-pressed={props.picked}
-      aria-label={fieldSpoken(props.label, props.field)} data-testid={`label-field-${props.field}`} onClick={pick} onKeyDown={onKey}>
+    <g className={`mk-lb-field${props.picked ? ' is-picked' : ''}`}>
       <rect className="mk-lb-hit" x={r.x} y={r.y} width={r.w} height={r.h} rx="8" />
       {props.children}
       {props.picked ? (
@@ -106,9 +103,12 @@ export function DrugLabel(props: { label: DrugLabelData; size?: 'sm' | 'md' | 'l
   const makerLines = wrapText(label.maker, 30);
   const pick = (f: LabelField) => pickable && props.picked === f;
 
-  return (
-    <svg className={`mk-label mk-label--${props.size ?? 'md'} mk-band-${label.band}${pickable ? ' is-pickable' : ''}`} viewBox={`0 0 ${LABEL_W} ${LABEL_H}`}
-      role={pickable ? 'group' : 'img'} aria-label={`Drug label: ${labelSpoken(label)}`} data-testid={props.testId} focusable="false">
+  const size = props.size ?? 'md';
+  const svg = (
+    <svg className={`mk-label mk-label--${size} mk-band-${label.band}${pickable ? ' is-pickable' : ''}`} viewBox={`0 0 ${LABEL_W} ${LABEL_H}`}
+      role={pickable ? undefined : 'img'} aria-hidden={pickable ? true : undefined}
+      aria-label={pickable ? undefined : `Drug label: ${labelSpoken(label)}`}
+      data-testid={pickable ? undefined : props.testId} focusable="false">
       <defs>
         <linearGradient id={swoosh} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" className="mk-lb-stop-band" />
@@ -126,13 +126,13 @@ export function DrugLabel(props: { label: DrugLabelData; size?: 'sm' | 'md' | 'l
       {rx ? <text className="mk-lb-rx" x={FRONT - PAD} y="34" fontSize="17" textAnchor="end">Rx only</text> : null}
       <line className="mk-lb-rule" x1={PAD} y1="46" x2={FRONT - PAD} y2="46" />
 
-      <Field field="drug" label={label} pickable={pickable} picked={pick('drug')} onPick={props.onPick}>
+      <Field field="drug" pickable={pickable} picked={pick('drug')}>
         <FitText className="mk-lb-name" text={label.generic} x={PAD} y={110} width={width - 30} max={66} min={20} em={EM.cond} />
       </Field>
-      <Field field="form" label={label} pickable={pickable} picked={pick('form')} onPick={props.onPick}>
+      <Field field="form" pickable={pickable} picked={pick('form')}>
         <FitText className="mk-lb-form" text={label.form} x={PAD} y={160} width={width - 30} max={28} min={12} em={EM.regular} />
       </Field>
-      <Field field="strength" label={label} pickable={pickable} picked={pick('strength')} onPick={props.onPick}>
+      <Field field="strength" pickable={pickable} picked={pick('strength')}>
         <rect className="mk-lb-band" x={PAD} y="214" width={boxW} height="56" rx="4" />
         <text className="mk-lb-strength" x={PAD + boxW / 2} y={242 + strength.size * 0.36} fontSize={strength.size} textAnchor="middle"
           textLength={strength.squeeze ? boxW - 36 : undefined} lengthAdjust={strength.squeeze ? 'spacingAndGlyphs' : undefined}>{label.strength}</text>
@@ -140,12 +140,12 @@ export function DrugLabel(props: { label: DrugLabelData; size?: 'sm' | 'md' | 'l
       </Field>
       {marks.boxed.slice(0, 2).map((t, i) => (<BoxedTag key={t} text={t} x={tagX} y={216 + i * 30} maxWidth={tagW} size={15} />))}
 
-      <Field field="route" label={label} pickable={pickable} picked={pick('route')} onPick={props.onPick}>
+      <Field field="route" pickable={pickable} picked={pick('route')}>
         {routeLines.length === 1
           ? <FitText className="mk-lb-route" text={label.route} x={PAD} y={326} width={240} max={19} min={9} em={EM.bold} />
           : routeLines.map((l, i) => (<FitText key={l} className="mk-lb-route" text={l} x={PAD} y={318 + i * 20} width={240} max={17} min={9} em={EM.bold} />))}
       </Field>
-      <Field field="exp" label={label} pickable={pickable} picked={pick('exp')} onPick={props.onPick}>
+      <Field field="exp" pickable={pickable} picked={pick('exp')}>
         <text className="mk-lb-mono mk-lb-ink" x={FRONT - PAD} y="320" fontSize="15" textAnchor="end">LOT {label.lot}</text>
         <text className="mk-lb-mono mk-lb-ink mk-lb-strong" x={FRONT - PAD} y="342" fontSize="15" textAnchor="end">EXP {label.exp}</text>
       </Field>
@@ -160,6 +160,25 @@ export function DrugLabel(props: { label: DrugLabelData; size?: 'sm' | 'md' | 'l
       {makerLines.slice(0, 2).map((l, i) => (<text key={l} className="mk-lb-small mk-lb-soft" x={SIDE_X} y={322 + i * 14} fontSize="10.5">{l}</text>))}
       <Barcode ndc={label.ndc} x={SIDE_X + 4} y={354} width={SIDE_W - 8} height={52} />
     </svg>
+  );
+
+  if (!pickable) return svg;
+  return (
+    <div className={`mk-label-wrap mk-label--${size}`} role="group" aria-label={`Drug label: ${labelSpoken(label)}`} data-testid={props.testId}>
+      {svg}
+      {PICKABLE_FIELDS.map((field) => (
+        <button
+          key={field}
+          type="button"
+          className="mk-lb-btn"
+          data-field={field}
+          aria-pressed={pick(field)}
+          aria-label={fieldSpoken(label, field)}
+          data-testid={`label-field-${field}`}
+          onClick={() => props.onPick?.(field)}
+        />
+      ))}
+    </div>
   );
 }
 
