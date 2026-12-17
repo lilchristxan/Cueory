@@ -1,0 +1,4 @@
+status: Done
+Added `src/scripts/profileredirect.ts` and `src/pages/profile-redirect.js.ts` loaded via `<script is:inline src="/profile-redirect.js" slot="head"></script>` in `src/pages/profile.astro` so signed-out visitors redirect synchronously to `/signin?next=%2Fprofile` before body/island `/_astro/` chunks load, while `ProfilePage.tsx` stays the async backstop for expired sessions.
+Removed #1523's two icon `NS_BINDING_ABORTED` allowances from `tests/e2e/console-allow.ts` and their assertions from `tests/e2e/console-clean.spec.ts`, added `tests/unit/profileredirect.test.ts`, and added the no-`/_astro/`-chunk E2E test in `tests/e2e/profile.spec.ts`.
+Verified `npx astro check`, `npm run build`, and unit tests (`profileredirect`, `internal-links`, `build-output`, `sw-runtime`, `serviceworker`, `offlineplan`). Local Playwright browsers were not present on disk (`chromium_headless_shell-1248` cleared for disk space), so CI verifies Playwright (`needs-christian`).
