@@ -72,7 +72,7 @@ describe('captions and audio', () => {
     const tl = planTimeline(parseScene(sample), durations);
     const vtt = captions(tl);
     expect(vtt.startsWith('WEBVTT\n\n1\n00:00:00.350 --> 00:00:02.350\nSample step one')).toBe(true);
-    expect(vtt.match(/-->/g)).toHaveLength(4);
+    expect(vtt.split(' --> ').length - 1).toBe(4);
     expect(stamp(3661.5)).toBe('01:01:01.500');
   });
   it('round-trips and mixes WAV', () => {
