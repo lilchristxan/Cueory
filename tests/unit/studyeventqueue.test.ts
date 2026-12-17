@@ -194,10 +194,10 @@ describe('Task 146: FIFO sender, batching and retry policy', () => {
   });
 
   for (const message of [
-    'A study event names a question that was not found',
-    'A study event has the wrong shape',
-    'Send between 1 and 50 study events',
-    'A study event time must be between 7 days ago and 5 minutes from now',
+    'a study event names a question that was not found',
+    'a study event has the wrong shape',
+    'send between 1 and 50 study events',
+    'a study event time must be between 7 days ago and 5 minutes from now',
   ]) {
     it('drops a rejected batch without retrying: '+ message, async () => {
       const sender = vi.fn<StudyEventSender>(async () => { throw new Error(message); });
@@ -210,6 +210,18 @@ describe('Task 146: FIFO sender, batching and retry policy', () => {
       expect(sender).toHaveBeenCalledOnce();
     });
   }
+
+  it('keeps retrying a network-style failure, and does not drop on a re-cased server message', async () => {
+    for (const message of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'A study event has the wrong shape']) {
+      const sender = vi.fn<StudyEventSender>(async () => { throw new Error(message); });
+      const f = fixture(sender);
+      f.item();
+      f.queue.record('answered');
+      const result = await f.queue.flush();
+      expect(result.status).toBe('retry');
+      expect(result.pending).toBe(1);
+    }
+  });
 
   for (const refusal of ['sign in to record study activity', 'confirm your email to use this']) {
     it(`clears the queue for the server refusal "${refusal}" and rejects later recordings`, async () => {
