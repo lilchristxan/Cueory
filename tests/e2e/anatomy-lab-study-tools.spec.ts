@@ -234,8 +234,11 @@ test.describe('anatomy lab study tools', () => {
     await blank.click();
     await expect(blank).toHaveAttribute('aria-checked', 'false');
     await expect(legend).toHaveCount(0);
-    const names = await overlay.locator(':scope > span').allTextContents();
-    expect([...names].map((t) => t.trim()).sort()).toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
+    // The overlay's label text is rebuilt in an effect after the switch re-renders, so the label count (4 before and
+    // after) cannot signal it: poll the exact names until the effect has run, rather than reading one stale frame.
+    await expect
+      .poll(async () => (await overlay.locator(':scope > span').allTextContents()).map((t) => t.trim()).sort())
+      .toEqual(NAMES.filter((n) => n !== 'fixture cube A').sort());
   });
 
   test('the tools fit the screen: no sideways scrolling, every control at least 44 px, and no accessibility violations', async ({ page }) => {
