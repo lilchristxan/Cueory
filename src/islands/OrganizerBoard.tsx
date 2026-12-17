@@ -2,8 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeDraft, type ResumeSnapshot } from '../scripts/resume';
 import { browserStorage } from '../scripts/storage';
 import ResumePrompt from './ResumePrompt';
+import { ReadAloudButton } from './QuestionParts';
 import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrganizer, summary, type OrganizerSet } from './organizer';
-import TachyyyMode from './TachyyyMode';
+import TachyyyMode from './TachyyyMode.tsx';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
 interface Props { set: OrganizerSet; page?: string }
@@ -248,6 +249,9 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
     <p id={help} className="mt-2 text-sm text-ink-soft">pick an item, then a group or the tray. on an item, press 1 to {set.groups.length} for a group, or 0 for the tray. you can also drag with a mouse. check when you are ready.</p>
+    <div className="mt-2 flex items-center gap-2">
+      <ReadAloudButton text={`${set.title}. pick an item, then a group or the tray. check when you are ready.`} />
+    </div>
     <div className="mt-3">
       <TachyyyMode
         questionKey={`organizer-${state.tries}-${state.locked.length}-${timeoutCount}-${restartCount}`}
