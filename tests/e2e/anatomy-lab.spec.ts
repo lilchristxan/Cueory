@@ -52,7 +52,8 @@ test.describe('anatomy lab', () => {
       if (/three|anatomyscene|\.glb/.test(req.url())) heavy.push(req.url());
     });
     await page.goto(URL);
-    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+    await expect(page.locator('canvas')).toBeVisible();
     await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
     expect(heavy.length).toBeGreaterThan(0);
     expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
