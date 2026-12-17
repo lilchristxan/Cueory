@@ -6,7 +6,8 @@ import { readScript } from '../lib/math-board/speech';
 import { plainText } from '../lib/math-board/rich';
 import { calcKey, CALC_START, type CalcState } from '../lib/math-board/calculator';
 import ScratchBoard from './ScratchBoard';
-import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
+import MedContainer from './medkit/MedContainer';
+import { Feedback, IconButton, Icon, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordAnswer } from './mathadaptive';
@@ -48,12 +49,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
 
-  const side = (
-    <>
-      <Art name="bottle" h={108} />
-      <LabelBox label={p.label} />
-    </>
-  );
+  const side = <MedContainer label={p.label} size="sm" testId="step-container" />;
 
   return (
     <ScratchBoard

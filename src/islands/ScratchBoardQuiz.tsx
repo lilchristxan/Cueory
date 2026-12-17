@@ -4,9 +4,10 @@ import { applyAction, giveUpChoice, pickChoice, startChoices, strikeChoice, subm
 import { readScript } from '../lib/math-board/speech';
 import type { QuizProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
+import MedContainer from './medkit/MedContainer';
 import { useChoiceShortcuts } from './QuestionParts';
 import ChoiceList from './ScratchBoardChoices';
-import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
+import { Feedback, OrderCard, Rich } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
 
@@ -47,7 +48,7 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       speech={speech}
       primary={submitted ? { label: 'try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
-      <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />
+      <OrderCard rows={p.order} side={<MedContainer label={p.label} size="sm" testId="quiz-container" />} />
       <div className="mb-mt-16">
         <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="answer choices" />
       </div>

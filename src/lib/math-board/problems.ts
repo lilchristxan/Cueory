@@ -3,6 +3,7 @@
  * question page makes on them. Every drug, dose and patient in the samples is a made-up sample held for nurse review;
  * real problems come from Christian's private content store, never from this repository.
  */
+import type { DrugLabelData } from '../medkit/types';
 import { formatRounded, isBadNumberFormat, sameAnswer, type RoundUnit, type RoundingSettings } from './rounding';
 
 export type ActivityId = 'step-builder' | 'measure-it' | 'pump' | 'is-this-safe' | 'quiz';
@@ -11,7 +12,6 @@ export const ACTIVITY_IDS: readonly ActivityId[] = ['step-builder', 'measure-it'
 export interface Quantity { value: string; unit: string }
 /** A fraction tile: n over d, for example 500 mg over 1. */
 export interface Factor { n: Quantity; d: Quantity }
-export interface LabelCard { tag: string; name: string; sub?: string; strength?: string; note?: string }
 export interface Progress { word: string; n: number; total: number }
 export interface OrderRow { k: string; v: string; bold?: boolean }
 
@@ -30,7 +30,7 @@ interface Base {
 
 export interface StepProblem extends Base {
   activity: 'step-builder';
-  label: LabelCard;
+  label: DrugLabelData;
   given: Factor;
   tray: Array<{ id: string; factor: Factor }>;
   /** The id of the factor that makes the units cancel. */
@@ -47,7 +47,7 @@ export interface StepProblem extends Base {
 
 export interface SyringeProblem extends Base {
   activity: 'measure-it';
-  label: LabelCard;
+  label: DrugLabelData;
   alert: string;
   /** The dose in hundredths of a mL, and where the plunger starts. */
   targetV: number;
@@ -83,7 +83,7 @@ export interface SafeProblem extends Base {
 
 export interface QuizProblem extends Base {
   activity: 'quiz';
-  art: { name: string; note: string };
+  label: DrugLabelData;
   choices: string[];
   rightIndex: number;
   crossed: number[];

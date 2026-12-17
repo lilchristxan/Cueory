@@ -89,7 +89,7 @@ const publicFiles: Record<string, PublicFile> = {
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
-  'samples/math-practice.json': { kind: 'sample', sha256: '1fefedd48d62d36dfc04b37855bed2760f9ec60eb3e605691208d97ee2e1c2ee' },
+  'samples/math-practice.json': { kind: 'sample', sha256: '3a98fa605f2848e5c1a4953a33adef8ec1f7a99a98b91723bfe9e96693f08f8c' },
   'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
   // Math case studies: made-up drugs, patients and orders (samplamide, practisol and the like), held for nurse review.
   'samples/math-cases.json': { kind: 'sample', sha256: '0dfe164635e03921fee589d3094d4de20e08dca926fb1942e6757c509c58a6b5' },

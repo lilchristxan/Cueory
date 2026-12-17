@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { richParts } from '../lib/math-board/rich';
-import type { LabelCard, OrderRow, Progress } from '../lib/math-board/problems';
+import type { OrderRow, Progress } from '../lib/math-board/problems';
 
 /** Icon paths (24 x 24, stroked), from the approved canvas. */
 const PATHS = {
@@ -124,18 +124,6 @@ export function OrderCard({ rows, side }: { rows: OrderRow[]; side?: ReactNode }
         ))}
       </dl>
       {side ? <div className="mb-order-side">{side}</div> : null}
-    </div>
-  );
-}
-
-export function LabelBox({ label, wide }: { label: LabelCard; wide?: boolean }) {
-  return (
-    <div className="mb-label" data-w={wide ? 'wide' : undefined}>
-      <span className="mb-label-tag">{label.tag}</span>
-      <span className="mb-label-name">{label.name}</span>
-      {label.sub ? <span className="mb-label-sub">{label.sub}</span> : null}
-      {label.strength ? <span className="mb-label-strength">{label.strength}</span> : null}
-      {label.note ? <span className="mb-label-note">{label.note}</span> : null}
     </div>
   );
 }

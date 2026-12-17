@@ -1,45 +1,17 @@
 /** Measure it: pull a draggable 1 mL syringe's plunger to the dose, then check. Arrow keys nudge the plunger. */
-import { useEffect, useId, useState } from 'react';
-import { checkSyringe, clampV, nudgeFromKey, plungerX, readingText, syringeHint, syringeLabels, syringeTicks, SYRINGE_X0, type SyringeResult } from '../lib/math-board/syringe';
+import { useEffect, useState } from 'react';
+import { checkSyringe, clampV, nudgeFromKey, syringeHint, type SyringeResult } from '../lib/math-board/syringe';
+import { SYRINGE_SPECS } from '../lib/medkit/specs';
 import { typingTarget } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import type { SyringeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
-import { Art, Chip, Feedback, IconButton, LabelBox, OrderCard, Rich } from './ScratchBoardParts';
+import MedContainer from './medkit/MedContainer';
+import Syringe from './medkit/Syringe';
+import { Chip, Feedback, IconButton, OrderCard, Rich } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 
-const TICKS = syringeTicks();
-const LABELS = syringeLabels();
-
-export function SyringeDrawing({ v }: { v: number }) {
-  const sx = plungerX(v);
-  const id = useId();
-  const grad = `${id}-barrel`;
-  return (
-    <svg className="mb-syringe" viewBox="0 0 784 112" role="img" aria-label={`syringe with the plunger at ${readingText(v)} mL`} focusable="false" data-testid="syringe-drawing" data-v={v}>
-      <defs>
-        <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" className="mb-syr-ga" />
-          <stop offset="0.55" className="mb-syr-gb" />
-          <stop offset="1" className="mb-syr-gc" />
-        </linearGradient>
-      </defs>
-      <rect className="mb-syr-needle" x="0" y="58" width="46" height="2" rx="1" />
-      <rect className="mb-syr-collar" x="44" y="51" width="14" height="16" rx="3" />
-      <rect className="mb-syr-hub" x="56.75" y="54.75" width="6.5" height="8.5" />
-      <rect className="mb-barrel" x="62.75" y="32.75" width="352.5" height="52.5" rx="4" fill={`url(#${grad})`} />
-      <rect className="mb-syr-liquid" x="64" y="34" width={sx - SYRINGE_X0} height="50" />
-      <rect className="mb-syr-rod" x={sx + 14} y="52.75" width="348.5" height="12.5" />
-      <rect className="mb-syr-rubber" x={sx} y="34" width="14" height="50" rx="2" />
-      <rect className="mb-syr-shine" x={sx + 4} y="34" width="1" height="50" />
-      <rect className="mb-syr-shine" x={sx + 9} y="34" width="1" height="50" />
-      {TICKS.map((t) => (<line key={t.v} className="mb-syr-tick" x1={t.x + 0.5} x2={t.x + 0.5} y1="34" y2={34 + t.len} />))}
-      {LABELS.map((l) => (<text key={l.text} className="mb-syr-num" x={l.x} y="103" fontSize="12">{l.text}</text>))}
-      <rect className="mb-syr-flange" x="414.75" y="20.75" width="5.5" height="76.5" rx="2.5" />
-      <rect className="mb-syr-flange" x={sx + 364.75} y="28.75" width="7.5" height="60.5" rx="3.5" />
-    </svg>
-  );
-}
+const SPEC = SYRINGE_SPECS['tb-1ml'];
 
 export default function ScratchBoardSyringe({ problem: p, nav, worked }: ActivityProps<SyringeProblem>) {
   const [v, setV] = useState(p.startV);
@@ -74,14 +46,10 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
 
   const side = (
     <div className="mb-syr-side">
-      <div className="mb-order-side">
-        <Art name="vial" h={88} />
-        <LabelBox label={p.label} wide />
-      </div>
+      <MedContainer label={p.label} size="sm" testId="measure-container" />
       <Chip tone="bad" icon="alert">{p.alert}</Chip>
     </div>
   );
-  const sliderId = useId();
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
 
   return (
@@ -97,16 +65,7 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
     >
       <OrderCard rows={p.order} side={side} />
       <div className="mb-stagebox">
-        <div className="mb-reading-row">
-          <label htmlFor={sliderId} className="mb-lab">pull the plunger</label>
-          <output className="mb-reading" data-testid="syringe-reading">{readingText(v)}<small> mL</small></output>
-        </div>
-        <SyringeDrawing v={v} />
-        <div className="mb-slide">
-          <IconButton icon="minus" label="a little less" onClick={() => set(v - 1)} testId="syringe-less" />
-          <input id={sliderId} className="mb-range" type="range" min={0} max={100} step={1} value={v} onChange={(e) => set(Number(e.target.value))} aria-valuetext={`${readingText(v)} mL`} data-testid="plunger" />
-          <IconButton icon="plus" label="a little more" onClick={() => set(v + 1)} testId="syringe-more" />
-        </div>
+        <Syringe spec={SPEC} value={v / 100} onChange={(n) => set(Math.round(n * 100))} size="lg" label="Syringe, 1 mL" testId="syringe" />
       </div>
       <CueLine setup={p.setup} open={worked} />
       <div className="mb-feedslot" data-testid="syringe-feed">

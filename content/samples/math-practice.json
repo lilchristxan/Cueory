@@ -84,7 +84,7 @@
       "order": [
         {
           "k": "order",
-          "v": "Drug X 500 mg by mouth every 8 hours"
+          "v": "samplamide 500 mg by mouth every 8 hours"
         },
         {
           "k": "on hand",
@@ -97,11 +97,22 @@
         }
       ],
       "label": {
-        "tag": "sample label",
-        "name": "Drug X",
-        "sub": "sample oral suspension",
-        "strength": "250 mg / 5 mL",
-        "note": "100 mL bottle"
+        "id": "practice-samplamide-susp",
+        "generic": "samplamide",
+        "form": "for Oral Suspension",
+        "strength": "250 mg/5 mL",
+        "route": "For oral use",
+        "contents": "100 mL bottle",
+        "ndc": "0000-4101-01",
+        "lot": "SM4101B",
+        "exp": "03/2082",
+        "storage": "Store at room temperature.",
+        "marks": ["rx-only"],
+        "band": "teal",
+        "maker": "Harbor Sample Co.",
+        "container": "bottle",
+        "amount": { "value": 250, "unit": "mg" },
+        "per": { "value": 5, "unit": "mL" }
       },
       "given": {
         "n": {
@@ -218,7 +229,7 @@
       "order": [
         {
           "k": "order",
-          "v": "Drug Y 5,000 units subcut every 12 hours"
+          "v": "practisol 5,000 units subcut every 12 hours"
         },
         {
           "k": "on hand",
@@ -231,10 +242,21 @@
         }
       ],
       "label": {
-        "tag": "sample label",
-        "name": "Drug Y",
-        "sub": "sample injection",
-        "strength": "10,000 units / mL"
+        "id": "practice-practisol-inj",
+        "generic": "practisol",
+        "form": "Injection",
+        "strength": "10,000 units/mL",
+        "route": "For subcutaneous use",
+        "contents": "1 mL single-dose vial",
+        "ndc": "0000-4102-01",
+        "lot": "PR4102C",
+        "exp": "06/2082",
+        "marks": ["rx-only", "single-dose"],
+        "band": "blue",
+        "maker": "Meridian Teaching Supply",
+        "container": "vial",
+        "amount": { "value": 10000, "unit": "units" },
+        "per": { "value": 1, "unit": "mL" }
       },
       "alert": "sample drug: second check",
       "targetV": 50,
@@ -341,7 +363,7 @@
       },
       "mar": {
         "due": "on the MAR · due 0900",
-        "med": "Drug W",
+        "med": "demozine",
         "dose": "120 mg",
         "route": "subcut",
         "freq": "every 12 hours",
@@ -418,7 +440,7 @@
       "order": [
         {
           "k": "order",
-          "v": "Drug V 15 mg by mouth daily"
+          "v": "trainoxin 15 mg by mouth daily"
         },
         {
           "k": "on hand",
@@ -430,9 +452,22 @@
           "bold": true
         }
       ],
-      "art": {
-        "name": "tablet",
-        "note": "5 mg each"
+      "label": {
+        "id": "practice-trainoxin-tab",
+        "generic": "trainoxin",
+        "form": "Tablets",
+        "strength": "5 mg",
+        "route": "For oral use",
+        "contents": "30 tablets",
+        "ndc": "0000-4103-30",
+        "lot": "TR4103D",
+        "exp": "09/2082",
+        "marks": ["rx-only"],
+        "band": "purple",
+        "maker": "Harbor Sample Co.",
+        "container": "blister",
+        "amount": { "value": 5, "unit": "mg" },
+        "per": { "value": 1, "unit": "tablet" }
       },
       "choices": [
         "1 tablet",

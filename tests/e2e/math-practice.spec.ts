@@ -143,10 +143,10 @@ test.describe('keyboard', () => {
     const reading = page.getByTestId('syringe-reading');
     await page.locator('body').click({ position: { x: 2, y: 2 } });
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByTestId('syringe-drawing')).toHaveAttribute('data-v', String(startV + 1));
+    await expect(page.getByTestId('syringe-drawing')).toHaveAttribute('data-value', String((startV + 1) / 100));
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByTestId('syringe-drawing')).toHaveAttribute('data-v', String(startV - 1));
+    await expect(page.getByTestId('syringe-drawing')).toHaveAttribute('data-value', String((startV - 1) / 100));
     const steps = targetV - (startV - 1);
     for (let i = 0; i < steps; i += 1) await page.keyboard.press('ArrowRight');
     await expect(reading).toContainText((targetV / 100).toFixed(2));
