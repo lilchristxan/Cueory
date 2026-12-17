@@ -16,6 +16,30 @@
   dark for the background it sits on.
 */
 
+/* Living sky, issue #1545 (w13). Sky-only exception to the brand palette.
+   Samples of the reference atmosphere at the listed solar altitudes, y = 1,
+   .75, .5, .25, 0, after 1 - exp(-col * 1.25) tone mapping. Twilight
+   highlights are mirrored east/left and west/right. Still gradients omit
+   individual bodies, stars, cloud noise, particles and lightning. */
+:root {
+  --sky-night: linear-gradient(to bottom, rgb(1 2 5) 0%, rgb(2 2 6) 25%, rgb(2 3 7) 50%, rgb(3 3 8) 75%, rgb(4 5 10) 100%); /* SA -24 degrees */
+  --sky-astronomical: linear-gradient(to bottom, rgb(3 5 12) 0%, rgb(4 6 13) 25%, rgb(5 7 15) 50%, rgb(8 9 17) 75%, rgb(13 13 21) 100%); /* SA -15 degrees */
+  --sky-nautical: linear-gradient(to bottom, rgb(13 20 47) 0%, rgb(20 26 52) 25%, rgb(32 35 58) 50%, rgb(55 53 68) 75%, rgb(104 70 78) 100%); /* SA -9 degrees */
+  --sky-dawn: radial-gradient(ellipse at left bottom, rgb(200 138 122 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(17 28 67) 0%, rgb(26 35 72) 25%, rgb(41 46 79) 50%, rgb(71 68 91) 75%, rgb(135 99 109) 100%); /* SA -3.5 degrees */
+  --sky-sunrise: radial-gradient(ellipse at left bottom, rgb(201 149 137 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(21 40 88) 0%, rgb(32 49 92) 25%, rgb(48 61 99) 50%, rgb(79 83 110) 75%, rgb(143 116 126) 100%); /* SA 1 degrees */
+  --sky-day: linear-gradient(to bottom, rgb(36 88 159) 0%, rgb(53 100 162) 25%, rgb(72 113 165) 50%, rgb(94 128 169) 75%, rgb(137 158 177) 100%); /* SA 12 degrees */
+  --sky-sunset: radial-gradient(ellipse at right bottom, rgb(201 149 137 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(21 40 88) 0%, rgb(32 49 92) 25%, rgb(48 61 99) 50%, rgb(79 83 110) 75%, rgb(143 116 126) 100%); /* SA 1 degrees */
+  --sky-dusk: radial-gradient(ellipse at right bottom, rgb(200 138 122 / 0.70), transparent 75%),
+    linear-gradient(to bottom, rgb(17 28 67) 0%, rgb(26 35 72) 25%, rgb(41 46 79) 50%, rgb(71 68 91) 75%, rgb(135 99 109) 100%); /* SA -3.5 degrees */
+  /* Fixed overcast/storm approximations of the reference cloud mix and
+     its 1 - 0.36 * ST attenuation; no animated effects in fallback. */
+  --sky-overcast-layer: linear-gradient(rgb(95 104 117 / 0.22), rgb(95 104 117 / 0.22));
+  --sky-storm-layer: linear-gradient(rgb(9 12 20 / 0.58), rgb(9 12 20 / 0.58));
+}
+
 @theme {
   --breakpoint-crm-wide: 64rem;  /* CRM: the wide dashboard layout from here (crm.css, through @variant) */
   --container-crm-narrow: 16rem; /* CRM nav: below this width (large text) the pills wrap so none is hidden */
@@ -1396,7 +1420,7 @@
   identical: a test fails if they differ.
 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --color-page: #1c1917;      /* Charcoal      — page background */
     --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
     --share-story-dark-logo: 1;
@@ -1530,7 +1554,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --color-page: #1c1917;      /* Charcoal      — page background */
   --study-page: var(--color-page); /* study screens in Evening stay Charcoal */
   --share-story-dark-logo: 1;
@@ -1665,14 +1690,15 @@
 /* Keep the carousel's scoped Evening aliases after both canonical palette blocks. The strict token readers consume
    the first device/picked-theme blocks as the source of truth. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #daily-games {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) #daily-games {
     --game-pip-bg: var(--color-surface);
     --game-pip-ink: var(--color-ink);
     --game-demo-active-bg: var(--color-surface);
   }
 }
 
-:root[data-theme="dark"] #daily-games {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) #daily-games ,
+:root[data-sky-ink="light"] #daily-games {
   --game-pip-bg: var(--color-surface);
   --game-pip-ink: var(--color-ink);
   --game-demo-active-bg: var(--color-surface);
@@ -1698,7 +1724,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --piccline-sky-blue: #2f4f6b;
     --piccline-sky-mist: #263a4c;
     --piccline-sky-cream: #2e2f33;
@@ -1708,7 +1734,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --piccline-sky-blue: #2f4f6b;
   --piccline-sky-mist: #263a4c;
   --piccline-sky-cream: #2e2f33;
@@ -1722,7 +1749,7 @@
    The pills and keys themselves keep their Daytime colours in Evening. Two copies, as for every Evening value: one for
    the device setting, one for the footer's Dark pick. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --wordpill-sky-mint: #053321;
     --wordpill-sky-pale-mint: #2c4a37;
     --wordpill-sky-white: #6b5243;
@@ -1732,7 +1759,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --wordpill-sky-mint: #053321;
   --wordpill-sky-pale-mint: #2c4a37;
   --wordpill-sky-white: #6b5243;
@@ -1896,10 +1924,18 @@
   --stage-height: clamp(20rem, 36vw, 26.25rem);
   --stage-photo-top: max(-22.9vw, -20.625rem);
   --stage-photo-width: min(100vw, 90rem);
-  --stage-photo-mask: linear-gradient(transparent, currentColor 14%, currentColor 82%, transparent);
-  --stage-photo-mask-x: linear-gradient(90deg, transparent, currentColor 20%, currentColor 80%, transparent); /* the sides fade too, so the photo never shows a rectangle on a wide screen (the figures and the ring sit between 28% and 72%) */
   --stage-halo-top: min(6.5vw, 5.875rem);
   --stage-halo-width: min(42vw, 37.75rem);
+  /* Both masks use the halo's nominal radius R and the photo's coordinate space (its top differs from the scene's).
+     Keep these relative to the responsive halo tokens, including the phone and landscape overrides below. */
+  --stage-halo-radius: calc(var(--stage-halo-width) / 2);
+  --stage-photo-mask-cy: calc(var(--stage-halo-top) - var(--stage-photo-top));
+  --stage-photo-mask: radial-gradient(circle var(--stage-halo-radius) at 50% var(--stage-photo-mask-cy), currentColor 100%, color-mix(in srgb, currentColor 55%, transparent) 107%, transparent 120%);
+  /* Christian's Dec 14 update (#1545): retain the platform below the circle and fade it beside and under the dock. */
+  --stage-photo-mask-platform: radial-gradient(ellipse calc(1.25 * var(--stage-halo-radius)) calc(.62 * var(--stage-halo-radius)) at 50% calc(var(--stage-photo-mask-cy) + .92 * var(--stage-halo-radius)), currentColor 50%, color-mix(in srgb, currentColor 50%, transparent) 72%, transparent 100%);
+  /* The two WebPs end before the ellipse does. Feather only the platform's source edge, not the circle,
+     so the opaque image cannot leave a horizontal seam below the frosted dock. */
+  --stage-photo-mask-edge: linear-gradient(currentColor calc(100% - .1 * var(--stage-halo-radius)), transparent 100%);
   --stage-tip-top: calc(15% - .375rem);
   --stage-tip-bottom: auto;
   --stage-tip-left: 4%;
@@ -1927,7 +1963,6 @@
     --stage-height: 28.45rem;  /* the board's stage plus the part the dock overlaps */
     --stage-photo-width: 47.5rem;
     --stage-photo-top: -3.25rem;
-    --stage-photo-mask: linear-gradient(transparent, currentColor 24%, currentColor 74%, transparent 96%);
     --stage-halo-top: 10.75rem;  /* centred on the ring painted in the photo, so the travelling light follows it */
     --stage-halo-width: 20rem;
     --stage-tip-top: auto;
@@ -2242,7 +2277,7 @@
 
 /* palette: Evening. The same list twice (Follow device, and a Dark pick), like the brand palette above. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --math-grid: rgb(249 245 239 / 0.05);
     --math-panel: #211c19;
     --math-sunk: #2b241f;
@@ -2263,7 +2298,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --math-grid: rgb(249 245 239 / 0.05);
   --math-panel: #211c19;
   --math-sunk: #2b241f;
@@ -2374,7 +2410,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
     --mb-cap: #1c1917;
     --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
@@ -2413,7 +2449,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --mb-frame: linear-gradient(180deg, #2b2b2b, #1f1f1f 55%, #161616);
   --mb-cap: #1c1917;
   --mb-board: radial-gradient(900px 520px at 22% 26%, rgba(249, 245, 239, 0.06), transparent 62%), radial-gradient(760px 540px at 80% 72%, rgba(249, 245, 239, 0.05), transparent 64%), radial-gradient(520px 320px at 58% 10%, rgba(249, 245, 239, 0.04), transparent 66%), linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.028) 46%, transparent 60%), #1c1917;
@@ -2539,7 +2576,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --glove-green-tint: #2f4a3f;
     --glove-blue-tint: #343a5c;
     --glove-periwinkle-tint: #3b3b5e;
@@ -2554,7 +2591,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --glove-green-tint: #2f4a3f;
   --glove-blue-tint: #343a5c;
   --glove-periwinkle-tint: #3b3b5e;
@@ -2666,7 +2704,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --play-page: #1c1917;
     --play-ink: #f9f5ef;
     --play-ink-muted: #cbb8a4;
@@ -2695,7 +2733,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --play-page: #1c1917;
   --play-ink: #f9f5ef;
   --play-ink-muted: #cbb8a4;
@@ -2953,10 +2992,11 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --loop-glow-ink: var(--color-page); }
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) { --loop-glow-ink: var(--color-page); }
 }
 
-:root[data-theme="dark"] { --loop-glow-ink: var(--color-page); }
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] { --loop-glow-ink: var(--color-page); }
 
 /* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
 :root {
@@ -3484,7 +3524,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):where(:not([data-sky-ink])) {
     --profile-page: rgb(28 25 23);
     --profile-surface: rgb(42 33 28);
     --profile-ink: rgb(249 245 239);
@@ -3523,7 +3563,8 @@
   }
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:where(:not([data-sky-ink])) ,
+:root[data-sky-ink="light"] {
   --profile-page: rgb(28 25 23);
   --profile-surface: rgb(42 33 28);
   --profile-ink: rgb(249 245 239);
