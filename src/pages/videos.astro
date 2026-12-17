@@ -2,10 +2,13 @@
 import { getCollection } from 'astro:content';
 import { socials } from '../config/site';
 import Layout from '../layouts/Layout.astro';
+import { lessonCatalog } from '../lessons/load';
+import { lessonHref } from '../videos/lessonlink';
 import { isShowable } from '../videos/schema';
 
 // Only published videos from /content/videos show here (D-82). Titles, ids and thumbnails come from those files.
 const published = (await getCollection('videos')).map((entry) => entry.data).filter((video) => isShowable(video.status));
+const catalogLessons = (await lessonCatalog()).lessons;
 const groupName = (lesson: string) => (/^M\d{2}-L\d{2}$/.test(lesson) ? 'Med-surg I' : lesson.startsWith('study-skills') ? 'Study skills' : 'Other lessons');
 const groups = [...new Set(published.map((video) => groupName(video.lesson)))].map((heading) => ({
   heading,
@@ -32,7 +35,7 @@ const filters = [
             type="button"
             data-vl-filter={id}
             aria-pressed={id === 'all' ? 'true' : 'false'}
-            class="inline-flex min-h-11 min-w-22 items-center justify-center rounded-full border-2 border-control px-5 font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-3 aria-pressed:border-copper aria-pressed:bg-copper"
+            class="inline-flex min-h-11 min-w-22 items-center justify-center rounded-full border-2 border-control px-5 font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-3 aria-pressed:border-copper aria-pressed:bg-copper aria-pressed:text-(--cueory-copper-ink)"
           >
             {label}
           </button>
@@ -51,19 +54,23 @@ const filters = [
           <section data-vl-kind="lessons" aria-labelledby={`vl-g${i}`} class="flex flex-col gap-4">
             <h2 id={`vl-g${i}`} class="text-xl font-bold text-ink">{group.heading}</h2>
             <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {group.videos.map((video) => (
-                <li>
-                  <a href={`/learn/${video.lesson}`} class={tile}>
-                    <span class={cover}>
-                      {video.thumbnail && <img src={video.thumbnail} alt="" width="1280" height="720" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />}
-                      <span class="relative flex size-(--vl-play-size) items-center justify-center rounded-full bg-copper text-ink" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" class="size-5"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+              {group.videos.map((video) => {
+                const href = lessonHref(video.lesson, catalogLessons);
+                const Tag = href ? 'a' : 'div';
+                return (
+                  <li>
+                    <Tag href={href} class={tile}>
+                      <span class={cover}>
+                        {video.thumbnail && <img src={video.thumbnail} alt="" width="1280" height="720" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />}
+                        <span class="relative flex size-(--vl-play-size) items-center justify-center rounded-full bg-copper text-(--cueory-copper-ink)" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" class="size-5"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                        </span>
                       </span>
-                    </span>
-                    <span class="vl-title min-w-0 break-words px-4 pt-3 pb-4 font-bold max-sm:self-center max-sm:p-0">{video.title}</span>
-                  </a>
-                </li>
-              ))}
+                      <span class="vl-title min-w-0 break-words px-4 pt-3 pb-4 font-bold max-sm:self-center max-sm:p-0">{video.title}</span>
+                    </Tag>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))
