@@ -99,3 +99,27 @@ test('a number-format prompt on the step builder is not saved as an answer', asy
   await expect(page.getByTestId('step-format')).toContainText('Check the number format');
   expect(await stored(page)).toBeNull();
 });
+
+test('the step builder keeps an answer typed before hydration', async ({ page }) => {
+  let releaseHydration = () => {};
+  const hydration = new Promise<void>((resolve) => { releaseHydration = resolve; });
+  await page.route(/\/_astro\/ScratchBoardPractice\.[^/]+\.js$/, async (route) => {
+    await hydration;
+    await route.continue();
+  });
+
+  const answer = page.getByTestId('step-answer');
+  try {
+    await page.goto('/learn/math/units-conversions/practice/step-builder', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('astro-island[ssr]').filter({ has: answer })).toHaveCount(1);
+    await answer.fill('1,0');
+  } finally {
+    releaseHydration();
+  }
+
+  await expect(page.locator('astro-island[ssr]').filter({ has: answer })).toHaveCount(0);
+  await expect(answer).toHaveValue('1,0');
+  await page.getByRole('button', { name: 'Check my answer' }).click();
+  await expect(page.getByTestId('step-format')).toContainText('Check the number format');
+  expect(await stored(page)).toBeNull();
+});
