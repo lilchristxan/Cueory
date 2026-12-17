@@ -5,6 +5,7 @@
  * holds no question text and no list of concepts. Kept out of search engines until launch.
  */
 import '../../styles/math-board.css';
+import FullscreenButton from '../../components/FullscreenButton.astro';
 import Layout from '../../layouts/Layout.astro';
 import PublishedQuestions from '../../islands/PublishedQuestions.tsx';
 ---
@@ -16,6 +17,7 @@ import PublishedQuestions from '../../islands/PublishedQuestions.tsx';
   noindex
 >
   <div class="mx-auto w-full max-w-prose py-section">
+    <div class="flex justify-end"><FullscreenButton /></div>
     <header class="space-y-3 text-center">
       <h1 class="wrap-anywhere text-study-title text-ink sm:text-study-title-lg">questions</h1>
     </header>
