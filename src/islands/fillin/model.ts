@@ -102,6 +102,32 @@ export function splitEdited(raw: string, id: string, max: number): Line[] | null
 
 export const hasText = (line: Line): boolean => flatText(line).trim().length > 0;
 
+export type EditResult = { ok: true; lines: Line[]; follow: Line | null } | { ok: false; reason: 'line' | 'set' };
+
+/**
+ * Puts the text of a line editor in place of line `id`. A pasted text may hold several lines. Nothing changes, and the reason
+ * comes back, when a line is longer than maxLine or the set would pass maxLines, so no writing is ever cut off. With `next`,
+ * an empty line follows for the next one to be written, when the set has room for it.
+ */
+export function applyEdit(
+  lines: readonly Line[],
+  id: string,
+  raw: string,
+  options: { maxLines: number; maxLine: number; next: boolean },
+): EditResult {
+  const made = splitEdited(raw, id, options.maxLine);
+  if (!made) return { ok: false, reason: 'line' };
+  const at = lines.findIndex((line) => line.id === id);
+  if (at < 0) return { ok: true, lines: [...lines], follow: null };
+  const room = options.maxLines - (lines.length - 1);
+  if (made.length > room) return { ok: false, reason: 'set' };
+  const follow = options.next && made.length && room > made.length ? { id: newId(), segs: [] } : null;
+  return { ok: true, lines: [...lines.slice(0, at), ...made, ...(follow ? [follow] : []), ...lines.slice(at + 1)], follow };
+}
+
+/** Whether leaving the page would lose writing: a line with text, or text still in the open line editor. */
+export const hasUnsavedWork = (lines: readonly Line[], draft: string): boolean => lines.some(hasText) || draft.trim().length > 0;
+
 const isWordChar = (char: string | undefined): boolean => char !== undefined && /[\p{L}\p{N}'’-]/u.test(char);
 const isEdge = (char: string | undefined): boolean => char !== undefined && /[\s.,;:!?()"“”‘’[\]{}]/u.test(char) && char !== '’' && char !== "'";
 
@@ -236,19 +262,59 @@ const ROWS_PER_PAGE = 18;
 const CHARS_PER_ROW = 58;
 const HEADER_ROWS = 3;
 
-export const rowsFor = (line: Line, extra = 0): number => Math.max(1, Math.ceil((flatText(line).length + 3 + extra) / CHARS_PER_ROW));
+/**
+ * The printed rows one line takes. Words wrap whole at spaces, as the browser wraps them, and each blank counts as its printed
+ * rule (blankWidth), joined to any text touching it, so a line of many short blanks is not undercounted. On a worksheet a rule is
+ * at most a full row; in the answer key (`answers`) the answer inside it wraps, so a long one takes as many rows as it needs.
+ */
+export function rowsFor(line: Line, extra = 0, answers = false): number {
+  let rows = 1;
+  let col = 3 + extra;
+  while (col > CHARS_PER_ROW) {
+    rows += 1;
+    col -= CHARS_PER_ROW;
+  }
+  let chunk = 0;
+  const place = () => {
+    if (!chunk) return;
+    if (col > 0 && col + chunk > CHARS_PER_ROW) {
+      rows += 1;
+      col = 0;
+    }
+    rows += Math.ceil(chunk / CHARS_PER_ROW) - 1;
+    col += chunk - (Math.ceil(chunk / CHARS_PER_ROW) - 1) * CHARS_PER_ROW;
+    chunk = 0;
+  };
+  for (const seg of line.segs) {
+    if (seg.kind === 'blank') {
+      chunk += answers ? blankWidth(seg.word) : Math.min(blankWidth(seg.word), CHARS_PER_ROW);
+      continue;
+    }
+    for (const char of seg.text) {
+      if (/\s/.test(char)) {
+        place();
+        if (col > 0) col += 1;
+      } else chunk += 1;
+    }
+  }
+  place();
+  return rows;
+}
 
 /**
  * Splits the lines across printed pages. bankRows is the rows the header and word bank use on the first page, or a list with
  * the rows used on each page (a long word bank carries over to the next pages). Pages are added for any bank left over.
  */
-export function paginate(lines: readonly Line[], options: { bankRows: number | readonly number[]; extraChars?: (line: Line) => number }): Line[][] {
+export function paginate(
+  lines: readonly Line[],
+  options: { bankRows: number | readonly number[]; extraChars?: (line: Line) => number; answers?: boolean },
+): Line[][] {
   const reserved = (page: number): number =>
     typeof options.bankRows === 'number' ? (page === 0 ? options.bankRows : 0) : (options.bankRows[page] ?? 0);
   const pages: Line[][] = [[]];
   let used = HEADER_ROWS + reserved(0);
   for (const line of lines) {
-    const rows = rowsFor(line, options.extraChars ? options.extraChars(line) : 0);
+    const rows = rowsFor(line, options.extraChars ? options.extraChars(line) : 0, options.answers);
     if (used + rows > ROWS_PER_PAGE && pages[pages.length - 1]!.length > 0) {
       pages.push([]);
       used = reserved(pages.length - 1);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAlt, blankSpans, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
+  addAlt, applyEdit, blankSpans, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
   serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank,
 } from '../../src/islands/fillin/model';
 
@@ -236,5 +236,83 @@ describe('splitEdited', () => {
     expect(splitEdited('a'.repeat(501), 'x', 500)).toBeNull();
     expect(splitEdited('[[' + 'a'.repeat(501) + ']]', 'x', 500)).toBeNull();
     expect(splitEdited('a'.repeat(500), 'x', 500)).toHaveLength(1);
+  });
+});
+
+describe('printed rows of a line', () => {
+  const shortBlanks = (n: number, id = 'x') => parseLine(Array.from({ length: n }, () => '[[a]]').join(' '), id);
+  it('counts each blank as its printed rule, so many short blanks take the rows they print on', () => {
+    // 27 one-letter blanks read as 53 characters, but print as 27 rules three characters wide with a space between: two rows.
+    expect(flatText(shortBlanks(27))).toHaveLength(53);
+    expect(rowsFor(shortBlanks(27))).toBe(2);
+    expect(rowsFor(line('Line 1 with a [[word]] in it'))).toBe(1);
+  });
+  it('wraps whole words at spaces rather than counting characters only', () => {
+    const words = line(Array.from({ length: 12 }, () => 'abcdefghi').join(' '));
+    // 12 nine-letter words and 11 spaces are 119 characters; wrapped whole they need three rows.
+    expect(rowsFor(words)).toBe(3);
+  });
+  it('keeps a worksheet rule to one row, but lets a long answer in the key take the rows it wraps onto', () => {
+    const long = line(`[[${'a'.repeat(200)}]]`);
+    expect(rowsFor(long)).toBeLessThanOrEqual(2);
+    expect(rowsFor(long, 0, true)).toBeGreaterThanOrEqual(4);
+  });
+  it('never puts more rows on a worksheet page than it holds, with no bank or name lines', () => {
+    const many = Array.from({ length: 15 }, (_, i) => shortBlanks(27, `l${i}`));
+    const pages = paginate(many, { bankRows: [0] });
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.flat().map((l) => l.id)).toEqual(many.map((l) => l.id));
+    // 18 rows a page; the first page also keeps 3 for its header and name lines.
+    pages.forEach((page, i) => expect(page.reduce((sum, l) => sum + rowsFor(l), 0)).toBeLessThanOrEqual(i === 0 ? 15 : 18));
+  });
+  it('gives the answer key more pages when its answers wrap', () => {
+    const long = Array.from({ length: 6 }, (_, i) => parseLine(`[[${'a'.repeat(200)}]]`, `k${i}`));
+    expect(paginate(long, { bankRows: 0, answers: true }).length).toBeGreaterThan(paginate(long, { bankRows: 0 }).length);
+  });
+});
+
+describe('committing a line editor', () => {
+  const set = (n: number) => Array.from({ length: n }, (_, i) => parseLine(`line ${i}`, `s${i}`));
+  const options = { maxLines: 300, maxLine: 500, next: false };
+  it('puts the pasted lines in place of the edited one', () => {
+    const result = applyEdit(set(3), 's1', 'one\ntwo', options);
+    expect(result.ok && result.lines.map((l) => flatText(l))).toEqual(['line 0', 'one', 'two', 'line 2']);
+    expect(result.ok && result.lines[1]!.id).toBe('s1');
+  });
+  it('rejects a paste that would pass the line limit and changes nothing, so no line is lost', () => {
+    const start = [parseLine('', 'first')];
+    const paste = Array.from({ length: 301 }, (_, i) => `row ${i}`).join('\n');
+    expect(applyEdit(start, 'first', paste, options)).toEqual({ ok: false, reason: 'set' });
+    expect(start).toHaveLength(1);
+    const fits = applyEdit(start, 'first', Array.from({ length: 300 }, (_, i) => `row ${i}`).join('\n'), options);
+    expect(fits.ok && fits.lines).toHaveLength(300);
+  });
+  it('counts the other lines already in the set against the limit', () => {
+    const lines = set(299);
+    expect(applyEdit(lines, 's0', 'a\nb', options)).toEqual({ ok: true, lines: expect.any(Array), follow: null });
+    expect(applyEdit(lines, 's0', 'a\nb\nc', options)).toEqual({ ok: false, reason: 'set' });
+  });
+  it('rejects a line over the length limit', () => {
+    expect(applyEdit(set(1), 's0', 'a'.repeat(501), options)).toEqual({ ok: false, reason: 'line' });
+  });
+  it('adds an empty line to write next only when the set has room for it', () => {
+    const roomy = applyEdit(set(2), 's1', 'done', { ...options, next: true });
+    expect(roomy.ok && roomy.follow).not.toBeNull();
+    expect(roomy.ok && roomy.lines).toHaveLength(3);
+    const full = applyEdit(set(300), 's299', 'done', { ...options, next: true });
+    expect(full.ok && full.follow).toBeNull();
+    expect(full.ok && full.lines).toHaveLength(300);
+  });
+});
+
+describe('leaving the page', () => {
+  const empty = [parseLine('', 'e')];
+  it('warns about text still in the open editor, even before it is committed', () => {
+    expect(hasUnsavedWork(empty, '')).toBe(false);
+    expect(hasUnsavedWork(empty, '   ')).toBe(false);
+    expect(hasUnsavedWork(empty, 'Whisk the eggs')).toBe(true);
+  });
+  it('warns about committed lines with text', () => {
+    expect(hasUnsavedWork([line('Whisk the eggs')], '')).toBe(true);
   });
 });

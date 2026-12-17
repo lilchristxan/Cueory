@@ -46,7 +46,7 @@ export function PrintPages({ title, lines, answerKey: withKey, bank, nameDate }:
   const bankGroups = splitBank(words);
   const bankRows = (bankGroups.length ? bankGroups : [[]]).map((group, i) => bankRowsFor(group) + (i === 0 && nameDate ? 1 : 0));
   const sheetPages = paginate(lines, { bankRows });
-  const keyPages = paginate(lines, { bankRows: 0 });
+  const keyPages = paginate(lines, { bankRows: 0, answers: true });
   const total = sheetPages.length + (withKey ? keyPages.length : 0);
   let counter = 0;
   const numberOf = new Map(lines.map((line, i) => [line.id, i + 1]));

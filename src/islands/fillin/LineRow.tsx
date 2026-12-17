@@ -16,6 +16,8 @@ interface Props {
   openBlank: number | null;
   onStartEdit: (id: string) => void;
   onCommit: (id: string, raw: string, next: boolean) => boolean;
+  /** The open editor's current text, on every change, and '' once the editor closes. */
+  onDraft?: (value: string) => void;
   onDelete: (id: string) => void;
   onOpenBlank: (id: string, segIndex: number | null) => void;
   onKeyboard: (id: string, range: KeyboardRange | null) => void;
@@ -121,7 +123,7 @@ export function LineRow(props: Props) {
     <div className="fi-row" data-editing={editing ? '' : undefined}>
       <span className="fi-num" aria-hidden="true">{number}</span>
       {editing ? (
-        <LineEditor key={`${line.id}-edit`} number={number} initial={serializeLine(line)} focus={props.focusEdit} onCommit={(raw, next) => props.onCommit(line.id, raw, next)} />
+        <LineEditor key={`${line.id}-edit`} number={number} initial={serializeLine(line)} focus={props.focusEdit} onCommit={(raw, next) => props.onCommit(line.id, raw, next)} onDraft={props.onDraft} />
       ) : (
         <div className="fi-text" data-line={line.id} role="group" aria-label={`Line ${number}`} tabIndex={0} onKeyDown={onKeyDown}>
           {content}
@@ -139,10 +141,17 @@ export function LineRow(props: Props) {
   );
 }
 
-function LineEditor({ number, initial, focus, onCommit }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, next: boolean) => boolean | void }) {
+function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: number; initial: string; focus: boolean; onCommit: (raw: string, next: boolean) => boolean | void; onDraft?: (value: string) => void }) {
   const [value, setValue] = useState(initial);
   const box = useRef<HTMLTextAreaElement>(null);
   const done = useRef(false);
+  const draft = useRef(onDraft);
+  draft.current = onDraft;
+  // The text typed here is not in the set until it commits, so the page reports it for the leave-page warning.
+  useEffect(() => {
+    draft.current?.(value);
+  }, [value]);
+  useEffect(() => () => draft.current?.(''), []);
   useEffect(() => {
     if (!focus || !box.current) return;
     box.current.focus();

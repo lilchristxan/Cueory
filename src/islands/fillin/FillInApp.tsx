@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { LineRow, type KeyboardRange } from './LineRow';
 import { MoreMenu } from './MoreMenu';
 import {
-  addAlt, blanksOf, flatText, hasText, markableRange, markRange, newId, practiceLines, removeAlt, splitEdited, unmarkBlank, type Line,
+  addAlt, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, unmarkBlank, type Line,
 } from './model';
 import { Practice } from './Practice';
 import { PrintDialog } from './PrintDialog';
@@ -61,6 +61,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [editError, setEditError] = useState('');
+  /** The text in the open line editor, which reaches `lines` only when the editor commits. */
+  const draft = useRef('');
   const addButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -106,7 +109,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   useEffect(() => {
     if (fillInStore.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (!lines.some(hasText)) return;
+      if (!hasUnsavedWork(lines, draft.current)) return;
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
@@ -149,20 +152,16 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setFocusId(line.id);
   };
 
-  /** Returns false when the line is rejected, so the editor stays open and can commit again. */
+  /** Returns false when the text is rejected (a line too long, or more lines than the set has room for), so the editor stays open with nothing lost. */
   const commit = (id: string, raw: string, next: boolean): boolean => {
-    const made = splitEdited(raw, id, MAX_LINE);
-    if (!made) {
-      setMessage(`A line can have at most ${MAX_LINE} characters`);
+    const result = applyEdit(lines, id, raw, { maxLines: MAX_LINES, maxLine: MAX_LINE, next });
+    if (!result.ok) {
+      setEditError(result.reason === 'line' ? `A line can have at most ${MAX_LINE} characters.` : `A set can have at most ${MAX_LINES} lines.`);
       return false;
     }
-    const follow = next && made.length ? emptyLine() : null;
-    setLines((previous) => {
-      const at = previous.findIndex((line) => line.id === id);
-      if (at < 0) return previous;
-      const room = MAX_LINES - (previous.length - 1);
-      return [...previous.slice(0, at), ...made.slice(0, Math.max(0, room)), ...(follow && room > made.length ? [follow] : []), ...previous.slice(at + 1)];
-    });
+    const { follow } = result;
+    setEditError('');
+    setLines(result.lines);
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
     if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
@@ -173,7 +172,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setLines((previous) => previous.filter((line) => line.id !== id));
     if (sel?.lineId === id) clearSelection();
     if (blank?.lineId === id) setBlank(null);
-    if (editingId === id) setEditingId(null);
+    if (editingId === id) {
+      setEditingId(null);
+      setEditError('');
+    }
     requestAnimationFrame(() => addButton.current?.focus());
   };
 
@@ -331,6 +333,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
           {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}
             <div className="fi-rows">
@@ -345,6 +348,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
                   openBlank={blank && blank.lineId === line.id ? blank.seg : null}
                   onStartEdit={startEdit}
                   onCommit={commit}
+                  onDraft={(value) => { draft.current = value; }}
                   onDelete={remove}
                   onOpenBlank={(id, seg) => setBlank(seg === null ? null : { lineId: id, seg })}
                   onKeyboard={onKeyboard}
