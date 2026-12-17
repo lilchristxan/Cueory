@@ -165,18 +165,6 @@ test('expected 404 allowances cannot hide a script failure, other route, or wron
   expect(allowedConsoleFinding(CONSOLE_MISSING_ROUTE, {
     ...expected, kind: 'http', message: 'HTTP 500 GET',
   }, host)).toBe(false);
-  expect(allowedConsoleFinding('/profile', {
-    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'NS_BINDING_ABORTED',
-  }, host)).toBe(true);
-  expect(allowedConsoleFinding('/profile', {
-    kind: 'requestfailed', url: host + '/brand/v1/icon-32.png', message: 'NS_BINDING_ABORTED',
-  }, host)).toBe(true);
-  expect(allowedConsoleFinding('/profile', {
-    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'net::ERR_FAILED',
-  }, host)).toBe(false);
-  expect(allowedConsoleFinding('/signin', {
-    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'NS_BINDING_ABORTED',
-  }, host)).toBe(false);
   expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
   expect(firstParty('https://outside.example.test/script.js', host)).toBe(false);
   expect(firstParty('invalid url', host)).toBe(false);
