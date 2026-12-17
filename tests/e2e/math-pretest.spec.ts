@@ -200,7 +200,7 @@ test.describe('taking the pre-test', () => {
     // Tabs to the question's one skip control: the pre-test skip, or the quiz board's own "don't know?".
     const tabToSkip = async () => {
       for (let i = 0; i < 120; i++) {
-        if (await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'pretest-skip' || document.activeElement?.textContent === "don't know?")) return;
+        if (await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'pretest-skip' || document.activeElement?.textContent === "Don't know?")) return;
         await page.keyboard.press('Tab');
       }
       throw new Error('could not reach the skip control by Tab');

@@ -15,16 +15,16 @@ async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto('/preview/anatomy-lab?fixture');
   await page.getByTestId('anatomy-stage').waitFor({ timeout: 20_000 });
-  await expect(page.getByRole('slider', { name: /spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole('slider', { name: /Spread structures apart/ })).toBeEnabled({ timeout: 20_000 });
 }
 
 /** Opens a panel by its round icon (the bone or the remote) if it is not open yet. */
-async function openPanel(page: Page, name: 'body systems' | 'controls') {
-  const button = page.getByRole('group', { name: 'panels' }).getByRole('button', { name, exact: true });
+async function openPanel(page: Page, name: 'Body systems' | 'Controls') {
+  const button = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }
-async function closePanel(page: Page, name: 'body systems' | 'controls') {
-  const button = page.getByRole('group', { name: 'panels' }).getByRole('button', { name, exact: true });
+async function closePanel(page: Page, name: 'Body systems' | 'Controls') {
+  const button = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-expanded')) === 'true') await button.click();
 }
 
@@ -89,8 +89,8 @@ test.describe('anatomy lab design quality', () => {
       const box = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
       const back = await box(page.getByTestId('anatomy-exit'));
       const logo = await box(page.getByTestId('anatomy-topbar').getByRole('img', { name: 'cueory' }));
-      const search = await box(page.getByRole('button', { name: 'search', exact: true }));
-      const gear = await box(page.getByRole('button', { name: 'settings', exact: true }));
+      const search = await box(page.getByRole('button', { name: 'Search', exact: true }));
+      const gear = await box(page.getByRole('button', { name: 'Settings', exact: true }));
       expect(back.x + back.width).toBeLessThan(logo.x);
       expect(logo.x + logo.width).toBeLessThan(search.x);
       expect(search.x).toBeLessThan(gear.x);
@@ -113,31 +113,31 @@ test.describe('anatomy lab design quality', () => {
 
     await check(page, 'lab open');
 
-    await openPanel(page, 'body systems');
+    await openPanel(page, 'Body systems');
     await expandBodySystem(page);
     await check(page, 'body systems open');
 
     await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
-    if (!wide) await closePanel(page, 'body systems');
-    await closePanel(page, 'controls');
+    if (!wide) await closePanel(page, 'Body systems');
+    await closePanel(page, 'Controls');
     await expect(page.getByRole('region', { name: 'fixture cube A' })).toBeVisible();
     await check(page, 'a part selected');
 
-    await openPanel(page, 'controls');
+    await openPanel(page, 'Controls');
     await check(page, 'controls open');
-    if (!wide) await closePanel(page, 'controls');
+    if (!wide) await closePanel(page, 'Controls');
 
-    await page.getByRole('button', { name: 'search', exact: true }).click();
-    await expect(page.getByRole('combobox', { name: 'find a structure' })).toBeFocused();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'Find a structure' })).toBeFocused();
     // Search takes the whole top bar; the pressed toggle remains beside the field.
     const searchGroup = (await page.locator('.lab-topbar-search').boundingBox())!;
     expect(searchGroup.width).toBeGreaterThan(page.viewportSize()!.width * 0.85);
     await check(page, 'search open');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'search', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
     await bar();
 
-    await page.getByRole('button', { name: 'settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByTestId('anatomy-more')).toBeVisible();
     await expect(page.getByTestId('anatomy-more-close')).toBeVisible();
     await check(page, 'settings open');

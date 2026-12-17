@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { objectiveSentence, titleCase } from '../lib/title-case';
 import type { MapUnit } from '../islands/lessonmap';
 import { parseCurriculumV4, parseV4Directory, toMapUnits, type V4Directory } from './curriculum-v4';
 
@@ -27,10 +28,15 @@ export function loadCourseCurriculum(): CourseCurriculum {
   const objectives = new Map<string, readonly PlanObjective[]>();
   for (const module of modules) {
     for (const block of module.blocks) {
-      if (block.objectives.length) objectives.set(block.id, block.objectives.map(({ id, text }) => ({ id, text })));
+      if (block.objectives.length) objectives.set(block.id, block.objectives.map(({ id, text }) => ({ id, text: objectiveSentence(text) })));
     }
   }
-  return { units: toMapUnits(modules), objectives };
+  const units = toMapUnits(modules).map((unit) => ({
+    ...unit,
+    title: titleCase(unit.title),
+    topics: unit.topics.map((topic) => ({ ...topic, title: titleCase(topic.title), lessons: topic.lessons.map((lesson) => ({ ...lesson, title: titleCase(lesson.title) })) })),
+  }));
+  return { units, objectives };
 }
 
 /** The draft 4 block directory the lesson catalog validates ids against (server side only). */
