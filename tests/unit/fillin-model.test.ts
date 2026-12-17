@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAlt, blankSpans, blanksOf, bankRowsFor, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
+  addAlt, blankSpans, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
   serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank,
 } from '../../src/islands/fillin/model';
 
@@ -194,5 +194,32 @@ describe('print pagination', () => {
   });
   it('gives an empty set one empty page', () => {
     expect(paginate([], { bankRows: 0 })).toEqual([[]]);
+  });
+});
+
+describe('long word banks', () => {
+  const words = Array.from({ length: 300 }, (_, i) => `word${String(i).padStart(3, '0')}abcdefghij`);
+  it('splits a long bank into groups that each fit one page, keeping every word in order', () => {
+    const groups = splitBank(words);
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups.flat()).toEqual(words);
+    expect(groups.every((group) => bankRowsFor(group) <= BANK_ROWS_PER_PAGE)).toBe(true);
+  });
+  it('keeps a short bank in one group and an empty bank in none', () => {
+    expect(splitBank(['a', 'b'])).toEqual([['a', 'b']]);
+    expect(splitBank([])).toEqual([]);
+  });
+  it('adds pages for bank groups left over and keeps every line', () => {
+    const groups = splitBank(words);
+    const few = [line('One [[word]] here')];
+    const pages = paginate(few, { bankRows: groups.map((group) => bankRowsFor(group)) });
+    expect(pages.length).toBe(groups.length);
+    expect(pages.flat().map((l) => l.id)).toEqual(few.map((l) => l.id));
+  });
+  it('reserves each page its own bank rows', () => {
+    const many = Array.from({ length: 30 }, (_, i) => line(`Line ${i} with a [[word]] in it`));
+    const pages = paginate(many, { bankRows: [10, 10] });
+    expect(pages.flat().map((l) => l.id)).toEqual(many.map((l) => l.id));
+    expect(pages.slice(0, 2).map((page) => page.length)).toEqual([5, 8]);
   });
 });

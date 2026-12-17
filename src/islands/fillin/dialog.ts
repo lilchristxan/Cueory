@@ -6,14 +6,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
  * Makes a container behave like a modal dialog: focus moves in when it opens, Tab stays inside, Escape closes it, and focus
  * goes back to what opened it. The page behind is set inert so a screen reader or a stray click cannot reach it.
  */
-export function useModal(open: boolean, onClose: () => void) {
+export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLElement | null) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const target = useRef(returnFocus);
+  target.current = returnFocus;
   useEffect(() => {
     if (!open || !box.current) return;
     const node = box.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = target.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const first = node.querySelector<HTMLElement>('[data-autofocus]') ?? node.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
     const root = node.closest('[data-fi-root]');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bankRowsFor, blankWidth, blanksOf, paginate, practiceLines, wordBank, type Line } from './model';
+import { bankRowsFor, blankWidth, blanksOf, paginate, practiceLines, splitBank, wordBank, type Line } from './model';
 import { Icon } from './icons';
 import { useModal } from './dialog';
 
@@ -7,6 +7,8 @@ interface Props {
   title: string;
   lines: Line[];
   onClose: () => void;
+  /** The control to focus when the dialog closes, when the one that opened it is gone by then (a menu item). */
+  returnFocus?: HTMLElement | null;
 }
 
 const named = (title: string) => title.trim() || 'Fill-in';
@@ -41,7 +43,9 @@ function Row({ line, number, answer }: { line: Line; number: number; answer: boo
 export function PrintPages({ title, lines, answerKey: withKey, bank, nameDate }: { title: string; lines: Line[]; answerKey: boolean; bank: boolean; nameDate: boolean }) {
   const name = named(title);
   const words = bank ? wordBank(lines) : [];
-  const sheetPages = paginate(lines, { bankRows: bankRowsFor(words) + (nameDate ? 1 : 0) });
+  const bankGroups = splitBank(words);
+  const bankRows = (bankGroups.length ? bankGroups : [[]]).map((group, i) => bankRowsFor(group) + (i === 0 && nameDate ? 1 : 0));
+  const sheetPages = paginate(lines, { bankRows });
   const keyPages = paginate(lines, { bankRows: 0 });
   const total = sheetPages.length + (withKey ? keyPages.length : 0);
   let counter = 0;
@@ -69,8 +73,8 @@ export function PrintPages({ title, lines, answerKey: withKey, bank, nameDate }:
                 ) : null}
               </div>
               <div className="fi-sheet-rule" />
-              {pageIndex === 0 && words.length ? (
-                <div className="fi-bank"><span className="fi-bank-label">Word bank</span>{words.map((word) => <span key={word}>{word}</span>)}</div>
+              {bankGroups[pageIndex] ? (
+                <div className="fi-bank"><span className="fi-bank-label">Word bank</span>{bankGroups[pageIndex]!.map((word) => <span key={word}>{word}</span>)}</div>
               ) : null}
               <div className="fi-sheet-body">
                 {page.map((line) => <Row key={line.id} line={line} number={numberOf.get(line.id)!} answer={false} />)}
@@ -104,11 +108,11 @@ export function PrintPages({ title, lines, answerKey: withKey, bank, nameDate }:
   );
 }
 
-export function PrintDialog({ title, lines, onClose }: Props) {
+export function PrintDialog({ title, lines, onClose, returnFocus }: Props) {
   const [withKey, setKey] = useState(true);
   const [bank, setBank] = useState(true);
   const [nameDate, setNameDate] = useState(true);
-  const box = useModal(true, onClose);
+  const box = useModal(true, onClose, returnFocus);
   const printable = practiceLines(lines).length > 0 || lines.length > 0;
   return (
     <div className="fi-scrim">

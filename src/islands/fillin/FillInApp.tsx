@@ -56,6 +56,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [blank, setBlank] = useState<{ lineId: string; seg: number } | null>(null);
   const [view, setView] = useState<'edit' | 'practise'>('edit');
   const [printOpen, setPrintOpen] = useState(false);
+  const [printReturn, setPrintReturn] = useState<HTMLElement | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
@@ -149,8 +150,12 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   };
 
   const commit = (id: string, raw: string, next: boolean) => {
-    const parts = raw.split(/\r?\n/).map((part) => part.trim().slice(0, MAX_LINE)).filter(Boolean);
+    const parts = raw.split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
     const made = parts.map((part, i) => parseLine(part, i === 0 ? id : newId()));
+    if (made.some((line) => flatText(line).length > MAX_LINE)) {
+      setMessage(`A line can have at most ${MAX_LINE} characters`);
+      return;
+    }
     const follow = next && made.length ? emptyLine() : null;
     setLines((previous) => {
       const at = previous.findIndex((line) => line.id === id);
@@ -241,7 +246,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       onClose={() => setMenuOpen(false)}
       trigger={<Icon name="dots" />}
       entries={[
-        { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: () => setPrintOpen(true) },
+        { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
         { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
         { id: 'import', label: 'Import CSV', icon: <Icon name="upload" />, onSelect: () => file.current?.click() },
       ]}
@@ -263,7 +268,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   const dialogs = (
     <>
-      {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} /> : null}
+      {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} returnFocus={printReturn} /> : null}
       {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       <input ref={file} className="fi-file" type="file" accept=".csv,text/csv" tabIndex={-1} aria-label="Import CSV file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
       <p className="sr-only" role="status">{message}</p>
@@ -273,7 +278,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   if (view === 'practise') {
     return (
       <div className="fi-app" data-fi-root data-phone={phone ? '' : undefined}>
-        <Practice title={title.trim() || 'New fill-in'} lines={studyLines} onExit={closePractice} onPrint={() => setPrintOpen(true)} />
+        <Practice title={title.trim() || 'New fill-in'} lines={studyLines} onExit={closePractice} onPrint={() => { setPrintReturn(null); setPrintOpen(true); }} />
         {dialogs}
       </div>
     );

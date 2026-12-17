@@ -231,20 +231,40 @@ const HEADER_ROWS = 3;
 
 export const rowsFor = (line: Line, extra = 0): number => Math.max(1, Math.ceil((flatText(line).length + 3 + extra) / CHARS_PER_ROW));
 
-/** Splits the lines across printed pages; the first page also holds the header and the word bank. */
-export function paginate(lines: readonly Line[], options: { bankRows: number; extraChars?: (line: Line) => number }): Line[][] {
+/**
+ * Splits the lines across printed pages. bankRows is the rows the header and word bank use on the first page, or a list with
+ * the rows used on each page (a long word bank carries over to the next pages). Pages are added for any bank left over.
+ */
+export function paginate(lines: readonly Line[], options: { bankRows: number | readonly number[]; extraChars?: (line: Line) => number }): Line[][] {
+  const reserved = (page: number): number =>
+    typeof options.bankRows === 'number' ? (page === 0 ? options.bankRows : 0) : (options.bankRows[page] ?? 0);
   const pages: Line[][] = [[]];
-  let used = HEADER_ROWS + options.bankRows;
+  let used = HEADER_ROWS + reserved(0);
   for (const line of lines) {
     const rows = rowsFor(line, options.extraChars ? options.extraChars(line) : 0);
     if (used + rows > ROWS_PER_PAGE && pages[pages.length - 1]!.length > 0) {
       pages.push([]);
-      used = 0;
+      used = reserved(pages.length - 1);
     }
     pages[pages.length - 1]!.push(line);
     used += rows;
   }
+  if (typeof options.bankRows !== 'number') while (pages.length < options.bankRows.filter((rows) => rows > 0).length) pages.push([]);
   return pages;
+}
+
+/** The most rows a word bank may use on one printed page, so a question always fits under it. */
+export const BANK_ROWS_PER_PAGE = ROWS_PER_PAGE - HEADER_ROWS - 3;
+
+/** Splits a word bank into groups that each fit on one printed page. */
+export function splitBank(words: readonly string[]): string[][] {
+  const groups: string[][] = [];
+  for (const word of words) {
+    const last = groups[groups.length - 1];
+    if (last && bankRowsFor([...last, word]) <= BANK_ROWS_PER_PAGE) last.push(word);
+    else groups.push([word]);
+  }
+  return groups;
 }
 
 export const bankRowsFor = (words: readonly string[]): number => (words.length ? Math.max(1, Math.ceil(words.reduce((sum, word) => sum + word.length + 3, 9) / 70)) + 1 : 0);

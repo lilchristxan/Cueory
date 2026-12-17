@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-export interface MenuEntry { id: string; label: string; icon: ReactNode; onSelect: () => void }
+export interface MenuEntry { id: string; label: string; icon: ReactNode; onSelect: (returnTo: HTMLElement | null) => void }
 
 /** The "More options" menu: a button that opens a short list. Arrow keys move, Enter chooses, Escape closes and returns focus. */
 export function MoreMenu({ open, onToggle, onClose, entries, trigger }: { open: boolean; onToggle: () => void; onClose: () => void; entries: MenuEntry[]; trigger: ReactNode }) {
@@ -43,7 +43,7 @@ export function MoreMenu({ open, onToggle, onClose, entries, trigger }: { open: 
           }}
         >
           {entries.map((entry) => (
-            <button key={entry.id} type="button" role="menuitem" className="fi-menu-item" onClick={() => { onClose(); entry.onSelect(); }}>
+            <button key={entry.id} type="button" role="menuitem" className="fi-menu-item" onClick={() => { onClose(); entry.onSelect(button.current); }}>
               {entry.icon}{entry.label}
             </button>
           ))}
