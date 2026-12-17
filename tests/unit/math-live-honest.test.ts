@@ -104,7 +104,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
 
   it('names the activity and module on a practice stub and links back to the module', () => {
     const html = read('learn/math/oral-meds/practice/step-builder');
-    expect(html).toContain('Step builder for oral meds is coming soon.');
+    expect(html).toContain('Step builder for Oral Meds is coming soon.');
     expect(html).toContain('href="/learn/math/oral-meds"');
     expect(html).not.toMatch(/ScratchBoard/);
   });

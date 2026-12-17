@@ -75,9 +75,9 @@ export function summaryInWords(state: ReviewSessionState, examDay = state.examDa
   const count = state.answers.length;
   const knew = state.answers.filter((review) => review.result === 'knew').length;
   const missed = count - knew;
-  const words = state.queue.length === 0 ? 'nothing to review today.' :
-    `you reviewed ${count} ${count === 1 ? 'card' : 'cards'}: ${knew} you knew, ${missed} ${missed === 1 ? 'comes' : 'come'} back tomorrow.`;
+  const words = state.queue.length === 0 ? 'Nothing to review today.' :
+    `You reviewed ${count} ${count === 1 ? 'card' : 'cards'}: ${knew} you knew, ${missed} ${missed === 1 ? 'comes' : 'come'} back tomorrow.`;
   const soonest = state.cards.map((card) => nextReview(state.histories[card.id]!, examDay, state.today))
     .filter((day): day is string => day !== undefined).sort()[0];
-  return words + (soonest === undefined ? '' : ` next review: ${whenInWords(soonest, state.today)}.`);
+  return words + (soonest === undefined ? '' : ` Next review: ${whenInWords(soonest, state.today)}.`);
 }

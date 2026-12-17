@@ -3,12 +3,12 @@
  * approved phone rendering of 2026-11-30). Plain data and small helpers so they can be unit tested.
  */
 export const LOOP_STEPS = [
-  { name: 'Watch', icon: 'play', hint: 'a short video', spoken: 'Watch a short video' },
-  { name: 'Practice', icon: 'cards', hint: 'cards and fill-ins', spoken: 'Practice with cards and fill-ins' },
-  { name: 'Quiz', icon: 'quiz', hint: 'a quick check', spoken: 'Quiz with a quick check' },
-  { name: 'Adapt', icon: 'adapt', hint: 'more on what you missed', spoken: 'Adapt with more on what you missed' },
-  { name: 'Test', icon: 'exam', hint: 'a timed set', spoken: 'Test with a timed set' },
-  { name: 'Review', icon: 'review', hint: 'come back later', spoken: 'Review later' },
+  { name: 'Watch', icon: 'play', hint: 'A short video', spoken: 'Watch a short video' },
+  { name: 'Practice', icon: 'cards', hint: 'Cards and fill-ins', spoken: 'Practice with cards and fill-ins' },
+  { name: 'Quiz', icon: 'quiz', hint: 'A quick check', spoken: 'Quiz with a quick check' },
+  { name: 'Adapt', icon: 'adapt', hint: 'More on what you missed', spoken: 'Adapt with more on what you missed' },
+  { name: 'Test', icon: 'exam', hint: 'A timed set', spoken: 'Test with a timed set' },
+  { name: 'Review', icon: 'review', hint: 'Come back later', spoken: 'Review later' },
 ] as const;
 
 export type LoopIcon = (typeof LOOP_STEPS)[number]['icon'];
