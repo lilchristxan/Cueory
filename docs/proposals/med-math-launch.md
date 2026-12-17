@@ -28,7 +28,7 @@ I read them and does not edit them. They may change before it merges.
 | New tables and functions are locked by default; every function migration revokes `execute` from the website roles and grants it back by name. | `supabase/migrations/20261101060000_locked_by_default.sql`, `supabase/tests/database/locked_by_default_test.sql` |
 | A loader for approved questions already exists: `npm run load-questions -- <bank-checkout>`. It loads only questions with status `approved`, a non-empty `verified_by` and two different names in `signed_off_by`. It refuses a checkout inside this repository, defaults to a dry run, needs `--apply` to write, needs `--production` and a second project-ref variable for the live project, takes the key only from environment variables, hides secrets in its output, is idempotent, and makes a changed question a new version. | `scripts/load_questions.ts`, `scripts/load-questions/bank.ts`, `scripts/import-batch/` |
 | That loader fits only four-choice, single-answer questions with letters A to D. It keeps one source per version and drops the other sources. | `scripts/load-questions/bank.ts` (`LETTERS`, `type: 'single'`), `docs/BATCHES.md` ("Importing a passed batch") |
-| Guard on guests: practice questions are account-only (D-130, which follows D-86). Tonight Christian decided guests get 10 unsaved adaptive questions, so D-130 needs a new decision. `accountsOpen` is `false` in `src/config/site.ts`, and accounts open a few days after launch. | `docs/DECISIONS.md` D-130, `src/config/site.ts` |
+| Guard on guests: practice questions are account-only (D-130, which follows D-86). Christian said in chat on 2026-11-28 that guests get 10 unsaved adaptive questions, then a prompt to create an account. That is newer than D-130 (2026-11-02) and is not recorded in `docs/DECISIONS.md`. The two statements conflict and need reconciling, which is Christian's decision. `accountsOpen` is `false` in `src/config/site.ts`, and accounts open a few days after launch. | `docs/DECISIONS.md` D-130, `src/config/site.ts` |
 | Adaptive progress already has account tables students write themselves, with row-level security and column grants. | `supabase/migrations/20261129120000_adaptive_progress.sql`, `docs/design/adaptive-account-data.md` |
 
 Not verified: the shape of the private repository's files beyond "JSON with a status, two sign-offs and sources" (by
@@ -207,7 +207,7 @@ nothing is recorded or revealed.
 ### Who may call it
 
 Option A: signed-in students only (today's `check_answer`, D-86, D-130). Simple and rate-limited per person. Does not
-fit the new decision that guests get 10 unsaved adaptive questions.
+fit what Christian said on 2026-11-28 (guests get 10 unsaved adaptive questions, then a prompt to create an account). That is newer than D-130 and not recorded in `docs/DECISIONS.md`; the two conflict.
 
 Option B (recommended): signed-in students for the full bank, and guests for a small fixed guest set.
 - A guest has no identity to count, so a per-person limit cannot work (the reason `check_answer`'s header gives for
@@ -340,10 +340,15 @@ Failure modes:
 | A bad batch is loaded | Wrong answers go live | Staging first, the loader's dry run, and retiring the versions. |
 | Free project pauses after 7 days idle | Checking fails | The keep-alive decision already open in `docs/GO-LIVE.md`. |
 
+## Preconditions (already rules)
+
+- No real content goes public before the "Flag or comment" button works on those pages (CLAUDE.md, "Working rules").
+
 ## Decisions only Christian can make
 
 1. Guests: do they get the 10 unsaved questions from a small fixed pool of questions that are only for guests
-   (recommended), or from the whole bank? This replaces D-130, which said practice questions are for accounts only.
+   (recommended), or from the whole bank? On 2026-11-28 you said guests get 10 unsaved adaptive questions; D-130
+   (2026-11-02) said practice questions are for accounts only. They conflict, so please say which stands.
 2. How big should that guest pool be? Suggested: about 20, so the 10 can vary.
 3. How many answers may one signed-in student check per hour and per day? Suggested: the 200 an hour that exists
    today, plus a daily cap.
@@ -353,9 +358,7 @@ Failure modes:
 6. Do you want answers stored with the rounding choice the student used (so their history reads correctly), or just
    right or wrong?
 7. May a student keep practising offline (the answers are checked later), or does practice need a connection?
-8. May the live site run these questions only after the "Flag or comment" button works there (as CLAUDE.md requires for
-   any real content)?
-9. Approve a later pull request that adds the database changes (the new tables and the checking function). That pull
+8. Approve a later pull request that adds the database changes (the new tables and the checking function). That pull
    request touches database policies, so it will be labelled for you.
 
 ## Christian does by hand
@@ -365,8 +368,8 @@ time:
 
 1. Answer the decisions above (reply in chat with the numbers).
 2. When the database pull request is ready, check that staging says its checks are green, then approve it.
-3. Open the Supabase dashboard for `cueory-staging` and apply the migration (or tell the lead you want it applied
-   through the existing process).
+3. Open the Supabase dashboard for `cueory-staging` and apply the migration by hand in the SQL Editor. Agents never
+   apply migrations, and merging a pull request applies nothing.
 4. In Terminal, run the loader's dry run against the private repository's checkout, following `docs/BATCHES.md` steps
    1 to 10 with the new command. You should see counts and "Nothing was written."
 5. Run it against staging with `--apply`. You should see each question "done".
