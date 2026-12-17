@@ -150,7 +150,7 @@ test('card piles and stars link to /profile; download and forget work on /accoun
   expect(file.suggestedFilename()).toMatch(/^cueory-progress-\d{4}-\d{2}-\d{2}\.json$/);
   const content = JSON.parse(readFileSync((await file.path())!, 'utf8'));
   expect(content.decks['study-skills-01'].know).toEqual(['ss01-c01']);
-  expect(content.about).toMatch(/nothing here was sent to cueory/);
+  expect(content.about).toMatch(/Nothing here was sent to cueory/);
 
   await page.getByRole('button', { name: 'forget my progress on this device' }).click();
   const keep = page.getByRole('button', { name: 'keep it' });
