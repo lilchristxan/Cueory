@@ -26,6 +26,7 @@ import {
   type ExamPlanSyncDb,
 } from './examplansync';
 import { getSupabase, type SessionState } from './supabaseclient';
+import GuestImportOffer from './GuestImportOffer';
 import {
   PROFILE_SIGNIN_REDIRECT,
   countdownParts,
@@ -413,6 +414,8 @@ export default function ProfilePage({ decks, adapters: supplied, activeStudyDays
 
         {ready && (
           <>
+            {/* Sign-in lands here: the offer shows only to a signed-in student with saved progress to bring in. */}
+            <GuestImportOffer />
             <section className="profile-glass profile-days-card" aria-labelledby="days-h">
               <div className="profile-card-head">
                 <h2 id="days-h" className="profile-days-heading">
