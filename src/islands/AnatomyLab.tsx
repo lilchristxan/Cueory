@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -726,7 +727,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }, [names]);
   const updateLabelsRef = useRef(updateLabels);
   updateLabelsRef.current = updateLabels;
-  useEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
+  // Update the independently rendered overlay before the switch and legend changes can paint with old labels.
+  useLayoutEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
 
   // ── Open: load three.js and the scene module only now ─────────────────────────────────────────────────────────────
   const open = useCallback(async (focusError = true) => {
