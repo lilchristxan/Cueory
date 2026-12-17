@@ -46,7 +46,7 @@ export default function SentenceStepper({ sentences }: Props) {
       </ol>
 
       <p className="mt-stack text-sm text-ink-soft">
-        sentence {state.shown} of {state.total}
+        Sentence {state.shown} of {state.total}
       </p>
 
       <div className="mt-stack flex flex-wrap gap-3">
@@ -64,7 +64,7 @@ export default function SentenceStepper({ sentences }: Props) {
           disabled={done}
           className="min-h-(--tap-min) rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover disabled:opacity-50"
         >
-          next sentence
+          Next sentence
         </button>
         {!done && (
           <button
@@ -72,12 +72,12 @@ export default function SentenceStepper({ sentences }: Props) {
             onClick={() => setState(showAll)}
             className="min-h-(--tap-min) rounded-pill px-3 py-2.5 text-ink-soft underline"
           >
-            show all
+            Show all
           </button>
         )}
       </div>
 
-      {done && <p className="mt-stack text-ink-soft">that's the whole lesson for now. more is coming soon.</p>}
+      {done && <p className="mt-stack text-ink-soft">That's the whole lesson for now. More is coming soon.</p>}
     </div>
   );
 }

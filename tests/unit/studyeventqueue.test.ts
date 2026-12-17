@@ -211,6 +211,18 @@ describe('Task 146: FIFO sender, batching and retry policy', () => {
     });
   }
 
+  it('keeps retrying a network-style failure, and does not drop on a re-cased server message', async () => {
+    for (const message of ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'A study event has the wrong shape']) {
+      const sender = vi.fn<StudyEventSender>(async () => { throw new Error(message); });
+      const f = fixture(sender);
+      f.item();
+      f.queue.record('answered');
+      const result = await f.queue.flush();
+      expect(result.status).toBe('retry');
+      expect(result.pending).toBe(1);
+    }
+  });
+
   for (const refusal of ['sign in to record study activity', 'confirm your email to use this']) {
     it(`clears the queue for the server refusal "${refusal}" and rejects later recordings`, async () => {
       const sender: StudyEventSender = async () => { throw new Error(refusal); };

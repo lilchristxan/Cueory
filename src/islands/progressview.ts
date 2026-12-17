@@ -53,7 +53,7 @@ export function progressView(progress: Progress, available: readonly DeckDefinit
   // Keep saved retired decks visible, without inventing how many cards they used to contain.
   const retired = Object.keys(progress.decks)
     .filter((id) => !currentIds.has(id))
-    .map((id) => countDeck(progress, { id, title: 'a deck no longer on the site (' + id + ')', cardIds: null }));
+    .map((id) => countDeck(progress, { id, title: 'A deck no longer on the site (' + id + ')', cardIds: null }));
   const overall = current.reduce(
     (acc, deck) => ({
       know: acc.know + deck.know,
@@ -79,8 +79,8 @@ export function examCountdown(examDate: string | null, today: string): string | 
     return Date.UTC(year, month - 1, day);
   };
   const days = Math.round((utcDay(examDate) - utcDay(today)) / 86_400_000);
-  if (days === 0) return 'your exam is today.';
+  if (days === 0) return 'Your exam is today.';
   if (days > 0) return days + (days === 1 ? ' day until your exam.' : ' days until your exam.');
   const elapsed = -days;
-  return 'that exam date was ' + elapsed + (elapsed === 1 ? ' day ago.' : ' days ago.');
+  return 'That exam date was ' + elapsed + (elapsed === 1 ? ' day ago.' : ' days ago.');
 }
