@@ -18,6 +18,34 @@ test.describe('/profile signed-out redirect', () => {
     await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
     expect(errors).toEqual([]);
   });
+
+  test('leaves before requesting any script chunk when signed out, and nothing fails', async ({ page }) => {
+    const chunksFromProfile: string[] = [];
+    const failed: string[] = [];
+    let leftProfile = false;
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame() && /\/signin/.test(frame.url())) leftProfile = true;
+    });
+    page.on('request', (request) => {
+      if (
+        !leftProfile &&
+        request.resourceType() === 'script' &&
+        new URL(request.url()).pathname.startsWith('/_astro/')
+      ) {
+        chunksFromProfile.push(request.url());
+      }
+    });
+    page.on('requestfailed', (request) => {
+      const reason = request.failure()?.errorText ?? '';
+      if (reason === 'net::ERR_ABORTED' && new URL(request.url()).pathname.startsWith('/_astro/')) return;
+      failed.push(request.url() + ' ' + reason);
+    });
+    await page.goto('/profile');
+    await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
+    await page.waitForLoadState('networkidle');
+    expect(chunksFromProfile).toEqual([]);
+    expect(failed).toEqual([]);
+  });
 });
 
 let fixtureCode: string;
