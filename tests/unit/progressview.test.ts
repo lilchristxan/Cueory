@@ -42,7 +42,7 @@ describe('truthful progress dashboard counts', () => {
     const progress = withStars(withPile(emptyProgress(), 'removed', 'x', 'learning'), 'removed', ['y']);
     const view = progressView(progress, decks);
     expect(view.decks[2]).toMatchObject({
-      id: 'removed', title: 'a deck no longer on the site (removed)',
+      id: 'removed', title: 'A deck no longer on the site (removed)',
       know: 0, learning: 1, starred: 1, total: null, notStarted: null, retired: true,
     });
     expect(view.overall).toEqual({ know: 0, learning: 0, notStarted: 5, total: 5 });
@@ -69,11 +69,11 @@ describe('truthful progress dashboard counts', () => {
 
 describe('exam date is a calendar countdown, never an exam prediction', () => {
   it('handles today, future and past days', () => {
-    expect(examCountdown('2026-11-02', '2026-11-02')).toBe('your exam is today.');
+    expect(examCountdown('2026-11-02', '2026-11-02')).toBe('Your exam is today.');
     expect(examCountdown('2026-11-03', '2026-11-02')).toBe('1 day until your exam.');
     expect(examCountdown('2026-11-05', '2026-11-02')).toBe('3 days until your exam.');
-    expect(examCountdown('2026-11-01', '2026-11-02')).toBe('that exam date was 1 day ago.');
-    expect(examCountdown('2026-10-31', '2026-11-02')).toBe('that exam date was 2 days ago.');
+    expect(examCountdown('2026-11-01', '2026-11-02')).toBe('That exam date was 1 day ago.');
+    expect(examCountdown('2026-10-31', '2026-11-02')).toBe('That exam date was 2 days ago.');
   });
 
   it('uses calendar days across leap days and daylight-saving dates', () => {

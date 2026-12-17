@@ -18,7 +18,7 @@ test('the writing area opens blank, and no pop-up hint ever covers it', async ({
   await expect(page.getByTestId('board-seed')).toHaveCount(0);
   await expect(page.getByTestId('board-pad')).toHaveAttribute('data-strokes', '0');
   await expect(page.getByTestId('board-strokes').locator('path.mb-stroke')).toHaveCount(0);
-  for (const name of [/^eraser/, /^highlighter/]) {
+  for (const name of [/^Eraser/, /^Highlighter/]) {
     await page.getByRole('button', { name }).first().click(); // the covering tool is on: still no pop-up
     await expect(page.getByTestId('board-hint')).toHaveCount(0);
   }

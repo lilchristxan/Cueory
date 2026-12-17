@@ -195,12 +195,12 @@ export type PublishedQuestionsDisplay =
 
 /** Pure mapping from the loader's result (or an in-flight load) to what the student sees. */
 export function describePublishedQuestions(view: QuestionsView | undefined): PublishedQuestionsDisplay {
-  if (!view) return { status: 'loading', message: 'loading questions…' };
+  if (!view) return { status: 'loading', message: 'Loading questions…' };
   switch (view.view) {
-    case 'off': return { status: 'off', message: 'real questions open soon.' };
+    case 'off': return { status: 'off', message: 'Real questions open soon.' };
     case 'signed-out': return { status: 'signed-out', next: view.next };
-    case 'not-found': return { status: 'empty', message: 'questions for this lesson are coming soon.' };
-    case 'failed': return { status: 'failed', message: "couldn't load questions. please try again." };
+    case 'not-found': return { status: 'empty', message: 'Questions for this lesson are coming soon.' };
+    case 'failed': return { status: 'failed', message: "Couldn't load questions. Please try again." };
     case 'ready': return { status: 'ready' };
   }
 }

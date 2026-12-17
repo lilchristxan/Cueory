@@ -38,7 +38,7 @@ test('the Organizer read-aloud button speaks its sample title and instructions o
   await readAloud.click();
   await expect(readAloud).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.evaluate(() => (window as Window & { __spokenText?: string }).__spokenText)).toBe(
-    `${title}. pick an item, then a group or the tray. check when you are ready.`,
+    `${title}. Pick an item, then a group or the tray. Check when you are ready.`,
   );
   await readAloud.click();
   await expect(readAloud).toHaveAttribute('aria-pressed', 'false');

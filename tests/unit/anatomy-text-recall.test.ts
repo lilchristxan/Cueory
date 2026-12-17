@@ -13,11 +13,11 @@ const sample: AnatomySystem = {
 describe('nonvisual anatomy name practice', () => {
   it('offers a named native system selector and start control without a model or canvas', () => {
     const html = renderToStaticMarkup(createElement(AnatomyTextRecall, { systems: [sample], drafts: true }));
-    expect(html).toContain('aria-label="source ID practice"');
+    expect(html).toContain('aria-label="Source ID practice"');
     expect(html).toContain('for="anatomy-text-system"');
     expect(html).toContain('<select');
-    expect(html).toContain('start text name it');
-    expect(html).toContain('no 3D view or model download is needed');
+    expect(html).toContain('Start text name it');
+    expect(html).toContain('No 3D view or model download is needed');
     expect(html).not.toContain('<canvas');
     expect(html).not.toContain('/preview/unused.glb');
     expect(html).not.toContain('style=');
@@ -26,9 +26,9 @@ describe('nonvisual anatomy name practice', () => {
   it('keeps the draft warning on real draft labels but not on the synthetic fixture', () => {
     const real = { ...sample, fixture: false };
     expect(renderToStaticMarkup(createElement(AnatomyTextRecall, { systems: [real], drafts: true })))
-      .toContain('draft · labels waiting for review');
+      .toContain('Draft · labels waiting for review');
     expect(renderToStaticMarkup(createElement(AnatomyTextRecall, { systems: [sample], drafts: true })))
-      .not.toContain('draft · labels waiting for review');
+      .not.toContain('Draft · labels waiting for review');
   });
 
   it('renders nothing for an unavailable catalog and disables an empty catalog', () => {

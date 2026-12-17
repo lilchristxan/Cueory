@@ -11,7 +11,7 @@ describe('loading skeleton accessibility', () => {
     const html = render({ kind });
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain('>loading</span>');
+    expect(html).toContain('>Loading</span>');
     expect(html.match(/class="sr-only"/g)).toHaveLength(1);
     expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html).toContain('aria-hidden="true"');
@@ -23,7 +23,7 @@ describe('loading skeleton accessibility', () => {
     expect(render({ loading: false })).toBe('');
     expect(render({ kind: 'card', loading: false })).toBe('');
     expect(render({ kind: 'ring', loading: false })).toBe('');
-    expect(render({ loading: true })).toContain('>loading</span>');
+    expect(render({ loading: true })).toContain('>Loading</span>');
   });
 
   it('bounds line skeletons to one through six decorations', () => {
