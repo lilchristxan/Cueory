@@ -24,6 +24,7 @@ vi.mock('react', () => ({
   useEffect: (effect: () => void | (() => void), deps: unknown[]) => {
     if (hooks.mounting && deps.length === 0) hooks.effects.push(effect);
   },
+  useLayoutEffect: () => undefined,
 }));
 vi.mock('../../src/islands/share', async (original) => ({
   ...await original<typeof import('../../src/islands/share')>(),
