@@ -259,10 +259,12 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       setError('That file has no lines.');
       return;
     }
-    // The whole file goes in or none of it: a set over the limit is refused rather than cut off with lines lost.
-    const result = appendImport(lines, imported, MAX_LINES);
+    // The whole file goes in or none of it: a line or a set over the limit is refused rather than cut off with writing lost.
+    const result = appendImport(lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE });
     if (!result.ok) {
-      setError(result.room === 0
+      setError(result.reason === 'line'
+        ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
+        : result.room === 0
         ? `The set already has ${MAX_LINES} lines, the most a set can hold.`
         : `That file has ${imported.length} lines, but the set only has room for ${result.room} more.`);
       return;

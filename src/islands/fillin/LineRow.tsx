@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { blanksOf, serializeLine, type Line } from './model';
+import { blanksOf, blurKeepsEditorOpen, serializeLine, type Line } from './model';
 import { BlankPopover } from './BlankPopover';
 import { Icon } from './icons';
 import { textWords } from './selection';
@@ -161,8 +161,9 @@ function LineEditor({ number, initial, focus, onCommit, onDraft }: { number: num
   }, [focus]);
   const finish = (how: 'next' | 'escape' | 'blur') => {
     if (done.current) return;
-    // Tabbing out of an empty line leaves it where it is, so focus is never lost with it; Enter or Escape on an empty line removes it.
-    if (how === 'blur' && !value.trim()) return;
+    // Tabbing out of a new empty line leaves it where it is, so focus is never lost with it; Enter or Escape on an empty line
+    // removes it, and so does a blur after an existing line was cleared, so the clearing is never undone.
+    if (how === 'blur' && blurKeepsEditorOpen(initial, value)) return;
     // Set before committing so a blur during unmount cannot commit twice; reset when the line is rejected (too long) so it stays editable.
     done.current = true;
     if (onCommit(value, how) === false) done.current = false;

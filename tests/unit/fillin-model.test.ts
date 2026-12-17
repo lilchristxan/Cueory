@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAlt, appendImport, applyEdit, blankSpans, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
+  addAlt, appendImport, applyEdit, blankSpans, blurKeepsEditorOpen, hasUnsavedWork, rowsFor, blanksOf, bankRowsFor, BANK_ROWS_PER_PAGE, splitBank, checkAnswer, flatText, markRange, markableRange, paginate, parseLine, practiceLines, removeAlt,
   serializeLine, snapRange, unmarkBlank, unmarkRange, wordBank,
 } from '../../src/islands/fillin/model';
 
@@ -225,22 +225,50 @@ describe('long word banks', () => {
 });
 
 describe('importing lines', () => {
+  const limits = { maxLines: 300, maxLine: 500 };
   const many = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => parseLine(`${prefix} ${i + 1}`, `${prefix}${i}`));
   it('adds every imported line after the lines with text, dropping empty lines', () => {
-    const result = appendImport([parseLine('kept', 'a'), parseLine('', 'empty')], many(2, 'new'), 300);
+    const result = appendImport([parseLine('kept', 'a'), parseLine('', 'empty')], many(2, 'new'), limits);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.lines.map(flatText)).toEqual(['kept', 'new 1', 'new 2']);
     expect(result.added).toBe(2);
   });
   it('fills the set exactly to the limit', () => {
-    const result = appendImport(many(290, 'old'), many(10, 'new'), 300);
+    const result = appendImport(many(290, 'old'), many(10, 'new'), limits);
     expect(result.ok && result.lines).toHaveLength(300);
   });
   it('rejects an import past the room left and reports that room, rather than cutting it off', () => {
-    expect(appendImport(many(290, 'old'), many(20, 'new'), 300)).toEqual({ ok: false, room: 10 });
-    expect(appendImport(many(300, 'old'), many(1, 'new'), 300)).toEqual({ ok: false, room: 0 });
-    expect(appendImport([], many(301, 'new'), 300)).toEqual({ ok: false, room: 300 });
+    expect(appendImport(many(290, 'old'), many(20, 'new'), limits)).toEqual({ ok: false, reason: 'set', room: 10 });
+    expect(appendImport(many(300, 'old'), many(1, 'new'), limits)).toEqual({ ok: false, reason: 'set', room: 0 });
+    expect(appendImport([], many(301, 'new'), limits)).toEqual({ ok: false, reason: 'set', room: 300 });
+  });
+  it('rejects the whole import when any line is longer than the line limit, and accepts a line exactly at it', () => {
+    const atLimit = parseLine('a'.repeat(500), 'at');
+    const overLimit = parseLine(`[[${'b'.repeat(10)}]] ${'a'.repeat(490)}`, 'over');
+    expect(appendImport([parseLine('kept', 'a')], [parseLine('fine', 'f'), overLimit], limits)).toEqual({ ok: false, reason: 'line' });
+    const result = appendImport([parseLine('kept', 'a')], [atLimit], limits);
+    expect(result.ok && result.lines.map((each) => each.id)).toEqual(['a', 'at']);
+  });
+});
+
+describe('blurKeepsEditorOpen', () => {
+  it('keeps a new empty line open on blur, so tabbing past it keeps it', () => {
+    expect(blurKeepsEditorOpen('', '')).toBe(true);
+    expect(blurKeepsEditorOpen('', '   ')).toBe(true);
+  });
+  it('commits on blur when an existing line was cleared, so the clearing is not undone', () => {
+    expect(blurKeepsEditorOpen('Whisk the [[eggs]].', '')).toBe(false);
+    expect(blurKeepsEditorOpen('Whisk the [[eggs]].', '  ')).toBe(false);
+  });
+  it('commits on blur whenever the line has text', () => {
+    expect(blurKeepsEditorOpen('', 'new text')).toBe(false);
+    expect(blurKeepsEditorOpen('old', 'new')).toBe(false);
+  });
+  it('clearing an existing line and committing removes it from the set', () => {
+    const set = [parseLine('one', 'a'), parseLine('two', 'b')];
+    const result = applyEdit(set, 'a', '', { maxLines: 300, maxLine: 500, next: false });
+    expect(result.ok && result.lines.map((each) => each.id)).toEqual(['b']);
   });
 });
 

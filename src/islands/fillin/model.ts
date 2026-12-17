@@ -125,18 +125,29 @@ export function applyEdit(
   return { ok: true, lines: [...lines.slice(0, at), ...made, ...(follow ? [follow] : []), ...lines.slice(at + 1)], follow };
 }
 
-export type ImportResult = { ok: true; lines: Line[]; added: number } | { ok: false; room: number };
+export type ImportResult =
+  | { ok: true; lines: Line[]; added: number }
+  | { ok: false; reason: 'set'; room: number }
+  | { ok: false; reason: 'line' };
 
 /**
- * Adds imported lines after the lines that have text (empty lines are dropped). Nothing changes, and the room left comes back,
- * when the import would take the set past maxLines, so an import is never cut off part way.
+ * Adds imported lines after the lines that have text (empty lines are dropped). Nothing changes when an imported line is
+ * longer than maxLine or when the import would take the set past
+ * maxLines (the room left comes back), so an import is never cut off part way and every imported line can be edited again.
  */
-export function appendImport(lines: readonly Line[], imported: readonly Line[], maxLines: number): ImportResult {
+export function appendImport(lines: readonly Line[], imported: readonly Line[], limits: { maxLines: number; maxLine: number }): ImportResult {
+  if (imported.some((line) => flatText(line).length > limits.maxLine)) return { ok: false, reason: 'line' };
   const kept = lines.filter(hasText);
-  const room = Math.max(0, maxLines - kept.length);
-  if (imported.length > room) return { ok: false, room };
+  const room = Math.max(0, limits.maxLines - kept.length);
+  if (imported.length > room) return { ok: false, reason: 'set', room };
   return { ok: true, lines: [...kept, ...imported], added: imported.length };
 }
+
+/**
+ * Whether a blur leaves the line editor open without committing: only a line that was empty when writing began and is still
+ * empty, so tabbing past a new line keeps it. A line that had text and was cleared commits, so the clearing is never lost.
+ */
+export const blurKeepsEditorOpen = (initial: string, value: string): boolean => !initial.trim() && !value.trim();
 
 /** Whether leaving the page would lose writing: a line with text, or text still in the open line editor. */
 export const hasUnsavedWork = (lines: readonly Line[], draft: string): boolean => lines.some(hasText) || draft.trim().length > 0;

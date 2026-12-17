@@ -19,12 +19,16 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
   const [outcomes, setOutcomes] = useState<boolean[][]>([]);
   const first = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const results = useRef<HTMLHeadingElement>(null);
   const line = lines[index];
   const blanks = line ? blanksOf(line) : [];
   const finished = index >= lines.length;
 
+  // Each new line puts focus in its first box; Finish unmounts the button that had focus, so focus moves to the Results
+  // heading and a keyboard or screen reader student keeps their place and hears the score next.
   useEffect(() => {
-    if (!finished) first.current?.focus();
+    if (finished) results.current?.focus();
+    else first.current?.focus();
   }, [index, round, finished]);
 
   const check = () => {
@@ -61,7 +65,7 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
         />
         <main className="fi-stage" aria-labelledby="fi-results-title">
           <div className="fi-card fi-results">
-            <h1 id="fi-results-title" className="fi-results-title">Results</h1>
+            <h1 id="fi-results-title" ref={results} className="fi-results-title" tabIndex={-1}>Results</h1>
             <p className="fi-score" data-testid="fi-score">{score.correct} of {score.total} correct</p>
             <ul className="fi-feedback">
               {lines.map((each, lineIndex) => (

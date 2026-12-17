@@ -132,6 +132,18 @@ test('writing: a line can be edited again and deleted', async ({ page }) => {
   await expect(text(page, 1)).toHaveText(lines[1]!);
 });
 
+test('writing: clearing a line that had text and clicking away removes it rather than restoring the old text', async ({ page }) => {
+  await open(page);
+  await write(page, [lines[0]!, lines[1]!]);
+  await page.getByRole('button', { name: 'Edit line 1' }).click();
+  const box = page.getByRole('textbox', { name: 'Line 1' });
+  await expect(box).toBeFocused();
+  await box.fill('');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await expect(page.getByText(lines[0]!, { exact: true })).toHaveCount(0);
+  await expect(text(page, 1)).toHaveText(lines[1]!);
+});
+
 test('writing: pasted text with several lines becomes several lines', async ({ page }) => {
   await open(page);
   await page.getByRole('textbox', { name: 'Line 1' }).fill(`${lines[0]}\n${lines[1]}`);
@@ -288,8 +300,11 @@ test('practice: type the answers, check, move on and see the score', async ({ pa
   await page.getByLabel('Blank 2').fill('cool');
   await check.click();
   await expect(page.getByText('Correct', { exact: true })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).focus();
+  await page.keyboard.press('Enter');
+  // Finish goes away with the line, so focus moves to the Results heading rather than being lost.
   await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeFocused();
   await expect(page.getByTestId('fi-score')).toHaveText('3 of 5 correct');
   await page.getByRole('button', { name: 'Practise again' }).click();
   await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
@@ -362,6 +377,16 @@ test('CSV: a file with more lines than the set has room for is refused whole, no
   await importCsv(page, numbered(1, 'Extra'));
   await expect(page.getByRole('alert')).toHaveText('The set already has 300 lines, the most a set can hold.');
   await expect(page.locator('.fi-row')).toHaveCount(300);
+});
+
+test('CSV: a file with a line over the line limit is refused whole', async ({ page }) => {
+  await open(page);
+  await importCsv(page, ['Short first line', 'a'.repeat(501)].join('\n'));
+  await expect(page.getByRole('alert')).toHaveText('That file has a line longer than 500 characters, the most a line can have.');
+  await expect(page.getByText('Short first line', { exact: true })).toHaveCount(0);
+  await importCsv(page, ['Short first line', 'a'.repeat(500)].join('\n'));
+  await expect(page.locator('.fi-error')).toHaveCount(0);
+  await expect(page.getByText('Short first line', { exact: true })).toHaveCount(1);
 });
 
 test('signed out: Sign in to save, no Save, and nothing is stored on the device', async ({ page }) => {
