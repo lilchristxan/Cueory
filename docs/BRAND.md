@@ -135,12 +135,36 @@ This covers the marketing pages only: home, support, the legal pages and 404. St
   - ☰ opens a full-height side panel of dark glass that dims the page. The current page is marked with a short line,
     not by color alone.
 - **Background:** draped silk drawn in code from brand colors only, plus a tiny SVG grain tinted Espresso by day and
-  Ivory in the evening. No stock photos.
+  Ivory in the evening. No stock photos. The home page alone has the approved living-sky exception below.
 - **Panels:** frosted (Ivory or Walnut, three-quarters opaque, blurred), rounded `--radius-xl`, soft shadow.
 - **Readable:** tests compose the darkest Daytime and the lightest Evening point of every background, and require WCAG
   AA for text.
 - **No medical clip art** (guide §0, rule 4): no stethoscopes, ECG lines, cartoon nurses, syringes, red crosses or
   hospital blue as decoration.
+
+## Home-page living sky exception (approved Dec 14, 2026)
+
+Christian approved replacing draped silk on the home page only with a realistic sky that follows the visitor's day
+([#1545 and Dec 14 update](https://github.com/lilchristxan/Cueory/issues/1545#issuecomment-7705535552)).
+The sky's natural colors are an exception for that background alone, including the still CSS gradients.
+Shader colors are documented constants; CSS fallback colors use `--sky-*` tokens. Other pages and all UI
+surfaces, text, fonts, artwork, buttons and panels retain the existing brand tokens.
+
+The home page's ink follows the sky, including the footer and optional frosted sky widget. Use Evening (light ink)
+when the sun is below 4° or storm intensity exceeds 0.6, and Daytime (dark ink) otherwise. The approved 1.2-second
+visual transition must not reduce contrast: swap matched text and backplate atomically and cross-fade decorative
+artwork only, with no fade under reduced motion. For the home page only, the footer's device choice follows
+real time, Light follows real time above 6° and otherwise uses solar noon, and Dark follows real time below −6°
+and otherwise uses tonight's sky (sunset + 90 minutes). The selected theme remains the visitor's choice.
+Text must meet 4.5:1 over the worst-case sky in every weather and both inks. As the home-only exception to
+standard panel opacity, the w16/w19 integration approach uses at least 90% Ivory/Walnut backing for exposed
+text and veil surfaces, including the widget and first paint before SkyState. The ordinary 74% Ivory / 78% Walnut
+veils give secondary-text bounds of 3.54:1 / 3.43:1; 90% gives 5.30:1 / 5.06:1 (Daytime / Evening).
+Cap the home Evening Explore hover/focus glint at 25% peak opacity. Preserve focus and all non-home tokens.
+These are analytical integration bounds; verify actual mounted text and interaction states before release.
+The sky widget's requested invitation copy is the explicit helper-text exception: “See your live sky”
+and “Turn on location”. Location and live weather are default off behind the release gate. The invitation is never
+a page-load prompt. See [SKY.md](SKY.md) for the technical contract and release conditions.
 
 ## Voice: all lowercase (D-47)
 Christian's decision (2026-10-31), to match how younger students write.

@@ -28,6 +28,8 @@ describe('about page shell', () => {
     for (const id of sectionIds) {
       expect(markup).toContain(`id="${id}"`);
     }
+    expect(markup).toMatch(/id="founder-heading"[^>]*text-center/);
+    expect(markup).toMatch(/id="pages-heading"[^>]*text-center/);
   });
 
   it('shows the approved founder statement with no placeholder marker', () => {

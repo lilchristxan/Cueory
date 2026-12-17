@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { allowedConsoleFinding, consoleAllowances, CONSOLE_MISSING_ROUTE, type ConsoleFinding } from './console-allow';
 import { dropWebkitSelectReports } from './csp-allow';
 import { isDesktopOfEachEngine } from './projects';
@@ -88,6 +88,7 @@ for (const route of routes) {
       .toBe(route === CONSOLE_MISSING_ROUTE ? 404 : 200);
     // The old wordpill address is a redirect page: follow it, and keep recording, so a request it cancels still counts.
     if (route === '/play/vialo') await page.waitForURL(/\/play\/wordpill$/, { timeout: 10_000 });
+    await settleProfileRedirect(page, route);
     // Client-only components and secondary sample-data fetches can start after load.
     // Waiting for both hydration and network quiescence exercises those requests too.
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0,
@@ -163,6 +164,18 @@ test('expected 404 allowances cannot hide a script failure, other route, or wron
   }, host)).toBe(false);
   expect(allowedConsoleFinding(CONSOLE_MISSING_ROUTE, {
     ...expected, kind: 'http', message: 'HTTP 500 GET',
+  }, host)).toBe(false);
+  expect(allowedConsoleFinding('/profile', {
+    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'NS_BINDING_ABORTED',
+  }, host)).toBe(true);
+  expect(allowedConsoleFinding('/profile', {
+    kind: 'requestfailed', url: host + '/brand/v1/icon-32.png', message: 'NS_BINDING_ABORTED',
+  }, host)).toBe(true);
+  expect(allowedConsoleFinding('/profile', {
+    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'net::ERR_FAILED',
+  }, host)).toBe(false);
+  expect(allowedConsoleFinding('/signin', {
+    kind: 'requestfailed', url: host + '/brand/v1/icon-192.png', message: 'NS_BINDING_ABORTED',
   }, host)).toBe(false);
   expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
   expect(firstParty('https://outside.example.test/script.js', host)).toBe(false);

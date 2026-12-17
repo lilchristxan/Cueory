@@ -323,7 +323,7 @@ test.describe('the /play hub (each game on its own page, 2026-11-17)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'six games, new every day.' })).toBeVisible();
     await expect(page.getByTestId('sample-note')).toHaveText('for now these are sample puzzles with everyday words.');
     // The date comes from the visitor's clock, not the build day (the page is built ahead of time).
-    await expect(page.getByTestId('play-date')).toHaveText('sun 1 nov');
+    await expect(page.getByTestId('play-date')).toHaveText('sunday, november 1');
     await expect(page.getByTestId('play-date')).toHaveAttribute('datetime', '2026-11-01');
     // Option B (2026-11-23): one row per open game, its button the row's one link; a closed game has no link.
     for (const [name, path, testId] of [['wordpill', '/play/wordpill', 'pulse'], ['sudoku', '/play/sudoku', 'triage'], ['piccline', '/play/piccline', 'suture']]) {
@@ -958,7 +958,8 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await expect(vialoStats(other)).toContainText('played 1 day, solved 1.');
 
     await other.getByRole('button', { name: 'forget all my stats' }).click();
-    // This tab shows it at once.
+    // Return to this tab as the student would; background-page throttling must not stand in for a lost storage event.
+    await page.bringToFront();
     await expect(vialoStats(page)).toHaveCount(0);
     // Nothing left, so the record is deleted, not written empty (Codex on #831).
     expect(await kept(page)).toBeNull();

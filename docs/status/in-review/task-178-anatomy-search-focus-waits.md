@@ -1,0 +1,1 @@
+status: Anatomy Lab search tests (tests only): the two tests that close the search box by taking focus away now first wait until the box has the focus, which the lab gives it a moment after opening. They failed at random once tests ran faster (#1525: 3 of 4 tries on GitHub). No check was removed or loosened.
