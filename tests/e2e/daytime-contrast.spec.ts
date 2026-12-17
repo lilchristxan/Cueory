@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { isEveningProject } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -44,6 +45,7 @@ test.describe('Task 233: Daytime contrast sweep', () => {
       });
       const response = await page.goto(route);
       expect(response?.status()).toBe(route === missingPage ? 404 : 200);
+      await settleProfileRedirect(page, route);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
       if (route === '/learn/study-skills/questions') {

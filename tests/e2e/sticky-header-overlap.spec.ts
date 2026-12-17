@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -65,6 +66,7 @@ test.describe('Task 270: sticky header overlap', () => {
   for (const route of routes) {
     test(`${route}: first heading and focused controls stay below the header`, async ({ page }) => {
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
 
       const header = page.locator('header[data-scroll-header]');

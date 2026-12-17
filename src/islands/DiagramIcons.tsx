@@ -19,6 +19,7 @@ const PATHS: Record<string, ReactNode> = {
   plus: <path d="M12 6v12M6 12h12" />,
   fit: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  upload: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   dashed: <path d="M4 12h3.5M10.5 12h3M16.5 12h3.5" />,
   solid: <path d="M4 12h16" />,
   'arrow-filled': <path d="M4 12h14M13 7l5 5-5 5" />,
