@@ -251,15 +251,20 @@ for (const route of mathRoutes) {
       const close = menu.getByRole('link', { name: 'Close practice' });
       await expect(hide).toBeVisible();
       await expect(close).toBeVisible();
-      for (const item of [hide, close]) {
+      // Some practice pages also carry a full screen item (between hide and close) where the browser supports it.
+      const fullscreen = menu.getByTestId('practice-more-fullscreen');
+      const hasFullscreen = (await fullscreen.count()) > 0;
+      const stops = hasFullscreen ? [hide, fullscreen, close] : [hide, close];
+      expect(await menu.locator('button, a').count(), 'the menu has no stop the walk does not know').toBe(stops.length);
+      for (const item of stops) {
         const box = (await item.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(43.5);
         expect(box.height).toBeGreaterThanOrEqual(43.5);
       }
-      await page.keyboard.press('Tab');
-      await expect(hide).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(close).toBeFocused();
+      for (const item of stops) {
+        await page.keyboard.press('Tab');
+        await expect(item).toBeFocused();
+      }
       await page.keyboard.press('Escape');
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await expect(menu).toBeHidden();
