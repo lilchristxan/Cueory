@@ -1,5 +1,11 @@
+import type { Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+
+/** Wait for /profile's signed-out session check to finish redirecting to /signin. */
+export async function settleProfileRedirect(page: Page, route: string): Promise<void> {
+  if (route === '/profile') await page.waitForURL(/\/signin/, { timeout: 10_000 });
+}
 
 /** Shared built-route inventory. A missing dist fails rather than silently skipping pages. */
 export function builtPages(missingPage: string, dist = resolve('dist')): string[] {

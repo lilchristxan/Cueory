@@ -2,12 +2,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { focusBack } from '../../src/islands/focusback';
 
 /** A stand-in document: focus() only lands once `ready` is true, like a page that is still inert on the first frame. */
-function fakePage(landsOnAttempt: number) {
+function fakePage(landsOnAttempt: number, startsOnModalClose = false) {
   const body = {} as HTMLElement;
-  const doc = { body, activeElement: body } as unknown as { body: HTMLElement; activeElement: unknown };
+  const modalClose = {} as HTMLElement;
+  const doc = {
+    body,
+    activeElement: startsOnModalClose ? modalClose : body,
+  } as unknown as { body: HTMLElement; activeElement: unknown };
   let attempts = 0;
   const el = { focus: () => { attempts += 1; if (attempts >= landsOnAttempt) doc.activeElement = el; } } as unknown as HTMLElement;
-  return { doc: doc as unknown as Document, el, attempts: () => attempts, other: () => { doc.activeElement = {}; } };
+  return {
+    doc: doc as unknown as Document,
+    el,
+    modalClose,
+    attempts: () => attempts,
+    other: () => { doc.activeElement = {}; },
+  };
 }
 
 function frames() {
@@ -26,9 +36,25 @@ describe('focusBack', () => {
     vi.unstubAllGlobals();
   });
 
+  it('retries while focus is still on the modal close control that was focused when it closed', () => {
+    const raf = frames();
+    const page = fakePage(2, true);
+    focusBack(() => page.el, 6, page.doc);
+
+    expect(raf.run()).toBe(true);
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.modalClose);
+    expect(raf.pending()).toBe(1);
+
+    expect(raf.run()).toBe(true);
+    expect(page.attempts()).toBe(2);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
+
   it('stops when the person has moved focus to something else', () => {
     const raf = frames();
-    const page = fakePage(99);
+    const page = fakePage(99, true);
     focusBack(() => page.el, 6, page.doc);
     raf.run();
     page.other();

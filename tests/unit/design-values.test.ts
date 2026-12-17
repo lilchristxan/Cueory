@@ -43,9 +43,9 @@ const exceptions: Exception[] = [
   },
   {
     kind: 'size',
-    path: 'islands/LabelItBoard.tsx',
-    matches: text => text.includes('clamp(0px, calc('),
-    reason: 'label boxes are positioned from submitted image percentages at runtime',
+    path: 'islands/labelit/LabelItApp.tsx',
+    matches: text => /^useEffect\(\(\) => watchMedia\('\(max-width: 39\.99rem\)', setPhone\), \[\]\);$/.test(text.trim()),
+    reason: 'the label it phone layout starts at a media-query boundary (it matches tokens.css mathphone and the notebook)',
   },
   {
     kind: 'size',
@@ -130,7 +130,7 @@ const exceptions: Exception[] = [
   {
     kind: 'size',
     path: 'styles/diagram.css',
-    matches: text => text === '@media (min-width: 640px) and (max-width: 959px) {',
+    matches: text => text === '@media (min-width: 640px) and (max-width: 1180px) {',
     reason: 'the organizer toolbar uses a focused tablet-only compact-action breakpoint',
   },
 
@@ -244,8 +244,8 @@ describe('design values', () => {
 
   it('allows only the documented organizer tablet action breakpoint', () => {
     const finding = (text: string): Finding => ({ kind: 'size', path: 'styles/diagram.css', line: 1, text });
-    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 959px) {'))?.reason).toBeTruthy();
-    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 960px) {'))).toBeUndefined();
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 1180px) {'))?.reason).toBeTruthy();
+    expect(exceptionFor(finding('@media (min-width: 640px) and (max-width: 1181px) {'))).toBeUndefined();
     expect(exceptionFor(finding('padding: 640px;'))).toBeUndefined();
   });
 });

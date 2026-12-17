@@ -62,7 +62,6 @@ describe('account menu', () => {
     expect(accountMenu(state)).toEqual([
       { id: 'name', label: '  Sample Ána  ' },
       { id: 'school', label: '  Sample School of Nursing  ' },
-      { id: 'profile', label: 'see profile' },
       { id: 'settings', label: 'account settings' },
       { id: 'sign-out', label: 'sign out' },
     ]);
@@ -71,7 +70,7 @@ describe('account menu', () => {
 
   it.each([undefined, null, {}, { school: undefined }, { school: null }, { school: '' }, { school: ' \t ' }])('omits an unanswered school %j', onboarding => {
     expect(accountMenu({ signedIn: true, displayName: 'Sample', onboarding }).map(item => item.id))
-      .toEqual(['name', 'profile', 'settings', 'sign-out']);
+      .toEqual(['name', 'settings', 'sign-out']);
   });
 
   it('returns fresh arrays and items without inventing routes or mutating state', () => {
@@ -79,7 +78,7 @@ describe('account menu', () => {
     const first = accountMenu(state);
     first[0].label = 'changed';
     first.pop();
-    expect(accountMenu(state).map(item => item.label)).toEqual(['Sample', 'Sample School', 'see profile', 'account settings', 'sign out']);
+    expect(accountMenu(state).map(item => item.label)).toEqual(['Sample', 'Sample School', 'account settings', 'sign out']);
     expect(accountMenu({ signedIn: false })).not.toBe(accountMenu({ signedIn: false }));
     expect(accountMenu(state).every(item => !Object.hasOwn(item, 'href'))).toBe(true);
   });

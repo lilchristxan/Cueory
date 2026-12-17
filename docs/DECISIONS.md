@@ -1249,3 +1249,7 @@ One line each, newest at the bottom. Reasons are kept short on purpose.
 - **D-208** (email footer address) Christian chose Kit's own mailing address as the temporary postal address in Kit's email footer (30 November 2026), until Cueory has a business address. Emails are sent from Kit; the address appears only in the email footer, not on the site.
 
 - **D-209** (two releases) Christian decided on 30 November 2026 that the launch goes in two releases: the public site and games first (#634), and accounts a few days later (#1300, which waits). `accountsOpen` stays `false` in the first release.
+
+- **D-210** (saving without an account) Christian decided on 6 December 2026, after reviewing how Photopea works without an account: signed-out students can download their work to their own device and open it again (CSV, print, Notebook export and the like), but nothing is kept for them anywhere else, not on Cueory's servers and not in the browser (no localStorage, sessionStorage, IndexedDB or cookies, so no auto-recovery). Saving to Cueory, bookmarks and favourites need an account. Every study tool offers download and open for signed-out students.
+
+- **D-211** (long-term direction) Christian, 6 December 2026: Cueory will eventually compete with Canvas (school course and grading), Notion (notes), Anki (spaced repetition and image occlusion), Quizlet (study sets) and StudyStream (studying together). Design choices should leave room for that, without building it before it is asked for.
