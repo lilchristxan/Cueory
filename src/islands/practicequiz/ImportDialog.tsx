@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { csvTemplate, csvToQuestions, MAX_FILE_BYTES, pasteToQuestions, type Imported } from './csv';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
@@ -58,6 +58,15 @@ export function ImportDialog({ onClose, onImport }: Props) {
   const [fileError, setFileError] = useState('');
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  // "Choose another file" unmounts itself; once the drop zone is back, focus its "Choose file" button so focus stays in the dialog.
+  const refocusChoose = useRef(false);
+
+  useEffect(() => {
+    if (loaded || !refocusChoose.current) return;
+    refocusChoose.current = false;
+    chooseButton.current?.focus();
+  }, [loaded]);
 
   const pasted = useMemo(() => pasteToQuestions(paste), [paste]);
   const active: Imported | null = tab === 'paste' ? (paste.trim() ? pasted : null) : loaded?.result ?? null;
@@ -160,7 +169,7 @@ export function ImportDialog({ onClose, onImport }: Props) {
               <span className="pq-drop-icon"><Icon name="upload" size={36} /></span>
               <p className="pq-drop-title"><span className="pq-drop-desktop">Drop a file here</span><span className="pq-drop-phone">Choose a file</span></p>
               <div className="pq-drop-actions">
-                <button type="button" className="pq-button pq-button-quiet" onClick={() => input.current?.click()}>
+                <button ref={chooseButton} type="button" className="pq-button pq-button-quiet" onClick={() => input.current?.click()}>
                   <Icon name="file" />
                   Choose file
                 </button>
@@ -176,7 +185,7 @@ export function ImportDialog({ onClose, onImport }: Props) {
           )}
           {fileError ? <p className="pq-error" role="alert">{fileError}</p> : null}
           {loaded ? (
-            <button type="button" className="pq-link-button pq-link-start" onClick={() => { setLoaded(null); setFileError(''); }}>Choose another file</button>
+            <button type="button" className="pq-link-button pq-link-start" onClick={() => { refocusChoose.current = true; setLoaded(null); setFileError(''); }}>Choose another file</button>
           ) : null}
           <input ref={input} type="file" className="pq-file" accept=".csv,.tsv,.txt,text/csv,text/plain" tabIndex={-1} aria-label="Choose a file to import" onChange={(event) => { read(event.target.files?.[0]); event.target.value = ''; }} />
         </div>

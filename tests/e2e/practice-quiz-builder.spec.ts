@@ -355,6 +355,15 @@ test('import previews what will and will not come in, from a pasted list or a fi
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
+
+  // "Choose another file" clears the preview and leaves focus on "Choose file", inside the dialog.
+  await importCsv(page, kitchen);
+  const fileDialog = page.getByRole('dialog', { name: 'Import questions' });
+  await expect(page.getByTestId('pq-import-count')).toHaveText('3 of 3 questions');
+  await fileDialog.getByRole('button', { name: 'Choose another file' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('pq-import-count')).toHaveCount(0);
+  await expect(fileDialog.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
 });
 
 test('the print dialog offers the three options and prints the worksheet with the answer key last', async ({ page }) => {
