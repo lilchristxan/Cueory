@@ -48,8 +48,8 @@ export function newId(prefix: string): string {
   return `${prefix}${counter}`;
 }
 
-export function blankChoice(): Choice {
-  return { id: newId('c'), text: '', correct: false };
+export function blankChoice(correct = false): Choice {
+  return { id: newId('c'), text: '', correct };
 }
 
 export function blankQuestion(): Question {

@@ -343,7 +343,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
           <div className="pq-options-list">
             {(
               [
-                ['answerKey', 'Answer key on the last page'],
+                ['showAnswers', 'Answer key on the last page'],
                 ['shuffle', 'Shuffle questions'],
                 ['nameDate', 'Name and date lines'],
               ] as const

@@ -1,12 +1,12 @@
 import { inferType, keyAnswers, keyLetters, letter, type Quiz } from './quiz';
 
 export interface PrintOptions {
-  answerKey: boolean;
+  showAnswers: boolean;
   shuffle: boolean;
   nameDate: boolean;
 }
 
-export const defaultPrintOptions: PrintOptions = { answerKey: true, shuffle: false, nameDate: true };
+export const defaultPrintOptions: PrintOptions = { showAnswers: true, shuffle: false, nameDate: true };
 
 interface Props {
   /** The quiz in the order to print (already shuffled when asked) with blank choices dropped. */
@@ -61,7 +61,7 @@ export function PrintSheet({ quiz, options }: Props) {
           ))}
         </ol>
       </section>
-      {options.answerKey ? (
+      {options.showAnswers ? (
         <section className="pq-sheet-key" data-testid="pq-sheet-key" aria-label="Answer key">
           <SheetHead title={title} nameDate={false} />
           <h2 className="pq-sheet-key-title">Answer key</h2>
