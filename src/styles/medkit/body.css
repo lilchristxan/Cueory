@@ -18,26 +18,37 @@
   border-radius: var(--radius-lg);
 }
 
-.mk-body-stop-hi { stop-color: var(--mk-body-skin-hi); }
-.mk-body-stop-mid { stop-color: var(--mk-body-skin-mid); }
-.mk-body-stop-lo { stop-color: var(--mk-body-skin-lo); }
-.mk-body-stop-brief-hi { stop-color: var(--mk-body-brief-hi); }
-.mk-body-stop-brief-lo { stop-color: var(--mk-body-brief-lo); }
-.mk-body-stop-form { stop-color: var(--mk-body-form); stop-opacity: 0.32; }
-.mk-body-stop-form-clear { stop-color: var(--mk-body-form); stop-opacity: 0; }
-.mk-body-stop-glow { stop-color: var(--mk-body-skin-hi); stop-opacity: 0.85; }
+.mk-body-stop-glow { stop-color: var(--mk-body-skin-hi); stop-opacity: 0.75; }
 .mk-body-stop-glow-clear { stop-color: var(--mk-body-skin-hi); stop-opacity: 0; }
+.mk-body-stop-form { stop-color: var(--mk-body-skin-deep); stop-opacity: 0.5; }
+.mk-body-stop-form-clear { stop-color: var(--mk-body-skin-deep); stop-opacity: 0; }
+.mk-body-stop-cloth-glow { stop-color: var(--mk-body-shorts-hi); stop-opacity: 0.7; }
+.mk-body-stop-cloth-clear { stop-color: var(--mk-body-shorts-hi); stop-opacity: 0; }
+.mk-body-stop-cloth-form { stop-color: var(--mk-body-shorts-lo); stop-opacity: 0.8; }
+.mk-body-stop-cloth-form-clear { stop-color: var(--mk-body-shorts-lo); stop-opacity: 0; }
+.mk-body-stop-floor { stop-color: var(--mk-body-floor); }
+.mk-body-stop-floor-clear { stop-color: var(--mk-body-floor); stop-opacity: 0; }
+.mk-body-stop-hair-hi { stop-color: var(--mk-body-hair-hi); }
+.mk-body-stop-hair { stop-color: var(--mk-body-hair); }
 
-.mk-body-floor { fill: var(--mk-body-floor); }
-.mk-body-skin { stroke: var(--mk-body-rim); stroke-width: 1.2; stroke-linejoin: round; }
-.mk-body-form-a { opacity: 0.8; }
-.mk-body-form-b { opacity: 1; }
-.mk-body-line { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 1.3; stroke-linecap: round; opacity: 0.55; }
-.mk-body-line-soft { opacity: 0.32; }
-.mk-body-spine { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 2.4; stroke-linecap: round; opacity: 0.4; }
-.mk-body-navel { fill: var(--mk-body-skin-deep); opacity: 0.55; }
-.mk-body-brief { stroke: var(--mk-body-form); stroke-width: 1; stroke-linejoin: round; }
-.mk-body-brief-seam { fill: none; stroke: var(--mk-body-form); stroke-width: 1.2; opacity: 0.55; }
+/* the figure: a flat base, then blurred shading clipped to each part, then thin contours */
+.mk-body-skin { fill: var(--mk-body-skin-mid); }
+.mk-body-shorts { fill: var(--mk-body-shorts); }
+.mk-body-rimshade { fill: none; stroke-width: 14; stroke-linejoin: round; }
+.mk-body-skin-rimshade { stroke: var(--mk-body-skin-lo); opacity: 0.85; }
+.mk-body-cloth-rimshade { stroke: var(--mk-body-shorts-lo); opacity: 0.9; }
+.mk-body-crease { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.32; }
+.mk-body-band { fill: none; stroke-width: 9; stroke-linecap: round; opacity: 0.22; }
+.mk-body-skin-crease { stroke: var(--mk-body-skin-deep); }
+.mk-body-cloth-crease { stroke: var(--mk-body-shorts-lo); }
+.mk-body-outline { fill: none; stroke: var(--mk-body-rim); stroke-width: 1; stroke-linejoin: round; opacity: 0.6; }
+.mk-body-outline-fill { stroke: var(--mk-body-rim); stroke-width: 1; stroke-opacity: 0.6; }
+.mk-body-line { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 0.8; stroke-linecap: round; opacity: 0.4; }
+.mk-body-seam { fill: none; stroke: var(--mk-body-shorts-lo); stroke-width: 1.2; opacity: 0.8; }
+.mk-body-brow { fill: none; stroke: var(--mk-body-hair); stroke-width: 2; stroke-linecap: round; opacity: 0.4; }
+.mk-body-face { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 1; stroke-linecap: round; opacity: 0.5; }
+.mk-body-strand { fill: none; stroke: var(--mk-body-hair-hi); stroke-width: 1.2; stroke-linecap: round; opacity: 0.5; }
+.mk-body-navel { fill: var(--mk-body-skin-deep); opacity: 0.6; }
 
 .mk-body-marker {
   fill: var(--mk-body-marker);
