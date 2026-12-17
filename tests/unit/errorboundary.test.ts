@@ -23,7 +23,7 @@ describe('error boundary text and privacy policy', () => {
     const html = renderToString(createElement(ErrorBoundaryDemo));
     expect(html).toContain('data-error-boundary-demo');
     expect(html).toContain('data-error-demo-trigger');
-    expect(html).toContain('show sample error');
+    expect(html).toContain('Show sample error');
     expect(html).toContain('type="button"');
     expect(html).toContain('min-h-11');
     expect(html).not.toContain('data-error-fallback');

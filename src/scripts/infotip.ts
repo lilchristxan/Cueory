@@ -6,7 +6,7 @@
 
 /** The button's name: "more about cards". */
 export function infoTipName(label: string): string {
-  return `more about ${label}`;
+  return `More about ${label}`;
 }
 
 /** Escape closes an open panel; every other key is left alone (Enter and Space press the button itself). */

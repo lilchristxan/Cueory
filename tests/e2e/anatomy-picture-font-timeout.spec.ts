@@ -56,7 +56,7 @@ test('exports an Anatomy Lab PNG when both browser font requests stall', async (
 
   // Without the deadline, no download fires and this test fails instead of hanging indefinitely.
   const downloadEvent = page.waitForEvent('download', { timeout: 15_000 });
-  await page.getByRole('button', { name: 'phone 1080×1920' }).click();
+  await page.getByRole('button', { name: 'Phone 1080×1920' }).click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe('cueory-fixture-phone.png');
   const bytes = await readFile((await download.path())!);

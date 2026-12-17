@@ -250,7 +250,7 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
         </p>
         <div
           role="progressbar"
-          aria-label="matching progress"
+          aria-label="Matching progress"
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={matched}

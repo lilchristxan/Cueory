@@ -17,6 +17,7 @@ const decks = (await getCollection('cards'))
   overlayHeader
   promo={false}
 >
+  <script is:inline src="/profile-redirect.js" slot="head"></script>
   <ProfilePage client:load decks={decks} />
   <noscript>
     <p class="mx-auto max-w-prose px-gutter py-8">
