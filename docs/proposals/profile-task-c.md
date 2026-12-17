@@ -59,6 +59,7 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
   - Limits `p_study_date` to `[current_date - 1, current_date + 1]` (prevents backdating or forging streaks).
   - Atomic per-user elapsed-time budget: in one transaction, lock the caller's `study_time_budget` row (`insert ... on conflict do nothing`, then `select ... for update`), compute `elapsed = floor(extract(epoch from now() - last_credited_at))`, and credit only `least(p_delta_seconds, 120, elapsed)` seconds (`0` if negative). A user's first call has no budget row yet, so it credits `0` and only starts the clock.
   - Advances `last_credited_at` to `now()` whenever it credits, so the same wall-clock seconds can never be credited twice.
+  - Rejected and excess increments: if `p_delta_seconds` is null or `<= 0`, the call rejects it (`0` credited, no upsert). Any excess above `least(120, elapsed)` or above the `86400` daily cap is silently discarded (never queued or carried over), and the RPC returns the integer number of seconds actually credited so the client does not retry discarded time.
   - Upserts `(auth.uid(), p_study_date)` adding the credited seconds, capped at `86400`.
   - Effect: total credited time can never exceed real elapsed server time. Fifteen immediate calls of `120` seconds credit `0` seconds, not 30 minutes, and several visible tabs or devices share one budget instead of each counting the same minute.
 
