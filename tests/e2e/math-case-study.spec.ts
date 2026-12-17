@@ -87,9 +87,13 @@ async function answer(page: Page, step: Step, mode: 'keyboard' | 'tap') {
       await expect(page.getByTestId('tray-count')).toBeVisible();
       break;
     }
-    case 'pick-site':
-      await click(`site-target-${(step.answer as string[])[0]}`);
+    case 'pick-site': {
+      // A finger lands on the spot on the body; the keyboard reaches the same target as one radio.
+      const site = page.getByTestId(`site-target-${(step.answer as string[])[0]}`);
+      if (kb) await press(site); else await site.locator('.mk-body-hit').first().click();
+      await expect(site).toHaveAttribute('aria-checked', 'true');
       break;
+    }
     case 'check-label':
       await click(step.mismatch ? `label-field-${step.mismatch as string}` : 'case-match');
       break;
@@ -153,6 +157,43 @@ test.describe('an injection case', () => {
     await expect(page.getByTestId('case-step')).toHaveAttribute('data-step-id', step.id);
     expect(first.id.length).toBeGreaterThan(0);
   });
+});
+
+test('the injection site is picked on the figure, by its spot or its name, with no separate row of buttons', async ({ page }) => {
+  await open(page, injection);
+  const siteStep = injection.steps.find((s) => s.kind === 'pick-site')!;
+  for (const earlier of injection.steps.slice(0, injection.steps.indexOf(siteStep))) await answer(page, earlier, 'tap');
+  await expect(page.getByTestId('case-step')).toHaveAttribute('data-step-id', siteStep.id);
+  const right = (siteStep.answer as string[])[0]!;
+  const other = right.endsWith('-left') ? right.replace(/-left$/, '-right') : right.replace(/-right$/, '-left');
+
+  // The figure is the only control: no list of site buttons under it.
+  await expect(page.locator('.mk-body-list, .mk-body-chip')).toHaveCount(0);
+  await expect(page.getByTestId('body-map').locator('button')).toHaveCount(0);
+
+  // Every site has two tap areas (the spot and its name), each at least 24 CSS pixels both ways, and no two sites' areas overlap.
+  const areas = await page.evaluate(() => [...document.querySelectorAll<SVGGElement>('.mk-body-target')].flatMap((g) =>
+    [...g.querySelectorAll<SVGRectElement>('.mk-body-hit')].map((r) => { const b = r.getBoundingClientRect(); return { site: g.dataset.site!, x: b.x, y: b.y, w: b.width, h: b.height }; })));
+  expect(areas.length).toBeGreaterThanOrEqual(6);
+  for (const a of areas) expect(Math.min(a.w, a.h), `${a.site} tap area ${Math.round(a.w)} by ${Math.round(a.h)}`).toBeGreaterThanOrEqual(24);
+  const clashes: string[] = [];
+  for (const a of areas) for (const b of areas) {
+    if (a.site >= b.site) continue;
+    const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (overlapX > 1 && overlapY > 1) clashes.push(`${a.site} and ${b.site}`);
+  }
+  expect(clashes).toEqual([]);
+
+  // Tapping a name picks that site; tapping another moves the choice.
+  await page.getByTestId(`site-target-${other}`).locator('.mk-body-label-hit').click();
+  await expect(page.getByTestId(`site-target-${other}`)).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId(`site-target-${right}`).locator('.mk-body-label-hit').click();
+  await expect(page.getByTestId(`site-target-${right}`)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId(`site-target-${other}`)).toHaveAttribute('aria-checked', 'false');
+  await page.getByTestId('case-check').click();
+  await expect(page.getByTestId('case-feedback')).toHaveAttribute('data-tone', 'good');
+  expect(await noSideways(page)).toBe(true);
 });
 
 test('a three-checks case is finished', async ({ page }) => {

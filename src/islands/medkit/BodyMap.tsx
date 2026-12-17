@@ -26,22 +26,54 @@ interface Geo {
   lines: string[];
 }
 
+// Hit areas are as roomy as the neighbours allow (56 units is 44 CSS pixels on a phone) and never overlap another site's.
 const FRONT: Record<string, Geo> = {
-  deltoid: { cx: 82, cy: 172, rx: 13, ry: 28, hit: [60, 142, 46, 60], from: [91, 192], to: [112, 218], lines: ['deltoid'] },
-  abdomen: { cx: 24, cy: 266, rx: 20, ry: 30, hit: [2, 238, 46, 52], from: [43, 262], to: [116, 262], lines: ['abdomen'] },
-  'ventrogluteal': { cx: 58, cy: 314, rx: 11, ry: 20, hit: [36, 292, 46, 48], from: [68, 314], to: [114, 318], lines: ['ventro-', 'gluteal'] },
+  deltoid: { cx: 82, cy: 172, rx: 13, ry: 28, hit: [56, 140, 56, 62], from: [91, 192], to: [112, 218], lines: ['deltoid'] },
+  abdomen: { cx: 24, cy: 266, rx: 20, ry: 30, hit: [2, 236, 56, 56], from: [43, 262], to: [116, 262], lines: ['abdomen'] },
+  'ventrogluteal': { cx: 58, cy: 314, rx: 11, ry: 20, hit: [30, 292, 56, 56], from: [68, 314], to: [114, 318], lines: ['ventro-', 'gluteal'] },
   'thigh-front': { cx: 24, cy: 472, rx: 14, ry: 52, hit: [1, 410, 46, 120], from: [26, 524], to: [98, 600], lines: ['front of', 'thigh'] },
-  'vastus-lateralis': { cx: 52, cy: 472, rx: 9, ry: 52, hit: [47, 410, 46, 120], from: [57, 508], to: [100, 540], lines: ['vastus', 'lateralis'] },
+  'vastus-lateralis': { cx: 52, cy: 472, rx: 9, ry: 52, hit: [47, 410, 56, 120], from: [57, 508], to: [100, 540], lines: ['vastus', 'lateralis'] },
 };
 
 const BACK: Record<string, Geo> = {
-  deltoid: { cx: 82, cy: 168, rx: 13, ry: 26, hit: [60, 142, 46, 50], from: [91, 186], to: [112, 214], lines: ['deltoid'] },
-  'upper-arm-back': { cx: 92, cy: 242, rx: 11, ry: 32, hit: [66, 194, 46, 90], from: [102, 262], to: [114, 268], lines: ['upper arm', '(back)'] },
-  'ventrogluteal': { cx: 58, cy: 314, rx: 11, ry: 20, hit: [36, 292, 46, 48], from: [68, 314], to: [114, 340], lines: ['ventro-', 'gluteal'] },
+  deltoid: { cx: 82, cy: 168, rx: 13, ry: 26, hit: [56, 140, 56, 54], from: [91, 186], to: [112, 214], lines: ['deltoid'] },
+  'upper-arm-back': { cx: 92, cy: 242, rx: 11, ry: 32, hit: [56, 194, 56, 90], from: [102, 262], to: [114, 268], lines: ['upper arm', '(back)'] },
+  'ventrogluteal': { cx: 58, cy: 314, rx: 11, ry: 20, hit: [30, 292, 56, 56], from: [68, 314], to: [114, 340], lines: ['ventro-', 'gluteal'] },
 };
 
 function geoFor(view: BodyView, id: SiteId): Geo {
   return (view === 'front' ? FRONT : BACK)[baseOf(id)];
+}
+
+const LABEL_LINE = 12;
+const LABEL_PAD = 16;
+const EDGE = 4;
+
+/**
+ * A tap area over each site's name, so the name is as easy to tap as the spot on the body. Each runs from the start of
+ * its text to the edge of the drawing, and neighbours in a column meet halfway, so no two sites' areas overlap.
+ */
+function labelHits(view: BodyView, sites: SiteId[]): Record<string, [number, number, number, number]> {
+  const out: Record<string, [number, number, number, number]> = {};
+  for (const side of ['left', 'right'] as const) {
+    const column = sites
+      .filter((id) => screenSide(view, id) === side)
+      .map((id) => {
+        const geo = geoFor(view, id);
+        return { id, dx: geo.to[0], top: geo.to[1] - LABEL_LINE, bottom: geo.to[1] + geo.lines.length * LABEL_LINE + 5 };
+      })
+      .sort((a, b) => a.top - b.top);
+    column.forEach((row, i) => {
+      const prev = column[i - 1];
+      const next = column[i + 1];
+      const y0 = Math.max(row.top - LABEL_PAD, prev ? (prev.bottom + row.top) / 2 : 0);
+      const y1 = Math.min(row.bottom + LABEL_PAD, next ? (row.bottom + next.top) / 2 : H);
+      const x = side === 'right' ? CX + row.dx : EDGE;
+      const w = side === 'right' ? W - EDGE - x : CX - row.dx - EDGE;
+      out[row.id] = [x, y0, w, y1 - y0];
+    });
+  }
+  return out;
 }
 
 /* ---- the figure ---- */
@@ -180,6 +212,7 @@ function Target(props: {
   registerRef: (el: SVGGElement | null) => void;
   onPick: () => void;
   onKey: (e: KeyboardEvent<SVGGElement>) => void;
+  labelHit: [number, number, number, number];
   testId: string;
 }) {
   const { id, view, selected } = props;
@@ -206,6 +239,7 @@ function Target(props: {
       onKeyDown={props.onKey}
     >
       <rect x={rectX} y={hy} width={hw} height={hh} rx="8" className="mk-body-hit" />
+      <rect x={props.labelHit[0]} y={props.labelHit[1]} width={props.labelHit[2]} height={props.labelHit[3]} rx="8" className="mk-body-hit mk-body-label-hit" />
       <rect x={rectX} y={hy} width={hw} height={hh} rx="8" className="mk-body-focus" />
       <ellipse cx={cx} cy={geo.cy} rx={geo.rx} ry={geo.ry} className="mk-body-halo" />
       <ellipse cx={cx} cy={geo.cy} rx={geo.rx} ry={geo.ry} className="mk-body-area" />
@@ -240,6 +274,8 @@ export function BodyMap(props: {
   const refs = useRef<Record<string, SVGGElement | null>>({});
   const [focusId, setFocusId] = useState<SiteId | null>(null);
   const tabId: SiteId | null = selected && sites.includes(selected) ? selected : focusId && sites.includes(focusId) ? focusId : sites[0] ?? null;
+
+  const labelAreas = labelHits(view, sites);
 
   const pick = (id: SiteId) => onSelect?.(id);
   const move = (from: SiteId, step: number) => {
@@ -293,6 +329,7 @@ export function BodyMap(props: {
               }}
               onPick={() => pick(id)}
               onKey={keyHandler(id)}
+              labelHit={labelAreas[id]!}
               testId={`site-target-${id}`}
             />
           ))}
