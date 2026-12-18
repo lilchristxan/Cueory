@@ -49,10 +49,10 @@ const helloCardsAvailable = helloCardsPage(
 ---
 
 <section id="daily-games" class="scene scene-play games-scene scroll-mt-section" aria-labelledby="games-heading">
-  <div class="games-container games-stage" role="region" aria-roledescription="carousel" aria-label="daily games" data-games-carousel data-carousel-state="settled" data-testid="games-stage" data-reveal-section>
+  <div class="games-container games-stage" role="region" aria-roledescription="carousel" aria-label="Daily games" data-games-carousel data-carousel-state="settled" data-testid="games-stage" data-reveal-section>
     <div class="games-header">
       <div class="games-nav-slot games-nav-prev">
-        <button type="button" class="glass gs-nav" data-games-prev aria-label="previous game" aria-controls="games-track">
+        <button type="button" class="glass gs-nav" data-games-prev aria-label="Previous game" aria-controls="games-track">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M15 5l-7 7 7 7"></path>
           </svg>
@@ -60,7 +60,7 @@ const helloCardsAvailable = helloCardsPage(
       </div>
       <h2 id="games-heading" class="serif games-heading">nurse's station games</h2>
       <div class="games-nav-slot games-nav-next">
-        <button type="button" class="glass gs-nav" data-games-next aria-label="next game" aria-controls="games-track">
+        <button type="button" class="glass gs-nav" data-games-next aria-label="Next game" aria-controls="games-track">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M9 5l7 7-7 7"></path>
           </svg>
@@ -78,7 +78,7 @@ const helloCardsAvailable = helloCardsPage(
             <span class="gname">
               <img src={imageLogo('vialo').card.wordmark} alt={gameName('vialo')} width="168" height="60" loading="lazy" decoding="async" />
             </span>
-            <span class="gdesc">guess the five-letter word in six tries.</span>
+            <span class="gdesc">Guess the five-letter word in six tries.</span>
             <span class="gstatus" data-game-status="vialo">
               <span class="gstatus-sym" aria-hidden="true">○</span> not started
             </span>
@@ -111,7 +111,7 @@ const helloCardsAvailable = helloCardsPage(
             <span class="gname">
               <img src={imageLogo('tachyyy').card.wordmark} alt={tachyyyGame.name} width="168" height="60" loading="lazy" decoding="async" />
             </span>
-            <span class="gdesc">quick questions against the clock.</span>
+            <span class="gdesc">Quick questions against the clock.</span>
             {tachyyyAvailable ? (
               <span class="gstatus" data-game-status="tachyyy">
                 <span class="gstatus-sym" aria-hidden="true">○</span> not started
@@ -139,7 +139,7 @@ const helloCardsAvailable = helloCardsPage(
             <span class="gname">
               <img src={imageLogo('piccline').card.wordmark} alt={gameName('piccline')} width="168" height="60" loading="lazy" decoding="async" />
             </span>
-            <span class="gdesc">trace hidden words through the letters.</span>
+            <span class="gdesc">Trace hidden words through the letters.</span>
             <span class="gstatus" data-game-status="piccline">
               <span class="gstatus-sym" aria-hidden="true">○</span> not started
             </span>
@@ -176,7 +176,7 @@ const helloCardsAvailable = helloCardsPage(
             <span class="gname">
               <span class="serif">{gameName('cueword')}</span>
             </span>
-            <span class="gdesc">a mini crossword from this week's lessons.</span>
+            <span class="gdesc">A mini crossword from this week's lessons.</span>
             {crosswordAvailable ? (
               <span class="gstatus" data-game-status="crossword">
                 <span class="gstatus-sym" aria-hidden="true">○</span> not started
@@ -227,7 +227,7 @@ const helloCardsAvailable = helloCardsPage(
             <span class="gname">
               <span class="serif">{gameName('triage')}</span>
             </span>
-            <span class="gdesc">a calm numbers break.</span>
+            <span class="gdesc">A calm numbers break.</span>
             <span class="gstatus" data-game-status="sudoku">
               <span class="gstatus-sym" aria-hidden="true">○</span> not started
             </span>
@@ -275,7 +275,7 @@ const helloCardsAvailable = helloCardsPage(
       </div>
     </div>
 
-    <div class="games-pager" role="group" aria-label="choose a game">
+    <div class="games-pager" role="group" aria-label="Choose a game">
       {pagerGames.map((game, idx) => (
         <button type="button" class="games-dot" data-games-dot aria-label={`${game}, ${idx + 1} of ${pagerGames.length}`} aria-current={idx === 0 ? 'true' : undefined}></button>
       ))}

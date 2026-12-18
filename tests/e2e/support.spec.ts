@@ -64,7 +64,7 @@ test.describe('supporting our mission (/support)', () => {
     expect(await kofi.evaluate((el) => getComputedStyle(el, '::after').content)).toContain('\u2197');
 
     const mail = cards.nth(1).getByRole('link', { name: 'email us about advertising' });
-    await expect(mail).toHaveText('email us');
+    await expect(mail).toHaveText('Email us');
     await expect(mail).toHaveAttribute('href', `mailto:${site.contactEmail}?subject=advertising%20with%20cueory`);
     await expect(cards.nth(1)).toHaveAttribute('id', 'advertise');
     await expect(cards.nth(1).getByRole('heading', { level: 2, name: 'advertise with us' }).getByRole('link')).toHaveCount(0);

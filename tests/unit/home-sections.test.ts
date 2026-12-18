@@ -49,9 +49,9 @@ describe('home lower sections', () => {
       '/play/hello-cards',
       '/play',
     ]);
-    expect(plain(games)).toContain("crossword a mini crossword from this week's lessons.");
+    expect(plain(games)).toContain("crossword A mini crossword from this week's lessons.");
     expect(plain(games)).toMatch(/hello cards flip a card,\s*start a conversation\./);
-    expect(plain(games)).toContain('sudoku a calm numbers break.');
+    expect(plain(games)).toContain('sudoku A calm numbers break.');
     expect(signup).toContain('id="signup"');
     // Home v3: the coming-soon panel (keeps the #signup anchor) is named by its heading.
     expect(signup).toMatch(/<section\b[^>]*\baria-labelledby="soon-heading"/);
