@@ -629,3 +629,52 @@ describe('text boxes on the board', () => {
     expect(b.texts[1]!.y).toBe(78);
   });
 });
+
+describe('history at the cap', () => {
+  const penStrokes = (b: BoardModel, n: number) => { b.setTool('pen'); for (let i = 0; i < n; i++) drag(b, [10 + i, 10], [60 + i, 60]); };
+  const undoCount = (b: BoardModel) => { let n = 0; while (b.canUndo) { b.undo(); n += 1; if (n > 200) break; } return n; };
+  it('sixty strokes keep sixty steps, and a discarded gesture does not cost one (shape anchor tap, tiny shape, idle eraser, unmoved select)', () => {
+    const b = new BoardModel();
+    penStrokes(b, 60);
+    b.setTool('shape');
+    b.down(at(300, 300)); b.up();
+    expect(b.anchor).not.toBeNull();
+    b.down(at(301, 301)); b.up();
+    b.setTool('eraser');
+    drag(b, [900, 700], [905, 705]);
+    b.setTool('select');
+    b.selectAll();
+    const r = b.selectionRect!;
+    b.down(at(r.x + 5, r.y + 5)); b.up();
+    expect(b.beginResize('se')).toBe(true);
+    b.resizeTo([r.x + r.w, r.y + r.h]);
+    b.endResize();
+    expect(undoCount(b)).toBe(60);
+  });
+  it('a cancelled stroke at the cap gives its step back too', () => {
+    const b = new BoardModel();
+    penStrokes(b, 60);
+    b.down(at(500, 500));
+    b.cancel();
+    expect(undoCount(b)).toBe(60);
+  });
+  it('a real edit at the cap still drops the oldest step, and redo at the cap stays at sixty', () => {
+    const b = new BoardModel();
+    penStrokes(b, 61);
+    expect(undoCount(b)).toBe(60);
+    const c = new BoardModel();
+    penStrokes(c, 60);
+    c.undo();
+    c.redo();
+    penStrokes(c, 1);
+    expect(undoCount(c)).toBe(60);
+  });
+  it('redo survives an undo at the cap followed by a discarded gesture', () => {
+    const b = new BoardModel();
+    penStrokes(b, 60);
+    b.undo();
+    b.setTool('shape');
+    b.down(at(300, 300)); b.up();
+    expect(b.canRedo).toBe(true);
+  });
+});
