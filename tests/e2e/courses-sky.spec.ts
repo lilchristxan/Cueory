@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-// D-213: the living sky sits behind the course library only. The cards stay on solid panels, so text keeps full
+// D-pending: the living sky sits behind the course library only. The cards stay on solid panels, so text keeps full
 // contrast; the sky takes the same reduced-motion and fallback behaviour as the home page.
 
 async function openCourses(page: Page) {
@@ -109,6 +109,13 @@ test.describe('courses sky at 320px with large text', () => {
         .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
         .map((el) => el.className));
       expect(outside).toEqual([]);
+      // The heading is one word on one line: it never breaks inside "Courses".
+      const lines = await page.locator('#courses-heading').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBe(1);
       // The heading and link stay inside their backing panel, so no word sits on the bare sky.
       const spill = await page.evaluate(() => {
         const panel = document.querySelector('.courses-intro')!.getBoundingClientRect();

@@ -12,7 +12,7 @@ function astroFiles(dir: string): string[] {
   });
 }
 
-describe('living sky opt-in (D-213)', () => {
+describe('living sky opt-in (D-pending)', () => {
   it('only the home page and the course library ask Layout for the sky', () => {
     const optedIn = astroFiles(pages)
       .filter((file) => /<Layout\b[^>]*\bsky\b/s.test(readFileSync(file, 'utf8')))

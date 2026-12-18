@@ -39,7 +39,7 @@
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
 }
 
-/* D-213: the course library has one block of words directly on the sky (the
+/* D-pending: the course library has one block of words directly on the sky (the
    heading and its link). It gets the same backing; the cards stay on solid
    surface panels. Centered like the home headings (D-212). */
 :root:is([data-sky-ink], :has(> body[data-living-sky])) .courses-intro {
@@ -51,6 +51,14 @@
   margin-inline: auto;
   padding: var(--spacing) calc(var(--spacing) * 2);
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
+/* The one-word heading never splits inside the word: at the smallest width
+   with large text it steps down to the next size token instead (the link
+   below it wraps by whole words). */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .courses-intro h1 {
+  font-size: clamp(var(--text-xl), 12vw, var(--text-2xl));
+  line-height: var(--text-2xl--line-height);
 }
 
 :root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark, [data-site-footer]) {
