@@ -350,6 +350,20 @@ test('sidebar: + and - fold notebooks and pages with kept state for the session'
   expect(await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }).includes('course:'))).toBe(false);
 });
 
+test('sidebar: a folded notebook stays folded while the open page is edited', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'desktop', 'only the desktop sidebar stays open beside the editor');
+  await openEditor(page);
+  const side = await ensureSidebarOpen(page);
+  await side.getByRole('button', { name: 'Collapse Fundamentals' }).click();
+  await write(page, 'Typing keeps the fold');
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Renamed page');
+  await page.waitForTimeout(600);
+  await ensureSidebarOpen(page);
+  await expect(side.getByRole('button', { name: 'Expand Fundamentals' })).toHaveAttribute('aria-expanded', 'false');
+  await side.getByRole('button', { name: 'Expand Fundamentals' }).click();
+  await expect(side.getByRole('button', { name: 'Renamed page', exact: true })).toHaveCount(1);
+});
+
 test('phone: the bottom bar adds, turns, moves and undoes', async ({ page }, info) => {
   test.skip(sizeOf(info) !== 'phone', 'the bottom bar is the phone layout');
   await openEditor(page);

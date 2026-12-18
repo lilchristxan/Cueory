@@ -30,11 +30,14 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
   const toggle = (key: string) => setFolded((previous) => toggleFold(previous, key));
 
   // A page that is open or just made inside a folded parent or notebook must be visible.
+  // Keyed on the open page's place, not on `pages`, so typing in a page never reopens a section the student folded.
+  const openPage = currentId ? findPage(pages, currentId) : undefined;
+  const openPlace = openPage && !openPage.trashed ? `${openPage.id}\u0000${openPage.courseId}\u0000${openPage.parentId ?? ''}` : '';
   useEffect(() => {
-    const open = currentId ? findPage(pages, currentId) : undefined;
-    if (!open || open.trashed) return;
-    setFolded((previous) => unfold(previous, [sectionKey(open.courseId), ...(open.parentId ? [pageKey(open.parentId)] : [])]));
-  }, [currentId, pages]);
+    if (!openPlace) return;
+    const [, courseId, parentId] = openPlace.split('\u0000');
+    setFolded((previous) => unfold(previous, [sectionKey(courseId), ...(parentId ? [pageKey(parentId)] : [])]));
+  }, [openPlace]);
 
   const row = (page: NotebookPage, child: boolean) => {
     const kids = child ? [] : childrenOf(pages, page.id);
