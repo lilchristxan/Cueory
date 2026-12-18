@@ -6,7 +6,7 @@
  */
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import BreakDrum from '../islands/BreakDrum';
+import BreakDrum from '../islands/BreakDrum.tsx';
 import { parseIdeas } from '../islands/breakideas';
 import data from '../../content/breaks/ideas.json';
 import '../styles/break-drum.css';
