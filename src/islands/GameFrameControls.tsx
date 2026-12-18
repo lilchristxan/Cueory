@@ -157,6 +157,9 @@ export default function GameFrameControls({ gameName, steps, hasPillLegend = fal
           aria-label={`how to play ${gameName}`}
           aria-haspopup="dialog"
           data-testid="game-frame-help-button"
+          onPointerEnter={() => { void import('./GameHelpDialogPanel.tsx'); }}
+          onPointerDown={() => { void import('./GameHelpDialogPanel.tsx'); }}
+          onFocus={() => { void import('./GameHelpDialogPanel.tsx'); }}
           onClick={() => open(GAME_FRAME_HELP_EVENT, helpBtnRef.current)}
         >
           <span aria-hidden="true" className="game-frame-how-q">?</span>
