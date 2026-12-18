@@ -6,9 +6,9 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
   const toolbar = read('src/islands/BoardToolbar.tsx');
 
-  it('lists the tools in the order of the render: pen, highlighter, shapes, select, eraser', () => {
+  it('lists the tools in the order of the render: pen, highlighter, shapes, text, select, eraser', () => {
     const labels = Array.from(toolbar.matchAll(/\{ id: '(\w+)', label: '([^']+)'/g), (m) => m[2]);
-    expect(labels).toEqual(['Pen', 'Highlighter', 'Shapes', 'Select an area', 'Eraser']);
+    expect(labels).toEqual(['Pen', 'Highlighter', 'Shapes', 'Text', 'Select an area', 'Eraser']);
   });
 
   it('has no marker and no pencil anywhere in the board', () => {
@@ -31,6 +31,27 @@ describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
   it('gives the shape buttons a keyboard way to place a shape (Enter), not only a drag', () => {
     expect(toolbar).toMatch(/e\.detail === 0 \? placeShape\(k\)/);
     expect(read('src/islands/BoardLayers.tsx')).toContain('m.placeShape(kind, at)');
+  });
+
+  it('text fonts are system stacks only: Times New Roman and Calibri are Microsoft\'s and are never bundled', () => {
+    const tokens = read('src/styles/tokens.css');
+    expect(tokens).toContain("--mb-font-tnr: 'Times New Roman', 'Liberation Serif', Tinos, serif;");
+    expect(tokens).toContain('--mb-font-calibri: Calibri, Carlito, sans-serif;');
+    expect(tokens).toContain('--mb-font-lato: var(--font-body);');
+    expect(tokens + read('src/styles/global.css')).not.toMatch(/@font-face[^}]*(Times New Roman|Calibri|Carlito|Tinos|Liberation)/i);
+    expect(readdirSync(new URL('../../public/fonts', import.meta.url)).join(' ')).not.toMatch(/times|calibri|carlito|tinos|liberation/i);
+  });
+
+  it('the text tool: Text is the 4th tile with the Tt look, wrapping is CSS, and the sizes the bar offers each have a rule', () => {
+    const bar = read('src/islands/BoardText.tsx');
+    const css = read('src/styles/math-board.css');
+    expect(css).toMatch(/\.tx-box \{[^}]*max-width: calc\(\(100% - var\(--tx-x\) - 16 \* var\(--u\)\) \/ var\(--tx-s\)\)/);
+    expect(css).toMatch(/\.tx-box \{[^}]*overflow-wrap: anywhere/);
+    const sizes = Array.from(read('src/lib/math-board/textdoc.ts').match(/SIZES: readonly number\[\] = \[([^\]]+)\]/)![1]!.matchAll(/\d+/g), (m) => m[0]);
+    for (const n of sizes) expect(css, `size ${n}`).toContain(`.tx-r[data-s="${n}"]`);
+    // Every control in the bar is a real button with a name; no style attribute is written.
+    expect(bar).not.toMatch(/style=\{|\.style\.|setAttribute\('style'/);
+    for (const label of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour', 'Bulleted list', 'Numbered list', 'Align left', 'Align centre']) expect(bar, label).toContain(`label="${label}"`);
   });
 
   it('draws its look from tokens: the render sizes in board-tools.css, every colour a --mb-* name', () => {

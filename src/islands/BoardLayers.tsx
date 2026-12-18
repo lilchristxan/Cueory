@@ -14,13 +14,14 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TwoFingerScroll } from '../lib/math-board/twofinger';
 import { freeSpot, type Rect } from '../lib/math-board/selection';
-import type { ShapeKind } from '../lib/math-board/shapes';
+import type { ShapeKind, XY } from '../lib/math-board/shapes';
 import { BoardModel, DEFAULT_SHAPE, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type Stroke, type ToolId } from '../lib/math-board/board';
 import { setVars } from './BoardFrame';
 import { IconButton, TachyyyTile } from './ScratchBoardParts';
 import BoardMoreTools from './BoardMoreTools';
 import BoardToolbar, { COVERING } from './BoardToolbar';
 import BoardSelection from './BoardSelection';
+import BoardText from './BoardText';
 import { BarGlyph } from './BoardToolIcons';
 
 
@@ -173,23 +174,37 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
   /** Tapping the highlighter, select or eraser again hands the page back to the question (no tool). */
   const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && COVERING.includes(t) ? 'hand' : t));
   /** Enter on a shape: drops it on the free spot nearest the board's centre (clear of the question box and the open bar), selected. */
-  const placeShape = (kind: ShapeKind) => {
+  /** The free spot nearest the board's centre for something of this size: clear of the question box, the open tools bar and the text already there. */
+  const freeAt = (size: { w: number; h: number }): XY | null => {
     const pad = padRef.current?.getBoundingClientRect();
-    if (!pad) return;
+    if (!pad) return null;
     const rel = (el: Element | null): Rect | null => {
       const r = el?.getBoundingClientRect();
       return r && r.width > 0 ? { x: r.left - pad.left, y: r.top - pad.top, w: r.width, h: r.height } : null;
     };
-    const avoid = [rel(boxRef.current), rel(document.querySelector('[data-testid="tools-bar"]')), rel(document.querySelector('[data-testid="tools-close"]'))].filter((r): r is Rect => r !== null);
-    const at = freeSpot({ w: pad.width, h: pad.height }, { w: DEFAULT_SHAPE * 1.2, h: DEFAULT_SHAPE * 0.8 }, avoid);
+    const avoid = [rel(boxRef.current), rel(document.querySelector('[data-testid="tools-bar"]')), rel(document.querySelector('[data-testid="tools-close"]')), ...m.texts.map((t) => m.textRect(t))].filter((r): r is Rect => r !== null);
+    return freeSpot({ w: pad.width, h: pad.height }, size, avoid);
+  };
+  const placeShape = (kind: ShapeKind) => {
+    const at = freeAt({ w: DEFAULT_SHAPE * 1.2, h: DEFAULT_SHAPE * 0.8 });
+    if (!at) return;
     m.placeShape(kind, at);
+    redraw();
+  };
+  /** Enter on the Text tile: a box of text starts on the free spot nearest the middle (clear of the question, the open tools and other text), ready to type. */
+  const startText = () => {
+    m.setTool('text');
+    const w = 150;
+    const h = 36;
+    const at = freeAt({ w, h });
+    if (at) m.createText([at[0] - w / 2, at[1] - h / 2]); else m.placeText();
     redraw();
   };
   /** Closing the bar keeps a tool that stays under the box (pen, shapes); one that covers the question steps back to the pen. */
   const setOpen = (open: boolean) => {
     setToolsOpen(open);
     if (!open) {
-      if (m.tool === 'hand' || COVERING.includes(m.tool)) m.setTool('pen');
+      if (m.tool === 'hand' || m.tool === 'text' || COVERING.includes(m.tool)) m.setTool('pen');
       // The button that opens the bar is in the dock on a tablet or phone: focus goes to whichever one is on screen.
       requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-bt-open]')).find((b) => b.offsetParent !== null)?.focus());
     }
@@ -252,13 +267,15 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
           </svg>
         </div>
 
+        <BoardText m={m} redraw={redraw} active={m.tool === 'text' && !focus} />
+
         {m.tool === 'select' && !focus ? (
           <BoardSelection m={m} act={act} redraw={redraw} moveStart={(e) => padHandlers.current.onDown(e)} toBoard={(e) => { const r = padRef.current!.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; }} />
         ) : null}
 
         {top(api)}
 
-        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} /> : null}
+        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} startText={startText} /> : null}
 
         {stage}
 

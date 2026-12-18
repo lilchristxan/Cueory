@@ -17,6 +17,7 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: BarIcon }> = [
   { id: 'pen', label: 'Pen', icon: 'pen' },
   { id: 'hi', label: 'Highlighter', icon: 'hi' },
   { id: 'shape', label: 'Shapes', icon: 'shapes' },
+  { id: 'text', label: 'Text', icon: 'pen' },
   { id: 'select', label: 'Select an area', icon: 'select' },
   { id: 'eraser', label: 'Eraser', icon: 'eraser' },
 ];
@@ -41,9 +42,11 @@ export interface ToolbarProps {
   chooseTool: (t: ToolId) => () => void;
   /** The keyboard way to make a shape: drop one of this kind on the board and select it. */
   placeShape: (k: ShapeKind) => void;
+  /** The keyboard way to start a box of text (Enter on the Text tile). */
+  startText: () => void;
 }
 
-export default function BoardToolbar({ m, open, setOpen, act, chooseTool, placeShape }: ToolbarProps) {
+export default function BoardToolbar({ m, open, setOpen, act, chooseTool, placeShape, startText }: ToolbarProps) {
   const id = useId();
   const tool = m.tool;
   const hasSelection = m.selected.length > 0;
@@ -69,8 +72,8 @@ export default function BoardToolbar({ m, open, setOpen, act, chooseTool, placeS
           <div className="bt-bar" id={id} data-testid="tools-bar">
             <div className="bt-col" role="group" aria-label="Tools">
               {TOOLS.map((t) => (
-                <Tile key={t.id} label={toolName(m, t.id, t.label)} pressed={tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`} keys={t.id === 'select' && tool === 'select' ? 'Control+A' : undefined}>
-                  <BarGlyph name={t.icon} />
+                <Tile key={t.id} label={toolName(m, t.id, t.label)} pressed={tool === t.id} onClick={(e) => (t.id === 'text' && e.detail === 0 ? startText() : chooseTool(t.id)())} testId={`tool-${t.id}`} keys={t.id === 'select' && tool === 'select' ? 'Control+A' : undefined}>
+                  {t.id === 'text' ? <span className="bt-tt" aria-hidden="true">T<span>t</span></span> : <BarGlyph name={t.icon} />}
                 </Tile>
               ))}
             </div>

@@ -30,7 +30,7 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
   const marqueeRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLDivElement>(null);
   const rect = m.selectionRect;
-  const count = m.selection.length;
+  const count = m.holding;
   const had = useRef(0);
 
   useLayoutEffect(() => {

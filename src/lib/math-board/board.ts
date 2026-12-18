@@ -10,10 +10,11 @@
  */
 
 import { constrainEnd, isTinyShape, shapeOutline, shapePath, type LineStyle, type ShapeKind, type XY } from './shapes';
+import { scaleText, textBounds, translateText, isEmptyDoc, emptyDoc, type TextBox, type TextDoc } from './textdoc';
 import { DUPLICATE_OFFSET, SCALE_STEP, containsPoint, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect, type HandleId, type Rect } from './selection';
 
 /** The tools in the bar, in order: pen, highlighter, shapes, select, eraser. "hand" is no tool at all: the page is handed back to the question. */
-export type ToolId = 'pen' | 'hi' | 'shape' | 'select' | 'eraser' | 'hand';
+export type ToolId = 'pen' | 'hi' | 'shape' | 'text' | 'select' | 'eraser' | 'hand';
 export type DrawTool = 'pen' | 'hi';
 export type PaperId = 'grid' | 'rule' | 'dot' | 'plain';
 export type InkIndex = 0 | 1 | 2;
@@ -155,13 +156,14 @@ export class PalmGuard {
 }
 
 type Drag =
-  | { kind: 'move'; from: XY; base: Stroke[]; moved: boolean }
+  | { kind: 'move'; from: XY; base: Stroke[]; tbase: TextBox[]; moved: boolean }
   | { kind: 'marquee'; from: XY }
-  | { kind: 'resize'; handle: HandleId; rect: Rect; base: Stroke[]; moved: boolean }
+  | { kind: 'resize'; handle: HandleId; rect: Rect; base: Stroke[]; tbase: TextBox[]; moved: boolean }
   | { kind: 'shape' };
 
 export interface BoardSnapshot {
   strokes: Stroke[];
+  texts: TextBox[];
 }
 
 export interface PointerInput {
@@ -196,6 +198,10 @@ export class BoardModel {
   paper: PaperId = 'grid';
   zoom = 1;
   strokes: Stroke[] = [];
+  /** Boxes of text (the Tt tool), and the one being edited. Their size on screen is measured by the view. */
+  texts: TextBox[] = [];
+  editing: string | null = null;
+  readonly sizes = new Map<string, { w: number; h: number }>();
   version = 0;
   readonly guard = new PalmGuard();
 
@@ -209,13 +215,15 @@ export class BoardModel {
   private futStash: BoardSnapshot[] = [];
   private evicted: BoardSnapshot | null = null;
   private n = 0;
+  private textAt: XY | null = null;
+  private editKept = false;
   private drag: Drag | null = null;
 
   private bump() {
     this.version += 1;
   }
   private keep() {
-    this.hist.push({ strokes: this.strokes });
+    this.hist.push({ strokes: this.strokes, texts: this.texts.filter((t) => !isEmptyDoc(t.doc)) });
     // The oldest step falls off at the cap; it is kept aside until the gesture is known to be an edit.
     this.evicted = this.hist.length > MAX_HISTORY ? this.hist.shift()! : null;
     this.futStash = this.fut;
@@ -266,10 +274,21 @@ export class BoardModel {
   }
   /** The box around everything selected, in board pixels, or null. */
   get selectionRect(): Rect | null {
-    return unionRect(this.selection.map(strokeBounds));
+    return unionRect([...this.selection.map(strokeBounds), ...this.selectedTexts.map((t) => this.textRect(t))]);
+  }
+  get selectedTexts(): TextBox[] {
+    const ids = new Set(this.selected);
+    return this.texts.filter((t) => ids.has(t.id));
+  }
+  /** Everything the Select tool holds: marks and boxes of text. */
+  get holding(): number {
+    return this.selection.length + this.selectedTexts.length;
+  }
+  textRect(t: TextBox): Rect {
+    return textBounds(t, this.sizes.get(t.id));
   }
 
-  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.anchor = null; this.placing = false; this.tool = t; this.bump(); }
+  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.anchor = null; this.placing = false; this.textAt = null; this.setEditing(null); this.tool = t; this.bump(); }
   setInk(i: InkIndex) { this.ink = i; this.bump(); }
   setSize(i: SizeIndex) { this.size = i; this.bump(); }
   setHiInk(i: HiInkIndex) { this.hiInk = i; this.bump(); }
@@ -295,6 +314,12 @@ export class BoardModel {
     const t = this.tool;
     if (t === 'hand') return false;
     if (t === 'select') return this.selectDown(inp, type);
+    if (t === 'text') {
+      // A click (not a drag) makes a box of text where the pointer was lifted; nothing is kept until something is typed.
+      this.curPointer = type;
+      this.textAt = inp.board;
+      return true;
+    }
     this.keep();
     this.curPointer = type;
     if (t === 'eraser') {
@@ -344,6 +369,7 @@ export class BoardModel {
     // A touch that is not the stroke in progress (a palm arriving mid-stroke) is not ours to follow.
     if (type === 'touch' && this.curPointer === 'pen') return;
     if (this.erasing) { this.rub(inp); return; }
+    if (this.textAt && Math.hypot(inp.board[0] - this.textAt[0], inp.board[1] - this.textAt[1]) > 8) this.textAt = null;
     const d = this.drag;
     if (d) { this.dragTo(d, inp); return; }
     const c = this.cur;
@@ -384,7 +410,7 @@ export class BoardModel {
         this.keep();
       }
       d.moved = true;
-      this.applyTo(d.base, (s) => translateStroke(s, dx, dy));
+      this.applyTo(d.base, (s) => translateStroke(s, dx, dy), d.tbase, (t) => translateText(t, dx, dy));
     } else {
       const r = resizeRect(d.handle, d.rect, p);
       if (!d.moved) {
@@ -392,7 +418,7 @@ export class BoardModel {
         this.keep();
       }
       d.moved = true;
-      this.applyTo(d.base, (s) => scaleStroke(s, r.anchor, r.sx, r.sy));
+      this.applyTo(d.base, (s) => scaleStroke(s, r.anchor, r.sx, r.sy), d.tbase, (t) => scaleText(t, r.anchor, r.sx, r.sy));
     }
   }
 
@@ -405,9 +431,13 @@ export class BoardModel {
   }
 
   /** Replace the originals `base` with their transformed copies (the ones in `selected`), leaving every other mark alone. */
-  private applyTo(base: Stroke[], fn: (s: Stroke) => Stroke) {
+  private applyTo(base: Stroke[], fn: (s: Stroke) => Stroke, tbase: TextBox[] = [], tfn: (t: TextBox) => TextBox = (t) => t) {
     const by = new Map(base.map((s) => [s.id, fn(s)] as const));
     this.strokes = this.strokes.map((s) => by.get(s.id) ?? s);
+    if (tbase.length) {
+      const tby = new Map(tbase.map((t) => [t.id, tfn(t)] as const));
+      this.texts = this.texts.map((t) => tby.get(t.id) ?? t);
+    }
     this.bump();
   }
 
@@ -418,6 +448,11 @@ export class BoardModel {
     if (type === 'touch' && this.curPointer === 'pen') return;
     const d = this.drag;
     this.drag = null;
+    if (this.textAt) {
+      const at = this.textAt;
+      this.textAt = null;
+      this.createText(at);
+    }
     if (d?.kind === 'shape') {
       const c = this.cur?.shape;
       if (c && isTinyShape(c.a, c.b)) {
@@ -429,7 +464,7 @@ export class BoardModel {
     } else if (d?.kind === 'marquee') {
       const r = this.marquee;
       this.marquee = null;
-      this.selected = r ? this.selectable.filter((s) => rectsOverlap(r, strokeBounds(s))).map((s) => s.id) : [];
+      this.selected = r ? [...this.selectable.filter((s) => rectsOverlap(r, strokeBounds(s))).map((s) => s.id), ...this.texts.filter((t) => rectsOverlap(r, this.textRect(t))).map((t) => t.id)] : [];
       this.bump();
     }
     // An eraser pass that touched nothing is not an edit: it must not cost the redo list.
@@ -479,6 +514,7 @@ export class BoardModel {
       // Nothing is kept until the first movement, so a gesture that never moved has nothing to take back.
       if (d.moved) {
         this.strokes = this.strokes.map((s) => d.base.find((o) => o.id === s.id) ?? s);
+        this.texts = this.texts.map((t) => d.tbase.find((o) => o.id === t.id) ?? t);
         this.unkeep();
         this.bump();
       }
@@ -486,6 +522,8 @@ export class BoardModel {
     this.drag = null;
     this.erasing = false;
     this.curPointer = null;
+    // A text tap that turned into a two-finger scroll is not a tap: no box when the finger lifts.
+    this.textAt = null;
   }
 
   private dropCurrent() {
@@ -504,6 +542,8 @@ export class BoardModel {
     const r = RUB[this.size];
     const z = this.zoom || 1;
     const kept = this.strokes.filter((k) => !hitsStroke(k, k.layer === 'box' ? inp.box : inp.board, k.layer === 'box' ? r / z : r));
+    const keptT = this.texts.filter((t) => !pointInRect(inp.board, this.textRect(t), r));
+    if (keptT.length !== this.texts.length) { this.texts = keptT; if (this.editing && !keptT.some((t) => t.id === this.editing)) this.editing = null; this.erased = true; this.bump(); }
     if (kept.length !== this.strokes.length) {
       this.strokes = kept;
       this.erased = true;
@@ -515,7 +555,7 @@ export class BoardModel {
   /** The selection only ever holds marks that are still on the board. */
   private prune() {
     if (!this.selected.length) return;
-    const have = new Set(this.strokes.map((s) => s.id));
+    const have = new Set([...this.strokes.map((s) => s.id), ...this.texts.map((t) => t.id)]);
     this.selected = this.selected.filter((id) => have.has(id));
   }
 
@@ -531,7 +571,7 @@ export class BoardModel {
       return false;
     }
     if (rect && containsPoint(rect, inp.board)) {
-      this.drag = { kind: 'move', from: inp.board, base: this.selection, moved: false };
+      this.drag = { kind: 'move', from: inp.board, base: this.selection, tbase: this.selectedTexts, moved: false };
       return true;
     }
     this.selected = [];
@@ -543,25 +583,25 @@ export class BoardModel {
 
   /** Start or stop "tap where it goes". */
   togglePlacing(): void {
-    this.placing = this.selection.length > 0 && !this.placing;
+    this.placing = this.holding > 0 && !this.placing;
     this.bump();
   }
   /** Move the selection so its centre is at this board point (one step to undo). */
   moveCentreTo(p: XY): void {
     const r = this.selectionRect;
-    if (!r || !this.selection.length) return;
+    if (!r || !this.holding) return;
     const dx = Math.round((p[0] - (r.x + r.w / 2)) * 10) / 10;
     const dy = Math.round((p[1] - (r.y + r.h / 2)) * 10) / 10;
     if (!dx && !dy) { this.bump(); return; }
     this.keep();
-    this.applyTo(this.selection, (s) => translateStroke(s, dx, dy));
+    this.applyTo(this.selection, (s) => translateStroke(s, dx, dy), this.selectedTexts, (t) => translateText(t, dx, dy));
   }
 
   /** A resize handle was grabbed. */
   beginResize(handle: HandleId): boolean {
     const rect = this.selectionRect;
-    if (!rect || !this.selection.length) return false;
-    this.drag = { kind: 'resize', handle, rect, base: this.selection, moved: false };
+    if (!rect || !this.holding) return false;
+    this.drag = { kind: 'resize', handle, rect, base: this.selection, tbase: this.selectedTexts, moved: false };
     return true;
   }
   /** Drag the grabbed handle to a board point. */
@@ -573,7 +613,7 @@ export class BoardModel {
   }
 
   selectAll(): void {
-    this.selected = this.selectable.map((s) => s.id);
+    this.selected = [...this.selectable.map((s) => s.id), ...this.texts.filter((t) => !isEmptyDoc(t.doc)).map((t) => t.id)];
     this.bump();
   }
   clearSelection(): void {
@@ -584,9 +624,9 @@ export class BoardModel {
   }
   /** Move the selection (arrow keys). */
   nudge(dx: number, dy: number): void {
-    if (!this.selection.length) return;
+    if (!this.holding) return;
     this.keep();
-    this.applyTo(this.selection, (s) => translateStroke(s, dx, dy));
+    this.applyTo(this.selection, (s) => translateStroke(s, dx, dy), this.selectedTexts, (t) => translateText(t, dx, dy));
   }
   /** Grow (factor above 1) or shrink the selection about its centre (plus and minus keys). */
   scaleBy(factor: number): void {
@@ -594,50 +634,113 @@ export class BoardModel {
     if (!r) return;
     this.keep();
     const c: XY = [r.x + r.w / 2, r.y + r.h / 2];
-    this.applyTo(this.selection, (s) => scaleStroke(s, c, factor, factor));
+    this.applyTo(this.selection, (s) => scaleStroke(s, c, factor, factor), this.selectedTexts, (t) => scaleText(t, c, factor, factor));
   }
   grow() { this.scaleBy(SCALE_STEP); }
   shrink() { this.scaleBy(1 / SCALE_STEP); }
   /** Copy the selection a little down and to the right, and select the copies. */
   duplicate(): void {
     const sel = this.selection;
-    if (!sel.length) return;
+    const txt = this.selectedTexts;
+    if (!sel.length && !txt.length) return;
     this.keep();
     const copies = sel.map((s) => ({ ...translateStroke(s, DUPLICATE_OFFSET, DUPLICATE_OFFSET), id: `s${(this.n += 1)}` }));
+    const tcopies = txt.map((t) => ({ ...translateText(t, DUPLICATE_OFFSET, DUPLICATE_OFFSET), id: `t${(this.n += 1)}` }));
     this.strokes = this.strokes.concat(copies);
-    this.selected = copies.map((s) => s.id);
+    this.texts = this.texts.concat(tcopies);
+    for (const c of tcopies) { const z = this.sizes.get(txt[tcopies.indexOf(c)]!.id); if (z) this.sizes.set(c.id, z); }
+    this.selected = [...copies.map((s) => s.id), ...tcopies.map((t) => t.id)];
     this.bump();
   }
   /** Remove the selection. Undo brings it back. */
   deleteSelection(): void {
-    if (!this.selection.length) return;
+    if (!this.holding) return;
     this.keep();
     const gone = new Set(this.selected);
     this.strokes = this.strokes.filter((s) => !gone.has(s.id));
+    this.texts = this.texts.filter((t) => !gone.has(t.id));
+    if (this.editing && gone.has(this.editing)) this.editing = null;
     this.selected = [];
+    this.bump();
+  }
+
+  // ---------- text ----------
+
+  /** A box of text starts here and takes the keyboard. */
+  createText(at: XY): string {
+    this.setEditing(null);
+    const id = `t${(this.n += 1)}`;
+    this.texts = this.texts.concat([{ id, x: Math.max(0, Math.round(at[0])), y: Math.max(0, Math.round(at[1])), scale: 1, doc: emptyDoc() }]);
+    this.editing = id;
+    this.editKept = false;
+    this.selected = [];
+    this.bump();
+    return id;
+  }
+  /** The keyboard way to start a box of text: below the last one, or at the top left. */
+  placeText(): string {
+    const last = this.texts[this.texts.length - 1];
+    const at: XY = last ? [last.x, last.y + this.textRect(last).h + 24] : [24, 24];
+    return this.createText(at);
+  }
+  /** Which box has the keyboard (null: none). Leaving an empty box removes it. */
+  setEditing(id: string | null): void {
+    if (this.editing === id) return;
+    const was = this.editing;
+    this.editing = id;
+    this.editKept = false;
+    const gone = was ? this.texts.find((t) => t.id === was) : undefined;
+    if (gone && isEmptyDoc(gone.doc)) { this.texts = this.texts.filter((t) => t.id !== was); this.sizes.delete(gone.id); }
+    this.bump();
+  }
+  /** The caret moved or the box was clicked: the next typing is a new step to undo. */
+  breakEdit(): void { this.editKept = false; }
+  /** The typed text changed. The first change of a visit (and every formatting change) is one step to undo. */
+  setDoc(id: string, doc: TextDoc, step = false): void {
+    const t = this.texts.find((q) => q.id === id);
+    if (!t) return;
+    if (step || !this.editKept) { this.keep(); this.editKept = !step; }
+    this.texts = this.texts.map((q) => (q.id === id ? { ...q, doc } : q));
+    this.bump();
+  }
+  /** The view measured a box (unscaled size). Not an edit: no history. */
+  measureText(id: string, w: number, h: number): void {
+    const o = this.sizes.get(id);
+    if (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5) return;
+    this.sizes.set(id, { w, h });
     this.bump();
   }
 
   undo(): void {
     if (!this.hist.length) return;
-    this.fut.push({ strokes: this.strokes });
+    this.fut.push({ strokes: this.strokes, texts: this.texts });
     const h = this.hist.pop()!;
     this.strokes = h.strokes;
-    this.prune();
+    this.texts = h.texts;
+    this.afterRestore();
     this.bump();
   }
   redo(): void {
     if (!this.fut.length) return;
-    this.hist.push({ strokes: this.strokes });
+    this.hist.push({ strokes: this.strokes, texts: this.texts });
     if (this.hist.length > MAX_HISTORY) this.hist.shift();
     const h = this.fut.pop()!;
     this.strokes = h.strokes;
-    this.prune();
+    this.texts = h.texts;
+    this.afterRestore();
     this.bump();
+  }
+  private afterRestore() {
+    this.prune();
+    if (this.editing && !this.texts.some((t) => t.id === this.editing)) this.editing = null;
+    this.editKept = false;
   }
   /** A new question: an empty board with no history (the student's ink belongs to one question). */
   reset(): void {
     this.strokes = [];
+    this.texts = [];
+    this.editing = null;
+    this.sizes.clear();
     this.selected = [];
     this.marquee = null;
     this.anchor = null;
@@ -647,15 +750,21 @@ export class BoardModel {
   }
   /** Clear every mark. Undo brings it back. */
   wipe(): void {
-    if (!this.strokes.length) return;
+    if (!this.strokes.length && !this.texts.length) return;
     this.keep();
     this.strokes = [];
+    this.texts = [];
+    this.editing = null;
     this.selected = [];
     this.bump();
   }
 }
 
 /** The box around a mark, padded by half its line width. */
+function pointInRect(p: readonly [number, number], r: Rect, pad: number): boolean {
+  return p[0] >= r.x - pad && p[0] <= r.x + r.w + pad && p[1] >= r.y - pad && p[1] <= r.y + r.h + pad;
+}
+
 export function strokeBounds(s: Stroke): Rect {
   const xs = s.pts.map((p) => p[0]);
   const ys = s.pts.map((p) => p[1]);

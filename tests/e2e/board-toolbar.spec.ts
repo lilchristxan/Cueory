@@ -64,8 +64,8 @@ test('the tools start as one round pencil button, open to the bar, and close aga
   await expect(page.getByTestId('tools-bar').getByRole('button', { name: 'Open drawing tools' })).toHaveCount(0);
   // Tools in the order of the render, each 56 px with its name, and the pen is on.
   const names = await page.getByTestId('tools-bar').getByRole('group', { name: 'Tools' }).getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
-  expect(names).toEqual(['Pen', 'Highlighter', 'Shapes', 'Select an area', 'Eraser']);
-  for (const id of ['pen', 'hi', 'shape', 'select', 'eraser']) {
+  expect(names).toEqual(['Pen', 'Highlighter', 'Shapes', 'Text', 'Select an area', 'Eraser']);
+  for (const id of ['pen', 'hi', 'shape', 'text', 'select', 'eraser']) {
     const b = (await page.getByTestId(`tool-${id}`).boundingBox())!;
     expect(Math.round(b.width)).toBe(56);
     expect(Math.round(b.height)).toBe(56);
@@ -375,7 +375,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`axe finds nothing with the bar open on each tool, ${theme}`, async ({ page }) => {
     await open(page, theme);
     await openTools(page);
-    for (const id of ['pen', 'hi', 'shape', 'select', 'eraser']) {
+    for (const id of ['pen', 'hi', 'shape', 'text', 'select', 'eraser']) {
       await page.getByTestId(`tool-${id}`).click();
       if (id === 'select') await page.keyboard.press('Control+a');
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();

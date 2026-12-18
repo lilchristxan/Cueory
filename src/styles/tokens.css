@@ -2383,6 +2383,12 @@
   --mb-ink-0: #231a16;
   --mb-ink-1: #2f5bd3;
   --mb-ink-2: #b8432f;
+  --mb-tx-3: #2f7d52;
+  --mb-tx-4: #7a4fb0;
+  --mb-hl-ink: #231a16; /* text on a highlight stays dark in both themes */
+  --mb-font-tnr: 'Times New Roman', 'Liberation Serif', Tinos, serif; /* system fonts only: Microsoft's are not bundled */
+  --mb-font-lato: var(--font-body);
+  --mb-font-calibri: Calibri, Carlito, sans-serif;
   /* The drawing tools bar (approved render, 18 Dec 2026): the bar, its dividers and the selected tile. */
   --mb-tb-bg: #fdfbf8;
   --mb-tb-line: #e8ded5;
@@ -2817,6 +2823,8 @@
     --mb-ink-0: #f9f5ef;
     --mb-ink-1: #9fc3ff;
     --mb-ink-2: #ff9c8a;
+    --mb-tx-3: #7fd6a2;
+    --mb-tx-4: #c3a6f2;
     --mb-tb-bg: #1e1815;
     --mb-tb-line: rgba(249, 245, 239, 0.14);
     --mb-tb-rule: rgba(249, 245, 239, 0.14);
@@ -2864,6 +2872,8 @@
   --mb-ink-0: #f9f5ef;
   --mb-ink-1: #9fc3ff;
   --mb-ink-2: #ff9c8a;
+  --mb-tx-3: #7fd6a2;
+  --mb-tx-4: #c3a6f2;
   --mb-tb-bg: #1e1815;
   --mb-tb-line: rgba(249, 245, 239, 0.14);
   --mb-tb-rule: rgba(249, 245, 239, 0.14);
