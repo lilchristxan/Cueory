@@ -65,7 +65,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
           {done ? (
             <div className="mb-mt-12">
               <Feedback tone={v === 'right' ? 'good' : 'bad'} testId="safe-feedback">
-                <span>{v === 'right' ? '' : <strong>not the safest call. </strong>}{p.why[0]}</span>
+                <span>{v === 'right' ? '' : <strong>Not the safest call. </strong>}{p.why[0]}</span>
                 {p.why[1] ? <span className="mb-whyline">{p.why[1]}</span> : null}
               </Feedback>
             </div>

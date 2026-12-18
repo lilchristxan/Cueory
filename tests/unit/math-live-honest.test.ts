@@ -55,7 +55,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
       expect(html, `${route} island`).not.toMatch(/MathNextForYou/);
       expect(html, `${route} Next for you`).not.toMatch(/next for you/i);
       expect(html, `${route} sample ids`).not.toMatch(/sample-[a-z]+-\d/);
-      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/);
+      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/i);
     }
   });
 
@@ -121,7 +121,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     expect(html).toContain('data-testid="pretest-soon"');
     expect(html).toContain('The pre-test is coming soon.');
     expect(html).toContain('href="/learn/math"');
-    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/])
+    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/i])
       expect(html, `learn/math/pretest ${pattern}`).not.toMatch(pattern);
   });
 });

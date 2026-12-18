@@ -1402,7 +1402,7 @@ test.describe('organizer at 320 px', () => {
     await board.getByRole('button', { name: 'check' }).click();
     await expect(live).toHaveText('3 right, 1 back in the tray to try again.');
     await expect(board.getByRole('list', { name: 'tray' }).getByRole('button', { name: /^plum/ })).toContainText(
-      'back in the tray to try again',
+      'Back in the tray to try again',
     );
     await expect(item('apple')).toContainText('✓ right');
     await expect(item('apple')).toHaveAttribute('aria-disabled', 'true');
@@ -1475,7 +1475,7 @@ test.describe('fill-in at 320 px', () => {
 
     // One letter off is "almost", and the field stays open; a wrong answer shows the word.
     await answer('pencl');
-    await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+    await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
     await expect(field).toBeFocused();
     await answer('pen');
     await expect(board.getByText('the word was pencil.')).toBeVisible();
