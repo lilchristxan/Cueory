@@ -32,6 +32,8 @@
   background-color: var(--sky-ink-backplate);
   border-radius: var(--radius-md);
   inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   padding-inline: var(--spacing);
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
