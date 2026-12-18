@@ -1,20 +1,20 @@
 # Proposal: one study app (one question shell, one study-set format)
 
-Status: proposal and inventory only. No product code changes in this pull request. Nothing here ships until Christian
-answers the short list in section 5. Written 2026-12-18 from `origin/staging` at `75b23ae86`.
+Status: proposal and inventory only. No product code changes in this pull request. Christian answered the six
+decisions on 2026-12-18 (section 5); one question, the study-sets database table, is deliberately asked later. Written 2026-12-18 from `origin/staging` at `75b23ae86`.
 
 ## Summary for Christian (10 lines)
 
 1. Today the same pieces (writing board, question card, choices, check and next, read aloud, flag, calculator, tachyyy, full screen) are built several separate times, so one change has to be made in many places.
 2. Read aloud exists 3 times, cross-out 2 times, tachyyy 2 times, flag 2 times, and the answer-choice list at least 6 times.
 3. Plan A: one "question shell" holds the board and the shared pieces. Each screen only says which pieces it wants (a short list), so a change is made once.
-4. The shell comes in 3 layouts: full (math pages), page (study pages) and plain (no board). We move screens over one small pull request at a time, with no visual change unless one of your approved renders says so.
+4. The shell comes in 2 layouts: full (math pages) and page (every other study screen). Every study screen gets the writing board, including flashcards, practice quiz, label it, organizer sort and the locked pre-test. The first step is the math flag: it becomes the same pop-up as everywhere else.
 5. Plan A builds on the new drawing toolbar that another agent is finishing; it does not rebuild it.
 6. Today every study tool saves in its own format, and moving between them loses things (titles, pictures, explanations, extra blanks) or breaks outright (a flashcards file opened as a quiz).
 7. Plan B: one "Cueory study set" file (a JSON file, plus a spreadsheet CSV form) that every tool reads and writes. Exporting the JSON file and importing it again gives back exactly what you started with. The spreadsheet form is exact for cards, questions and fill-in; for anything else it tells you what it left out.
-8. Moving a set between tools (cards to quiz, quiz to fill-in, and so on) follows written rules. The screen always says what carried over, what we filled in for you, and what could not move. Nothing is dropped silently.
+8. Moving a set between tools (cards to quiz, quiz to fill-in, math to questions, and so on) follows written rules. The screen always says what carried over, what we filled in for you, what was too long or could not move. Nothing is cut short or dropped silently.
 9. Real questions and answer keys stay in the private question store. A study-set file never contains them; the mapping is described here, in words only.
-10. 6 decisions are listed in section 5, each with a default. Everything else is small pull requests, most of the first ones pure TypeScript that Gemini workers can do safely.
+10. You decided all six questions. The study-sets database table is asked once the format settles. Question bookmarks and folders are account-only and ship as a follow-up to the notebook database. Math practice and case studies are in version 1; the games stay out.
 
 Technical sections follow.
 
@@ -119,19 +119,20 @@ Verified by reading the parsers. "Result" is what a student sees.
 
 One component, `QuestionShell`, owns everything around a question. A surface supplies only its question content and a short list of options. Folder: `src/islands/question-shell/` (new). The drawing toolbar stays where it is (`BoardLayers` and the new `BoardToolbar` from `task-board-toolbar-v2`); the shell wraps `BoardLayers`, it does not touch the toolbar.
 
-Three layouts, all rendered by the same code:
+Two layouts, rendered by the same code, and the board on every study screen (decision D-215):
 
 | Layout | Replaces | Used by |
 | --- | --- | --- |
 | `full` | `BoardShell` + the frame and top bar inside `ScratchBoard.tsx` | math practice, math pre-test, math case study |
-| `page` | `QuestionBoard.tsx` + `QuestionBoardLayers.tsx` | questions, unit pre-test, learn, review, adaptive, fill-in |
-| `plain` | nothing today (the surfaces have no board) | flashcards, organizer sort, practice quiz taker, fill-in practice, label it review, lockdown pre-test preview |
+| `page` | `QuestionBoard.tsx` + `QuestionBoardLayers.tsx` | questions, unit pre-test, learn, review, adaptive, fill-in, and now also flashcards (lesson deck and builder study screen), organizer sort, practice quiz taker, fill-in practice, label it review, and the lockdown pre-test |
+
+"Study screen" means a screen where a student answers or reviews. Builders and editors (the flashcards editor, quiz builder, label it editor, diagram editor, notebook) are authoring screens and are not given the board. There is no `plain` layout any more. Two things need a real test, not an assumption: the board's pointer layer must not steal input from label it's own canvas (marks only on the board outside the picture box), and the lockdown pre-test must keep its exits (`Lockdown.tsx`) working with the board's full-screen and eye buttons.
 
 ### 2.2 Component tree
 
 ```
 QuestionShell                      props below; owns questionKey, focus (eye) state, race state
-├─ ShellFrame (layout)             full: mb-root + corner caps; page: edge-to-edge fit; plain: no frame
+├─ ShellFrame (layout)             full: mb-root + corner caps; page: edge-to-edge fit
 │  ├─ BoardLayers (lazy)           existing; features.board only; includes BoardToolbar when it lands
 │  │   └─ top slot: ShellTools     eye, calculator, tachyyy, fullscreen, more menu (one list, filtered by features)
 │  └─ QuestionBox (mb-box / card)
@@ -163,14 +164,14 @@ interface ShellFeatures {                 // every key optional; defaults come f
   calculator: false | { start?: CalcState };
   tachyyy: false | 'stopwatch' | { countdown: { guessing: boolean; onTimeUp(): void } };
   readAloud: boolean;                     // button shown only if `speech` is given and a voice exists
-  bookmark: boolean;
-  flag: 'form' | 'mailto' | false;        // 'mailto' exists only until the last migration step
+  bookmark: boolean;                      // shown only to a signed-in student (D-217)
+  flag: 'form' | false;                   // the email link is removed in step S0
   fullscreen: boolean;
   crossOut: boolean;                      // provided to QuestionChoices through context
 }
 
 interface QuestionShellProps {
-  layout: 'full' | 'page' | 'plain';
+  layout: 'full' | 'page';
   surface: SurfaceId;                     // picks the preset; becomes data-surface for tests
   questionKey: string | number;           // new question: clears ink, cross-outs, timers
   item?: { setId?: string; itemId: string };   // what flag and bookmark refer to
@@ -190,10 +191,11 @@ All defaults live in one file, `question-shell/presets.ts`:
 ```ts
 export const PRESETS: Record<SurfaceId, { layout: Layout; features: ShellFeatures }> = {
   'math-practice': { layout: 'full', features: { board: true, hideTools: true, calculator: {}, tachyyy: 'stopwatch',
-                     readAloud: true, bookmark: true, flag: 'mailto', fullscreen: true, crossOut: true } },
+                     readAloud: true, bookmark: true, flag: 'form', fullscreen: true, crossOut: true } },
   'questions':     { layout: 'page', features: { board: true, hideTools: true, calculator: false, tachyyy: 'stopwatch',
                      readAloud: true, bookmark: true, flag: 'form', fullscreen: false, crossOut: true } },
-  'cards':         { layout: 'plain', features: { board: false, readAloud: true, bookmark: true, flag: 'form' } },
+  'cards':         { layout: 'page', features: { board: true, hideTools: true, calculator: false, tachyyy: false,
+                     readAloud: true, bookmark: true, flag: 'form', fullscreen: false, crossOut: false } },
   // ...one line per surface
 };
 ```
@@ -218,16 +220,16 @@ Each step keeps the old component as a thin re-export until its last user has mo
 
 | Step | Pull request | Visual change |
 | --- | --- | --- |
-| S0 | `question-shell/` types, `SurfaceId`, `presets.ts`, `presets.test.ts`. No component uses it yet. | none |
-| S1 | One read-aloud: `useReadAloud` + `ReadAloudButton`; `SpeakButton`, `ReadAloudButton` in `QuestionParts` and the math `IconButton` speaker call it. Each keeps its current skin through a `variant` prop. | none |
-| S2 | One cross-out + one `QuestionChoices` key handler (merge `crossout.ts` and `math-board/choices.ts` strike; `useChoiceKeys` and `useChoiceShortcuts` become one hook). | none |
-| S3 | `ShellActions` replaces `QuestionActions` (page) first; `mb-actions` (full) next as a second PR; same markup and test ids. | none |
-| S4 | `QuestionShell` layout `page`: `QuestionBoard` + `QuestionBoardLayers` become a re-export. The 6 users switch one per PR: `QuestionsPlayer`, `FillInBoard`, `LearnSession`, `ReviewSession`, `AdaptiveStudySession` (and the two thin wrappers). | none |
-| S5 | `TachyyyControl`: one component, two modes, one settings key. Both existing behaviors kept exactly. | none |
-| S6 | Land after `task-board-toolbar-v2` is merged: `QuestionShell` layout `full`; `BoardShell` and the frame in `ScratchBoard.tsx` become thin; the four activities, math pre-test and case study opt in. | none (its own render change ships first, separately) |
-| S7 | `plain` layout and move the shared buttons (read aloud, flag, bookmark) onto the surfaces without a board: `CardDeck`, `OrganizerBoard`, `Taker`, `fillin/Practice`, `flashcards/Study`, `labelit/Review`, `PretestSession`. Adds the missing flag and read aloud there. | New buttons appear in each action row: needs Christian's OK per decision 2 |
-| S8 | Bookmark control (device-local first; see decision 4). | New button |
-| S9 | Flag: math pages switch from the email link to the inline form; `mailto` removed from the preset type. | Visible: flag opens a panel instead of an email. Decision 3 |
+| S0 | **Flag first.** One `FlagControl` (the existing `FlagMount` panel). The math pages (`ScratchBoard.tsx`, `CaseStudy.tsx`, pre-test) drop the email link (`flagHref`) and open the same pop-up, registering the current item for the flag as the questions pages do. `mailto` is removed from the code. | Visible: the flag opens a pop-up instead of an email (decision D-216) |
+| S1 | `question-shell/` types, `SurfaceId`, `presets.ts`, `presets.test.ts`. No component uses it yet. | none |
+| S2 | One read-aloud: `useReadAloud` + `ReadAloudButton`; `SpeakButton`, `ReadAloudButton` in `QuestionParts` and the math `IconButton` speaker call it. Each keeps its current skin through a `variant` prop. | none |
+| S3 | One cross-out + one `QuestionChoices` key handler (merge `crossout.ts` and `math-board/choices.ts` strike; `useChoiceKeys` and `useChoiceShortcuts` become one hook). | none |
+| S4 | `ShellActions` replaces `QuestionActions` (page) first; `mb-actions` (full) next as a second PR; same markup and test ids. | none |
+| S5 | `QuestionShell` layout `page`: `QuestionBoard` + `QuestionBoardLayers` become a re-export. The users switch one per PR: `QuestionsPlayer`, `FillInBoard`, `LearnSession`, `ReviewSession`, `AdaptiveStudySession` (and the two thin wrappers). | none |
+| S6 | `TachyyyControl`: one component, two modes, one settings key. Both existing behaviors kept exactly. | none |
+| S7 | Land after `task-board-toolbar-v2` is merged: `QuestionShell` layout `full`; `BoardShell` and the frame in `ScratchBoard.tsx` become thin; the four activities, math pre-test and case study opt in. | none (its own render change ships first, separately) |
+| S8 | **The board on every study screen**, one surface per pull request, each in the `page` layout with its preset: `CardDeck`, `flashcards/Study`, `OrganizerBoard`, `practicequiz/Taker`, `fillin/Practice`, `labelit/Review`, `PretestSession` (lockdown). Adds the board, eye, read aloud and flag to surfaces that had none. | Visible: the board appears behind each of these screens (decision D-215). Each pull request ships its own screenshots for Christian |
+| S9 | Bookmark control, account only: the button is shown to signed-in students, saves to the database (saved-question bookmarks and folders, section 3.9), and does not exist for signed-out students. Starts only after the notebook database pull request has merged and its bookmarks follow-up exists. | New button (decision D-217) |
 | S10 | Delete the old wrappers and dead CSS (`mb-actions`, duplicate choice styles). | none |
 
 A rule for every step: the shell is allowed to call `BoardLayers` and lazy-load it; it must never put answer data into the page (rule 1 of `CLAUDE.md`).
@@ -276,11 +278,13 @@ Common fields on every item: `id` (1 to 64 chars, `[A-Za-z0-9._-]`, unique in th
 | `occlusion` | `asset` (asset id), `masks[{id, shape rect\|ellipse\|polygon, x, y, w, h, points?, group?, answer?}]` in 0 to 1, `texts[{id, x, y, w, h, text}]`, `mode` `all \| one` | Label it |
 | `sort` | `groups[{id, name}]` (2 to 4), `entries[{id, text, group}]` (4 to 12) | organizer sort lesson |
 | `diagram` | `shapes[]` and `links[]` exactly as `Diagram` in `islands/diagram.ts` (versioned inside `ext.diagramVersion`) | diagram editor |
+| `math` | `activity` (`step-builder`, `measure-it`, `pump`, `is-this-safe`, `quiz`), and the activity's own fields as in `lib/math-board/problems.ts`: for example `given`, `tray[{id, factor}]`, `unit`, `roundUnit` (step builder); `volume`, `hours`, `dropFactor` (pump); `choices[]` (quiz); `options[]` and the order rows (is this safe). Common to all: `order[{k, v, bold?}]`, `kicker`, `progress?`. Answer fields (`rightFactor`, `result`, `target`, `rightIndex`, `feedRight`, `feedWrong`, `why`) live in `solution{}` and are present only when `sample` is true (see 3.8). | math practice, math pre-test |
+| `case` | `title`, `patient` (a patient id), `order` (the `CaseOrder` of `lib/medkit/types.ts`), `labels[]` (drug label data), `steps[]` where each step has `kind` (`pick-supply`, `pick-syringe`, `draw-dose`, `count-tablets`, `pick-patient`, `pick-time`, `pick-site`, `pick-choice`, `check-label`), `prompt` and the kind's options; step answers live in `solution{}` under the same rule as `math` | math case studies |
 | `note` | `title` (1 to 200), `doc` (the editor's JSON or null, validated against the notebook's node list), `courseId` (one of the notebook's course ids, including `anatomy-lab`; required), `parentId?` (another `note` id in the set; top-level notes only, so one level; a child's `courseId` must equal its parent's), `trashed` (boolean, default false), `trashedAt?` (ISO time; present only when `trashed`), `provenance?{path, title}` | notebook pages and clips |
 
 Rules: `answer` ids must exist in `choices`; `single` has exactly one answer, `multiple` at least two (the quiz rule "two or more ticked = select all" is kept for the quiz view only; the file stores the explicit type, which fixes the `multiple` / `sata` naming mismatch: the file says `multiple`, adapters translate to `sata` for content and the bank). Every id is unique inside its list. Masks keep an optional `answer` string (new): today's editor has no answer text on a mask, so on convert it is filled from a text shape the mask covers, if any.
 
-Unknown `kind`s (math problem engines, case studies, anything added later) are kept verbatim and shown in every mode as "N items this mode cannot use". They are never deleted by a save. Math practice and case studies are generated by engines from seed files (`content/samples/math-practice.json`, `math-cases.json`), so they are out of scope for v1 (decision 6).
+Unknown `kind`s (anything added later) are kept verbatim and shown in every mode as "N items this mode cannot use". They are never deleted by a save. Math practice and case studies are in version 1 (decision D-219): the engines (`ScratchBoard*`, `medkit/*`) remain what plays them, but a `math` or `case` item can now be exported, imported and converted into the other tools (3.5). The games (`play/*`, tachyyy, stat) stay out, and matching stays hidden and works from cards.
 
 ### 3.4 CSV form (for spreadsheet users)
 
@@ -320,8 +324,18 @@ Which move is safe depends on the kinds. Legend: **L** lossless, **D** needs a d
 | `diagram` to `term` | Not automatic. Offer "make cards from linked shapes" (front = source shape text, back = target shape text); the student picks which links. | D (student-led) |
 | `note` to `term` | "Make cards from this selection" (student-led). | D |
 | `term` to `note` | A two-column table block. | L |
+| `math` `quiz` or `is-this-safe` to `mcq` | `order` rows and the art note become the stem; choices and the right index map straight across; `feedRight`/`feedWrong` or `why` become `rationale`. | L (sample) |
+| `math` `step-builder` to `mcq` | Stem = the order and the given factor; choices = the tray's factors written as text (`factorText`); answer = `rightFactor`. The factor structure is not kept. | D |
+| `math` `pump` to `cloze` | "Rate = `[[x]]` mL/h" or "`[[x]]` gtt/min" with the answer computed by the engine's own formula and rounding setting (`lib/math-board/rounding.ts`). | D |
+| `math` `measure-it` to `term` | front = the order line and syringe size, back = the target volume. The syringe drawing is lost. | D |
+| `case` step of kind `pick-supply`, `pick-patient`, `pick-time`, `pick-syringe`, `pick-choice` to `mcq` | One question per step: stem = prompt plus the order line; options become choices. Clock faces and syringe pictures become text. | D |
+| `case` step of kind `draw-dose`, `count-tablets` to `term` | front = the prompt, back = the target; the picture is lost. | D |
+| `case` step of kind `pick-site`, `check-label` | Need the body figure or the drug label picture. | X (no text form) |
+| `mcq`, `term`, `cloze` to `math` or `case` | Not defined; the engines need structure these kinds do not have. | X |
 
-How the screen says so. The "Study as..." and "Convert..." dialogs use the same three plain headings, and the counts are real: "These 18 carry over", "We filled in 6 (review them)" with the list and an edit button for each, "These 3 cannot become flashcards because they have no written answer" with the choice "Keep them in the set" (the default). A mode that cannot use some items shows "This set has 5 items this mode cannot use. They stay in your set." There is no silent drop and no "converted 20 of 27" without a list.
+Limits on conversion (every conversion is validated against the target). A conversion never produces a set that fails import. Each conversion runs the **target kind's schema and limits** on every item it creates, not the source kind's. Examples: a card `back` may be up to 1,200 characters but an `mcq` choice is capped at 300 and a `cloze` text at 500; a quiz question may have 8 choices but an item bound for the bank has at most 5. An item that would break a target limit is **not truncated**. It is left out of the converted set and listed in the report ("3 cards were too long to become choices", with the card text and the limit), and the student can edit the source item and convert again, or choose "Convert the rest". The test is a property test: for any source set, `validate(convert(set, target))` returns no problems, and `converted + defaulted + refused + tooLong` equals the number of source items.
+
+How the screen says so. The "Study as..." and "Convert..." dialogs use the same plain headings, and the counts are real: "These 18 carry over", "We filled in 6 (review them)" with the list and an edit button for each, "These 3 cannot become flashcards because they have no written answer", and "These 2 are too long for a choice (limit 300)". Items that cannot or should not move stay in the set: that is the default for both lists. A mode that cannot use some items shows "This set has 5 items this mode cannot use. They stay in your set." There is no silent drop and no "converted 20 of 27" without a list.
 
 ### 3.6 Round-trip guarantees
 
@@ -370,6 +384,7 @@ Rules that make the mapping safe:
 - A student's export of a set that includes bank items writes only stem and choices (and their own notes and progress), never answers or rationales.
 - `author.origin: "bank"` is accepted only from the server. Import ignores that value in a file, so a file cannot pose as a reviewed question.
 - Samples in `content/` stay `sample: true`, `status: sample`, everyday questions only (D-33, D-45).
+- **Math and cases (D-219).** Public `math` and `case` items are labeled samples only (`content/samples/math-practice.json`, `math-cases.json`: made-up drugs and patients, "held for nurse review"). Their `solution{}` is in the file only when `sample` is true. Real math and case content is never in this repository or in a study-set file: it lives in the private content store and the database, reaches a student through the same kind of permission-checked path as `check_answer`, and a real item in a set carries `checked: "remote"` and no `solution{}`. Choice-like real math questions map onto the bank as single-answer `mcq` rows; interactive steps (draw a dose, count tablets) have no bank form today, so a check path for them is a separate server task with its own approval and is not part of this proposal. Until it exists only samples play. Importing a file never creates a real item.
 - The batch CSVs and checker (`scripts/` and `check-batch`) are not changed; a later adapter can read `items.csv` into `mcq` items for authoring in the private store only.
 
 ### 3.9 Relation to the notebook database (`docs/proposals/notebook-clips.md`)
@@ -391,8 +406,9 @@ The notebook design is approved by Christian and remains its own design (`notebo
 
 - **Backup round trip.** Importing a `NotebookBackup` v1 file produces one `note` per page, in file order, with the page's `title`, `courseId` and `doc`, `trashed:false`, no `parentId` (the backup has none) and generated ids `note-1`, `note-2`, and so on in order. Writing those notes back in the backup shape gives the same `pages` list: same titles, same course ids (a mixed-course backup keeps each page's course), same documents, same order, with `version` and `exportedAt` restored from `ext`. Test: every fixture in `tests/unit` for `io.ts` plus a mixed-course fixture (all three course ids) round-trips to identical JSON. Two things are not exact by design: a page whose `courseId` is not one of the three is placed in the default course on import (what `importNotebookJson` does today), and a trashed or child note has no place in the old backup shape, so exporting to the old shape leaves trashed notes out (as `exportPagesJson` does) and lists child notes as top-level pages with the warning "pages under another page were flattened". The study-set JSON has none of these limits.
 - **With the database.** When the notebook database ships, a signed-in student's notes live in `pages` and are not copied into `study_sets`. A study set export builds its `note` items from `pages` (course from the notebook row, `trashed` from `trashed_at`), and an import writes them back through the same save function, so the study-set file and the database agree on course, parent and trash. This proposal changes none of the notebook tables.
+- **Bookmarks and saved-question folders (D-217).** Account only, stored in the database, and not available when signed out. This extends the approved notebook database as a follow-up pull request after the notebook database pull request merges (it needs Christian's approval again as a database change, label `needs-christian`). Sketch: `question_folders` (`id`, `user_id`, `name` up to 80, `parent_id` null, one level like pages, `created_at`) and `question_bookmarks` (`id`, `user_id`, `folder_id` null, `item_ref text` (a sample item id or a bank item id: a reference only, never question text, choices or answers), `set_ref text null`, `source_path`, `source_title`, `created_at`, unique on `(user_id, item_ref)`), both with row-level security on `user_id = (select auth.uid())` plus a parent-ownership check, `on delete cascade` from `auth.users`, covered by export-my-data and delete-my-account, and one more phrase on `/privacy` ("the questions you bookmark"). A bookmark opens the item again through the normal question path, so no answer ever sits in the bookmark row.
 - Saved clips stay in the notebook. "Make cards from this selection" creates `term` items in a study set with `provenance` set, so a card can say where it came from.
-- Storage for study sets would be one new table (`study_sets`: `id`, `user_id`, `title`, `doc jsonb` with a size check, `updated_at`), row-level security like `pages`, saved through a `security invoker` RPC, with delete-my-account cascade, export-my-data and one sentence on `/privacy`. That is a database change, so it is not in this proposal's pull requests; it needs Christian's approval (decision 5). Until then `fillInStore`, `quizStore` and `notebookStore` converge into one `studySetStore` with `persists:false`, and the downloaded file is the save.
+- Storage for study sets would be one new table (`study_sets`: `id`, `user_id`, `title`, `doc jsonb` with a size check, `updated_at`), row-level security like `pages`, saved through a `security invoker` RPC, with delete-my-account cascade, export-my-data and one sentence on `/privacy`. That is a database change, so it is not in this proposal's pull requests; it needs Christian's approval, which he asked to be requested once the format settles (D-218). Until then `fillInStore`, `quizStore` and `notebookStore` converge into one `studySetStore` with `persists:false`, and the downloaded file is the save.
 - The same file is the offline fallback Christian asked for in the auto-save work: when a save fails, "Save to your computer" writes the study-set JSON, and importing it later restores the set.
 
 ---
@@ -411,8 +427,11 @@ Marking: **G** = safe for Gemini workers (pure TypeScript, Vitest only, no brows
 | P4c | Adapter: fill-in lines and lesson fill-in items to and from `cloze` (many blanks, alternatives, distractors). | Unit: golden against `content/fill-in/*.json`. | G |
 | P4d | Adapter: organizer sort set to and from `sort`; sample questions (`content/questions`) to and from `mcq` (`sata` to `multiple`). | Unit: golden against the two content folders. | G |
 | P4e | Adapter: notebook `NotebookBackup` v1 to and from `note` (course, parent and trash as in 3.9). | Unit: round trip of `io.ts` fixtures and a mixed-course fixture. | G |
-| P5 | `src/study-set/convert.ts`: the conversion table of 3.5 as pure functions returning `{converted, defaulted, refused}` with reasons. | Unit: one test per table row; "no silent drop" invariant (counts add up). | G |
+| P5 | `src/study-set/convert.ts`: the conversion table of 3.5 as pure functions returning `{converted, defaulted, refused, tooLong}` with reasons; every created item is validated against the target kind's limits (3.5). | Unit: one test per table row; "no silent drop" invariant (counts add up). | G |
 | P6 | `src/study-set/csv.ts`: the set CSV of 3.4 (`term`, `mcq`, `cloze` only) plus the legacy header detection, the three "export as" shapes and the computed "not exported" warning. | Unit: round trip; every legacy CSV in section 1.4 reads as the table says. | G |
+| P4f | Adapter: math practice problems (`lib/math-board/problems.ts`) to and from `math` items, answers in `solution{}`, sample items only. | Unit: golden against `content/samples/math-practice.json`; test that a non-sample item never carries `solution`. | G |
+| P4g | Adapter: case studies (`lib/medkit/types.ts`) to and from `case` items. | Unit: golden against `content/samples/math-cases.json`. | G |
+| P5b | Conversion rules for `math` and `case` into `mcq`, `cloze` and `term` (the rows added in 3.5), with the target-limit check. | Unit: one test per row; "converted sets always pass `validate`" property test. | G |
 | P7a | Adapter: Label it content (percent) and editor shapes (fractions) to and from `occlusion`, with `answer` filled from covered text. | Unit: golden against `content/label-it/*.json` and `templates/lesson-board.json`. | G |
 | P7b | Adapter: diagram model to and from `diagram` (JSON only). Embedding pictures (file reading, scaling) is separate. | Unit | G |
 | P7c | Picture embedding for `occlusion` (read, scale to 1280 px, cap) shared by Label it and the quiz builder. | Unit for the cap math; Playwright for the browser path. | C |
@@ -421,20 +440,24 @@ Marking: **G** = safe for Gemini workers (pure TypeScript, Vitest only, no brows
 | P10 | "Study this set as..." switcher: open one set in cards, learn, quiz, fill-in, label it, organizer sort, using P5. Matching stays hidden. | Playwright | C |
 | P11 | `studySetStore` (replaces the three stores; `persists:false`) and the "save to your computer" file path used by the offline/auto-save work. | Unit + Playwright | C |
 | P12 | Database: `study_sets` table, RPCs, RLS tests, export-my-data and delete-my-account coverage, `/privacy` sentence. Label `needs-christian`. | RLS tests with a second user | C and Christian |
-| S0 to S10 | The question-shell steps of section 2.5, interleaved: S0 to S3 can start now; S4 after P1; S6 after `task-board-toolbar-v2` merges; S9 after decision 3. | Playwright screenshots per surface | C (S0 is G) |
+| S0 to S10 | The question-shell steps of section 2.5. S0 (the math flag pop-up) goes first, before everything else in the plan, S1 to S6 can follow right after, S7 waits for `task-board-toolbar-v2` to merge, S8 follows S5, S9 waits for the bookmarks database follow-up. | Playwright screenshots per surface | C (S1 is G) |
 | P13 | Remove the old per-mode code paths after two releases (legacy readers stay forever). | Existing suites | C |
 
-Order: P1, P2, P3 first (everything depends on them); P4a to P4e in parallel; P5, P6; then P8 to P11 once Christian has answered decisions 1, 2 and 4. S-steps run on a separate track from P-steps; they touch different files except `QuestionChoices` (S2), which the quiz taker adopts in S7.
+Order: S0 (the math flag) first; then P1, P2, P3 (everything in Part B depends on them); P4a to P4g in parallel; P5, P5b, P6; then P8 to P11 (Christian has answered the decisions below; the study-sets table, P12, waits for the question in D-218). S-steps run on a separate track from P-steps; they touch different files except `QuestionChoices` (S2), which the quiz taker adopts in S8.
 
 ---
 
-## 5. Decisions for Christian
+## 5. Decided by Christian, 2026-12-18
 
-Defaults are the ones I will build unless you say otherwise.
+Christian answered the six open questions one by one. They are recorded in `docs/DECISIONS.md` as D-214 to D-219 (the numbers are the next free ones at the time of writing; the director's batch can renumber them).
 
-1. **File name and kind of file.** Call it a "Cueory study set", file ending `.cueory.json`, plus a CSV for spreadsheets. *Default: yes.*
-2. **Which tools get the writing board.** Only question screens (math, questions, learn, fill-in, review) have the board. Cards, organizer sort, practice quiz, Label it and the lockdown pre-test get the same bottom buttons (read aloud, flag, bookmark) but no board. *Default: no board on those.*
-3. **Flag on the math pages.** Replace the email link with the same flag panel the study pages use. It is a visible change. *Default: yes, as the last shell step.*
-4. **Bookmark storage.** A new bookmark button on question screens. First version saves on this device only; when the notebook database ships, bookmarks become a saved item in your notebook (this adds one clip kind to the approved notebook design, to be approved then). *Default: device only now.*
-5. **Database for study sets.** One new table (`study_sets`) so sets follow a student across devices. It needs your approval as a database change and is not part of the early pull requests; the downloaded file is the save until then. *Default: do not ask yet; ask once P1 to P6 are merged and the format has settled.*
-6. **What is in version 1.** Version 1 covers cards, questions, fill-in, label it, organizer sort, diagrams and notes. Math practice and case studies (made by engines from seed files) and the games are left out and kept untouched; matching stays hidden and works from cards. *Default: yes.*
+| # | Question | Decision | Recorded as |
+| --- | --- | --- | --- |
+| 1 | The one shared file | A "Cueory study set" file (`.cueory.json`, lossless) plus a CSV (exact for cards, questions and fill-in; it warns about anything else it leaves out). | D-214 |
+| 2 | Which screens get the writing board | Every study screen, including flashcards, practice quiz, label it, organizer sort and the locked pre-test (not only question screens). Part A has two layouts and the S8 steps. | D-215 |
+| 3 | The flag on math pages | Switch from the email link to the shared flag pop-up now, as the first shell step (S0). | D-216 |
+| 4 | Bookmarks and folders | Account only, stored in the database, no device-only phase; signed-out students cannot bookmark. A follow-up to the notebook database, built after its pull request merges. | D-217 |
+| 5 | Database table for study sets | Ask Christian once the format settles, after the first conversion phases (P1 to P6) have merged. | D-218 |
+| 6 | What version 1 covers | Also math practice and case studies (they can export to and convert into the other tools). Games stay out, matching stays hidden. Real answer keys stay out of the public repository: public samples only, real content through the private bank and a server check. | D-219 |
+
+Still to come: the one question in row 5, to be asked after P6 merges, and the approval of the bookmarks migration (row 4), which goes to Christian as its own `needs-christian` pull request.
