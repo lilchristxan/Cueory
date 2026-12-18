@@ -1,1 +1,0 @@
-status: Task support, /support rebuilt as "four ways to help" from Christian's approved rendering: four glove cards (give, partner, share, improve), the mission panel and a thank-you line; share button, tests and glove pictures included.

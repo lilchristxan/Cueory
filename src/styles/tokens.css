@@ -3126,7 +3126,7 @@
 
 /*
   ---------- Anatomy lab: the dark instrument look (Task 178; Christian approved 2026-11-26, D-pending in
-  docs/status/in-review/task-178-lab-redesign-shell.md) ----------
+  docs/STATUS.md, task-178-lab-redesign-shell) ----------
   The lab, and only the lab, uses this look in both Light and Evening until a Daytime version is designed. Every
   colour is an exact Evening-palette or copper-accent colour from docs/BRAND.md; the glass, rim and stage tints are
   mixes of those, never new colours. Named --lab-*, not --color-*, so the palette tests keep reading only the
