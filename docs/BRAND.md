@@ -166,6 +166,13 @@ The sky widget's requested invitation copy is the explicit helper-text exception
 and “Turn on location”. Location and live weather are default off behind the release gate. The invitation is never
 a page-load prompt. See [SKY.md](SKY.md) for the technical contract and release conditions.
 
+## Medication kit artwork exception (D-212)
+
+The realistic drug labels, containers, syringes, tablets, wristbands, clocks and body figure in the medication case
+studies use their own `--mk-*` tokens, real-world colours and label-style system fonts, in the same way the Anatomy
+Lab keeps conventional anatomical colours. The exception covers that artwork only; see D-212 in
+[DECISIONS.md](DECISIONS.md). All surrounding UI stays on the brand tokens.
+
 ## Voice: all lowercase (D-47)
 Christian's decision (2026-10-31), to match how younger students write.
 - **Lowercase:** headlines, taglines, section labels, buttons, navigation and menu items, panels, card titles, footer
