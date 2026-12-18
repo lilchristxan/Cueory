@@ -334,7 +334,7 @@ Which move is safe depends on the kinds. Legend: **L** lossless, **D** needs a d
 | `cloze` to `mcq` | A cloze with one blank: stem = text with `____`; choices = word + `distractors`; if fewer than 2 distractors, pad from other clozes' answers, else cannot. | D |
 | `sort` to `term` | One card per entry: front = text, back = group name. | L (reverse is a D, see above) |
 | `sort` to `mcq` | "Which group does `text` belong to?"; choices = the groups. | L |
-| `occlusion` to `term` | One card per mask group: front = "What is hidden here?" with the picture; back = the mask's `answer` (or the covered text shape). A mask with no answer cannot convert. | D, else X |
+| `occlusion` to `term` | Not in v1. A card front can only reference a whole picture, and the unmasked picture often shows the answer (for example `house.svg` prints "roof" and "door"); several mask groups on one picture would also give identical fronts. Converting needs a per-card masked view (picture + the asked mask highlighted + the other masks hidden), which a later version can add as an optional `masked` field on `term`. Until then the conversion report says "Label it sets stay in Label it". | X |
 | `occlusion` to anything else | Not defined. | X |
 | `diagram` to `term` | Not automatic. Offer "make cards from linked shapes" (front = source shape text, back = target shape text); the student picks which links. | D (student-led) |
 | `note` to `term` | "Make cards from this selection" (student-led). | D |
