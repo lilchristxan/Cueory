@@ -363,6 +363,7 @@ async function renderStoryFile(input: StoryImageInput, tracker = new StoryStepTr
     };
   });
   if (!parsed) return null;
+  const { displayWeight, displayFont } = parsed;
 
   const canvasContext = await tracker.run('canvas', () => {
     const canvas = document.createElement('canvas');
@@ -383,7 +384,7 @@ async function renderStoryFile(input: StoryImageInput, tracker = new StoryStepTr
     minSize: parsed.resultMinSize,
     lineHeightRatio: parsed.resultLineHeight,
     measure: (text, fontSize) => {
-      context.font = `${parsed.displayWeight} ${fontSize}px ${parsed.displayFont}`;
+      context.font = `${displayWeight} ${fontSize}px ${displayFont}`;
       return context.measureText(text).width;
     },
   }));
