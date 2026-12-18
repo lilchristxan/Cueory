@@ -7,7 +7,10 @@ import '../styles/sky.css';
 <script>
   import type { HomeSkyModules } from '../scripts/skymount';
 
-  if (document.querySelector('[data-sky-background]')) {
+  const skyRoot = document.querySelector<HTMLElement>('[data-sky-background]');
+  if (skyRoot) {
+    // Earliest step: small chunk, picks the local solar phase before the rest loads.
+    void import('../scripts/skyearly').then((early) => early.applyEarlySky(skyRoot)).catch(() => {});
     // W10 (renderer) and W12 (state) are still in review: lazy globs keep
     // this branch buildable until they land and keep initial home JS within budget.
     const stateGlob = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts');
@@ -57,7 +60,8 @@ import '../styles/sky.css';
      the actual solar phase and weather layers. Static output has no visitor
      clock or time zone, and a lookup or permission request is not allowed, so
      without JavaScript only the day or night bucket of the theme can be shown;
-     the real phase applies as soon as the script runs, before the renderer. */
+     the real phase applies as soon as the script runs, before the renderer.
+     Where JavaScript runs, skyearly.ts picks the local solar phase first. */
   body[data-living-sky] .sky-background[data-sky-initial] {
     --sky-initial-gradient: var(--sky-day, var(--home-ground));
     background-image: var(--sky-initial-gradient);
@@ -71,6 +75,11 @@ import '../styles/sky.css';
 
   :root[data-theme="dark"] body[data-living-sky] .sky-background[data-sky-initial] {
     --sky-initial-gradient: var(--sky-night, var(--home-ground));
+  }
+
+  /* The early client step sets a real phase (not the empty marker) here. */
+  body[data-living-sky] .sky-background[data-sky-initial][data-sky-fallback]:not([data-sky-fallback=""]) {
+    --sky-initial-gradient: var(--sky-gradient, var(--home-ground));
   }
 
   body[data-living-sky] .sky-background[data-sky-active] {

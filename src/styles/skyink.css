@@ -32,6 +32,9 @@
   background-color: var(--sky-ink-backplate);
   border-radius: var(--radius-md);
   inline-size: fit-content;
+  /* The padding counts inside the column, so a heading never grows past it. */
+  box-sizing: border-box;
+  max-inline-size: 100%;
   margin-inline: auto;
   padding-inline: var(--spacing);
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
