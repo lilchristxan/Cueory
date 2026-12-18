@@ -227,6 +227,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
         open(page.id);
       },
     },
+    ...(page.parentId === null
+      ? [{ id: 'add-inside', label: 'Add page inside', icon: <Icon name="plus" />, onSelect: () => create({ courseId: page.courseId, parentId: page.id }) }]
+      : []),
     {
       id: 'duplicate',
       label: 'Duplicate',
@@ -351,7 +354,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       trashOpen={trashOpen}
       onOpen={open}
       onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
-      onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
       onImport={handleImport}
       onExportAll={handleExportAll}
       ioStatus={ioStatus}
