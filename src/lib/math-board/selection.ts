@@ -93,3 +93,26 @@ export function nudgeFor(key: string, shift: boolean): XY | null {
     default: return null;
   }
 }
+
+/**
+ * Where to drop a new mark of `size` on a board of `pad` size: the centre if it is free, else the free spot nearest the
+ * centre (clear of every `avoid` rectangle, such as the question box and the open tools bar), else the centre.
+ */
+export function freeSpot(pad: { w: number; h: number }, size: { w: number; h: number }, avoid: Rect[], gap = 16, step = 24): [number, number] {
+  const centre: [number, number] = [Math.round(pad.w / 2), Math.round(pad.h / 2)];
+  const fits = (cx: number, cy: number) => {
+    const r: Rect = { x: cx - size.w / 2, y: cy - size.h / 2, w: size.w, h: size.h };
+    if (r.x < gap || r.y < gap || r.x + r.w > pad.w - gap || r.y + r.h > pad.h - gap) return false;
+    return !avoid.some((a) => rectsOverlap(r, { x: a.x - gap, y: a.y - gap, w: a.w + gap * 2, h: a.h + gap * 2 }));
+  };
+  if (fits(centre[0], centre[1])) return centre;
+  let best: [number, number] | null = null;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (let cy = size.h / 2 + gap; cy <= pad.h - size.h / 2 - gap; cy += step) {
+    for (let cx = size.w / 2 + gap; cx <= pad.w - size.w / 2 - gap; cx += step) {
+      const d = Math.hypot(cx - centre[0], cy - centre[1]);
+      if (d < bestD && fits(cx, cy)) { best = [Math.round(cx), Math.round(cy)]; bestD = d; }
+    }
+  }
+  return best ?? centre;
+}

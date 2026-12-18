@@ -384,3 +384,114 @@ describe('select', () => {
     expect(b.selected).toEqual([]);
   });
 });
+
+describe('tap and keyboard shapes (no dragging needed)', () => {
+  const tap = (b: BoardModel, x: number, y: number) => { b.down(at(x, y)); b.up(); };
+  it('the first tap anchors, the second places the shape between the two points', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('rectangle');
+    tap(b, 100, 100);
+    expect(b.anchor).toEqual([100, 100]);
+    expect(b.strokes).toHaveLength(0);
+    tap(b, 220, 180);
+    expect(b.anchor).toBeNull();
+    expect(b.strokes).toHaveLength(1);
+    expect(b.strokes[0]!.shape).toMatchObject({ kind: 'rectangle', a: [100, 100], b: [220, 180] });
+    b.undo();
+    expect(b.strokes).toHaveLength(0);
+  });
+  it('a second tap in the same spot lets go of the anchor, and a drag or a new tool clears it', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    tap(b, 100, 100);
+    tap(b, 101, 101);
+    expect(b.anchor).toBeNull();
+    expect(b.strokes).toHaveLength(0);
+    tap(b, 100, 100);
+    drag(b, [300, 300], [360, 340]);
+    expect(b.anchor).toBeNull();
+    expect(b.strokes).toHaveLength(1);
+    tap(b, 100, 100);
+    b.setTool('pen');
+    expect(b.anchor).toBeNull();
+  });
+  it('placeShape drops a default size shape, selects it and hands over to Select (arrow keys and plus/minus work from there)', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.placeShape('circle', [400, 300]);
+    expect(b.strokes).toHaveLength(1);
+    expect(b.tool).toBe('select');
+    expect(b.selected).toEqual([b.strokes[0]!.id]);
+    const r = b.selectionRect!;
+    expect(r.x + r.w / 2).toBeCloseTo(400, 0);
+    expect(r.y + r.h / 2).toBeCloseTo(300, 0);
+    b.nudge(8, 0);
+    expect(b.selectionRect!.x).toBeCloseTo(r.x + 8, 0);
+    b.grow();
+    expect(b.selectionRect!.w).toBeGreaterThan(r.w);
+    b.deleteSelection();
+    b.undo();
+    expect(b.strokes).toHaveLength(1);
+  });
+  it('a line and an arrow are placed flat, the others get a height', () => {
+    const b = new BoardModel();
+    b.placeShape('arrow', [300, 300]);
+    expect(b.strokes[0]!.shape!.a[1]).toBe(b.strokes[0]!.shape!.b[1]);
+    b.placeShape('rectangle', [300, 500]);
+    expect(b.strokes[1]!.shape!.a[1]).not.toBe(b.strokes[1]!.shape!.b[1]);
+  });
+});
+
+describe('a gesture that changes nothing keeps the redo list', () => {
+  const withRedo = () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('rectangle');
+    drag(b, [100, 100], [160, 140]);
+    drag(b, [600, 400], [660, 440]);
+    b.setTool('select');
+    b.selectAll();
+    b.undo();
+    expect(b.canRedo).toBe(true);
+    return b;
+  };
+  it('a click inside the selection that does not move', () => {
+    const b = withRedo();
+    const r = b.selectionRect!;
+    b.down(at(r.x + 5, r.y + 5));
+    b.up();
+    expect(b.canRedo).toBe(true);
+  });
+  it('a handle grabbed and let go without a move, even with a zero-size move', () => {
+    const b = withRedo();
+    const r = b.selectionRect!;
+    expect(b.beginResize('se')).toBe(true);
+    b.resizeTo([r.x + r.w, r.y + r.h]);
+    b.endResize();
+    expect(b.canRedo).toBe(true);
+  });
+  it('a real move still starts a new history (redo is then gone)', () => {
+    const b = withRedo();
+    const r = b.selectionRect!;
+    drag(b, [r.x + 5, r.y + 5], [r.x + 45, r.y + 45]);
+    expect(b.canRedo).toBe(false);
+    b.undo();
+    expect(b.selectionRect!.x).toBeCloseTo(r.x, 0);
+  });
+  it('a tiny shape drag, an eraser pass that touches nothing, and a cancelled stroke', () => {
+    const b = withRedo();
+    b.setTool('shape');
+    b.down(at(300, 300));
+    b.move(at(301, 301));
+    b.up();
+    expect(b.canRedo).toBe(true);
+    b.setTool('eraser');
+    drag(b, [900, 700], [905, 705]);
+    expect(b.canRedo).toBe(true);
+    b.setTool('pen');
+    b.down(at(500, 500));
+    b.cancel();
+    expect(b.canRedo).toBe(true);
+  });
+});

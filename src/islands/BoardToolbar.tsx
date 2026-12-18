@@ -3,9 +3,9 @@
  * on the left, in order: pen, highlighter, shapes, select, eraser; the right column changes with the tool. A tap on the
  * round button in the dock does the same on a tablet or phone. Every tile is a real button with a name and aria-pressed.
  */
-import { useId, type ReactNode } from 'react';
+import { useId, type MouseEvent, type ReactNode } from 'react';
 import { BoardModel, type HiInkIndex, type HiSizeIndex, type InkIndex, type SizeIndex, type ToolId } from '../lib/math-board/board';
-import { LINE_STYLES, LINE_STYLE_NAMES, SHAPE_KINDS, SHAPE_NAMES } from '../lib/math-board/shapes';
+import { LINE_STYLES, LINE_STYLE_NAMES, SHAPE_KINDS, SHAPE_NAMES, type ShapeKind } from '../lib/math-board/shapes';
 import { BarGlyph, LineGlyph, ShapeGlyph, type BarIcon } from './BoardToolIcons';
 
 const INK_NAMES = ['Black', 'Blue', 'Red'];
@@ -25,7 +25,7 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: BarIcon }> = [
 export const COVERING: readonly ToolId[] = ['hi', 'select', 'eraser'];
 export const toolName = (m: BoardModel, id: ToolId, label: string) => (m.tool === id && COVERING.includes(id) ? `${label}, selected; tap again to answer` : label);
 
-function Tile({ label, pressed, onClick, testId, children, keys }: { label: string; pressed: boolean; onClick: () => void; testId: string; children: ReactNode; keys?: string }) {
+function Tile({ label, pressed, onClick, testId, children, keys }: { label: string; pressed: boolean; onClick: (e: MouseEvent<HTMLButtonElement>) => void; testId: string; children: ReactNode; keys?: string }) {
   return (
     <button type="button" className="bt-tile" aria-label={label} aria-pressed={pressed} aria-keyshortcuts={keys} onClick={onClick} data-testid={testId}>{children}</button>
   );
@@ -39,9 +39,11 @@ export interface ToolbarProps {
   act: (fn: () => void) => () => void;
   /** Picks a tool; a second tap on a covering tool hands the page back. */
   chooseTool: (t: ToolId) => () => void;
+  /** The keyboard way to make a shape: drop one of this kind on the board and select it. */
+  placeShape: (k: ShapeKind) => void;
 }
 
-export default function BoardToolbar({ m, open, setOpen, act, chooseTool }: ToolbarProps) {
+export default function BoardToolbar({ m, open, setOpen, act, chooseTool, placeShape }: ToolbarProps) {
   const id = useId();
   const tool = m.tool;
   const hasSelection = m.selected.length > 0;
@@ -92,7 +94,7 @@ export default function BoardToolbar({ m, open, setOpen, act, chooseTool }: Tool
                   ) : null}
                   {tool === 'shape' ? (
                     <>
-                      {SHAPE_KINDS.map((k) => (<Tile key={k} label={SHAPE_NAMES[k]} pressed={m.shapeKind === k} onClick={act(() => m.setShape(k))} testId={`shape-${k}`}><ShapeGlyph kind={k} /></Tile>))}
+                      {SHAPE_KINDS.map((k) => (<Tile key={k} label={SHAPE_NAMES[k]} pressed={m.shapeKind === k} keys="Enter" onClick={(e) => (e.detail === 0 ? placeShape(k) : act(() => m.setShape(k))())} testId={`shape-${k}`}><ShapeGlyph kind={k} /></Tile>))}
                       <div className="bt-hr" aria-hidden="true" />
                       {LINE_STYLES.map((l) => (<Tile key={l} label={LINE_STYLE_NAMES[l]} pressed={m.lineStyle === l} onClick={act(() => m.setLineStyle(l))} testId={`line-${l}`}><LineGlyph line={l} /></Tile>))}
                     </>

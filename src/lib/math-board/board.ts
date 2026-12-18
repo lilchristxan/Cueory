@@ -59,6 +59,9 @@ export const MAX_HISTORY = 60;
 /** After the pen lifts, touches are still ignored for this long: a resting palm lands after the tip. */
 export const PALM_HOLD_MS = 1500;
 
+/** The size a keyboard-placed shape starts at, in board pixels (width 1.2 x, height 0.8 x this). */
+export const DEFAULT_SHAPE = 100;
+
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** A smoothed SVG path through the points: quadratic curves between midpoints, so handwriting has no corners. */
@@ -186,6 +189,8 @@ export class BoardModel {
   /** The ids the Select tool holds, and the dashed box being dragged out. */
   selected: string[] = [];
   marquee: Rect | null = null;
+  /** Tap-to-place shapes: the first tap anchors here, the second tap places the shape between the two points. */
+  anchor: XY | null = null;
   paper: PaperId = 'grid';
   zoom = 1;
   strokes: Stroke[] = [];
@@ -197,6 +202,9 @@ export class BoardModel {
   private cur: Stroke | null = null;
   private curPointer: string | null = null;
   private erasing = false;
+  private erased = false;
+  /** The redo list that keep() set aside: a gesture that turns out to change nothing gives it back. */
+  private futStash: BoardSnapshot[] = [];
   private n = 0;
   private drag: Drag | null = null;
 
@@ -206,7 +214,14 @@ export class BoardModel {
   private keep() {
     this.hist.push({ strokes: this.strokes });
     if (this.hist.length > MAX_HISTORY) this.hist.shift();
+    this.futStash = this.fut;
     this.fut = [];
+  }
+  /** Take back the last keep(): the gesture changed nothing, so the history and the redo list stay as they were. */
+  private unkeep() {
+    this.hist.pop();
+    this.fut = this.futStash;
+    this.futStash = [];
   }
 
   /** The tool draws on the board (pen, shapes) or the box (highlighter). With no tool, the page belongs to the question. */
@@ -248,12 +263,12 @@ export class BoardModel {
     return unionRect(this.selection.map(strokeBounds));
   }
 
-  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.tool = t; this.bump(); }
+  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.anchor = null; this.tool = t; this.bump(); }
   setInk(i: InkIndex) { this.ink = i; this.bump(); }
   setSize(i: SizeIndex) { this.size = i; this.bump(); }
   setHiInk(i: HiInkIndex) { this.hiInk = i; this.bump(); }
   setHiSize(i: HiSizeIndex) { this.hiSize = i; this.bump(); }
-  setShape(k: ShapeKind) { this.shapeKind = k; this.bump(); }
+  setShape(k: ShapeKind) { this.shapeKind = k; this.anchor = null; this.bump(); }
   setLineStyle(l: LineStyle) { this.lineStyle = l; this.bump(); }
   setPaper(p: PaperId) { this.paper = p; this.bump(); }
   cyclePaper() { this.paper = nextPaper(this.paper); this.bump(); }
@@ -278,6 +293,7 @@ export class BoardModel {
     this.curPointer = type;
     if (t === 'eraser') {
       this.erasing = true;
+      this.erased = false;
       this.rub(inp);
       return true;
     }
@@ -357,11 +373,18 @@ export class BoardModel {
     } else if (d.kind === 'move') {
       const dx = p[0] - d.from[0];
       const dy = p[1] - d.from[1];
-      if (!d.moved && Math.abs(dx) + Math.abs(dy) < 2) return;
+      if (!d.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 2) return;
+        this.keep();
+      }
       d.moved = true;
       this.applyTo(d.base, (s) => translateStroke(s, dx, dy));
     } else {
       const r = resizeRect(d.handle, d.rect, p);
+      if (!d.moved) {
+        if (r.sx === 1 && r.sy === 1) return;
+        this.keep();
+      }
       d.moved = true;
       this.applyTo(d.base, (s) => scaleStroke(s, r.anchor, r.sx, r.sy));
     }
@@ -391,18 +414,55 @@ export class BoardModel {
     this.drag = null;
     if (d?.kind === 'shape') {
       const c = this.cur?.shape;
-      if (c && isTinyShape(c.a, c.b)) this.dropCurrent();
+      if (c && isTinyShape(c.a, c.b)) {
+        // A tap, not a drag: the first tap anchors one end, the second places the shape (a third tap in the same spot lets go).
+        const at = c.a;
+        this.dropCurrent();
+        this.tapShape(at);
+      } else this.anchor = null;
     } else if (d?.kind === 'marquee') {
       const r = this.marquee;
       this.marquee = null;
       this.selected = r ? this.selectable.filter((s) => rectsOverlap(r, strokeBounds(s))).map((s) => s.id) : [];
       this.bump();
-    } else if (d && (d.kind === 'move' || d.kind === 'resize') && !d.moved) {
-      this.hist.pop();
     }
+    // An eraser pass that touched nothing is not an edit: it must not cost the redo list.
+    if (this.erasing && !this.erased) this.unkeep();
     this.cur = null;
     this.curPointer = null;
     this.erasing = false;
+  }
+
+  private tapShape(at: XY) {
+    const from = this.anchor;
+    if (!from || isTinyShape(from, at)) {
+      this.anchor = from ? null : at;
+      this.bump();
+      return;
+    }
+    this.anchor = null;
+    this.keep();
+    this.strokes = this.strokes.concat([this.shapeStroke(this.shapeKind, from, at, PEN.pen.w[this.size]!, `s${(this.n += 1)}`)]);
+    this.bump();
+  }
+
+  /**
+   * The keyboard way to make a shape: drop one of the chosen kind, a default size, centred on `at`, select it and hand the
+   * arrow keys (move) and plus and minus (resize) over to the Select tool.
+   */
+  placeShape(kind: ShapeKind, at: XY): void {
+    const [w, h] = kind === 'line' || kind === 'arrow' ? [DEFAULT_SHAPE * 1.2, 0] : [DEFAULT_SHAPE * 1.2, DEFAULT_SHAPE * 0.8];
+    const a: XY = [r1(at[0] - w / 2), r1(at[1] - h / 2)];
+    const b: XY = [r1(at[0] + w / 2), r1(at[1] + h / 2)];
+    this.keep();
+    const s = this.shapeStroke(kind, a, b, PEN.pen.w[this.size]!, `s${(this.n += 1)}`);
+    this.strokes = this.strokes.concat([s]);
+    this.shapeKind = kind;
+    this.anchor = null;
+    this.tool = 'select';
+    this.selected = [s.id];
+    this.marquee = null;
+    this.bump();
   }
 
   /** A second finger came down: the stroke in progress was the start of a two-finger scroll, so take it back. */
@@ -410,9 +470,12 @@ export class BoardModel {
     if (this.cur) this.dropCurrent();
     else if (this.drag?.kind === 'move' || this.drag?.kind === 'resize') {
       const d = this.drag;
-      this.strokes = this.strokes.map((s) => d.base.find((o) => o.id === s.id) ?? s);
-      this.hist.pop();
-      this.bump();
+      // Nothing is kept until the first movement, so a gesture that never moved has nothing to take back.
+      if (d.moved) {
+        this.strokes = this.strokes.map((s) => d.base.find((o) => o.id === s.id) ?? s);
+        this.unkeep();
+        this.bump();
+      }
     } else if (this.drag?.kind === 'marquee') { this.marquee = null; this.bump(); }
     this.drag = null;
     this.erasing = false;
@@ -423,8 +486,8 @@ export class BoardModel {
     if (!this.cur) return;
     const id = this.cur.id;
     this.strokes = this.strokes.filter((s) => s.id !== id);
-    // The history entry made for the dropped stroke is taken back too.
-    this.hist.pop();
+    // The history entry made for the dropped stroke is taken back too (and the redo list comes back with it).
+    this.unkeep();
     this.cur = null;
     this.curPointer = null;
     this.drag = null;
@@ -437,6 +500,7 @@ export class BoardModel {
     const kept = this.strokes.filter((k) => !hitsStroke(k, k.layer === 'box' ? inp.box : inp.board, k.layer === 'box' ? r / z : r));
     if (kept.length !== this.strokes.length) {
       this.strokes = kept;
+      this.erased = true;
       this.prune();
       this.bump();
     }
@@ -456,7 +520,6 @@ export class BoardModel {
     const rect = this.selectionRect;
     this.curPointer = type;
     if (rect && containsPoint(rect, inp.board)) {
-      this.keep();
       this.drag = { kind: 'move', from: inp.board, base: this.selection, moved: false };
       return true;
     }
@@ -471,7 +534,6 @@ export class BoardModel {
   beginResize(handle: HandleId): boolean {
     const rect = this.selectionRect;
     if (!rect || !this.selection.length) return false;
-    this.keep();
     this.drag = { kind: 'resize', handle, rect, base: this.selection, moved: false };
     return true;
   }
@@ -549,6 +611,7 @@ export class BoardModel {
     this.strokes = [];
     this.selected = [];
     this.marquee = null;
+    this.anchor = null;
     this.hist = [];
     this.fut = [];
     this.bump();

@@ -17,6 +17,22 @@ describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
     }
   });
 
+  it('keeps the selection frame below the drawing controls (the palette, top bar and dock sit at 6)', () => {
+    const css = read('src/styles/math-board.css');
+    const z = (sel: RegExp) => Number(css.match(sel)?.[1]);
+    const frame = z(/\.bt-marquee, \.bt-frame \{[^}]*z-index: (\d+)/);
+    const palette = z(/\.mb-palette \{[^}]*z-index: (\d+)/);
+    const dock = z(/\.mb-dock \{[^}]*z-index: (\d+)/);
+    expect(Number.isFinite(frame) && Number.isFinite(palette) && Number.isFinite(dock)).toBe(true);
+    expect(frame).toBeLessThan(palette);
+    expect(frame).toBeLessThan(dock);
+  });
+
+  it('gives the shape buttons a keyboard way to place a shape (Enter), not only a drag', () => {
+    expect(toolbar).toMatch(/e\.detail === 0 \? placeShape\(k\)/);
+    expect(read('src/islands/BoardLayers.tsx')).toContain('m.placeShape(kind, at)');
+  });
+
   it('draws its look from tokens: the render sizes in board-tools.css, every colour a --mb-* name', () => {
     const css = read('src/styles/math-board.css').split('The drawing tools bar, the selection box')[1]!;
     expect(css).toMatch(/\.bt-tile \{\s*width: calc\(56 \* var\(--u\)\); height: calc\(56 \* var\(--u\)\)/);

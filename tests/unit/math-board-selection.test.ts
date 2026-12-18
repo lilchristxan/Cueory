@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DUPLICATE_OFFSET, HANDLES, MIN_SIDE, NUDGE, NUDGE_BIG, containsPoint, handlePoint, nudgeFor, oppositeHandle, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect,
+  DUPLICATE_OFFSET, HANDLES, MIN_SIDE, NUDGE, NUDGE_BIG, containsPoint, freeSpot, handlePoint, nudgeFor, oppositeHandle, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect,
 } from '../../src/lib/math-board/selection';
 
 const box = { x: 100, y: 100, w: 200, h: 100 };
@@ -61,5 +61,25 @@ describe('selection geometry', () => {
     expect(nudgeFor('ArrowDown', true)).toEqual([0, NUDGE_BIG]);
     expect(nudgeFor('a', false)).toBeNull();
     expect(DUPLICATE_OFFSET).toBeGreaterThan(0);
+  });
+});
+
+describe('freeSpot', () => {
+  const pad = { w: 1000, h: 600 };
+  const size = { w: 120, h: 80 };
+  it('is the centre when nothing is in the way', () => {
+    expect(freeSpot(pad, size, [])).toEqual([500, 300]);
+  });
+  it('moves clear of the question box and the open tools bar, and stays on the board', () => {
+    const avoid = [{ x: 150, y: 80, w: 700, h: 300 }, { x: 16, y: 112, w: 100, h: 400 }];
+    const [cx, cy] = freeSpot(pad, size, avoid);
+    const r = { x: cx - 60, y: cy - 40, w: 120, h: 80 };
+    for (const a of avoid) expect(rectsOverlap(r, a)).toBe(false);
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.w).toBeLessThanOrEqual(pad.w);
+    expect(r.y + r.h).toBeLessThanOrEqual(pad.h);
+  });
+  it('falls back to the centre when there is no room at all', () => {
+    expect(freeSpot(pad, size, [{ x: 0, y: 0, w: 1000, h: 600 }])).toEqual([500, 300]);
   });
 });

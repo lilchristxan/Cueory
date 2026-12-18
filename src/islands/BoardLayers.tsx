@@ -13,7 +13,9 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TwoFingerScroll } from '../lib/math-board/twofinger';
-import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type Stroke, type ToolId } from '../lib/math-board/board';
+import { freeSpot, type Rect } from '../lib/math-board/selection';
+import type { ShapeKind } from '../lib/math-board/shapes';
+import { BoardModel, DEFAULT_SHAPE, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type Stroke, type ToolId } from '../lib/math-board/board';
 import { setVars } from './BoardFrame';
 import { IconButton, TachyyyTile } from './ScratchBoardParts';
 import BoardMoreTools from './BoardMoreTools';
@@ -170,6 +172,19 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
   const act = (fn: () => void) => () => { fn(); redraw(); };
   /** Tapping the highlighter, select or eraser again hands the page back to the question (no tool). */
   const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && COVERING.includes(t) ? 'hand' : t));
+  /** Enter on a shape: drops it on the free spot nearest the board's centre (clear of the question box and the open bar), selected. */
+  const placeShape = (kind: ShapeKind) => {
+    const pad = padRef.current?.getBoundingClientRect();
+    if (!pad) return;
+    const rel = (el: Element | null): Rect | null => {
+      const r = el?.getBoundingClientRect();
+      return r && r.width > 0 ? { x: r.left - pad.left, y: r.top - pad.top, w: r.width, h: r.height } : null;
+    };
+    const avoid = [rel(boxRef.current), rel(document.querySelector('[data-testid="tools-bar"]')), rel(document.querySelector('[data-testid="tools-close"]'))].filter((r): r is Rect => r !== null);
+    const at = freeSpot({ w: pad.width, h: pad.height }, { w: DEFAULT_SHAPE * 1.2, h: DEFAULT_SHAPE * 0.8 }, avoid);
+    m.placeShape(kind, at);
+    redraw();
+  };
   /** Closing the bar keeps a tool that stays under the box (pen, shapes); one that covers the question steps back to the pen. */
   const setOpen = (open: boolean) => {
     setToolsOpen(open);
@@ -233,6 +248,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
         >
           <svg className="mb-ink-layer" focusable="false" data-testid="board-strokes">
             {m.under.map((s) => (<path key={s.id} className={strokeClass(s)} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} data-shape={s.shape?.kind} />))}
+            {m.anchor ? <circle className="mb-anchor" cx={m.anchor[0]} cy={m.anchor[1]} r={7} data-testid="shape-anchor" /> : null}
           </svg>
         </div>
 
@@ -242,7 +258,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
 
         {top(api)}
 
-        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} /> : null}
+        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} /> : null}
 
         {stage}
 

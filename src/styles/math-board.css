@@ -581,7 +581,9 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .mb-pad[data-tool="select"] { cursor: default; }
 
 /* ---------- the dashed selection box ---------- */
-.bt-marquee, .bt-frame { position: absolute; z-index: 7; }
+/* Below the controls (palette, top bar, dock: 6), so a selection that grows over them never takes their clicks. */
+.bt-marquee, .bt-frame { position: absolute; z-index: 5; }
+.mb-anchor { fill: var(--mb-tb-sel); stroke: var(--mb-accent); stroke-width: calc(2 * var(--u)); }
 .bt-marquee { left: var(--bt-x); top: var(--bt-y); width: var(--bt-w); height: var(--bt-h); border: calc(2 * var(--u)) dashed var(--mb-accent); border-radius: calc(4 * var(--u)); pointer-events: none; }
 .bt-frame { left: var(--bt-x); top: var(--bt-y); width: var(--bt-w); height: var(--bt-h); cursor: move; touch-action: none; }
 .bt-frame::before { content: ""; position: absolute; inset: 0; border: calc(2 * var(--u)) dashed var(--mb-accent); border-radius: calc(4 * var(--u)); pointer-events: none; }

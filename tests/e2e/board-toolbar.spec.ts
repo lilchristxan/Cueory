@@ -212,6 +212,68 @@ test('select: Delete in the bar, and Escape lets go; the keyboard can select eve
   await expect(strokes(page)).toHaveCount(0);
 });
 
+test('shapes without dragging: tap two points, or press Enter on a shape and use the keys', async ({ page }) => {
+  await open(page);
+  await pickTool(page, 'shape');
+  await page.getByTestId('shape-rectangle').click();
+  const at = await freeSpot(page);
+  // First tap anchors (a small marker shows), the second places the shape between the two taps.
+  await page.mouse.click(at.x, at.y);
+  await expect(page.getByTestId('shape-anchor')).toBeVisible();
+  await expect(strokes(page)).toHaveCount(0);
+  await page.mouse.click(at.x + 100, at.y + 60);
+  await expect(page.getByTestId('shape-anchor')).toHaveCount(0);
+  await expect(strokes(page)).toHaveCount(1);
+  await expect(strokes(page).first()).toHaveAttribute('data-shape', 'rectangle');
+  const tapped = (await strokes(page).first().boundingBox())!;
+  expect(Math.round(tapped.width)).toBeGreaterThanOrEqual(98);
+  // Keyboard: Enter on the Circle button drops a circle, selected, with the frame focused; arrows move it, plus resizes it.
+  await page.getByTestId('shape-circle').focus();
+  await page.keyboard.press('Enter');
+  await expect(strokes(page)).toHaveCount(2);
+  await expect(strokes(page).last()).toHaveAttribute('data-shape', 'circle');
+  const frame = page.getByTestId('select-frame');
+  await expect(frame).toBeFocused();
+  await expect(page.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true');
+  const before = (await strokes(page).last().boundingBox())!;
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  const moved = (await strokes(page).last().boundingBox())!;
+  expect(Math.round(moved.x - before.x)).toBe(8);
+  expect(Math.round(moved.y - before.y)).toBe(8);
+  await page.keyboard.press('+');
+  const grown = (await strokes(page).last().boundingBox())!;
+  expect(grown.width).toBeGreaterThan(moved.width);
+  // The new circle is on the open board, not under the question box.
+  const overlap = await page.evaluate(() => {
+    const q = document.querySelector('[data-testid="question-box"]')!.getBoundingClientRect();
+    const c = document.querySelectorAll('[data-testid="board-strokes"] path.mb-stroke')[1]!.getBoundingClientRect();
+    return c.left < q.right && c.right > q.left && c.top < q.bottom && c.bottom > q.top;
+  });
+  expect(overlap).toBe(false);
+});
+
+test('a selection that reaches the controls never takes their clicks', async ({ page }) => {
+  await open(page);
+  await pickTool(page, 'shape');
+  const at = await freeSpot(page);
+  await drag(page, at, { x: at.x + 80, y: at.y + 50 });
+  await page.getByTestId('tool-select').click();
+  await page.getByTestId('tool-select').focus();
+  await page.keyboard.press('Control+a');
+  // Stretch the selection frame over the whole board (as selecting everything, or enlarging a selection, can), then click a tool.
+  await page.evaluate(() => {
+    const pad = document.querySelector('[data-testid="board-pad"]')!.getBoundingClientRect();
+    const f = document.querySelector('[data-testid="select-frame"]') as HTMLElement;
+    f.style.setProperty('--bt-x', '0px');
+    f.style.setProperty('--bt-y', '0px');
+    f.style.setProperty('--bt-w', `${pad.width}px`);
+    f.style.setProperty('--bt-h', `${pad.height}px`);
+  });
+  await page.getByTestId('tool-pen').click();
+  await expect(page.getByTestId('tool-pen')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('the eraser removes a shape it touches', async ({ page }) => {
   await open(page);
   await pickTool(page, 'shape');
