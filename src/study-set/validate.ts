@@ -581,8 +581,9 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
     c.amount(order, 'dose', where, DOSE_UNITS);
     const scheduled = c.str(order, 'scheduled', where);
     if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
-    if (order.site !== undefined && !SITE_IDS.includes(order.site as string)) {
-      c.add(join(where, 'site'), 'unsupported-id', `"${String(order.site)}" is not a body site this version knows.`, 'warning');
+    const site = c.str(order, 'site', where, undefined, true);
+    if (site !== undefined && !SITE_IDS.includes(site)) {
+      c.add(join(where, 'site'), 'unsupported-id', `"${site}" is not a body site this version knows.`, 'warning');
     }
   }
 

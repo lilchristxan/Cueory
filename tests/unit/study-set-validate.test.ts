@@ -366,6 +366,9 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'case').steps[syringeStep].options[0] = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${syringeStep}].options[0]`, 'warning');
     expectOnly((set) => { item(set, 'case').steps[drawStep].syringe = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${drawStep}].syringe`, 'warning');
     expectOnly((set) => { item(set, 'case').order.site = 'forehead'; }, 'unsupported-id', 'items[8].order.site', 'warning');
+    for (const site of [null, 7, { toString: null }]) {
+      expectOnly((set) => { item(set, 'case').order.site = site; }, 'wrong-type', 'items[8].order.site');
+    }
   });
 });
 
