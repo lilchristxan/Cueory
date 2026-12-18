@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assembleFragmentShader, fragmentShader, vertexShader } from '../../src/scripts/sky/glsl/index';
-import { backingSize, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
+import { backingSize, isSoftwareRenderer, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
 import { screenX, screenY, type SkyState } from '../../src/scripts/sky/types';
 
 const state: SkyState = {
@@ -208,6 +208,17 @@ describe('renderer lifecycle', () => {
     const f = fixture();
     expect(f.start()).not.toBeNull();
     expect(f.canvas.getContext).toHaveBeenCalledWith('webgl', expect.objectContaining({ failIfMajorPerformanceCaveat: true }));
+  });
+
+  it('detects software rasterizers by the reported renderer name', () => {
+    const gl = (name: string | null) => ({
+      getExtension: () => (name === null ? null : { UNMASKED_RENDERER_WEBGL: 1 }),
+      getParameter: () => name,
+    }) as unknown as WebGLRenderingContext;
+    expect(isSoftwareRenderer(gl('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'))).toBe(true);
+    expect(isSoftwareRenderer(gl('llvmpipe (LLVM 15.0.7, 256 bits)'))).toBe(true);
+    expect(isSoftwareRenderer(gl('ANGLE (Apple, Apple M2, OpenGL 4.1)'))).toBe(false);
+    expect(isSoftwareRenderer(gl(null))).toBe(false);
   });
 
   it('falls back if WebGL is unavailable or shader compilation/linking fails', () => {
