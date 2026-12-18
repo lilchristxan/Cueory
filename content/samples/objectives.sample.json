@@ -1,0 +1,64 @@
+{
+  "status": "sample",
+  "module": "sample-module",
+  "objectives": [
+    {
+      "id": "sample-obj-1",
+      "module": "sample-module",
+      "bloom": "remember",
+      "wording": "Recall sample concept A from the non-clinical sample outline."
+    },
+    {
+      "id": "sample-obj-2",
+      "module": "sample-module",
+      "bloom": "apply",
+      "wording": "Apply sample rule B to a non-clinical sample scenario."
+    }
+  ],
+  "scriptSections": [
+    {
+      "id": "sample-script-1",
+      "title": "Sample script section 1",
+      "objectiveIds": ["sample-obj-1"]
+    },
+    {
+      "id": "sample-script-2",
+      "title": "Sample script section 2",
+      "objectiveIds": ["sample-obj-2"]
+    }
+  ],
+  "studyItems": [
+    {
+      "id": "sample-card-1",
+      "activity": "flashcard",
+      "objectiveId": "sample-obj-1"
+    },
+    {
+      "id": "sample-fillin-1",
+      "activity": "fill-in",
+      "objectiveId": "sample-obj-2"
+    }
+  ],
+  "caseSteps": [
+    {
+      "id": "sample-step-1",
+      "kind": "arrival-triage",
+      "objectiveIds": ["sample-obj-1"]
+    },
+    {
+      "id": "sample-step-2",
+      "kind": "plan-interventions",
+      "objectiveIds": ["sample-obj-2"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "sample-q-1",
+      "objectiveId": "sample-obj-1"
+    },
+    {
+      "id": "sample-q-2",
+      "objectiveId": "sample-obj-2"
+    }
+  ]
+}

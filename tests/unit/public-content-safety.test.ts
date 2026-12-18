@@ -93,6 +93,7 @@ const publicFiles: Record<string, PublicFile> = {
   'samples/math-course/course.json': { kind: 'sample', sha256: '28345529b431e47a03a800a4ab5c747c984a573f16195ac337ce3c54f6ed8760' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
+  'samples/objectives.sample.json': { kind: 'sample', sha256: '8d6c46291fbcc18007779c2b67b5120fcc7bddf0516e4a136fd85e140407d17d' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
   'samples/templates/pillo.csv': { kind: 'sample', sha256: '9dc222f7565cab3fe61db7e2641e246d2aed26d4d10b3b215c9058b9b436d832' },
   'samples/templates/practice-quiz.csv': { kind: 'sample', sha256: '90016af7ea583c271cb01e1275f8af104580d8e788934371f1a1e9eb0cf26b7e' },
