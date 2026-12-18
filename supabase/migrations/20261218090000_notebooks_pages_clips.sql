@@ -87,6 +87,7 @@ comment on table public.pages is
 -- ---------------------------------------------------------------- clips
 
 create table public.clips (
+  -- Made by the browser (crypto.randomUUID) when the clip is saved, so sending it again after a lost answer is one row.
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   page_id uuid not null,
@@ -214,7 +215,9 @@ set search_path = ''
 as $$
 begin
   perform pg_advisory_xact_lock(hashtextextended('clips:' || new.user_id::text, 0));
-  if (select count(*) from public.clips c where c.user_id = new.user_id) >= 20000 then
+  -- A clip sent again (save_clip's insert that finds its id already there) is not a new clip.
+  if not exists (select 1 from public.clips c where c.id = new.id)
+     and (select count(*) from public.clips c where c.user_id = new.user_id) >= 20000 then
     raise exception 'no more than 20000 saved clips' using errcode = '54000';
   end if;
   return new;
@@ -246,7 +249,7 @@ grant update (notebook_id, parent_id, title, doc, trashed_at) on table public.pa
 grant select, insert, update, delete on table public.pages to service_role;
 
 grant select, delete on table public.clips to authenticated;
-grant insert (user_id, page_id, kind, text_content, image_path, source_path, source_title) on table public.clips to authenticated;
+grant insert (id, user_id, page_id, kind, text_content, image_path, source_path, source_title) on table public.clips to authenticated;
 grant select, insert, update, delete on table public.clips to service_role;
 
 alter table public.notebooks enable row level security;
@@ -415,8 +418,12 @@ grant execute on function public.save_page(uuid, text, text, text, uuid, text, j
 
 -- ---------------------------------------------------------------- save_clip
 
--- Records one saved clip on one of the student's own pages, after the page itself is saved. Returns the clip's id.
+-- Records one saved clip on one of the student's own pages, after the page itself is saved. Returns the clip's id. The
+-- browser names the clip (id), so a clip sent again after a lost answer is stored once: the same id on the same page of the
+-- same student is that clip, and any other row with that id (someone else's, or another page's) is refused with the same
+-- answer as a bad clip, so an id can't be used to find or take over another student's clip.
 create function public.save_clip(
+  id uuid,
   page_id uuid,
   kind text,
   text_content text,
@@ -438,6 +445,9 @@ begin
   if uid is null then
     raise exception 'sign in to save your notes' using errcode = '28000';
   end if;
+  if save_clip.id is null then
+    raise exception 'that clip could not be saved' using errcode = '22023';
+  end if;
   if save_clip.page_id is null
      or not exists (select 1 from public.pages p where p.id = save_clip.page_id and p.user_id = uid) then
     raise exception 'that page was not found' using errcode = '22023';
@@ -446,16 +456,25 @@ begin
     raise exception 'that clip could not be saved' using errcode = '22023';
   end if;
 
-  insert into public.clips (user_id, page_id, kind, text_content, image_path, source_path, source_title)
-    values (uid, save_clip.page_id, save_clip.kind, save_clip.text_content, save_clip.image_path,
+  insert into public.clips (id, user_id, page_id, kind, text_content, image_path, source_path, source_title)
+    values (save_clip.id, uid, save_clip.page_id, save_clip.kind, save_clip.text_content, save_clip.image_path,
             save_clip.source_path, save_clip.source_title)
+    on conflict on constraint clips_pkey do nothing
     returning clips.id into new_id;
+  if new_id is null then
+    -- Already there: it must be this student's clip on this page (row-level security shows only their own rows).
+    select c.id into new_id from public.clips c
+      where c.id = save_clip.id and c.user_id = uid and c.page_id = save_clip.page_id;
+    if new_id is null then
+      raise exception 'that clip could not be saved' using errcode = '22023';
+    end if;
+  end if;
   return new_id;
 end;
 $$;
 
-comment on function public.save_clip(uuid, text, text, text, text, text) is
+comment on function public.save_clip(uuid, uuid, text, text, text, text, text) is
   'Records a clip a signed-in student saved onto one of their own pages (docs/proposals/notebook-clips.md). security invoker: row-level security applies.';
 
-revoke execute on function public.save_clip(uuid, text, text, text, text, text) from public, anon, authenticated;
-grant execute on function public.save_clip(uuid, text, text, text, text, text) to authenticated;
+revoke execute on function public.save_clip(uuid, uuid, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.save_clip(uuid, uuid, text, text, text, text, text) to authenticated;

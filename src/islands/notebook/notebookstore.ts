@@ -4,7 +4,7 @@ import { isNetworkError } from './autosave';
 import { fitsOnPage } from './docsize';
 import { startLoadRetry, type LoadRetryOptions } from './loadretry';
 import { cleanText, type Clip } from './clips';
-import { courseName, courses, LAB_COURSE_ID, type NotebookPage } from './pages';
+import { courseName, courses, LAB_COURSE_ID, newId, type NotebookPage } from './pages';
 
 /**
  * The one place the notebook keeps pages (docs/proposals/notebook-clips.md, approved 2026-12-18).
@@ -443,8 +443,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     async saveClip(page, clip) {
       const who = await writer();
       if (!who) return;
-      const args = saveClipArgs(page.id, clip, origin());
-      if (!args) return;
+      const made = saveClipArgs(page.id, clip, origin());
+      if (!made) return;
+      // The clip is named here, once: sending it again after a lost answer is the same clip, stored once (save_clip).
+      const args = { id: newId(), ...made };
       const key = `${who.userId}:${page.id.toLowerCase()}`;
       if (deleted.has(key)) return;
       // Every clip waits until it is written. A page that has never been saved gets its clips right after its first save;

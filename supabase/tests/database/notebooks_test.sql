@@ -4,7 +4,7 @@
 -- database; the students and rows below exist only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(80);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-000000000001', 'one@example.com', now()),
@@ -45,15 +45,15 @@ select results_eq(
 select ok(
   has_function_privilege('authenticated', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)', 'execute')
     and not has_function_privilege('anon', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)', 'execute')
-    and has_function_privilege('authenticated', 'public.save_clip(uuid, text, text, text, text, text)', 'execute')
-    and not has_function_privilege('anon', 'public.save_clip(uuid, text, text, text, text, text)', 'execute'),
+    and has_function_privilege('authenticated', 'public.save_clip(uuid, uuid, text, text, text, text, text)', 'execute')
+    and not has_function_privilege('anon', 'public.save_clip(uuid, uuid, text, text, text, text, text)', 'execute'),
   'signed-in students can run save_page and save_clip and signed-out visitors cannot'
 );
 select ok(
   not (select prosecdef from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)'::regprocedure)
-    and not (select prosecdef from pg_proc where oid = 'public.save_clip(uuid, text, text, text, text, text)'::regprocedure)
+    and not (select prosecdef from pg_proc where oid = 'public.save_clip(uuid, uuid, text, text, text, text, text)'::regprocedure)
     and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)'::regprocedure)
-    and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_clip(uuid, text, text, text, text, text)'::regprocedure),
+    and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_clip(uuid, uuid, text, text, text, text, text)'::regprocedure),
   'save_page and save_clip are security invoker with an empty search_path, so row-level security decides every row'
 );
 select ok(
@@ -205,36 +205,53 @@ select throws_ok(
 
 -- Clips.
 select results_eq(
-  $$ select pg_typeof(public.save_clip('00000000-0000-4000-8000-0000000000a1', 'text', 'Heart rate is measured in beats per minute.',
+  $$ select pg_typeof(public.save_clip('00000000-0000-4000-8000-00000000c0a1', '00000000-0000-4000-8000-0000000000a1', 'text', 'Heart rate is measured in beats per minute.',
                                        null, '/learn/study-skills/cards', 'Cards'))::text $$,
   $$ values ('uuid') $$, 'a text clip is saved and its id comes back'
 );
+select results_eq(
+  $$ select public.save_clip('00000000-0000-4000-8000-00000000c0a1', '00000000-0000-4000-8000-0000000000a1', 'text',
+                             'Heart rate is measured in beats per minute.', null, '/learn/study-skills/cards', 'Cards')::text $$,
+  $$ values ('00000000-0000-4000-8000-00000000c0a1') $$, 'the same clip sent again (a lost answer) answers with its id'
+);
+select results_eq(
+  $$ select count(*)::int from public.clips where id = '00000000-0000-4000-8000-00000000c0a1' $$,
+  $$ values (1) $$, 'and is stored once'
+);
+select throws_ok(
+  $$ select public.save_clip('00000000-0000-4000-8000-00000000c0a1', '00000000-0000-4000-8000-0000000000a5', 'text', 'x', null, '/learn', 'Learn') $$,
+  '22023', 'that clip could not be saved', 'a clip id already used on another page is refused'
+);
+select throws_ok(
+  $$ select public.save_clip(null, '00000000-0000-4000-8000-0000000000a1', 'text', 'x', null, '/learn', 'Learn') $$,
+  '22023', 'that clip could not be saved', 'a clip needs its id'
+);
 select lives_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a5', 'image', null, '/brand/v1/emblem-light-96.png', '/anatomy', 'Anatomy lab') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a5', 'image', null, '/brand/v1/emblem-light-96.png', '/anatomy', 'Anatomy lab') $$,
   'a picture clip is saved as a path on this site'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'image', null, 'https://evil.example/x.png', '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'image', null, 'https://evil.example/x.png', '/learn', 'Learn') $$,
   '23514', null, 'a picture on another site is refused'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'image', null, '//evil.example/x.png', '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'image', null, '//evil.example/x.png', '/learn', 'Learn') $$,
   '23514', null, 'a protocol-relative picture address is refused'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'text', repeat('a', 5001), null, '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'text', repeat('a', 5001), null, '/learn', 'Learn') $$,
   '23514', null, 'a text clip over 5,000 characters is refused'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'image', 'text too', '/a.png', '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'image', 'text too', '/a.png', '/learn', 'Learn') $$,
   '23514', null, 'a clip is either text or a picture, not both'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'text', 'x', null, 'https://evil.example/', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'text', 'x', null, 'https://evil.example/', 'Learn') $$,
   '23514', null, 'a source that is not a path on this site is refused'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'video', 'x', null, '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'video', 'x', null, '/learn', 'Learn') $$,
   '22023', 'that clip could not be saved', 'a clip kind that is not on the list is refused'
 );
 
@@ -253,12 +270,16 @@ select throws_ok(
   '22023', 'that page was not found', 'a page cannot go under another student''s page'
 );
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'text', 'mine now', null, '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'text', 'mine now', null, '/learn', 'Learn') $$,
   '22023', 'that page was not found', 'a clip cannot go onto another student''s page'
 );
 select lives_ok(
   $$ select public.save_page('00000000-0000-4000-8000-0000000000b1', 'course', 'fundamentals', 'Fundamentals', null, 'Mine', '{"type": "doc"}', false) $$,
   'a second student saves their own page'
+);
+select throws_ok(
+  $$ select public.save_clip('00000000-0000-4000-8000-00000000c0a1', '00000000-0000-4000-8000-0000000000b1', 'text', 'taken', null, '/learn', 'Learn') $$,
+  '22023', 'that clip could not be saved', 'another student''s clip id is refused, with the same answer as any bad clip'
 );
 select throws_ok(
   $$ insert into public.notebooks (user_id, kind, course_id, title)
@@ -383,8 +404,13 @@ alter table public.clips enable trigger clips_guard;
 select pg_temp.as_student(1);
 set local role authenticated;
 select throws_ok(
-  $$ select public.save_clip('00000000-0000-4000-8000-0000000000a1', 'text', 'one more', null, '/learn', 'Learn') $$,
+  $$ select public.save_clip(gen_random_uuid(), '00000000-0000-4000-8000-0000000000a1', 'text', 'one more', null, '/learn', 'Learn') $$,
   '54000', 'no more than 20000 saved clips', 'the 20,001st clip is refused'
+);
+select results_eq(
+  $$ select public.save_clip('00000000-0000-4000-8000-00000000c0a1', '00000000-0000-4000-8000-0000000000a1', 'text',
+                             'Heart rate is measured in beats per minute.', null, '/learn/study-skills/cards', 'Cards')::text $$,
+  $$ values ('00000000-0000-4000-8000-00000000c0a1') $$, 'a clip sent again at the cap is not a new clip'
 );
 
 -- ---- Deleting an account removes all of it (delete_my_account deletes auth.users; see delete_my_account_test.sql).

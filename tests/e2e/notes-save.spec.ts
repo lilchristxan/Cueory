@@ -138,8 +138,9 @@ test('signed in: the page and the clip are kept with the account', async ({ page
   const clipAt = calls.findIndex((call) => call.fn === 'save_clip');
   const clip = calls[clipAt]!;
   expect(calls.slice(0, clipAt).some((call) => call.fn === 'save_page' && call.args.id === saved.args.id)).toBe(true);
+  expect(clip.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   expect(clip.args).toEqual({
-    page_id: saved.args.id, kind: 'text', text_content: 'Heart rate is measured in beats per minute.', image_path: null,
+    id: clip.args.id, page_id: saved.args.id, kind: 'text', text_content: 'Heart rate is measured in beats per minute.', image_path: null,
     source_path: '/__notes-fixture', source_title: 'notes fixture',
   });
 });

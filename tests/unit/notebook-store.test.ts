@@ -153,6 +153,40 @@ describe('withoutDeleted', () => {
   });
 });
 
+describe('a clip sent again', () => {
+  it('is one row when every try names the same clip', async () => {
+    // A made-up save_clip with the database's rule: an id it already has is the same clip, not a new row.
+    const rows = new Map<string, Record<string, unknown>>();
+    let lose = true;
+    const fake = fakeClient({ rpc: (fn, args) => {
+      if (fn === 'save_clip') {
+        if (!rows.has(args.id as string)) rows.set(args.id as string, args);
+        // The first answer is lost after the row was written.
+        if (lose) { lose = false; return { data: null, error: { message: 'Failed to fetch' } }; }
+        return { data: args.id, error: null };
+      }
+      return { data: null, error: null };
+    } });
+    const store = storeFor(fake.client);
+    await store.savePage(page());
+    await store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' }).catch(() => undefined);
+    for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.calls.filter((call) => call.fn === 'save_clip').length).toBe(2);
+    expect(rows.size).toBe(1);
+    expect(store.hasPending()).toBe(false);
+  });
+
+  it('gives each new clip its own id', async () => {
+    const { client, calls } = fakeClient();
+    const store = storeFor(client);
+    await store.savePage(page());
+    await store.saveClip(page(), { kind: 'text', text: 'one', sourceTitle: 'Cards', sourcePath: '/learn' });
+    await store.saveClip(page(), { kind: 'text', text: 'two', sourceTitle: 'Cards', sourcePath: '/learn' });
+    const ids = calls.filter((call) => call.fn === 'save_clip').map((call) => call.args.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+});
+
 describe('the store', () => {
   it('keeps nothing and calls nothing when signed out or when accounts are off', async () => {
     const { client, calls } = fakeClient({ userId: null });
@@ -244,6 +278,9 @@ describe('the store', () => {
     for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fake.calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip', 'save_clip', 'save_clip']);
     expect(fake.calls[3]!.args.text_content).toBe('pulse');
+    // Every try names the same clip, so the database keeps one row however many answers are lost (save_clip).
+    expect(fake.calls[1]!.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(new Set(fake.calls.slice(1).map((call) => call.args.id)).size).toBe(1);
     expect(store.hasPending()).toBe(false);
   });
 
