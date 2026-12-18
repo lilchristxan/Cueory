@@ -227,6 +227,45 @@ test('the keyboard starts a box: Enter on the Text tile; Escape leaves it and th
   await expect(page.getByTestId('tx-font-tnr')).toHaveCount(0);
 });
 
+test('Enter on the Text tile puts the box and its caret in view, clear of the open tools and the question, inside the board', async ({ page }) => {
+  await open(page);
+  await openToolsAndFocusText(page);
+  await page.keyboard.press('Enter');
+  await expect(boxes(page)).toHaveCount(1);
+  await expect(boxes(page).first()).toBeFocused();
+  await page.keyboard.type('x');
+  // A second box (the keyboard again) keeps clear of the first one too.
+  const check = async () => page.evaluate(() => {
+    const boxEls = Array.from(document.querySelectorAll('[data-testid="text-box"]')) as HTMLElement[];
+    const pad = document.querySelector('[data-testid="board-pad"]')!.getBoundingClientRect();
+    const q = document.querySelector('[data-testid="question-box"]')!.getBoundingClientRect();
+    const tools = document.querySelector('[data-testid="tools-bar"]')!.getBoundingClientRect();
+    const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    return boxEls.map((el) => {
+      const r = el.getBoundingClientRect();
+      // The caret sits at the start of the first line: what is on top there must be the box itself.
+      const top = document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+      return {
+        inside: r.left >= pad.left && r.right <= pad.right && (el !== document.activeElement || (r.top >= 0 && r.bottom <= window.innerHeight)),
+        clearOfQuestion: !hit(r, q),
+        clearOfTools: !hit(r, tools),
+        uncovered: el !== document.activeElement || (!!top && el.contains(top)),
+      };
+    });
+  });
+  expect(await check()).toEqual([{ inside: true, clearOfQuestion: true, clearOfTools: true, uncovered: true }]);
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('text-box');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(boxes(page)).toHaveCount(2);
+  await page.keyboard.type('y');
+  const both = await check();
+  expect(both.every((b) => b.inside && b.clearOfQuestion && b.clearOfTools && b.uncovered)).toBe(true);
+  const rects = await boxes(page).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  const [a, b] = rects as number[][];
+  expect(a![0]! < b![2]! && a![2]! > b![0]! && a![1]! < b![3]! && a![3]! > b![1]!).toBe(false);
+});
+
 async function openToolsAndFocusText(page: Page) {
   const opener = page.locator('[data-testid="tools-open"]:visible, [data-testid="tools-open-dock"]:visible').first();
   await opener.click();

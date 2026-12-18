@@ -45,7 +45,7 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
   const wasEditing = useRef(false);
   useEffect(() => {
     const el = ref.current;
-    if (el && editing && !wasEditing.current && document.activeElement !== el) { ctl.current.id = box.id; ctl.current.el = el; el.focus({ preventScroll: true }); }
+    if (el && editing && !wasEditing.current && document.activeElement !== el) { ctl.current.id = box.id; ctl.current.el = el; el.focus(); }
     wasEditing.current = editing;
   });
 

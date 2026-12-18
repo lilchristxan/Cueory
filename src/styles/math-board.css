@@ -654,7 +654,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .tx-r[data-s="28"] { font-size: calc(28 * var(--u)); }
 .tx-r[data-s="32"] { font-size: calc(32 * var(--u)); }
 .tx-r[data-s="40"] { font-size: calc(40 * var(--u)); }
-.tx-r[data-h] { color: var(--mb-hl-ink); border-radius: calc(2 * var(--u)); }
 .tx-r[data-h="0"] { background: var(--mb-hl-0); }
 .tx-r[data-h="1"] { background: var(--mb-hl-1); }
 .tx-r[data-h="2"] { background: var(--mb-hl-2); }
@@ -664,6 +663,8 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 .tx-r[data-c="2"] { color: var(--mb-ink-2); }
 .tx-r[data-c="3"] { color: var(--mb-tx-3); }
 .tx-r[data-c="4"] { color: var(--mb-tx-4); }
+/* After the text colours on purpose: a highlighted run keeps the dark foreground whatever the text colour (readable on every highlight in both themes). */
+.tx-r[data-h] { color: var(--mb-hl-ink); border-radius: calc(2 * var(--u)); }
 .bt-tt { font-size: calc(21 * var(--u)); font-weight: 600; letter-spacing: calc(-0.5 * var(--u)); line-height: 1; }
 .bt-tt span { font-size: calc(15 * var(--u)); }
 
