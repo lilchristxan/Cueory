@@ -67,5 +67,7 @@ Review note: [merged-note sweep](status/in-review/lane12-status-sweep-1.md) — 
 
 Runbook: [Monday launch day](runbooks/launch-day.md) — Proposed Phoenix-time schedule and smoke checks for the games-only launch.
 Review note: [launch-day status](status/in-review/lane4-launch-day.md) — Planning only; every release gate still applies.
+Runbook: [Week 1 daily watch list](runbooks/week-1-daily-watch-list.md) — Aggregate checks of analytics, Worker errors, the flag inbox and Kit sign-ups for the first week after launch.
 
 Review note: [go-live corrections](status/in-review/lane12-go-live-followup.md) — Date, repository migration inventory and unmet legal release gates; documentation only.
+Review note: [Week 1 daily watch list](status/in-review/daily-watch-list.md) — Held documentation-only draft for the first-week checks.
