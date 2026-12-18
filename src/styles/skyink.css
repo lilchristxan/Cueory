@@ -58,8 +58,8 @@
 @media (forced-colors: none) {
   :root:is([data-sky-ink], :has(> body[data-living-sky]))
     :is(.home-brand, .corner-button, [data-menu-search], [data-account-toggle],
-      .stage-tip, .copper-button, .explore-tile, .social-mark, .platter-vial,
-      .gs-nav, .games-dot, .games-stage-action, .gcard):focus-visible {
+      .stage-tip, .explore-tile, .social-mark, .platter-vial,
+      .gs-nav, .games-dot, .gcard):focus-visible {
     outline: var(--focus-width) solid var(--color-ink);
     outline-offset: var(--focus-offset);
     box-shadow: 0 0 0 var(--focus-offset) var(--color-page);

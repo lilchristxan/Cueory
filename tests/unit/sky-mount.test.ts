@@ -349,10 +349,8 @@ describe('W14 initial paint contract', () => {
     expect(component).toContain(':is([data-sky-initial], [data-sky-active])) .scene::before');
   });
 
-  it('keeps pre-paint backing scoped to the opted-in home and releases it when the real ink arrives', () => {
-    expect(component).toContain(':root:not([data-sky-ink]):has(body[data-living-sky] .sky-background[data-sky-initial])');
-    expect(component).toContain('--veil-alpha: 1');
-    expect(component).toContain('background-color: rgb(var(--veil-rgb))');
+  it('releases the initial sky marker once the active sky takes over', () => {
+    expect(component).toContain('body[data-living-sky] .sky-background[data-sky-active]');
     expect(component).toContain('background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground))');
   });
 });

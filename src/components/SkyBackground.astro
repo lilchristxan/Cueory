@@ -77,29 +77,6 @@ import '../styles/sky.css';
     background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground));
   }
 
-  /* Keep the initial no-JS palette/backing paired. W16 takes over when the
-     first SkyState supplies data-sky-ink. Use opaque existing veil tokens
-     here rather than interpolate opposing foreground/background colours. */
-  :root:not([data-sky-ink]):has(body[data-living-sky] .sky-background[data-sky-initial]) {
-    --veil-alpha: 1;
-  }
-
-  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(#hero-heading, #games-heading, .games-subtitle, #platter-heading, #labtease-heading, .soon-help) {
-    background-color: rgb(var(--veil-rgb));
-    border-radius: var(--radius-md);
-    inline-size: fit-content;
-    margin-inline: auto;
-    box-shadow: 0 0 0 var(--spacing) rgb(var(--veil-rgb));
-  }
-
-  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(.home-brand, .social-mark, [data-site-footer]) {
-    background-color: rgb(var(--veil-rgb));
-  }
-
-  :root:not([data-sky-ink]) body[data-living-sky]:has(.sky-background[data-sky-initial]) :is(.home-brand, .social-mark) {
-    border-radius: var(--radius-pill);
-  }
-
   body[data-living-sky] .sky-background canvas {
     position: absolute;
     inset: 0;
