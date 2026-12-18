@@ -21,6 +21,7 @@ import { IconButton, TachyyyTile } from './ScratchBoardParts';
 import BoardMoreTools from './BoardMoreTools';
 import BoardToolbar, { COVERING } from './BoardToolbar';
 import BoardSelection from './BoardSelection';
+import BoardText from './BoardText';
 import { BarGlyph } from './BoardToolIcons';
 
 
@@ -185,11 +186,13 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     m.placeShape(kind, at);
     redraw();
   };
+  /** Enter on the Text tile: a box of text starts at the top left (or below the last), ready to type. */
+  const startText = () => { m.setTool('text'); m.placeText(); redraw(); };
   /** Closing the bar keeps a tool that stays under the box (pen, shapes); one that covers the question steps back to the pen. */
   const setOpen = (open: boolean) => {
     setToolsOpen(open);
     if (!open) {
-      if (m.tool === 'hand' || COVERING.includes(m.tool)) m.setTool('pen');
+      if (m.tool === 'hand' || m.tool === 'text' || COVERING.includes(m.tool)) m.setTool('pen');
       // The button that opens the bar is in the dock on a tablet or phone: focus goes to whichever one is on screen.
       requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-bt-open]')).find((b) => b.offsetParent !== null)?.focus());
     }
@@ -252,13 +255,15 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
           </svg>
         </div>
 
+        <BoardText m={m} redraw={redraw} active={m.tool === 'text' && !focus} />
+
         {m.tool === 'select' && !focus ? (
           <BoardSelection m={m} act={act} redraw={redraw} moveStart={(e) => padHandlers.current.onDown(e)} toBoard={(e) => { const r = padRef.current!.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; }} />
         ) : null}
 
         {top(api)}
 
-        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} /> : null}
+        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} startText={startText} /> : null}
 
         {stage}
 

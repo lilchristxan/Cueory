@@ -40,7 +40,7 @@ for (const s of surfaces) {
     await expect(opener).toHaveAccessibleName('Open drawing tools');
     await expect(page.getByTestId('tools-bar')).toHaveCount(0);
     await opener.click();
-    await expect(page.getByTestId('tools-bar').getByRole('group', { name: 'Tools' }).getByRole('button')).toHaveCount(5);
+    await expect(page.getByTestId('tools-bar').getByRole('group', { name: 'Tools' }).getByRole('button')).toHaveCount(6);
     await expect(page.getByRole('button', { name: /marker|pencil|pointer/i })).toHaveCount(0);
   });
 }

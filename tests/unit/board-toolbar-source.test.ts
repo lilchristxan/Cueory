@@ -6,9 +6,9 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
   const toolbar = read('src/islands/BoardToolbar.tsx');
 
-  it('lists the tools in the order of the render: pen, highlighter, shapes, select, eraser', () => {
+  it('lists the tools in the order of the render: pen, highlighter, shapes, text, select, eraser', () => {
     const labels = Array.from(toolbar.matchAll(/\{ id: '(\w+)', label: '([^']+)'/g), (m) => m[2]);
-    expect(labels).toEqual(['Pen', 'Highlighter', 'Shapes', 'Select an area', 'Eraser']);
+    expect(labels).toEqual(['Pen', 'Highlighter', 'Shapes', 'Text', 'Select an area', 'Eraser']);
   });
 
   it('has no marker and no pencil anywhere in the board', () => {

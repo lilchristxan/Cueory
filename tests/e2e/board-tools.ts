@@ -62,7 +62,7 @@ export async function openTools(page: Page) {
 }
 
 /** Opens the bar and taps one of its tools: pen, hi, shape, select or eraser. */
-export async function pickTool(page: Page, id: 'pen' | 'hi' | 'shape' | 'select' | 'eraser') {
+export async function pickTool(page: Page, id: 'pen' | 'hi' | 'shape' | 'text' | 'select' | 'eraser') {
   await openTools(page);
   await page.getByTestId(`tool-${id}`).click();
 }
