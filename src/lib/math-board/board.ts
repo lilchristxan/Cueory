@@ -191,6 +191,8 @@ export class BoardModel {
   marquee: Rect | null = null;
   /** Tap-to-place shapes: the first tap anchors here, the second tap places the shape between the two points. */
   anchor: XY | null = null;
+  /** Tap to move: after "Move" is tapped, the next tap on the board sets the selection's new centre. */
+  placing = false;
   paper: PaperId = 'grid';
   zoom = 1;
   strokes: Stroke[] = [];
@@ -263,7 +265,7 @@ export class BoardModel {
     return unionRect(this.selection.map(strokeBounds));
   }
 
-  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.anchor = null; this.tool = t; this.bump(); }
+  setTool(t: ToolId) { if (t !== 'select') { this.selected = []; this.marquee = null; } this.anchor = null; this.placing = false; this.tool = t; this.bump(); }
   setInk(i: InkIndex) { this.ink = i; this.bump(); }
   setSize(i: SizeIndex) { this.size = i; this.bump(); }
   setHiInk(i: HiInkIndex) { this.hiInk = i; this.bump(); }
@@ -519,6 +521,11 @@ export class BoardModel {
   private selectDown(inp: PointerInput, type: string): boolean {
     const rect = this.selectionRect;
     this.curPointer = type;
+    if (this.placing && rect) {
+      this.placing = false;
+      this.moveCentreTo(inp.board);
+      return false;
+    }
     if (rect && containsPoint(rect, inp.board)) {
       this.drag = { kind: 'move', from: inp.board, base: this.selection, moved: false };
       return true;
@@ -528,6 +535,22 @@ export class BoardModel {
     this.drag = { kind: 'marquee', from: inp.board };
     this.bump();
     return true;
+  }
+
+  /** Start or stop "tap where it goes". */
+  togglePlacing(): void {
+    this.placing = this.selection.length > 0 && !this.placing;
+    this.bump();
+  }
+  /** Move the selection so its centre is at this board point (one step to undo). */
+  moveCentreTo(p: XY): void {
+    const r = this.selectionRect;
+    if (!r || !this.selection.length) return;
+    const dx = Math.round((p[0] - (r.x + r.w / 2)) * 10) / 10;
+    const dy = Math.round((p[1] - (r.y + r.h / 2)) * 10) / 10;
+    if (!dx && !dy) { this.bump(); return; }
+    this.keep();
+    this.applyTo(this.selection, (s) => translateStroke(s, dx, dy));
   }
 
   /** A resize handle was grabbed. */
@@ -552,6 +575,7 @@ export class BoardModel {
   clearSelection(): void {
     if (!this.selected.length) return;
     this.selected = [];
+    this.placing = false;
     this.bump();
   }
   /** Move the selection (arrow keys). */

@@ -193,6 +193,38 @@ test('select: drag a dashed box, move what is inside, resize it, duplicate it, d
   await expect(strokes(page)).toHaveCount(2);
 });
 
+test('select with taps only: Move then tap the board, Bigger and Smaller', async ({ page }) => {
+  await open(page);
+  await pickTool(page, 'shape');
+  await page.getByTestId('shape-rectangle').click();
+  const at = await freeSpot(page);
+  await drag(page, at, { x: at.x + 80, y: at.y + 50 });
+  await page.getByTestId('tool-select').click();
+  await page.getByTestId('tool-select').focus();
+  await page.keyboard.press('Control+a');
+  for (const id of ['mini-move', 'mini-bigger', 'mini-smaller']) {
+    const b = (await page.getByTestId(id).boundingBox())!;
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+  }
+  const before = (await strokes(page).first().boundingBox())!;
+  await page.getByTestId('mini-bigger').click();
+  const bigger = (await strokes(page).first().boundingBox())!;
+  expect(bigger.width).toBeGreaterThan(before.width);
+  await page.getByTestId('mini-smaller').click();
+  const same = (await strokes(page).first().boundingBox())!;
+  expect(Math.abs(same.width - before.width)).toBeLessThan(2);
+  await page.getByTestId('mini-move').click();
+  await expect(page.getByTestId('mini-move')).toHaveAttribute('aria-pressed', 'true');
+  // One tap on an empty spot of the board: the middle of the mark goes there.
+  const target = { x: at.x + 60, y: at.y + 140 };
+  await page.mouse.click(target.x, target.y);
+  const moved = (await strokes(page).first().boundingBox())!;
+  expect(Math.abs(moved.x + moved.width / 2 - target.x)).toBeLessThan(4);
+  expect(Math.abs(moved.y + moved.height / 2 - target.y)).toBeLessThan(4);
+  await expect(page.getByTestId('mini-move')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('select: Delete in the bar, and Escape lets go; the keyboard can select everything', async ({ page }) => {
   await open(page);
   await pickTool(page, 'shape');
