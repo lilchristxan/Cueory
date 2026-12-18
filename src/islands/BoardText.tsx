@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
 import {
   CASES, FONTS, FONT_NAMES, HIGHLIGHT_NAMES, SIZES, TEXT_COLOR_NAMES, DEFAULT_FONT, DEFAULT_SIZE, alignOf, attrsAt, attrsOf, backspaceAtStart, insertText, isCollapsed, listOf, ordered,
-  caretAfter, caretAfterChange, setAlign, setAttr, setList, setLook, splitKeepingLook, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
+  caretAfter, caretAfterChange, setAlign, setAttr, setList, setLook, splitKeepingLook, insertedRange, paraText, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
 } from '../lib/math-board/textdoc';
 import { isCanonical, parseDom, readSel, renderDoc, writeSel } from '../lib/math-board/textdom';
 import { setVars } from './BoardFrame';
@@ -116,27 +116,29 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     };
     // Phone keyboards that compose words (Android) type with insertCompositionText, not insertText, so a format picked at
     // the caret is kept here and given to the composed text when the word is done.
-    let composing: { start: Pos; look: Attrs } | null = null;
+    let composing: { p: number; before: string; paras: number; look: Attrs } | null = null;
     const onCompStart = () => {
       const c = ctl.current;
-      composing = c.pending ? { start: ordered(doc(), selNow())[0], look: c.pending } : null;
+      if (!c.pending) { composing = null; return; }
+      const d = doc();
+      const p = ordered(d, selNow())[0].p;
+      composing = { p, before: paraText(d.paras[p] ?? { runs: [] }), paras: d.paras.length, look: c.pending };
     };
-    const onCompEnd = (e: CompositionEvent) => {
+    const onCompEnd = () => {
       const run = composing;
       composing = null;
-      const len = e.data?.length ?? 0;
-      if (!run || !len) return;
-      // The word runs from where composing began for as many characters as it has, wherever the caret went since. Safari can
-      // send compositionend before the last input, so this waits one turn for the text to be in place.
+      if (!run) return;
+      // Only the letters the keyboard added get the look: what changed on that line between the start and end of composing,
+      // wherever the caret went and however much of a word the keyboard was holding. Safari can send compositionend before
+      // the last input, so this waits one turn for the text to be in place.
       setTimeout(() => {
         if (latest.current.m.editing !== latest.current.box.id) return;
         const parsed = parseDom(el);
-        const para = parsed.paras[run.start.p];
-        if (!para) return;
-        const end = { p: run.start.p, o: Math.min(run.start.o + len, para.runs.reduce((n, r) => n + r.t.length, 0)) };
-        if (end.o <= run.start.o) return;
-        const caret = readSel(el) ?? { a: end, f: end };
-        apply(setLook(parsed, { a: run.start, f: end }, run.look), caret, false);
+        if (parsed.paras.length !== run.paras) return;
+        const added = insertedRange(run.before, paraText(parsed.paras[run.p] ?? { runs: [] }));
+        if (!added) return;
+        const range = { a: { p: run.p, o: added.from }, f: { p: run.p, o: added.to } };
+        apply(setLook(parsed, range, run.look), readSel(el) ?? { a: range.f, f: range.f }, false);
       }, 0);
     };
     const onInput = () => {

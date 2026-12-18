@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attrsOf, backspaceAtStart, caretAfter, caretAfterChange, splitKeepingLook, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList, setLook,
+  attrsOf, backspaceAtStart, caretAfter, caretAfterChange, splitKeepingLook, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList, setLook, insertedRange,
   splitPara, textBounds, toggleAttr, translateText, alignOf, type Sel, type TextBox,
 } from '../../src/lib/math-board/textdoc';
 
@@ -193,6 +193,16 @@ describe('composed words (phone keyboards)', () => {
     const out = setLook(typed, sel(0, 2, 0, 4), { b: true, s: 20 });
     const runs = normalizeDoc(out).paras[0]!.runs;
     expect(runs).toEqual([{ t: 'ab', a: { c: 1 } }, { t: 'cd', a: { b: true, s: 20 } }]);
+  });
+});
+
+describe('letters a keyboard added', () => {
+  it('finds only the added letters, wherever they went', () => {
+    expect(insertedRange('plain ', 'plain word')).toEqual({ from: 6, to: 10 });
+    expect(insertedRange('one two', 'oneX two')).toEqual({ from: 3, to: 4 });
+    expect(insertedRange('wor next', 'word next')).toEqual({ from: 3, to: 4 });
+    expect(insertedRange('same', 'same')).toBeNull();
+    expect(insertedRange('abc', 'ab')).toBeNull();
   });
 });
 

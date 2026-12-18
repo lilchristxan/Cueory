@@ -209,6 +209,32 @@ test('a composed word keeps the caret format even if the caret moved before the 
   await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('word');
 });
 
+test('a composed word in the middle of a line restyles only the added letters, not the text after it', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await page.keyboard.type('one two');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+  await page.getByTestId('tx-bold').click();
+  await page.evaluate(() => {
+    const box = document.activeElement as HTMLElement;
+    const sel = window.getSelection()!;
+    box.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    const range = sel.getRangeAt(0);
+    const text = document.createTextNode('X');
+    range.insertNode(text);
+    range.setStartAfter(text);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'oneX', isComposing: true }));
+    // A keyboard that held the whole word reports all of it, not just the letter it added.
+    box.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'oneX' }));
+  });
+  const b = boxes(page).first();
+  await expect(b).toHaveText('oneX two');
+  await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('X');
+});
+
 test('bullets and numbers: Enter keeps the list going, an empty item ends it', async ({ page }) => {
   await open(page);
   await startBox(page);

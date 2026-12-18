@@ -192,6 +192,17 @@ export function setAttr(d: TextDoc, s: Sel, key: AttrKey, value: unknown): TextD
   return mapRange(d, s, (a) => withAttr(a, key, value));
 }
 
+/** Where a line's text grew: the characters added between `before` and `after` (null when nothing was added). */
+export function insertedRange(before: string, after: string): { from: number; to: number } | null {
+  if (after.length <= before.length && after === before) return null;
+  let pre = 0;
+  while (pre < before.length && pre < after.length && before[pre] === after[pre]) pre++;
+  let suf = 0;
+  while (suf < before.length - pre && suf < after.length - pre && before[before.length - 1 - suf] === after[after.length - 1 - suf]) suf++;
+  const to = after.length - suf;
+  return to > pre ? { from: pre, to } : null;
+}
+
 /** Gives the selection exactly this look, as typing with a pending format would (keyboards that compose words). */
 export function setLook(d: TextDoc, s: Sel, a: Attrs): TextDoc {
   return mapRange(d, s, () => ({ ...a }));
