@@ -167,10 +167,18 @@
 
 /* Both wordmark images are in the page, and the day one shows until the sky ink is known. At night that would fetch
    the day image and then hide it. While scripts run and the ink is not set yet (a few milliseconds, until the early
-   sky step), neither image renders, so only the matching one is ever fetched. Without scripts the theme rule shows
-   one image as before. */
+   sky step), neither image renders, so only the matching one is ever fetched; the box keeps the artwork's shape so
+   nothing moves. Without scripts the theme rule shows one image as before. */
 @media (scripting: enabled) {
   :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo img {
-    content-visibility: hidden;
+    display: none;
+  }
+
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo[data-logo="full"] {
+    aspect-ratio: 960 / 303;
+  }
+
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo[data-logo="emblem"] {
+    aspect-ratio: 384 / 428;
   }
 }
