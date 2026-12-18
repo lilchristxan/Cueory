@@ -19,7 +19,7 @@ const runtimeProperties = new Set([
   'bt-y',
   'bt-w',
   'bt-h',
-  'bt-mini-r',
+  'bt-mini-l',
   // Organizer diagram editor: React sets these inline per element (view pan/zoom on the canvas, size on shapes and tables).
   'dg-inv',
   'dg-pan-x',

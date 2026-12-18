@@ -28,6 +28,7 @@ const place = (el: HTMLElement | null, r: Rect | null) => {
 export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
+  const miniRef = useRef<HTMLDivElement>(null);
   const rect = m.selectionRect;
   const count = m.selection.length;
   const had = useRef(0);
@@ -35,12 +36,24 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
   useLayoutEffect(() => {
     place(frameRef.current, rect);
     place(marqueeRef.current, m.marquee);
-    // The Duplicate / Delete bar stays on the board when the box reaches its right edge.
+    // The action bar stays fully on the board at either edge: it lines up with the box's right side, then is pulled in by its measured width.
     const f = frameRef.current;
-    if (f && rect) {
+    const mini = miniRef.current;
+    if (f && mini && rect) {
       const width = (f.offsetParent as HTMLElement | null)?.clientWidth ?? 0;
-      const over = Math.max(0, rect.x + rect.w - (width - 8));
-      setVars(f, { '--bt-mini-r': `${Math.min(over, Math.max(0, rect.x + rect.w - 270))}px` });
+      const bar = mini.offsetWidth;
+      // The open tools bar sits above the box: when the action bar would be behind it, it starts to the bar's right instead.
+      let min = 8;
+      const tools = document.querySelector<HTMLElement>('[data-testid="tools-bar"]');
+      const parent = f.offsetParent as HTMLElement | null;
+      if (tools && parent) {
+        const t = tools.getBoundingClientRect();
+        const pr = parent.getBoundingClientRect();
+        const top = rect.y < 80 ? rect.y + rect.h + 14 : rect.y - 66;
+        if (t.width > 0 && top < t.bottom - pr.top && top + mini.offsetHeight > t.top - pr.top) min = Math.max(min, t.right - pr.left + 8);
+      }
+      const left = Math.max(min, Math.min(rect.x + rect.w - bar, width - bar - 8));
+      setVars(f, { '--bt-mini-l': `${Math.round(left - rect.x)}px` });
     }
   });
   // A new selection takes the keyboard, so Backspace and the arrow keys work at once.
@@ -96,7 +109,7 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
           {HANDLES.map((h) => (
             <button key={h} type="button" tabIndex={-1} className="bt-h" data-h={h} data-handle-name={HANDLE_NAMES[h]} aria-label={`Resize from ${HANDLE_NAMES[h]}`} aria-hidden="true" onPointerDown={grab(h)} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />
           ))}
-          <div className="bt-mini">
+          <div className="bt-mini" ref={miniRef}>
             <button type="button" className="bt-f" aria-label={m.placing ? 'Move: tap the board where the middle should go' : 'Move'} aria-pressed={m.placing} onClick={act(() => m.togglePlacing())} data-testid="mini-move"><BarGlyph name="move" /></button>
             <button type="button" className="bt-f" aria-label="Bigger" onClick={act(() => m.grow())} data-testid="mini-bigger"><BarGlyph name="bigger" /></button>
             <button type="button" className="bt-f" aria-label="Smaller" onClick={act(() => m.shrink())} data-testid="mini-smaller"><BarGlyph name="smaller" /></button>
