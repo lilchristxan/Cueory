@@ -176,7 +176,8 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       aria-multiline={active ? true : undefined}
       aria-label={active ? 'Text box' : undefined}
       aria-hidden={active ? undefined : true}
-      tabIndex={active ? 0 : -1}
+      // One box has the keyboard at a time: while it does, only it is a tab stop, so Tab goes to its format bar (which follows the boxes) and Shift+Tab comes back.
+      tabIndex={active && (!m.editing || m.editing === box.id) ? 0 : -1}
     />
   );
 }

@@ -316,3 +316,40 @@ test('Ctrl+Z inside a box keeps the caret: type abc, bold it, undo, type d gives
   const text = await boxes(page).first().innerText();
   expect(text.endsWith('e')).toBe(true);
 });
+
+test('with several boxes, Tab from the box being edited goes to its own format bar, and Shift+Tab comes back', async ({ page }) => {
+  await open(page);
+  await openToolsAndFocusText(page);
+  for (const word of ['one', 'two', 'three']) {
+    await page.keyboard.press('Enter');
+    await expect(boxes(page).last()).toBeFocused();
+    await page.keyboard.type(word);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('tool-text').focus();
+  }
+  await expect(boxes(page)).toHaveCount(3);
+  // Edit the first box, select its text, then Tab: the bar, not box two.
+  await boxes(page).nth(0).focus();
+  await expect(boxes(page).nth(0)).toHaveAttribute('data-editing', 'true');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('tx-font')).toBeFocused();
+  await expect(boxes(page).nth(0)).toHaveAttribute('data-editing', 'true');
+  await expect(boxes(page).nth(1)).toHaveAttribute('data-editing', 'false');
+  // The bar works on box one only.
+  await page.getByTestId('tx-bold').click();
+  await expect(boxes(page).nth(0).locator('.tx-r[data-b="1"]')).toHaveText('one');
+  await expect(boxes(page).nth(1).locator('.tx-r[data-b="1"]')).toHaveCount(0);
+  await expect(boxes(page).nth(2).locator('.tx-r[data-b="1"]')).toHaveCount(0);
+  // Back to the box with Shift+Tab; Escape leaves it and Tab reaches the next box.
+  await page.getByTestId('tx-font').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(boxes(page).nth(0)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('text-bar')).toHaveCount(0);
+  await page.getByTestId('tool-text').focus();
+  await page.keyboard.press('Tab');
+  // With none being edited every box is a tab stop again.
+  const stops = await boxes(page).evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')));
+  expect(stops).toEqual(['0', '0', '0']);
+});
