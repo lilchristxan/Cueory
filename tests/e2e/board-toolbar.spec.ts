@@ -249,6 +249,15 @@ test('the selection chip stays fully on the board and clickable at the left and 
       });
     });
     expect(inside).toEqual([true, true, true, true, true]);
+    // With the tools bar open the chip is never behind it.
+    const clear = await page.evaluate(() => {
+      const t = document.querySelector('[data-testid="tools-bar"]')!.getBoundingClientRect();
+      return ['mini-move', 'mini-bigger', 'mini-smaller', 'mini-duplicate', 'mini-delete'].map((id) => {
+        const b = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return b.right <= t.left || b.left >= t.right || b.bottom <= t.top || b.top >= t.bottom;
+      });
+    });
+    expect(clear).toEqual([true, true, true, true, true]);
     // Each is clickable: Bigger really grows the mark, Move can be armed, Delete removes it.
     const before = (await strokes(page).last().boundingBox())!;
     await page.getByTestId('mini-bigger').click();

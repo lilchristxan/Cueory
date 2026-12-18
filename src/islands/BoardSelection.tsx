@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
-import { HANDLES, HANDLE_NAMES, nudgeFor, type HandleId, type Rect } from '../lib/math-board/selection';
+import { HANDLES, HANDLE_NAMES, nudgeFor, placeChip, type HandleId, type Rect } from '../lib/math-board/selection';
 import type { XY } from '../lib/math-board/shapes';
 import { setVars } from './BoardFrame';
 import { BarGlyph } from './BoardToolIcons';
@@ -42,18 +42,16 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
     if (f && mini && rect) {
       const width = (f.offsetParent as HTMLElement | null)?.clientWidth ?? 0;
       const bar = mini.offsetWidth;
-      // The open tools bar sits above the box: when the action bar would be behind it, it starts to the bar's right instead.
-      let min = 8;
       const tools = document.querySelector<HTMLElement>('[data-testid="tools-bar"]');
       const parent = f.offsetParent as HTMLElement | null;
+      let toolsRect: Rect | null = null;
       if (tools && parent) {
         const t = tools.getBoundingClientRect();
         const pr = parent.getBoundingClientRect();
-        const top = rect.y < 80 ? rect.y + rect.h + 14 : rect.y - 66;
-        if (t.width > 0 && top < t.bottom - pr.top && top + mini.offsetHeight > t.top - pr.top) min = Math.max(min, t.right - pr.left + 8);
+        toolsRect = { x: t.left - pr.left, y: t.top - pr.top, w: t.width, h: t.height };
       }
-      const left = Math.max(min, Math.min(rect.x + rect.w - bar, width - bar - 8));
-      setVars(f, { '--bt-mini-l': `${Math.round(left - rect.x)}px` });
+      const pick = placeChip(rect, { w: width, h: (f.offsetParent as HTMLElement | null)?.clientHeight ?? 0 }, { w: bar, h: mini.offsetHeight }, toolsRect);
+      setVars(f, { '--bt-mini-l': `${Math.round(pick.left - rect.x)}px`, '--bt-mini-t': `${Math.round(pick.top - rect.y)}px` });
     }
   });
   // A new selection takes the keyboard, so Backspace and the arrow keys work at once.
@@ -102,7 +100,6 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
           tabIndex={0}
           aria-label={`${count} ${count === 1 ? 'item' : 'items'} selected. Arrow keys move, plus and minus resize, Backspace deletes, Escape lets go.`}
           data-testid="select-frame"
-          data-flip={rect.y < 80 ? 'true' : undefined}
           onKeyDown={onKey}
           onPointerDown={(e) => { if (e.target === e.currentTarget && e.button === 0) { e.preventDefault(); moveStart(e.nativeEvent); } }}
         >

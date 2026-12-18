@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DUPLICATE_OFFSET, HANDLES, MIN_SIDE, NUDGE, NUDGE_BIG, containsPoint, freeSpot, handlePoint, nudgeFor, oppositeHandle, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect,
+  DUPLICATE_OFFSET, HANDLES, MIN_SIDE, NUDGE, NUDGE_BIG, containsPoint, freeSpot, handlePoint, nudgeFor, placeChip, oppositeHandle, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect,
 } from '../../src/lib/math-board/selection';
 
 const box = { x: 100, y: 100, w: 200, h: 100 };
@@ -81,5 +81,55 @@ describe('freeSpot', () => {
   });
   it('falls back to the centre when there is no room at all', () => {
     expect(freeSpot(pad, size, [{ x: 0, y: 0, w: 1000, h: 600 }])).toEqual([500, 300]);
+  });
+});
+
+describe('placeChip: the selection action bar stays on the board', () => {
+  const chip = { w: 270, h: 58 };
+  const cases: Array<{ name: string; board: { w: number; h: number } }> = [
+    { name: 'phone 390', board: { w: 390, h: 900 } },
+    { name: 'tablet 820', board: { w: 820, h: 1040 } },
+    { name: 'desktop 1440', board: { w: 1440, h: 760 } },
+  ];
+  // The open tools bar: left column of the board on desktop, a bottom-left bar on a phone.
+  const toolsFor = (name: string) => (name.startsWith('phone') ? { x: 12, y: 560, w: 130, h: 300 } : { x: 16, y: 112, w: 150, h: 460 });
+  const rects = (b: { w: number; h: number }) => [
+    { x: 70, y: 300, w: 40, h: 30 }, // near the left edge
+    { x: b.w - 60, y: 300, w: 40, h: 30 }, // near the right edge
+    { x: b.w / 2, y: 20, w: 60, h: 40 }, // near the top
+    { x: b.w / 2, y: b.h - 60, w: 60, h: 40 }, // near the bottom
+    { x: 70, y: 600, w: 40, h: 30 }, // beside the tools bar
+    { x: 20, y: 140, w: b.w - 40, h: 400 }, // everything selected
+  ];
+  for (const c of cases) {
+    for (const open of [false, true]) {
+      it(`${c.name}, tools ${open ? 'open' : 'closed'}: always fully inside the board, and clear of the tools when anything is`, () => {
+        const tools = open ? toolsFor(c.name) : null;
+        for (const sel of rects(c.board)) {
+          const p = placeChip(sel, c.board, chip, tools);
+          expect(p.left, JSON.stringify(sel)).toBeGreaterThanOrEqual(8);
+          expect(p.left + chip.w, JSON.stringify(sel)).toBeLessThanOrEqual(c.board.w - 8);
+          if (tools) {
+            const r = { x: p.left, y: p.top, w: chip.w, h: chip.h };
+            // Clear of the tools bar unless no placement could be (a phone is too narrow beside the bar and too short above and below it).
+            const clear = !rectsOverlap(r, tools);
+            const anyClear = [true, false].some((above) => { const top = above ? sel.y - 66 : sel.y + sel.h + 14; return top >= 0 && top + chip.h <= c.board.h && (top + chip.h <= tools.y || top >= tools.y + tools.h || tools.x + tools.w + 8 + chip.w <= c.board.w - 8); });
+            if (anyClear) expect(clear, `${c.name} ${JSON.stringify(sel)}`).toBe(true);
+          }
+        }
+      });
+    }
+  }
+  it('prefers above, goes below near the top, lines up with the right side', () => {
+    const board = { w: 1440, h: 760 };
+    expect(placeChip({ x: 500, y: 300, w: 100, h: 60 }, board, chip, null)).toEqual({ above: true, left: 330, top: 234 });
+    expect(placeChip({ x: 500, y: 20, w: 100, h: 60 }, board, chip, null).above).toBe(false);
+  });
+  it('a phone with the tools bar beside the selection goes above or below it instead of off the board', () => {
+    const board = { w: 390, h: 900 };
+    const tools = { x: 12, y: 560, w: 130, h: 300 };
+    const p = placeChip({ x: 70, y: 620, w: 40, h: 30 }, board, chip, tools);
+    expect(p.left + chip.w).toBeLessThanOrEqual(382);
+    expect(rectsOverlap({ x: p.left, y: p.top, w: chip.w, h: chip.h }, tools)).toBe(false);
   });
 });
