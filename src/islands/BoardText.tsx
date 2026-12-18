@@ -41,9 +41,12 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     }
   });
   // A box that was just started (or chosen) takes the keyboard.
+  // Only at the moment it starts: later redraws must not pull the keyboard back from the format bar.
+  const wasEditing = useRef(false);
   useEffect(() => {
     const el = ref.current;
-    if (el && editing && document.activeElement !== el) { ctl.current.id = box.id; ctl.current.el = el; el.focus({ preventScroll: true }); }
+    if (el && editing && !wasEditing.current && document.activeElement !== el) { ctl.current.id = box.id; ctl.current.el = el; el.focus({ preventScroll: true }); }
+    wasEditing.current = editing;
   });
 
   useEffect(() => {
@@ -175,6 +178,16 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
   );
 }
 
+/** Keeps the keyboard in the box: a click on the bar never takes the focus away. */
+const keep = (e: React.MouseEvent) => e.preventDefault();
+
+const F = ({ label, pressed, onClick, children, testId, extra, menu: pop }: { label: string; pressed?: boolean; onClick: () => void; children: React.ReactNode; testId: string; extra?: Record<string, string | boolean>; menu?: React.ReactNode }) => (
+  <span className="tx-wrap">
+    <button type="button" className="bt-f" aria-label={label} aria-pressed={pressed} onMouseDown={keep} onClick={onClick} data-testid={testId} {...extra}>{children}</button>
+    {pop}
+  </span>
+);
+
 type MenuId = 'font' | 'size' | 'case' | 'hl' | 'color';
 
 export interface BoardTextProps {
@@ -246,19 +259,12 @@ export default function BoardText({ m, redraw, active }: BoardTextProps) {
     setMenu(null);
   };
   const flip = (key: 'b' | 'i' | 'u') => inline(key, cur[key] ? undefined : true);
-  const keep = (e: React.MouseEvent) => e.preventDefault();
   const list = box ? listOf(box.doc, sel) : undefined;
   const align = box ? alignOf(box.doc, sel) : 'left';
   const font = cur.f ?? DEFAULT_FONT;
   const size = cur.s ?? DEFAULT_SIZE;
   const caseLabel = CASES.find((k) => k.key === cur.k)?.label ?? 'As typed';
 
-  const F = ({ label, pressed, onClick, children, testId, extra, menu: pop }: { label: string; pressed?: boolean; onClick: () => void; children: React.ReactNode; testId: string; extra?: Record<string, string | boolean>; menu?: React.ReactNode }) => (
-    <span className="tx-wrap">
-      <button type="button" className="bt-f" aria-label={label} aria-pressed={pressed} onMouseDown={keep} onClick={onClick} data-testid={testId} {...extra}>{children}</button>
-      {pop}
-    </span>
-  );
   const toggleMenu = (id: MenuId) => setMenu(menu === id ? null : id);
 
   return (
