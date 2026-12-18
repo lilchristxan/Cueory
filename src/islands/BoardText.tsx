@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
 import {
   CASES, FONTS, FONT_NAMES, HIGHLIGHT_NAMES, SIZES, TEXT_COLOR_NAMES, DEFAULT_FONT, DEFAULT_SIZE, alignOf, attrsAt, attrsOf, backspaceAtStart, insertText, isCollapsed, listOf, ordered,
-  caretAfter, caretAfterChange, setAlign, setAttr, setList, setLook, splitKeepingLook, insertedRange, paraText, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
+  caretAfter, caretAfterChange, setAlign, setAttr, setList, setLook, splitKeepingLook, insertedRange, paraText, TEXT_MARGIN, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
 } from '../lib/math-board/textdoc';
 import { isCanonical, parseDom, readSel, renderDoc, writeSel } from '../lib/math-board/textdom';
 import { setVars } from './BoardFrame';
@@ -254,7 +254,20 @@ export default function BoardText({ m, redraw, active }: BoardTextProps) {
   // Measure every box (its size before scaling) so the Select tool and the eraser know where it is.
   useLayoutEffect(() => {
     const v = m.version;
-    layerRef.current?.querySelectorAll<HTMLElement>('.tx-box').forEach((el) => m.measureText(el.dataset.id!, el.offsetWidth, el.offsetHeight));
+    const layer = layerRef.current;
+    const surface = layer?.closest<HTMLElement>('.mb-surface');
+    let bottom = 0;
+    layer?.querySelectorAll<HTMLElement>('.tx-box').forEach((el) => {
+      m.measureText(el.dataset.id!, el.offsetWidth, el.offsetHeight);
+      if (surface) bottom = Math.max(bottom, el.getBoundingClientRect().bottom - surface.getBoundingClientRect().top);
+    });
+    // Text that grows past the bottom makes the writing area taller (a custom property set through the CSSOM by setVars, not a style attribute),
+    // so a long note started low on the board can be scrolled to instead of being cut off.
+    const room = `${bottom > 0 ? Math.ceil(bottom + TEXT_MARGIN) : 0}px`;
+    if (surface && surface.dataset.textRoom !== room) {
+      surface.dataset.textRoom = room;
+      setVars(surface, { '--mb-text-room': room });
+    }
     if (m.version !== v) redraw();
   });
   // A narrower board wraps the text sooner: measure again.

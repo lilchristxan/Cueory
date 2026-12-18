@@ -235,6 +235,36 @@ test('a composed word in the middle of a line restyles only the added letters, n
   await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('X');
 });
 
+test('a box started near the bottom makes the writing area taller as its text grows', async ({ page }) => {
+  await open(page);
+  await pickTool(page, 'text');
+  const at = await page.evaluate(() => {
+    const surface = document.querySelector('.mb-surface')!;
+    const pad = document.querySelector('[data-testid="board-pad"]')!.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + surface.getBoundingClientRect().bottom - window.innerHeight + 10);
+    const r = surface.getBoundingClientRect();
+    const x = pad.left + Math.max(170, pad.width * 0.3);
+    // The lowest spot that is open board (not the dock or the tools, which sit low on tablets and phones).
+    for (let y = Math.min(r.bottom, window.innerHeight) - 30; y > r.top; y -= 10) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit && hit.closest('[data-testid="board-pad"]') && !hit.closest('button, [role="toolbar"], .mb-dock, .mb-tools')) return { x, y };
+    }
+    return { x, y: r.bottom - 50 };
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(boxes(page)).toHaveCount(1);
+  for (let i = 0; i < 12; i++) { await page.keyboard.type(`line ${i}`); await page.keyboard.press('Enter'); }
+  await page.keyboard.type('last line');
+  const gap = await page.evaluate(() => {
+    const surface = document.querySelector('.mb-surface')!.getBoundingClientRect();
+    const box = document.querySelector('[data-testid="text-box"]')!.getBoundingClientRect();
+    return surface.bottom - box.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await page.getByText('last line').scrollIntoViewIfNeeded();
+  await expect(page.getByText('last line')).toBeInViewport();
+});
+
 test('bullets and numbers: Enter keeps the list going, an empty item ends it', async ({ page }) => {
   await open(page);
   await startBox(page);

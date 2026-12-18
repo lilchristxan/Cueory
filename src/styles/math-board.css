@@ -45,7 +45,8 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: calc(100dvh - 20 * var(--u));
+  /* --mb-text-room: a box of text that grew past the bottom makes the writing area taller (BoardText). */
+  min-height: max(calc(100dvh - 20 * var(--u)), var(--mb-text-room, calc(0 * var(--u))));
   display: flex;
   flex-direction: column;
   border-radius: calc(8 * var(--u));
@@ -501,7 +502,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
    =================================================================================================================== */
 /* width is capped at the window's: if the window narrows before the page has re-measured (WebKit reports the resize late), the board is never wider than the window, so the page cannot scroll sideways. */
 .mb-root[data-shell="page"] { --mb-box-w: calc(760 * var(--u)); min-height: 0; padding: 0; background: var(--mb-board); width: min(var(--mb-bleed-w), 100vw); margin-left: var(--mb-bleed-left); }
-.mb-root[data-shell="page"] .mb-surface { min-height: max(calc(620 * var(--u)), calc(100dvh - 140 * var(--u))); border-radius: 0; overflow: visible; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--mb-edge); }
+.mb-root[data-shell="page"] .mb-surface { min-height: max(calc(620 * var(--u)), calc(100dvh - 140 * var(--u)), var(--mb-text-room, calc(0 * var(--u)))); border-radius: 0; overflow: visible; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--mb-edge); }
 /* The flag form opens below the box's row and may reach past the board's edge: it is never clipped. */
 .mb-root[data-shell="page"] .mb-paper, .mb-root[data-shell="page"] .mb-grain { overflow: clip; }
 .mb-root[data-shell="page"] .mb-top { position: absolute; left: auto; right: 0; top: 0; height: auto; width: auto; display: flex; align-items: center; justify-content: flex-end; gap: calc(6 * var(--u)); padding: calc(10 * var(--u)) calc(16 * var(--u)); pointer-events: none; }
