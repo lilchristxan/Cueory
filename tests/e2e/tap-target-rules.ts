@@ -1,4 +1,18 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+/**
+ * A control's own layout width and height in CSS px, read from getBoundingClientRect() as undersizedTargets() below
+ * does. Playwright's boundingBox() is built in Firefox from getBoxQuads() points in single-precision floats, so a 44 px
+ * control at a fractional page offset reads 43.99998 (its far edge minus its near edge loses a float step). Gecko's
+ * getBoundingClientRect() rounds each edge to 1/65536 px, which keeps a whole-pixel size whole, and Chromium and WebKit
+ * lay out in 1/64 px, so the size is exact in every engine. Use boundingBox() for where a control is, this for its size.
+ */
+export async function renderedSize(control: Locator): Promise<{ width: number; height: number }> {
+  return control.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  });
+}
 
 /**
  * The repo's tap-target rule and its documented exceptions (inline prose links; Suture's 24 px grid; sudoku squares;
