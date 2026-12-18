@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createNotebookStore, NotebookSaveError, pagesFromRows, saveClipArgs, savePageArgs, type NotebookClient,
+} from '../../src/islands/notebook/notebookstore';
+import { LAB_COURSE_ID, mergeStored, newId, type NotebookPage } from '../../src/islands/notebook/pages';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const user = '00000000-0000-4000-8000-000000000042';
+const when = '2026-12-18T08:00:00Z';
+const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+const page = (over: Partial<NotebookPage> = {}): NotebookPage => ({
+  id: id(1), title: 'Vital signs', courseId: 'fundamentals', parentId: null,
+  doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'pulse' }] }] }, trashed: false, ...over,
+});
+
+type Reply = { data: unknown; error: unknown };
+
+/** A made-up client: records each call and answers from the given tables and replies. */
+function fakeClient(options: {
+  userId?: string | null;
+  tables?: Record<string, unknown[]>;
+  rpc?: (fn: string, args: Record<string, unknown>) => Reply | Promise<Reply>;
+} = {}) {
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  let userId = options.userId === undefined ? user : options.userId;
+  const client: NotebookClient = {
+    auth: { getSession: async () => ({ data: { session: userId ? { user: { id: userId } } : null }, error: null }) },
+    rpc: async (fn, args) => {
+      calls.push({ fn, args });
+      return options.rpc ? options.rpc(fn, args) : { data: null, error: null };
+    },
+    from: (table) => ({
+      select: () => {
+        let after: string | null = null;
+        const query = {
+          order: () => query,
+          gt: (_column: string, value: string) => { after = value; return query; },
+          range: async (from: number, to: number) => {
+            const rows = ((options.tables ?? {})[table] ?? []) as Array<{ id: string }>;
+            const sorted = [...rows].sort((a, b) => (a.id < b.id ? -1 : 1)).filter((row) => after === null || row.id > after);
+            return { data: sorted.slice(from, to + 1), error: null };
+          },
+        };
+        return query;
+      },
+    }),
+  };
+  return { client, calls, signIn: (next: string | null) => { userId = next; } };
+}
+
+const storeFor = (client: NotebookClient | null) => createNotebookStore({ getClient: async () => client, origin: () => 'https://cueory.app' });
+
+describe('page ids', () => {
+  it('are random version 4 UUIDs, so the database keeps a page under the id the browser gave it', () => {
+    const ids = new Set(Array.from({ length: 50 }, newId));
+    expect(ids.size).toBe(50);
+    for (const value of ids) expect(value).toMatch(UUID);
+  });
+});
+
+describe('savePageArgs', () => {
+  it('names the course notebook, or the anatomy lab notebook', () => {
+    expect(savePageArgs(page())).toMatchObject({ id: id(1), notebook_kind: 'course', course_id: 'fundamentals', notebook_title: 'Fundamentals', parent_id: null, trashed: false });
+    expect(savePageArgs(page({ courseId: LAB_COURSE_ID }))).toMatchObject({ notebook_kind: 'lab', course_id: null, notebook_title: 'Saved from anatomy lab' });
+  });
+
+  it('sends an empty page as an empty document, and a title on one line within the limit', () => {
+    const args = savePageArgs(page({ doc: null, title: `a\tb\n${'x'.repeat(300)}` }))!;
+    expect(args.doc).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
+    expect(args.title).toBe(`a b ${'x'.repeat(196)}`);
+  });
+
+  it('refuses a page it cannot keep', () => {
+    expect(savePageArgs(page({ id: 'p1-abc' }))).toBeNull();
+    expect(savePageArgs(page({ courseId: 'nursing-math' }))).toBeNull();
+    expect(savePageArgs(page({ parentId: 'p2' }))).toBeNull();
+  });
+});
+
+describe('saveClipArgs', () => {
+  const base = { sourceTitle: 'Cards', sourcePath: '/learn/study-skills/cards' };
+  it('keeps text, cleaned and capped at 5,000 characters', () => {
+    expect(saveClipArgs(id(1), { kind: 'text', text: '  a  b ', ...base }, 'https://cueory.app')).toEqual({
+      page_id: id(1), kind: 'text', text_content: 'a b', image_path: null, source_path: '/learn/study-skills/cards', source_title: 'Cards',
+    });
+    expect((saveClipArgs(id(1), { kind: 'text', text: 'x'.repeat(6000), ...base }, 'https://cueory.app')!.text_content as string).length).toBe(5000);
+    expect(saveClipArgs(id(1), { kind: 'text', text: '   ', ...base }, 'https://cueory.app')).toBeNull();
+  });
+
+  it('keeps a picture only as a path on this site', () => {
+    const image = (src: string) => saveClipArgs(id(1), { kind: 'image', src, alt: '', ...base }, 'https://cueory.app');
+    expect(image('https://cueory.app/brand/v1/a.png?x=1')).toMatchObject({ kind: 'image', image_path: '/brand/v1/a.png', text_content: null });
+    expect(image('/brand/v1/a.png')).toMatchObject({ image_path: '/brand/v1/a.png' });
+    expect(image('https://evil.example/a.png')).toBeNull();
+    expect(image('data:image/png;base64,AAAA')).toBeNull();
+  });
+
+  it('keeps the source as a path on this site with a title', () => {
+    expect(saveClipArgs(id(1), { kind: 'text', text: 'x', sourceTitle: ' ', sourcePath: '/learn/a?q=1#b' }, 'https://cueory.app'))
+      .toMatchObject({ source_path: '/learn/a', source_title: '/learn/a' });
+    expect(saveClipArgs(id(1), { kind: 'text', text: 'x', sourceTitle: 'T', sourcePath: 'https://evil.example/' }, 'https://cueory.app'))
+      .toMatchObject({ source_path: '/' });
+  });
+});
+
+describe('pagesFromRows', () => {
+  it('puts each page in its notebook, oldest first, and lifts a page whose parent is not shown', () => {
+    const notebooks = [
+      { id: id(10), kind: 'course', course_id: 'med-surg-1' },
+      { id: id(11), kind: 'lab', course_id: null },
+      { id: id(12), kind: 'custom', course_id: null },
+    ];
+    const rows = [
+      { id: id(3), notebook_id: id(11), parent_id: null, title: 'Heart', doc: { type: 'doc' }, trashed_at: null, created_at: '2026-12-02T00:00:00Z' },
+      { id: id(2), notebook_id: id(10), parent_id: null, title: 'Shock', doc: { type: 'doc' }, trashed_at: when, created_at: '2026-12-01T00:00:00Z' },
+      { id: id(4), notebook_id: id(12), parent_id: null, title: 'Mine', doc: { type: 'doc' }, trashed_at: null, created_at: '2026-12-01T00:00:00Z' },
+      { id: id(5), notebook_id: id(10), parent_id: id(9), title: 'Orphan', doc: { type: 'doc' }, trashed_at: null, created_at: '2026-12-03T00:00:00Z' },
+    ];
+    expect(pagesFromRows(notebooks, rows)).toEqual([
+      { id: id(2), title: 'Shock', courseId: 'med-surg-1', parentId: null, doc: { type: 'doc' }, trashed: true },
+      { id: id(3), title: 'Heart', courseId: LAB_COURSE_ID, parentId: null, doc: { type: 'doc' }, trashed: false },
+      { id: id(5), title: 'Orphan', courseId: 'med-surg-1', parentId: null, doc: { type: 'doc' }, trashed: false },
+    ]);
+  });
+});
+
+describe('mergeStored', () => {
+  it('replaces the blank page the tab opened with, and keeps anything already written', () => {
+    const blank = page({ id: id(20), title: 'Untitled', doc: null });
+    const written = page({ id: id(21) });
+    const stored = [page({ id: id(1) })];
+    expect(mergeStored([blank], stored)).toEqual(stored);
+    expect(mergeStored([blank, written], stored)).toEqual([...stored, written]);
+    expect(mergeStored([blank], [])).toEqual([blank]);
+  });
+});
+
+describe('the store', () => {
+  it('keeps nothing and calls nothing when signed out or when accounts are off', async () => {
+    const { client, calls } = fakeClient({ userId: null });
+    const store = storeFor(client);
+    await store.savePage(page());
+    await store.saveClip(page(), { kind: 'text', text: 'x', sourceTitle: 'T', sourcePath: '/learn' });
+    expect(await store.loadPages()).toEqual([]);
+    expect(store.persists).toBe(false);
+    expect(calls).toEqual([]);
+    const off = storeFor(null);
+    await off.savePage(page());
+    expect(await off.loadPages()).toEqual([]);
+    expect(off.persists).toBe(false);
+  });
+
+  it('reads the student\'s pages back and then persists', async () => {
+    const { client } = fakeClient({ tables: {
+      notebooks: [{ id: id(10), kind: 'course', course_id: 'fundamentals' }],
+      pages: Array.from({ length: 1200 }, (_, n) => ({
+        id: id(100 + n), notebook_id: id(10), parent_id: null, title: `p${n}`, doc: { type: 'doc' }, trashed_at: null,
+        created_at: new Date(Date.UTC(2026, 11, 1, 0, 0, n)).toISOString(),
+      })),
+    } });
+    const store = storeFor(client);
+    expect(store.persists).toBe(false);
+    const pages = await store.loadPages();
+    expect(pages).toHaveLength(1200);
+    expect(pages[0]!.title).toBe('p0');
+    expect(store.persists).toBe(true);
+  });
+
+  it('refuses to read more pages than the database allows', async () => {
+    const { client } = fakeClient({ tables: { pages: Array.from({ length: 2001 }, (_, n) => ({ id: id(100 + n) })) } });
+    const store = storeFor(client);
+    await expect(store.loadPages()).rejects.toBeInstanceOf(NotebookSaveError);
+    expect(store.persists).toBe(false);
+  });
+
+  it('saves a page through save_page, in order, and does not send the same page twice', async () => {
+    const { client, calls } = fakeClient();
+    const store = storeFor(client);
+    await Promise.all([store.savePage(page()), store.savePage(page()), store.savePage(page({ title: 'Pulse' }))]);
+    expect(calls.map((call) => [call.fn, call.args.title])).toEqual([['save_page', 'Vital signs'], ['save_page', 'Pulse']]);
+  });
+
+  it('records a clip after the page it landed on is saved', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const pageSaved = new Promise<void>((resolve) => { release = resolve; });
+    const { client } = fakeClient({ rpc: async (fn) => {
+      if (fn === 'save_page') await pageSaved;
+      order.push(fn);
+      return { data: null, error: null };
+    } });
+    const store = storeFor(client);
+    const saving = store.savePage(page());
+    const clipping = store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' });
+    release();
+    await Promise.all([saving, clipping]);
+    expect(order).toEqual(['save_page', 'save_clip']);
+  });
+
+  it('says why a save failed in plain words, without the database\'s text, and tries again next time', async () => {
+    const replies: Reply[] = [
+      { data: null, error: { code: '54000', message: 'private detail' } },
+      { data: null, error: { code: '28000', message: 'private detail' } },
+      { data: null, error: { message: 'Failed to fetch' } },
+      { data: null, error: null },
+    ];
+    const { client, calls } = fakeClient({ rpc: () => replies.shift()! });
+    const store = storeFor(client);
+    const reasons: string[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const error = await store.savePage(page()).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(NotebookSaveError);
+      expect((error as Error).message).not.toContain('private');
+      reasons.push((error as NotebookSaveError).reason);
+    }
+    expect(reasons).toEqual(['full', 'signedOut', 'offline']);
+    await store.savePage(page());
+    expect(calls).toHaveLength(4);
+  });
+
+  it('starts over when someone else signs in on the device', async () => {
+    const fake = fakeClient({ tables: { notebooks: [], pages: [] } });
+    const store = storeFor(fake.client);
+    await store.loadPages();
+    await store.savePage(page());
+    expect(store.persists).toBe(true);
+    fake.signIn('00000000-0000-4000-8000-000000000043');
+    await store.savePage(page());
+    expect(fake.calls).toHaveLength(2);
+    expect(store.persists).toBe(false);
+  });
+});

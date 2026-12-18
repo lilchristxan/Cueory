@@ -22,6 +22,10 @@
  * Row caps: attempts and reviewRows keep their first 50,000 rows, examPlans its first 10, reports and sessions their
  * first 10,000 and account.identities its first 20; the rest is reported in `dropped` as `<section>[<cap>+]`.
  * studyEvents has no cap: the whole history is exported.
+ * notebooks, notebookPages and notebookClips mirror the student's own rows in `notebooks`, `pages` and `clips`
+ * (supabase/migrations/20261218090000_notebooks_pages_clips.sql): every page with its full text (the editor's JSON, as
+ * JSON in the JSON file and as one JSON cell in notebookPages.csv) and every saved clip with where it came from. They keep
+ * their first 50, 2,000 and 20,000 rows, the database's own caps.
  */
 import { dailyGames } from '../config/games';
 import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
@@ -87,6 +91,18 @@ export interface ExportData {
   }[];
   /** The student's own sign-in sessions, as `my_sessions()` returns them. */
   sessions?: readonly SessionRow[];
+  /** The student's own `notebooks` rows: one per course, one for the anatomy lab, and any of their own. */
+  notebooks?: readonly { id: string; kind: string; courseId: string | null; title: string; createdAt: string; updatedAt: string }[];
+  /** The student's own `pages` rows: every Notebook page with its full text (the editor's JSON). */
+  notebookPages?: readonly {
+    id: string; notebookId: string; parentId: string | null; title: string; doc: JsonObject; trashedAt: string | null;
+    createdAt: string; updatedAt: string;
+  }[];
+  /** The student's own `clips` rows: each piece saved from a study page, and where it came from. */
+  notebookClips?: readonly {
+    id: string; pageId: string; kind: string; textContent: string | null; imagePath: string | null; sourcePath: string;
+    sourceTitle: string; createdAt: string;
+  }[];
   /**
    * The student's own `study_events` rows: what they did with each question, how long it was on screen, and when.
    * loadExport supplies StudyEventPages; a short list can also be passed as rows.
@@ -171,6 +187,23 @@ const reportSchema: Schema = {
       ['string', 'number', 'boolean'].includes(typeof own(value, key)))),
   createdAt: date,
 };
+/** The notebook tables' own rules (supabase/migrations/20261218090000_notebooks_pages_clips.sql). */
+const sizedText = (min: number, max: number) => (value: unknown) =>
+  typeof value === 'string' && [...value].length >= min && [...value].length <= max;
+const notebookSchema: Schema = {
+  id: uuid, kind: value => typeof value === 'string' && ['course', 'lab', 'custom'].includes(value),
+  courseId: value => value === null || slug(value), title: sizedText(1, 200), createdAt: date, updatedAt: date,
+};
+const notebookPageSchema: Schema = {
+  id: uuid, notebookId: uuid, parentId: value => value === null || uuid(value), title: sizedText(0, 200),
+  doc: value => plain(value) && docCopy(value) !== undefined, trashedAt: value => value === null || date(value), createdAt: date, updatedAt: date,
+};
+const notebookClipSchema: Schema = {
+  id: uuid, pageId: uuid, kind: value => value === 'text' || value === 'image',
+  textContent: value => value === null || sizedText(1, 5000)(value),
+  imagePath: value => value === null || (typeof value === 'string' && value.length <= 500 && /^\/[A-Za-z0-9._~/%:@!$&'()*+,;=-]*$/.test(value) && !value.startsWith('//')),
+  sourcePath: sitePath, sourceTitle: sizedText(1, 200), createdAt: date,
+};
 /** The database's own rules for a study event (study_events in 20261102100000_study_events.sql). */
 const studyEventKinds = ['answered', 'marked', 'skipped'];
 const studyEventMarks = ['know', 'learning'];
@@ -213,6 +246,34 @@ const sudokuSchema: Schema = {
  * A fresh copy of plain JSON: own data properties only (getters never run), at most 6 levels deep, 200 entries in an
  * object or list and 10,000 characters in a text. Anything else gives undefined, so the caller refuses or drops it.
  */
+/**
+ * A notebook page's text (the editor's JSON, at most 1 MB in the database), copied as plain JSON. Unlike jsonCopy it
+ * keeps long lists and long text, since a page can hold many blocks; only own data properties are read.
+ */
+export function docCopy(value: unknown, depth = 0): JsonValue | undefined {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (depth >= 100) return;
+  if (Array.isArray(value)) {
+    if (Object.keys(value).length !== value.length) return;
+    const list: JsonValue[] = [];
+    for (let index = 0; index < value.length; index++) {
+      const copy = docCopy(own(value, String(index)), depth + 1);
+      if (copy === undefined) return;
+      list.push(copy);
+    }
+    return list;
+  }
+  if (!plain(value)) return;
+  const entries: [string, JsonValue][] = [];
+  for (const key of Object.keys(value)) {
+    const copy = docCopy(own(value, key), depth + 1);
+    if (copy === undefined) return;
+    entries.push([key, copy]);
+  }
+  return Object.fromEntries(entries);
+}
+
 export function jsonCopy(value: unknown, depth = 0): JsonValue | undefined {
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -303,10 +364,11 @@ const adaptivePretestSchema: Schema = {
   day,
 };
 const adaptiveOptionalKeys: ReadonlySet<string> = new Set(['activity', 'technique', 'options']);
-const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'resume', 'adaptive', 'studyEvents'] as const;
+const sections = ['profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'notebooks', 'notebookPages', 'notebookClips', 'resume', 'adaptive', 'studyEvents'] as const;
 const rowCaps: Partial<Record<Section, number>> = {
   signInDetails: 100,
   attempts: 50_000, examPlans: 10, reviewRows: 50_000, adaptiveBlocks: 500, adaptiveObjectives: 3_000, adaptiveDays: 3_700, reports: 10_000, sessions: 10_000,
+  notebooks: 50, notebookPages: 2_000, notebookClips: 20_000,
 };
 const IDENTITY_CAP = 20;
 type Section = typeof sections[number];
@@ -333,6 +395,9 @@ interface Sections {
   adaptiveDays: Row[];
   reports: Row[];
   sessions: Row[];
+  notebooks: Row[];
+  notebookPages: Row[];
+  notebookClips: Row[];
   resume?: Row;
   adaptive?: { version: number; events: Row[]; pretests?: Row[] };
   studyEvents: StudyEventText;
@@ -540,6 +605,16 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
   for (const row of sessions) {
     for (const key of ['createdAt', 'updatedAt', 'notAfter']) if (typeof row[key] === 'string') row[key] = utcDate(row[key])!;
   }
+  const notebooks = listSection('notebooks', notebookSchema);
+  for (const row of notebooks) for (const key of ['createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+  const notebookPages = listSection('notebookPages', notebookPageSchema);
+  for (const row of notebookPages) {
+    row.doc = docCopy(row.doc) as JsonObject;
+    for (const key of ['createdAt', 'updatedAt']) row[key] = utcDate(row[key])!;
+    if (typeof row.trashedAt === 'string') row.trashedAt = utcDate(row.trashedAt)!;
+  }
+  const notebookClips = listSection('notebookClips', notebookClipSchema);
+  for (const row of notebookClips) row.createdAt = utcDate(row.createdAt)!;
   const account: Sections['account'] = recordSection('account', accountSchema);
   for (const key of ['createdAt', 'lastSignInAt']) if (typeof account[key] === 'string') account[key] = utcDate(account[key])!;
   if (Object.hasOwn(account, 'providers')) account.providers = Array.from(account.providers as readonly string[]);
@@ -584,6 +659,9 @@ function prepare(data: unknown): { data: Sections; dropped: string[] } {
       adaptiveDays,
       reports,
       sessions,
+      notebooks,
+      notebookPages,
+      notebookClips,
       ...(Object.hasOwn(source, 'resume') ? { resume: recordSection('resume', resumeSchema) } : {}),
       ...(Object.hasOwn(source, 'adaptive') ? { adaptive: cleanAdaptive(own(source, 'adaptive'), dropped) } : {}),
       studyEvents,
@@ -697,6 +775,9 @@ function csvParts(data: unknown): { fileName: string; parts: (string | Blob)[] }
     file('adaptiveDays.csv', Object.keys(adaptiveDaySchema), clean.data.adaptiveDays),
     file('reports.csv', Object.keys(reportSchema), clean.data.reports),
     file('sessions.csv', Object.keys(sessionSchema), clean.data.sessions),
+    file('notebooks.csv', Object.keys(notebookSchema), clean.data.notebooks),
+    file('notebookPages.csv', Object.keys(notebookPageSchema), clean.data.notebookPages),
+    file('notebookClips.csv', Object.keys(notebookClipSchema), clean.data.notebookClips),
     { fileName: 'studyEvents.csv', parts: [csv(studyEventHeaders, []), ...clean.data.studyEvents.csv] },
     file('dropped.csv', ['dropped'], clean.dropped.map(dropped => ({ dropped }))),
   ];

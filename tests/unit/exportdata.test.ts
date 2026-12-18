@@ -100,7 +100,7 @@ describe('JSON export', () => {
   });
 
   it('round-trips every allowed sample section with a caller-supplied date and format', () => {
-    expect(json(sample)).toEqual({ format: 'cueory-export-1', exportDate, ...sample, signInDetails: [], account: {}, attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], studyEvents: [], dropped: [] });
+    expect(json(sample)).toEqual({ format: 'cueory-export-1', exportDate, ...sample, signInDetails: [], account: {}, attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], notebooks: [], notebookPages: [], notebookClips: [], studyEvents: [], dropped: [] });
     expect(exportJson(sample, exportDate)).toContain('\n  "profile": {\n    "displayName": "Sample Student",');
   });
 
@@ -246,7 +246,7 @@ describe('JSON export', () => {
       profile: { createdAt: '2026-10-01T12:00:00.000Z', email: 'sample@example.invalid', displayName: 'Sample Student' },
     };
     expect(exportJson(reordered, exportDate)).toBe(exportJson(sample, exportDate));
-    expect(Object.keys(json(sample))).toEqual(['format', 'exportDate', 'profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'studyEvents', 'dropped']);
+    expect(Object.keys(json(sample))).toEqual(['format', 'exportDate', 'profile', 'signInDetails', 'account', 'onboarding', 'progress', 'reviewState', 'gameStats', 'sudokuStats', 'attempts', 'examPlans', 'reviewRows', 'adaptiveBlocks', 'adaptiveObjectives', 'adaptiveDays', 'reports', 'sessions', 'notebooks', 'notebookPages', 'notebookClips', 'studyEvents', 'dropped']);
   });
 
   it('preserves attempt and history row order, false, zero, null and Unicode', () => {
@@ -264,7 +264,7 @@ describe('JSON export', () => {
 
   it('makes empty sections explicit without inventing profile values or records', () => {
     expect(json({})).toEqual({
-      format: 'cueory-export-1', exportDate, profile: {}, signInDetails: [], account: {}, onboarding: {}, progress: [], reviewState: [], gameStats: [], sudokuStats: [], attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], studyEvents: [], dropped: [],
+      format: 'cueory-export-1', exportDate, profile: {}, signInDetails: [], account: {}, onboarding: {}, progress: [], reviewState: [], gameStats: [], sudokuStats: [], attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [], notebooks: [], notebookPages: [], notebookClips: [], studyEvents: [], dropped: [],
     });
   });
 
@@ -411,7 +411,7 @@ describe('JSON export', () => {
 describe('CSV export', () => {
   it('returns section files in fixed order with RFC 4180 record endings', () => {
     const files = exportCsv(sample);
-    expect(files.map(entry => entry.fileName)).toEqual(['profile.csv', 'signInDetails.csv', 'account.csv', 'onboarding.csv', 'progress.csv', 'reviewState.csv', 'gameStats.csv', 'sudokuStats.csv', 'attempts.csv', 'examPlans.csv', 'reviewRows.csv', 'adaptiveBlocks.csv', 'adaptiveObjectives.csv', 'adaptiveDays.csv', 'reports.csv', 'sessions.csv', 'studyEvents.csv', 'dropped.csv']);
+    expect(files.map(entry => entry.fileName)).toEqual(['profile.csv', 'signInDetails.csv', 'account.csv', 'onboarding.csv', 'progress.csv', 'reviewState.csv', 'gameStats.csv', 'sudokuStats.csv', 'attempts.csv', 'examPlans.csv', 'reviewRows.csv', 'adaptiveBlocks.csv', 'adaptiveObjectives.csv', 'adaptiveDays.csv', 'reports.csv', 'sessions.csv', 'notebooks.csv', 'notebookPages.csv', 'notebookClips.csv', 'studyEvents.csv', 'dropped.csv']);
     expect(files.every(entry => entry.text.endsWith('\r\n'))).toBe(true);
     expect(parseRows(file(sample, 'progress'))).toEqual([
       ['id', 'result', 'date', 'deckId', 'progressVersion', 'course', 'examDate', 'done'],
@@ -457,9 +457,9 @@ describe('CSV export', () => {
 
   it('includes only headers for empty sections and the empty dropped report', () => {
     const files = exportCsv({});
-    expect(files).toHaveLength(18);
+    expect(files).toHaveLength(21);
     expect(files.every(entry => parseRows(entry.text).length === 1)).toBe(true);
-    expect(files[17]).toEqual({ fileName: 'dropped.csv', text: 'dropped\r\n' });
+    expect(files[20]).toEqual({ fileName: 'dropped.csv', text: 'dropped\r\n' });
   });
 
   it('returns fresh files and the same stable output for repeated exports', () => {
@@ -913,5 +913,37 @@ describe('the sign-in record and sessions (Task 309)', () => {
     const result = json({ account: { identities: Array(21).fill(account.identities[0]) } });
     expect(result.account.identities).toHaveLength(20);
     expect(result.dropped).toEqual(['account.identities[20+]']);
+  });
+});
+
+describe('notebook sections', () => {
+  const when = '2026-11-01T08:00:00.000Z';
+  const nb = '00000000-0000-4000-8000-0000000000a0';
+  const pg = '00000000-0000-4000-8000-0000000000a1';
+  const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Heart rate, "beats" per minute' }] }] };
+  const data = {
+    notebooks: [{ id: nb, kind: 'lab', courseId: null, title: 'Saved from anatomy lab', createdAt: when, updatedAt: when }],
+    notebookPages: [{ id: pg, notebookId: nb, parentId: null, title: 'Heart', doc, trashedAt: null, createdAt: when, updatedAt: when }],
+    notebookClips: [
+      { id: '00000000-0000-4000-8000-0000000000a2', pageId: pg, kind: 'image', textContent: null, imagePath: '/a.png',
+        sourcePath: '/anatomy', sourceTitle: 'Anatomy lab', createdAt: when },
+      { id: '00000000-0000-4000-8000-0000000000a3', pageId: pg, kind: 'image', textContent: null, imagePath: 'https://evil.example/a.png',
+        sourcePath: '/anatomy', sourceTitle: 'Anatomy lab', createdAt: when },
+    ],
+  };
+
+  it('keeps every page with its full text and every clip with where it came from', () => {
+    const exported = JSON.parse(exportJson(data, when));
+    expect(exported.notebooks).toEqual(data.notebooks);
+    expect(exported.notebookPages).toEqual(data.notebookPages);
+    expect(exported.notebookClips).toEqual([data.notebookClips[0]]);
+    expect(exported.dropped).toEqual(['notebookClips[1]', 'notebookClips[1].imagePath']);
+  });
+
+  it('writes a page\'s text as one JSON cell', () => {
+    const pages = exportCsv(data).find(entry => entry.fileName === 'notebookPages.csv')!;
+    const rows = parseRows(pages.text);
+    expect(rows[0]).toEqual(['id', 'notebookId', 'parentId', 'title', 'doc', 'trashedAt', 'createdAt', 'updatedAt']);
+    expect(JSON.parse(rows[1]![4]!)).toEqual(doc);
   });
 });

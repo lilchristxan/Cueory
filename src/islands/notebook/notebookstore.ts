@@ -1,11 +1,23 @@
-import type { NotebookPage } from './pages';
+import type { JSONContent } from '@tiptap/core';
+import { getSupabase } from '../supabaseclient';
+import { cleanText, type Clip } from './clips';
+import { courseName, courses, LAB_COURSE_ID, type NotebookPage } from './pages';
 
 /**
- * The one place the notebook would keep pages. In this pull request nothing is kept: no database, no local storage, no
- * file. Pages live in the open tab and are gone when it closes.
+ * The one place the notebook keeps pages (docs/proposals/notebook-clips.md, approved 2026-12-18).
  *
- * The database pull request fills this in (it needs Christian's approval: it adds tables, row-level security and
- * functions). Until then `savePage` does nothing, and `persists` is false so the editor can warn before the tab closes.
+ * - Signed in: pages are kept with the student's account. `savePage` sends one page to `save_page` and `saveClip`
+ *   records where a saved clip came from with `save_clip` (supabase/migrations/20261218090000_notebooks_pages_clips.sql).
+ *   Both are security invoker functions, so row-level security decides every row. `loadPages` reads the student's own
+ *   notebooks and pages back. `persists` is true once that read has worked for the student signed in now.
+ * - Signed out: nothing is kept anywhere (no database, no local storage, no file); a page lives in the open tab until the
+ *   student downloads it. `savePage` does nothing and `persists` stays false, so the editor warns before the tab closes.
+ *
+ * A failed save rejects with a NotebookSaveError, so the caller can tell the student and try again; nothing about the
+ * database's own error text reaches the page. Saves of one page run one after another, in the order they were asked
+ * for, and a save identical to the last one that worked is not sent again.
+ *
+ * RPC: https://supabase.com/docs/reference/javascript/rpc. Reads: https://supabase.com/docs/reference/javascript/select
  */
 export interface NotebookStore {
   /** True once pages are really kept somewhere. */
@@ -16,13 +28,287 @@ export interface NotebookStore {
   loadPages(): Promise<NotebookPage[]>;
 }
 
-export const notebookStore: NotebookStore = {
-  persists: false,
-  async savePage() {
-    // TODO(notebook database PR): write the page through a permission-checked RPC function, with row-level security.
-  },
-  async loadPages() {
-    // TODO(notebook database PR): read the signed-in student's own pages.
-    return [];
-  },
+/** Why a save failed, in words a student can act on. */
+export type NotebookSaveReason = 'offline' | 'signedOut' | 'full' | 'refused';
+
+export class NotebookSaveError extends Error {
+  constructor(readonly reason: NotebookSaveReason) {
+    super(
+      reason === 'signedOut' ? 'Sign in again to save your notes.'
+        : reason === 'full' ? 'Your notebook is full. Delete pages you no longer need, then try again.'
+        : reason === 'refused' ? "This page couldn't be saved."
+        : "Your notes couldn't be saved. Check your connection and try again.",
+    );
+    this.name = 'NotebookSaveError';
+  }
+}
+
+interface Reply {
+  data: unknown;
+  error: unknown;
+}
+
+interface NotebookQuery {
+  order(column: string, options: { ascending: boolean }): NotebookQuery;
+  gt(column: string, value: string): NotebookQuery;
+  range(from: number, to: number): PromiseLike<Reply>;
+}
+
+/** The parts of the shared Supabase client the store uses. */
+export interface NotebookClient {
+  auth: { getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }> };
+  rpc(fn: 'save_page' | 'save_clip', args: Record<string, unknown>): PromiseLike<Reply>;
+  from(table: 'notebooks' | 'pages'): { select(columns: string): NotebookQuery };
+}
+
+/** The database's caps (20261218090000_notebooks_pages_clips.sql). */
+export const NOTEBOOK_LIMITS = { notebooks: 50, pages: 2000, titleLength: 200, sourceTitleLength: 200, sourcePathLength: 200, imagePathLength: 500 } as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** A path on this site, as the database checks it (the same rule as a report's page). */
+const SITE_PATH = /^\/[A-Za-z0-9._~/%:@!$&'()*+,;=-]*$/;
+// Postgres's [[:cntrl:]] in UTF-8: C0 controls, DEL and the C1 controls.
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+const READ_PAGE = 500;
+const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+function plainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sitePath(value: string, max: number): string | null {
+  return value.length <= max && SITE_PATH.test(value) && !value.startsWith('//') ? value : null;
+}
+
+function oneLine(value: string, max: number): string {
+  return value.replace(CONTROL, ' ').slice(0, max);
+}
+
+function reasonFor(error: unknown): NotebookSaveReason {
+  const code = plainObject(error) && typeof error.code === 'string' ? error.code : '';
+  if (code === '28000' || code === '42501' || code === 'PGRST301' || code === 'PGRST303') return 'signedOut';
+  if (code === '54000') return 'full';
+  if (code === '22023' || code === '23514' || code === '23503' || code === '22P02') return 'refused';
+  return 'offline';
+}
+
+/** The notebook a page's course id names: a course notebook, or the anatomy lab's. */
+function notebookFor(courseId: string): { notebook_kind: 'course' | 'lab'; course_id: string | null; notebook_title: string } | null {
+  if (courseId === LAB_COURSE_ID) return { notebook_kind: 'lab', course_id: null, notebook_title: courseName(LAB_COURSE_ID) };
+  if (!courses.some((course) => course.id === courseId)) return null;
+  return { notebook_kind: 'course', course_id: courseId, notebook_title: courseName(courseId) };
+}
+
+/** save_page's arguments for one page, or null when the page can't be kept as it is. */
+export function savePageArgs(page: NotebookPage): Record<string, unknown> | null {
+  const notebook = notebookFor(page.courseId);
+  if (!notebook || !UUID.test(page.id) || (page.parentId !== null && !UUID.test(page.parentId))) return null;
+  const doc = page.doc ?? EMPTY_DOC;
+  if (!plainObject(doc)) return null;
+  return {
+    id: page.id.toLowerCase(),
+    ...notebook,
+    parent_id: page.parentId ? page.parentId.toLowerCase() : null,
+    title: oneLine(page.title, NOTEBOOK_LIMITS.titleLength),
+    doc,
+    trashed: page.trashed,
+  };
+}
+
+/** save_clip's arguments for a clip on a page, or null when there is nothing that may be kept. */
+export function saveClipArgs(pageId: string, clip: Clip, origin: string): Record<string, unknown> | null {
+  if (!UUID.test(pageId)) return null;
+  const sourcePath = sitePath(clip.sourcePath.split(/[?#]/)[0] ?? '', NOTEBOOK_LIMITS.sourcePathLength) ?? '/';
+  const sourceTitle = oneLine(clip.sourceTitle.trim() || sourcePath, NOTEBOOK_LIMITS.sourceTitleLength);
+  const base = { page_id: pageId.toLowerCase(), source_path: sourcePath, source_title: sourceTitle };
+  if (clip.kind === 'text') {
+    const text = cleanText(clip.text);
+    return text ? { ...base, kind: 'text', text_content: text, image_path: null } : null;
+  }
+  try {
+    const url = new URL(clip.src, origin);
+    if (url.origin !== origin) return null;
+    const path = sitePath(url.pathname, NOTEBOOK_LIMITS.imagePathLength);
+    return path ? { ...base, kind: 'image', text_content: null, image_path: path } : null;
+  } catch {
+    return null;
+  }
+}
+
+function text(row: Record<string, unknown>, key: string): string {
+  const value = row[key];
+  if (typeof value !== 'string') throw new Error('invalid notebook row');
+  return value;
+}
+
+/** Every row of one of the student's tables, read by id in pages (keyset), refusing more than the cap. */
+async function readAll(client: NotebookClient, table: 'notebooks' | 'pages', columns: string, cap: number): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    let query = client.from(table).select(columns).order('id', { ascending: true });
+    if (cursor !== null) query = query.gt('id', cursor);
+    const reply = await query.range(0, READ_PAGE - 1);
+    if (!reply || reply.error != null || !Array.isArray(reply.data)) throw new Error('notebook read failed');
+    for (const entry of reply.data as unknown[]) {
+      if (!plainObject(entry)) throw new Error('invalid notebook row');
+      const id = text(entry, 'id');
+      if (!UUID.test(id) || (cursor !== null && id <= cursor)) throw new Error('invalid notebook row');
+      cursor = id;
+      rows.push(entry);
+    }
+    if (rows.length > cap) throw new Error('too many notebook rows');
+    if (reply.data.length < READ_PAGE) return rows;
+  }
+}
+
+/** The student's own pages as the editor holds them, oldest first. Pages in a notebook the editor can't show are left out. */
+export function pagesFromRows(notebookRows: Record<string, unknown>[], pageRows: Record<string, unknown>[]): NotebookPage[] {
+  const courseOf = new Map<string, string>();
+  for (const row of notebookRows) {
+    const kind = text(row, 'kind');
+    if (kind === 'lab') courseOf.set(text(row, 'id'), LAB_COURSE_ID);
+    else if (kind === 'course') {
+      const courseId = text(row, 'course_id');
+      if (courses.some((course) => course.id === courseId)) courseOf.set(text(row, 'id'), courseId);
+    }
+  }
+  const kept = pageRows
+    .filter((row) => courseOf.has(text(row, 'notebook_id')))
+    .map((row) => {
+      const doc = row.doc;
+      const parentId = row.parent_id;
+      if (!plainObject(doc) || (parentId !== null && typeof parentId !== 'string')) throw new Error('invalid notebook row');
+      return {
+        createdAt: text(row, 'created_at'),
+        page: {
+          id: text(row, 'id'),
+          title: text(row, 'title'),
+          courseId: courseOf.get(text(row, 'notebook_id'))!,
+          parentId: parentId as string | null,
+          doc: doc as JSONContent,
+          trashed: row.trashed_at !== null && row.trashed_at !== undefined,
+        } satisfies NotebookPage,
+      };
+    })
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || (a.page.id < b.page.id ? -1 : 1))
+    .map((entry) => entry.page);
+  const ids = new Set(kept.map((page) => page.id));
+  return kept.map((page) => (page.parentId && !ids.has(page.parentId) ? { ...page, parentId: null } : page));
+}
+
+export interface NotebookStoreOptions {
+  /** The shared lazy client (`getSupabase`), or a fake in tests. */
+  getClient: () => Promise<NotebookClient | null>;
+  /** This site's origin, for checking that a clipped picture is ours. */
+  origin?: () => string;
+}
+
+export type AccountNotebookStore = NotebookStore & {
+  /** Records where a saved clip came from, after the page it landed on is saved. */
+  saveClip(page: NotebookPage, clip: Clip): Promise<void>;
 };
+
+export function createNotebookStore({ getClient, origin = () => window.location.origin }: NotebookStoreOptions): AccountNotebookStore {
+  let loadedFor: string | null = null;
+  const lastSent = new Map<string, string>();
+  const queues = new Map<string, Promise<void>>();
+
+  /** The client and the signed-in student, or null when nobody is signed in (or accounts are off). */
+  async function signedIn(): Promise<{ client: NotebookClient; userId: string } | null> {
+    let client: NotebookClient | null;
+    try {
+      client = await getClient();
+    } catch {
+      throw new NotebookSaveError('offline');
+    }
+    if (!client) return null;
+    const { data, error } = await client.auth.getSession().catch(() => ({ data: { session: null }, error: true }));
+    if (error) throw new NotebookSaveError('offline');
+    const userId = data?.session?.user?.id;
+    if (typeof userId !== 'string' || !userId) return null;
+    if (loadedFor !== null && loadedFor !== userId) {
+      // Someone else signed in on this device: nothing of the last student's carries over.
+      loadedFor = null;
+      lastSent.clear();
+    }
+    return { client, userId };
+  }
+
+  /** One page's saves run one after another; a failure does not stop the next one. */
+  function queue(key: string, task: () => Promise<void>): Promise<void> {
+    const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(task);
+    queues.set(key, next);
+    const settle = () => {
+      if (queues.get(key) === next) queues.delete(key);
+    };
+    next.then(settle, settle);
+    return next;
+  }
+
+  async function call(client: NotebookClient, fn: 'save_page' | 'save_clip', args: Record<string, unknown>): Promise<void> {
+    let reply: Reply;
+    try {
+      reply = await client.rpc(fn, args);
+    } catch {
+      throw new NotebookSaveError('offline');
+    }
+    if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
+  }
+
+  return {
+    get persists() {
+      return loadedFor !== null;
+    },
+
+    async savePage(page) {
+      const who = await signedIn();
+      if (!who) return;
+      const args = savePageArgs(page);
+      if (!args) throw new NotebookSaveError('refused');
+      const key = `${who.userId}:${args.id as string}`;
+      const body = JSON.stringify(args);
+      return queue(key, async () => {
+        if (lastSent.get(key) === body) return;
+        await call(who.client, 'save_page', args);
+        lastSent.set(key, body);
+      });
+    },
+
+    async loadPages() {
+      const who = await signedIn();
+      if (!who) {
+        loadedFor = null;
+        return [];
+      }
+      try {
+        const notebookRows = await readAll(who.client, 'notebooks', 'id,kind,course_id', NOTEBOOK_LIMITS.notebooks);
+        const pageRows = await readAll(who.client, 'pages', 'id,notebook_id,parent_id,title,doc,trashed_at,created_at', NOTEBOOK_LIMITS.pages);
+        const pages = pagesFromRows(notebookRows, pageRows);
+        for (const page of pages) {
+          const args = savePageArgs(page);
+          if (args) lastSent.set(`${who.userId}:${args.id as string}`, JSON.stringify(args));
+        }
+        loadedFor = who.userId;
+        return pages;
+      } catch {
+        loadedFor = null;
+        throw new NotebookSaveError('offline');
+      }
+    },
+
+    async saveClip(page, clip) {
+      const who = await signedIn();
+      if (!who) return;
+      const args = saveClipArgs(page.id, clip, origin());
+      if (!args) return;
+      // After the page's own save, so the page is there for the clip to belong to.
+      return queue(`${who.userId}:${page.id.toLowerCase()}`, () => call(who.client, 'save_clip', args));
+    },
+  };
+}
+
+export const notebookStore: AccountNotebookStore = createNotebookStore({
+  getClient: async () => (await getSupabase()) as unknown as NotebookClient | null,
+});

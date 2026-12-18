@@ -36,8 +36,29 @@ export function useNotesFixture() {
   });
 }
 
-export async function openFixture(page: Page, options: { signedIn: boolean }) {
+/** The database calls the notebook made (save_page, save_clip), with what it sent. */
+export interface NotebookCall { fn: string; args: Record<string, unknown> }
+
+/**
+ * Opens the fixture page. Signed in, the notebook reads its pages from a made-up database (`notebook`, empty by default)
+ * and every save is recorded in the returned list instead of going anywhere.
+ */
+export async function openFixture(
+  page: Page,
+  options: { signedIn: boolean; notebook?: { notebooks?: unknown[]; pages?: unknown[] } },
+): Promise<NotebookCall[]> {
+  const calls: NotebookCall[] = [];
   await markPanelsSeen(page);
+  await page.route(`${PROJECT}/rest/v1/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const name = url.pathname.split('/').pop()!;
+    if (url.pathname.includes('/rpc/')) {
+      calls.push({ fn: name, args: route.request().postDataJSON() as Record<string, unknown> });
+      return route.fulfill({ contentType: 'application/json', body: name === 'save_clip' ? JSON.stringify(uuid(77)) : 'null' });
+    }
+    const rows = (name === 'notebooks' ? options.notebook?.notebooks : name === 'pages' ? options.notebook?.pages : undefined) ?? [];
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(url.searchParams.has('id') ? [] : rows) });
+  });
   await page.route('**/__notes/*', (route) => {
     const file = files[route.request().url().split('/').pop()!];
     return file ? route.fulfill({ contentType: file.type, body: file.text }) : route.fulfill({ status: 404, body: '' });
@@ -60,5 +81,6 @@ export async function openFixture(page: Page, options: { signedIn: boolean }) {
     await page.addInitScript((value) => localStorage.setItem('cueory-auth', value), JSON.stringify(session));
   }
   await page.goto('/__notes-fixture');
+  return calls;
 }
 

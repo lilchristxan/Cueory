@@ -101,3 +101,19 @@ test('signed in: no axe violations and every control is a full-size tap target',
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
   expect(await undersizedTargets(page, '#notes-panel button, #notes-panel a[href], #notes-panel [tabindex]:not([tabindex="-1"]), .notes-button')).toEqual([]);
 });
+
+test('signed in: the pages kept with the account open in the panel', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const notebook = '00000000-0000-4000-8000-0000000000a0';
+  await openFixture(page, { signedIn: true, notebook: {
+    notebooks: [{ id: notebook, kind: 'course', course_id: 'fundamentals' }],
+    pages: [{
+      id: '00000000-0000-4000-8000-0000000000a1', notebook_id: notebook, parent_id: null, title: 'Kept page', trashed_at: null,
+      doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Written on another device.' }] }] },
+      created_at: '2026-12-01T00:00:00Z',
+    }],
+  } });
+  await notesButton(page).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Page title' })).toHaveValue('Kept page');
+  await expect(panel(page).locator('.nb-prose')).toContainText('Written on another device.');
+});

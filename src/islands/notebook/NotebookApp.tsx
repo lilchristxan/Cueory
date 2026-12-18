@@ -10,7 +10,7 @@ import { insertClip, type Clip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
-  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, restorePage, setDoc, trail, trashPage, trashed, untitled,
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, mergeStored, movePage, nextAfterTrash, renamePage, restorePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
 } from './pages';
 import { Sidebar } from './Sidebar';
@@ -101,6 +101,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const focusTitle = useRef(false);
   const docTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
+  // Signed in: whether the account's pages have been read (or the read failed), and the last version of each page sent.
+  const [stored, setStored] = useState(false);
+  const sent = useRef(new Map<string, NotebookPage>());
 
   useEffect(() => {
     if (compact) return;
@@ -135,6 +138,40 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     };
   }, [previewAllowed, compact]);
 
+  // Signed in: the pages kept with the account replace the blank page the tab opened with.
+  useEffect(() => {
+    if (access !== 'signedIn') return;
+    let live = true;
+    notebookStore
+      .loadPages()
+      .then((kept) => {
+        if (!live) return;
+        for (const page of kept) sent.current.set(page.id, page);
+        if (kept.length) setPages((previous) => mergeStored(previous, kept));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setStored(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [access]);
+
+  // Signed in: every page that changed is saved (a new page once something is written on it). A failed save is tried
+  // again with the page's next change.
+  useEffect(() => {
+    if (access !== 'signedIn' || !stored) return;
+    for (const page of pages) {
+      if (sent.current.get(page.id) === page) continue;
+      if (!sent.current.has(page.id) && !hasContent(page)) continue;
+      sent.current.set(page.id, page);
+      notebookStore.savePage(page).catch(() => {
+        if (sent.current.get(page.id) === page) sent.current.delete(page.id);
+      });
+    }
+  }, [pages, access, stored]);
+
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
 
   // The editor reports its text a moment after typing stops, and at once when it closes.
@@ -146,7 +183,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     setPages((previous) => {
       const updated = setDoc(previous, next.id, next.doc);
       const saved = updated.find((page) => page.id === next.id);
-      if (saved && access === 'signedIn') void notebookStore.savePage(saved);
+      if (saved && access === 'signedIn') notebookStore.savePage(saved).catch(() => undefined);
       return updated;
     });
   }, [access]);
@@ -161,7 +198,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     [flush],
   );
 
-  // Nothing is kept yet, so leaving a page with writing on it asks first.
+  // Until pages are kept with an account, leaving a page with writing on it asks first.
   useEffect(() => {
     if (notebookStore.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -170,7 +207,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [pages]);
+  }, [pages, stored]);
 
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
@@ -277,7 +314,11 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if (!clip) return;
     const made = insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
-    if (access === 'signedIn') void notebookStore.savePage(made.page);
+    if (access === 'signedIn') {
+      const saved = clip.clip;
+      notebookStore.savePage(made.page).catch(() => undefined);
+      notebookStore.saveClip(made.page, saved).catch(() => undefined);
+    }
     setTrashOpen(false);
     setCurrentId(made.page.id);
     setRev((value) => value + 1);

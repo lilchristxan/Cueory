@@ -120,3 +120,24 @@ test('nothing is written to storage by saving a clip', async ({ page }) => {
   await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
   expect(await keys()).toEqual(before);
 });
+
+test('signed in: the page and the clip are kept with the account', async ({ page }) => {
+  const calls = await openFixture(page, { signedIn: true });
+  await page.waitForTimeout(500);
+  await selectParagraph(page);
+  await page.locator('#para').click({ button: 'right' });
+  await menu(page).getByRole('menuitem', { name: 'Save to notes' }).click();
+  await panel(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
+  await expect.poll(() => calls.map((call) => call.fn)).toContain('save_clip');
+  // The page is saved first, so the clip has a page to belong to.
+  const [saved, clip] = calls;
+  expect([saved!.fn, clip!.fn]).toEqual(['save_page', 'save_clip']);
+  expect(saved!.args).toMatchObject({ notebook_kind: 'course', course_id: 'fundamentals', parent_id: null, trashed: false });
+  expect(saved!.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(JSON.stringify(saved!.args.doc)).toContain('Heart rate is measured in beats per minute.');
+  expect(clip!.args).toEqual({
+    page_id: saved!.args.id, kind: 'text', text_content: 'Heart rate is measured in beats per minute.', image_path: null,
+    source_path: '/__notes-fixture', source_title: 'notes fixture',
+  });
+});
