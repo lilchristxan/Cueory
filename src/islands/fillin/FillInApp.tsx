@@ -131,8 +131,20 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   const update = (id: string, change: (line: Line) => Line) => setLines((previous) => previous.map((line) => (line.id === id ? change(line) : line)));
 
+  /**
+   * After the render that unmounted the control that had focus, puts focus on `target`, but only while focus is still lost (on
+   * the page itself). A student who already moved on, such as a keyboard student who went straight to a line and is selecting
+   * words with the arrow keys, keeps their place: a late frame (a slow phone) must never pull focus away from them.
+   */
+  const focusIfLost = (target: () => HTMLElement | null | undefined) =>
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) return;
+      target()?.focus();
+    });
+
   /** Focuses a line, after the render that may have unmounted the control that had focus. */
-  const focusLine = (id: string) => requestAnimationFrame(() => (document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current)?.focus());
+  const focusLine = (id: string) => focusIfLost(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current);
 
   /** True when focus is in the phone's selection bar, which goes away once nothing is selected. */
   const inSelectionBar = (): boolean => Boolean(document.activeElement?.closest('.fi-selection-bar'));
@@ -202,11 +214,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setLines(result.lines);
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
-    if (!follow && next) requestAnimationFrame(() => addButton.current?.focus());
-    if (how === 'blur' && toOwnRow && !result.lines.some((line) => line.id === id)) requestAnimationFrame(() => addButton.current?.focus());
-    if (how === 'escape') {
-      requestAnimationFrame(() => (document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current)?.focus());
-    }
+    if (!follow && next) focusIfLost(() => addButton.current);
+    if (how === 'blur' && toOwnRow && !result.lines.some((line) => line.id === id)) focusIfLost(() => addButton.current);
+    if (how === 'escape') focusLine(id);
     return true;
   };
 
@@ -219,7 +229,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       setEditError('');
       rejected.current = false;
     }
-    requestAnimationFrame(() => addButton.current?.focus());
+    focusIfLost(() => addButton.current);
   };
 
   const onKeyboard = (id: string, keyboard: KeyboardRange | null) => {
@@ -238,7 +248,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const removeBlank = (id: string, seg: number) => {
     update(id, (line) => unmarkBlank(line, seg));
     setBlank(null);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`)?.focus());
+    focusIfLost(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`));
   };
 
   const study = () => {
@@ -299,7 +309,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
    */
   const closePractice = () => {
     setView('edit');
-    requestAnimationFrame(() => (document.querySelector<HTMLElement>('[data-fi-root] [data-fi-study]') ?? addButton.current)?.focus());
+    focusIfLost(() => document.querySelector<HTMLElement>('[data-fi-root] [data-fi-study]') ?? addButton.current);
   };
 
   const menu = (
