@@ -19,7 +19,7 @@ const runtimeProperties = new Set([
   'bt-y',
   'bt-w',
   'bt-h',
-  'bt-mini-r',
+  'bt-mini-l',
   'tx-x',
   'tx-y',
   'tx-s',

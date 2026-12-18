@@ -225,6 +225,50 @@ test('select with taps only: Move then tap the board, Bigger and Smaller', async
   await expect(page.getByTestId('mini-move')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('the selection chip stays fully on the board and clickable at the left and right edges', async ({ page }) => {
+  await open(page);
+  await pickTool(page, 'shape');
+  await page.getByTestId('shape-rectangle').click();
+  const spot = await freeSpot(page);
+  for (const side of ['left', 'right'] as const) {
+    // Draw a small mark near the chosen edge with the bar closed (it would cover the left edge), then select everything.
+    const pad = await page.evaluate(() => { const r = document.querySelector('[data-testid="board-pad"]')!.getBoundingClientRect(); return { left: r.left, right: r.right }; });
+    const x = side === 'left' ? pad.left + 70 : pad.right - 100;
+    await page.locator('[data-testid="tools-close"]:visible, [data-testid="tools-open-dock"][aria-expanded="true"]:visible').first().click();
+    await drag(page, { x, y: spot.y }, { x: x + 30, y: spot.y + 24 });
+    await openTools(page);
+    await page.getByTestId('tool-select').click();
+    await page.getByTestId('tool-select').focus();
+    await page.keyboard.press('Control+a');
+    await expect(page.getByTestId('select-frame')).toBeVisible();
+    const inside = await page.evaluate(() => {
+      const p = document.querySelector('[data-testid="board-pad"]')!.getBoundingClientRect();
+      return ['mini-move', 'mini-bigger', 'mini-smaller', 'mini-duplicate', 'mini-delete'].map((id) => {
+        const b = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return b.left >= p.left && b.right <= p.right;
+      });
+    });
+    expect(inside).toEqual([true, true, true, true, true]);
+    // Each is clickable: Bigger really grows the mark, Move can be armed, Delete removes it.
+    const before = (await strokes(page).last().boundingBox())!;
+    await page.getByTestId('mini-bigger').click();
+    expect((await strokes(page).last().boundingBox())!.width).toBeGreaterThan(before.width);
+    await page.getByTestId('mini-smaller').click();
+    await page.getByTestId('mini-move').click();
+    await expect(page.getByTestId('mini-move')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('mini-move').click();
+    await page.getByTestId('mini-duplicate').click();
+    await expect(strokes(page)).toHaveCount(2);
+    await page.getByTestId('mini-delete').click();
+    await expect(strokes(page)).toHaveCount(1);
+    await page.getByTestId('tool-select').focus();
+    await page.keyboard.press('Control+a');
+    await page.getByTestId('mini-delete').click();
+    await expect(strokes(page)).toHaveCount(0);
+    await page.getByTestId('tool-shape').click();
+  }
+});
+
 test('select: Delete in the bar, and Escape lets go; the keyboard can select everything', async ({ page }) => {
   await open(page);
   await pickTool(page, 'shape');
