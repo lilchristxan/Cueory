@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createNotebookStore, NotebookSaveError, pagesFromRows, saveClipArgs, savePageArgs, type NotebookClient,
 } from '../../src/islands/notebook/notebookstore';
-import { LAB_COURSE_ID, mergeStored, newId, type NotebookPage } from '../../src/islands/notebook/pages';
+import { LAB_COURSE_ID, mergeStored, newId, withoutDeleted, type NotebookPage } from '../../src/islands/notebook/pages';
 import { isNetworkError } from '../../src/islands/notebook/autosave';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -142,6 +142,16 @@ describe('mergeStored', () => {
   });
 });
 
+describe('withoutDeleted', () => {
+  it('leaves out pages deleted for good, and the pages under them, so a later read never brings them back', () => {
+    const parent = page({ id: id(30) });
+    const child = page({ id: id(31), parentId: id(30) });
+    const other = page({ id: id(32) });
+    expect(withoutDeleted([parent, child, other], new Set([id(30)]))).toEqual([other]);
+    expect(withoutDeleted([parent, other], new Set())).toEqual([parent, other]);
+  });
+});
+
 describe('the store', () => {
   it('keeps nothing and calls nothing when signed out or when accounts are off', async () => {
     const { client, calls } = fakeClient({ userId: null });
@@ -272,6 +282,18 @@ describe('the store', () => {
     const { client, calls } = fakeClient({ userId: null });
     await storeFor(client).deletePages([id(1)]);
     expect(calls).toEqual([]);
+  });
+
+  it('fails a save with nobody signed in once an account notebook was read, so autosave keeps the page', async () => {
+    const fake = fakeClient({ tables: { notebooks: [], pages: [] } });
+    const store = storeFor(fake.client);
+    await store.loadPages();
+    fake.signIn(null);
+    const error = await store.savePage(page()).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(NotebookSaveError);
+    expect((error as NotebookSaveError).reason).toBe('signedOut');
+    await expect(store.deletePages([id(1)])).rejects.toBeInstanceOf(NotebookSaveError);
+    expect(fake.calls).toEqual([]);
   });
 
   it('starts over when someone else signs in on the device', async () => {

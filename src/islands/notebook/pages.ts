@@ -177,3 +177,9 @@ export function mergeStored(local: readonly NotebookPage[], stored: readonly Not
   for (const page of fresh) if (page.parentId && keep.has(page.id)) keep.add(page.parentId);
   return [...stored, ...fresh.filter((page) => keep.has(page.id))];
 }
+
+/** The pages, without any deleted for good (and without the pages that sat under one). */
+export function withoutDeleted(pages: readonly NotebookPage[], deleted: ReadonlySet<string>): NotebookPage[] {
+  if (deleted.size === 0) return [...pages];
+  return pages.filter((page) => !deleted.has(page.id) && !(page.parentId !== null && deleted.has(page.parentId)));
+}

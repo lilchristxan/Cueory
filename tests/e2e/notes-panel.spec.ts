@@ -117,3 +117,47 @@ test('signed in: the pages kept with the account open in the panel', async ({ pa
   await expect(panel(page).getByRole('textbox', { name: 'Page title' })).toHaveValue('Kept page');
   await expect(panel(page).locator('.nb-prose')).toContainText('Written on another device.');
 });
+
+test('signed in: a notebook that fails to open says so, tries again, and saves nothing until it opens', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const calls = await openFixture(page, { signedIn: true, failReads: 1 });
+  await notesButton(page).click();
+  const notice = panel(page).locator('[data-load-failed]');
+  await expect(notice).toHaveText("Your saved notes couldn't open. Cueory will keep trying; changes here aren't saved until then.");
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Written while it could not open');
+  expect(calls.filter((call) => call.fn === 'save_page')).toEqual([]);
+  // The retry a second later works: the notice goes, and the page written meanwhile is saved.
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(() => calls.some((call) => call.fn === 'save_page' && call.args.title === 'Written while it could not open')).toBe(true);
+  expect(calls.filter((call) => call.fn === 'read:pages').length).toBeGreaterThanOrEqual(2);
+});
+
+test('signed in: a page deleted for good before the account store arrives is deleted from the account and never comes back', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  let release!: () => void;
+  const holdStore = new Promise<void>((resolve) => { release = resolve; });
+  const calls = await openFixture(page, { signedIn: true, holdStore, staleDeletes: true });
+  await notesButton(page).click();
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Doomed');
+  await panel(page).getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const side = panel(page).getByRole('navigation', { name: 'Pages' });
+  if (!(await side.isVisible())) await panel(page).getByRole('button', { name: 'Expand sidebar' }).click();
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await panel(page).getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog', { name: 'Delete 1 page forever?' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(panel(page).getByText('Trash is empty')).toBeVisible();
+  expect(calls).toEqual([]);
+
+  release();
+  await expect.poll(() => calls.map((call) => call.fn)).toContain('read:pages');
+  const fns = calls.map((call) => call.fn);
+  expect(fns.indexOf('delete:pages')).toBeGreaterThanOrEqual(0);
+  expect(fns.indexOf('delete:pages')).toBeLessThan(fns.indexOf('read:pages'));
+  expect(calls.find((call) => call.fn === 'delete:pages')!.args.ids as string[]).toHaveLength(1);
+  // The read still returned the deleted page (it raced the delete); it stays gone.
+  await page.waitForTimeout(500);
+  await expect(panel(page).getByText('Trash is empty')).toBeVisible();
+  await expect(panel(page).getByText('Deleted for good')).toHaveCount(0);
+  expect(calls.filter((call) => call.fn === 'save_page' && call.args.title === 'Doomed')).toEqual([]);
+});

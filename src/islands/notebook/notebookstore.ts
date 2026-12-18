@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { getSupabase } from '../supabaseclient';
+import { isNetworkError } from './autosave';
 import { cleanText, type Clip } from './clips';
 import { courseName, courses, LAB_COURSE_ID, type NotebookPage } from './pages';
 
@@ -93,7 +94,9 @@ function reasonFor(error: unknown): NotebookSaveReason {
   if (code === '28000' || code === '42501' || code === 'PGRST301' || code === 'PGRST303') return 'signedOut';
   if (code === '54000') return 'full';
   if (code === '22023' || code === '23514' || code === '23503' || code === '22P02') return 'refused';
-  return 'offline';
+  // No answer from the server at all is the connection; any other answer (a server error) is not.
+  const message = plainObject(error) && typeof error.message === 'string' ? error.message : '';
+  return !message || isNetworkError(error) ? 'offline' : 'refused';
 }
 
 /** The notebook a page's course id names: a course notebook, or the anatomy lab's. */
@@ -153,7 +156,8 @@ async function readAll(client: NotebookClient, table: 'notebooks' | 'pages', col
     let query = client.from(table).select(columns).order('id', { ascending: true });
     if (cursor !== null) query = query.gt('id', cursor);
     const reply = await query.range(0, READ_PAGE - 1);
-    if (!reply || reply.error != null || !Array.isArray(reply.data)) throw new Error('notebook read failed');
+    if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
+    if (!Array.isArray(reply.data)) throw new Error('notebook read failed');
     for (const entry of reply.data as unknown[]) {
       if (!plainObject(entry)) throw new Error('invalid notebook row');
       const id = text(entry, 'id');
@@ -220,12 +224,24 @@ export type AccountNotebookStore = NotebookStore & {
 
 export function createNotebookStore({ getClient, origin = () => window.location.origin }: NotebookStoreOptions): AccountNotebookStore {
   let loadedFor: string | null = null;
+  /** True once an account's notebook has been read on this page: from then on, a save with nobody signed in is a failure. */
+  let everLoaded = false;
   const lastSent = new Map<string, string>();
   const queues = new Map<string, Promise<void>>();
   /** Clips waiting for their page's first save (autosave saves the page a moment later). */
   const waitingClips = new Map<string, Record<string, unknown>[]>();
   /** Pages deleted for good: a save that was still waiting for them is dropped instead of bringing them back. */
   const deleted = new Set<string>();
+
+  /**
+   * The signed-in student for a write. Nobody signed in is a quiet no-op only while no account's notebook was ever read
+   * here (signed-out use); after that it fails, so autosave keeps the page and tells the student.
+   */
+  async function writer(): Promise<{ client: NotebookClient; userId: string } | null> {
+    const who = await signedIn();
+    if (!who && everLoaded) throw new NotebookSaveError('signedOut');
+    return who;
+  }
 
   /** The client and the signed-in student, or null when nobody is signed in (or accounts are off). */
   async function signedIn(): Promise<{ client: NotebookClient; userId: string } | null> {
@@ -277,7 +293,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     },
 
     async savePage(page) {
-      const who = await signedIn();
+      const who = await writer();
       if (!who) return;
       const args = savePageArgs(page);
       if (!args) throw new NotebookSaveError('refused');
@@ -314,15 +330,16 @@ export function createNotebookStore({ getClient, origin = () => window.location.
           if (args) lastSent.set(`${who.userId}:${args.id as string}`, JSON.stringify(args));
         }
         loadedFor = who.userId;
+        everLoaded = true;
         return pages;
-      } catch {
+      } catch (error) {
         loadedFor = null;
-        throw new NotebookSaveError('offline');
+        throw error instanceof NotebookSaveError ? error : new NotebookSaveError('refused');
       }
     },
 
     async saveClip(page, clip) {
-      const who = await signedIn();
+      const who = await writer();
       if (!who) return;
       const args = saveClipArgs(page.id, clip, origin());
       if (!args) return;
@@ -338,7 +355,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     },
 
     async deletePages(ids) {
-      const who = await signedIn();
+      const who = await writer();
       if (!who) return;
       const wanted = [...new Set(ids.map((value) => value.toLowerCase()))].filter((value) => UUID.test(value));
       if (!wanted.length) return;
