@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { docFromPlain } from '../../src/lib/math-board/textdoc';
 import {
   BoardModel, PALM_HOLD_MS, PalmGuard, PEN, ZOOM_FLOOR, hitsStroke, nextPaper, pressureWidth, strokePath, toLocal, zoomIn, zoomLabel, zoomOut,
   type PointerInput,
@@ -539,5 +540,92 @@ describe('tap-only move and resize of a selection', () => {
     expect(b.selectionRect!.w).toBeGreaterThan(w);
     b.shrink();
     expect(b.selectionRect!.w).toBeCloseTo(w, 0);
+  });
+});
+
+describe('text boxes on the board', () => {
+  const textDoc = (t: string) => docFromPlain(t);
+  const withText = () => {
+    const b = new BoardModel();
+    b.setTool('text');
+    b.down(at(200, 120));
+    b.up();
+    const id = b.editing!;
+    b.setDoc(id, textDoc('hello'));
+    b.measureText(id, 100, 30);
+    return { b, id };
+  };
+  it('a click starts a box where the pointer was lifted and gives it the keyboard; a drag does not', () => {
+    const b = new BoardModel();
+    b.setTool('text');
+    expect(b.down(at(200, 120))).toBe(true);
+    b.move(at(260, 160));
+    b.up();
+    expect(b.texts).toHaveLength(0);
+    b.down(at(200, 120));
+    b.up();
+    expect(b.texts).toHaveLength(1);
+    expect(b.texts[0]).toMatchObject({ x: 200, y: 120, scale: 1 });
+    expect(b.editing).toBe(b.texts[0]!.id);
+    expect(b.canUndo).toBe(false);
+  });
+  it('an empty box goes away when the keyboard leaves it; a typed one stays and is one step to undo', () => {
+    const b = new BoardModel();
+    b.setTool('text');
+    b.down(at(10, 10)); b.up();
+    b.setEditing(null);
+    expect(b.texts).toHaveLength(0);
+    const { b: c, id } = withText();
+    c.setDoc(id, textDoc('hello there'));
+    c.setEditing(null);
+    expect(c.texts).toHaveLength(1);
+    c.undo();
+    expect(c.texts).toHaveLength(0);
+    c.redo();
+    expect(c.texts[0]!.doc.paras[0]!.runs[0]!.t).toBe('hello there');
+  });
+  it('formatting is its own step; typing after it is another', () => {
+    const { b, id } = withText();
+    b.setDoc(id, textDoc('hello again'), true);
+    b.undo();
+    expect(b.texts[0]!.doc.paras[0]!.runs[0]!.t).toBe('hello');
+  });
+  it('the Select tool holds text with marks: box, move, resize, duplicate, delete', () => {
+    const { b, id } = withText();
+    b.setEditing(null);
+    b.setTool('select');
+    drag(b, [150, 80], [400, 200]);
+    expect(b.selected).toEqual([id]);
+    expect(b.selectionRect).toMatchObject({ x: 200, y: 120, w: 100, h: 30 });
+    drag(b, [220, 130], [260, 150]);
+    expect(b.texts[0]).toMatchObject({ x: 240, y: 140 });
+    b.grow();
+    expect(b.texts[0]!.scale).toBeGreaterThan(1);
+    b.duplicate();
+    expect(b.texts).toHaveLength(2);
+    b.deleteSelection();
+    expect(b.texts).toHaveLength(1);
+    b.undo();
+    expect(b.texts).toHaveLength(2);
+  });
+  it('the eraser removes a box it touches, and wipe clears them', () => {
+    const { b } = withText();
+    b.setEditing(null);
+    b.setTool('eraser');
+    drag(b, [210, 130], [215, 135]);
+    expect(b.texts).toHaveLength(0);
+    b.undo();
+    expect(b.texts).toHaveLength(1);
+    b.wipe();
+    expect(b.texts).toHaveLength(0);
+  });
+  it('placeText (the keyboard way) starts a box at the top left, then below the last one', () => {
+    const b = new BoardModel();
+    const a = b.placeText();
+    expect(b.texts[0]).toMatchObject({ x: 24, y: 24 });
+    b.setDoc(a, textDoc('x'));
+    b.measureText(a, 50, 30);
+    b.placeText();
+    expect(b.texts[1]!.y).toBe(78);
   });
 });

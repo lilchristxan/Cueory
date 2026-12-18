@@ -10,7 +10,7 @@
  */
 
 import { constrainEnd, isTinyShape, shapeOutline, shapePath, type LineStyle, type ShapeKind, type XY } from './shapes';
-import { clampScale, scaleText, textBounds, translateText, isEmptyDoc, emptyDoc, type TextBox, type TextDoc } from './textdoc';
+import { scaleText, textBounds, translateText, isEmptyDoc, emptyDoc, type TextBox, type TextDoc } from './textdoc';
 import { DUPLICATE_OFFSET, SCALE_STEP, containsPoint, rectOf, rectsOverlap, resizeRect, scalePoint, unionRect, type HandleId, type Rect } from './selection';
 
 /** The tools in the bar, in order: pen, highlighter, shapes, select, eraser. "hand" is no tool at all: the page is handed back to the question. */
