@@ -1050,6 +1050,24 @@ async function validatePuzzleCsv(
   return [...new Set(problems)];
 }
 
+/** A practice quiz sheet: every row needs a question, at least two options, and "correct" option numbers that exist. */
+function validatePracticeQuizCsv(shown: string, table: ParsedCsvTable): string[] {
+  const optionCols = table.header.filter((name) => /^option \d+$/.test(name));
+  const problems: string[] = [];
+  if (optionCols.length < 2) problems.push(`${shown} row 1: add at least two option columns ("option 1", "option 2").`);
+  if (!table.rows.length) problems.push(`${shown} row 1: the spreadsheet has no question rows under the header row.`);
+  if (problems.length) return problems;
+  for (const row of table.rows) {
+    const filled = optionCols.filter((name) => (row.values[name] ?? '').trim() !== '').map((name) => Number(name.slice(7)));
+    if (!(row.values.question ?? '').trim()) problems.push(`${shown} row ${row.line}: the question column is empty.`);
+    if (filled.length < 2) problems.push(`${shown} row ${row.line}: needs at least two filled option columns.`);
+    const wanted = (row.values.correct ?? '').split(/[;,|\s]+/).filter(Boolean);
+    if (!wanted.length) problems.push(`${shown} row ${row.line}: the correct column needs at least one option number such as 1 or 1;3.`);
+    else if (wanted.some((token) => !filled.includes(Number(token)))) problems.push(`${shown} row ${row.line}: the correct column names an option number that is empty or missing.`);
+  }
+  return problems;
+}
+
 async function validateCsv(file: string, shown: string): Promise<string[]> {
   const text = readFileSync(file, 'utf8');
   const firstCheck = parseTable(text, shown, true);
@@ -1109,6 +1127,11 @@ async function validateCsv(file: string, shown: string): Promise<string[]> {
   }
   if (stem.includes('word-path') || stem.includes('wordpath') || header.includes('cells')) {
     return validatePuzzleCsv(file, shown, text, 'word path');
+  }
+
+  // 2b. Practice quiz sheets (question, option 1..n, correct, explanation): the format the practice quiz builder imports
+  if (header.includes('question') && header.includes('option 1') && header.includes('correct')) {
+    return validatePracticeQuizCsv(shown, firstCheck);
   }
 
   // 3. Batch CSV files
