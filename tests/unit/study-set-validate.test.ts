@@ -471,3 +471,23 @@ describe('study set: case order, label and step fields', () => {
     expectOnly((set) => { delete checks(set).moment; }, 'required', `${checkAt}.moment`);
   });
 });
+
+describe('study set: note documents', () => {
+  const doc = (content: unknown) => (set: Obj) => { item(set, 'note').doc = { type: 'doc', content }; };
+  it('accepts the notebook\'s own nodes', () => {
+    expect(codes(doc([
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Bees' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Honey', marks: [{ type: 'bold' }, { type: 'highlight' }] }] },
+      { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
+      { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: true }, content: [{ type: 'paragraph' }] }] },
+      { type: 'toggle', content: [{ type: 'toggleSummary' }, { type: 'toggleBody', content: [{ type: 'paragraph' }] }] },
+    ]))).toEqual([]);
+  });
+  it('rejects content that is not a node list', () => expectOnly(doc('not a node array'), 'bad-value', 'items[9].doc'));
+  it('rejects a node type the notebook does not have', () => expectOnly(doc([{ type: 'codeBlock' }]), 'bad-value', 'items[9].doc'));
+  it('rejects an unknown mark', () => expectOnly(doc([{ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'code' }] }] }]), 'bad-value', 'items[9].doc'));
+  it('rejects nodes in the wrong place', () => {
+    expectOnly(doc([{ type: 'text', text: 'loose text' }]), 'bad-value', 'items[9].doc');
+    expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleBody', content: [{ type: 'paragraph' }] }] }]), 'bad-value', 'items[9].doc');
+  });
+});

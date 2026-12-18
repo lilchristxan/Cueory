@@ -4,7 +4,10 @@
  * returns every problem it finds, each with a stable `code`, the `path` of the field and a plain-words `message`.
  * Nothing is repaired or truncated here.
  */
+import { getSchema } from '@tiptap/core';
+import type { Schema } from '@tiptap/pm/model';
 import { KIND_DEFAULTS, LIMITS as DIAGRAM_LIMITS, SWATCH_NAMES } from '../islands/diagram';
+import { notebookExtensions } from '../islands/notebook/extensions';
 import { courses } from '../islands/notebook/pages';
 import { ACTIVITY_IDS } from '../lib/math-board/problems';
 import { SITE_NAMES } from '../lib/medkit/sites';
@@ -49,6 +52,18 @@ const SHAPE_KINDS: readonly string[] = Object.keys(KIND_DEFAULTS);
 const SWATCHES: readonly string[] = Object.keys(SWATCH_NAMES);
 const SITE_IDS: readonly string[] = Object.keys(SITE_NAMES);
 const SYRINGES: readonly string[] = SYRINGE_IDS;
+let notebookSchema: Schema | undefined;
+
+/** Why `doc` is not a document the notebook editor can open, or undefined when it is one. */
+function notebookDocProblem(doc: Obj): string | undefined {
+  notebookSchema ??= getSchema(notebookExtensions());
+  try {
+    notebookSchema.nodeFromJSON(doc).check();
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
 
 class Checker {
   readonly problems: Problem[] = [];
@@ -652,8 +667,12 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
 function checkNote(c: Checker, item: Obj, at: string, id: string | undefined, context: SetContext): void {
   c.str(item, 'title', at, LIMITS.note.title);
   const doc = c.present(item, 'doc', at);
-  if (doc !== undefined && doc !== null && !(record(doc) && doc.type === 'doc')) {
-    c.add(join(at, 'doc'), 'bad-value', '"doc" must be a notebook document (type "doc") or null.');
+  if (doc !== undefined && doc !== null) {
+    if (!(record(doc) && doc.type === 'doc')) c.add(join(at, 'doc'), 'bad-value', '"doc" must be a notebook document (type "doc") or null.');
+    else {
+      const reason = notebookDocProblem(doc);
+      if (reason !== undefined) c.add(join(at, 'doc'), 'bad-value', `"doc" is not a document the notebook can open: ${reason}`);
+    }
   }
   const courseId = c.oneOf(item, 'courseId', at, COURSE_IDS);
   const parentId = c.str(item, 'parentId', at, undefined, true);
