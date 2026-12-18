@@ -227,6 +227,45 @@ describe('the store', () => {
     expect(calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip', 'save_clip']);
   });
 
+  it('keeps a clip on a saved page that fails to send, and sends it again until it is written', async () => {
+    const offline: Reply = { data: null, error: { message: 'Failed to fetch' } };
+    const replies: Reply[] = [{ data: null, error: null }, offline, offline, { data: null, error: null }];
+    const timers: Array<() => void> = [];
+    const fake = fakeClient({ rpc: () => replies.shift()! });
+    const store = createNotebookStore({
+      getClient: async () => fake.client, origin: () => 'https://cueory.app',
+      retry: { target: null, isOnline: () => true, setTimer: (run) => { timers.push(run); return timers.length; }, clearTimer: () => undefined },
+    });
+    await store.savePage(page());
+    await expect(store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' })).rejects.toBeInstanceOf(NotebookSaveError);
+    expect(store.hasPending()).toBe(true);
+    expect(timers).toHaveLength(1);
+    timers.shift()!();
+    for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip', 'save_clip', 'save_clip']);
+    expect(fake.calls[3]!.args.text_content).toBe('pulse');
+    expect(store.hasPending()).toBe(false);
+  });
+
+  it('saves the page even when its waiting clip fails, and sends the clip again later', async () => {
+    const offline: Reply = { data: null, error: { message: 'Failed to fetch' } };
+    const replies: Reply[] = [{ data: null, error: null }, offline, offline, { data: null, error: null }];
+    const timers: Array<() => void> = [];
+    const fake = fakeClient({ rpc: () => replies.shift()! });
+    const store = createNotebookStore({
+      getClient: async () => fake.client, origin: () => 'https://cueory.app',
+      retry: { target: null, isOnline: () => true, setTimer: (run) => { timers.push(run); return timers.length; }, clearTimer: () => undefined },
+    });
+    await store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' });
+    await expect(store.savePage(page())).resolves.toBeUndefined();
+    for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store.hasPending()).toBe(true);
+    timers.shift()!();
+    for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip', 'save_clip', 'save_clip']);
+    expect(store.hasPending()).toBe(false);
+  });
+
   it('drops a save that arrives after the page was deleted for good, so it does not come back', async () => {
     const { client, calls } = fakeClient();
     const store = storeFor(client);

@@ -193,7 +193,13 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
         const kept = withoutDeleted(read, deletedForGood.current);
         // The pages just read are already saved: autosave only sends them again once they change.
         for (const page of kept) seen.current.set(page.id, page);
-        if (kept.length) setPages((previous) => mergeStored(previous, kept));
+        if (kept.length) {
+          // Text typed in the last moments goes into the pages first, so the page being written on is kept, and stays open.
+          flushRef.current();
+          setPages((previous) => mergeStored(previous, kept));
+          const shown = shownId.current;
+          setCurrentId((id) => id ?? shown);
+        }
         setStored(true);
       },
       onState: setLoadState,
@@ -201,6 +207,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   }, [access]);
 
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
+  const shownId = useRef<string | null>(null);
+  shownId.current = current?.id ?? null;
 
   // The editor reports its text a moment after typing stops, and at once when it closes.
   const flush = useCallback(() => {
@@ -210,6 +218,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     pending.current = null;
     setPages((previous) => setDoc(previous, next.id, next.doc));
   }, []);
+  const flushRef = useRef(flush);
 
   // Every page that changed in any way (text, title, move, Trash, a clip, an import) goes to autosave. A change made before
   // autosave starts (the account's pages still loading) is picked up as soon as it does.
@@ -236,7 +245,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   useEffect(() => {
     if (!autosave && account?.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
-      const unsaved = autosave ? autosave.hasUnsaved() || Boolean(pending.current) : pages.some(hasContent) || Boolean(pending.current);
+      const unsaved = Boolean(pending.current) || Boolean(account?.hasPending()) || (autosave ? autosave.hasUnsaved() : pages.some(hasContent));
       if (!unsaved) return;
       event.preventDefault();
     };

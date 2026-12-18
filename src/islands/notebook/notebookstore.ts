@@ -235,6 +235,8 @@ export type AccountNotebookStore = NotebookStore & {
    * with the first try.
    */
   deletePages(ids: readonly string[]): Promise<void>;
+  /** True while a write (a page, a clip or a delete) is still on its way or waiting to be tried again. */
+  hasPending(): boolean;
   /** Calls `listener` now and whenever StoreProblems change. Returns the function that stops it. */
   onProblems(listener: (problems: StoreProblems) => void): () => void;
 };
@@ -338,11 +340,33 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     }
   }
 
+  /** Sends a saved page's waiting clips in order; each leaves the list only once it is written. */
+  async function sendClips(who: { client: NotebookClient; userId: string }, key: string): Promise<void> {
+    const clips = waitingClips.get(key);
+    while (clips?.length) {
+      await call(who.client, 'save_clip', clips[0]!);
+      clips.shift();
+    }
+    waitingClips.delete(key);
+  }
+
+  /** One try at everything still waiting: the deletes, then the clips of pages that are saved. */
+  async function sendPending(): Promise<void> {
+    await removeWaiting();
+    const who = await writer();
+    if (!who) throw new NotebookSaveError('signedOut');
+    for (const key of [...waitingClips.keys()]) {
+      if (key.startsWith(`${who.userId}:`) && lastSent.has(key)) await queue(key, () => sendClips(who, key));
+    }
+  }
+
+  const waiting = () => pendingDeletes.size > 0 || [...waitingClips.entries()].some(([key, clips]) => clips.length > 0 && lastSent.has(key));
+
   /**
-   * Deletes the waiting pages and keeps trying (loadretry.ts: growing delays, and at once when back online) until the
-   * account no longer holds them. The returned promise settles with the first try.
+   * Sends every waiting delete and clip, and keeps trying (loadretry.ts: growing delays, and at once when back online)
+   * until they are written. The returned promise settles with the first try.
    */
-  function runDeletes(): Promise<void> {
+  function runPending(): Promise<void> {
     if (deleteRun) return deleteRun;
     // Settled once, by the first try; the box keeps TypeScript from narrowing it to null.
     const box: { settle: { resolve: () => void; reject: (error: unknown) => void } | null } = { settle: null };
@@ -353,17 +377,17 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     first.catch(() => undefined);
     startLoadRetry({
       ...retry,
-      load: removeWaiting,
+      load: sendPending,
       onLoaded: () => {
         deleteRun = null;
         setProblems({ deletes: null });
         box.settle?.resolve();
         box.settle = null;
-        if (pendingDeletes.size) runDeletes().catch(() => undefined);
+        if (waiting()) runPending().catch(() => undefined);
       },
       onState: (state) => {
         if (state.status !== 'failed') return;
-        setProblems({ deletes: state.reason });
+        setProblems({ deletes: pendingDeletes.size ? state.reason : null });
         box.settle?.reject(new NotebookSaveError(state.reason === 'offline' ? 'offline' : 'refused'));
         box.settle = null;
       },
@@ -389,13 +413,11 @@ export function createNotebookStore({ getClient, origin = () => window.location.
           await call(who.client, 'save_page', args);
           lastSent.set(key, body);
         }
-        // The page is there now, so the clips saved onto it can say where they came from.
-        const clips = waitingClips.get(key);
-        while (clips?.length) {
-          await call(who.client, 'save_clip', clips[0]!);
-          clips.shift();
-        }
-        waitingClips.delete(key);
+        // The page is there now, so the clips saved onto it can say where they came from. A clip that fails stays waiting
+        // and is tried again on its own (runPending); the page itself is saved either way.
+        await sendClips(who, key).catch(() => {
+          runPending().catch(() => undefined);
+        });
       });
     },
 
@@ -425,13 +447,11 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (!args) return;
       const key = `${who.userId}:${page.id.toLowerCase()}`;
       if (deleted.has(key)) return;
-      // A page that has never been saved gets its clip right after its first save; otherwise the clip goes now, after
-      // any save of the page still on its way.
-      if (!lastSent.has(key)) {
-        waitingClips.set(key, [...(waitingClips.get(key) ?? []), args]);
-        return;
-      }
-      return queue(key, () => call(who.client, 'save_clip', args));
+      // Every clip waits until it is written. A page that has never been saved gets its clips right after its first save;
+      // otherwise they go now, after any save of the page still on its way. A clip that fails is tried again (runPending).
+      waitingClips.set(key, [...(waitingClips.get(key) ?? []), args]);
+      if (!lastSent.has(key)) return;
+      return queue(key, () => sendClips(who, key)).catch(() => runPending());
     },
 
     async deletePages(ids) {
@@ -444,7 +464,11 @@ export function createNotebookStore({ getClient, origin = () => window.location.
         waitingClips.delete(`${who.userId}:${value}`);
         pendingDeletes.add(value);
       }
-      return runDeletes();
+      return runPending();
+    },
+
+    hasPending() {
+      return pendingDeletes.size > 0 || queues.size > 0 || [...waitingClips.values()].some((clips) => clips.length > 0);
     },
 
     onProblems(listener) {

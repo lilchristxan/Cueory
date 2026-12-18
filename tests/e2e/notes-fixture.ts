@@ -54,6 +54,8 @@ export async function openFixture(
     staleDeletes?: boolean;
     /** How many reads of the pages fail (a server error) before they work. */
     failReads?: number;
+    /** Holds the reads of the pages until this settles. */
+    holdReads?: Promise<void>;
     /** How many deletes fail (a server error) before they work. */
     failDeletes?: number;
   },
@@ -73,6 +75,7 @@ export async function openFixture(
     }
     if (name === 'pages') {
       calls.push({ fn: 'read:pages', args: {} });
+      if (options.holdReads) await options.holdReads;
       if ((options.failReads ?? 0) > calls.filter((call) => call.fn === 'read:pages').length - 1) {
         return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
       }

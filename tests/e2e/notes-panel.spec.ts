@@ -182,3 +182,23 @@ test('signed in: a delete from the Trash that fails is shown and tried again unt
   expect(deletes).toHaveLength(2);
   expect(deletes[1]!.args.ids).toEqual(deletes[0]!.args.ids);
 });
+
+test('signed in: text typed just before the account notebook opens is kept, stays open, and is saved', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  let release!: () => void;
+  const holdReads = new Promise<void>((resolve) => { release = resolve; });
+  const notebook = '00000000-0000-4000-8000-0000000000a0';
+  const calls = await openFixture(page, { signedIn: true, holdReads, notebook: {
+    notebooks: [{ id: notebook, kind: 'course', course_id: 'fundamentals' }],
+    pages: [{ id: '00000000-0000-4000-8000-0000000000a1', notebook_id: notebook, parent_id: null, title: 'Kept page', trashed_at: null,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }] }, created_at: '2026-12-01T00:00:00Z' }],
+  } });
+  await notesButton(page).click();
+  await expect.poll(() => calls.some((call) => call.fn === 'read:pages')).toBe(true);
+  await panel(page).locator('.nb-prose').click();
+  await page.keyboard.type('Typed a moment ago');
+  // The read finishes well inside the editor's 300 ms wait, while the text is still only in the editor.
+  release();
+  await expect.poll(() => calls.some((call) => call.fn === 'save_page' && JSON.stringify(call.args.doc).includes('Typed a moment ago'))).toBe(true);
+  await expect(panel(page).locator('.nb-prose')).toContainText('Typed a moment ago');
+});
