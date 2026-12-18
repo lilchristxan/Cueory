@@ -30,6 +30,12 @@ function fakeClient(options: {
       return options.rpc ? options.rpc(fn, args) : { data: null, error: null };
     },
     from: (table) => ({
+      delete: () => ({
+        in: async (column: string, values: string[]) => {
+          calls.push({ fn: `delete:${table}`, args: { [column]: values } });
+          return { data: null, error: null };
+        },
+      }),
       select: () => {
         let after: string | null = null;
         const query = {
@@ -216,6 +222,30 @@ describe('the store', () => {
     expect(reasons).toEqual(['full', 'signedOut', 'offline']);
     await store.savePage(page());
     expect(calls).toHaveLength(4);
+  });
+
+  it('deletes pages for good after the saves still on their way, in chunks of 100', async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((resolve) => { release = resolve; });
+    const fake = fakeClient({ rpc: async () => { await slow; return { data: null, error: null }; } });
+    const store = storeFor(fake.client);
+    const saving = store.savePage(page());
+    const ids = Array.from({ length: 150 }, (_, n) => id(200 + n));
+    const deleting = store.deletePages([...ids, 'not-an-id']);
+    for (let tick = 0; tick < 20; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    // The save is on its way and the delete waits for it.
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page']);
+    release();
+    await Promise.all([saving, deleting]);
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page', 'delete:pages', 'delete:pages']);
+    expect((fake.calls[1]!.args.id as string[]).length).toBe(100);
+    expect((fake.calls[2]!.args.id as string[]).length).toBe(50);
+  });
+
+  it('deletes nothing when signed out', async () => {
+    const { client, calls } = fakeClient({ userId: null });
+    await storeFor(client).deletePages([id(1)]);
+    expect(calls).toEqual([]);
   });
 
   it('starts over when someone else signs in on the device', async () => {

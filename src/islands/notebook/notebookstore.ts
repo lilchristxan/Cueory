@@ -58,7 +58,10 @@ interface NotebookQuery {
 export interface NotebookClient {
   auth: { getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }> };
   rpc(fn: 'save_page' | 'save_clip', args: Record<string, unknown>): PromiseLike<Reply>;
-  from(table: 'notebooks' | 'pages'): { select(columns: string): NotebookQuery };
+  from(table: 'notebooks' | 'pages'): {
+    select(columns: string): NotebookQuery;
+    delete(): { in(column: string, values: string[]): PromiseLike<Reply> };
+  };
 }
 
 /** The database's caps (20261218090000_notebooks_pages_clips.sql). */
@@ -208,6 +211,11 @@ export interface NotebookStoreOptions {
 export type AccountNotebookStore = NotebookStore & {
   /** Records where a saved clip came from, after the page it landed on is saved. */
   saveClip(page: NotebookPage, clip: Clip): Promise<void>;
+  /**
+   * Deletes pages for good (from the Trash), after every save still on its way. Their child pages and clips go with
+   * them (on delete cascade).
+   */
+  deletePages(ids: readonly string[]): Promise<void>;
 };
 
 export function createNotebookStore({ getClient, origin = () => window.location.origin }: NotebookStoreOptions): AccountNotebookStore {
@@ -305,6 +313,26 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (!args) return;
       // After the page's own save, so the page is there for the clip to belong to.
       return queue(`${who.userId}:${page.id.toLowerCase()}`, () => call(who.client, 'save_clip', args));
+    },
+
+    async deletePages(ids) {
+      const who = await signedIn();
+      if (!who) return;
+      const wanted = [...new Set(ids.map((value) => value.toLowerCase()))].filter((value) => UUID.test(value));
+      if (!wanted.length) return;
+      // A save still on its way could otherwise bring a deleted page back, or keep a child page under it.
+      await Promise.allSettled([...queues.values()]);
+      for (let start = 0; start < wanted.length; start += 100) {
+        const chunk = wanted.slice(start, start + 100);
+        let reply: Reply;
+        try {
+          reply = await who.client.from('pages').delete().in('id', chunk);
+        } catch {
+          throw new NotebookSaveError('offline');
+        }
+        if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
+        for (const value of chunk) lastSent.delete(`${who.userId}:${value}`);
+      }
     },
   };
 }
