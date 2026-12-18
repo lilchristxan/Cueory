@@ -1,0 +1,1 @@
+status: Fix WebKit box-shadow focus regression in tests/e2e/a11y-sweep.spec.ts by setting `appearance: none` on `#second` and `#third` in the tab-audit fixture so WebKit computes `box-shadow` instead of suppressing it under native button theming; verified on webkit-phone, webkit-desktop, phone, and desktop, plus npm run check and npm run build.
