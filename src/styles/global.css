@@ -3070,7 +3070,6 @@ html:has(dialog.mode-preview[open]) {
      container units resolve where it is used, against the panel. */
   .sudoku-panel {
     --sudoku-cell-fit: max(var(--sudoku-cell-floor), min(calc((100cqi - var(--sudoku-board-frame)) / 9), clamp(var(--sudoku-cell-min), min(calc((100vh - var(--sudoku-height-reserve)) / 9), calc((100vw - var(--sudoku-width-reserve)) / 9)), var(--sudoku-cell-max))));
-    --sudoku-cell-fit: max(var(--sudoku-cell-floor), round(down, min(calc((100cqi - var(--sudoku-board-frame)) / 9), clamp(var(--sudoku-cell-min), min(calc((100vh - var(--sudoku-height-reserve)) / 9), calc((100vw - var(--sudoku-width-reserve)) / 9)), var(--sudoku-cell-max))), var(--sudoku-cell-step)));
     --sudoku-board-width: calc(var(--sudoku-cell-fit) * 9 + var(--sudoku-box-line) * 2);
     container: sudoku-panel / inline-size;
     display: flex;
@@ -3082,7 +3081,13 @@ html:has(dialog.mode-preview[open]) {
   @media (orientation: landscape) and (min-width: 64rem) {
     .sudoku-panel {
       --sudoku-cell-fit: max(var(--sudoku-cell-floor), min(calc((100cqi - var(--sudoku-board-frame)) / 9), var(--sudoku-cell-board)));
-      --sudoku-cell-fit: max(var(--sudoku-cell-floor), round(down, min(calc((100cqi - var(--sudoku-board-frame)) / 9), var(--sudoku-cell-board)), var(--sudoku-cell-step)));
+    }
+  }
+  /* Whole-pixel squares where the browser supports round(); elsewhere the declarations above stay in force. */
+  @supports (width: round(down, 1%, 1%)) {
+    .sudoku-panel { --sudoku-cell-fit: max(var(--sudoku-cell-floor), round(down, min(calc((100cqi - var(--sudoku-board-frame)) / 9), clamp(var(--sudoku-cell-min), min(calc((100vh - var(--sudoku-height-reserve)) / 9), calc((100vw - var(--sudoku-width-reserve)) / 9)), var(--sudoku-cell-max))), var(--sudoku-cell-step))); }
+    @media (orientation: landscape) and (min-width: 64rem) {
+      .sudoku-panel { --sudoku-cell-fit: max(var(--sudoku-cell-floor), round(down, min(calc((100cqi - var(--sudoku-board-frame)) / 9), var(--sudoku-cell-board)), var(--sudoku-cell-step))); }
     }
   }
   /* Top to bottom: levels, the time and error line, five equal icon buttons spread across the board's width, the board. */
