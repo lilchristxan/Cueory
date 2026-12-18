@@ -1,0 +1,88 @@
+/* Medication kit: clocks and watches. Every colour is a --mk-clock-* token. */
+.mk-clock { display: inline-block; line-height: 0; flex: none; max-width: 100%; }
+.mk-clock[data-size="sm"] { width: var(--mk-clock-sm); }
+.mk-clock[data-size="md"] { width: var(--mk-clock-md); }
+.mk-clock[data-size="lg"] { width: var(--mk-clock-lg); }
+.mk-clock[data-face="digital"][data-size="sm"] { width: calc(var(--mk-clock-sm) * 1.25); }
+.mk-clock[data-face="digital"][data-size="md"] { width: calc(var(--mk-clock-md) * 1.25); }
+.mk-clock[data-face="digital"][data-size="lg"] { width: calc(var(--mk-clock-lg) * 1.25); }
+.mk-clock[data-face="watch"][data-size="sm"] { width: calc(var(--mk-clock-sm) * 0.8); }
+.mk-clock[data-face="watch"][data-size="md"] { width: calc(var(--mk-clock-md) * 0.8); }
+.mk-clock[data-face="watch"][data-size="lg"] { width: calc(var(--mk-clock-lg) * 0.8); }
+.mk-clock-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.mk-clock-drop { fill: var(--mk-clock-shadow); opacity: 0.55; }
+
+/* gradients */
+.mk-clock-bz-a { stop-color: var(--mk-clock-bezel-a); }
+.mk-clock-bz-b { stop-color: var(--mk-clock-bezel-b); }
+.mk-clock-bz-c { stop-color: var(--mk-clock-bezel-c); }
+.mk-clock-bz-d { stop-color: var(--mk-clock-bezel-d); }
+.mk-clock-rim-a { stop-color: var(--mk-clock-rim); }
+.mk-clock-rim-b { stop-color: var(--mk-clock-glare-b); }
+.mk-clock-rim-c { stop-color: var(--mk-clock-rim); stop-opacity: 0.35; }
+.mk-clock-dial-a { stop-color: var(--mk-clock-dial-a); }
+.mk-clock-dial-b { stop-color: var(--mk-clock-dial-b); }
+.mk-clock-shade-0 { stop-color: var(--mk-clock-inner-shade); stop-opacity: 0; }
+.mk-clock-shade-1 { stop-color: var(--mk-clock-inner-shade); stop-opacity: 0.35; }
+.mk-clock-cap-a { stop-color: var(--mk-clock-cap-a); }
+.mk-clock-cap-b { stop-color: var(--mk-clock-cap-b); }
+.mk-clock-glare-a { stop-color: var(--mk-clock-glare-a); }
+.mk-clock-glare-b { stop-color: var(--mk-clock-glare-b); }
+.mk-clock-strap-a { stop-color: var(--mk-clock-strap-a); }
+.mk-clock-strap-b { stop-color: var(--mk-clock-strap-b); }
+.mk-clock-steel-a { stop-color: var(--mk-clock-steel-a); }
+.mk-clock-steel-b { stop-color: var(--mk-clock-steel-b); }
+.mk-clock-steel-c { stop-color: var(--mk-clock-steel-c); }
+.mk-clock-steel-d { stop-color: var(--mk-clock-steel-d); }
+.mk-clock-field-a { stop-color: var(--mk-clock-field-a); }
+.mk-clock-field-b { stop-color: var(--mk-clock-field-b); }
+.mk-clock-case-a { stop-color: var(--mk-clock-case-a); }
+.mk-clock-case-b { stop-color: var(--mk-clock-case-b); }
+.mk-clock-case-c { stop-color: var(--mk-clock-case-c); }
+.mk-clock-lcd-a { stop-color: var(--mk-clock-lcd-a); }
+.mk-clock-lcd-b { stop-color: var(--mk-clock-lcd-b); }
+
+/* wall clock */
+.mk-clock-bz-line { stroke: var(--mk-clock-bezel-c); opacity: 0.7; }
+.mk-clock-inner { stroke: var(--mk-clock-inner-shade); }
+.mk-clock-tick { stroke: var(--mk-clock-tick); stroke-width: 0.9; }
+.mk-clock-tick-hour { stroke: var(--mk-clock-ink); stroke-width: 2.4; stroke-linecap: butt; }
+.mk-clock-num { fill: var(--mk-clock-ink); font-family: var(--mk-clock-font); font-weight: 700; font-size: var(--mk-clock-num-size); }
+.mk-clock-num-sm { font-size: var(--mk-clock-num-sm-size); font-weight: 900; }
+.mk-clock-win { fill: var(--mk-clock-window-bg); stroke: var(--mk-clock-window-line); stroke-width: 1.2; }
+.mk-clock-win-text { fill: var(--mk-clock-window-ink); font-family: var(--mk-clock-font); font-weight: 900; letter-spacing: 0.04em; }
+.mk-clock-hand { fill: var(--mk-clock-hand-b); stroke: var(--mk-clock-hand-b); stroke-width: 0.4; stroke-linejoin: round; }
+.mk-clock-hand-hi { stroke: var(--mk-clock-hand-a); stroke-width: 0.9; stroke-linecap: round; opacity: 0.8; }
+.mk-clock-hand-shadow polygon { fill: var(--mk-clock-hand-shadow); }
+.mk-clock-second line { stroke: var(--mk-clock-second); stroke-linecap: round; }
+.mk-clock-second circle { fill: var(--mk-clock-second); }
+.mk-clock-second-dot { fill: var(--mk-clock-cap-b); }
+.mk-clock-spec { fill: var(--mk-clock-glare-a); opacity: 0.18; }
+
+/* watch */
+.mk-clock-stitch { stroke: var(--mk-clock-stitch); stroke-width: 1.2; stroke-linecap: round; opacity: 0.8; }
+.mk-clock-hole { fill: var(--mk-clock-field-b); stroke: var(--mk-clock-strap-b); stroke-width: 0.8; }
+.mk-clock-keeper { fill: var(--mk-clock-strap-b); stroke: var(--mk-clock-stitch); stroke-width: 0.5; opacity: 0.9; }
+.mk-clock-lug, .mk-clock-crown { stroke: var(--mk-clock-steel-c); stroke-width: 0.8; }
+.mk-clock-crown-neck { fill: var(--mk-clock-steel-c); }
+.mk-clock-crown-ridges line { stroke: var(--mk-clock-steel-c); stroke-width: 0.9; }
+.mk-clock-case-edge { stroke: var(--mk-clock-steel-c); stroke-width: 1; }
+.mk-clock-ring { stroke: var(--mk-clock-field-ink); opacity: 0.4; }
+.mk-clock-wnum { fill: var(--mk-clock-field-ink); font-family: var(--mk-clock-font); font-weight: 900; font-size: var(--mk-clock-wnum-size); }
+.mk-clock-wnum-sm { font-size: var(--mk-clock-wnum-sm-size); }
+.mk-clock-wnum2 { fill: var(--mk-clock-lume); font-family: var(--mk-clock-font); font-weight: 700; font-size: var(--mk-clock-wnum2-size); opacity: 0.95; }
+.mk-clock-lume { fill: var(--mk-clock-lume); stroke: var(--mk-clock-lume-edge); stroke-width: 0.9; stroke-linejoin: round; }
+.mk-clock-lume-cap { fill: var(--mk-clock-lume); stroke: var(--mk-clock-lume-edge); stroke-width: 0.9; }
+.mk-clock-glass-edge { stroke: var(--mk-clock-glare-a); opacity: 0.35; }
+
+/* digital */
+.mk-clock-rim-line { stroke: var(--mk-clock-rim); opacity: 0.5; }
+.mk-clock-lcd-frame { fill: var(--mk-clock-case-c); stroke: var(--mk-clock-bezel-d); stroke-width: 1; }
+.mk-clock-seg { fill: var(--mk-clock-lcd-off); }
+.mk-clock-seg-on { fill: var(--mk-clock-lcd-on); }
+.mk-clock-glow { opacity: 0.8; }
+.mk-clock-colon rect { fill: var(--mk-clock-lcd-on); }
+.mk-clock-ind { fill: var(--mk-clock-lcd-off); font-family: var(--mk-clock-font); font-weight: 900; font-size: var(--mk-clock-ind-size); letter-spacing: 0.02em; }
+.mk-clock-ind-on { fill: var(--mk-clock-lcd-on); }
+.mk-clock-sheen { fill: var(--mk-clock-glare-a); opacity: 0.06; }
