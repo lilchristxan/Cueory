@@ -102,6 +102,8 @@ describe('course mastery and counters', () => {
     const astro = readFileSync(new URL('../../src/pages/profile.astro', import.meta.url), 'utf8');
     const tsx = readFileSync(new URL('../../src/islands/ProfilePage.tsx', import.meta.url), 'utf8');
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(css).toContain('repeat(2, minmax(0, 1fr))');
+    expect(css).toContain('repeat(4, minmax(0, 1fr))');
     expect(astro).not.toMatch(/\bstyle=/i);
     expect(tsx).not.toMatch(/\bstyle=/i);
   });

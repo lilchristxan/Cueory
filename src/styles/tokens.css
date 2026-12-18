@@ -41,6 +41,7 @@
 }
 
 @theme {
+  --breakpoint-profile-wide: 58rem; /* Profile: switch the stats grid directly from two to four columns. */
   --breakpoint-crm-wide: 64rem;  /* CRM: the wide dashboard layout from here (crm.css, through @variant) */
   --container-crm-narrow: 16rem; /* CRM nav: below this width (large text) the pills wrap so none is hidden */
   --breakpoint-crm-mid: 40rem;   /* CRM: three small cards across from here */
