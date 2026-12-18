@@ -12,19 +12,20 @@ Status: proposal only. No code and no migration exist. Nothing here ships until 
 
 ### Data stored
 - Two image object keys per signed-in user: one avatar image (`avatar_path`) and one cover image (`cover_path`).
-- Client-side validation and preprocessing before upload: accept `image/jpeg`, `image/png`, `image/webp` only; decode and re-encode via `<canvas>` to strip EXIF/location metadata; resize/compress (avatar max `512x512`, cover max `1600x400`); enforce max `2 MB` per object (`2,097,152` bytes). No SVG/HTML uploads (eliminates stored XSS via active content).
+- Client-side validation and preprocessing before upload: accept `image/jpeg`, `image/png`, `image/webp` only; decode and re-encode to WebP via `<canvas>` to strip EXIF/location metadata; resize/compress (avatar max `512x512`, cover max `1600x400`); enforce max `2 MB` per object (`2,097,152` bytes). No SVG/HTML uploads (eliminates stored XSS via active content).
 
 ### Tables & Storage
 - Add nullable columns to `public.profiles`:
-  - `avatar_path text null check (avatar_path is null or avatar_path ~ ('^' || id::text || '/avatar[.](webp|jpg|png)$'))`
-  - `cover_path text null check (cover_path is null or cover_path ~ ('^' || id::text || '/cover[.](webp|jpg|png)$'))`
+  - `avatar_path text null check (avatar_path is null or avatar_path = id::text || '/avatar.webp')`
+  - `cover_path text null check (cover_path is null or cover_path = id::text || '/cover.webp')`
   - Optional nullable `school text null check (school is null or char_length(school) <= 120)` if Christian wants the nursing-school line enabled alongside Task C.
-- Create one private Supabase Storage bucket `profile-media` with `public = false`, `file_size_limit = 2097152`, and `allowed_mime_types = ['image/jpeg', 'image/png', 'image/webp']`.
+- Create one private Supabase Storage bucket `profile-media` with `public = false`, `file_size_limit = 2097152`, and `allowed_mime_types = ['image/webp']` (the stored file is always the re-encoded WebP).
 - Read URLs: short-lived signed URLs created only for the authenticated owner's session (`createSignedUrl(..., 3600)`), never unauthenticated public URLs.
 
 ### RLS & lifecycle
 - `public.profiles`: existing owner-only RLS (`auth.uid() = id` for `SELECT`/`UPDATE`), no public read policy added.
-- `storage.objects` (`profile-media`): `SELECT`, `INSERT`, `UPDATE`, `DELETE` policies scoped strictly to `bucket_id = 'profile-media' AND (storage.foldername(name))[1] = auth.uid()::text`.
+- `storage.objects` (`profile-media`): `SELECT`, `INSERT`, `UPDATE`, `DELETE` policies scoped strictly to `bucket_id = 'profile-media' AND (storage.foldername(name))[1] = auth.uid()::text`. The `INSERT` and `UPDATE` policies also require `name in (auth.uid()::text || '/avatar.webp', auth.uid()::text || '/cover.webp')`, so the server allows exactly two objects per account and no other name can be written.
+- Uploads always use those two fixed names with `upsert: true`, so a new photo replaces the old object in place and nothing is left behind. The client re-encodes every image to WebP, so the file name never changes with the format. Storage use is therefore capped server-side at `2 × 2 MB = 4 MB` per account, whatever the client does.
 - **Download my data** (`/account` export): include `avatar_path` / `cover_path` metadata and signed download links (or omit raw binaries if exporting JSON/CSV, or offer direct image download).
 - **Delete my account**: purge `<user_id>/*` in `profile-media` before deleting `auth.users` so no orphaned files remain in storage.
 
