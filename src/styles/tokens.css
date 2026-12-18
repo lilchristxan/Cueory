@@ -3392,6 +3392,7 @@
   --nb-picture-width: 30rem;          /* 480 px */
   --nb-logo-emblem: 2.25rem;           /* 36 px: the emblem in the top bar */
   --nb-checkbox: 1.375rem;            /* 22 px */
+  --nb-check-mark: #ffffff;           /* the check mark inside a filled selection circle; white on the copper accent, not a brand colour */
   --nb-shadow: 0 0.5rem 1.5rem rgb(var(--shadow-tint) / 0.5);
   --nb-scrim: color-mix(in srgb, var(--color-page) 72%, transparent);
   --nb-hover: color-mix(in srgb, var(--color-ink) 10%, transparent);

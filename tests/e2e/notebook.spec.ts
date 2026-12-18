@@ -246,7 +246,7 @@ test('pages: duplicate, move, delete to Trash and restore', async ({ page }, inf
   await ensureSidebarOpen(page);
   await expect(side.getByRole('button', { name: 'Week 1 notes copy', exact: true })).toHaveCount(0);
   await side.getByRole('button', { name: 'Trash' }).click();
-  await page.getByRole('button', { name: /Restore/ }).click();
+  await page.getByRole('button', { name: 'Restore all' }).click();
   await ensureSidebarOpen(page);
   await side.getByRole('button', { name: 'Week 1 notes copy', exact: true }).click();
   await expect(editor(page)).toContainText('Bring the box');
@@ -396,4 +396,59 @@ test('the pages are in the page title and nothing is stored in the browser', asy
   await page.waitForTimeout(500);
   const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
   expect(stored).not.toContain('Private words');
+});
+
+test('Trash: select pages, restore selected, delete forever after confirming', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the sidebar is covered on the phone layout');
+  await openEditor(page);
+  const side = page.getByRole('navigation', { name: 'Pages' });
+  for (const title of ['Alpha', 'Beta', 'Gamma']) {
+    await ensureSidebarOpen(page);
+    await side.getByRole('button', { name: 'New page' }).click();
+    await page.getByRole('textbox', { name: 'Page title' }).fill(title);
+    await closeDrawer(page);
+    await page.getByRole('button', { name: 'Page menu' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+  }
+  await ensureSidebarOpen(page);
+  await side.getByRole('button', { name: 'Trash' }).click();
+  const restore = page.getByRole('button', { name: /^Restore/ });
+  const del = page.getByRole('button', { name: /^Delete/ });
+  await expect(restore).toHaveText('Restore all');
+  await expect(del).toHaveText('Delete all');
+  await expect(page.getByRole('button', { name: 'Restore', exact: false })).toHaveCount(1);
+  const all = page.getByRole('checkbox', { name: 'Select all' });
+  await page.getByRole('checkbox', { name: 'Select Alpha' }).focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('checkbox', { name: 'Select Alpha' })).toBeChecked();
+  await expect(all).toHaveAttribute('aria-checked', 'mixed');
+  await expect(restore).toHaveText('Restore 1');
+  await expect(del).toHaveText('Delete 1');
+  await page.locator('.nb-trash-label', { hasText: 'Beta' }).click();
+  await expect(restore).toHaveText('Restore 2');
+  await all.click();
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await expect(del).toHaveText('Delete 3');
+  await all.click();
+  await expect(restore).toHaveText('Restore all');
+  await page.getByRole('checkbox', { name: 'Select Alpha' }).click();
+  await restore.click();
+  await expect(page.getByRole('checkbox', { name: 'Select Alpha' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Select Beta' })).toHaveCount(1);
+  await page.getByRole('checkbox', { name: 'Select Beta' }).click();
+  await del.click();
+  const dialog = page.getByRole('dialog', { name: 'Delete 1 page forever?' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Select Beta' })).toHaveCount(1);
+  await del.click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Select Beta' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Select Gamma' })).toHaveCount(1);
+  await del.click();
+  await page.getByRole('dialog', { name: 'Delete 1 page forever?' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Trash is empty')).toBeVisible();
+  await expect(restore).toBeDisabled();
+  await expect(del).toBeDisabled();
 });
