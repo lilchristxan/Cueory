@@ -33,6 +33,27 @@ describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
     expect(read('src/islands/BoardLayers.tsx')).toContain('m.placeShape(kind, at)');
   });
 
+  it('text fonts are system stacks only: Times New Roman and Calibri are Microsoft\'s and are never bundled', () => {
+    const tokens = read('src/styles/tokens.css');
+    expect(tokens).toContain("--mb-font-tnr: 'Times New Roman', 'Liberation Serif', Tinos, serif;");
+    expect(tokens).toContain('--mb-font-calibri: Calibri, Carlito, sans-serif;');
+    expect(tokens).toContain('--mb-font-lato: var(--font-body);');
+    expect(tokens + read('src/styles/global.css')).not.toMatch(/@font-face[^}]*(Times New Roman|Calibri|Carlito|Tinos|Liberation)/i);
+    expect(readdirSync(new URL('../../public/fonts', import.meta.url)).join(' ')).not.toMatch(/times|calibri|carlito|tinos|liberation/i);
+  });
+
+  it('the text tool: Text is the 4th tile with the Tt look, wrapping is CSS, and the sizes the bar offers each have a rule', () => {
+    const bar = read('src/islands/BoardText.tsx');
+    const css = read('src/styles/math-board.css');
+    expect(css).toMatch(/\.tx-box \{[^}]*max-width: calc\(\(100% - var\(--tx-x\) - 16 \* var\(--u\)\) \/ var\(--tx-s\)\)/);
+    expect(css).toMatch(/\.tx-box \{[^}]*overflow-wrap: anywhere/);
+    const sizes = Array.from(read('src/lib/math-board/textdoc.ts').match(/SIZES: readonly number\[\] = \[([^\]]+)\]/)![1]!.matchAll(/\d+/g), (m) => m[0]);
+    for (const n of sizes) expect(css, `size ${n}`).toContain(`.tx-r[data-s="${n}"]`);
+    // Every control in the bar is a real button with a name; no style attribute is written.
+    expect(bar).not.toMatch(/style=\{|\.style\.|setAttribute\('style'/);
+    for (const label of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour', 'Bulleted list', 'Numbered list', 'Align left', 'Align centre']) expect(bar, label).toContain(`label="${label}"`);
+  });
+
   it('draws its look from tokens: the render sizes in board-tools.css, every colour a --mb-* name', () => {
     const css = read('src/styles/math-board.css').split('The drawing tools bar, the selection box')[1]!;
     expect(css).toMatch(/\.bt-tile \{\s*width: calc\(56 \* var\(--u\)\); height: calc\(56 \* var\(--u\)\)/);
