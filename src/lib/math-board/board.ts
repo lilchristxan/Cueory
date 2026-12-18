@@ -207,6 +207,7 @@ export class BoardModel {
   private erased = false;
   /** The redo list that keep() set aside: a gesture that turns out to change nothing gives it back. */
   private futStash: BoardSnapshot[] = [];
+  private evicted: BoardSnapshot | null = null;
   private n = 0;
   private drag: Drag | null = null;
 
@@ -215,13 +216,16 @@ export class BoardModel {
   }
   private keep() {
     this.hist.push({ strokes: this.strokes });
-    if (this.hist.length > MAX_HISTORY) this.hist.shift();
+    // The oldest step falls off at the cap; it is kept aside until the gesture is known to be an edit.
+    this.evicted = this.hist.length > MAX_HISTORY ? this.hist.shift()! : null;
     this.futStash = this.fut;
     this.fut = [];
   }
   /** Take back the last keep(): the gesture changed nothing, so the history and the redo list stay as they were. */
   private unkeep() {
     this.hist.pop();
+    if (this.evicted) this.hist.unshift(this.evicted);
+    this.evicted = null;
     this.fut = this.futStash;
     this.futStash = [];
   }
@@ -625,6 +629,7 @@ export class BoardModel {
   redo(): void {
     if (!this.fut.length) return;
     this.hist.push({ strokes: this.strokes });
+    if (this.hist.length > MAX_HISTORY) this.hist.shift();
     const h = this.fut.pop()!;
     this.strokes = h.strokes;
     this.prune();
