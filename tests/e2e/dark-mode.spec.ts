@@ -80,6 +80,9 @@ test.describe('Task 94: full-site Evening palette audit', () => {
       );
 
       await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+      // The course library shows the living sky, whose ink follows the real sun (device dark by day shows the Daytime
+      // palette on purpose). Fix the clock at night so this audit checks the Evening palette on every run.
+      if (route === '/courses') await page.clock.setFixedTime(new Date('2026-12-18T04:00:00Z'));
       await page.addInitScript(() => {
         try {
           // The promo tests own its timing and focus. Don't let a delayed
