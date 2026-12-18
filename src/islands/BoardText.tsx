@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
 import {
   CASES, FONTS, FONT_NAMES, HIGHLIGHT_NAMES, SIZES, TEXT_COLOR_NAMES, DEFAULT_FONT, DEFAULT_SIZE, alignOf, attrsAt, attrsOf, backspaceAtStart, insertText, isCollapsed, listOf, ordered,
-  setAlign, setAttr, setList, splitPara, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
+  caretAfter, setAlign, setAttr, setList, splitPara, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
 } from '../lib/math-board/textdoc';
 import { isCanonical, parseDom, readSel, renderDoc, writeSel } from '../lib/math-board/textdom';
 import { setVars } from './BoardFrame';
@@ -37,7 +37,10 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     if (lastDoc.current !== box.doc) {
       renderDoc(el, box.doc);
       lastDoc.current = box.doc;
-      if (ctl.current.want && ctl.current.id === box.id) { writeSel(el, ctl.current.want); ctl.current.want = null; }
+      // The caret goes back where it was (a model edit says where; undo and redo keep the end of the old selection).
+      const c = ctl.current;
+      const want = c.id === box.id ? (c.want ?? (document.activeElement === el ? caretAfter(box.doc, c.sel) : null)) : null;
+      if (want) { writeSel(el, want); c.sel = want; c.want = null; }
     }
   });
   // A box that was just started (or chosen) takes the keyboard.

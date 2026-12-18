@@ -98,6 +98,11 @@ export const clampPos = (d: TextDoc, p: Pos): Pos => {
   const pi = Math.min(Math.max(0, p.p), d.paras.length - 1);
   return { p: pi, o: Math.min(Math.max(0, p.o), paraLen(d.paras[pi]!)) };
 };
+/** After undo or redo gave the text back: a caret where the selection ended, held inside the restored text. */
+export function caretAfter(d: TextDoc, s: Sel): Sel {
+  const at = clampPos(d, s.f);
+  return { a: at, f: at };
+}
 const cmp = (x: Pos, y: Pos) => (x.p - y.p) || (x.o - y.o);
 /** The selection's two ends in document order. */
 export function ordered(d: TextDoc, s: Sel): [Pos, Pos] {

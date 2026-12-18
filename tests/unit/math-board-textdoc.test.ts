@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attrsOf, backspaceAtStart, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList,
+  attrsOf, backspaceAtStart, caretAfter, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList,
   splitPara, textBounds, toggleAttr, translateText, alignOf, type Sel, type TextBox,
 } from '../../src/lib/math-board/textdoc';
 
@@ -111,5 +111,17 @@ describe('text box geometry', () => {
     expect(s).toMatchObject({ x: 200, y: 100, scale: 2 });
     expect(scaleText(box, [0, 0], 100, 100).scale).toBe(6);
     expect(scaleText(box, [0, 0], 0.01, 0.01).scale).toBe(0.4);
+  });
+});
+
+describe('caret after undo', () => {
+  it('is collapsed at the end of the old selection, held inside the restored text', () => {
+    const d = docFromPlain('abc');
+    expect(caretAfter(d, sel(0, 0, 0, 3))).toEqual({ a: { p: 0, o: 3 }, f: { p: 0, o: 3 } });
+    expect(caretAfter(d, sel(0, 3, 0, 1))).toEqual({ a: { p: 0, o: 1 }, f: { p: 0, o: 1 } });
+    // The restored text is shorter or has fewer paragraphs: clamp.
+    expect(caretAfter(d, sel(0, 0, 0, 9)).f).toEqual({ p: 0, o: 3 });
+    expect(caretAfter(d, sel(4, 7)).f).toEqual({ p: 0, o: 3 });
+    expect(caretAfter(emptyDoc(), sel(2, 5)).f).toEqual({ p: 0, o: 0 });
   });
 });

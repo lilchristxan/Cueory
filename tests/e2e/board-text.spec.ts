@@ -296,3 +296,23 @@ test('the bar and the box stay on the board and the page does not scroll sideway
   expect(m.right).toBeGreaterThanOrEqual(0);
   expect(m.doc).toBeLessThanOrEqual(m.win);
 });
+
+test('Ctrl+Z inside a box keeps the caret: type abc, bold it, undo, type d gives abcd', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await page.keyboard.type('abc');
+  await selectAllText(page);
+  await page.getByTestId('tx-bold').click();
+  await expect(boxes(page).first().locator('.tx-r[data-b="1"]')).toHaveText('abc');
+  await page.keyboard.press('Control+z');
+  await expect(boxes(page).first().locator('.tx-r[data-b="1"]')).toHaveCount(0);
+  await page.keyboard.type('d');
+  await expect(boxes(page).first()).toHaveText('abcd');
+  // Redo (Ctrl+Y) also keeps the caret at the end.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+  await page.keyboard.type('e');
+  await expect(boxes(page).first()).toContainText('e');
+  const text = await boxes(page).first().innerText();
+  expect(text.endsWith('e')).toBe(true);
+});
