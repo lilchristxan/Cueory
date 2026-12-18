@@ -1,0 +1,35 @@
+{
+  "id": "sample-board",
+  "title": "Sample board scene",
+  "status": "sample",
+  "template": "board",
+  "steps": [
+    {
+      "id": "step-1",
+      "lines": [
+        { "id": "s1-a", "text": "Sample step one: three plus four." },
+        { "id": "s1-b", "text": "The sum is seven." }
+      ],
+      "items": [
+        { "kind": "text", "text": "Sample title", "x": 110, "y": 80, "size": "title", "on": "s1-a", "at": 0 },
+        { "kind": "text", "text": "3 + 4", "x": 110, "y": 300, "size": "big", "on": "s1-a", "at": 0.3 },
+        { "kind": "text", "text": "= 7", "x": 560, "y": 300, "size": "big", "ink": "unknown", "boxed": true, "on": "s1-b", "at": 0.2 }
+      ]
+    },
+    {
+      "id": "step-2",
+      "lines": [
+        { "id": "s2-a", "text": "Sample step two: stack and add.", "pauseAfter": 2 },
+        { "id": "s2-b", "text": "Now check it." }
+      ],
+      "items": [
+        { "kind": "text", "text": "12", "x": 700, "y": 200, "size": "body", "align": "right", "on": "s2-a", "at": 0 },
+        { "kind": "text", "text": "+ 5", "x": 700, "y": 330, "size": "body", "align": "right", "on": "s2-a", "at": 0.3 },
+        { "kind": "rule", "x": 330, "y": 480, "x2": 720, "y2": 480, "on": "s2-a", "at": 0.6 },
+        { "kind": "text", "text": "17", "x": 700, "y": 500, "size": "body", "align": "right", "ink": "unknown", "boxed": true, "on": "s2-b", "at": 0 },
+        { "kind": "check", "x": 860, "y": 580, "x2": 90, "on": "s2-b", "at": 0.6 },
+        { "kind": "card", "text": "Pause and try it", "on": "s2-a", "at": 0.9, "until": { "on": "s2-b", "at": 0 } }
+      ]
+    }
+  ]
+}
