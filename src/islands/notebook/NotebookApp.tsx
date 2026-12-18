@@ -9,7 +9,7 @@ import { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
 import { insertClip, type Clip } from './clips';
 import { Menu, type MenuItem } from './Menu';
-import { notebookStore } from './notebookstore';
+import type { AccountNotebookStore } from './notebookstore';
 import {
   addPage, courses, courseName, duplicatePage, findPage, hasContent, mergeStored, movePage, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
@@ -110,12 +110,16 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
   // Signed in: whether the account's pages have been read (or the read failed).
   const [stored, setStored] = useState(false);
+  // The account store (notebookstore.ts) downloads only for a signed-in student, so the notebook's first load stays small.
+  const [account, setAccount] = useState<AccountNotebookStore | null>(null);
+  // Clips saved while that download is still on its way, recorded as soon as it arrives.
+  const earlyClips = useRef<Array<{ page: NotebookPage; clip: Clip }>>([]);
   const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
 
   // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
-  // while notebookStore.persists is false, and then none of this shows. It turns true once the account's pages are read.
+  // while the account store's persists is false, and then none of this shows. It turns true once the account's pages are read.
   const testStore = useMemo(() => injectedStore(previewAllowed), [previewAllowed]);
-  const savingStore = access === 'signedIn' ? (stored && notebookStore.persists ? notebookStore : null) : access === 'preview' ? testStore : null;
+  const savingStore = access === 'signedIn' ? (stored && account?.persists ? account : null) : access === 'preview' ? testStore : null;
   const { autosave, snapshot: saveState } = useAutosave(savingStore);
 
   useEffect(() => {
@@ -155,8 +159,13 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   useEffect(() => {
     if (access !== 'signedIn') return;
     let live = true;
-    notebookStore
-      .loadPages()
+    import('./notebookstore')
+      .then(({ notebookStore }) => {
+        if (!live) return [];
+        setAccount(notebookStore);
+        for (const early of earlyClips.current.splice(0)) notebookStore.saveClip(early.page, early.clip).catch(() => undefined);
+        return notebookStore.loadPages();
+      })
       .then((kept) => {
         if (!live) return;
         // The pages just read are already saved: autosave only sends them again once they change.
@@ -206,7 +215,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
 
   // Leaving with writing that is not saved asks first: any writing while nothing is kept, or the pages still waiting to save.
   useEffect(() => {
-    if (!autosave && notebookStore.persists) return;
+    if (!autosave && account?.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
       const unsaved = autosave ? autosave.hasUnsaved() || Boolean(pending.current) : pages.some(hasContent) || Boolean(pending.current);
       if (!unsaved) return;
@@ -214,7 +223,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [pages, autosave]);
+  }, [pages, autosave, account]);
 
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
@@ -325,7 +334,10 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     const made = insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
     // The page itself is saved by autosave; the clip's record of where it came from follows once the page is saved.
-    if (access === 'signedIn') notebookStore.saveClip(made.page, clip.clip).catch(() => undefined);
+    if (access === 'signedIn') {
+      if (account) account.saveClip(made.page, clip.clip).catch(() => undefined);
+      else earlyClips.current.push({ page: made.page, clip: clip.clip });
+    }
     setTrashOpen(false);
     setCurrentId(made.page.id);
     setRev((value) => value + 1);
@@ -524,7 +536,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
                   const kept = new Set(next.map((page) => page.id));
                   const gone = previous.filter((page) => !kept.has(page.id)).map((page) => page.id);
                   for (const id of gone) seen.current.delete(id);
-                  if (gone.length) notebookStore.deletePages(gone).catch(() => undefined);
+                  if (gone.length) account?.deletePages(gone).catch(() => undefined);
                 }
                 return next;
               })}
