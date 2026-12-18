@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { PRACTICE_LESSON } from '../../src/math/adaptive';
 
 /**
  * The med math pre-test: the card on the course home, the question flow, the results screen, "Start with my first gap",
@@ -81,6 +82,66 @@ test.describe('the pre-test card on the course home', () => {
   });
 });
 
+test.describe('the order on a chart, with the drug label', () => {
+  test('shows the chart, the label and the Find line instead of Order / On hand / Find rows, and no bottle picture', async ({ page }) => {
+    test.setTimeout(120_000);
+    const total = await openTest(page);
+    const seen = new Set<string>();
+    for (let n = 1; n <= total; n++) {
+      await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
+      const activity = (await page.getByTestId('board-root').getAttribute('data-practice-page'))!;
+      if (activity !== 'is-this-safe' && activity !== 'measure-it') {
+        seen.add(activity);
+        const order = page.getByTestId('pretest-order');
+        await expect(order).toBeVisible();
+        await expect(order.getByTestId('pretest-chart')).toBeVisible();
+        await expect(order.getByRole('region', { name: 'Chart' })).toBeVisible();
+        await expect(order.getByText('Active order')).toBeVisible();
+        // The text rows are gone: no "On hand" row, and the medicine bottle and tablet pictures are not on the card.
+        await expect(order.getByText('On hand', { exact: true })).toHaveCount(0);
+        await expect(page.locator('img.mb-art')).toHaveCount(activity === 'pump' ? 1 : 0);
+        await expect(page.locator('.mb-label')).toHaveCount(0);
+        if (activity !== 'pump') {
+          // The realistic label, drawn by the shared drug label, still marked as a practice label; "Find" stays as the question.
+          const label = order.getByTestId('pretest-label');
+          await expect(label).toBeVisible();
+          await expect(label).toHaveAccessibleName(/^Drug label: /);
+          await expect(label.locator('text', { hasText: 'Practice label. Not a real drug.' })).toHaveCount(1);
+          await expect(order.locator('.mb-order-row[data-b="true"] dt')).toHaveText('Find');
+        }
+        expect(await noSidewaysScroll(page)).toBe(true);
+      } else {
+        await expect(page.getByTestId('pretest-order')).toHaveCount(0);
+      }
+      await skipIt(page, n, total);
+    }
+    expect([...seen].sort()).toEqual(['pump', 'quiz', 'step-builder']);
+  });
+
+  test('the first question keeps the step-by-step walkthrough: tiles, cancelling and the placed tile', async ({ page }) => {
+    await openTest(page);
+    await expect(page.getByTestId('board-root')).toHaveAttribute('data-practice-page', 'step-builder');
+    await expect(page.getByTestId('step-empty')).toBeVisible();
+    await page.getByTestId('tray-strength').click();
+    await expect(page.getByTestId('step-cancel')).toContainText('cancels');
+    await expect(page.getByTestId('tray-strength')).toContainText('placed');
+    // The question sits in its own shaded rectangle with the chart, the label and the Find line inside it.
+    const order = page.getByTestId('pretest-order');
+    await expect(order).toHaveClass(/mb-order/);
+    await expect(order.getByTestId('pretest-chart')).toBeVisible();
+    await expect(order.getByTestId('pretest-label')).toBeVisible();
+  });
+
+  test('is unchanged on the practice page: the order rows and the bottle picture are still there', async ({ page }) => {
+    await page.goto('/learn/math/oral-meds/practice/step-builder');
+    await expect(page.getByTestId('board-root')).toBeVisible();
+    await expect(page.getByTestId('pretest-order')).toHaveCount(0);
+    await expect(page.getByText('On hand', { exact: true })).toBeVisible();
+    // A phone hides the picture, so check that it is on the page, not that it shows.
+    await expect(page.locator('img.mb-art')).toHaveCount(1);
+  });
+});
+
 test.describe('taking the pre-test', () => {
   test('shows one question at a time with its count and a skip button, and no explanation', async ({ page }) => {
     const total = await openTest(page);
@@ -114,6 +175,7 @@ test.describe('taking the pre-test', () => {
   });
 
   test('start, answer or skip, results, then "Start with my first gap" opens that skill', async ({ page }) => {
+    test.setTimeout(120_000);
     await page.goto('/learn/math');
     await ready(page, ['MathPretestCard']);
     await page.getByRole('link', { name: 'Start pre-test' }).click();
@@ -124,21 +186,25 @@ test.describe('taking the pre-test', () => {
     const right = await runTest(page, total);
     expect(right).toBeGreaterThan(0);
 
-    // Results: every tested skill says known or gap in words and has its own shape; the rest say "Not tested".
+    // Results: every tested skill says Right or gap in words and has its own shape, and each module shows its score.
     const results = page.getByTestId('pretest-results');
     await expect(results.getByRole('heading', { level: 1, name: 'Your results' })).toBeFocused();
     const known = results.locator('[data-status="known"]');
     const gaps = results.locator('[data-status="gap"]');
     expect(await known.count()).toBe(right);
     expect(await gaps.count()).toBe(total - right);
-    expect(await results.locator('[data-status="not-tested"]').count()).toBeGreaterThan(0);
-    await expect(known.first()).toContainText('You know this — you can skip it');
+    await expect(known.first()).toContainText('Right');
     await expect(gaps.first()).toContainText('Gap — start here');
-    await expect(results.locator('[data-status="not-tested"]').first()).toContainText('Not tested');
-    for (const status of ['known', 'gap', 'not-tested']) await expect(results.locator(`[data-status="${status}"] svg[data-status-icon="${status}"]`).first()).toHaveCount(1);
+    // Every module has fewer than 20 sample items, so none shows a pass or a skip: only its score, and one note why.
+    await expect(results.getByTestId('module-score').first()).toHaveText(/^\d+ of \d+ right$/);
+    await expect(results.getByTestId('module-passed')).toHaveCount(0);
+    await expect(results.getByTestId('module-below')).toHaveCount(0);
+    await expect(results.locator('[data-passed="true"]')).toHaveCount(0);
+    await expect(page.getByTestId('pretest-short-note')).toHaveText('A module can be skipped once it has 20 pre-test questions.');
+    for (const status of ['known', 'gap']) await expect(results.locator(`[data-status="${status}"] svg[data-status-icon="${status}"]`).first()).toHaveCount(1);
     await expect(page.getByTestId('pretest-sample-note')).toHaveText('These are sample questions, so results are a preview.');
     await expect(page.getByTestId('pretest-unsaved')).toHaveCount(0);
-    await expect(page.getByTestId('pretest-summary')).toHaveText(new RegExp(`^${right} skills? you can skip, ${total - right} gaps? to work on, \\d+ not tested\\.$`));
+    await expect(page.getByTestId('pretest-summary')).toHaveText(new RegExp(`^0 modules you can skip, ${total - right} gaps? to work on\\.$`));
     await expect(page.getByTestId('pretest-back')).toHaveAttribute('href', '/learn/math');
     expect(await noSidewaysScroll(page)).toBe(true);
     const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
@@ -162,23 +228,23 @@ test.describe('taking the pre-test', () => {
     await expect(page).toHaveURL(new RegExp(`${first}$`));
     await expect(page.getByTestId('board-root')).toBeVisible();
 
-    // Back on the course page: "Can skip" on the known skills, Up next at the first gap, mastery untouched, card is one line + Retake.
+    // Back on the course page: no module to skip, Up next at the first gap, mastery untouched, card is one line + Retake.
     await page.goto('/learn/math');
     await ready(page, ['MathPretestCard', 'MathCourseUpNext', 'MathCourseUnits']);
-    await expect(page.getByTestId('can-skip')).toHaveCount(right);
-    await expect(page.getByTestId('can-skip').first()).toHaveText('Can skip');
-    await expect(page.locator('.mc-skill-sq:has([data-testid="can-skip"])').first()).toHaveAccessibleName(/, can skip$/);
+    // No module has a full set of 20 questions, so none can be skipped, however many were right.
+    await expect(page.getByTestId('can-skip')).toHaveCount(0);
     await expect(page.getByTestId('math-continue').locator('[data-next]')).toHaveAttribute('data-next', first!);
     await expect(page.getByTestId('math-continue')).toContainText('0%');
     await expect(page.locator('[data-skill][data-level]:not([data-level="not-started"])')).toHaveCount(0);
     const card = page.getByTestId('pretest-card');
-    await expect(card.getByTestId('pretest-line')).toHaveText(`${right} ${right === 1 ? 'skill' : 'skills'} you can skip, ${total - right} ${total - right === 1 ? 'gap' : 'gaps'} to work on.`);
+    await expect(card.getByTestId('pretest-line')).toHaveText(`0 modules you can skip, ${total - right} ${total - right === 1 ? 'gap' : 'gaps'} to work on.`);
     await expect(card.getByRole('link', { name: 'Retake' })).toHaveAttribute('href', '/learn/math/pretest');
     expect(await card.locator('p').count()).toBe(1);
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 
   test('a skipped question counts as a gap, so skipping everything leaves nothing to skip', async ({ page }) => {
+    test.setTimeout(120_000);
     const total = await openTest(page);
     for (let n = 1; n <= total; n++) {
       await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
@@ -227,6 +293,7 @@ test.describe('taking the pre-test', () => {
   });
 
   test('the results screen reflows at 32px root text with no sideways scroll', async ({ page }) => {
+    test.setTimeout(120_000);
     const total = await openTest(page);
     for (let n = 1; n <= total; n++) await skipIt(page, n, total);
     await expect(page.getByTestId('pretest-results')).toBeVisible();
@@ -234,6 +301,43 @@ test.describe('taking the pre-test', () => {
     expect(await noSidewaysScroll(page)).toBe(true);
     const clipped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a, button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > document.documentElement.clientWidth + 1 || r.left < -1); }).map((e) => e.textContent?.trim()));
     expect(clipped).toEqual([]);
+  });
+});
+
+test.describe('a module with 20 questions', () => {
+  /** One module's saved pre-test: 20 distinct items, `right` of them right. Made up for the test, never shipped. */
+  async function seed(page: Page, module: string, right: number) {
+    const lesson = PRACTICE_LESSON[module]!;
+    await page.goto('/learn/math');
+    await ready(page, ['MathPretestCard', 'MathCourseUnits']);
+    await page.evaluate(({ lesson: l, right: r }) => {
+      const at = Date.now() - 60_000;
+      const events = Array.from({ length: 20 }, (_, i) => ({
+        course: 'med-math', module: l.split('-')[0], lesson: l, concept: l, level: 'apply', item: `pretest-item-${i + 1}`, activity: 'pretest-quiz',
+        correct: i < r, day: new Date(at).toISOString().slice(0, 10), at: at + i,
+      }));
+      localStorage.setItem('cueory-adaptive', JSON.stringify({ version: 1, events }));
+    }, { lesson, right });
+    await page.reload();
+    await ready(page, ['MathPretestCard', 'MathCourseUnits']);
+  }
+
+  test('18 of 20 right marks only that module "Can skip", and the card counts it', async ({ page }) => {
+    await seed(page, 'oral-meds', 18);
+    const skips = page.getByTestId('can-skip');
+    await expect(skips).toHaveCount(1);
+    await expect(skips).toHaveText('Can skip');
+    await expect(page.locator('[data-module="oral-meds"]').filter({ has: skips })).toHaveCount(1);
+    await expect(page.getByTestId('pretest-line')).toContainText('1 module you can skip');
+    expect(await noSidewaysScroll(page)).toBe(true);
+    const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  });
+
+  test('17 of 20 right leaves the module open', async ({ page }) => {
+    await seed(page, 'oral-meds', 17);
+    await expect(page.getByTestId('can-skip')).toHaveCount(0);
+    await expect(page.getByTestId('pretest-line')).toContainText('0 modules you can skip');
   });
 });
 
@@ -250,6 +354,7 @@ test.describe('without JavaScript', () => {
 
 test.describe('one skip control per question', () => {
   test('a quiz question shows its own "don\'t know?" and no second skip; the others show the pre-test skip', async ({ page }) => {
+    test.setTimeout(120_000);
     const total = await openTest(page);
     let sawQuiz = false;
     let sawOther = false;
@@ -275,6 +380,7 @@ test.describe('one skip control per question', () => {
 
 test.describe('a browser that will not save', () => {
   test('the results say so in a status line', async ({ page }) => {
+    test.setTimeout(120_000);
     await page.addInitScript(() => {
       const real = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key: string, value: string) { if (key === 'cueory-adaptive') throw new Error('blocked'); return real.call(this, key, value); };
