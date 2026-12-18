@@ -164,3 +164,13 @@
     transition: translate var(--sky-ink-reveal-duration) ease-out;
   }
 }
+
+/* Both wordmark images are in the page, and the day one shows until the sky ink is known. At night that would fetch
+   the day image and then hide it. While scripts run and the ink is not set yet (a few milliseconds, until the early
+   sky step), neither image renders, so only the matching one is ever fetched. Without scripts the theme rule shows
+   one image as before. */
+@media (scripting: enabled) {
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo img {
+    content-visibility: hidden;
+  }
+}

@@ -47,6 +47,22 @@ export function earlySkyPhase(
   });
 }
 
+/**
+ * The ink the real sky will show first: a picked Light or Dark theme shows its own day or night sky, otherwise the
+ * sun decides (the same 4 degree line as the still fallback). Setting it early means the matching wordmark is the
+ * only one that ever shows, so the other palette's image is never fetched.
+ */
+export function earlySkyInk(
+  instant: Date,
+  timeZone: string,
+  pickedTheme: 'light' | 'dark' | null,
+  sources: EarlySkySources = { sunPosition, placeForTimeZone },
+): 'light' | 'dark' {
+  if (pickedTheme === 'light') return 'dark';
+  if (pickedTheme === 'dark') return 'light';
+  return sources.sunPosition(instant, sources.placeForTimeZone(timeZone)).altitudeDeg < 4 ? 'light' : 'dark';
+}
+
 /** Sets the phase on the still sky so sky.css selects its gradient. */
 export function applyEarlySky(root: HTMLElement, instant = new Date()): void {
   const picked = root.ownerDocument.documentElement.getAttribute('data-theme');
@@ -56,4 +72,12 @@ export function applyEarlySky(root: HTMLElement, instant = new Date()): void {
     picked === 'light' || picked === 'dark' ? picked : null,
   );
   if (phase) root.setAttribute('data-sky-fallback', phase);
+  const html = root.ownerDocument.documentElement;
+  if (html.dataset.skyInk === undefined) {
+    html.dataset.skyInk = earlySkyInk(
+      instant,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      picked === 'light' || picked === 'dark' ? picked : null,
+    );
+  }
 }
