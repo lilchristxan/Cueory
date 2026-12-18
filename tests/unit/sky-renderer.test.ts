@@ -204,6 +204,12 @@ describe('renderer lifecycle', () => {
     expect(f.callbacks.size).toBe(0);
   });
 
+  it('asks the browser to refuse a software rasterizer, so the still sky stays', () => {
+    const f = fixture();
+    expect(f.start()).not.toBeNull();
+    expect(f.canvas.getContext).toHaveBeenCalledWith('webgl', expect.objectContaining({ failIfMajorPerformanceCaveat: true }));
+  });
+
   it('falls back if WebGL is unavailable or shader compilation/linking fails', () => {
     const f = fixture();
     f.canvas.getContext.mockReturnValueOnce(null);

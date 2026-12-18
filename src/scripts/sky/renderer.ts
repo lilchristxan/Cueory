@@ -75,7 +75,13 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
 
   let gl: WebGLRenderingContext | null;
   try {
-    gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    gl = canvas.getContext('webgl', {
+      antialias: false,
+      premultipliedAlpha: false,
+      // A software rasterizer (SwiftShader, llvmpipe) cannot run this full-screen shader without starving the page, so
+      // the browser refuses the context and the still sky stays.
+      failIfMajorPerformanceCaveat: true,
+    });
   } catch {
     return null;
   }
