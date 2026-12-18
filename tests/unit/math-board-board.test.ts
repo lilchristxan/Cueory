@@ -495,3 +495,49 @@ describe('a gesture that changes nothing keeps the redo list', () => {
     expect(b.canRedo).toBe(true);
   });
 });
+
+describe('tap-only move and resize of a selection', () => {
+  const one = () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('rectangle');
+    drag(b, [100, 100], [200, 160]);
+    b.setTool('select');
+    b.selectAll();
+    return b;
+  };
+  it('Move, then one tap, puts the middle of the selection where the tap was (one step to undo)', () => {
+    const b = one();
+    b.togglePlacing();
+    expect(b.placing).toBe(true);
+    expect(b.down(at(500, 400))).toBe(false);
+    expect(b.placing).toBe(false);
+    const r = b.selectionRect!;
+    expect(r.x + r.w / 2).toBeCloseTo(500, 0);
+    expect(r.y + r.h / 2).toBeCloseTo(400, 0);
+    b.undo();
+    expect(b.selectionRect!.x).toBeLessThan(200);
+  });
+  it('Move does nothing without a selection, and clears when the selection or tool goes', () => {
+    const b = new BoardModel();
+    b.setTool('select');
+    b.togglePlacing();
+    expect(b.placing).toBe(false);
+    const c = one();
+    c.togglePlacing();
+    c.clearSelection();
+    expect(c.placing).toBe(false);
+    const d = one();
+    d.togglePlacing();
+    d.setTool('pen');
+    expect(d.placing).toBe(false);
+  });
+  it('Bigger and Smaller use the same step as plus and minus', () => {
+    const b = one();
+    const w = b.selectionRect!.w;
+    b.grow();
+    expect(b.selectionRect!.w).toBeGreaterThan(w);
+    b.shrink();
+    expect(b.selectionRect!.w).toBeCloseTo(w, 0);
+  });
+});

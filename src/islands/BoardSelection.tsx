@@ -40,7 +40,7 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
     if (f && rect) {
       const width = (f.offsetParent as HTMLElement | null)?.clientWidth ?? 0;
       const over = Math.max(0, rect.x + rect.w - (width - 8));
-      setVars(f, { '--bt-mini-r': `${Math.min(over, Math.max(0, rect.x + rect.w - 114))}px` });
+      setVars(f, { '--bt-mini-r': `${Math.min(over, Math.max(0, rect.x + rect.w - 270))}px` });
     }
   });
   // A new selection takes the keyboard, so Backspace and the arrow keys work at once.
@@ -56,7 +56,7 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
     if (e.key === '-' || e.key === '_') { e.preventDefault(); act(() => m.shrink())(); return; }
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); act(() => m.deleteSelection())(); document.querySelector<HTMLElement>('[data-testid="tool-select"]')?.focus(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); act(() => m.duplicate())(); return; }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); act(() => m.clearSelection())(); document.querySelector<HTMLElement>('[data-testid="tool-select"]')?.focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (m.placing) { act(() => m.togglePlacing())(); return; } act(() => m.clearSelection())(); document.querySelector<HTMLElement>('[data-testid="tool-select"]')?.focus(); }
   };
 
   const grab = (h: HandleId) => (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -97,6 +97,9 @@ export default function BoardSelection({ m, act, moveStart, toBoard, redraw }: P
             <button key={h} type="button" tabIndex={-1} className="bt-h" data-h={h} data-handle-name={HANDLE_NAMES[h]} aria-label={`Resize from ${HANDLE_NAMES[h]}`} aria-hidden="true" onPointerDown={grab(h)} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />
           ))}
           <div className="bt-mini">
+            <button type="button" className="bt-f" aria-label={m.placing ? 'Move: tap the board where the middle should go' : 'Move'} aria-pressed={m.placing} onClick={act(() => m.togglePlacing())} data-testid="mini-move"><BarGlyph name="move" /></button>
+            <button type="button" className="bt-f" aria-label="Bigger" onClick={act(() => m.grow())} data-testid="mini-bigger"><BarGlyph name="bigger" /></button>
+            <button type="button" className="bt-f" aria-label="Smaller" onClick={act(() => m.shrink())} data-testid="mini-smaller"><BarGlyph name="smaller" /></button>
             <button type="button" className="bt-f" aria-label="Duplicate" onClick={act(() => m.duplicate())} data-testid="mini-duplicate"><BarGlyph name="duplicate" /></button>
             <button type="button" className="bt-f" aria-label="Delete (Backspace)" onClick={act(() => m.deleteSelection())} data-testid="mini-delete"><BarGlyph name="delete" /></button>
           </div>

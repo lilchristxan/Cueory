@@ -608,6 +608,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   border: calc(2 * var(--u)) solid transparent; border-radius: calc(10 * var(--u)); background: transparent; color: var(--mb-ink); font-size: calc(16 * var(--u)); font-weight: 500;
 }
 .bt-f svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bt-f[aria-pressed="true"] { background: var(--mb-tb-sel); border-color: var(--mb-accent); }
 .bt-f:focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(2 * var(--u)); }
 
 @media (forced-colors: active) {
