@@ -17,7 +17,7 @@ export function checkEmail(value: unknown): string | null {
 
 /** Accept only bounded root-relative destinations, including after URL normalization. */
 export function safeNext(raw: unknown, origin: string): string {
-  const fallback = '/progress';
+  const fallback = '/profile';
   if (typeof raw !== 'string' || raw.length > 1024 || !raw.startsWith('/') || raw.startsWith('//') ||
       /[\\\s\u0000-\u001f\u007f]/.test(raw)) return fallback;
   try {
