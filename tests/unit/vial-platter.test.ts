@@ -6,6 +6,7 @@ import {
   DESIGN,
   LIFT,
   VIAL_RATIO,
+  createPlatterSettler,
   keyTarget,
   platterMode,
   platterScale,
@@ -14,6 +15,7 @@ import {
   stageHeadroom,
   vialLabel,
   vialSpot,
+  type PlatterAnimation,
 } from '../../src/scripts/platter';
 
 describe('vial platter layout (docs/design/home-v3 boards)', () => {
@@ -192,5 +194,137 @@ describe('vial platter pictures', () => {
 
   it('keeps every picture within the ratio the layout assumes', () => {
     for (const size of Object.values(VIAL_V2_SIZES)) expect(Math.abs(size.height / size.width - VIAL_RATIO)).toBeLessThan(0.08);
+  });
+});
+
+describe('vial platter settle tracking', () => {
+  const flushMicrotasks = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  };
+
+  function makeHarness(capMs = 3500) {
+    let state: 'turning' | 'settled' | '' = '';
+    let nextId = 1;
+    let flushed = 0;
+    const frames = new Map<number, () => void>();
+    const timers = new Map<number, { fn: () => void; ms: number }>();
+    let currentAnimations: PlatterAnimation[] = [];
+    const settle = createPlatterSettler(
+      {
+        flush: () => { flushed += 1; },
+        animations: () => currentAnimations,
+        onFrame: (fn) => { const id = nextId++; frames.set(id, fn); return id; },
+        cancelFrame: (id) => { frames.delete(id); },
+        setTimer: (fn, ms) => { const id = nextId++; timers.set(id, { fn, ms }); return id; },
+        clearTimer: (id) => { timers.delete(id); },
+        onState: (next) => { state = next; },
+      },
+      capMs,
+    );
+    const runFrame = () => {
+      const batch = [...frames.entries()];
+      frames.clear();
+      for (const [, fn] of batch) fn();
+    };
+    const runTimers = () => {
+      const batch = [...timers.entries()];
+      timers.clear();
+      for (const [, { fn }] of batch) fn();
+    };
+    return {
+      settle,
+      setAnimations: (next: PlatterAnimation[]) => { currentAnimations = next; },
+      state: () => state,
+      flushed: () => flushed,
+      timerDelays: () => [...timers.values()].map((entry) => entry.ms),
+      runFrame,
+      runTimers,
+    };
+  }
+
+  it('flushes styles and waits until running transitions finish before settling', async () => {
+    const h = makeHarness(3500);
+    let resolveGlide!: () => void;
+    const glide: PlatterAnimation = {
+      finished: new Promise<void>((resolve) => { resolveGlide = resolve; }),
+      playState: 'running',
+      infinite: false,
+    };
+    h.settle();
+    expect(h.state()).toBe('turning');
+    expect(h.flushed()).toBe(1);
+    expect(h.timerDelays()).toEqual([3500]);
+
+    // Simulate an engine creating the CSS transition before the next frame.
+    h.setAnimations([glide]);
+    h.runFrame();
+    expect(h.state()).toBe('turning');
+
+    glide.playState = 'finished';
+    resolveGlide();
+    await flushMicrotasks();
+    // Stays turning until the post-finish animation frame confirms no running transition remains.
+    expect(h.state()).toBe('turning');
+    h.runFrame();
+    expect(h.state()).toBe('settled');
+    expect(h.timerDelays()).toEqual([]);
+  });
+
+  it('ignores stale turn timers and transitions from superseded turns', async () => {
+    const h = makeHarness(3500);
+    let resolveFirst!: () => void;
+    let resolveSecond!: () => void;
+    const first: PlatterAnimation = {
+      finished: new Promise<void>((resolve) => { resolveFirst = resolve; }),
+      playState: 'running',
+      infinite: false,
+    };
+    const second: PlatterAnimation = {
+      finished: new Promise<void>((resolve) => { resolveSecond = resolve; }),
+      playState: 'running',
+      infinite: false,
+    };
+
+    h.settle();
+    h.setAnimations([first]);
+    h.runFrame();
+
+    // Start a second turn before the first finishes.
+    h.settle();
+    expect(h.state()).toBe('turning');
+    h.setAnimations([second]);
+    h.runFrame();
+
+    first.playState = 'finished';
+    resolveFirst();
+    await flushMicrotasks();
+    h.runFrame();
+    expect(h.state()).toBe('turning');
+
+    second.playState = 'finished';
+    resolveSecond();
+    await flushMicrotasks();
+    h.runFrame();
+    expect(h.state()).toBe('settled');
+  });
+
+  it('settles on the first frame when no finite transitions exist (reduced motion / initial load)', () => {
+    const h = makeHarness(3500);
+    h.setAnimations([{ finished: new Promise(() => {}), playState: 'running', infinite: true }]);
+    h.settle();
+    expect(h.state()).toBe('turning');
+    h.runFrame();
+    expect(h.state()).toBe('settled');
+    expect(h.timerDelays()).toEqual([]);
+  });
+
+  it('recovers via the safety timer if an animation stalls indefinitely', () => {
+    const h = makeHarness(3500);
+    h.setAnimations([{ finished: new Promise(() => {}), playState: 'running', infinite: false }]);
+    h.settle();
+    h.runFrame();
+    expect(h.state()).toBe('turning');
+    h.runTimers();
+    expect(h.state()).toBe('settled');
   });
 });

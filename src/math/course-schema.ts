@@ -44,7 +44,7 @@ const method = z.object({ name: text, work: z.array(text).min(1).max(3) });
 export const mathCourseSchema = z
   .object({
     status: z.literal('sample'),
-    label: z.literal('sample, held for nurse review'),
+    label: z.literal('Sample, held for nurse review'),
     title: text,
     intro: text,
     referenceLessonCount: z.number().int().positive(),

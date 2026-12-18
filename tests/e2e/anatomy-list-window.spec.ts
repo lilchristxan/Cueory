@@ -7,13 +7,12 @@ import { expandBodySystem, openLabPanels, searchField } from './anatomy-lab-pane
  */
 test('whole-body catalog shows a bounded list, then moves focus to the first newly revealed structure', async ({ page }) => {
   await page.goto('/preview/anatomy-lab');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   // The combined system is added once the viewer reaches "open", not during WebGL startup.
-  await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+  await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
 
-  const whole = page.getByRole('group', { name: 'body system' }).getByRole('button', { name: 'whole body' });
+  const whole = page.getByRole('group', { name: 'Body system' }).getByRole('button', { name: 'Whole body' });
   // Playwright's test server builds with CUEORY_ANATOMY_DRAFTS=1. If real models
   // vanish, the whole-body catalog regression must FAIL rather than silently skip.
   await expect(whole).toBeVisible({ timeout: 15_000 });
@@ -22,7 +21,7 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
 
   const list = page.getByRole('region', { name: 'structures' });
   await expect(list.locator('li')).toHaveCount(40);
-  await expect(list.getByText(/^showing 40 of \d+ structures$/)).toBeVisible();
+  await expect(list.getByText(/^Showing 40 of \d+ structures$/)).toBeVisible();
   await list.getByRole('button', { name: 'show 40 more structures' }).press('Enter');
   await expect(list.locator('li')).toHaveCount(80);
   await expect(list.locator('li').nth(40)).toBeFocused();
@@ -38,11 +37,10 @@ test('whole-body catalog shows a bounded list, then moves focus to the first new
 
 test('switching body systems clears the previous system\'s structure search', async ({ page }) => {
   await page.goto('/preview/anatomy-lab?fixture');
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
-  await expect(page.locator('canvas')).toBeFocused({ timeout: 15_000 });
+  await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
 
-  const picker = page.getByRole('group', { name: 'body system' });
+  const picker = page.getByRole('group', { name: 'Body system' });
   const buttons = picker.locator('.lab-level-1 > button');
   // The draft-enabled fixture test needs at least one other body system.
   // Do not turn a missing source model into a green skipped test.

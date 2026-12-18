@@ -4,10 +4,10 @@ import { site } from '../../src/config/site';
 
 // The approved "four ways to help" design (Christian, 2026-11-30).
 const ways = [
-  { id: 'way-give', label: 'give', title: 'support on Ko-fi', alt: 'green glove friend in a surgical cap, hugging a syringe', width: 616 },
-  { id: 'way-partner', label: 'partner', title: 'advertise with us', alt: 'blue glove friend in a bright bandana, hugging a blood tube and a pen', width: 570 },
-  { id: 'way-share', label: 'share', title: 'tell a classmate', alt: 'periwinkle glove friend with heart cheeks, hugging a roll of gauze', width: 428 },
-  { id: 'way-improve', label: 'improve', title: 'send us an idea', alt: 'pink glove friend in a white cap, holding a pen', width: 561 },
+  { id: 'way-give', title: 'support on Ko-fi', alt: 'green glove friend in a surgical cap, hugging a syringe', width: 616 },
+  { id: 'way-partner', title: 'advertise with us', alt: 'blue glove friend in a bright bandana, hugging a blood tube and a pen', width: 570 },
+  { id: 'way-share', title: 'tell a classmate', alt: 'periwinkle glove friend with heart cheeks, hugging a roll of gauze', width: 428 },
+  { id: 'way-improve', title: 'send us an idea', alt: 'pink glove friend in a white cap, holding a pen', width: 561 },
 ];
 
 async function quiet(page: import('@playwright/test').Page) {
@@ -23,11 +23,11 @@ test.describe('supporting our mission (/support)', () => {
     await page.context().route('https://ko-fi.com/**', (route) => route.abort());
   });
 
-  test('shows the heading lines, four cards with their gloves, the mission and the thanks', async ({ page }) => {
+  test('shows the heading, four cards with their gloves and no taglines', async ({ page }) => {
     await page.goto('/support');
     await expect(page).toHaveTitle(/supporting our mission/);
     await expect(page.getByRole('heading', { level: 1, name: 'supporting our mission' })).toBeVisible();
-    await expect(page.getByText('four ways to help', { exact: true })).toBeVisible();
+    await expect(page.getByText('four ways to help')).toHaveCount(0);
     // The mission is said once, in the mission panel below the cards: the line under the heading was a repeat of it.
     await expect(page.getByText('making nursing school simpler for more nursing students.')).toHaveCount(0);
 
@@ -35,7 +35,6 @@ test.describe('supporting our mission (/support)', () => {
     await expect(cards).toHaveCount(4);
     for (const [index, way] of ways.entries()) {
       const card = cards.nth(index);
-      await expect(card.getByText(way.label, { exact: true })).toBeVisible();
       await expect(card.getByRole('heading', { level: 2, name: way.title })).toBeVisible();
       const glove = card.getByRole('img', { name: way.alt });
       await expect(glove).toHaveAttribute('loading', 'lazy');
@@ -46,9 +45,10 @@ test.describe('supporting our mission (/support)', () => {
       await expect.poll(() => glove.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(way.width);
     }
 
-    await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toBeVisible();
-    await expect(page.getByText('to make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.')).toBeVisible();
-    await expect(page.getByText('thank you for helping nursing students.')).toBeVisible();
+    // The taglines, labels, mission panel and thanks line were cut (copy-cut pass, 2026-12-04).
+    await expect(page.getByRole('heading', { level: 2, name: 'our mission' })).toHaveCount(0);
+    await expect(page.getByText('thank you for helping nursing students.')).toHaveCount(0);
+    await expect(page.locator('.support-label, .support-text')).toHaveCount(0);
     expect(await page.locator('main').innerText()).not.toMatch(/\btips?\b/i);
   });
 

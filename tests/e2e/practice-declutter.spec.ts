@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { toggleTools } from './board-tools';
 
 /**
  * Practice declutter (design audit findings 2 and 3, Dec 2026).
@@ -31,8 +32,8 @@ const samples = {
 
 const screens: Array<{ name: string; route: string; row: string; action: string; mock?: boolean }> = [
   ...mathRoutes.map((route) => ({ name: route, route, row: '.mb-choicerow', action: '[data-testid="primary-action"]' })),
-  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]', mock: true },
-  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]' },
+  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]', mock: true },
+  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]' },
 ];
 
 async function open(page: Page, screen: (typeof screens)[number]) {
@@ -117,7 +118,7 @@ for (const screen of screens) {
       expect(bg).not.toBe('rgba(0, 0, 0, 0)');
       // One row of 44 px buttons, and the popover is closed.
       const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, w: r.width, h: r.height, label: el.getAttribute('aria-label') }; }));
-      expect(buttons.length).toBeGreaterThanOrEqual(7);
+      expect(buttons.length).toBeGreaterThanOrEqual(4); // the drawing tools button, paper, undo, More tools
       expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top)), 'the dock is a single row').toBeLessThanOrEqual(1);
       for (const b of buttons) { expect(b.w, b.label ?? '').toBeGreaterThanOrEqual(43.5); expect(b.h, b.label ?? '').toBeGreaterThanOrEqual(43.5); }
       expect(buttons.map((b) => b.label)).toContain('More tools');
@@ -153,7 +154,7 @@ for (const screen of screens) {
       await expect(more).toHaveAttribute('aria-expanded', 'true');
       const pop = page.getByTestId('more-tools-pop');
       await expect(pop).toBeVisible();
-      for (const name of ['redo', 'zoom out: more room to write', 'zoom in', 'wipe the board clean']) {
+      for (const name of ['Redo', 'Zoom out: more room to write', 'Zoom in', 'Wipe the board clean']) {
         const item = pop.getByRole('button', { name, exact: true });
         await expect(item).toBeVisible();
         const box = (await item.boundingBox())!;
@@ -187,13 +188,8 @@ for (const screen of screens) {
       expect(Math.min(...buttons.map((b) => b.left))).toBeGreaterThanOrEqual(0);
       expect(Math.max(...buttons.map((b) => b.right))).toBeLessThanOrEqual(360);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      // Hide the tools: the dock is gone (math pages: the menu's item; study pages: the eye).
-      if (screen.route.includes('/practice/')) {
-        await page.getByTestId('practice-more').tap();
-        await page.getByTestId('practice-more-list').getByRole('button', { name: 'Hide the tools' }).tap();
-      } else {
-        await page.getByTestId('focus').tap();
-      }
+      // Hide the tools: the dock is gone (the More menu's item on a phone).
+      await toggleTools(page);
       await expect(dock).toHaveCount(0);
       await expect(page.getByTestId('more-tools')).toHaveCount(0);
     });
@@ -255,15 +251,20 @@ for (const route of mathRoutes) {
       const close = menu.getByRole('link', { name: 'Close practice' });
       await expect(hide).toBeVisible();
       await expect(close).toBeVisible();
-      for (const item of [hide, close]) {
+      // Some practice pages also carry a full screen item (between hide and close) where the browser supports it.
+      const fullscreen = menu.getByTestId('practice-more-fullscreen');
+      const hasFullscreen = (await fullscreen.count()) > 0;
+      const stops = hasFullscreen ? [hide, fullscreen, close] : [hide, close];
+      expect(await menu.locator('button, a').count(), 'the menu has no stop the walk does not know').toBe(stops.length);
+      for (const item of stops) {
         const box = (await item.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(43.5);
         expect(box.height).toBeGreaterThanOrEqual(43.5);
       }
-      await page.keyboard.press('Tab');
-      await expect(hide).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(close).toBeFocused();
+      for (const item of stops) {
+        await page.keyboard.press('Tab');
+        await expect(item).toBeFocused();
+      }
       await page.keyboard.press('Escape');
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await expect(menu).toBeHidden();

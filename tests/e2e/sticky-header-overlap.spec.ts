@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -65,6 +66,7 @@ test.describe('Task 270: sticky header overlap', () => {
   for (const route of routes) {
     test(`${route}: first heading and focused controls stay below the header`, async ({ page }) => {
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await waitForIslands(page, route);
 
       const header = page.locator('header[data-scroll-header]');
@@ -80,11 +82,36 @@ test.describe('Task 270: sticky header overlap', () => {
         await expect(overlay).toHaveCSS('position', 'absolute');
         return;
       }
+      // The anatomy lab may open itself on /preview/anatomy-lab. In that state the shared SiteHeader stays in the DOM
+      // but is hidden behind the immersive lab; its sticky rectangle is not a covering-header candidate. Before the
+      // direct-open change, html.lab-open is absent and this route still follows the ordinary visible-header checks.
+      if (route === '/preview/anatomy-lab' && await page.locator('html.lab-open').count() > 0) {
+        await expect(header, 'the immersive anatomy lab keeps the SiteHeader in the DOM').toHaveCount(1);
+        await expect(header, 'the immersive anatomy lab hides the SiteHeader').toBeHidden();
+        await expect(page.getByTestId('anatomy-lab'), 'the direct-open anatomy lab is visible').toBeVisible();
+        return;
+      }
       // Game pages use the Games v2 frame and carry no site header on purpose (D-pending), so there is nothing
       // sticky that could cover a heading or a focused control. Assert that contract instead of a header.
       if (await page.locator('[data-game-page]').count() > 0) {
         await expect(header, `${route}: a game page must not have a sticky site header`).toHaveCount(0);
         await expect(page.locator('header'), `${route}: a game page has no site header at all`).toHaveCount(0);
+        return;
+      }
+      // The Organizer is a full-screen editor with its own toolbar, not the shared site header.
+      // Preserve its back path while leaving the sticky-header requirement in force for ordinary pages.
+      if (route === '/organizer') {
+        await expect(header, 'the Organizer uses editor chrome, not the site header').toHaveCount(0);
+        const chooser = page.getByRole('region', { name: 'Start from a template' });
+        const chooserBar = chooser.locator('header.dg-bar');
+        await expect(chooserBar).toHaveCount(1);
+        await expect(chooserBar).toBeVisible();
+        await expect(chooserBar.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
+        await chooser.getByRole('button', { name: 'Cancel' }).click();
+        const editorBar = page.locator('.dg-app > header.dg-bar');
+        await expect(editorBar).toHaveCount(1);
+        await expect(editorBar).toBeVisible();
+        await expect(editorBar.getByRole('link', { name: 'Back to lesson' })).toHaveAttribute('href', '/learn');
         return;
       }
       // Math practice pages (/learn/math/<module>/practice/<activity>) are full-screen focused study screens in the same
@@ -103,6 +130,13 @@ test.describe('Task 270: sticky header overlap', () => {
       if (await page.locator('header[data-study-bar]').count() > 0) {
         await expect(header, `${route}: a focused study screen must not have a sticky site header`).toHaveCount(0);
         await expect(page.locator('header'), `${route}: the study bar is the only header`).toHaveCount(1);
+        return;
+      }
+      // The break-idea drum (/breaks) is a full-screen screen with a back arrow and no header at all (Christian-approved rendering).
+      if (route === '/breaks') {
+        await expect(header, 'the break drum must not have a sticky site header').toHaveCount(0);
+        await expect(page.locator('header'), 'the break drum has no header').toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Back' }), 'the break drum keeps its back link').toHaveAttribute('href', '/');
         return;
       }
       await expect(header, `${route}: expected a sticky header`).toHaveCount(1);

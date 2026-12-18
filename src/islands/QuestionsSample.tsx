@@ -63,7 +63,7 @@ export default function QuestionsSample({ src }: { src: string }) {
           if (retrying) return;
           setRetrying(true);
           setAttempt(value => value + 1);
-        }}>try again</button>
+        }}>Try again</button>
       </div>
     );
   }
@@ -72,7 +72,7 @@ export default function QuestionsSample({ src }: { src: string }) {
   }
   return (
     <div data-testid="sample-questions-ready">
-      <p ref={resultRef} tabIndex={-1} role="status" className="sr-only">sample questions ready.</p>
+      <p ref={resultRef} tabIndex={-1} role="status" className="sr-only">Sample questions ready.</p>
       {/* The page keeps its footer flag in every state, so the question box adds none. */}
       <BoxFlagContext.Provider value={false}>
         <QuestionsPlayer questions={shown.questions} check={shown.check} />

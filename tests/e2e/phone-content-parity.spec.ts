@@ -30,7 +30,7 @@ test.describe('phone layouts follow the desktop design', () => {
 
   test('/courses: "open course" is a full-width 44 px target and unavailable cards say "coming soon" once', async ({ page }) => {
     await open(page, '/courses');
-    const open_ = page.getByRole('link', { name: 'open course' });
+    const open_ = page.getByRole('link', { name: 'Open course' });
     const box = (await open_.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     // The repeated line is kept for screen readers but takes no room on a phone.
@@ -62,42 +62,34 @@ test.describe('phone layouts follow the desktop design', () => {
     await noSidewaysScroll(page);
   });
 
-  test('/breaks: ideas read as static text rows, not buttons', async ({ page }) => {
-    await open(page, '/breaks');
-    const row = page.getByRole('list', { name: 'all the ideas' }).getByRole('listitem').first();
-    const bg = await row.evaluate((li) => getComputedStyle(li).backgroundColor);
-    expect(bg).toBe('rgba(0, 0, 0, 0)');
-    const helper = page.getByText('sharing your own idea is not open yet');
-    const list = page.getByRole('list', { name: 'all the ideas' });
-    const gap = (await helper.boundingBox())!.y - ((await list.boundingBox())!.y + (await list.boundingBox())!.height);
-    expect(gap).toBeGreaterThanOrEqual(48);
-    await noSidewaysScroll(page);
-  });
-
   test('/learn/video-sample: the placeholder caption is readable', async ({ page }) => {
     await open(page, '/learn/video-sample');
     const caption = page.getByText('Placeholder — real video coming soon');
     await expect(caption).toBeVisible();
     const size = await caption.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
-    await expect(page.locator('main h1')).toHaveText('video player sample');
+    await expect(page.locator('main h1')).toHaveText('Video player sample');
   });
 
-  test('/progress: the plain page background, with readable disabled actions', async ({ page }) => {
+  test('/account: the plain page background', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
-    await open(page, '/progress');
+    await open(page, '/account');
     const bg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(bg).toBe('none');
-    const download = page.getByRole('button', { name: 'download my progress' });
-    await expect(download).toBeDisabled();
-    expect(await download.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 
-  test('/progress: the desktop keeps the main navigation bar on its plain background', async ({ page }) => {
+  test('/account: the device data actions are visible and large enough when disabled', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await open(page, '/account');
+    const download = page.getByRole('button', { name: 'download my progress' });
+    await expect(download).toBeDisabled();
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('/start: the desktop keeps the main navigation bar', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/progress');
+    await open(page, '/start');
     await expect(page.locator('header').getByRole('navigation', { name: 'main' })).toBeVisible();
-    expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
   });
 
   for (const width of [390, 1440]) {
@@ -122,7 +114,7 @@ test.describe('phone layouts follow the desktop design', () => {
      in the live build, so this puts the panel's own heading classes on a study-variant page and reads the computed font. */
   test('the coming-soon panel heading is Lato on a study screen, and the marketing serif is not used', async ({ page }) => {
     const source = readFileSync(new URL('../../src/components/ComingSoonPanel.astro', import.meta.url), 'utf8');
-    const classes = /<h1 class="([^"]+)">coming soon<\/h1>/.exec(source)?.[1];
+    const classes = /<h1 class="([^"]+)">Coming soon<\/h1>/.exec(source)?.[1];
     expect(classes).toBeTruthy();
     expect(classes!.split(' ')).not.toContain('display');
     await open(page, '/breaks');

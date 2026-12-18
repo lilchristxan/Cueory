@@ -1,0 +1,629 @@
+import type { JSONContent } from '@tiptap/core';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { watchMedia } from './floating';
+import FullscreenButton from '../FullscreenButton';
+import { Icon } from './icons';
+import { backupForDownload, injectedStore } from './autosave';
+import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
+import { ClipPicker } from './ClipPicker';
+import type { Destination } from './clipdestination';
+import { insertClip, type Clip } from './clips';
+import { Menu, type MenuItem } from './Menu';
+import { notebookStore } from './notebookstore';
+import {
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
+  type NotebookPage,
+} from './pages';
+import { SaveFailedDialog } from './SaveFailedDialog';
+import { SaveStatus } from './SaveStatus';
+import { Sidebar } from './Sidebar';
+import { useAutosave } from './useAutosave';
+import {
+  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
+} from './trashselect';
+import { getSupabase } from '../supabaseclient';
+
+interface Props {
+  /** Where the Sign in button goes. */
+  signInHref: string;
+  /** Staging, previews and test builds only: ?preview=1 opens the editor without an account, for checking it. */
+  previewAllowed: boolean;
+  /** The docked side panel on study pages: no logo, no account link, the page list slides over the writing. */
+  compact?: boolean;
+  /** A clip waiting to be saved (from the right-click menu or the selection button). */
+  clip?: { clip: Clip; path: string } | null;
+  /** Called once the clip is saved or the picker is cancelled. */
+  onClipDone?: () => void;
+}
+
+type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
+
+/**
+ * The cueory logo at the top middle: the same brand v1.0 artwork files and the same .logo classes as Wordmark.astro (global.css
+ * shows the Espresso file by day and the Ivory file in the evening). Never retyped or restyled. Every screen size shows the emblem.
+ */
+// The editor engine (TipTap and ProseMirror) downloads only once a signed-in student has a page open.
+const NotebookEditor = lazy(() => import('./NotebookEditor').then((module) => ({ default: module.NotebookEditor })));
+
+function Logo() {
+  const name = 'emblem';
+  const widths = [96, 192, 384];
+  const set = (mode: 'light' | 'dark') => widths.map((w) => `/brand/v1/${name}-${mode}-${w}.png ${w}w`).join(', ');
+  const size = { width: 384, height: 428 };
+  return (
+    <a className="nb-logo" href="/" aria-label="cueory home" data-variant="emblem">
+      <span className="logo">
+        {(['light', 'dark'] as const).map((mode) => (
+          <img
+            key={mode}
+            className={mode === 'light' ? 'logo-day' : 'logo-evening'}
+            src={`/brand/v1/${name}-${mode}-${widths[1]}.png`}
+            srcSet={set(mode)}
+            sizes="2.25rem"
+            width={size.width}
+            height={size.height}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            data-image-priority="header"
+            decoding="async"
+            draggable={false}
+          />
+        ))}
+      </span>
+    </a>
+  );
+}
+
+function firstPage(): NotebookPage {
+  return addPage([], { courseId: courses[0]!.id }).page;
+}
+
+function downloadText(filename: string, text: string, mime: string): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, onClipDone }: Props) {
+  const [access, setAccess] = useState<Access>('checking');
+  const [phone, setPhone] = useState(false);
+  const [docked, setDocked] = useState(!compact);
+  const [sidebarOpen, setSidebarOpen] = useState(!compact);
+  const [pages, setPages] = useState<NotebookPage[]>(() => [firstPage()]);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [pageMenu, setPageMenu] = useState(false);
+  const [rev, setRev] = useState(0);
+  const [ioStatus, setIoStatus] = useState<string | null>(null);
+  const titleRef = useRef<HTMLInputElement | null>(null);
+  const pageMenuButton = useRef<HTMLButtonElement>(null);
+  const sidebarButton = useRef<HTMLButtonElement>(null);
+  const focusTitle = useRef(false);
+  const docTimer = useRef<number | undefined>(undefined);
+  const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
+  const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
+
+  // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
+  // while notebookStore.persists is false, and then none of this shows.
+  const testStore = useMemo(() => injectedStore(previewAllowed), [previewAllowed]);
+  const savingStore = access === 'signedIn' ? notebookStore : access === 'preview' ? testStore : null;
+  const { autosave, snapshot: saveState } = useAutosave(savingStore);
+
+  useEffect(() => {
+    if (compact) return;
+    const stops = [
+      watchMedia('(max-width: 39.99rem)', setPhone),
+      watchMedia('(min-width: 64rem)', (matches) => {
+        setDocked(matches);
+        setSidebarOpen(matches);
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, [compact]);
+
+  useEffect(() => {
+    let live = true;
+    if (previewAllowed && new URLSearchParams(window.location.search).get('preview') === '1') {
+      setAccess('preview');
+      return;
+    }
+    getSupabase()
+      .then(async (client) => {
+        if (!client) return false;
+        const { data } = await client.auth.getSession();
+        return Boolean(data.session);
+      })
+      .catch(() => false)
+      .then((signedIn) => {
+        if (live) setAccess(signedIn ? 'signedIn' : 'signedOut');
+      });
+    return () => {
+      live = false;
+    };
+  }, [previewAllowed, compact]);
+
+  const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
+
+  // The editor reports its text a moment after typing stops, and at once when it closes.
+  const flush = useCallback(() => {
+    window.clearTimeout(docTimer.current);
+    const next = pending.current;
+    if (!next) return;
+    pending.current = null;
+    setPages((previous) => setDoc(previous, next.id, next.doc));
+  }, []);
+
+  // Every page that changed in any way (text, title, move, Trash, a clip, an import) goes to autosave.
+  useEffect(() => {
+    for (const page of pages) {
+      if (seen.current.get(page.id) === page) continue;
+      seen.current.set(page.id, page);
+      autosave?.change(page);
+    }
+  }, [pages, autosave]);
+
+  const onDoc = useCallback(
+    (id: string, doc: JSONContent, now: boolean) => {
+      pending.current = { id, doc };
+      window.clearTimeout(docTimer.current);
+      if (now) flush();
+      else docTimer.current = window.setTimeout(flush, 300);
+    },
+    [flush],
+  );
+
+  // Leaving with writing that is not saved asks first: any writing while nothing is kept, or the pages still waiting to save.
+  useEffect(() => {
+    if (!autosave && notebookStore.persists) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      const unsaved = autosave ? autosave.hasUnsaved() || Boolean(pending.current) : pages.some(hasContent) || Boolean(pending.current);
+      if (!unsaved) return;
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pages, autosave]);
+
+  useEffect(() => {
+    if (focusTitle.current && titleRef.current) {
+      focusTitle.current = false;
+      titleRef.current.focus();
+      titleRef.current.select();
+    }
+  });
+
+  /** The pages with the text typed in the last moments included, for actions that read a page's text. */
+  const takePages = () => {
+    const next = pending.current;
+    flush();
+    return next ? setDoc(pages, next.id, next.doc) : pages;
+  };
+
+  const open = (id: string) => {
+    flush();
+    setTrashOpen(false);
+    setCurrentId(id);
+    if (!docked) setSidebarOpen(false);
+  };
+
+  const create = (input: { courseId: string; parentId?: string | null }) => {
+    const made = addPage(takePages(), input);
+    setPages(made.pages);
+    focusTitle.current = true;
+    open(made.page.id);
+  };
+
+  const trash = (id: string) => {
+    const base = takePages();
+    const after = trashPage(base, id);
+    if (!after.some((page) => !page.trashed)) {
+      const made = addPage(after, { courseId: findPage(base, id)?.courseId ?? courses[0]!.id });
+      setPages(made.pages);
+      setCurrentId(made.page.id);
+      return;
+    }
+    setPages(after);
+    if (current && (current.id === id || current.parentId === id)) setCurrentId(nextAfterTrash(base, id)?.id ?? null);
+  };
+
+  const menuItemsFor = (page: NotebookPage): MenuItem[] => [
+    {
+      id: 'rename',
+      label: 'Rename',
+      icon: <Icon name="rename" />,
+      onSelect: () => {
+        focusTitle.current = true;
+        open(page.id);
+      },
+    },
+    ...(page.parentId === null
+      ? [{ id: 'add-inside', label: 'Add page inside', icon: <Icon name="plus" />, onSelect: () => create({ courseId: page.courseId, parentId: page.id }) }]
+      : []),
+    {
+      id: 'duplicate',
+      label: 'Duplicate',
+      icon: <Icon name="duplicate" />,
+      onSelect: () => {
+        const copy = duplicatePage(takePages(), page.id);
+        if (copy) {
+          setPages(copy.pages);
+          open(copy.page.id);
+        }
+      },
+    },
+    {
+      id: 'move',
+      label: 'Move to',
+      icon: <Icon name="folder" />,
+      children: courses.map((course) => ({
+        id: course.id,
+        label: course.name,
+        current: course.id === page.courseId && page.parentId === null,
+        onSelect: () => {
+          flush();
+          setPages((previous) => movePage(previous, page.id, course.id));
+        },
+      })),
+    },
+    {
+      id: 'export-md',
+      label: 'Export Markdown',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'md'), exportPageMarkdown(latest), 'text/markdown;charset=utf-8');
+      },
+    },
+    {
+      id: 'export-json',
+      label: 'Export JSON',
+      icon: <Icon name="page" />,
+      onSelect: () => {
+        flush();
+        const latest = findPage(takePages(), page.id) ?? page;
+        downloadText(safeFilename(latest.title, 'json'), exportPagesJson([latest]), 'application/json;charset=utf-8');
+      },
+    },
+    { id: 'delete', label: 'Delete', icon: <Icon name="trash" />, separatorBefore: true, onSelect: () => trash(page.id) },
+  ];
+
+  const saveClip = (destination: Destination) => {
+    if (!clip) return;
+    const made = insertClip(takePages(), destination, clip.clip);
+    setPages(made.pages);
+    setTrashOpen(false);
+    setCurrentId(made.page.id);
+    setRev((value) => value + 1);
+    onClipDone?.();
+  };
+
+  const crumbs = useMemo(() => (current ? trail(pages, current.id) : []), [pages, current]);
+  const accountHref = access === 'signedIn' ? '/account' : signInHref;
+
+  if (access === 'checking') return <div className="nb-app" data-phone={phone ? '' : undefined} aria-busy="true" />;
+
+  if (access === 'signedOut') {
+    return (
+      <div className="nb-app" data-phone={phone ? '' : undefined}>
+        <header className="nb-bar" data-study-bar>
+          <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
+          <nav aria-label="Breadcrumb" className="nb-crumbs"><ol><li aria-current="page"><span className="nb-crumb-now">Notebook</span></li></ol></nav>
+          <Logo />
+          <FullscreenButton className="nb-icon-button" />
+        </header>
+        <div className="nb-signed-out">
+          <h1 className="sr-only">Notebook</h1>
+          <span className="nb-signed-out-icon" aria-hidden="true"><Icon name="notebook" size={40} /></span>
+          <a className="nb-button" href={signInHref}>Sign in</a>
+        </div>
+      </div>
+    );
+  }
+
+  const handleImport = async (file: File) => {
+    setIoStatus(null);
+    try {
+      const text = await file.text();
+      const targetCourseId = current?.courseId ?? courses[0]!.id;
+      let nextPages = takePages();
+      let firstImportedId: string | null = null;
+      if (/\.json$/i.test(file.name)) {
+        const imported = importNotebookJson(text, targetCourseId);
+        for (const item of imported) {
+          const added = addPage(nextPages, item);
+          nextPages = added.pages;
+          firstImportedId ??= added.page.id;
+        }
+      } else {
+        const parsed = importMarkdown(text, file.name);
+        const added = addPage(nextPages, { courseId: targetCourseId, title: parsed.title, doc: parsed.doc });
+        nextPages = added.pages;
+        firstImportedId = added.page.id;
+      }
+      setPages(nextPages);
+      if (firstImportedId) open(firstImportedId);
+    } catch (error) {
+      setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
+    }
+  };
+
+  const handleExportAll = () => {
+    flush();
+    const all = takePages();
+    downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
+  };
+
+  const handleDownloadCopy = () => {
+    const waiting = pending.current?.id;
+    const all = takePages();
+    const { text, filename } = backupForDownload(all, waiting ? [...saveState.unsavedIds, waiting] : saveState.unsavedIds);
+    downloadText(filename, text, 'application/json;charset=utf-8');
+    autosave?.dismiss();
+  };
+
+  const saveStatusNode = autosave ? <SaveStatus status={saveState.status} /> : null;
+
+  const sidebarShown = docked ? sidebarOpen : sidebarOpen;
+  const sidebar = (
+    <Sidebar
+      pages={pages}
+      currentId={current?.id ?? null}
+      trashOpen={trashOpen}
+      onOpen={open}
+      onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
+      onImport={handleImport}
+      onExportAll={handleExportAll}
+      ioStatus={ioStatus}
+      onOpenTrash={() => {
+        flush();
+        setTrashOpen(true);
+        if (!docked) setSidebarOpen(false);
+      }}
+      rowMenu={menuItemsFor}
+    />
+  );
+
+  const pageMenuNode =
+    pageMenu && current ? (
+      <div className="nb-page-menu">
+        <Menu
+          label="Page menu"
+          items={menuItemsFor(current)}
+          ignore={pageMenuButton}
+          onClose={(reason) => {
+            setPageMenu(false);
+            if (reason === 'escape') pageMenuButton.current?.focus();
+          }}
+        />
+      </div>
+    ) : null;
+
+  const pageMenuButtonNode = !trashOpen && current ? (
+    <button ref={pageMenuButton} type="button" className="nb-icon-button" aria-label="Page menu" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}>
+      <Icon name="dots" />
+    </button>
+  ) : null;
+
+  const header = phone ? (
+    <header className="nb-bar" data-study-bar>
+      <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
+      <Logo />
+      <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
+      {pageMenuButtonNode}
+      <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <Icon name="search" />
+      </button>
+      {pageMenuNode}
+    </header>
+  ) : (
+    <header className="nb-bar" data-study-bar={compact ? undefined : ''}>
+      <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <Icon name="sidebar" />
+      </button>
+      <nav aria-label="Breadcrumb" className="nb-crumbs">
+        <ol>
+          {(trashOpen ? [{ label: 'Trash', pageId: null }] : crumbs).map((crumb, index, all) => (
+            <li key={`${crumb.label}-${index}`} aria-current={index === all.length - 1 ? 'page' : undefined}>
+              {index > 0 ? <Icon name="right" size={14} /> : null}
+              {index === all.length - 1 ? (
+                <span className="nb-crumb-now">{crumb.label}</span>
+              ) : crumb.pageId ? (
+                <button type="button" className="nb-crumb-link" onClick={() => open(crumb.pageId!)}>{crumb.label}</button>
+              ) : (
+                <span>{crumb.label}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {compact ? null : <Logo />}
+      <span className="nb-spacer" />
+      <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
+      {pageMenuButtonNode}
+      {compact ? null : <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>}
+      {pageMenuNode}
+    </header>
+  );
+
+  return (
+    <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
+      {header}
+      {clip ? (
+        <ClipPicker
+          clip={clip.clip}
+          path={clip.path}
+          pages={pages.filter((page) => !page.trashed)}
+          currentId={current?.id ?? null}
+          signedIn={access === 'signedIn'}
+          signInHref={signInHref}
+          onSave={saveClip}
+          onCancel={() => onClipDone?.()}
+        />
+      ) : null}
+      <div className="nb-body">
+        {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
+        <aside
+          className="nb-sidebar"
+          hidden={!sidebarShown}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !docked) {
+              setSidebarOpen(false);
+              sidebarButton.current?.focus();
+            }
+          }}
+        >
+          {sidebar}
+        </aside>
+        <div className="nb-content">
+          {trashOpen ? (
+            <TrashList
+              pages={trashed(pages)}
+              onRestore={(ids) => setPages((previous) => restoreMany(previous, ids))}
+              onDelete={(ids) => setPages((previous) => deleteMany(previous, ids))}
+            />
+          ) : current ? (
+            <Suspense fallback={null}>
+              <NotebookEditor
+                key={`${current.id}-${rev}`}
+                page={current}
+                phone={phone}
+                titleRef={titleRef}
+                onTitle={(title) => setPages((previous) => renamePage(previous, current.id, title))}
+                onDoc={onDoc}
+              />
+            </Suspense>
+          ) : null}
+        </div>
+      </div>
+      {saveState.notice ? <SaveFailedDialog reason={saveState.notice} onDownload={handleDownloadCopy} onKeepEditing={() => autosave?.dismiss()} /> : null}
+    </div>
+  );
+}
+
+/** The Trash screen's own page heading (one heading per screen: the signed-out screen and the editor have theirs). */
+const TrashTitle = 'h1';
+
+function Circle({ state }: { state: SelectState }) {
+  return (
+    <span className="nb-circle" data-state={state} aria-hidden="true">
+      {state === 'all' ? <Icon name="check" size={14} /> : state === 'some' ? <span className="nb-circle-dash" /> : null}
+    </span>
+  );
+}
+
+function SelectAllBox({ state, onChange }: { state: SelectState; onChange: () => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = state === 'some';
+  }, [state]);
+  return (
+    <>
+      <input ref={box} type="checkbox" className="nb-check-input" aria-label="Select all" checked={state === 'all'} onChange={onChange} />
+      <Circle state={state} />
+    </>
+  );
+}
+
+function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRestore: (ids: string[]) => void; onDelete: (ids: string[]) => void }) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [confirming, setConfirming] = useState(false);
+  const own = useMemo(() => pruneSelection(selected, pages), [selected, pages]);
+  const live = useMemo(() => withChildren(own, pages), [own, pages]);
+  const state = selectState(live, pages);
+  const empty = pages.length === 0;
+  const targets = targetIds(live, pages);
+  const dialog = useRef<HTMLDivElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) dialog.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [confirming]);
+  const close = () => {
+    setConfirming(false);
+    deleteButton.current?.focus();
+  };
+  return (
+    <div className="nb-column">
+      <TrashTitle className="nb-trash-title">Trash</TrashTitle>
+      {empty ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      <div className="nb-trash-actions">
+        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); }}>
+          {actionLabel('Restore', live, pages)}
+        </button>
+        <button ref={deleteButton} type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => setConfirming(true)}>
+          {actionLabel('Delete', live, pages)}
+        </button>
+      </div>
+      {empty ? null : (
+        <label className="nb-trash-row nb-trash-head">
+          <span className="nb-trash-name nb-trash-label">Select all</span>
+          <SelectAllBox state={state} onChange={() => setSelected(toggleAll(live, pages))} />
+        </label>
+      )}
+      <ul className="nb-trash-list">
+        {pages.map((page) => {
+          const title = page.title || untitled;
+          const covered = !own.has(page.id) && live.has(page.id);
+          return (
+            <li key={page.id}>
+              <label className="nb-trash-row">
+                <span className="nb-trash-name nb-trash-label">
+                  {title}
+                  <span className="sr-only">, {courseName(page.courseId)}</span>
+                </span>
+                <input type="checkbox" className="nb-check-input" aria-label={`Select ${title}`} checked={live.has(page.id)} disabled={covered} onChange={() => setSelected(toggleOne(own, page.id))} />
+                <Circle state={live.has(page.id) ? 'all' : 'none'} />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {confirming ? (
+        <>
+          <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) close(); }} />
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmTitle(targets.length)}
+            className="nb-dialog"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+              }
+              if (event.key === 'Tab') {
+                const buttons = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button') ?? []);
+                const first = buttons[0];
+                const last = buttons.at(-1);
+                if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first?.focus();
+                }
+              }
+            }}
+          >
+            <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
+            <div className="nb-dialog-actions">
+              <button type="button" className="nb-button nb-button-quiet" onClick={close}>Cancel</button>
+              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); }}>Delete</button>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

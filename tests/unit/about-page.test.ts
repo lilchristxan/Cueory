@@ -28,13 +28,15 @@ describe('about page shell', () => {
     for (const id of sectionIds) {
       expect(markup).toContain(`id="${id}"`);
     }
+    expect(markup).toMatch(/id="founder-heading"[^>]*text-center/);
+    expect(markup).toMatch(/id="pages-heading"[^>]*text-center/);
   });
 
   it('shows the approved founder statement with no placeholder marker', () => {
     expect(markup).not.toContain('data-placeholder');
     expect(markup).not.toContain('CHRISTIAN-TEXT');
     const paragraphs = [...markup.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)];
-    expect(paragraphs).toHaveLength(10);
+    expect(paragraphs).toHaveLength(9);
 
     const founder = markup.match(/<section\b[^>]*aria-labelledby="founder-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
     const statement = [...founder.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1]!);

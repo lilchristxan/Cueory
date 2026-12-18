@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
+import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
+import { renderedSize } from './tap-target-rules';
 
 // The message-glove note: 30 minutes into a visit, then every 30 minutes, on every page except games (src/islands/
 // stickynote.ts has the rules; src/components/GloveNote.astro shows it). Playwright's clock jumps the 30 minutes.
@@ -23,6 +25,10 @@ async function openAt(page: Page, path: string) {
   }, SIGNUP_POPUP_STORAGE_KEY);
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
+  // Wait for startGloveNote() (dynamically imported after load) to save the visit start before jump() moves the clock.
+  if (await page.getByTestId('glove-note-region').count()) {
+    await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, VISIT_STORAGE_KEY);
+  }
 }
 
 /** Moves the page clock on, then lets its once-a-second check run a few times (loading the list, then showing). */
@@ -101,8 +107,6 @@ test('is one link to the break ideas page named by the message plus "break idea"
   await expect(photo).toHaveAttribute('loading', 'lazy');
   expect(Number(await photo.getAttribute('width'))).toBeGreaterThan(0);
   expect(Number(await photo.getAttribute('height'))).toBeGreaterThan(0);
-  await link.click();
-  await expect(page).toHaveURL(/\/breaks$/);
 });
 
 test('is announced politely, does not take focus, and loads only the one photo', async ({ page }) => {
@@ -183,12 +187,13 @@ test('has 44 px targets, a visible focus ring, never scrolls sideways and stays 
   // makes a 44 px button read 43.99998 px (seen once in CI).
   await note(page).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)).then(() => undefined));
   const close = note(page).getByRole('button', { name: 'close glove note' });
-  const closeBox = (await close.boundingBox())!;
-  expect(closeBox.width).toBeGreaterThanOrEqual(44);
-  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  const closeSize = await renderedSize(close);
+  expect(closeSize.width).toBeGreaterThanOrEqual(44);
+  expect(closeSize.height).toBeGreaterThanOrEqual(44);
   const linkBox = (await note(page).getByRole('link').boundingBox())!;
-  expect(linkBox.width).toBeGreaterThanOrEqual(44);
-  expect(linkBox.height).toBeGreaterThanOrEqual(44);
+  const linkSize = await renderedSize(note(page).getByRole('link'));
+  expect(linkSize.width).toBeGreaterThanOrEqual(44);
+  expect(linkSize.height).toBeGreaterThanOrEqual(44);
   const view = page.viewportSize()!;
   expect(linkBox.x).toBeGreaterThanOrEqual(0);
   expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(view.width);
@@ -416,13 +421,15 @@ test('clicking the dimmed page removes the note and the dim, and does not follow
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('clicking the glove goes to the break ideas page', async ({ page }) => {
+test('clicking the glove opens the break ideas over the page without leaving it', async ({ page }) => {
   await openAt(page, '/');
   await jump(page, 31);
   await expect(dim(page)).toHaveCount(1);
   await note(page).getByRole('link').click();
-  await expect(page).toHaveURL(/\/breaks$/);
+  await expect(page.getByTestId('break-overlay')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
   await expect(dim(page)).toHaveCount(0);
+  await expect(note(page)).toHaveCount(0);
 });
 
 test('there is no dim without JavaScript', async ({ browser }) => {
@@ -483,9 +490,11 @@ for (const size of centredSizes) {
     expect(box.x + box.width).toBeLessThanOrEqual(size.width - 12);
     expect(box.y + box.height).toBeLessThanOrEqual(size.height - 12);
     // The close button is whole, at least 44 x 44, inside the window and inside the glove's box.
-    const closeBox = (await note(page).getByRole('button', { name: 'close glove note' }).boundingBox())!;
-    expect(closeBox.width).toBeGreaterThanOrEqual(44);
-    expect(closeBox.height).toBeGreaterThanOrEqual(44);
+    const closeButton = note(page).getByRole('button', { name: 'close glove note' });
+    const closeBox = (await closeButton.boundingBox())!;
+    const closeSize = await renderedSize(closeButton);
+    expect(closeSize.width).toBeGreaterThanOrEqual(44);
+    expect(closeSize.height).toBeGreaterThanOrEqual(44);
     expect(closeBox.x).toBeGreaterThanOrEqual(box.x - 1);
     expect(closeBox.y).toBeGreaterThanOrEqual(box.y - 1);
     expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
@@ -506,3 +515,13 @@ for (const size of centredSizes) {
     expect(box.width).toBeGreaterThanOrEqual(expected - 2);
   });
 }
+
+test('shows the note after 31 minutes even when the glovenote script takes 2 seconds to arrive', async ({ page }) => {
+  await page.route(/glovenote.*\.js/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue();
+  });
+  await openAt(page, '/');
+  await jump(page, 31);
+  await expect(note(page)).toBeVisible();
+});

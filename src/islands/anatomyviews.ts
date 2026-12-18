@@ -63,6 +63,19 @@ export function presetDirection(id: ViewPreset): [number, number, number] {
   }
 }
 
+/** The tilt buttons and keys stop this far (radians) short of straight above or below the model, so the view never flips. */
+export const TILT_POLE_MARGIN = (30 * Math.PI) / 180;
+
+/**
+ * The polar angle (0 = straight above, PI = straight below) a tilt step may reach. The step is cut at the margin from
+ * either pole; a camera already past the margin (the top view) may still move back towards the middle, never further out.
+ */
+export function limitTilt(from: number, to: number, margin = TILT_POLE_MARGIN): number {
+  const low = Math.min(margin, from);
+  const high = Math.max(Math.PI - margin, from);
+  return Math.min(high, Math.max(low, to));
+}
+
 export function isViewPreset(value: unknown): value is ViewPreset {
   return VIEW_PRESETS.some((preset) => preset.id === value);
 }
@@ -96,12 +109,12 @@ export function canvasKeyAction(key: string, step: number, zoomIn: number): Canv
 
 /** The keys listed in the lab's "keys" panel, in the words a student reads. Kept in step with canvasKeyAction. */
 export const KEY_MAP: ReadonlyArray<{ keys: string; does: string }> = [
-  { keys: '← →', does: 'turn the model left or right' },
-  { keys: '↑ ↓', does: 'tilt the model up or down' },
-  { keys: '+ −', does: 'zoom in or out' },
+  { keys: '← →', does: 'Turn the model left or right' },
+  { keys: '↑ ↓', does: 'Tilt the model up or down' },
+  { keys: '+ −', does: 'Zoom in or out' },
   ...VIEW_PRESETS.map((preset) => ({ keys: preset.key, does: `${preset.label} view` })),
-  { keys: '0 or Home', does: 'reset the view' },
-  { keys: 'Tab', does: 'move to the buttons and the list' },
+  { keys: '0 or Home', does: 'Reset the view' },
+  { keys: 'Tab', does: 'Move to the buttons and the list' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -118,8 +131,8 @@ export function formatDownloadSize(bytes: number): string | null {
 /** The note under the cover's button: what the first tap downloads besides the 3D viewer itself. */
 export function coverDownloadNote(firstTitle: string | null, bytes: number | undefined): string {
   const size = bytes === undefined ? null : formatDownloadSize(bytes);
-  if (!firstTitle || !size) return 'loads the 3D viewer, then one body system at a time.';
-  return `loads the 3D viewer, then one body system at a time. the first, ${firstTitle}, is a ${size} download.`;
+  if (!firstTitle || !size) return 'Loads the 3D viewer, then one body system at a time.';
+  return `Loads the 3D viewer, then one body system at a time. The first, ${firstTitle}, is a ${size} download.`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -206,4 +219,4 @@ export function spreadBlocksSaving(spread: number): boolean {
   return spread > 0;
 }
 
-export const SPREAD_SAVE_NOTE = 'bring the structures back together to save a view.';
+export const SPREAD_SAVE_NOTE = 'Bring the structures back together to save a view.';

@@ -3,7 +3,7 @@ import type { IdMap } from './guestimport';
 import {
   acceptOffer, cardsDbFrom, completionDbFrom, contentsWords, declineOffer, isMarkerEvent, offerDecision, plansDbFrom, sessionUserId,
   type ImportClient, type ImportCompletionClient, type LockRunner, type OfferContents,
-} from './guestimportoffer';
+} from './guestimportoffer.ts';
 import { getSessionState, getSupabase } from './supabaseclient';
 import { localDay } from '../scripts/progress';
 import { browserStorage } from '../scripts/storage';

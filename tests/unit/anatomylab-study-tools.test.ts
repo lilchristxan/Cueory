@@ -93,8 +93,8 @@ describe('interaction modes (Task 178 study tools)', () => {
   });
 
   it('names each mode in words, so the mode is never shown by color alone', () => {
-    expect(modeLabel('navigate')).toBe('navigate: tap selects');
-    expect(modeLabel('hide')).toBe('hide: tap hides');
+    expect(modeLabel('navigate')).toBe('Navigate: tap selects');
+    expect(modeLabel('hide')).toBe('Hide: tap hides');
   });
 
   it('a tap selects in navigate mode, hides in hide mode, and always answers during a quiz', () => {
@@ -287,7 +287,7 @@ describe('camera presets', () => {
   });
 });
 
-describe('recall mode', () => {
+describe('Recall mode', () => {
   const names = new Map([['a', 'fixture cube A'], ['b', 'fixture cube B'], ['c', 'fixture block C']]);
 
   it('numbers structures 1-based in the system\'s order, once each', () => {

@@ -28,10 +28,10 @@ export function savedDayWords(savedAt: number, now: number): string {
 /** Pure words shared by all five study modes. Never reads or exposes saved answers. */
 export function resumePromptText(snapshot: ResumeSnapshot, now: number) {
   return {
-    heading: 'pick up where you left off?',
-    summary: [resumeName(snapshot), resumePosition(snapshot), savedDayWords(snapshot.savedAt, now)].filter(Boolean).join(' · '),
-    continueLabel: snapshot.phase === 'results' ? 'continue with results' : 'continue question ' + (snapshot.itemIndex + 1),
-    startOverLabel: 'start over',
+    heading: 'Pick up where you left off?',
+    summary: [resumeName(snapshot), resumePosition(snapshot), savedDayWords(snapshot.savedAt, now)].filter(Boolean).join(' · ').replace(/^./, (first) => first.toUpperCase()),
+    continueLabel: snapshot.phase === 'results' ? 'Continue with results' : 'Continue question ' + (snapshot.itemIndex + 1),
+    startOverLabel: 'Start over',
   };
 }
 
@@ -39,7 +39,7 @@ export function resumePromptText(snapshot: ResumeSnapshot, now: number) {
 export function resumeDecision(choice: ResumeChoice, cleared = true): ResumeDecision {
   if (choice === 'continue') return { action: 'continue', close: true, error: '' };
   if (cleared) return { action: 'start-over', close: true, error: '' };
-  return { action: null, close: false, error: 'this browser could not clear the saved place. please try again.' };
+  return { action: null, close: false, error: 'This browser could not clear the saved place. Please try again.' };
 }
 
 /** Don't steal focus from a board that already moved it to an activity control. */

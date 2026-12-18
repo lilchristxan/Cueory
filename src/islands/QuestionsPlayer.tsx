@@ -47,9 +47,9 @@ function RemotePlayer({ questions, remote, onCurrent, onFinish, hideRetry }: { q
   const events = useMemo(() => recorder && prepared ? questionEvents(recorder, remote.versions) : undefined,
     [recorder, prepared, contentKey]);
   if (remote.signedIn !== true) {
-    return <p>a free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">sign in</a></p>;
+    return <p>A free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">sign in</a></p>;
   }
-  if (!prepared) return <p role="alert">these questions did not load correctly. please reload the page.</p>;
+  if (!prepared) return <p role="alert">These questions did not load correctly. Please reload the page.</p>;
   return <Session key={`${source.revision}:${contentKey}`} questions={questions} check={prepared} events={events} onCurrent={onCurrent} onFinish={onFinish} hideRetry={hideRetry} />;
 }
 
@@ -167,19 +167,19 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
     else crossChoice(choice.id);
   });
   const advance = () => { setState(next(state)); setError(''); setFocusStep((step) => step + 1); };
-  const message = error || (answer ? answer.correct ? 'right.' : 'not quite.' : '');
+  const message = error || (answer ? answer.correct ? 'Right.' : 'Not quite.' : '');
 
   return (
     <QuestionBoard>
     <div className={`text-ink ${boardCard}`} data-question-scope data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
-          <p className="text-sm text-ink-soft">question {state.index + 1} of {state.questions.length}</p>
+          <p className="text-sm text-ink-soft">Question {state.index + 1} of {state.questions.length}</p>
           <fieldset className="mt-4 min-w-0" disabled={waiting || !!answer} aria-describedby={question.type === 'sata' ? `${id}-instruction` : undefined}>
             <legend className="w-full text-lg font-medium">
               <span ref={stem} tabIndex={-1}>{question.stem}</span>
             </legend>
-            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 text-sm text-ink-soft">select all that apply</p>}
+            {question.type === 'sata' && <p id={`${id}-instruction`} className="mt-2 text-sm text-ink-soft">Select all that apply</p>}
             <div className="mt-4 flex flex-col gap-3">
               {question.choices.map((choice, index) => {
                 const mark = marks?.[choice.id];
@@ -189,10 +189,10 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
                 return (
                   <div key={choice.id}>
                     <div className="flex items-start gap-2">
-                      {/* The native radio or checkbox is 24 px (WebKit's own is smaller, under the WCAG 2.2 target size), and the
+                      {/* The native radio or checkbox is 26 px, giving 2 px of headroom over the strict 24 px target; the
                           whole label is a 44 px tap area. */}
                       <label className={`${struck ? 'choice-crossed ' : ''}flex min-h-(--tap-min) min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-md border border-control px-4 py-3`}>
-                        <input className="size-6 shrink-0" type={question.type === 'single' ? 'radio' : 'checkbox'} name={`${id}-answer`}
+                        <input className="size-6.5 shrink-0" type={question.type === 'single' ? 'radio' : 'checkbox'} name={`${id}-answer`}
                           value={choice.id} checked={picked} aria-keyshortcuts={pickShortcut(index)}
                           onChange={() => pickChoice(choice.id)} />
                         <span className="choice-text min-w-0 break-words">{choice.text}</span>
@@ -202,16 +202,16 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
                         disabled={picked || waiting} onToggle={() => crossChoice(choice.id)} />}
                     </div>
                     {words?.words && <p className="mt-2 text-sm"><span aria-hidden="true">{words.symbol} </span>{words.words}</p>}
-                    {answer && <p className="mt-2 text-sm text-ink-soft">{answer.rationales[choice.id] ?? 'no rationale was returned for this choice.'}</p>}
+                    {answer && <p className="mt-2 text-sm text-ink-soft">{answer.rationales[choice.id] ?? 'No rationale was returned for this choice.'}</p>}
                   </div>
                 );
               })}
             </div>
           </fieldset>
-          {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'right.' : 'not quite.'}</p>}
+          {answer && <p className="mt-6 text-lg font-medium">{answer.correct ? 'Right.' : 'Not quite.'}</p>}
           <QuestionActions speech={questionSpeech(question.stem, question.choices.map((choice) => choice.text))}>
-            {!answer && <IconButton primary icon="check" label={waiting ? 'checking…' : 'check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
-            {answer && <IconButton primary icon="next" label="next question" onClick={advance} />}
+            {!answer && <IconButton primary icon="check" label={waiting ? 'Checking…' : 'Check'} disabled={!canCheck(state)} ariaDisabled={waiting} onClick={() => void submit()} />}
+            {answer && <IconButton primary icon="next" label="Next question" onClick={advance} />}
           </QuestionActions>
           {error && <p className="mt-4">{error}</p>}
         </>
@@ -223,7 +223,7 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
             {!hideRetry && Object.values(state.results).some((item) => !item.correct) && (
               <button type="button" className={button} onClick={() => {
                 setState(retryMissed(state)); setError(''); setFocusStep((step) => step + 1);
-              }}>try the missed ones again</button>
+              }}>Try the missed ones again</button>
             )}
           </QuestionActions>
         </div>

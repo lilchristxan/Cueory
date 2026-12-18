@@ -1,0 +1,1 @@
+status: games load the how-to-play dialog only when it is opened (preloaded on hover, press or focus of the ? button), with focus, Escape and screen-reader behaviour unchanged and help styles kept eager; initial JS on the five game pages drops 5 to 10 KB gzip and the wordpill and pillo budgets are lowered (#1588).

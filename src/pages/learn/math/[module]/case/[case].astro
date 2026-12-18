@@ -1,0 +1,80 @@
+---
+/**
+ * Nursing math case studies: /learn/math/<module>/case/<case>. One order, worked through the rights of medication
+ * administration a step at a time (src/islands/medkit/CaseStudy.tsx). The cases are labeled samples in
+ * content/samples/math-cases.json ("sample, held for nurse review"), so these pages are built only where drafts may show
+ * (staging, previews, local and test builds). The live build has no case study pages at all: no address, no sample text.
+ * Out of search engines while it runs on samples.
+ */
+import Layout from '../../../../../layouts/Layout.astro';
+import CaseStudy from '../../../../../islands/medkit/CaseStudy';
+import { validateSamples } from '../../../../../lib/medkit/casestudy';
+import { draftsAllowed } from '../../../../../islands/anatomylab';
+import { draftBuildEnv } from '../../../../../lessons/draftgate';
+import { site } from '../../../../../config/site';
+import { flagMailto } from '../../../../../scripts/footer';
+import type { PracticeSamples } from '../../../../../lib/math-board/problems';
+import practice from '../../../../../../content/samples/math-practice.json';
+import caseSamples from '../../../../../../content/samples/math-cases.json';
+import '../../../../../styles/medkit/labels.css';
+import '../../../../../styles/medkit/syringes.css';
+import '../../../../../styles/medkit/clock.css';
+import '../../../../../styles/medkit/band.css';
+import '../../../../../styles/medkit/pills.css';
+import '../../../../../styles/medkit/body.css';
+import '../../../../../styles/medkit/case.css';
+
+export function getStaticPaths() {
+  // No drafts, no pages: a live build gets no case study address, so even the made-up names in the paths stay out.
+  if (!draftsAllowed(draftBuildEnv(process.env))) return [];
+  const data = validateSamples(caseSamples);
+  return data.cases.map((study) => ({ params: { module: study.module, case: study.id } }));
+}
+
+const data = validateSamples(caseSamples);
+const modules = (practice as unknown as PracticeSamples).modules;
+const { module: moduleSlug, case: caseId } = Astro.params as { module: string; case: string };
+const mod = modules.find((m) => m.slug === moduleSlug);
+const study = data.cases.find((c) => c.id === caseId && c.module === moduleSlug);
+if (!mod || !study) throw new Error(`math case: no sample for ${moduleSlug}/${caseId}`);
+
+// Only what this case refers to goes to the browser.
+const labelIds = new Set<string>();
+const patientIds = new Set<string>([study.patient]);
+for (const step of study.steps) {
+  if ('label' in step && typeof step.label === 'string') labelIds.add(step.label);
+  if (step.kind === 'pick-supply') step.options.forEach((id) => labelIds.add(id));
+  if (step.kind === 'pick-patient') step.options.forEach((id) => patientIds.add(id));
+}
+const labels = data.labels.filter((l) => labelIds.has(l.id));
+const patients = data.patients.filter((p) => patientIds.has(p.id));
+const siblings = data.cases.filter((c) => c.module === moduleSlug);
+const next = siblings[siblings.findIndex((c) => c.id === study.id) + 1];
+
+const hasCourse = Object.keys(import.meta.glob('../../index.astro')).length > 0;
+const hasModule = Object.keys(import.meta.glob('../index.astro')).length > 0;
+const homeHref = hasCourse ? '/learn/math' : '/learn';
+const moduleHref = hasModule ? `/learn/math/${moduleSlug}` : homeHref;
+
+const nav = {
+  module: moduleSlug,
+  crumbs: ['nursing math', mod.name, 'case study'],
+  backHref: moduleHref,
+  closeHref: moduleHref,
+  homeHref,
+  flagHref: flagMailto(site.contactEmail, Astro.url.pathname),
+};
+---
+
+<Layout
+  title={`case study: ${study.title}`}
+  description={`${study.title}: a ${mod.name} case study, one order worked through step by step.`}
+  variant="study"
+  noindex
+  promo={false}
+  bareHeader
+>
+  <h1 class="sr-only">Case study: {study.title}, {mod.name}</h1>
+  <CaseStudy client:load study={study} labels={labels} patients={patients} rights={data.rights} nav={nav} nextHref={next ? `/learn/math/${moduleSlug}/case/${next.id}` : undefined} />
+  <noscript><p class="p-6">This case study needs JavaScript. You can still <a href={homeHref}>go back to the course</a>.</p></noscript>
+</Layout>
