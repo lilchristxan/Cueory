@@ -12,7 +12,7 @@ describe('device-data links after /progress was retired', () => {
 
   it('keeps the privacy page link on the page that shows the device-data controls', () => {
     const privacy = read('src/pages/privacy.astro');
-    expect(privacy).toContain('<a href="/account">your progress page</a>');
+    expect(privacy).toContain('<a href="/account">your account page</a>');
     expect(privacy).not.toContain('href="/progress"');
   });
 
