@@ -116,3 +116,41 @@ export function freeSpot(pad: { w: number; h: number }, size: { w: number; h: nu
   }
   return best ?? centre;
 }
+
+export interface ChipPlace { above: boolean; left: number; top: number }
+
+/**
+ * Where the selection's action bar (Move, Bigger, Smaller, Duplicate, Delete) goes, in board pixels: above the selection
+ * (below near the top), lined up with its right side, and never outside the board. The open tools bar can be in the way:
+ * the chip then starts to its right, or goes to the other side of the selection when there is no room beside it. If nothing
+ * clears the tools it still stays on the board.
+ */
+export function placeChip(sel: Rect, board: { w: number; h: number }, chip: { w: number; h: number }, tools: Rect | null, gap = 8, lift = 66, drop = 14): ChipPlace {
+  const preferAbove = sel.y >= 80;
+  const make = (above: boolean) => {
+    const top = above ? sel.y - lift : sel.y + sel.h + drop;
+    const hit = !!tools && tools.w > 0 && top < tools.y + tools.h && top + chip.h > tools.y;
+    const min = hit ? tools!.x + tools!.w + gap : gap;
+    const max = Math.max(gap, board.w - chip.w - gap);
+    const desired = Math.min(sel.x + sel.w - chip.w, max);
+    const left = Math.max(min, desired);
+    const inside = left + chip.w <= board.w - gap + 0.5 && left >= gap - 0.5;
+    const tall = top >= 0 && top + chip.h <= board.h;
+    return { above, left, top, hit, inside, tall };
+  };
+  const a = make(preferAbove);
+  const b = make(!preferAbove);
+  const pick = [a, b].find((c) => c.inside && c.tall) ?? [a, b].find((c) => c.inside && !c.hit) ?? null;
+  if (pick) return { above: pick.above, left: Math.round(pick.left), top: Math.round(pick.top) };
+  // Neither side of the selection clears the tools bar (a phone): go just above or below the bar itself, still on the board.
+  if (tools && tools.w > 0) {
+    const max = Math.max(gap, board.w - chip.w - gap);
+    const left = Math.round(Math.max(gap, Math.min(sel.x + sel.w - chip.w, max)));
+    for (const top of [tools.y - chip.h - gap, tools.y + tools.h + gap]) {
+      if (top >= 0 && top + chip.h <= board.h) return { above: top < sel.y, left, top: Math.round(top) };
+    }
+  }
+  // No room clears the tools bar: stay on the board, over it if we must.
+  const max = Math.max(gap, board.w - chip.w - gap);
+  return { above: a.above, left: Math.round(Math.max(gap, Math.min(sel.x + sel.w - chip.w, max))), top: Math.round(a.top) };
+}
