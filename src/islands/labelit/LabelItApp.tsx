@@ -80,6 +80,10 @@ function readPicture(file: File): Promise<Picture> {
           reject(new Error('open'));
           return;
         }
+        if (size.width === image.naturalWidth && size.height === image.naturalHeight && raw.length <= MAX_PICTURE_CHARS) {
+          resolve({ src: raw, alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
+          return;
+        }
         const canvas = document.createElement('canvas');
         canvas.width = size.width;
         canvas.height = size.height;
