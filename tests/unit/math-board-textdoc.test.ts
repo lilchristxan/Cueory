@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attrsOf, backspaceAtStart, caretAfter, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList,
+  attrsOf, backspaceAtStart, caretAfter, caretAfterChange, splitKeepingLook, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList,
   splitPara, textBounds, toggleAttr, translateText, alignOf, type Sel, type TextBox,
 } from '../../src/lib/math-board/textdoc';
 
@@ -123,5 +123,78 @@ describe('caret after undo', () => {
     expect(caretAfter(d, sel(0, 0, 0, 9)).f).toEqual({ p: 0, o: 3 });
     expect(caretAfter(d, sel(4, 7)).f).toEqual({ p: 0, o: 3 });
     expect(caretAfter(emptyDoc(), sel(2, 5)).f).toEqual({ p: 0, o: 0 });
+  });
+});
+
+describe('editing like a word processor', () => {
+  const look = { f: 'calibri' as const, s: 20, b: true as const, c: 2 };
+  const styled = () => normalizeDoc({ paras: [{ runs: [{ t: 'ab', a: look }] }] });
+
+  it('Enter at the end of a formatted line carries the look to the next line', () => {
+    const r = splitKeepingLook(styled(), sel(0, 2), null);
+    expect(docText(r.doc)).toBe('ab\n');
+    expect(r.pending).toEqual(look);
+    expect(r.at).toEqual({ p: 1, o: 0 });
+    // Typing there uses it.
+    expect(insertText(r.doc, { a: r.at, f: r.at }, 'c', r.pending ?? undefined).doc.paras[1]!.runs).toEqual([{ t: 'c', a: look }]);
+  });
+  it('a look chosen with no selection wins over the old one', () => {
+    expect(splitKeepingLook(styled(), sel(0, 2), { i: true }).pending).toEqual({ i: true });
+  });
+  it('in a list the next item keeps both the list and the look; an empty item leaves the list and carries nothing', () => {
+    const list = setList(styled(), sel(0, 0), 'bullet');
+    const r = splitKeepingLook(list, sel(0, 2), null);
+    expect(r.doc.paras.map((p) => p.list)).toEqual(['bullet', 'bullet']);
+    expect(r.pending).toEqual(look);
+    const end = splitKeepingLook(r.doc, { a: r.at, f: r.at }, r.pending);
+    expect(end.doc.paras.map((p) => p.list)).toEqual(['bullet', undefined]);
+    expect(end.pending).toBeNull();
+  });
+  it('Enter in the middle of a run keeps the look on both halves and carries nothing (the text after the caret has its own)', () => {
+    const r = splitKeepingLook(styled(), sel(0, 1), null);
+    expect(r.doc.paras.map((p) => p.runs.map((q) => [q.t, q.a.b]))).toEqual([[['a', true]], [['b', true]]]);
+    expect(r.pending).toBeNull();
+  });
+  it('Enter over a selection replaces it; Enter at the start of a line leaves an empty line above', () => {
+    expect(docText(splitKeepingLook(docFromPlain('abcd'), sel(0, 1, 0, 3), null).doc)).toBe('a\nd');
+    expect(docText(splitKeepingLook(docFromPlain('ab'), sel(0, 0), null).doc)).toBe('\nab');
+  });
+  it('typing at the start, middle and end of a run takes the look of the text before the caret (the first character at the start)', () => {
+    const d = styled();
+    expect(insertText(d, sel(0, 0), 'X').doc.paras[0]!.runs).toEqual([{ t: 'Xab', a: look }]);
+    expect(insertText(d, sel(0, 1), 'X').doc.paras[0]!.runs).toEqual([{ t: 'aXb', a: look }]);
+    expect(insertText(d, sel(0, 2), 'X').doc.paras[0]!.runs).toEqual([{ t: 'abX', a: look }]);
+  });
+  it('select all then type replaces everything with one plain-looking run; paste of several lines makes lines', () => {
+    const d = docFromPlain('one\ntwo');
+    const r = insertText(d, sel(0, 0, 1, 3), 'z');
+    expect(docText(r.doc)).toBe('z');
+    expect(docText(insertText(docFromPlain('ab'), sel(0, 1), 'x\ny\nz').doc)).toBe('ax\ny\nzb');
+  });
+  it('Backspace and Delete across run and paragraph boundaries', () => {
+    const mixed = normalizeDoc({ paras: [{ runs: [{ t: 'ab', a: { b: true } }, { t: 'cd', a: {} }] }, { runs: [{ t: 'ef', a: { i: true } }] }] });
+    // Backspace after b: the bold run shortens; Delete before c joins runs of the same look only.
+    expect(deleteRange(mixed, sel(0, 1, 0, 2)).doc.paras[0]!.runs.map((r) => r.t)).toEqual(['a', 'cd']);
+    // Backspace at the start of line two (the range from the end of line one to its start) joins the lines, each keeping its look.
+    const joined = deleteRange(mixed, sel(0, 4, 1, 0)).doc;
+    expect(joined.paras).toHaveLength(1);
+    expect(joined.paras[0]!.runs.map((r) => [r.t, r.a.b, r.a.i])).toEqual([['ab', true, undefined], ['cd', undefined, undefined], ['ef', undefined, true]]);
+    // Delete of the line break at the end of line one gives the same result.
+    expect(docText(deleteRange(mixed, sel(0, 4, 1, 0)).doc)).toBe('abcdef');
+    // A selection across lines in the middle.
+    expect(docText(deleteRange(mixed, sel(0, 3, 1, 1)).doc)).toBe('abcf');
+  });
+});
+
+describe('caret after undo and redo', () => {
+  it('goes to the end of what changed, not the old position clamped', () => {
+    expect(caretAfterChange(docFromPlain('abc'), docFromPlain('abcd'), sel(0, 3)).f).toEqual({ p: 0, o: 4 });
+    expect(caretAfterChange(docFromPlain('abcd'), docFromPlain('abc'), sel(0, 4)).f).toEqual({ p: 0, o: 3 });
+    expect(caretAfterChange(docFromPlain('abcd'), docFromPlain('ab\ncd'), sel(0, 2)).f).toEqual({ p: 1, o: 0 });
+    expect(caretAfterChange(docFromPlain('ab\ncd'), docFromPlain('abcd'), sel(1, 0)).f).toEqual({ p: 0, o: 2 });
+    expect(caretAfterChange(docFromPlain('Xabcd'), docFromPlain('abcd'), sel(0, 1)).f).toEqual({ p: 0, o: 0 });
+  });
+  it('keeps the old caret when only the look changed', () => {
+    expect(caretAfterChange(docFromPlain('abc'), docFromPlain('abc'), sel(0, 3)).f).toEqual({ p: 0, o: 3 });
   });
 });

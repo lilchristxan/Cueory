@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
 import {
   CASES, FONTS, FONT_NAMES, HIGHLIGHT_NAMES, SIZES, TEXT_COLOR_NAMES, DEFAULT_FONT, DEFAULT_SIZE, alignOf, attrsAt, attrsOf, backspaceAtStart, insertText, isCollapsed, listOf, ordered,
-  caretAfter, setAlign, setAttr, setList, splitPara, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
+  caretAfter, caretAfterChange, setAlign, setAttr, setList, splitKeepingLook, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
 } from '../lib/math-board/textdoc';
 import { isCanonical, parseDom, readSel, renderDoc, writeSel } from '../lib/math-board/textdom';
 import { setVars } from './BoardFrame';
@@ -35,11 +35,12 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     if (!el) return;
     setVars(el, { '--tx-x': `${box.x}px`, '--tx-y': `${box.y}px`, '--tx-s': String(box.scale) });
     if (lastDoc.current !== box.doc) {
+      const before = lastDoc.current;
       renderDoc(el, box.doc);
       lastDoc.current = box.doc;
       // The caret goes back where it was (a model edit says where; undo and redo keep the end of the old selection).
       const c = ctl.current;
-      const want = c.id === box.id ? (c.want ?? (document.activeElement === el ? caretAfter(box.doc, c.sel) : null)) : null;
+      const want = c.id === box.id ? (c.want ?? (document.activeElement === el ? (before ? caretAfterChange(before, box.doc, c.sel) : caretAfter(box.doc, c.sel)) : null)) : null;
       if (want) { writeSel(el, want); c.sel = want; c.want = null; }
     }
   });
@@ -90,13 +91,14 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       const sel = selNow();
       if (t === 'insertParagraph' || t === 'insertLineBreak') {
         e.preventDefault();
-        const r = splitPara(doc(), sel);
-        ctl.current.pending = null;
-        apply(r.doc, { a: r.at, f: r.at }, false);
+        const r = splitKeepingLook(doc(), sel, ctl.current.pending);
+        ctl.current.pending = r.pending;
+        ctl.current.pendingAt = r.pending ? r.at : null;
+        apply(r.doc, { a: r.at, f: r.at }, true);
       } else if (t === 'insertFromPaste' || t === 'insertFromPasteAsQuotation') {
         e.preventDefault();
         const text = e.dataTransfer?.getData('text/plain') ?? '';
-        if (text) { const r = insertText(doc(), sel, text, ctl.current.pending ?? undefined); ctl.current.pending = null; apply(r.doc, { a: r.at, f: r.at }, false); }
+        if (text) { const r = insertText(doc(), sel, text, ctl.current.pending ?? undefined); ctl.current.pending = null; apply(r.doc, { a: r.at, f: r.at }, true); }
       } else if (t === 'insertFromDrop' || t === 'insertFromYank') {
         e.preventDefault();
       } else if (t === 'insertText' && ctl.current.pending && e.data) {
@@ -131,9 +133,11 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
         latest.current.tile();
         return;
       }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) latest.current.m.breakEdit();
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const k = e.key.toLowerCase();
         if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); toggle(k); }
+        if (k === 'y' && !e.shiftKey) { e.preventDefault(); latest.current.m.redo(); latest.current.redraw(); }
       }
     };
     const onSel = () => {
@@ -151,6 +155,8 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     el.addEventListener('beforeinput', onBefore as EventListener);
     el.addEventListener('input', onInput);
     el.addEventListener('keydown', onKey);
+    const onDown = () => latest.current.m.breakEdit();
+    el.addEventListener('pointerdown', onDown);
     document.addEventListener('selectionchange', onSel);
     return () => {
       el.removeEventListener('focus', onFocus);
@@ -158,6 +164,7 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       el.removeEventListener('beforeinput', onBefore as EventListener);
       el.removeEventListener('input', onInput);
       el.removeEventListener('keydown', onKey);
+      el.removeEventListener('pointerdown', onDown);
       document.removeEventListener('selectionchange', onSel);
     };
   }, [ctl]);

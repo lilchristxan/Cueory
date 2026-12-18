@@ -691,6 +691,8 @@ export class BoardModel {
     if (gone && isEmptyDoc(gone.doc)) { this.texts = this.texts.filter((t) => t.id !== was); this.sizes.delete(gone.id); }
     this.bump();
   }
+  /** The caret moved or the box was clicked: the next typing is a new step to undo. */
+  breakEdit(): void { this.editKept = false; }
   /** The typed text changed. The first change of a visit (and every formatting change) is one step to undo. */
   setDoc(id: string, doc: TextDoc, step = false): void {
     const t = this.texts.find((q) => q.id === id);

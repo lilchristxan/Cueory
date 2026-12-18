@@ -353,3 +353,98 @@ test('with several boxes, Tab from the box being edited goes to its own format b
   const stops = await boxes(page).evaluateAll((els) => els.map((e) => e.getAttribute('tabindex')));
   expect(stops).toEqual(['0', '0', '0']);
 });
+
+/** Sets Calibri, 20, bold and red at the caret of an empty box. */
+async function lookSet(page: Page) {
+  await page.getByTestId('tx-font').click();
+  await page.getByTestId('tx-font-calibri').click();
+  await page.getByTestId('tx-size').click();
+  await page.getByTestId('tx-size-20').click();
+  await page.getByTestId('tx-bold').click();
+  await page.getByTestId('tx-color').click();
+  await page.getByTestId('tx-color-2').click();
+}
+async function sameLook(page: Page) {
+  const runs = boxes(page).first().locator('.tx-r');
+  await expect(runs).toHaveCount(1);
+  const r = runs.first();
+  await expect(r).toHaveAttribute('data-f', 'calibri');
+  await expect(r).toHaveAttribute('data-s', '20');
+  await expect(r).toHaveAttribute('data-b', '1');
+  await expect(r).toHaveAttribute('data-c', '2');
+}
+
+test('Enter keeps the font, size, bold and colour for the next line, and so does a new bullet', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await lookSet(page);
+  await page.keyboard.type('a');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('b');
+  const b = boxes(page).first();
+  await expect(b.locator('.tx-p')).toHaveCount(2);
+  for (const i of [0, 1]) {
+    const r = b.locator('.tx-p').nth(i).locator('.tx-r').first();
+    await expect(r).toHaveAttribute('data-f', 'calibri');
+    await expect(r).toHaveAttribute('data-s', '20');
+    await expect(r).toHaveAttribute('data-b', '1');
+    await expect(r).toHaveAttribute('data-c', '2');
+  }
+  // Undo takes back the typing and the new line without losing the box.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await expect(b).toBeVisible();
+});
+
+test('a bulleted list keeps the look from item to item', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await page.getByTestId('tx-bullets').click();
+  await lookSet(page);
+  await page.keyboard.type('a');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('b');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('c');
+  const b = boxes(page).first();
+  await expect(b.locator('.tx-p[data-list="bullet"]')).toHaveCount(3);
+  for (const i of [0, 1, 2]) {
+    const r = b.locator('.tx-p').nth(i).locator('.tx-r').first();
+    await expect(r).toHaveAttribute('data-f', 'calibri');
+    await expect(r).toHaveAttribute('data-s', '20');
+    await expect(r).toHaveAttribute('data-b', '1');
+    await expect(r).toHaveAttribute('data-c', '2');
+  }
+});
+
+test('editing basics: Enter mid-word, Backspace and Delete across lines, select all then type, undo and redo', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  const b = boxes(page).first();
+  await page.keyboard.type('abcd');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(b.locator('.tx-p')).toHaveCount(2);
+  await expect(b.locator('.tx-p').nth(0)).toHaveText('ab');
+  await expect(b.locator('.tx-p').nth(1)).toHaveText('cd');
+  await page.keyboard.press('Backspace');
+  await expect(b).toHaveText('abcd');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Delete');
+  await expect(b).toHaveText('abcd');
+  await expect(b.locator('.tx-p')).toHaveCount(1);
+  await page.keyboard.press('Home');
+  await page.keyboard.type('X');
+  await expect(b).toHaveText('Xabcd');
+  await page.keyboard.press('Control+z');
+  await expect(b).toHaveText('abcd');
+  await page.keyboard.press('Control+y');
+  await expect(b).toHaveText('Xabcd');
+  await selectAllText(page);
+  await page.keyboard.type('z');
+  await expect(b).toHaveText('z');
+  await page.keyboard.press('Control+z');
+  await expect(b).toHaveText('Xabcd');
+});

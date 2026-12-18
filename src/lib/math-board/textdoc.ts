@@ -103,6 +103,28 @@ export function caretAfter(d: TextDoc, s: Sel): Sel {
   const at = clampPos(d, s.f);
   return { a: at, f: at };
 }
+/**
+ * Where the caret goes after undo or redo changed the text from `prev` to `next`: the end of what changed, as a word
+ * processor does. When only the look changed (the text is the same), the old caret stays where it was.
+ */
+export function caretAfterChange(prev: TextDoc, next: TextDoc, old: Sel): Sel {
+  const a = docText(prev);
+  const b = docText(next);
+  if (a === b) return caretAfter(next, old);
+  let pre = 0;
+  while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre += 1;
+  let suf = 0;
+  while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf += 1;
+  let idx = b.length - suf;
+  let p = 0;
+  for (; p < next.paras.length; p += 1) {
+    const n = paraLen(next.paras[p]!);
+    if (idx <= n) break;
+    idx -= n + 1;
+  }
+  const at = clampPos(next, { p: Math.min(p, next.paras.length - 1), o: Math.max(0, idx) });
+  return { a: at, f: at };
+}
 const cmp = (x: Pos, y: Pos) => (x.p - y.p) || (x.o - y.o);
 /** The selection's two ends in document order. */
 export function ordered(d: TextDoc, s: Sel): [Pos, Pos] {
@@ -242,6 +264,20 @@ export function splitPara(d: TextDoc, s: Sel): { doc: TextDoc; at: Pos } {
   const head: Para = { ...para, runs: cut(para.runs, 0, at.o) };
   const tail: Para = { ...para, runs: cut(para.runs, at.o, paraLen(para)) };
   return { doc: normalizeDoc({ paras: [...del.doc.paras.slice(0, at.p), head, tail, ...del.doc.paras.slice(at.p + 1)] }), at: { p: at.p + 1, o: 0 } };
+}
+
+/**
+ * Enter, the way a word processor does it: the new line starts with the look of the text before the caret (font, size,
+ * colour, bold...), so typing carries on the same. `pending` (a look chosen with no selection) wins. When the new line already
+ * has text after the caret, its own look is kept and nothing is carried.
+ */
+export function splitKeepingLook(d: TextDoc, s: Sel, pending: Attrs | null): { doc: TextDoc; at: Pos; pending: Attrs | null } {
+  const [from] = ordered(d, s);
+  const look = pending ?? attrsAt(deleteRange(d, s).doc, from);
+  const r = splitPara(d, s);
+  const created = r.doc.paras.length > normalizeDoc(d).paras.length || r.at.p > from.p;
+  const emptyNew = created && paraLen(r.doc.paras[r.at.p]!) === 0 && r.doc.paras[r.at.p]!.list === d.paras[from.p]?.list;
+  return { ...r, pending: emptyNew && Object.keys(look).length ? look : null };
 }
 
 /** Backspace at the very start of a bullet or numbered line takes the bullet off first. */
