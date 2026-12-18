@@ -329,9 +329,15 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { delete item(set, 'note', 1).trashed; }, 'trashed-at-without-trash', 'items[10].trashedAt');
   });
   it('solution-not-allowed', () => {
-    const found = codes((set) => { set.sample = false; });
-    expect(found).toEqual(['solution-not-allowed items[7].solution', 'solution-not-allowed items[8].solution']);
-    expect(codes((set) => { set.sample = false; delete item(set, 'math').solution; delete item(set, 'case').solution; })).toEqual([]);
+    const withoutCase = (set: Obj) => { set.sample = false; set.items.splice(8, 1); };
+    expect(codes(withoutCase)).toEqual(['solution-not-allowed items[7].solution']);
+    expect(codes((set) => { withoutCase(set); delete item(set, 'math').solution; })).toEqual([]);
+  });
+  it('sample-only: a case is never in a non-sample set, with or without a solution', () => {
+    expect(codes((set) => { set.sample = false; })).toEqual([
+      'solution-not-allowed items[7].solution', 'sample-only items[8]', 'solution-not-allowed items[8].solution',
+    ]);
+    expectOnly((set) => { set.sample = false; delete item(set, 'math').solution; delete item(set, 'case').solution; }, 'sample-only', 'items[8]');
   });
   it('answer-outside-solution', () => {
     for (const field of MATH_ANSWER_FIELDS) {
@@ -351,5 +357,117 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'case').steps[syringeStep].options[0] = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${syringeStep}].options[0]`, 'warning');
     expectOnly((set) => { item(set, 'case').steps[drawStep].syringe = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${drawStep}].syringe`, 'warning');
     expectOnly((set) => { item(set, 'case').order.site = 'forehead'; }, 'unsupported-id', 'items[8].order.site', 'warning');
+  });
+});
+
+describe('study set: math activity fields', () => {
+  /** The set with its math item replaced by the sample problem of `activity`, answers moved into `solution{}`. */
+  const withActivity = (activity: string) => (set: Obj) => {
+    const { rest, solution } = split((mathPractice.problems as Obj)[activity], MATH_ANSWER_FIELDS);
+    set.items[7] = structuredClone({ ...common(rest.id, 'math'), ...rest, kind: 'math', solution });
+  };
+  const required: Record<string, string[]> = {
+    'step-builder': ['label', 'given', 'tray', 'unit', 'units', 'roundUnit', 'methods'],
+    'measure-it': ['label', 'alert', 'startV', 'setup', 'idle'],
+    pump: ['volume', 'hours', 'dropFactor', 'notes'],
+    'is-this-safe': ['patient', 'mar', 'reference', 'referenceStrong', 'steps', 'mathNote', 'options'],
+    quiz: ['art', 'choices', 'crossed'],
+  };
+  for (const [activity, fields] of Object.entries(required)) {
+    it(`${activity}: the sample is valid and every one of its own fields is required`, () => {
+      expect(codes(withActivity(activity))).toEqual([]);
+      for (const field of fields) {
+        expectOnly((set) => { withActivity(activity)(set); delete set.items[7][field]; }, 'required', `items[7].${field}`);
+      }
+    });
+  }
+  it('rejects a quiz with only the common fields', () => {
+    expect(codes((set) => { set.items[7] = { ...common('quiz-bare', 'math'), activity: 'quiz', order: [], kicker: '' }; })).toEqual([
+      'required items[7].art', 'required items[7].choices', 'required items[7].crossed',
+    ]);
+  });
+  it('checks the shapes inside the activity fields', () => {
+    expectOnly((set) => { withActivity('step-builder')(set); set.items[7].given.n.value = 5; }, 'wrong-type', 'items[7].given.n.value');
+    expectOnly((set) => { withActivity('step-builder')(set); set.items[7].tray[1].id = set.items[7].tray[0].id; }, 'duplicate-id', 'items[7].tray[1].id');
+    expectOnly((set) => { withActivity('step-builder')(set); set.items[7].roundUnit = 'cups'; }, 'bad-value', 'items[7].roundUnit');
+    expectOnly((set) => { withActivity('step-builder')(set); delete set.items[7].label.name; }, 'required', 'items[7].label.name');
+    expectOnly((set) => { withActivity('measure-it')(set); set.items[7].startV = '0'; }, 'wrong-type', 'items[7].startV');
+    expectOnly((set) => { withActivity('pump')(set); delete set.items[7].notes.gttLine; }, 'required', 'items[7].notes.gttLine');
+    expectOnly((set) => { withActivity('pump')(set); set.items[7].hours = -1; }, 'out-of-range', 'items[7].hours');
+    expectOnly((set) => { withActivity('is-this-safe')(set); set.items[7].mar.slots[0].due = 'yes'; }, 'wrong-type', 'items[7].mar.slots[0].due');
+    expectOnly((set) => { withActivity('is-this-safe')(set); set.items[7].patient.cells = {}; }, 'wrong-type', 'items[7].patient.cells');
+    expectOnly((set) => { item(set, 'math').art = 'dog'; }, 'wrong-type', 'items[7].art');
+    expectOnly((set) => { item(set, 'math').choices[0] = 1; }, 'wrong-type', 'items[7].choices[0]');
+    expectOnly((set) => { item(set, 'math').crossed = [item(set, 'math').choices.length]; }, 'out-of-range', 'items[7].crossed[0]');
+    expectOnly((set) => { item(set, 'math').crossed = [0.5]; }, 'wrong-type', 'items[7].crossed[0]');
+    expectOnly((set) => { item(set, 'math').trail = 3; }, 'wrong-type', 'items[7].trail');
+  });
+});
+
+describe('study set: case order, label and step fields', () => {
+  const stepOf = (set: Obj, kind: string) => {
+    const c = item(set, 'case');
+    return c.steps.findIndex((step: Obj) => step.kind === kind);
+  };
+  /** The set with its case item replaced by the first sample case of `caseKind`. */
+  const withCase = (caseKind: string) => (set: Obj) => {
+    const source = mathCases.cases.find((entry) => entry.kind === caseKind)!;
+    const steps = source.steps.map((step: Obj) => split(step, CASE_STEP_ANSWER_FIELDS));
+    Object.assign(item(set, 'case'), structuredClone({ id: source.id, title: source.title, caseKind: source.kind, now: source.now, patient: source.patient, order: source.order, steps: steps.map((s) => s.rest), solution: {} }));
+  };
+  it('every sample case kind is valid', () => {
+    for (const caseKind of ['injection', 'oral', 'three-checks']) expect(codes(withCase(caseKind))).toEqual([]);
+  });
+  it('rejects an empty order and a label that is only an id', () => {
+    const found = codes((set) => { const c = item(set, 'case'); c.order = {}; c.labels = c.labels.map((label: Obj) => ({ id: label.id })); });
+    expect(found).toContain('required items[8].order.drug');
+    expect(found).toContain('required items[8].order.dose');
+    expect(found).toContain('required items[8].order.scheduled');
+    expect(found).toContain('required items[8].labels[0].generic');
+    expect(found).toContain('required items[8].labels[0].amount');
+    expect(found).toContain('required items[8].labels[0].per');
+  });
+  it('checks the order fields', () => {
+    for (const field of ['drug', 'doseText', 'dose', 'route', 'frequency', 'scheduled', 'indication', 'prescriber']) {
+      expectOnly((set) => { delete item(set, 'case').order[field]; }, 'required', `items[8].order.${field}`);
+    }
+    expect(codes((set) => { delete item(set, 'case').order.site; })).toEqual([]);
+    expectOnly((set) => { item(set, 'case').order.dose.unit = 'cups'; }, 'bad-value', 'items[8].order.dose.unit');
+    expectOnly((set) => { item(set, 'case').order.dose.value = '5'; }, 'wrong-type', 'items[8].order.dose.value');
+    expectOnly((set) => { item(set, 'case').order.scheduled = '9 PM'; }, 'bad-time', 'items[8].order.scheduled');
+  });
+  it('checks the label fields', () => {
+    for (const field of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'marks', 'band', 'maker', 'container', 'amount', 'per']) {
+      expectOnly((set) => { delete item(set, 'case').labels[0][field]; }, 'required', `items[8].labels[0].${field}`);
+    }
+    expect(codes((set) => { delete item(set, 'case').labels[0].storage; delete item(set, 'case').labels[0].strengthNote; })).toEqual([]);
+    expectOnly((set) => { item(set, 'case').labels[0].marks = ['sparkly']; }, 'bad-value', 'items[8].labels[0].marks[0]');
+    expectOnly((set) => { item(set, 'case').labels[0].band = 'gold'; }, 'bad-value', 'items[8].labels[0].band');
+    expectOnly((set) => { item(set, 'case').labels[0].container = 'jar'; }, 'bad-value', 'items[8].labels[0].container');
+    expectOnly((set) => { item(set, 'case').labels[0].amount.unit = 'cups'; }, 'bad-value', 'items[8].labels[0].amount.unit');
+    expectOnly((set) => { item(set, 'case').labels[0].per.unit = 'mg'; }, 'bad-value', 'items[8].labels[0].per.unit');
+  });
+  it('checks the fields of each step kind', () => {
+    const time = (set: Obj) => item(set, 'case').steps[stepOf(set, 'pick-time')];
+    expectOnly((set) => { time(set).clocks[0].hour24 = 24; }, 'out-of-range', `items[8].steps[${stepOf(validSet(), 'pick-time')}].clocks[0].hour24`);
+    expectOnly((set) => { time(set).clocks[0].minute = 1.5; }, 'wrong-type', `items[8].steps[${stepOf(validSet(), 'pick-time')}].clocks[0].minute`);
+    expectOnly((set) => { time(set).clocks[0].face = 'sundial'; }, 'bad-value', `items[8].steps[${stepOf(validSet(), 'pick-time')}].clocks[0].face`);
+    expectOnly((set) => { time(set).clocks[1].id = time(set).clocks[0].id; }, 'duplicate-id', `items[8].steps[${stepOf(validSet(), 'pick-time')}].clocks[1].id`);
+    const site = stepOf(validSet(), 'pick-site');
+    expectOnly((set) => { item(set, 'case').steps[site].view = 'side'; }, 'bad-value', `items[8].steps[${site}].view`);
+
+    const oral = (set: Obj) => { withCase('oral')(set); return item(set, 'case').steps[stepOf(set, 'count-tablets')]; };
+    const tabletsAt = (() => { const set = validSet(); withCase('oral')(set); return `items[8].steps[${stepOf(set, 'count-tablets')}]`; })();
+    for (const field of ['pill', 'splittable', 'holdText', 'splitRefused']) {
+      expectOnly((set) => { delete oral(set)[field]; }, 'required', `${tabletsAt}.${field}`);
+    }
+    expectOnly((set) => { oral(set).pill.shape = 'star'; }, 'bad-value', `${tabletsAt}.pill.shape`);
+    expectOnly((set) => { oral(set).pill.color2 = 'gold'; }, 'bad-value', `${tabletsAt}.pill.color2`);
+    expectOnly((set) => { oral(set).pill.scored = 'no'; }, 'wrong-type', `${tabletsAt}.pill.scored`);
+
+    const checks = (set: Obj) => { withCase('three-checks')(set); return item(set, 'case').steps[stepOf(set, 'check-label')]; };
+    const checkAt = (() => { const set = validSet(); withCase('three-checks')(set); return `items[8].steps[${stepOf(set, 'check-label')}]`; })();
+    expectOnly((set) => { checks(set).check = 4; }, 'out-of-range', `${checkAt}.check`);
+    expectOnly((set) => { delete checks(set).moment; }, 'required', `${checkAt}.moment`);
   });
 });

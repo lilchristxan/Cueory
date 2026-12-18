@@ -8,7 +8,11 @@
  */
 import type { Link, Shape } from '../islands/diagram';
 import type { ActivityId, OrderRow, Progress } from '../lib/math-board/problems';
-import type { CaseOrder, DrugLabelData, PatientBand, RightId } from '../lib/medkit/types';
+import type { RoundUnit } from '../lib/math-board/rounding';
+import type {
+  BodyView, CaseOrder, ClockData, ContainerKind, DoseUnit, DrugLabelData, LabelBand, LabelMark, PatientBand, PillColor,
+  PillSpec, RightId,
+} from '../lib/medkit/types';
 
 export const FORMAT = 'cueory-study-set';
 export const VERSION = 1;
@@ -72,6 +76,33 @@ export const CASE_STEP_KINDS = [
 export const MATH_ANSWER_FIELDS = ['rightFactor', 'result', 'target', 'rightIndex', 'feedRight', 'feedWrong', 'why'] as const;
 /** Answer fields of a case step (the shape in `lib/medkit/types.ts`). They belong in the item's `solution{}`. */
 export const CASE_STEP_ANSWER_FIELDS = ['answer', 'target', 'targetHalves', 'mismatch'] as const;
+
+/**
+ * The fixed vocabularies of the engines' own types (`lib/math-board`, `lib/medkit/types.ts`), as lists the validator
+ * can check against. `VocabulariesComplete` below fails the type check if an engine adds a value these lists lack.
+ */
+export const ROUND_UNITS = ['kg', 'oral', 'injUnder1', 'inj1Up', 'gtt', 'mlhr'] as const satisfies readonly RoundUnit[];
+export const DOSE_UNITS = ['mg', 'mcg', 'g', 'units', 'mEq', 'mL'] as const satisfies readonly DoseUnit[];
+export const PER_UNITS = ['mL', 'tablet', 'capsule'] as const satisfies readonly DrugLabelData['per']['unit'][];
+export const LABEL_MARKS = [
+  'rx-only', 'extended-release', 'do-not-crush', 'single-dose', 'multi-dose', 'high-alert', 'refrigerate',
+] as const satisfies readonly LabelMark[];
+export const LABEL_BANDS = ['blue', 'green', 'purple', 'red', 'orange', 'teal', 'grey'] as const satisfies readonly LabelBand[];
+export const CONTAINER_KINDS = ['vial', 'bottle', 'blister'] as const satisfies readonly ContainerKind[];
+export const PILL_SHAPES = ['round', 'oval', 'capsule'] as const satisfies readonly PillSpec['shape'][];
+export const PILL_COLORS = ['white', 'pink', 'yellow', 'blue', 'green', 'orange'] as const satisfies readonly PillColor[];
+export const CLOCK_FACES = ['wall', 'watch', 'digital'] as const satisfies readonly ClockData['face'][];
+export const BODY_VIEWS = ['front', 'back'] as const satisfies readonly BodyView[];
+
+type Covers<T, L extends readonly unknown[]> = [Exclude<T, L[number]>] extends [never] ? true : false;
+type Assert<T extends true> = T;
+export type VocabulariesComplete = [
+  Assert<Covers<RoundUnit, typeof ROUND_UNITS>>, Assert<Covers<DoseUnit, typeof DOSE_UNITS>>,
+  Assert<Covers<DrugLabelData['per']['unit'], typeof PER_UNITS>>, Assert<Covers<LabelMark, typeof LABEL_MARKS>>,
+  Assert<Covers<LabelBand, typeof LABEL_BANDS>>, Assert<Covers<ContainerKind, typeof CONTAINER_KINDS>>,
+  Assert<Covers<PillSpec['shape'], typeof PILL_SHAPES>>, Assert<Covers<PillColor, typeof PILL_COLORS>>,
+  Assert<Covers<ClockData['face'], typeof CLOCK_FACES>>, Assert<Covers<BodyView, typeof BODY_VIEWS>>,
+];
 
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type ItemStatus = (typeof ITEM_STATUSES)[number];

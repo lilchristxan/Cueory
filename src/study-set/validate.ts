@@ -10,8 +10,10 @@ import { ACTIVITY_IDS } from '../lib/math-board/problems';
 import { SITE_NAMES } from '../lib/medkit/sites';
 import { SYRINGE_IDS } from '../lib/medkit/specs';
 import {
-  ANSWER_TYPES, AUTHOR_ORIGINS, CASE_KINDS, CASE_STEP_ANSWER_FIELDS, CASE_STEP_KINDS, CHOICE_IDS, FORMAT, ITEM_ID_PATTERN,
-  ITEM_KINDS, ITEM_STATUSES, LIMITS, MASK_SHAPES, MATH_ANSWER_FIELDS, OCCLUSION_MODES, SET_ID_PATTERN, VERSION,
+  ANSWER_TYPES, AUTHOR_ORIGINS, BODY_VIEWS, CASE_KINDS, CASE_STEP_ANSWER_FIELDS, CASE_STEP_KINDS, CHOICE_IDS, CLOCK_FACES,
+  CONTAINER_KINDS, DOSE_UNITS, FORMAT, ITEM_ID_PATTERN, ITEM_KINDS, ITEM_STATUSES, LABEL_BANDS, LABEL_MARKS, LIMITS,
+  MASK_SHAPES, MATH_ANSWER_FIELDS, OCCLUSION_MODES, PER_UNITS, PILL_COLORS, PILL_SHAPES, ROUND_UNITS, SET_ID_PATTERN,
+  VERSION,
 } from './types';
 
 export type ProblemCode =
@@ -20,7 +22,7 @@ export type ProblemCode =
   | 'bad-id' | 'duplicate-id' | 'bad-time' | 'not-https' | 'not-same-site' | 'unresolved-reference'
   | 'answer-count' | 'blank-not-in-back' | 'no-blank' | 'empty-blank' | 'self-link'
   | 'nested-note' | 'course-mismatch' | 'trashed-at-without-trash'
-  | 'solution-not-allowed' | 'answer-outside-solution'
+  | 'solution-not-allowed' | 'answer-outside-solution' | 'sample-only'
   | 'missing-original' | 'unsupported-id';
 
 export interface Problem {
@@ -90,6 +92,13 @@ class Checker {
     return value;
   }
 
+  /** A whole number from `lo` to `hi`. */
+  int(obj: Obj, key: string, path: string, lo: number, hi: number, optional = false): number | undefined {
+    const value = this.num(obj, key, path, lo, hi, optional);
+    if (value !== undefined && !Number.isInteger(value)) this.add(join(path, key), 'wrong-type', `"${key}" must be a whole number.`);
+    return value;
+  }
+
   obj(obj: Obj, key: string, path: string, optional = false): Obj | undefined {
     const value = this.present(obj, key, path, optional);
     if (value === undefined) return undefined;
@@ -118,6 +127,30 @@ class Checker {
       each(entry, at);
     });
     return out;
+  }
+
+  /** A list whose every entry is one of `allowed`. */
+  oneOfEach(obj: Obj, key: string, path: string, allowed: readonly string[]): void {
+    this.list(obj, key, path)?.forEach((entry, index) => {
+      if (typeof entry !== 'string' || !allowed.includes(entry)) {
+        this.add(join(join(path, key), index), 'bad-value', `Each entry must be one of: ${allowed.join(', ')}.`);
+      }
+    });
+  }
+
+  /** A `{ value, unit }` amount, as in the case engine's doses and label strengths. */
+  amount(obj: Obj, key: string, path: string, units: readonly string[]): void {
+    const amount = this.obj(obj, key, path);
+    if (!amount) return;
+    this.num(amount, 'value', join(path, key), 0, Number.MAX_SAFE_INTEGER);
+    this.oneOf(amount, 'unit', join(path, key), units);
+  }
+
+  /** An object whose named fields are all text. */
+  textFields(obj: Obj, key: string, path: string, keys: readonly string[]): Obj | undefined {
+    const value = this.obj(obj, key, path);
+    if (value) for (const field of keys) this.str(value, field, join(path, key));
+    return value;
   }
 
   texts(obj: Obj, key: string, path: string, optional = false): string[] {
@@ -428,28 +461,101 @@ function checkDiagram(c: Checker, item: Obj, at: string): void {
   }, { min: 0, max: L.links });
 }
 
+const COUNT = Number.MAX_SAFE_INTEGER;
+
+/** A label card of the math board (`LabelCard` in `lib/math-board/problems.ts`). */
+function checkLabelCard(c: Checker, item: Obj, at: string): void {
+  const card = c.obj(item, 'label', at);
+  if (!card) return;
+  const where = join(at, 'label');
+  c.str(card, 'tag', where);
+  c.str(card, 'name', where);
+  for (const key of ['sub', 'strength', 'note']) c.str(card, key, where, undefined, true);
+}
+
+/** A `{ n, d }` factor of two `{ value, unit }` quantities, both written as text. */
+function checkFactor(c: Checker, obj: Obj, key: string, at: string): void {
+  const factor = c.obj(obj, key, at);
+  if (!factor) return;
+  for (const part of ['n', 'd']) c.textFields(factor, part, join(at, key), ['value', 'unit']);
+}
+
+/** The common fields, then the chosen activity's own fields (answers aside: those live in `solution{}`). */
 function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void {
-  c.oneOf(item, 'activity', at, ACTIVITY_IDS);
+  const activity = c.oneOf(item, 'activity', at, ACTIVITY_IDS);
   c.records(item, 'order', at, (row, where) => { c.str(row, 'k', where); c.str(row, 'v', where); c.bool(row, 'bold', where, true); });
   c.str(item, 'kicker', at);
+  c.str(item, 'trail', at, undefined, true);
   const progress = c.obj(item, 'progress', at, true);
   if (progress) {
     const where = join(at, 'progress');
     c.str(progress, 'word', where);
-    c.num(progress, 'n', where, 0, Number.MAX_SAFE_INTEGER);
-    c.num(progress, 'total', where, 0, Number.MAX_SAFE_INTEGER);
+    c.num(progress, 'n', where, 0, COUNT);
+    c.num(progress, 'total', where, 0, COUNT);
+  }
+  switch (activity) {
+    case 'step-builder': {
+      checkLabelCard(c, item, at);
+      checkFactor(c, item, 'given', at);
+      const trayIds = new Set<string>();
+      c.records(item, 'tray', at, (entry, where) => { c.uniqueId(entry, 'id', where, trayIds); checkFactor(c, entry, 'factor', where); });
+      c.str(item, 'unit', at);
+      c.texts(item, 'units', at);
+      c.oneOf(item, 'roundUnit', at, ROUND_UNITS);
+      c.records(item, 'methods', at, (method, where) => { c.str(method, 'name', where); c.str(method, 'line', where); });
+      break;
+    }
+    case 'measure-it':
+      checkLabelCard(c, item, at);
+      for (const key of ['alert', 'setup', 'idle']) c.str(item, key, at);
+      c.num(item, 'startV', at, 0, COUNT);
+      break;
+    case 'pump':
+      for (const key of ['volume', 'hours', 'dropFactor']) c.num(item, key, at, 0, COUNT);
+      c.textFields(item, 'notes', at, ['pump', 'gravity', 'drop', 'bedside', 'checkLine', 'mathLine', 'gttLine']);
+      break;
+    case 'is-this-safe': {
+      const patient = c.textFields(item, 'patient', at, ['name', 'tag']);
+      if (patient) c.records(patient, 'cells', join(at, 'patient'), (cell, where) => { c.str(cell, 'k', where); c.str(cell, 'v', where); });
+      const mar = c.textFields(item, 'mar', at, ['due', 'med', 'dose', 'route', 'freq']);
+      if (mar) c.records(mar, 'slots', join(at, 'mar'), (slot, where) => { c.str(slot, 't', where); c.bool(slot, 'due', where); });
+      for (const key of ['reference', 'referenceStrong', 'mathNote']) c.str(item, key, at);
+      c.records(item, 'steps', at, (step, where) => { c.str(step, 't', where); c.str(step, 'm', where); });
+      c.texts(item, 'options', at);
+      break;
+    }
+    case 'quiz': {
+      c.textFields(item, 'art', at, ['name', 'note']);
+      c.texts(item, 'choices', at);
+      // Crossed-out choices are counted against the choices only when there is a list of them to count.
+      const count = Array.isArray(item.choices) ? item.choices.length : Number.POSITIVE_INFINITY;
+      c.list(item, 'crossed', at)?.forEach((value, index) => {
+        const where = join(join(at, 'crossed'), index);
+        if (typeof value !== 'number' || !Number.isInteger(value)) c.add(where, 'wrong-type', 'Each entry must be a whole number.');
+        else if (value < 0 || value >= count) c.add(where, 'out-of-range', 'Each entry must be the number of one of the choices.');
+      });
+      break;
+    }
   }
   c.solution(item, at, MATH_ANSWER_FIELDS, context.sample);
 }
 
 function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void {
+  // Case records are public samples only: a real case is never written to a file (section 3.3).
+  if (context.sample !== true) c.add(at, 'sample-only', 'A case can only be in a sample set.');
   c.str(item, 'title', at, { min: 1, max: Number.POSITIVE_INFINITY });
   c.oneOf(item, 'caseKind', at, CASE_KINDS);
   const now = c.str(item, 'now', at);
   if (now !== undefined && !CLOCK.test(now)) c.add(join(at, 'now'), 'bad-time', '"now" must be a 24-hour time such as 2045.');
-  const order = c.obj(item, 'order', at);
-  if (order?.site !== undefined && !SITE_IDS.includes(order.site as string)) {
-    c.add(join(join(at, 'order'), 'site'), 'unsupported-id', `"${String(order.site)}" is not a body site this version knows.`, 'warning');
+  const order = c.textFields(item, 'order', at, ['drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber']);
+  if (order) {
+    const where = join(at, 'order');
+    c.amount(order, 'dose', where, DOSE_UNITS);
+    const scheduled = c.str(order, 'scheduled', where);
+    if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
+    if (order.site !== undefined && !SITE_IDS.includes(order.site as string)) {
+      c.add(join(where, 'site'), 'unsupported-id', `"${String(order.site)}" is not a body site this version knows.`, 'warning');
+    }
   }
 
   const patientIds = new Set<string>();
@@ -460,7 +566,16 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
     c.str(patient, 'room', where, undefined, true);
   });
   const labelIds = new Set<string>();
-  c.records(item, 'labels', at, (label, where) => { c.uniqueId(label, 'id', where, labelIds); });
+  c.records(item, 'labels', at, (label, where) => {
+    c.uniqueId(label, 'id', where, labelIds);
+    for (const key of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'maker']) c.str(label, key, where);
+    for (const key of ['strengthNote', 'storage']) c.str(label, key, where, undefined, true);
+    c.oneOfEach(label, 'marks', where, LABEL_MARKS);
+    c.oneOf(label, 'band', where, LABEL_BANDS);
+    c.oneOf(label, 'container', where, CONTAINER_KINDS);
+    c.amount(label, 'amount', where, DOSE_UNITS);
+    c.amount(label, 'per', where, PER_UNITS);
+  });
   const rightIds = new Set<string>();
   c.records(item, 'rights', at, (right, where) => { c.uniqueId(right, 'id', where, rightIds); c.str(right, 'name', where); });
   c.present(item, 'patient', at);
@@ -484,7 +599,38 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
     switch (kind) {
       case 'pick-supply': c.refs(step, 'options', where, labelIds, 'this case\'s labels'); break;
       case 'pick-patient': c.refs(step, 'options', where, patientIds, 'this case\'s patients'); break;
-      case 'check-label': case 'count-tablets': label(); break;
+      case 'check-label':
+        label();
+        c.int(step, 'check', where, 1, 3);
+        c.str(step, 'moment', where);
+        break;
+      case 'count-tablets': {
+        label();
+        const pill = c.obj(step, 'pill', where);
+        if (pill) {
+          const pillAt = join(where, 'pill');
+          c.oneOf(pill, 'shape', pillAt, PILL_SHAPES);
+          c.oneOf(pill, 'color', pillAt, PILL_COLORS);
+          c.oneOf(pill, 'color2', pillAt, PILL_COLORS, true);
+          c.bool(pill, 'scored', pillAt);
+          c.str(pill, 'imprint', pillAt, undefined, true);
+        }
+        c.bool(step, 'splittable', where);
+        c.str(step, 'holdText', where);
+        c.str(step, 'splitRefused', where);
+        break;
+      }
+      case 'pick-time': {
+        const clockIds = new Set<string>();
+        c.records(step, 'clocks', where, (clock, clockAt) => {
+          c.uniqueId(clock, 'id', clockAt, clockIds);
+          c.int(clock, 'hour24', clockAt, 0, 23);
+          c.int(clock, 'minute', clockAt, 0, 59);
+          c.oneOf(clock, 'face', clockAt, CLOCK_FACES);
+        });
+        break;
+      }
+      case 'pick-site': c.oneOf(step, 'view', where, BODY_VIEWS); break;
       case 'draw-dose':
         label();
         c.present(step, 'syringe', where);
