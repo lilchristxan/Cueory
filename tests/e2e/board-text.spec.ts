@@ -179,6 +179,36 @@ test('a format chosen at the caret also applies to a word a phone keyboard compo
   await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('word');
 });
 
+test('a composed word keeps the caret format even if the caret moved before the keyboard finished it', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await page.keyboard.type('plain ');
+  await page.getByTestId('tx-bold').click();
+  await page.evaluate(() => {
+    const box = document.activeElement as HTMLElement;
+    const sel = window.getSelection()!;
+    box.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    const range = sel.getRangeAt(0);
+    const text = document.createTextNode('word');
+    range.insertNode(text);
+    range.setStartAfter(text);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'word', isComposing: true }));
+    // The student taps at the start before the keyboard ends the word.
+    const start = document.createRange();
+    start.setStart(box, 0);
+    start.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(start);
+    box.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'word' }));
+  });
+  const b = boxes(page).first();
+  await expect(b).toHaveText('plain word');
+  await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('word');
+});
+
 test('bullets and numbers: Enter keeps the list going, an empty item ends it', async ({ page }) => {
   await open(page);
   await startBox(page);

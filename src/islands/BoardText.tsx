@@ -121,13 +121,23 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       const c = ctl.current;
       composing = c.pending ? { start: ordered(doc(), selNow())[0], look: c.pending } : null;
     };
-    const onCompEnd = () => {
+    const onCompEnd = (e: CompositionEvent) => {
       const run = composing;
       composing = null;
-      if (!run) return;
-      const parsed = parseDom(el);
-      const end = readSel(el)?.f ?? ctl.current.sel.f;
-      apply(setLook(parsed, { a: run.start, f: end }, run.look), { a: end, f: end }, false);
+      const len = e.data?.length ?? 0;
+      if (!run || !len) return;
+      // The word runs from where composing began for as many characters as it has, wherever the caret went since. Safari can
+      // send compositionend before the last input, so this waits one turn for the text to be in place.
+      setTimeout(() => {
+        if (latest.current.m.editing !== latest.current.box.id) return;
+        const parsed = parseDom(el);
+        const para = parsed.paras[run.start.p];
+        if (!para) return;
+        const end = { p: run.start.p, o: Math.min(run.start.o + len, para.runs.reduce((n, r) => n + r.t.length, 0)) };
+        if (end.o <= run.start.o) return;
+        const caret = readSel(el) ?? { a: end, f: end };
+        apply(setLook(parsed, { a: run.start, f: end }, run.look), caret, false);
+      }, 0);
     };
     const onInput = () => {
       const parsed = parseDom(el);
