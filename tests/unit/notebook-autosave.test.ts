@@ -211,6 +211,30 @@ describe('notebook autosave', () => {
     expect(autosave.snapshot()).toMatchObject({ status: 'saved', notice: null });
   });
 
+  it('a failed page stays Not saved while the student keeps typing, until a save is really attempted', async () => {
+    const { store, saved, calls } = fakeStore();
+    const autosave = make(store);
+    const target = new EventTarget();
+    autosave.start(target);
+    online = false;
+    autosave.change(page('a', 'start'));
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    expect(autosave.snapshot().status).toBe('unsaved');
+    for (let second = 0; second < 20; second += 2) {
+      autosave.change(page('a', `typing ${second}`));
+      expect(autosave.snapshot().status).toBe('unsaved');
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(autosave.snapshot().status).toBe('unsaved');
+    }
+    expect(calls).toEqual([]);
+    online = true;
+    target.dispatchEvent(new Event('online'));
+    expect(autosave.snapshot().status).toBe('saving');
+    await settle();
+    expect(autosave.snapshot()).toMatchObject({ status: 'saved', notice: null });
+    expect(saved.get('a')?.doc?.content?.[0]?.content?.[0]?.text).toBe('typing 18');
+  });
+
   it('an error that clears during the retries is never shown', async () => {
     const { store, control } = fakeStore();
     const autosave = make(store);

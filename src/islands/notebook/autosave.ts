@@ -187,8 +187,9 @@ export function createAutosave(options: AutosaveOptions): Autosave {
     entry.version += 1;
     // `attempts` counts failures in a row and is not reset here: steady typing must not hide a save that keeps failing.
     entries.set(page.id, entry);
-    // A save already on its way schedules the follow-up itself when it finishes.
-    if (entry.state !== 'saving') {
+    // A save already on its way schedules the follow-up itself when it finishes, and a failed page keeps saying so (and keeps
+    // its retry timer) until a save is really attempted again: the connection came back, or the next retry is due.
+    if (entry.state !== 'saving' && entry.state !== 'failed') {
       entry.state = 'unsaved';
       schedule(entry, debounceMs);
     }
