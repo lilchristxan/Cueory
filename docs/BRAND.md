@@ -136,6 +136,7 @@ This covers the marketing pages only: home, support, the legal pages and 404. St
     not by color alone.
 - **Background:** draped silk drawn in code from brand colors only, plus a tiny SVG grain tinted Espresso by day and
   Ivory in the evening. No stock photos. The home page alone has the approved living-sky exception below.
+  The course library (`/courses`) later joined it (D-pending): sky behind the page, solid panels for the cards.
 - **Panels:** frosted (Ivory or Walnut, three-quarters opaque, blurred), rounded `--radius-xl`, soft shadow.
 - **Readable:** tests compose the darkest Daytime and the lightest Evening point of every background, and require WCAG
   AA for text.

@@ -31,6 +31,17 @@ export function backingSize(width: number, height: number, dpr: number): [number
   return [Math.max(0, Math.round(width * scale)), Math.max(0, Math.round(height * scale))];
 }
 
+/** True when the browser reports a software rasterizer (SwiftShader, llvmpipe, a "software" GL). */
+export function isSoftwareRenderer(gl: WebGLRenderingContext): boolean {
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    return /swiftshader|llvmpipe|softpipe|software/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 function compile(gl: WebGLRenderingContext, kind: number, source: string): WebGLShader | null {
   const shader = gl.createShader(kind);
   if (!shader) return null;
@@ -75,11 +86,19 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
 
   let gl: WebGLRenderingContext | null;
   try {
-    gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    gl = canvas.getContext('webgl', {
+      antialias: false,
+      premultipliedAlpha: false,
+      // A software rasterizer (SwiftShader, llvmpipe) cannot run this full-screen shader without starving the page, so
+      // the browser refuses the context and the still sky stays.
+      failIfMajorPerformanceCaveat: true,
+    });
   } catch {
     return null;
   }
   if (!gl || gl.isContextLost()) return null;
+  // Software rasterizers also pass failIfMajorPerformanceCaveat in some builds, so check the reported renderer too.
+  if (isSoftwareRenderer(gl)) return null;
   const context = gl;
   const program = link(context);
   if (!program) return null;
