@@ -293,7 +293,8 @@ Rules: `answer` ids must exist in `choices`. `single` has exactly one answer. `m
 | `note.parentId` | another `note` in the set (top level only) |
 | `case.patient`, each `pick-patient` option, `pick-supply` options and answer, the `check-label` label, each step's `right` | that `case` item's own `patients[]`, `labels[]`, `rights[]` |
 | `answer` ids, `choiceRationales` keys | the item's `choices` |
-| `sort` entry `group`; diagram link `from` and `to`; `mask.group` | the same item's groups, shapes or masks |
+| `sort` entry `group`; diagram link `from` and `to` | the same item's groups or shapes |
+| `mask.group` | nothing: it is a shared grouping key (masks with the same value form one card, as `groupShapes`/`cardsOf` in `src/islands/labelit/model.ts` do), not a reference, so it is never validated against mask ids |
 | `derivedFrom` | a warning, not an error, when the original has since been deleted (the converted item stays valid) |
 
 Two kinds of reference are deliberately **not** carried in the file because they are fixed vocabularies in the code: `pick-syringe` ids (`SyringeId`, the syringe specs in `lib/medkit/syringes.ts`) and body-site ids (`SiteId`). They are listed in the format's version-1 spec, an unknown id makes the item "unsupported here" and is kept verbatim, never dropped, and a new syringe or site is added with a format minor version. The math activities keep their data (label card, factors, units, progress) inside the item. Note documents keep any picture as a same-site path, as clips already do.
