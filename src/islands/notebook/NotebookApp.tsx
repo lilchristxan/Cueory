@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { watchMedia } from './floating';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
+import { backupForDownload, injectedStore } from './autosave';
 import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
 import { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
@@ -13,7 +14,10 @@ import {
   addPage, courses, courseName, duplicatePage, findPage, hasContent, mergeStored, movePage, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
 } from './pages';
+import { SaveFailedDialog } from './SaveFailedDialog';
+import { SaveStatus } from './SaveStatus';
 import { Sidebar } from './Sidebar';
+import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
@@ -104,9 +108,15 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const focusTitle = useRef(false);
   const docTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
-  // Signed in: whether the account's pages have been read (or the read failed), and the last version of each page sent.
+  // Signed in: whether the account's pages have been read (or the read failed).
   const [stored, setStored] = useState(false);
-  const sent = useRef(new Map<string, NotebookPage>());
+  const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
+
+  // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
+  // while notebookStore.persists is false, and then none of this shows. It turns true once the account's pages are read.
+  const testStore = useMemo(() => injectedStore(previewAllowed), [previewAllowed]);
+  const savingStore = access === 'signedIn' ? (stored && notebookStore.persists ? notebookStore : null) : access === 'preview' ? testStore : null;
+  const { autosave, snapshot: saveState } = useAutosave(savingStore);
 
   useEffect(() => {
     if (compact) return;
@@ -149,7 +159,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       .loadPages()
       .then((kept) => {
         if (!live) return;
-        for (const page of kept) sent.current.set(page.id, page);
+        // The pages just read are already saved: autosave only sends them again once they change.
+        for (const page of kept) seen.current.set(page.id, page);
         if (kept.length) setPages((previous) => mergeStored(previous, kept));
       })
       .catch(() => undefined)
@@ -161,20 +172,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     };
   }, [access]);
 
-  // Signed in: every page that changed is saved (a new page once something is written on it). A failed save is tried
-  // again with the page's next change.
-  useEffect(() => {
-    if (access !== 'signedIn' || !stored) return;
-    for (const page of pages) {
-      if (sent.current.get(page.id) === page) continue;
-      if (!sent.current.has(page.id) && !hasContent(page)) continue;
-      sent.current.set(page.id, page);
-      notebookStore.savePage(page).catch(() => {
-        if (sent.current.get(page.id) === page) sent.current.delete(page.id);
-      });
-    }
-  }, [pages, access, stored]);
-
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
 
   // The editor reports its text a moment after typing stops, and at once when it closes.
@@ -183,13 +180,19 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     const next = pending.current;
     if (!next) return;
     pending.current = null;
-    setPages((previous) => {
-      const updated = setDoc(previous, next.id, next.doc);
-      const saved = updated.find((page) => page.id === next.id);
-      if (saved && access === 'signedIn') notebookStore.savePage(saved).catch(() => undefined);
-      return updated;
-    });
-  }, [access]);
+    setPages((previous) => setDoc(previous, next.id, next.doc));
+  }, []);
+
+  // Every page that changed in any way (text, title, move, Trash, a clip, an import) goes to autosave. A change made before
+  // autosave starts (the account's pages still loading) is picked up as soon as it does.
+  useEffect(() => {
+    if (!autosave) return;
+    for (const page of pages) {
+      if (seen.current.get(page.id) === page) continue;
+      seen.current.set(page.id, page);
+      autosave.change(page);
+    }
+  }, [pages, autosave]);
 
   const onDoc = useCallback(
     (id: string, doc: JSONContent, now: boolean) => {
@@ -201,16 +204,17 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     [flush],
   );
 
-  // Until pages are kept with an account, leaving a page with writing on it asks first.
+  // Leaving with writing that is not saved asks first: any writing while nothing is kept, or the pages still waiting to save.
   useEffect(() => {
-    if (notebookStore.persists) return;
+    if (!autosave && notebookStore.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (!pages.some(hasContent) && !pending.current) return;
+      const unsaved = autosave ? autosave.hasUnsaved() || Boolean(pending.current) : pages.some(hasContent) || Boolean(pending.current);
+      if (!unsaved) return;
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [pages, stored]);
+  }, [pages, autosave]);
 
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
@@ -264,6 +268,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
         open(page.id);
       },
     },
+    ...(page.parentId === null
+      ? [{ id: 'add-inside', label: 'Add page inside', icon: <Icon name="plus" />, onSelect: () => create({ courseId: page.courseId, parentId: page.id }) }]
+      : []),
     {
       id: 'duplicate',
       label: 'Duplicate',
@@ -317,11 +324,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if (!clip) return;
     const made = insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
-    if (access === 'signedIn') {
-      const saved = clip.clip;
-      notebookStore.savePage(made.page).catch(() => undefined);
-      notebookStore.saveClip(made.page, saved).catch(() => undefined);
-    }
+    // The page itself is saved by autosave; the clip's record of where it came from follows once the page is saved.
+    if (access === 'signedIn') notebookStore.saveClip(made.page, clip.clip).catch(() => undefined);
     setTrashOpen(false);
     setCurrentId(made.page.id);
     setRev((value) => value + 1);
@@ -384,6 +388,16 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
   };
 
+  const handleDownloadCopy = () => {
+    const waiting = pending.current?.id;
+    const all = takePages();
+    const { text, filename } = backupForDownload(all, waiting ? [...saveState.unsavedIds, waiting] : saveState.unsavedIds);
+    downloadText(filename, text, 'application/json;charset=utf-8');
+    autosave?.dismiss();
+  };
+
+  const saveStatusNode = autosave ? <SaveStatus status={saveState.status} /> : null;
+
   const sidebarShown = docked ? sidebarOpen : sidebarOpen;
   const sidebar = (
     <Sidebar
@@ -392,7 +406,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       trashOpen={trashOpen}
       onOpen={open}
       onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
-      onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
       onImport={handleImport}
       onExportAll={handleExportAll}
       ioStatus={ioStatus}
@@ -432,6 +445,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       <Logo />
       <span className="nb-spacer" />
       <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
       {pageMenuButtonNode}
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="search" />
@@ -462,6 +476,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       {compact ? null : <Logo />}
       <span className="nb-spacer" />
       <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
       {pageMenuButtonNode}
       {compact ? null : <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>}
       {pageMenuNode}
@@ -508,7 +523,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
                   // Pages deleted for good are deleted from the account too, so they don't come back on another device.
                   const kept = new Set(next.map((page) => page.id));
                   const gone = previous.filter((page) => !kept.has(page.id)).map((page) => page.id);
-                  for (const id of gone) sent.current.delete(id);
+                  for (const id of gone) seen.current.delete(id);
                   if (gone.length) notebookStore.deletePages(gone).catch(() => undefined);
                 }
                 return next;
@@ -528,6 +543,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ) : null}
         </div>
       </div>
+      {saveState.notice ? <SaveFailedDialog reason={saveState.notice} onDownload={handleDownloadCopy} onKeepEditing={() => autosave?.dismiss()} /> : null}
     </div>
   );
 }

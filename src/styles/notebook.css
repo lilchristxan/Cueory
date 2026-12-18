@@ -124,7 +124,7 @@
 .nb-side { display: flex; flex-direction: column; gap: var(--nb-rem-1000); min-height: 100%; }
 .nb-side-top, .nb-rows { display: flex; flex-direction: column; gap: var(--nb-rem-125); margin: 0; padding: 0; list-style: none; }
 .nb-section { display: flex; flex-direction: column; gap: var(--nb-rem-125); }
-.nb-section-title { display: flex; align-items: center; height: var(--nb-rem-2250); padding: 0 var(--nb-rem-1000); font-size: var(--nb-small-size); font-weight: 700; color: var(--color-ink-soft); }
+.nb-section-title { display: flex; align-items: center; height: var(--nb-tap); padding: 0; font-size: var(--nb-small-size); font-weight: 700; color: var(--color-ink-soft); }
 .nb-row { position: relative; display: flex; align-items: center; width: 100%; height: var(--nb-tap); box-sizing: border-box; border-radius: var(--nb-radius); }
 .nb-row[data-child] { width: calc(100% - var(--nb-rem-1500)); margin-left: var(--nb-rem-1500); }
 .nb-row[data-current] { background: var(--color-surface); }

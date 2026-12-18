@@ -3,6 +3,7 @@ import {
   createNotebookStore, NotebookSaveError, pagesFromRows, saveClipArgs, savePageArgs, type NotebookClient,
 } from '../../src/islands/notebook/notebookstore';
 import { LAB_COURSE_ID, mergeStored, newId, type NotebookPage } from '../../src/islands/notebook/pages';
+import { isNetworkError } from '../../src/islands/notebook/autosave';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const user = '00000000-0000-4000-8000-000000000042';
@@ -201,6 +202,31 @@ describe('the store', () => {
     release();
     await Promise.all([saving, clipping]);
     expect(order).toEqual(['save_page', 'save_clip']);
+  });
+
+  it('holds a clip saved before its page until autosave saves the page, and sends one on a saved page at once', async () => {
+    const { client, calls } = fakeClient();
+    const store = storeFor(client);
+    const clip = { kind: 'text' as const, text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' };
+    await store.saveClip(page(), clip);
+    expect(calls).toEqual([]);
+    await store.savePage(page());
+    expect(calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip']);
+    await store.saveClip(page(), clip);
+    expect(calls.map((call) => call.fn)).toEqual(['save_page', 'save_clip', 'save_clip']);
+  });
+
+  it('drops a save that arrives after the page was deleted for good, so it does not come back', async () => {
+    const { client, calls } = fakeClient();
+    const store = storeFor(client);
+    await store.deletePages([id(1)]);
+    await store.savePage(page({ trashed: true }));
+    expect(calls.map((call) => call.fn)).toEqual(['delete:pages']);
+  });
+
+  it('tells autosave which failures are the connection', () => {
+    expect(isNetworkError(new NotebookSaveError('offline'))).toBe(true);
+    for (const reason of ['full', 'signedOut', 'refused'] as const) expect(isNetworkError(new NotebookSaveError(reason))).toBe(false);
   });
 
   it('says why a save failed in plain words, without the database\'s text, and tries again next time', async () => {

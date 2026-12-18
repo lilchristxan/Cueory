@@ -106,8 +106,6 @@ test('is one link to the break ideas page named by the message plus "break idea"
   await expect(photo).toHaveAttribute('loading', 'lazy');
   expect(Number(await photo.getAttribute('width'))).toBeGreaterThan(0);
   expect(Number(await photo.getAttribute('height'))).toBeGreaterThan(0);
-  await link.click();
-  await expect(page).toHaveURL(/\/breaks$/);
 });
 
 test('is announced politely, does not take focus, and loads only the one photo', async ({ page }) => {
@@ -421,13 +419,15 @@ test('clicking the dimmed page removes the note and the dim, and does not follow
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('clicking the glove goes to the break ideas page', async ({ page }) => {
+test('clicking the glove opens the break ideas over the page without leaving it', async ({ page }) => {
   await openAt(page, '/');
   await jump(page, 31);
   await expect(dim(page)).toHaveCount(1);
   await note(page).getByRole('link').click();
-  await expect(page).toHaveURL(/\/breaks$/);
+  await expect(page.getByTestId('break-overlay')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
   await expect(dim(page)).toHaveCount(0);
+  await expect(note(page)).toHaveCount(0);
 });
 
 test('there is no dim without JavaScript', async ({ browser }) => {

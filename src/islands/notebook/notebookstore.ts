@@ -222,6 +222,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
   let loadedFor: string | null = null;
   const lastSent = new Map<string, string>();
   const queues = new Map<string, Promise<void>>();
+  /** Clips waiting for their page's first save (autosave saves the page a moment later). */
+  const waitingClips = new Map<string, Record<string, unknown>[]>();
+  /** Pages deleted for good: a save that was still waiting for them is dropped instead of bringing them back. */
+  const deleted = new Set<string>();
 
   /** The client and the signed-in student, or null when nobody is signed in (or accounts are off). */
   async function signedIn(): Promise<{ client: NotebookClient; userId: string } | null> {
@@ -240,6 +244,8 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       // Someone else signed in on this device: nothing of the last student's carries over.
       loadedFor = null;
       lastSent.clear();
+      waitingClips.clear();
+      deleted.clear();
     }
     return { client, userId };
   }
@@ -278,9 +284,18 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       const key = `${who.userId}:${args.id as string}`;
       const body = JSON.stringify(args);
       return queue(key, async () => {
-        if (lastSent.get(key) === body) return;
-        await call(who.client, 'save_page', args);
-        lastSent.set(key, body);
+        if (deleted.has(key)) return;
+        if (lastSent.get(key) !== body) {
+          await call(who.client, 'save_page', args);
+          lastSent.set(key, body);
+        }
+        // The page is there now, so the clips saved onto it can say where they came from.
+        const clips = waitingClips.get(key);
+        while (clips?.length) {
+          await call(who.client, 'save_clip', clips[0]!);
+          clips.shift();
+        }
+        waitingClips.delete(key);
       });
     },
 
@@ -311,8 +326,15 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (!who) return;
       const args = saveClipArgs(page.id, clip, origin());
       if (!args) return;
-      // After the page's own save, so the page is there for the clip to belong to.
-      return queue(`${who.userId}:${page.id.toLowerCase()}`, () => call(who.client, 'save_clip', args));
+      const key = `${who.userId}:${page.id.toLowerCase()}`;
+      if (deleted.has(key)) return;
+      // A page that has never been saved gets its clip right after its first save; otherwise the clip goes now, after
+      // any save of the page still on its way.
+      if (!lastSent.has(key)) {
+        waitingClips.set(key, [...(waitingClips.get(key) ?? []), args]);
+        return;
+      }
+      return queue(key, () => call(who.client, 'save_clip', args));
     },
 
     async deletePages(ids) {
@@ -320,6 +342,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (!who) return;
       const wanted = [...new Set(ids.map((value) => value.toLowerCase()))].filter((value) => UUID.test(value));
       if (!wanted.length) return;
+      for (const value of wanted) {
+        deleted.add(`${who.userId}:${value}`);
+        waitingClips.delete(`${who.userId}:${value}`);
+      }
       // A save still on its way could otherwise bring a deleted page back, or keep a child page under it.
       await Promise.allSettled([...queues.values()]);
       for (let start = 0; start < wanted.length; start += 100) {
