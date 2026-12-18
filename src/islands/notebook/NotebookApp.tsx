@@ -15,7 +15,7 @@ import {
 } from './pages';
 import { Sidebar } from './Sidebar';
 import {
-  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, type SelectState,
+  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
 import { getSupabase } from '../supabaseclient';
 
@@ -492,10 +492,24 @@ function Circle({ state }: { state: SelectState }) {
   );
 }
 
+function SelectAllBox({ state, onChange }: { state: SelectState; onChange: () => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = state === 'some';
+  }, [state]);
+  return (
+    <>
+      <input ref={box} type="checkbox" className="nb-check-input" aria-label="Select all" checked={state === 'all'} onChange={onChange} />
+      <Circle state={state} />
+    </>
+  );
+}
+
 function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRestore: (ids: string[]) => void; onDelete: (ids: string[]) => void }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [confirming, setConfirming] = useState(false);
-  const live = useMemo(() => pruneSelection(selected, pages), [selected, pages]);
+  const own = useMemo(() => pruneSelection(selected, pages), [selected, pages]);
+  const live = useMemo(() => withChildren(own, pages), [own, pages]);
   const state = selectState(live, pages);
   const empty = pages.length === 0;
   const targets = targetIds(live, pages);
@@ -521,33 +535,32 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
         </button>
       </div>
       {empty ? null : (
-        <div className="nb-trash-row nb-trash-head">
-          <span className="nb-trash-name">Select all</span>
-          <button type="button" role="checkbox" aria-checked={state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'} aria-label="Select all" className="nb-check" onClick={() => setSelected(toggleAll(live, pages))}>
-            <Circle state={state} />
-          </button>
-        </div>
+        <label className="nb-trash-row nb-trash-head">
+          <span className="nb-trash-name nb-trash-label">Select all</span>
+          <SelectAllBox state={state} onChange={() => setSelected(toggleAll(live, pages))} />
+        </label>
       )}
       <ul className="nb-trash-list">
         {pages.map((page) => {
           const title = page.title || untitled;
-          const on = live.has(page.id);
+          const covered = !own.has(page.id) && live.has(page.id);
           return (
-            <li key={page.id} className="nb-trash-row">
-              <span className="nb-trash-name nb-trash-label" onClick={() => setSelected(toggleOne(live, page.id))}>
-                {title}
-                <span className="sr-only">, {courseName(page.courseId)}</span>
-              </span>
-              <button type="button" role="checkbox" aria-checked={on} aria-label={`Select ${title}`} className="nb-check" onClick={() => setSelected(toggleOne(live, page.id))}>
-                <Circle state={on ? 'all' : 'none'} />
-              </button>
+            <li key={page.id}>
+              <label className="nb-trash-row">
+                <span className="nb-trash-name nb-trash-label">
+                  {title}
+                  <span className="sr-only">, {courseName(page.courseId)}</span>
+                </span>
+                <input type="checkbox" className="nb-check-input" aria-label={`Select ${title}`} checked={live.has(page.id)} disabled={covered} onChange={() => setSelected(toggleOne(own, page.id))} />
+                <Circle state={live.has(page.id) ? 'all' : 'none'} />
+              </label>
             </li>
           );
         })}
       </ul>
       {confirming ? (
         <>
-          <div className="nb-scrim" aria-hidden="true" onClick={close} />
+          <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) close(); }} />
           <div
             ref={dialog}
             role="dialog"

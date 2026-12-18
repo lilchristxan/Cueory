@@ -251,11 +251,14 @@ button.nb-row-icon:hover { color: var(--color-ink); }
 .nb-trash-list { display: flex; flex-direction: column; gap: var(--nb-rem-500); margin: 0; padding: 0; list-style: none; }
 .nb-trash-row { display: flex; align-items: center; justify-content: space-between; gap: var(--nb-rem-1000); min-height: var(--nb-tap); }
 .nb-trash-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nb-trash-label { flex: 1; cursor: pointer; }
+.nb-trash-label { flex: 1; }
 .nb-trash-actions { display: flex; gap: var(--nb-rem-500); }
 .nb-trash-head { border-bottom: var(--nb-px-1) solid var(--color-line); font-weight: 700; }
-.nb-check { display: flex; flex: none; align-items: center; justify-content: center; width: var(--nb-tap); height: var(--nb-tap); padding: 0; border: 0; background: transparent; color: var(--nb-check-mark); }
-.nb-circle { display: flex; align-items: center; justify-content: center; width: var(--nb-checkbox); height: var(--nb-checkbox); box-sizing: border-box; border: var(--nb-px-2) solid var(--color-ink-soft); border-radius: 50%; background: transparent; }
+.nb-trash-row { position: relative; cursor: pointer; }
+.nb-check-input { position: absolute; right: 0; top: 0; width: var(--nb-tap); height: var(--nb-tap); margin: 0; opacity: 0; cursor: pointer; }
+.nb-check-input:focus-visible + .nb-circle { outline: var(--nb-focus); outline-offset: var(--nb-px-2); }
+.nb-check-input:disabled + .nb-circle { opacity: 0.6; }
+.nb-circle { margin-right: calc((var(--nb-tap) - var(--nb-checkbox)) / 2); flex: none; color: var(--cueory-copper-ink); display: flex; align-items: center; justify-content: center; width: var(--nb-checkbox); height: var(--nb-checkbox); box-sizing: border-box; border: var(--nb-px-2) solid var(--color-ink-soft); border-radius: 50%; background: transparent; }
 .nb-circle[data-state='all'] { border-color: var(--color-copper); background: var(--color-copper); }
 .nb-circle[data-state='some'] { border-color: var(--color-copper); }
 .nb-circle-dash { width: var(--nb-rem-625); height: var(--nb-px-2); background: var(--color-copper); }

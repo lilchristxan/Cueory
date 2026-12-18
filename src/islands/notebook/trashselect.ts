@@ -12,6 +12,13 @@ export function pruneSelection(selected: ReadonlySet<string>, trash: readonly No
   return new Set([...selected].filter((id) => ids.has(id)));
 }
 
+/** Choosing a trashed parent also chooses the trashed pages inside it, since restoring or deleting it takes them along. */
+export function withChildren(selected: ReadonlySet<string>, trash: readonly NotebookPage[]): Set<string> {
+  const next = new Set(selected);
+  for (const page of trash) if (page.parentId !== null && selected.has(page.parentId)) next.add(page.id);
+  return next;
+}
+
 export function toggleOne(selected: ReadonlySet<string>, id: string): Set<string> {
   const next = new Set(selected);
   if (next.has(id)) next.delete(id);

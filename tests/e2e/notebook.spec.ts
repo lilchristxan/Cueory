@@ -421,13 +421,13 @@ test('Trash: select pages, restore selected, delete forever after confirming', a
   await page.getByRole('checkbox', { name: 'Select Alpha' }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('checkbox', { name: 'Select Alpha' })).toBeChecked();
-  await expect(all).toHaveAttribute('aria-checked', 'mixed');
+  await expect(all).toBeChecked({ indeterminate: true });
   await expect(restore).toHaveText('Restore 1');
   await expect(del).toHaveText('Delete 1');
   await page.locator('.nb-trash-label', { hasText: 'Beta' }).click();
   await expect(restore).toHaveText('Restore 2');
   await all.click();
-  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await expect(all).toBeChecked();
   await expect(del).toHaveText('Delete 3');
   await all.click();
   await expect(restore).toHaveText('Restore all');

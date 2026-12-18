@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addPage, trashPage, trashed, type NotebookPage } from '../../src/islands/notebook/pages';
 import {
-  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne,
+  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren,
 } from '../../src/islands/notebook/trashselect';
 
 function setup() {
@@ -74,5 +74,22 @@ describe('trash selection', () => {
   it('words the confirm title', () => {
     expect(confirmTitle(1)).toBe('Delete 1 page forever?');
     expect(confirmTitle(3)).toBe('Delete 3 pages forever?');
+  });
+
+  it('choosing a trashed parent also chooses, counts and restores its trashed children', () => {
+    let pages: NotebookPage[] = [];
+    const parent = addPage(pages, { courseId: 'fundamentals', title: 'P' });
+    pages = parent.pages;
+    const kid = addPage(pages, { courseId: 'fundamentals', parentId: parent.page.id, title: 'K' });
+    pages = trashPage(kid.pages, parent.page.id);
+    const trash = trashed(pages);
+    expect(trash).toHaveLength(2);
+    const live = withChildren(new Set([parent.page.id]), trash);
+    expect([...live].sort()).toEqual([parent.page.id, kid.page.id].sort());
+    expect(selectState(live, trash)).toBe('all');
+    expect(actionLabel('Delete', live, trash)).toBe('Delete 2');
+    expect(confirmTitle(targetIds(live, trash).length)).toBe('Delete 2 pages forever?');
+    expect(trashed(restoreMany(pages, targetIds(live, trash)))).toEqual([]);
+    expect(deleteMany(pages, targetIds(live, trash))).toEqual([]);
   });
 });
