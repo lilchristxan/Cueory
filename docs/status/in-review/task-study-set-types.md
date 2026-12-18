@@ -1,0 +1,1 @@
+status: Study set v1 types and validator (#1603, plan P1): `src/study-set/types.ts` and `validate.ts` check a study set against sections 3.1 to 3.3 of docs/proposals/one-study-app.md, with unit tests for every limit and problem code.
