@@ -202,6 +202,8 @@ test('select moves and deletes a box of text with its marks; undo brings it back
   await expect(boxes(page).first()).toHaveText('move me');
   // The eraser removes a box it touches.
   await pickTool(page, 'eraser');
+  // Bring the box clear of the top bar and the dock before touching it.
+  await page.evaluate(() => { const b = document.querySelector('[data-testid="text-box"]')!.getBoundingClientRect(); window.scrollBy(0, b.top - window.innerHeight * 0.4); });
   const r = (await boxes(page).first().boundingBox())!;
   await page.mouse.move(r.x + 4, r.y + r.height / 2);
   await page.mouse.down();
