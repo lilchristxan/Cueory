@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { getSupabase } from '../supabaseclient';
 import { isNetworkError } from './autosave';
+import { fitsOnPage } from './docsize';
 import { startLoadRetry, type LoadRetryOptions } from './loadretry';
 import { cleanText, type Clip } from './clips';
 import { courseName, courses, LAB_COURSE_ID, type NotebookPage } from './pages';
@@ -113,7 +114,8 @@ export function savePageArgs(page: NotebookPage): Record<string, unknown> | null
   const notebook = notebookFor(page.courseId);
   if (!notebook || !UUID.test(page.id) || (page.parentId !== null && !UUID.test(page.parentId))) return null;
   const doc = page.doc ?? EMPTY_DOC;
-  if (!plainObject(doc)) return null;
+  // The database refuses a page over 1 MB (docsize.ts), so it is not sent.
+  if (!plainObject(doc) || !fitsOnPage(doc)) return null;
   return {
     id: page.id.toLowerCase(),
     ...notebook,
