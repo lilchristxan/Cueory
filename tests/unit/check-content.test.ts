@@ -168,7 +168,7 @@ describe('node scripts/check-content.mjs', () => {
 
     const repoContent = run(['content']);
     expect(repoContent.code).toBe(0);
-    expect(repoContent.out).toContain('checked 83 files in content');
+    expect(repoContent.out).toContain('checked 84 files in content');
     expect(repoContent.out).toContain('no problems found');
 
     for (const seedPath of [
