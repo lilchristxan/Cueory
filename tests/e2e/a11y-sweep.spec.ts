@@ -356,6 +356,8 @@ test('tab audit keeps control identity when a temporary button enters and leaves
   await page.setContent(`
     <style>
       #first:focus-visible { outline: 3px solid rgb(255, 0, 0); }
+      /* WebKit suppresses box-shadow on native-themed buttons (appearance: auto). */
+      #second, #third { appearance: none; }
       #second { outline: 3px solid rgb(255, 0, 0); }
       #second:focus-visible { outline: 3px solid rgb(255, 0, 0); box-shadow: 3px 0 0 rgb(0, 0, 255); }
       #third { outline: 3px solid rgb(255, 0, 0); box-shadow: 3px 0 0 rgb(0, 0, 255); }
