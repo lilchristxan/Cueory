@@ -1,0 +1,16 @@
+{
+  "id": "sample-worked-scene",
+  "status": "sample",
+  "kind": "worked",
+  "objectives": ["sample-objective"],
+  "lines": [
+    { "id": "l1", "text": "Sample step one: write the problem.", "start": 0.5, "end": 3 },
+    { "id": "l2", "text": "Sample step two: add.", "start": 3.5, "end": 6 },
+    { "id": "l3", "text": "Sample step three: the answer.", "start": 6.5, "end": 9 }
+  ],
+  "steps": [
+    { "id": "s1", "line": "l1", "text": "3 + 4", "ink": "white" },
+    { "id": "s2", "line": "l2", "text": "= ?", "ink": "white" },
+    { "id": "s3", "line": "l3", "text": "7", "ink": "unknown" }
+  ]
+}
