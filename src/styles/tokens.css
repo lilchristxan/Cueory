@@ -2379,9 +2379,22 @@
   --mb-solid: linear-gradient(180deg, #e3a87d, #b87348);
   --mb-solid-ink: #1c1917;
   --mb-glow: rgba(184, 115, 72, 0.18);
-  --mb-ink-0: #2b211c;
-  --mb-ink-1: #2456c9;
-  --mb-ink-2: #c23a2b;
+  --mb-ink-0: #231a16;
+  --mb-ink-1: #2f5bd3;
+  --mb-ink-2: #b8432f;
+  /* The drawing tools bar (approved render, 18 Dec 2026): the bar, its dividers and the selected tile. */
+  --mb-tb-bg: #fdfbf8;
+  --mb-tb-line: #e8ded5;
+  --mb-tb-rule: #e3d8ce;
+  --mb-tb-sel: #f6e7dc;
+  --mb-tb-shadow: 0 10px 28px rgba(62, 44, 35, 0.12);
+  --mb-tb-shadow-open: 0 10px 28px rgba(62, 44, 35, 0.14);
+  --mb-tb-ring: rgba(0, 0, 0, 0.12);
+  /* Highlighter colours: yellow, green, pink, blue (drawn at the highlighter's own opacity). */
+  --mb-hl-0: #f2d24b;
+  --mb-hl-1: #9fd3a0;
+  --mb-hl-2: #f2a8c6;
+  --mb-hl-3: #9cc6ef;
   --mb-hand: #2b211c;
   --mb-hand2: #c23a2b;
   --mb-hand-op: 0.92;
@@ -2803,6 +2816,13 @@
     --mb-ink-0: #f9f5ef;
     --mb-ink-1: #9fc3ff;
     --mb-ink-2: #ff9c8a;
+    --mb-tb-bg: #1e1815;
+    --mb-tb-line: rgba(249, 245, 239, 0.14);
+    --mb-tb-rule: rgba(249, 245, 239, 0.14);
+    --mb-tb-sel: #3a2a20;
+    --mb-tb-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    --mb-tb-shadow-open: 0 10px 28px rgba(0, 0, 0, 0.55);
+    --mb-tb-ring: rgba(249, 245, 239, 0.3);
     --mb-hand: #f9f5ef;
     --mb-hand2: #ff9c8a;
     --mb-hand-op: 0.88;
@@ -2843,6 +2863,13 @@
   --mb-ink-0: #f9f5ef;
   --mb-ink-1: #9fc3ff;
   --mb-ink-2: #ff9c8a;
+  --mb-tb-bg: #1e1815;
+  --mb-tb-line: rgba(249, 245, 239, 0.14);
+  --mb-tb-rule: rgba(249, 245, 239, 0.14);
+  --mb-tb-sel: #3a2a20;
+  --mb-tb-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --mb-tb-shadow-open: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --mb-tb-ring: rgba(249, 245, 239, 0.3);
   --mb-hand: #f9f5ef;
   --mb-hand2: #ff9c8a;
   --mb-hand-op: 0.88;

@@ -50,3 +50,19 @@ export async function expectMenuItem(page: Page, name: string, pressed?: boolean
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('practice-more')).toHaveAttribute('aria-expanded', 'false');
 }
+
+/** Opens the drawing tools bar (the round pencil button, or the dock's button on a tablet or phone) unless it is already open. */
+export async function openTools(page: Page) {
+  const bar = page.getByTestId('tools-bar');
+  if (await bar.count()) return;
+  // The board's layers load lazily: wait for whichever opener this screen shows (never test visibility before it is there).
+  const opener = page.locator('[data-testid="tools-open"]:visible, [data-testid="tools-open-dock"]:visible').first();
+  await opener.click();
+  await expect(bar).toBeVisible();
+}
+
+/** Opens the bar and taps one of its tools: pen, hi, shape, select or eraser. */
+export async function pickTool(page: Page, id: 'pen' | 'hi' | 'shape' | 'select' | 'eraser') {
+  await openTools(page);
+  await page.getByTestId(`tool-${id}`).click();
+}

@@ -122,7 +122,7 @@ test.describe('the dock steps aside while a text field has focus', () => {
       const label = await page.evaluate(() => document.activeElement?.closest('.mb-strip') ? (document.activeElement.getAttribute('aria-label') ?? '') : '');
       if (label) order.push(label);
     }
-    expect(order.map((l) => l.replace(/^Change color:.*/, 'color').replace(/^Paper:.*/, 'paper'))).toEqual(['Marker', 'Highlighter', 'Eraser', 'color', 'paper', 'Undo', 'More tools']);
+    expect(order.map((l) => l.replace(/^Paper:.*/, 'paper'))).toEqual(['Open drawing tools', 'paper', 'Undo', 'More tools']);
     await expect(dock).toBeVisible();
   });
 

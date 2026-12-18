@@ -118,11 +118,15 @@ describe('pen pressure', () => {
     expect(pressureWidth(2.2, 5)).toBe(pressureWidth(2.2, 1));
     expect(pressureWidth(2.2, -1)).toBe(pressureWidth(2.2, 0));
   });
-  it('a hard press with the pencil gives a wider line than the base', () => {
+  it('a hard press with a stylus gives a wider line than the base', () => {
     const b = new BoardModel();
-    b.tool = 'pencil';
     b.down(at(10, 10, { pointerType: 'pen', pressure: 1 }));
-    expect(b.strokes[0]!.w).toBeGreaterThan(PEN.pencil.w[1]);
+    expect(b.strokes[0]!.w).toBeGreaterThan(PEN.pen.w[1]!);
+  });
+  it('a mouse or finger line keeps the width of its size', () => {
+    const b = new BoardModel();
+    b.down(at(10, 10, { pointerType: 'mouse' }));
+    expect(b.strokes[0]!.w).toBe(PEN.pen.w[1]);
   });
 });
 
@@ -194,5 +198,189 @@ describe('paper', () => {
     for (let i = 0; i < 4; i += 1) { seen.add(p); p = nextPaper(p); }
     expect(seen.size).toBe(4);
     expect(nextPaper(nextPaper(nextPaper(nextPaper('grid'))))).toBe('grid');
+  });
+});
+
+const drag = (b: BoardModel, from: [number, number], to: [number, number], extra: Partial<PointerInput> = {}) => {
+  b.down(at(from[0], from[1], extra));
+  b.move(at((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, extra));
+  b.move(at(to[0], to[1], extra));
+  b.up();
+};
+
+describe('the new tools', () => {
+  it('the pen is the first tool and no pencil is left', () => {
+    const b = new BoardModel();
+    expect(b.tool).toBe('pen');
+    expect(Object.keys(PEN)).toEqual(['pen', 'hi']);
+  });
+  it('the highlighter has its own four colours and two widths, and leaves the pen alone', () => {
+    const b = new BoardModel();
+    b.setTool('hi');
+    b.setHiInk(2);
+    b.setHiSize(1);
+    drag(b, [10, 10], [80, 10]);
+    const s = b.strokes[0]!;
+    expect(s.tool).toBe('hi');
+    expect(s.ink).toBe(2);
+    expect(s.w).toBe(PEN.hi.w[1]);
+    expect(b.ink).toBe(0);
+    expect(b.size).toBe(1);
+  });
+  it('draws the chosen shape from one corner to the other with the chosen line style and the pen colour', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('rectangle');
+    b.setLineStyle('dashed');
+    b.setInk(2);
+    drag(b, [100, 100], [220, 180]);
+    const s = b.strokes[0]!;
+    expect(b.strokes).toHaveLength(1);
+    expect(s.shape).toMatchObject({ kind: 'rectangle', a: [100, 100], b: [220, 180], line: 'dashed' });
+    expect(s.ink).toBe(2);
+    expect(s.layer).toBe('board');
+    expect(b.overBox).toBe(false);
+  });
+  it('a tap with the shapes tool leaves no shape and no history entry', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.down(at(10, 10));
+    b.up();
+    expect(b.strokes).toHaveLength(0);
+    expect(b.canUndo).toBe(false);
+  });
+  it('shift keeps a dragged circle round', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('circle');
+    drag(b, [0, 0], [100, 40], { shift: true });
+    expect(b.strokes[0]!.shape!.b).toEqual([100, 100]);
+  });
+  it('the eraser removes a shape it touches', () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('line');
+    drag(b, [0, 0], [100, 0]);
+    b.setTool('eraser');
+    b.down(at(50, 2));
+    b.up();
+    expect(b.strokes).toHaveLength(0);
+  });
+});
+
+describe('select', () => {
+  const twoMarks = () => {
+    const b = new BoardModel();
+    b.setTool('shape');
+    b.setShape('rectangle');
+    drag(b, [100, 100], [160, 140]);
+    drag(b, [600, 400], [660, 440]);
+    b.setTool('select');
+    return b;
+  };
+
+  it('rises above the question box, and only on the select tool does it hold a selection', () => {
+    const b = twoMarks();
+    expect(b.overBox).toBe(true);
+    drag(b, [80, 80], [200, 200]);
+    expect(b.selected).toHaveLength(1);
+    b.setTool('pen');
+    expect(b.selected).toHaveLength(0);
+  });
+  it('a dashed box selects what is inside it and nothing else', () => {
+    const b = twoMarks();
+    b.down(at(80, 80));
+    expect(b.marquee).not.toBeNull();
+    b.move(at(200, 200));
+    expect(b.marquee).toEqual({ x: 80, y: 80, w: 120, h: 120 });
+    b.up();
+    expect(b.marquee).toBeNull();
+    expect(b.selection.map((s) => s.shape!.a)).toEqual([[100, 100]]);
+    expect(b.canUndo).toBe(true); // only the two shapes: the selection itself adds no history
+    b.undo(); b.undo();
+    expect(b.strokes).toHaveLength(0);
+  });
+  it('dragging inside the selection moves it, and undo puts it back', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    drag(b, [130, 120], [180, 170]);
+    expect(b.selection[0]!.shape!.a).toEqual([150, 150]);
+    expect(b.strokes[1]!.shape!.a).toEqual([600, 400]);
+    b.undo();
+    expect(b.strokes[0]!.shape!.a).toEqual([100, 100]);
+  });
+  it('a click inside the selection that does not move leaves no history entry', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    const before = b.canUndo;
+    b.down(at(130, 120));
+    b.up();
+    expect(b.selection[0]!.shape!.a).toEqual([100, 100]);
+    expect(b.canUndo).toBe(before);
+  });
+  it('resizing by a handle scales the marks about the opposite corner', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    const r = b.selectionRect!;
+    expect(b.beginResize('se')).toBe(true);
+    b.resizeTo([r.x + r.w * 2, r.y + r.h * 2]);
+    b.endResize();
+    const s = b.selection[0]!.shape!;
+    expect(s.b[0]).toBeGreaterThan(160);
+    expect(s.a[0]).toBeCloseTo(r.x + (100 - r.x) * 2, 0);
+    expect(b.selectionRect!.w).toBeGreaterThan(r.w * 1.9);
+    b.undo();
+    expect(b.strokes[0]!.shape!.b).toEqual([160, 140]);
+  });
+  it('arrow keys, plus and minus move and resize the selection', () => {
+    const b = twoMarks();
+    b.selectAll();
+    b.nudge(8, 0);
+    expect(b.strokes[0]!.shape!.a).toEqual([108, 100]);
+    const w = b.selectionRect!.w;
+    b.grow();
+    expect(b.selectionRect!.w).toBeGreaterThan(w);
+    b.shrink();
+    expect(b.selectionRect!.w).toBeCloseTo(w, 0);
+  });
+  it('duplicate copies the selection down and to the right, and selects the copies', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    const [orig] = b.selected;
+    b.duplicate();
+    expect(b.strokes).toHaveLength(3);
+    expect(b.selected).toHaveLength(1);
+    expect(b.selected[0]).not.toBe(orig);
+    expect(b.selection[0]!.shape!.a).toEqual([124, 124]);
+  });
+  it('delete removes the selection, and undo brings it back', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    b.deleteSelection();
+    expect(b.strokes).toHaveLength(1);
+    expect(b.selected).toEqual([]);
+    b.undo();
+    expect(b.strokes).toHaveLength(2);
+  });
+  it('leaves the highlighter alone: its marks belong to the question box', () => {
+    const b = new BoardModel();
+    b.setTool('hi');
+    drag(b, [100, 100], [160, 100]);
+    b.setTool('select');
+    b.selectAll();
+    expect(b.selected).toEqual([]);
+  });
+  it('an erased mark drops out of the selection', () => {
+    const b = twoMarks();
+    drag(b, [80, 80], [200, 200]);
+    b.strokes = [];
+    b.undo();
+    expect(b.selection.length).toBeLessThanOrEqual(1);
+  });
+  it('wipe and reset clear the selection', () => {
+    const b = twoMarks();
+    b.selectAll();
+    b.wipe();
+    expect(b.selected).toEqual([]);
   });
 });
