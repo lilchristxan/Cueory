@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { getSupabase } from '../supabaseclient';
 import { isNetworkError } from './autosave';
+import { startLoadRetry, type LoadRetryOptions } from './loadretry';
 import { cleanText, type Clip } from './clips';
 import { courseName, courses, LAB_COURSE_ID, type NotebookPage } from './pages';
 
@@ -30,7 +31,7 @@ export interface NotebookStore {
 }
 
 /** Why a save failed, in words a student can act on. */
-export type NotebookSaveReason = 'offline' | 'signedOut' | 'full' | 'refused';
+export type NotebookSaveReason = 'offline' | 'signedOut' | 'full' | 'refused' | 'accountChanged';
 
 export class NotebookSaveError extends Error {
   constructor(readonly reason: NotebookSaveReason) {
@@ -38,6 +39,7 @@ export class NotebookSaveError extends Error {
       reason === 'signedOut' ? 'Sign in again to save your notes.'
         : reason === 'full' ? 'Your notebook is full. Delete pages you no longer need, then try again.'
         : reason === 'refused' ? "This page couldn't be saved."
+        : reason === 'accountChanged' ? "You're signed in to a different account now. Reload the page to open its notebook."
         : "Your notes couldn't be saved. Check your connection and try again.",
     );
     this.name = 'NotebookSaveError';
@@ -205,9 +207,19 @@ export function pagesFromRows(notebookRows: Record<string, unknown>[], pageRows:
   return kept.map((page) => (page.parentId && !ids.has(page.parentId) ? { ...page, parentId: null } : page));
 }
 
+/** What the notebook should tell the student about the account (AccountNotices.tsx shows it). */
+export interface StoreProblems {
+  /** Someone else is signed in now: nothing is written until the page is reloaded with their notebook. */
+  accountChanged: boolean;
+  /** Pages deleted for good that the account still holds, while deleting them keeps failing. */
+  deletes: 'offline' | 'error' | null;
+}
+
 export interface NotebookStoreOptions {
   /** The shared lazy client (`getSupabase`), or a fake in tests. */
   getClient: () => Promise<NotebookClient | null>;
+  /** How failed deletes are tried again (loadretry.ts); tests pass quick delays and a fake window. */
+  retry?: Pick<LoadRetryOptions<void>, 'delaysMs' | 'slowMs' | 'isOnline' | 'target' | 'setTimer' | 'clearTimer'>;
   /** This site's origin, for checking that a clipped picture is ours. */
   origin?: () => string;
 }
@@ -217,15 +229,32 @@ export type AccountNotebookStore = NotebookStore & {
   saveClip(page: NotebookPage, clip: Clip): Promise<void>;
   /**
    * Deletes pages for good (from the Trash), after every save still on its way. Their child pages and clips go with
-   * them (on delete cascade).
+   * them (on delete cascade). A delete that fails stays waiting and is tried again until it works; the promise settles
+   * with the first try.
    */
   deletePages(ids: readonly string[]): Promise<void>;
+  /** Calls `listener` now and whenever StoreProblems change. Returns the function that stops it. */
+  onProblems(listener: (problems: StoreProblems) => void): () => void;
 };
 
-export function createNotebookStore({ getClient, origin = () => window.location.origin }: NotebookStoreOptions): AccountNotebookStore {
-  let loadedFor: string | null = null;
-  /** True once an account's notebook has been read on this page: from then on, a save with nobody signed in is a failure. */
-  let everLoaded = false;
+export function createNotebookStore({ getClient, origin = () => window.location.origin, retry }: NotebookStoreOptions): AccountNotebookStore {
+  /**
+   * Whose notebook was read on this page. From then on every write is for that account only: with nobody signed in it
+   * fails ('signedOut'), and with someone else signed in (another tab switched accounts) it fails ('accountChanged') until
+   * the page is reloaded with their notebook, so one student's pages never go into another's account.
+   */
+  let owner: string | null = null;
+  /** Ids of the owner's pages deleted for good that the account may still hold. */
+  const pendingDeletes = new Set<string>();
+  let deleteRun: Promise<void> | null = null;
+  let problems: StoreProblems = { accountChanged: false, deletes: null };
+  const problemListeners = new Set<(problems: StoreProblems) => void>();
+  const setProblems = (patch: Partial<StoreProblems>) => {
+    const next = { ...problems, ...patch };
+    if (next.accountChanged === problems.accountChanged && next.deletes === problems.deletes) return;
+    problems = next;
+    problemListeners.forEach((listener) => listener(problems));
+  };
   const lastSent = new Map<string, string>();
   const queues = new Map<string, Promise<void>>();
   /** Clips waiting for their page's first save (autosave saves the page a moment later). */
@@ -239,7 +268,11 @@ export function createNotebookStore({ getClient, origin = () => window.location.
    */
   async function writer(): Promise<{ client: NotebookClient; userId: string } | null> {
     const who = await signedIn();
-    if (!who && everLoaded) throw new NotebookSaveError('signedOut');
+    if (owner !== null && !who) throw new NotebookSaveError('signedOut');
+    if (owner !== null && who && who.userId !== owner) {
+      setProblems({ accountChanged: true });
+      throw new NotebookSaveError('accountChanged');
+    }
     return who;
   }
 
@@ -256,13 +289,6 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     if (error) throw new NotebookSaveError('offline');
     const userId = data?.session?.user?.id;
     if (typeof userId !== 'string' || !userId) return null;
-    if (loadedFor !== null && loadedFor !== userId) {
-      // Someone else signed in on this device: nothing of the last student's carries over.
-      loadedFor = null;
-      lastSent.clear();
-      waitingClips.clear();
-      deleted.clear();
-    }
     return { client, userId };
   }
 
@@ -287,9 +313,65 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
   }
 
+  /** One try at deleting every waiting page, after every save still on its way. */
+  async function removeWaiting(): Promise<void> {
+    const who = await writer();
+    if (!who) throw new NotebookSaveError('signedOut');
+    // A save still on its way could otherwise bring a deleted page back, or keep a child page under it.
+    await Promise.allSettled([...queues.values()]);
+    const wanted = [...pendingDeletes];
+    for (let start = 0; start < wanted.length; start += 100) {
+      const chunk = wanted.slice(start, start + 100);
+      let reply: Reply;
+      try {
+        reply = await who.client.from('pages').delete().in('id', chunk);
+      } catch {
+        throw new NotebookSaveError('offline');
+      }
+      if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
+      for (const value of chunk) {
+        pendingDeletes.delete(value);
+        lastSent.delete(`${who.userId}:${value}`);
+      }
+    }
+  }
+
+  /**
+   * Deletes the waiting pages and keeps trying (loadretry.ts: growing delays, and at once when back online) until the
+   * account no longer holds them. The returned promise settles with the first try.
+   */
+  function runDeletes(): Promise<void> {
+    if (deleteRun) return deleteRun;
+    // Settled once, by the first try; the box keeps TypeScript from narrowing it to null.
+    const box: { settle: { resolve: () => void; reject: (error: unknown) => void } | null } = { settle: null };
+    const first = new Promise<void>((resolve, reject) => {
+      box.settle = { resolve, reject };
+    });
+    deleteRun = first;
+    first.catch(() => undefined);
+    startLoadRetry({
+      ...retry,
+      load: removeWaiting,
+      onLoaded: () => {
+        deleteRun = null;
+        setProblems({ deletes: null });
+        box.settle?.resolve();
+        box.settle = null;
+        if (pendingDeletes.size) runDeletes().catch(() => undefined);
+      },
+      onState: (state) => {
+        if (state.status !== 'failed') return;
+        setProblems({ deletes: state.reason });
+        box.settle?.reject(new NotebookSaveError(state.reason === 'offline' ? 'offline' : 'refused'));
+        box.settle = null;
+      },
+    });
+    return first;
+  }
+
   return {
     get persists() {
-      return loadedFor !== null;
+      return owner !== null;
     },
 
     async savePage(page) {
@@ -317,10 +399,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
 
     async loadPages() {
       const who = await signedIn();
-      if (!who) {
-        loadedFor = null;
-        return [];
-      }
+      if (!who) return [];
       try {
         const notebookRows = await readAll(who.client, 'notebooks', 'id,kind,course_id', NOTEBOOK_LIMITS.notebooks);
         const pageRows = await readAll(who.client, 'pages', 'id,notebook_id,parent_id,title,doc,trashed_at,created_at', NOTEBOOK_LIMITS.pages);
@@ -329,11 +408,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
           const args = savePageArgs(page);
           if (args) lastSent.set(`${who.userId}:${args.id as string}`, JSON.stringify(args));
         }
-        loadedFor = who.userId;
-        everLoaded = true;
+        owner = who.userId;
+        setProblems({ accountChanged: false });
         return pages;
       } catch (error) {
-        loadedFor = null;
         throw error instanceof NotebookSaveError ? error : new NotebookSaveError('refused');
       }
     },
@@ -362,20 +440,17 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       for (const value of wanted) {
         deleted.add(`${who.userId}:${value}`);
         waitingClips.delete(`${who.userId}:${value}`);
+        pendingDeletes.add(value);
       }
-      // A save still on its way could otherwise bring a deleted page back, or keep a child page under it.
-      await Promise.allSettled([...queues.values()]);
-      for (let start = 0; start < wanted.length; start += 100) {
-        const chunk = wanted.slice(start, start + 100);
-        let reply: Reply;
-        try {
-          reply = await who.client.from('pages').delete().in('id', chunk);
-        } catch {
-          throw new NotebookSaveError('offline');
-        }
-        if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
-        for (const value of chunk) lastSent.delete(`${who.userId}:${value}`);
-      }
+      return runDeletes();
+    },
+
+    onProblems(listener) {
+      problemListeners.add(listener);
+      listener(problems);
+      return () => {
+        problemListeners.delete(listener);
+      };
     },
   };
 }

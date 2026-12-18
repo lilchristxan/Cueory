@@ -54,6 +54,8 @@ export async function openFixture(
     staleDeletes?: boolean;
     /** How many reads of the pages fail (a server error) before they work. */
     failReads?: number;
+    /** How many deletes fail (a server error) before they work. */
+    failDeletes?: number;
   },
 ): Promise<NotebookCall[]> {
   const calls: NotebookCall[] = [];
@@ -64,6 +66,9 @@ export async function openFixture(
     if (route.request().method() === 'DELETE') {
       const ids = (/^in\.\((.*)\)$/.exec(url.searchParams.get('id') ?? '')?.[1] ?? '').split(',').map((id) => id.replace(/"/g, '')).filter(Boolean);
       calls.push({ fn: `delete:${name}`, args: { ids } });
+      if ((options.failDeletes ?? 0) >= calls.filter((call) => call.fn === `delete:${name}`).length) {
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
+      }
       return route.fulfill({ status: 204, body: '' });
     }
     if (name === 'pages') {

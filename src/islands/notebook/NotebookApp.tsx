@@ -46,6 +46,7 @@ type Access = 'checking' | 'signedOut' | 'signedIn' | 'preview';
 // The "Couldn't save your notes" pop-up downloads as soon as autosave starts (while the connection works), not with the page.
 const loadSaveFailedDialog = () => import('./SaveFailedDialog');
 const SaveFailedDialog = lazy(() => loadSaveFailedDialog().then((module) => ({ default: module.SaveFailedDialog })));
+const AccountNotices = lazy(() => import('./AccountNotices'));
 const NotebookEditor = lazy(() => import('./NotebookEditor').then((module) => ({ default: module.NotebookEditor })));
 
 function Logo() {
@@ -172,7 +173,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if (access !== 'signedIn') return;
     return startLoadRetry({
       load: async () => {
-        const { notebookStore } = await import('./notebookstore');
+        // The account notices come with the store, while the connection works, so they can show when it doesn't.
+        const [{ notebookStore }] = await Promise.all([import('./notebookstore'), import('./AccountNotices')]);
         setAccount(notebookStore);
         for (const early of earlyClips.current.splice(0)) notebookStore.saveClip(early.page, early.clip).catch(() => undefined);
         // Pages deleted for good before the store arrived are deleted first; if that fails, the read waits for the retry.
@@ -549,6 +551,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
                 : "Your saved notes couldn't open. Cueory will keep trying; changes here aren't saved until then."}
             </p>
           ) : null}
+          {account ? <Suspense fallback={null}><AccountNotices store={account} /></Suspense> : null}
           {trashOpen ? (
             <TrashList
               pages={trashed(pages)}

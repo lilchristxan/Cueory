@@ -161,3 +161,24 @@ test('signed in: a page deleted for good before the account store arrives is del
   await expect(panel(page).getByText('Deleted for good')).toHaveCount(0);
   expect(calls.filter((call) => call.fn === 'save_page' && call.args.title === 'Doomed')).toEqual([]);
 });
+
+test('signed in: a delete from the Trash that fails is shown and tried again until the account no longer holds the page', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const calls = await openFixture(page, { signedIn: true, failDeletes: 1 });
+  await notesButton(page).click();
+  await expect.poll(() => calls.some((call) => call.fn === 'read:pages')).toBe(true);
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Doomed');
+  await panel(page).getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const side = panel(page).getByRole('navigation', { name: 'Pages' });
+  if (!(await side.isVisible())) await panel(page).getByRole('button', { name: 'Expand sidebar' }).click();
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await panel(page).getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog', { name: 'Delete 1 page forever?' }).getByRole('button', { name: 'Delete' }).click();
+  const notice = panel(page).locator('[data-account-notice="deletes"]');
+  await expect(notice).toHaveText("The pages you deleted couldn't be removed from your account yet. Cueory will keep trying.");
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+  const deletes = calls.filter((call) => call.fn === 'delete:pages');
+  expect(deletes).toHaveLength(2);
+  expect(deletes[1]!.args.ids).toEqual(deletes[0]!.args.ids);
+});

@@ -21,6 +21,7 @@ function fakeClient(options: {
   userId?: string | null;
   tables?: Record<string, unknown[]>;
   rpc?: (fn: string, args: Record<string, unknown>) => Reply | Promise<Reply>;
+  remove?: () => Reply;
 } = {}) {
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   let userId = options.userId === undefined ? user : options.userId;
@@ -34,7 +35,7 @@ function fakeClient(options: {
       delete: () => ({
         in: async (column: string, values: string[]) => {
           calls.push({ fn: `delete:${table}`, args: { [column]: values } });
-          return { data: null, error: null };
+          return options.remove ? options.remove() : { data: null, error: null };
         },
       }),
       select: () => {
@@ -296,15 +297,52 @@ describe('the store', () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it('starts over when someone else signs in on the device', async () => {
+  it('never writes one student\'s pages into another account after a switch in another tab', async () => {
     const fake = fakeClient({ tables: { notebooks: [], pages: [] } });
     const store = storeFor(fake.client);
+    const seen: boolean[] = [];
+    store.onProblems((problems) => seen.push(problems.accountChanged));
     await store.loadPages();
     await store.savePage(page());
-    expect(store.persists).toBe(true);
     fake.signIn('00000000-0000-4000-8000-000000000043');
+    for (const write of [
+      () => store.savePage(page({ title: 'Still the first student' })),
+      () => store.saveClip(page(), { kind: 'text', text: 'x', sourceTitle: 'T', sourcePath: '/learn' }),
+      () => store.deletePages([id(1)]),
+    ]) {
+      const error = await write().catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(NotebookSaveError);
+      expect((error as NotebookSaveError).reason).toBe('accountChanged');
+    }
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page']);
+    expect(store.persists).toBe(true);
+    expect(seen).toEqual([false, true]);
+    // Reading the new account's notebook (a reload) lets saving go on, into that account.
+    await store.loadPages();
+    await store.savePage(page({ title: 'Second student' }));
+    expect(fake.calls.map((call) => call.fn)).toEqual(['save_page', 'save_page']);
+    expect(seen).toEqual([false, true, false]);
+  });
+
+  it('keeps a failed delete waiting and tries it again until the account no longer holds the page', async () => {
+    const replies: Reply[] = [{ data: null, error: { message: 'Failed to fetch' } }, { data: null, error: null }];
+    const timers: Array<() => void> = [];
+    const fake = fakeClient({ remove: () => replies.shift()! });
+    const store = createNotebookStore({
+      getClient: async () => fake.client, origin: () => 'https://cueory.app',
+      retry: { target: null, isOnline: () => true, setTimer: (run) => { timers.push(run); return timers.length; }, clearTimer: () => undefined },
+    });
+    const seen: Array<string | null> = [];
+    store.onProblems((problems) => seen.push(problems.deletes));
+    await expect(store.deletePages([id(1)])).rejects.toBeInstanceOf(NotebookSaveError);
+    expect(seen).toEqual([null, 'offline']);
+    // The page stays deleted here: a late save is dropped while the account still holds it.
     await store.savePage(page());
-    expect(fake.calls).toHaveLength(2);
-    expect(store.persists).toBe(false);
+    expect(fake.calls.map((call) => call.fn)).toEqual(['delete:pages']);
+    timers.shift()!();
+    for (let tick = 0; tick < 10; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.calls.map((call) => call.fn)).toEqual(['delete:pages', 'delete:pages']);
+    expect(fake.calls[1]!.args.id).toEqual([id(1)]);
+    expect(seen).toEqual([null, 'offline', null]);
   });
 });
