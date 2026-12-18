@@ -38,7 +38,7 @@ const otherModes = lesson.modes
       <span class="min-w-0 text-lg font-bold">Cards</span>
       {/* D-92: placeholder and sample decks stay labeled. A compact chip replaces the sentence under the deck. */}
       {cardsNotice && status && (
-        <span class="rounded-pill bg-surface px-2 text-sm text-ink-soft" data-testid="cards-status" title={cardsNotice}>{status}</span>
+        <span class="rounded-pill bg-surface px-2 text-sm text-ink-soft" data-testid="cards-status">{status}</span>
       )}
       {otherModes.length > 0 && (
         <details class="relative" data-testid="cards-switch">

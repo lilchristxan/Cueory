@@ -37,9 +37,9 @@ export default function CardKeysDialog({ onClose }: { onClose: () => void }) {
             </svg>
           </button>
         </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2">
+        <dl className="mt-3 space-y-2">
           {KEYS.map(([keys, does]) => (
-            <div key={keys} className="contents">
+            <div key={keys} className="flex items-baseline justify-between gap-6">
               <dt><kbd className="rounded-sm border border-line bg-surface px-1.5 font-body text-ink">{keys}</kbd></dt>
               <dd>{does}</dd>
             </div>
