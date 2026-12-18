@@ -344,6 +344,8 @@ Which move is safe depends on the kinds. Legend: **L** lossless, **D** needs a d
 | `math` `pump` to `cloze` | "Rate = `[[x]]` mL/h" or "`[[x]]` gtt/min" with the answer computed by the engine's own formula and rounding setting (`lib/math-board/rounding.ts`). | D |
 | `math` `measure-it` to `term` | front = the order line and syringe size, back = the target volume. The syringe drawing is lost. | D |
 | `case` step of kind `pick-supply`, `pick-patient`, `pick-time`, `pick-syringe`, `pick-choice` to `mcq` | One question per step: stem = prompt plus the order line; options become choices. Clock faces and syringe pictures become text. | D |
+
+Every converted math or case item must be answerable on its own: its front or stem carries all the givens the original screen shows for that step (the order with dose, route and frequency; the label's strength, concentration and volume; supply limits such as "do not split"; the answer's unit), written out by the converter from the item's own data (for example `inj-samplamide-draw` becomes "Order: 1,750 units. Vial: 5,000 units/mL. How many mL do you draw up?" with the answer "0.35 mL"). A step whose givens can't be written as text (a picture-only step such as `pick-site` or `check-label`) is refused and listed in the report, never converted without them.
 | `case` step of kind `draw-dose`, `count-tablets` to `term` | front = the prompt, back = the target; the picture is lost. | D |
 | `case` step of kind `pick-site`, `check-label` | Need the body figure or the drug label picture. | X (no text form) |
 | `mcq`, `term`, `cloze` to `math` or `case` | Not defined; the engines need structure these kinds do not have. | X |
@@ -396,6 +398,7 @@ The bank is the review-batch pipeline of `docs/BATCHES.md` and the tables `items
 Rules that make the mapping safe:
 
 - A bank-backed item in a set has `answer` and every rationale omitted and a flag `checked: "remote"`. The player sends picks to `check_answer`; the shell is unchanged.
+- A bank-backed item always carries both `bank.itemId` and `bank.versionId` (the published version UUID that `remoteChecker` in `src/islands/questionsremote.ts` and `checkArguments` in `src/islands/checkanswer.ts` require), and the stem and choices in the file are exactly that version's. Import never swaps in the latest version: if the stored version is no longer published, the item is kept but marked "retired" and is not checkable (shown with "This question was updated; open the current version" when a newer one exists), never re-paired with different choices.
 - A student's export of a set that includes bank items writes only stem and choices (and their own notes and progress), never answers or rationales.
 - `author.origin: "bank"` is accepted only from the server. Import ignores that value in a file, so a file cannot pose as a reviewed question.
 - Samples in `content/` stay `sample: true`, `status: sample`, everyday questions only (D-33, D-45).
