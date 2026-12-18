@@ -1,0 +1,355 @@
+import { describe, expect, it } from 'vitest';
+import fillIn from '../../content/fill-in/study-skills-01.json';
+import labelIt from '../../content/label-it/study-skills-01.json';
+import organizer from '../../content/organizer/study-skills-01.json';
+import questions from '../../content/questions/study-skills-01.json';
+import mathCases from '../../content/samples/math-cases.json';
+import mathPractice from '../../content/samples/math-practice.json';
+import { CASE_STEP_ANSWER_FIELDS, LIMITS, MATH_ANSWER_FIELDS } from '../../src/study-set/types';
+import { validate, type Problem, type ProblemCode } from '../../src/study-set/validate';
+
+type Obj = Record<string, any>;
+const T = '2026-12-18T17:00:00Z';
+const common = (id: string, kind: string) => ({ id, kind, status: 'sample', tags: [], sourceIds: [], created: T, updated: T });
+
+/** Moves the named answer fields of `from` into a `solution{}`. */
+function split(from: Obj, fields: readonly string[]): { rest: Obj; solution: Obj } {
+  const rest: Obj = {}, solution: Obj = {};
+  for (const [key, value] of Object.entries(from)) (fields.includes(key) ? solution : rest)[key] = value;
+  return { rest, solution };
+}
+
+/** A valid sample set with one item of every kind, built only from the samples in content/. */
+function validSet(): Obj {
+  const question = questions.items[0]!;
+  const sata = questions.items.find((item) => item.type === 'sata')!;
+  const sample = labelIt.image;
+  const mathQuiz = split((mathPractice.problems as Obj).quiz, MATH_ANSWER_FIELDS);
+  const caseData = mathCases.cases[0]!;
+  const steps = caseData.steps.map((step: Obj) => split(step, CASE_STEP_ANSWER_FIELDS));
+  return structuredClone({
+    format: 'cueory-study-set', version: 1, id: 'set-study-skills-01', title: 'Study skills sample', description: '',
+    language: 'en', created: T, updated: T, author: { name: '', origin: 'cueory-sample' }, sample: true,
+    scope: { course: 'fundamentals', module: '', objectives: [] }, tags: [],
+    sources: [{ id: 's1', title: 'Sample source', url: 'https://example.org/sample', license: 'CC BY 4.0' }],
+    assets: [{ id: 'img1', kind: 'image', path: sample.src, alt: sample.alt, width: sample.width, height: sample.height, credit: sample.credit }],
+    items: [
+      { ...common('term-1', 'term'), sourceIds: ['s1'], front: 'Bees make this from flowers.', back: 'honey', blank: 'honey', image: 'img1' },
+      {
+        ...common(question.id, 'mcq'), stem: question.stem, answerType: 'single', choices: question.choices, answer: question.key,
+        rationale: '', choiceRationales: question.rationales,
+      },
+      { ...common(sata.id, 'mcq'), stem: sata.stem, answerType: 'multiple', choices: sata.choices, answer: sata.key, rationale: '', choiceRationales: {} },
+      { ...common('cloze-1', 'cloze'), text: fillIn.items[0]!.sentence, distractors: ['wax'] },
+      {
+        ...common('occlusion-1', 'occlusion'), asset: 'img1', mode: 'all', texts: [],
+        masks: labelIt.labels.map((label) => ({ id: label.id, shape: 'rect', x: label.x / 100, y: label.y / 100, w: label.w / 100, h: label.h / 100, answer: label.text })),
+      },
+      { ...common('sort-1', 'sort'), groups: organizer.groups, entries: organizer.items },
+      {
+        ...common('diagram-1', 'diagram'),
+        shapes: [
+          { id: 's1', kind: 'box', x: 0, y: 0, w: 120, h: 60, text: 'apple' },
+          { id: 's2', kind: 'rounded', x: 200, y: 0, w: 120, h: 60, text: 'fruit' },
+        ],
+        links: [{ id: 'l1', from: 's1', to: 's2', head: 'filled' }],
+      },
+      { ...common(mathQuiz.rest.id, 'math'), ...mathQuiz.rest, kind: 'math', solution: mathQuiz.solution },
+      {
+        ...common(caseData.id, 'case'), title: caseData.title, caseKind: caseData.kind, now: caseData.now, patient: caseData.patient,
+        order: caseData.order, patients: mathCases.patients, labels: mathCases.labels, rights: mathCases.rights,
+        steps: steps.map((step) => step.rest), solution: Object.fromEntries(steps.map((step) => [step.rest.id, step.solution])),
+      },
+      { ...common('note-1', 'note'), title: 'Bees', doc: { type: 'doc', content: [{ type: 'paragraph' }] }, courseId: 'fundamentals' },
+      { ...common('note-2', 'note'), title: 'Honey', doc: null, courseId: 'fundamentals', parentId: 'note-1', trashed: true, trashedAt: T, provenance: { path: '/learn/study-skills/', title: 'Study skills' } },
+    ],
+  });
+}
+
+const item = (set: Obj, kind: string, n = 0): Obj => set.items.filter((entry: Obj) => entry.kind === kind)[n];
+
+function problemsAfter(change: (set: Obj) => void): Problem[] {
+  const set = validSet();
+  change(set);
+  return validate(set);
+}
+function codes(change: (set: Obj) => void): string[] {
+  return problemsAfter(change).map((problem) => `${problem.code} ${problem.path}`);
+}
+function expectOnly(change: (set: Obj) => void, code: ProblemCode, path: string, level: Problem['level'] = 'error'): void {
+  const found = problemsAfter(change);
+  expect(found.map((problem) => `${problem.code} ${problem.path}`)).toEqual([`${code} ${path}`]);
+  expect(found[0]!.level).toBe(level);
+  expect(found[0]!.message).toMatch(/\S/);
+}
+const chars = (n: number, ch = 'x') => ch.repeat(n);
+
+describe('study set: a valid set', () => {
+  it('has no problems, built from the content samples', () => {
+    expect(validate(validSet())).toEqual([]);
+  });
+  it('never throws and reports everything at once', () => {
+    for (const value of [null, undefined, 3, 'set', [], {}]) expect(() => validate(value)).not.toThrow();
+    expect(validate({}).length).toBeGreaterThan(5);
+  });
+  it('keeps an unknown kind without checking anything but its id', () => {
+    expect(codes((set) => set.items.push({ id: 'later-1', kind: 'flowchart', whatever: true }))).toEqual([]);
+    expect(codes((set) => set.items.push({ id: 'term-1', kind: 'flowchart' }))).toEqual(['duplicate-id items[11].id']);
+  });
+});
+
+/** "at, one under, one over" for both ends of a text limit. */
+function textLimit(name: string, range: { min: number; max: number }, put: (set: Obj, n: number) => void, path: string): void {
+  describe(`${name} (${range.min} to ${range.max} characters)`, () => {
+    it('accepts the limits and the values just inside them', () => {
+      for (const n of new Set([range.min, range.min + 1, range.max - 1, range.max])) expect(codes((set) => put(set, n))).toEqual([]);
+    });
+    it('is too long one over the maximum', () => {
+      expectOnly((set) => put(set, range.max + 1), 'too-long', path);
+    });
+    if (range.min > 0) {
+      it('is too short one under the minimum', () => {
+        expectOnly((set) => put(set, range.min - 1), 'too-short', path);
+      });
+    }
+  });
+}
+
+/** "at, one under, one over" for both ends of a list limit. */
+function listLimit(name: string, range: { min: number; max: number }, put: (set: Obj, n: number) => void, path: string): void {
+  describe(`${name} (${range.min} to ${range.max} entries)`, () => {
+    it('accepts the limits and the counts just inside them', () => {
+      for (const n of new Set([range.min, range.min + 1, range.max - 1, range.max])) expect(codes((set) => put(set, n))).toEqual([]);
+    });
+    it('has too many one over the maximum', () => {
+      expectOnly((set) => put(set, range.max + 1), 'too-many', path);
+    });
+    if (range.min > 0) {
+      it('has too few one under the minimum', () => {
+        expectOnly((set) => put(set, range.min - 1), 'too-few', path);
+      });
+    }
+  });
+}
+
+describe('study set: limits', () => {
+  textLimit('set id', LIMITS.set.id, (set, n) => { set.id = chars(n, 'a'); }, 'id');
+  textLimit('set title', LIMITS.set.title, (set, n) => { set.title = chars(n); }, 'title');
+  textLimit('set description', LIMITS.set.description, (set, n) => { set.description = chars(n); }, 'description');
+  textLimit('item id', LIMITS.item.id, (set, n) => { item(set, 'term').id = chars(n, 'a'); }, 'items[0].id');
+  textLimit('item hint', LIMITS.item.hint, (set, n) => { item(set, 'term').hint = chars(n); }, 'items[0].hint');
+  textLimit('term front', LIMITS.term.front, (set, n) => { item(set, 'term').front = chars(n); }, 'items[0].front');
+  textLimit('term back', LIMITS.term.back, (set, n) => { const term = item(set, 'term'); term.back = chars(n); delete term.blank; }, 'items[0].back');
+  textLimit('mcq stem', LIMITS.mcq.stem, (set, n) => { item(set, 'mcq').stem = chars(n); }, 'items[1].stem');
+  textLimit('mcq choice text', LIMITS.mcq.choiceText, (set, n) => { item(set, 'mcq').choices[0].text = chars(n); }, 'items[1].choices[0].text');
+  textLimit('mcq rationale', LIMITS.mcq.rationale, (set, n) => { item(set, 'mcq').rationale = chars(n); }, 'items[1].rationale');
+  textLimit('mcq choice rationale', LIMITS.mcq.choiceRationale, (set, n) => { item(set, 'mcq').choiceRationales.a = chars(n); }, 'items[1].choiceRationales.a');
+  textLimit('cloze text', LIMITS.cloze.text, (set, n) => {
+    // Under 5 characters no blank fits, so the shortest real text ("[[a]]") stands in for lengths 1 to 4.
+    item(set, 'cloze').text = n === 0 ? '' : n <= 5 ? '[[a]]' : `[[a]]${chars(n - 5)}`;
+  }, 'items[3].text');
+  textLimit('cloze distractor', LIMITS.cloze.distractor, (set, n) => { item(set, 'cloze').distractors = [chars(n)]; }, 'items[3].distractors[0]');
+  textLimit('note title', LIMITS.note.title, (set, n) => { item(set, 'note').title = chars(n); }, 'items[9].title');
+
+  describe('mcq choices (2 to 8 entries)', () => {
+    const put = (set: Obj, n: number) => {
+      const mcq = item(set, 'mcq');
+      mcq.choices = Array.from({ length: n }, (_, i) => ({ id: 'abcdefgh'[i], text: `choice ${i + 1}` }));
+      mcq.answer = ['a']; mcq.choiceRationales = {};
+    };
+    it('accepts 2, 3, 7 and 8', () => { for (const n of [2, 3, 7, 8]) expect(codes((set) => put(set, n))).toEqual([]); });
+    it('has too few at 1', () => expectOnly((set) => put(set, 1), 'too-few', 'items[1].choices'));
+    // One over (9) is in the edge cases below: a ninth choice cannot have a valid id, so it brings a second problem.
+  });
+  listLimit('cloze distractors', LIMITS.cloze.distractors, (set, n) => { item(set, 'cloze').distractors = Array.from({ length: n }, (_, i) => `word ${i}`); }, 'items[3].distractors');
+  listLimit('sort groups', LIMITS.sort.groups, (set, n) => {
+    const sort = item(set, 'sort');
+    sort.groups = Array.from({ length: n }, (_, i) => ({ id: `g${i}`, name: `group ${i}` }));
+    sort.entries = Array.from({ length: 4 }, (_, i) => ({ id: `e${i}`, text: `entry ${i}`, group: 'g0' }));
+  }, 'items[5].groups');
+  listLimit('sort entries', LIMITS.sort.entries, (set, n) => {
+    item(set, 'sort').entries = Array.from({ length: n }, (_, i) => ({ id: `e${i}`, text: `entry ${i}`, group: 'fruit' }));
+  }, 'items[5].entries');
+});
+
+describe('study set: limit edge cases', () => {
+  it('counts whitespace-only text as too short', () => {
+    expectOnly((set) => { set.title = '   '; }, 'too-short', 'title');
+  });
+  it('accepts a cloze text that is a single one-letter blank', () => {
+    expect(codes((set) => { item(set, 'cloze').text = '[[a]]'; })).toEqual([]);
+  });
+  it('reports the ninth choice id and the count together', () => {
+    const found = codes((set) => {
+      const mcq = item(set, 'mcq');
+      mcq.choices = Array.from({ length: 9 }, (_, i) => ({ id: 'abcdefghi'[i], text: `choice ${i}` }));
+      mcq.choiceRationales = {};
+    });
+    expect(found).toEqual(['too-many items[1].choices', 'bad-value items[1].choices[8].id']);
+  });
+});
+
+describe('study set: every problem code', () => {
+  it('not-object', () => {
+    expect(validate(null).map((p) => p.code)).toEqual(['not-object']);
+    expectOnly((set) => { set.items.push('card'); }, 'not-object', 'items[11]');
+    expectOnly((set) => { item(set, 'mcq').choices.push(3); }, 'not-object', 'items[1].choices[3]');
+  });
+  it('wrong-format', () => expectOnly((set) => { set.format = 'cueory-deck'; }, 'wrong-format', 'format'));
+  it('unsupported-version', () => {
+    expectOnly((set) => { set.version = 2; }, 'unsupported-version', 'version');
+    expectOnly((set) => { set.version = '1'; }, 'unsupported-version', 'version');
+  });
+  it('required', () => {
+    expectOnly((set) => { delete set.title; }, 'required', 'title');
+    expectOnly((set) => { delete item(set, 'term').back; }, 'required', 'items[0].back');
+    expectOnly((set) => { delete item(set, 'case').patient; }, 'required', 'items[8].patient');
+  });
+  it('wrong-type', () => {
+    expectOnly((set) => { set.author.name = 7; }, 'wrong-type', 'author.name');
+    expectOnly((set) => { set.items = {}; }, 'wrong-type', 'items');
+    expectOnly((set) => { item(set, 'term').tags = ['ok', 4]; }, 'wrong-type', 'items[0].tags[1]');
+    expectOnly((set) => { set.assets[0].width = '800'; }, 'wrong-type', 'assets[0].width');
+    expectOnly((set) => { set.ext = []; }, 'wrong-type', 'ext');
+  });
+  it('bad-value', () => {
+    expectOnly((set) => { set.author.origin = 'bank'; }, 'bad-value', 'author.origin');
+    expectOnly((set) => { item(set, 'term').status = 'live'; }, 'bad-value', 'items[0].status');
+    expectOnly((set) => { item(set, 'mcq').answerType = 'sata'; }, 'bad-value', 'items[1].answerType');
+    expectOnly((set) => { item(set, 'occlusion').mode = 'some'; }, 'bad-value', 'items[4].mode');
+    expectOnly((set) => { item(set, 'math').activity = 'crossword'; }, 'bad-value', 'items[7].activity');
+    expectOnly((set) => { item(set, 'note', 1).courseId = 'pharmacology'; }, 'bad-value', 'items[10].courseId');
+    expectOnly((set) => { item(set, 'note').doc = { type: 'page' }; }, 'bad-value', 'items[9].doc');
+    expectOnly((set) => { item(set, 'diagram').shapes[0].kind = 'star'; }, 'bad-value', 'items[6].shapes[0].kind');
+  });
+  it('too-short, too-long, too-few, too-many', () => {
+    // Covered at every boundary in the limits block; one each here so the list of codes is complete.
+    expectOnly((set) => { item(set, 'term').front = ''; }, 'too-short', 'items[0].front');
+    expectOnly((set) => { item(set, 'term').front = chars(601); }, 'too-long', 'items[0].front');
+    expectOnly((set) => { item(set, 'sort').entries.splice(3); }, 'too-few', 'items[5].entries');
+    expectOnly((set) => { item(set, 'cloze').distractors = Array.from({ length: 9 }, (_, i) => `w${i}`); }, 'too-many', 'items[3].distractors');
+  });
+  it('out-of-range', () => {
+    expectOnly((set) => { item(set, 'occlusion').masks[0].x = 1.2; }, 'out-of-range', 'items[4].masks[0].x');
+    expectOnly((set) => { item(set, 'occlusion').masks[0].points = [{ x: 0.5, y: -0.1 }]; }, 'out-of-range', 'items[4].masks[0].points[0].y');
+    expectOnly((set) => { item(set, 'diagram').shapes[0].w = 10; }, 'out-of-range', 'items[6].shapes[0].w');
+    expectOnly((set) => { set.assets[0].height = 0; }, 'out-of-range', 'assets[0].height');
+  });
+  it('bad-id', () => {
+    expectOnly((set) => { set.id = 'Set-With-Capitals'; }, 'bad-id', 'id');
+    expectOnly((set) => { item(set, 'term').id = 'term 1'; }, 'bad-id', 'items[0].id');
+    expect(codes((set) => { item(set, 'term').id = 'Term_1.v2-a'; })).toEqual([]);
+  });
+  it('duplicate-id', () => {
+    expectOnly((set) => { item(set, 'cloze').id = 'term-1'; }, 'duplicate-id', 'items[3].id');
+    expectOnly((set) => { item(set, 'mcq').choices[1].id = 'a'; delete item(set, 'mcq').choiceRationales.b; }, 'duplicate-id', 'items[1].choices[1].id');
+    expectOnly((set) => { item(set, 'mcq', 1).answer = ['a', 'a']; }, 'duplicate-id', 'items[2].answer');
+    expectOnly((set) => { set.sources.push({ ...set.sources[0] }); }, 'duplicate-id', 'sources[1].id');
+    expectOnly((set) => { item(set, 'diagram').links[0].id = 's1'; }, 'duplicate-id', 'items[6].links[0].id');
+    expectOnly((set) => { item(set, 'sort').entries[1].id = 'apple'; }, 'duplicate-id', 'items[5].entries[1].id');
+  });
+  it('bad-time', () => {
+    expectOnly((set) => { set.created = '18 Dec 2026'; }, 'bad-time', 'created');
+    expectOnly((set) => { item(set, 'term').updated = '2026-13-40T99:00:00Z'; }, 'bad-time', 'items[0].updated');
+    expectOnly((set) => { item(set, 'case').now = '8:45 PM'; }, 'bad-time', 'items[8].now');
+    expectOnly((set) => { item(set, 'case').now = '2460'; }, 'bad-time', 'items[8].now');
+  });
+  it('not-https', () => {
+    expectOnly((set) => { set.sources[0].url = 'http://example.org'; }, 'not-https', 'sources[0].url');
+  });
+  it('not-same-site', () => {
+    for (const path of ['https://example.org/a.svg', '//example.org/a.svg', 'learn/a.svg', 'data:image/png;base64,AAAA']) {
+      expectOnly((set) => { set.assets[0].path = path; }, 'not-same-site', 'assets[0].path');
+    }
+    expectOnly((set) => { item(set, 'note', 1).provenance.path = 'https://example.org'; }, 'not-same-site', 'items[10].provenance.path');
+  });
+  it('unresolved-reference: every row of the reference table', () => {
+    expectOnly((set) => { item(set, 'term').sourceIds = ['s9']; }, 'unresolved-reference', 'items[0].sourceIds[0]');
+    expectOnly((set) => { item(set, 'term').image = 'img9'; }, 'unresolved-reference', 'items[0].image');
+    expectOnly((set) => { item(set, 'mcq').image = 'img9'; }, 'unresolved-reference', 'items[1].image');
+    expectOnly((set) => { item(set, 'occlusion').asset = 'img9'; }, 'unresolved-reference', 'items[4].asset');
+    expectOnly((set) => { item(set, 'note', 1).parentId = 'note-9'; }, 'unresolved-reference', 'items[10].parentId');
+    expectOnly((set) => { item(set, 'note', 1).parentId = 'term-1'; }, 'unresolved-reference', 'items[10].parentId');
+    expectOnly((set) => { item(set, 'note').parentId = 'note-1'; delete item(set, 'note', 1).parentId; }, 'unresolved-reference', 'items[9].parentId');
+    expectOnly((set) => { item(set, 'case').patient = 'pt-nobody'; }, 'unresolved-reference', 'items[8].patient');
+    expectOnly((set) => { item(set, 'case').steps[0].options[0] = 'label-nothing'; }, 'unresolved-reference', 'items[8].steps[0].options[0]');
+    expectOnly((set) => { item(set, 'case').steps[0].right = 'cost'; }, 'unresolved-reference', 'items[8].steps[0].right');
+    const patientStep = item(validSet(), 'case').steps.findIndex((step: Obj) => step.kind === 'pick-patient');
+    const patientOptions = item(validSet(), 'case').steps[patientStep].options.length;
+    expectOnly((set) => { item(set, 'case').steps[patientStep].options.push('pt-nobody'); }, 'unresolved-reference', `items[8].steps[${patientStep}].options[${patientOptions}]`);
+    const drawStep = item(validSet(), 'case').steps.findIndex((step: Obj) => step.kind === 'draw-dose');
+    expectOnly((set) => { item(set, 'case').steps[drawStep].label = 'label-nothing'; }, 'unresolved-reference', `items[8].steps[${drawStep}].label`);
+    expectOnly((set) => { item(set, 'mcq').answer = ['e']; }, 'unresolved-reference', 'items[1].answer[0]');
+    expectOnly((set) => { item(set, 'mcq').choiceRationales.e = 'no such choice'; }, 'unresolved-reference', 'items[1].choiceRationales.e');
+    expectOnly((set) => { item(set, 'sort').entries[0].group = 'dairy'; }, 'unresolved-reference', 'items[5].entries[0].group');
+    expectOnly((set) => { item(set, 'diagram').links[0].to = 's9'; }, 'unresolved-reference', 'items[6].links[0].to');
+    expectOnly((set) => { item(set, 'diagram').links[0].from = 's9'; }, 'unresolved-reference', 'items[6].links[0].from');
+  });
+  it('unresolved-reference: check-label and count-tablets labels', () => {
+    const labelCase = mathCases.cases.find((entry) => entry.kind === 'three-checks')!;
+    const oralCase = mathCases.cases.find((entry) => entry.kind === 'oral')!;
+    for (const source of [labelCase, oralCase]) {
+      const stepIndex = source.steps.findIndex((step) => step.kind === 'check-label' || step.kind === 'count-tablets');
+      const swap = (set: Obj) => {
+        const c = item(set, 'case');
+        const steps = source.steps.map((step: Obj) => split(step, CASE_STEP_ANSWER_FIELDS));
+        Object.assign(c, structuredClone({ id: source.id, title: source.title, caseKind: source.kind, now: source.now, patient: source.patient, order: source.order, steps: steps.map((s) => s.rest), solution: {} }));
+      };
+      expect(codes(swap)).toEqual([]);
+      expectOnly((set) => { swap(set); item(set, 'case').steps[stepIndex].label = 'label-nothing'; }, 'unresolved-reference', `items[8].steps[${stepIndex}].label`);
+    }
+  });
+  it('mask.group is a grouping key, not a reference', () => {
+    expect(codes((set) => { for (const mask of item(set, 'occlusion').masks) mask.group = 'anything'; })).toEqual([]);
+  });
+  it('answer-count', () => {
+    expectOnly((set) => { item(set, 'mcq').answer = ['a', 'b']; }, 'answer-count', 'items[1].answer');
+    expectOnly((set) => { item(set, 'mcq').answer = []; }, 'answer-count', 'items[1].answer');
+    expectOnly((set) => { item(set, 'mcq', 1).answer = []; }, 'answer-count', 'items[2].answer');
+    // A select-all question with one correct choice is valid (section 3.3).
+    expect(codes((set) => { item(set, 'mcq', 1).answer = ['a']; })).toEqual([]);
+  });
+  it('blank-not-in-back', () => expectOnly((set) => { item(set, 'term').blank = 'wax'; }, 'blank-not-in-back', 'items[0].blank'));
+  it('no-blank', () => expectOnly((set) => { item(set, 'cloze').text = 'Bees make honey from flowers.'; }, 'no-blank', 'items[3].text'));
+  it('empty-blank', () => {
+    expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[]] from flowers.'; }, 'empty-blank', 'items[3].text');
+    expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[honey| ]] from flowers.'; }, 'empty-blank', 'items[3].text');
+    expect(codes((set) => { item(set, 'cloze').text = 'Bees make [[honey|nectar]] and [[wax]].'; })).toEqual([]);
+  });
+  it('self-link', () => expectOnly((set) => { item(set, 'diagram').links[0].to = 's1'; }, 'self-link', 'items[6].links[0]'));
+  it('nested-note', () => {
+    expectOnly((set) => {
+      set.items.push({ ...common('note-3', 'note'), title: 'Wax', doc: null, courseId: 'fundamentals', parentId: 'note-2' });
+      item(set, 'note', 1).trashed = false; delete item(set, 'note', 1).trashedAt;
+    }, 'nested-note', 'items[11].parentId');
+  });
+  it('course-mismatch', () => expectOnly((set) => { item(set, 'note', 1).courseId = 'med-surg-1'; }, 'course-mismatch', 'items[10].courseId'));
+  it('trashed-at-without-trash', () => {
+    expectOnly((set) => { item(set, 'note', 1).trashed = false; }, 'trashed-at-without-trash', 'items[10].trashedAt');
+    expectOnly((set) => { delete item(set, 'note', 1).trashed; }, 'trashed-at-without-trash', 'items[10].trashedAt');
+  });
+  it('solution-not-allowed', () => {
+    const found = codes((set) => { set.sample = false; });
+    expect(found).toEqual(['solution-not-allowed items[7].solution', 'solution-not-allowed items[8].solution']);
+    expect(codes((set) => { set.sample = false; delete item(set, 'math').solution; delete item(set, 'case').solution; })).toEqual([]);
+  });
+  it('answer-outside-solution', () => {
+    for (const field of MATH_ANSWER_FIELDS) {
+      expectOnly((set) => { item(set, 'math')[field] = 1; }, 'answer-outside-solution', `items[7].${field}`);
+    }
+    for (const field of CASE_STEP_ANSWER_FIELDS) {
+      expectOnly((set) => { item(set, 'case').steps[0][field] = 'x'; }, 'answer-outside-solution', `items[8].steps[0].${field}`);
+    }
+  });
+  it('missing-original is a warning', () => {
+    expectOnly((set) => { item(set, 'cloze').derivedFrom = 'term-gone'; }, 'missing-original', 'items[3].derivedFrom', 'warning');
+    expect(codes((set) => { item(set, 'cloze').derivedFrom = 'term-1'; })).toEqual([]);
+  });
+  it('unsupported-id is a warning for syringes and body sites', () => {
+    const syringeStep = item(validSet(), 'case').steps.findIndex((step: Obj) => step.kind === 'pick-syringe');
+    const drawStep = item(validSet(), 'case').steps.findIndex((step: Obj) => step.kind === 'draw-dose');
+    expectOnly((set) => { item(set, 'case').steps[syringeStep].options[0] = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${syringeStep}].options[0]`, 'warning');
+    expectOnly((set) => { item(set, 'case').steps[drawStep].syringe = 'std-20ml'; }, 'unsupported-id', `items[8].steps[${drawStep}].syringe`, 'warning');
+    expectOnly((set) => { item(set, 'case').order.site = 'forehead'; }, 'unsupported-id', 'items[8].order.site', 'warning');
+  });
+});
