@@ -101,3 +101,104 @@ test('signed in: no axe violations and every control is a full-size tap target',
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
   expect(await undersizedTargets(page, '#notes-panel button, #notes-panel a[href], #notes-panel [tabindex]:not([tabindex="-1"]), .notes-button')).toEqual([]);
 });
+
+test('signed in: the pages kept with the account open in the panel', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const notebook = '00000000-0000-4000-8000-0000000000a0';
+  await openFixture(page, { signedIn: true, notebook: {
+    notebooks: [{ id: notebook, kind: 'course', course_id: 'fundamentals' }],
+    pages: [{
+      id: '00000000-0000-4000-8000-0000000000a1', notebook_id: notebook, parent_id: null, title: 'Kept page', trashed_at: null,
+      doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Written on another device.' }] }] },
+      created_at: '2026-12-01T00:00:00Z',
+    }],
+  } });
+  await notesButton(page).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Page title' })).toHaveValue('Kept page');
+  await expect(panel(page).locator('.nb-prose')).toContainText('Written on another device.');
+});
+
+test('signed in: a notebook that fails to open says so, tries again, and saves nothing until it opens', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const calls = await openFixture(page, { signedIn: true, failReads: 1 });
+  await notesButton(page).click();
+  const notice = panel(page).locator('[data-load-failed]');
+  await expect(notice).toHaveText("Your saved notes couldn't open. Cueory will keep trying; changes here aren't saved until then.");
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Written while it could not open');
+  expect(calls.filter((call) => call.fn === 'save_page')).toEqual([]);
+  // The retry a second later works: the notice goes, and the page written meanwhile is saved.
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(() => calls.some((call) => call.fn === 'save_page' && call.args.title === 'Written while it could not open')).toBe(true);
+  expect(calls.filter((call) => call.fn === 'read:pages').length).toBeGreaterThanOrEqual(2);
+});
+
+test('signed in: a page deleted for good before the account store arrives is deleted from the account and never comes back', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  let release!: () => void;
+  const holdStore = new Promise<void>((resolve) => { release = resolve; });
+  const calls = await openFixture(page, { signedIn: true, holdStore, staleDeletes: true });
+  await notesButton(page).click();
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Doomed');
+  await panel(page).getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const side = panel(page).getByRole('navigation', { name: 'Pages' });
+  if (!(await side.isVisible())) await panel(page).getByRole('button', { name: 'Expand sidebar' }).click();
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await panel(page).getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog', { name: 'Delete 1 page forever?' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(panel(page).getByText('Trash is empty')).toBeVisible();
+  expect(calls).toEqual([]);
+
+  release();
+  await expect.poll(() => calls.map((call) => call.fn)).toContain('read:pages');
+  const fns = calls.map((call) => call.fn);
+  expect(fns.indexOf('delete:pages')).toBeGreaterThanOrEqual(0);
+  expect(fns.indexOf('delete:pages')).toBeLessThan(fns.indexOf('read:pages'));
+  expect(calls.find((call) => call.fn === 'delete:pages')!.args.ids as string[]).toHaveLength(1);
+  // The read still returned the deleted page (it raced the delete); it stays gone.
+  await page.waitForTimeout(500);
+  await expect(panel(page).getByText('Trash is empty')).toBeVisible();
+  await expect(panel(page).getByText('Deleted for good')).toHaveCount(0);
+  expect(calls.filter((call) => call.fn === 'save_page' && call.args.title === 'Doomed')).toEqual([]);
+});
+
+test('signed in: a delete from the Trash that fails is shown and tried again until the account no longer holds the page', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const calls = await openFixture(page, { signedIn: true, failDeletes: 1 });
+  await notesButton(page).click();
+  await expect.poll(() => calls.some((call) => call.fn === 'read:pages')).toBe(true);
+  await panel(page).getByRole('textbox', { name: 'Page title' }).fill('Doomed');
+  await panel(page).getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const side = panel(page).getByRole('navigation', { name: 'Pages' });
+  if (!(await side.isVisible())) await panel(page).getByRole('button', { name: 'Expand sidebar' }).click();
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await panel(page).getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog', { name: 'Delete 1 page forever?' }).getByRole('button', { name: 'Delete' }).click();
+  const notice = panel(page).locator('[data-account-notice="deletes"]');
+  await expect(notice).toHaveText("The pages you deleted couldn't be removed from your account yet. Cueory will keep trying.");
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+  const deletes = calls.filter((call) => call.fn === 'delete:pages');
+  expect(deletes).toHaveLength(2);
+  expect(deletes[1]!.args.ids).toEqual(deletes[0]!.args.ids);
+});
+
+test('signed in: text typed just before the account notebook opens is kept, stays open, and is saved', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  let release!: () => void;
+  const holdReads = new Promise<void>((resolve) => { release = resolve; });
+  const notebook = '00000000-0000-4000-8000-0000000000a0';
+  const calls = await openFixture(page, { signedIn: true, holdReads, notebook: {
+    notebooks: [{ id: notebook, kind: 'course', course_id: 'fundamentals' }],
+    pages: [{ id: '00000000-0000-4000-8000-0000000000a1', notebook_id: notebook, parent_id: null, title: 'Kept page', trashed_at: null,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }] }, created_at: '2026-12-01T00:00:00Z' }],
+  } });
+  await notesButton(page).click();
+  await expect.poll(() => calls.some((call) => call.fn === 'read:pages')).toBe(true);
+  await panel(page).locator('.nb-prose').click();
+  await page.keyboard.type('Typed a moment ago');
+  // The read finishes well inside the editor's 300 ms wait, while the text is still only in the editor.
+  release();
+  await expect.poll(() => calls.some((call) => call.fn === 'save_page' && JSON.stringify(call.args.doc).includes('Typed a moment ago'))).toBe(true);
+  await expect(panel(page).locator('.nb-prose')).toContainText('Typed a moment ago');
+});

@@ -321,16 +321,24 @@ export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc }: Props)
       setPictureError('That picture is larger than 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Picture';
-      setPictureError('');
-      const tr = insertPicture(editor.state, reader.result, alt);
-      if (tr) editor.view.dispatch(tr);
-      editor.view.focus();
-    };
-    reader.readAsDataURL(file);
+    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Picture';
+    // The resizing code downloads only when a picture is chosen. A page may be at most 1 MB (docsize.ts), so the picture
+    // is made smaller first, and it goes in only if the page still fits.
+    void Promise.all([import('./pictureresize'), import('./docsize')])
+      .then(async ([{ shrinkPicture }, { fitsOnPage }]) => {
+        const src = await shrinkPicture(file);
+        if (editor.isDestroyed) return;
+        const tr = insertPicture(editor.state, src, alt);
+        if (!tr) return;
+        if (!fitsOnPage(tr.doc.toJSON())) {
+          setPictureError('This picture is too large for one page. Try a smaller picture.');
+          return;
+        }
+        setPictureError('');
+        editor.view.dispatch(tr);
+        editor.view.focus();
+      })
+      .catch(() => setPictureError("That picture couldn't be added. Try another picture."));
   };
 
   // ---- bubble actions ----

@@ -64,6 +64,10 @@ const NETWORK_MESSAGE = /failed to fetch|networkerror|network request failed|net
 /** A failed fetch (no connection, dropped connection) rather than an answer from the server. */
 export function isNetworkError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return typeof error === 'string' && NETWORK_MESSAGE.test(error);
+  // The account store's own answer (NotebookSaveError in notebookstore.ts): 'offline' is the connection; anything else
+  // ('full', 'signedOut', 'refused') is an error the student is told about after the retries.
+  const reason = (error as { reason?: unknown }).reason;
+  if (typeof reason === 'string') return reason === 'offline';
   const { name, message } = error as { name?: unknown; message?: unknown };
   return NETWORK_MESSAGE.test(`${typeof name === 'string' ? name : ''} ${typeof message === 'string' ? message : ''}`);
 }

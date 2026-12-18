@@ -36,10 +36,72 @@ export function useNotesFixture() {
   });
 }
 
-export async function openFixture(page: Page, options: { signedIn: boolean }) {
+/** The database calls the notebook made (save_page, save_clip), with what it sent. */
+export interface NotebookCall { fn: string; args: Record<string, unknown> }
+
+/**
+ * Opens the fixture page. Signed in, the notebook reads its pages from a made-up database (`notebook`, empty by default)
+ * and every save is recorded in the returned list instead of going anywhere.
+ */
+export async function openFixture(
+  page: Page,
+  options: {
+    signedIn: boolean;
+    notebook?: { notebooks?: unknown[]; pages?: unknown[] };
+    /** Holds the account store's download (notebookstore.ts) until this settles. */
+    holdStore?: Promise<void>;
+    /** The pages read still holds the rows deleted a moment before, as a read that raced the delete would. */
+    staleDeletes?: boolean;
+    /** How many reads of the pages fail (a server error) before they work. */
+    failReads?: number;
+    /** Holds the reads of the pages until this settles. */
+    holdReads?: Promise<void>;
+    /** How many deletes fail (a server error) before they work. */
+    failDeletes?: number;
+  },
+): Promise<NotebookCall[]> {
+  const calls: NotebookCall[] = [];
   await markPanelsSeen(page);
-  await page.route('**/__notes/*', (route) => {
-    const file = files[route.request().url().split('/').pop()!];
+  await page.route(`${PROJECT}/rest/v1/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const name = url.pathname.split('/').pop()!;
+    if (route.request().method() === 'DELETE') {
+      const ids = (/^in\.\((.*)\)$/.exec(url.searchParams.get('id') ?? '')?.[1] ?? '').split(',').map((id) => id.replace(/"/g, '')).filter(Boolean);
+      calls.push({ fn: `delete:${name}`, args: { ids } });
+      if ((options.failDeletes ?? 0) >= calls.filter((call) => call.fn === `delete:${name}`).length) {
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
+      }
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (name === 'pages') {
+      calls.push({ fn: 'read:pages', args: {} });
+      if (options.holdReads) await options.holdReads;
+      if ((options.failReads ?? 0) > calls.filter((call) => call.fn === 'read:pages').length - 1) {
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unavailable"}' });
+      }
+    }
+    if (url.pathname.includes('/rpc/')) {
+      calls.push({ fn: name, args: route.request().postDataJSON() as Record<string, unknown> });
+      return route.fulfill({ contentType: 'application/json', body: name === 'save_clip' ? JSON.stringify(uuid(77)) : 'null' });
+    }
+    let rows = (name === 'notebooks' ? options.notebook?.notebooks : name === 'pages' ? options.notebook?.pages : undefined) ?? [];
+    if (options.staleDeletes) {
+      const notebookId = uuid(70);
+      const gone = calls.filter((call) => call.fn === 'delete:pages').flatMap((call) => call.args.ids as string[]);
+      if (name === 'notebooks') rows = [...rows, { id: notebookId, kind: 'course', course_id: 'fundamentals' }];
+      if (name === 'pages') {
+        rows = [...rows, ...gone.map((id) => ({
+          id, notebook_id: notebookId, parent_id: null, title: 'Deleted for good', trashed_at: '2026-12-01T00:00:00Z',
+          doc: { type: 'doc' }, created_at: '2026-12-01T00:00:00Z',
+        }))];
+      }
+    }
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(url.searchParams.has('id') ? [] : rows) });
+  });
+  await page.route('**/__notes/*', async (route) => {
+    const name = route.request().url().split('/').pop()!;
+    if (options.holdStore && name.startsWith('notebookstore')) await options.holdStore;
+    const file = files[name];
     return file ? route.fulfill({ contentType: file.type, body: file.text }) : route.fulfill({ status: 404, body: '' });
   });
   const sheets = Object.keys(files).filter((name) => name.endsWith('.css')).map((name) => `<link rel="stylesheet" href="/__notes/${name}">`).join('');
@@ -60,5 +122,6 @@ export async function openFixture(page: Page, options: { signedIn: boolean }) {
     await page.addInitScript((value) => localStorage.setItem('cueory-auth', value), JSON.stringify(session));
   }
   await page.goto('/__notes-fixture');
+  return calls;
 }
 
