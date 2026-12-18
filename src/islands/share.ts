@@ -262,8 +262,69 @@ function image(url: string): Promise<HTMLImageElement> {
   });
 }
 
+export interface StoryStepTiming {
+  stage: string;
+  durationMs: number;
+}
+
+export interface StoryRenderDiagnostics {
+  outcome: 'ok' | 'null' | 'timeout' | 'error';
+  stage: string;
+  stageElapsedMs: number;
+  totalMs: number;
+  steps: StoryStepTiming[];
+  error?: string;
+}
+
+export interface CreateStoryFileOptions {
+  onDiagnostic?: (diagnostics: StoryRenderDiagnostics) => void;
+}
+
+/** Tracks per-step timings and active stage during story-image rendering for timeout/failure diagnostics. */
+export class StoryStepTracker {
+  private readonly totalStart: number;
+  private readonly now: () => number;
+  private readonly steps: StoryStepTiming[] = [];
+  private currentStage = 'init';
+  private stageStart: number;
+
+  constructor(now: () => number = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
+    this.now = now;
+    this.totalStart = now();
+    this.stageStart = this.totalStart;
+  }
+
+  async run<T>(stage: string, fn: () => Promise<T> | T): Promise<T> {
+    this.currentStage = stage;
+    this.stageStart = this.now();
+    const result = await fn();
+    this.steps.push({ stage, durationMs: Math.round(this.now() - this.stageStart) });
+    return result;
+  }
+
+  snapshot(outcome: StoryRenderDiagnostics['outcome'], error?: string): StoryRenderDiagnostics {
+    const current = this.now();
+    return {
+      outcome,
+      stage: this.currentStage,
+      stageElapsedMs: Math.round(current - this.stageStart),
+      totalMs: Math.round(current - this.totalStart),
+      steps: [...this.steps],
+      ...(error ? { error } : {}),
+    };
+  }
+}
+
+/** Formats story-image step timings and active stage into one diagnostic line. */
+export function formatStoryDiagnostics(diagnostics: StoryRenderDiagnostics): string {
+  const completed = diagnostics.steps.map((step) => `${step.stage}:${step.durationMs}ms`).join(', ');
+  const errorPart = diagnostics.error ? ` error=${JSON.stringify(diagnostics.error)}` : '';
+  return `[cueory:share] story image ${diagnostics.outcome} at stage=${diagnostics.stage} (${diagnostics.stageElapsedMs}ms in stage, ${diagnostics.totalMs}ms total)${errorPart}; completed=[${completed}]`;
+}
+
 /** Draws the 1080×1920 story card. The caller bounds this whole renderer with one timeout. */
-async function renderStoryFile(input: StoryImageInput): Promise<File | null> {
+async function renderStoryFile(input: StoryImageInput, tracker = new StoryStepTracker()): Promise<File | null> {
+  const parsed = await tracker.run('tokens', () => {
     const tokens = getComputedStyle(document.documentElement);
     const number = (name: string) => Number.parseFloat(tokens.getPropertyValue(name));
     const page = tokens.getPropertyValue('--color-page').trim();
@@ -296,41 +357,58 @@ async function renderStoryFile(input: StoryImageInput): Promise<File | null> {
       || resultMinSize <= 0 || resultMinSize > resultSize || resultMaxWidth <= 0 || resultLineHeight <= 0
       || !Number.isInteger(resultMaxLines) || resultMaxLines < 1
       || [displayWeight, emphasisWeight, siteWeight].some((weight) => !Number.isInteger(weight) || weight < 100 || weight > 900)) return null;
+    return {
+      number, page, ink, soft, bodyFont, displayFont, displayWeight, emphasisWeight, siteWeight,
+      width, height, logoWidth, resultSize, resultMinSize, resultMaxWidth, resultLineHeight, resultMaxLines,
+    };
+  });
+  if (!parsed) return null;
 
+  const canvasContext = await tracker.run('canvas', () => {
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = parsed.width;
+    canvas.height = parsed.height;
     const context = canvas.getContext('2d');
-    if (!context) return null;
+    return context ? { canvas, context } : null;
+  });
+  if (!canvasContext) return null;
+  const { canvas, context } = canvasContext;
 
-    await document.fonts.ready;
-    const resultLayout = fitStoryText(input.result, {
-      maxWidth: resultMaxWidth,
-      maxLines: resultMaxLines,
-      startSize: resultSize,
-      minSize: resultMinSize,
-      lineHeightRatio: resultLineHeight,
-      measure: (text, fontSize) => {
-        context.font = `${displayWeight} ${fontSize}px ${displayFont}`;
-        return context.measureText(text).width;
-      },
-    });
-    if (!resultLayout) return null;
+  await tracker.run('fonts', () => document.fonts.ready);
 
+  const resultLayout = await tracker.run('layout', () => fitStoryText(input.result, {
+    maxWidth: parsed.resultMaxWidth,
+    maxLines: parsed.resultMaxLines,
+    startSize: parsed.resultSize,
+    minSize: parsed.resultMinSize,
+    lineHeightRatio: parsed.resultLineHeight,
+    measure: (text, fontSize) => {
+      context.font = `${parsed.displayWeight} ${fontSize}px ${parsed.displayFont}`;
+      return context.measureText(text).width;
+    },
+  }));
+  if (!resultLayout) return null;
+
+  // Match the logo ink to the active page palette: Espresso on Ivory, Ivory on Charcoal.
+  const logoPath = parsed.number('--share-story-dark-logo') === 1 ? '/brand/v1/logo-full-dark-960.png' : '/brand/v1/logo-full-light-960.png';
+  const logo = await tracker.run('logo', () => image(logoPath));
+  const wordmark = input.wordmarkPath
+    ? await tracker.run('wordmark', () => image(input.wordmarkPath!))
+    : null;
+
+  await tracker.run('drawing', () => {
+    const { number, page, ink, soft, bodyFont, displayFont, displayWeight, emphasisWeight, siteWeight, width, height, logoWidth } = parsed;
     context.fillStyle = page;
     context.fillRect(0, 0, width, height);
 
-    // Match the logo ink to the active page palette: Espresso on Ivory, Ivory on Charcoal.
-    const logoPath = number('--share-story-dark-logo') === 1 ? '/brand/v1/logo-full-dark-960.png' : '/brand/v1/logo-full-light-960.png';
-    const logo = await image(logoPath);
+    const logoTop = number('--share-story-logo-top');
     const logoHeight = (logo.height * logoWidth) / logo.width;
-    context.drawImage(logo, (width - logoWidth) / 2, number('--share-story-logo-top'), logoWidth, logoHeight);
+    context.drawImage(logo, (width - logoWidth) / 2, logoTop, logoWidth, logoHeight);
 
-    if (input.wordmarkPath) {
-      const wordmark = await image(input.wordmarkPath);
+    if (wordmark) {
       const wordmarkWidth = logoWidth;
       const wordmarkHeight = (wordmark.height * wordmarkWidth) / wordmark.width;
-      context.drawImage(wordmark, (width - wordmarkWidth) / 2, number('--share-story-logo-top') + logoHeight * 2, wordmarkWidth, wordmarkHeight);
+      context.drawImage(wordmark, (width - wordmarkWidth) / 2, logoTop + logoHeight * 2, wordmarkWidth, wordmarkHeight);
     }
 
     context.textAlign = 'center';
@@ -351,17 +429,31 @@ async function renderStoryFile(input: StoryImageInput): Promise<File | null> {
     context.fillStyle = soft;
     context.font = `${siteWeight} ${number('--share-story-site-size')}px ${bodyFont}`;
     context.fillText('cueory.app', width / 2, number('--share-story-site-y'));
+  });
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    return blob ? new File([blob], `cueory-${input.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-story.png`, { type: 'image/png' }) : null;
+  const blob = await tracker.run('toBlob', () => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png')));
+  return blob ? new File([blob], `cueory-${input.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-story.png`, { type: 'image/png' }) : null;
 }
 
 /** Draws the story card after the visitor taps share, with one end-to-end preparation budget. */
-export async function createStoryFile(input: StoryImageInput): Promise<File | null> {
+export async function createStoryFile(input: StoryImageInput, options?: CreateStoryFileOptions): Promise<File | null> {
   if (typeof document === 'undefined') return null;
+  const tracker = new StoryStepTracker();
   try {
-    return await withTimeout(Promise.resolve().then(() => renderStoryFile(input)), STORY_ASSET_TIMEOUT_MS);
-  } catch {
+    const file = await withTimeout(Promise.resolve().then(() => renderStoryFile(input, tracker)), STORY_ASSET_TIMEOUT_MS);
+    if (!file) {
+      const diagnostics = tracker.snapshot('null');
+      options?.onDiagnostic?.(diagnostics);
+      console.warn(formatStoryDiagnostics(diagnostics));
+      return null;
+    }
+    options?.onDiagnostic?.(tracker.snapshot('ok'));
+    return file;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const diagnostics = tracker.snapshot(message === 'timed out' ? 'timeout' : 'error', message);
+    options?.onDiagnostic?.(diagnostics);
+    console.warn(formatStoryDiagnostics(diagnostics));
     return null;
   }
 }
