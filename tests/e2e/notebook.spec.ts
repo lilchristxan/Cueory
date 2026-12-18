@@ -318,10 +318,36 @@ test('a page inside a page: one level only', async ({ page }, info) => {
   await openEditor(page);
   const side = await ensureSidebarOpen(page);
   await side.getByRole('button', { name: 'Untitled', exact: true }).hover();
-  await side.getByRole('button', { name: /Add a page inside/ }).click();
+  await side.getByRole('button', { name: /Page options for Untitled/ }).click();
+  await page.getByRole('menuitem', { name: 'Add page inside' }).click();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')).toHaveCount(3);
   await ensureSidebarOpen(page);
-  await expect(side.getByRole('button', { name: /Add a page inside/ })).toHaveCount(1);
+  await side.getByRole('button', { name: /Page options for Untitled/ }).last().click();
+  await expect(page.getByRole('menuitem', { name: 'Add page inside' })).toHaveCount(0);
+});
+
+test('sidebar: + and - fold notebooks and pages with kept state for the session', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'covered with the desktop sidebar');
+  await openEditor(page);
+  const side = await ensureSidebarOpen(page);
+  await side.getByRole('button', { name: 'Untitled', exact: true }).hover();
+  await side.getByRole('button', { name: /Page options for Untitled/ }).click();
+  await page.getByRole('menuitem', { name: 'Add page inside' }).click();
+  await ensureSidebarOpen(page);
+  const pageFold = side.getByRole('button', { name: 'Collapse Untitled' });
+  await expect(pageFold).toHaveAttribute('aria-expanded', 'true');
+  await expect(side.getByRole('button', { name: 'Untitled', exact: true })).toHaveCount(2);
+  await pageFold.focus();
+  await page.keyboard.press('Enter');
+  await expect(side.getByRole('button', { name: 'Expand Untitled' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(side.getByRole('button', { name: 'Untitled', exact: true })).toHaveCount(1);
+  const section = side.getByRole('button', { name: 'Collapse Fundamentals' });
+  await section.click();
+  await expect(side.getByRole('button', { name: 'Expand Fundamentals' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(side.getByRole('button', { name: 'Untitled', exact: true })).toHaveCount(0);
+  await side.getByRole('button', { name: 'Expand Fundamentals' }).click();
+  await expect(side.getByRole('button', { name: 'Untitled', exact: true })).toHaveCount(1);
+  expect(await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }).includes('course:'))).toBe(false);
 });
 
 test('phone: the bottom bar adds, turns, moves and undoes', async ({ page }, info) => {
