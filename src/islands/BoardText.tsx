@@ -110,9 +110,8 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
         const next = backspaceAtStart(doc(), sel.a);
         if (next) { e.preventDefault(); apply(next, sel, true); }
       } else if (t === 'historyUndo' || t === 'historyRedo') {
+        // Undo and redo run from the keydown above; the browser's own never fires twice.
         e.preventDefault();
-        if (t === 'historyUndo') latest.current.m.undo(); else latest.current.m.redo();
-        latest.current.redraw();
       }
     };
     const onInput = () => {
@@ -137,7 +136,13 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const k = e.key.toLowerCase();
         if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); toggle(k); }
-        if (k === 'y' && !e.shiftKey) { e.preventDefault(); latest.current.m.redo(); latest.current.redraw(); }
+        if (k === 'z' || (k === 'y' && !e.shiftKey)) {
+          // The model handles input, so the browser has no undo history of its own: undo and redo are ours, Mac and Windows alike.
+          e.preventDefault();
+          e.stopPropagation();
+          if (k === 'z' && !e.shiftKey) latest.current.m.undo(); else latest.current.m.redo();
+          latest.current.redraw();
+        }
       }
     };
     const onSel = () => {
@@ -229,6 +234,21 @@ export default function BoardText({ m, redraw, active }: BoardTextProps) {
     ro.observe(layer);
     return () => ro.disconnect();
   }, [redraw]);
+
+  // With the Text tool chosen and no box holding the keyboard (an undo can take the box away), Ctrl/Cmd+Z, Shift+Z and Y still work.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target !== document.body) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && !(k === 'y' && !e.shiftKey)) return;
+      e.preventDefault();
+      if (k === 'z' && !e.shiftKey) m.undo(); else m.redo();
+      redraw();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, m, redraw]);
 
   const box = active && m.editing ? m.texts.find((t) => t.id === m.editing) : undefined;
   const c = ctl.current;

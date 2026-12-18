@@ -448,3 +448,20 @@ test('editing basics: Enter mid-word, Backspace and Delete across lines, select 
   await page.keyboard.press('Control+z');
   await expect(b).toHaveText('Xabcd');
 });
+
+test('Bold, type x, Ctrl+Z empties the box and Ctrl+Shift+Z brings it back; Ctrl+Y redoes too', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  const b = boxes(page).first();
+  await page.getByTestId('tx-bold').click();
+  await page.keyboard.type('x');
+  await expect(b).toHaveText('x');
+  await page.keyboard.press('Control+z');
+  await expect(b).toHaveCount(0);
+  await page.keyboard.press('Control+Shift+z');
+  await expect(b).toHaveText('x');
+  await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('x');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+  await expect(boxes(page).first()).toHaveText('x');
+});
