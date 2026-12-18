@@ -1,6 +1,6 @@
 import '../styles/vialo.css';
 import { useRefreshOnStatsChange } from './finishstatsrefresh';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   cleanGuess,
   dayNumber,
@@ -246,15 +246,17 @@ export default function VialoGame({ puzzles, framed = false }: Props) {
     return () => window.clearInterval(timer);
   }, [state.status]);
 
+  useLayoutEffect(() => {
+    // The result and the stopped time must appear together, including when printing forfeits a round.
+    if (state.status === 'playing' || timer.current.stopped) return;
+    const now = Date.now();
+    timer.current = stopTimer(timer.current, now);
+    setTimerRunning(false);
+    if (state.status === 'solved' && timer.current.started) setSolveMs(timerElapsed(timer.current, now));
+  }, [state.status]);
+
   useEffect(() => {
     if (state.status === 'playing') return;
-    // The one place the clock stops: every way out of "playing" lands here (a last guess, and "print anyway" through
-    // the forfeit event), so a finished board's time never keeps counting (Codex on #1229).
-    if (!timer.current.stopped) {
-      timer.current = stopTimer(timer.current, Date.now());
-      setTimerRunning(false);
-      if (state.status === 'solved' && timer.current.started) setSolveMs(timerElapsed(timer.current, Date.now()));
-    }
     result.current?.focus();
     if (reported.current) return;
     reported.current = true;
