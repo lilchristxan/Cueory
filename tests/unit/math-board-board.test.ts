@@ -569,6 +569,15 @@ describe('text boxes on the board', () => {
     expect(b.editing).toBe(b.texts[0]!.id);
     expect(b.canUndo).toBe(false);
   });
+  it('a text tap that became a two-finger scroll makes no box when the finger lifts', () => {
+    const b = new BoardModel();
+    b.setTool('text');
+    b.down(at(200, 120, { pointerType: 'touch' }));
+    b.cancel();
+    b.up();
+    expect(b.texts).toHaveLength(0);
+    expect(b.editing).toBeFalsy();
+  });
   it('an empty box goes away when the keyboard leaves it; a typed one stays and is one step to undo', () => {
     const b = new BoardModel();
     b.setTool('text');

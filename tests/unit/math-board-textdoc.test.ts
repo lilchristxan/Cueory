@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attrsOf, backspaceAtStart, caretAfter, caretAfterChange, splitKeepingLook, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList,
+  attrsOf, backspaceAtStart, caretAfter, caretAfterChange, splitKeepingLook, deleteRange, docFromPlain, docText, emptyDoc, insertText, isEmptyDoc, listOf, normalizeDoc, scaleText, setAlign, setAttr, setList, setLook,
   splitPara, textBounds, toggleAttr, translateText, alignOf, type Sel, type TextBox,
 } from '../../src/lib/math-board/textdoc';
 
@@ -183,6 +183,16 @@ describe('editing like a word processor', () => {
     expect(docText(deleteRange(mixed, sel(0, 4, 1, 0)).doc)).toBe('abcdef');
     // A selection across lines in the middle.
     expect(docText(deleteRange(mixed, sel(0, 3, 1, 1)).doc)).toBe('abcf');
+  });
+});
+
+describe('composed words (phone keyboards)', () => {
+  it('gives the composed range exactly the pending look and leaves the rest as it was', () => {
+    const d = docFromPlain('ab', { c: 1 });
+    const typed = insertText(d, sel(0, 2), 'cd').doc;
+    const out = setLook(typed, sel(0, 2, 0, 4), { b: true, s: 20 });
+    const runs = normalizeDoc(out).paras[0]!.runs;
+    expect(runs).toEqual([{ t: 'ab', a: { c: 1 } }, { t: 'cd', a: { b: true, s: 20 } }]);
   });
 });
 

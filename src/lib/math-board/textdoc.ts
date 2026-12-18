@@ -192,6 +192,11 @@ export function setAttr(d: TextDoc, s: Sel, key: AttrKey, value: unknown): TextD
   return mapRange(d, s, (a) => withAttr(a, key, value));
 }
 
+/** Gives the selection exactly this look, as typing with a pending format would (keyboards that compose words). */
+export function setLook(d: TextDoc, s: Sel, a: Attrs): TextDoc {
+  return mapRange(d, s, () => ({ ...a }));
+}
+
 /** On the selection: off when all of it has the key, otherwise on. */
 export function toggleAttr(d: TextDoc, s: Sel, key: 'b' | 'i' | 'u'): TextDoc {
   const on = attrsOf(d, s)[key] === true;

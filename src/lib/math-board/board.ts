@@ -522,6 +522,8 @@ export class BoardModel {
     this.drag = null;
     this.erasing = false;
     this.curPointer = null;
+    // A text tap that turned into a two-finger scroll is not a tap: no box when the finger lifts.
+    this.textAt = null;
   }
 
   private dropCurrent() {

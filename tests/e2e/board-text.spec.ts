@@ -154,6 +154,31 @@ test('a format chosen at the caret applies to what is typed next; Ctrl+B works',
   await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('strong');
 });
 
+test('a format chosen at the caret also applies to a word a phone keyboard composes', async ({ page }) => {
+  await open(page);
+  await startBox(page);
+  await page.keyboard.type('plain ');
+  await page.getByTestId('tx-bold').click();
+  // Android keyboards send composition events and insertCompositionText instead of insertText.
+  await page.evaluate(() => {
+    const box = document.activeElement as HTMLElement;
+    const sel = window.getSelection()!;
+    box.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    const range = sel.getRangeAt(0);
+    const text = document.createTextNode('word');
+    range.insertNode(text);
+    range.setStartAfter(text);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'word', isComposing: true }));
+    box.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'word' }));
+  });
+  const b = boxes(page).first();
+  await expect(b).toHaveText('plain word');
+  await expect(b.locator('.tx-r[data-b="1"]')).toHaveText('word');
+});
+
 test('bullets and numbers: Enter keeps the list going, an empty item ends it', async ({ page }) => {
   await open(page);
   await startBox(page);

@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BoardModel } from '../lib/math-board/board';
 import {
   CASES, FONTS, FONT_NAMES, HIGHLIGHT_NAMES, SIZES, TEXT_COLOR_NAMES, DEFAULT_FONT, DEFAULT_SIZE, alignOf, attrsAt, attrsOf, backspaceAtStart, insertText, isCollapsed, listOf, ordered,
-  caretAfter, caretAfterChange, setAlign, setAttr, setList, splitKeepingLook, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
+  caretAfter, caretAfterChange, setAlign, setAttr, setList, setLook, splitKeepingLook, withAttr, type AttrKey, type Attrs, type Pos, type Sel, type TextBox, type TextDoc,
 } from '../lib/math-board/textdoc';
 import { isCanonical, parseDom, readSel, renderDoc, writeSel } from '../lib/math-board/textdom';
 import { setVars } from './BoardFrame';
@@ -114,6 +114,21 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
         e.preventDefault();
       }
     };
+    // Phone keyboards that compose words (Android) type with insertCompositionText, not insertText, so a format picked at
+    // the caret is kept here and given to the composed text when the word is done.
+    let composing: { start: Pos; look: Attrs } | null = null;
+    const onCompStart = () => {
+      const c = ctl.current;
+      composing = c.pending ? { start: ordered(doc(), selNow())[0], look: c.pending } : null;
+    };
+    const onCompEnd = () => {
+      const run = composing;
+      composing = null;
+      if (!run) return;
+      const parsed = parseDom(el);
+      const end = readSel(el)?.f ?? ctl.current.sel.f;
+      apply(setLook(parsed, { a: run.start, f: end }, run.look), { a: end, f: end }, false);
+    };
     const onInput = () => {
       const parsed = parseDom(el);
       if (isCanonical(el)) lastDoc.current = parsed;
@@ -159,6 +174,8 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
     el.addEventListener('blur', onBlur);
     el.addEventListener('beforeinput', onBefore as EventListener);
     el.addEventListener('input', onInput);
+    el.addEventListener('compositionstart', onCompStart);
+    el.addEventListener('compositionend', onCompEnd);
     el.addEventListener('keydown', onKey);
     const onDown = () => latest.current.m.breakEdit();
     el.addEventListener('pointerdown', onDown);
@@ -168,6 +185,8 @@ function BoxView({ box, m, ctl, redraw, active, tile }: BoxProps) {
       el.removeEventListener('blur', onBlur);
       el.removeEventListener('beforeinput', onBefore as EventListener);
       el.removeEventListener('input', onInput);
+      el.removeEventListener('compositionstart', onCompStart);
+      el.removeEventListener('compositionend', onCompEnd);
       el.removeEventListener('keydown', onKey);
       el.removeEventListener('pointerdown', onDown);
       document.removeEventListener('selectionchange', onSel);
