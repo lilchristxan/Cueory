@@ -10,6 +10,7 @@ import { parseIdeas } from '../../src/islands/breakideas.ts';
 import { parseLessonMap } from '../../src/islands/lessonmap.ts';
 import { collections } from '../../src/content.config.ts';
 import { statSampleSchema } from '../../src/content/game-schemas.ts';
+import { objectivesProblems } from '../../src/content/objectives-schema.ts';
 import { parseGloveMessages } from '../../src/content/glove-messages.ts';
 import { manifestProblems, type ImageManifest } from '../../src/images/sources.ts';
 import { boardProblems } from '../../src/lessons/board.ts';
@@ -25,6 +26,7 @@ import {
 import { CsvError, parseCsv as parseStrictCsv, parseRows, type CsvRow } from '../check-batch/csv.ts';
 import { buildFromSheet, parseCsv as parseSheetCsv, readSheet, sheetGame } from '../content/csv.ts';
 import { puzzleFindings } from '../content/puzzles.ts';
+import { checkObjectivesCoverage } from '../check-objectives.mjs';
 import { csvProblems, fileProblems, lessonReport, type Issue, type ReadFile } from './report.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
@@ -189,6 +191,7 @@ const FOLDER_SPECIAL: Readonly<Record<string, JsonKind>> = {
 };
 
 type JsonKind =
+  | 'objectivesBundle'
   | { kind: 'collection'; name: keyof typeof collections }
   | 'stat'
   | 'modulePath'
@@ -228,6 +231,7 @@ function detectJsonByShape(data: Record<string, unknown>, file: string): JsonKin
   if ('groups' in data) return { kind: 'collection', name: 'organizer' };
   if ('image' in data && 'labels' in data) return { kind: 'collection', name: 'label-it' };
   if ('starters' in data) return { kind: 'collection', name: 'hello-cards' };
+  if ('objectives' in data) return 'objectivesBundle';
   if ('questions' in data) return 'stat';
   if ('videoId' in data || 'captionsUrl' in data || 'transcriptUrl' in data) return { kind: 'collection', name: 'videos' };
   if ('depictions' in data || 'lessonIds' in data || ('sources' in data && Array.isArray(data.sources))) return { kind: 'collection', name: 'visuals' };
@@ -500,6 +504,20 @@ async function validateJson(file: string, shown: string, knownKind?: JsonKind): 
     };
   }
 
+  if (resolved === 'objectivesBundle') {
+    if (!isRecord(data)) return { data, problems: [`${shown}: objectives bundle must be an object.`] };
+    const { status, module, objectives } = data;
+    const problems = objectivesProblems({ status, module, objectives });
+    const allowed = new Set(['status', 'module', 'objectives', 'scriptSections', 'studyItems', 'caseSteps', 'questions']);
+    const extra = Object.keys(data).filter((key) => !allowed.has(key));
+    if (extra.length) problems.push(`unexpected fields: ${extra.join(', ')}`);
+    const hasArtifacts = ['scriptSections', 'studyItems', 'caseSteps', 'questions'].some((key) => key in data);
+    if (hasArtifacts) {
+      const coverage = checkObjectivesCoverage(data as Parameters<typeof checkObjectivesCoverage>[0]);
+      problems.push(...coverage.problems);
+    }
+    return { data, problems: [...new Set(problems)].map((message) => `${shown}: ${message}`) };
+  }
   if (resolved === 'stat') {
     const result = await statSampleSchema.safeParseAsync(data);
     return { data, problems: result.success ? [] : fileProblems(shown, result.error.issues as Issue[], data) };
