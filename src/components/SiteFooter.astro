@@ -75,7 +75,7 @@ const barButton =
               <a
                               href={flagMailto(site.contactEmail, Astro.url.pathname)}
                 class={barButton}
-                aria-label="Flag or comment"
+                aria-label="flag or comment"
               >
                 <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
                   <path
@@ -95,7 +95,7 @@ const barButton =
       }
 
       <!-- The footer's links as drawn (home boards): one centred row of small underlined links, always visible. -->
-      <nav aria-label="Footer" class="footer-nav">
+      <nav aria-label="footer" class="footer-nav">
         <ul class="footer-links">
           {
             links.map((link) => (
@@ -148,7 +148,7 @@ const barButton =
       </a>
       {
         moreLinks.length > 0 && (
-          <nav aria-label="More pages">
+          <nav aria-label="more pages">
             <ul class="flex flex-wrap justify-center gap-x-5">
               {moreLinks.map((link) => (
                 <li>

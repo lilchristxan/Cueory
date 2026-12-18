@@ -6,10 +6,10 @@ const FIREFOX_ROUNDING_PX = 0.01;
 
 const headings = [
   'we know nursing school is hard.',
-  'About the founder',
-  'Our mission',
-  'Help keep Cueory accessible.',
-  'More pages',
+  'about the founder',
+  'our mission',
+  'help keep cueory accessible.',
+  'more pages',
 ] as const;
 
 async function tabTo(page: Page, target: Locator, label: string) {
@@ -41,7 +41,7 @@ test.describe('about page', () => {
     await expect(paragraphs).toHaveCount(9);
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
     const founder = page.getByTestId('founder-statement');
-    await expect(founder.getByRole('heading', { level: 2, name: 'About the founder' })).toBeVisible();
+    await expect(founder.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();
     await expect(founder.locator('p')).toHaveCount(8);
     await expect(founder.locator('p').first()).toContainText("Hi, my name is Christian, I'm a Christian (Catholic), and I try my best to do Christian things!");
     await expect(founder.locator('p').nth(6)).toContainText("If you'd like to help, you can support our mission on Ko-fi (opens in a new tab), or write to us about how we can work together and do better.");
@@ -56,8 +56,8 @@ test.describe('about page', () => {
 
     await expect(page.getByText('how we make our lessons')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Support on Ko-fi (opens in a new tab)' })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
-    await expect(page.getByRole('link', { name: 'Support on Ko-fi (opens in a new tab)' })).toHaveAttribute('target', '_blank');
+    await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('href', 'https://ko-fi.com/cueory');
+    await expect(page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' })).toHaveAttribute('target', '_blank');
   });
 
   test('page calls to action receive natural keyboard focus and activate safely', async ({ page, context }) => {
@@ -71,7 +71,7 @@ test.describe('about page', () => {
     }));
     try {
       await page.goto('/about');
-      const support = page.getByRole('link', { name: 'Support on Ko-fi (opens in a new tab)' });
+      const support = page.getByRole('link', { name: 'support on Ko-fi (opens in a new tab)' });
       await tabTo(page, support, 'support on Ko-fi');
       await expect(support).toBeFocused();
       await page.keyboard.press('Shift+Tab');

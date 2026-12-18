@@ -9,7 +9,7 @@ import { isShowable } from '../videos/schema';
 // Only published videos from /content/videos show here (D-82). Titles, ids and thumbnails come from those files.
 const published = (await getCollection('videos')).map((entry) => entry.data).filter((video) => isShowable(video.status));
 const catalogLessons = (await lessonCatalog()).lessons;
-const groupName = (lesson: string) => (/^M\d{2}-L\d{2}$/.test(lesson) ? 'Med-Surg I' : lesson.startsWith('study-skills') ? 'Study skills' : 'Other lessons');
+const groupName = (lesson: string) => (/^M\d{2}-L\d{2}$/.test(lesson) ? 'Med-surg I' : lesson.startsWith('study-skills') ? 'Study skills' : 'Other lessons');
 const groups = [...new Set(published.map((video) => groupName(video.lesson)))].map((heading) => ({
   heading,
   videos: published.filter((video) => groupName(video.lesson) === heading),
