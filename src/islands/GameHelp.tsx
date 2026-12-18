@@ -1,3 +1,5 @@
+import '../styles/gamesettings.css';
+import '../styles/gamehelp.css';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { browserStorage } from '../scripts/storage';
 import type { GameHelpContent } from './gamehelpcontent';
