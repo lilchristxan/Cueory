@@ -10,10 +10,13 @@ import { insertClip, type Clip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
-  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, restorePage, setDoc, trail, trashPage, trashed, untitled,
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
 } from './pages';
 import { Sidebar } from './Sidebar';
+import {
+  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
+} from './trashselect';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -457,9 +460,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           {trashOpen ? (
             <TrashList
               pages={trashed(pages)}
-              onRestore={(id) => {
-                setPages((previous) => restorePage(previous, id));
-              }}
+              onRestore={(ids) => setPages((previous) => restoreMany(previous, ids))}
+              onDelete={(ids) => setPages((previous) => deleteMany(previous, ids))}
             />
           ) : current ? (
             <Suspense fallback={null}>
@@ -482,24 +484,116 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
 /** The Trash screen's own page heading (one heading per screen: the signed-out screen and the editor have theirs). */
 const TrashTitle = 'h1';
 
-function TrashList({ pages, onRestore }: { pages: NotebookPage[]; onRestore: (id: string) => void }) {
+function Circle({ state }: { state: SelectState }) {
+  return (
+    <span className="nb-circle" data-state={state} aria-hidden="true">
+      {state === 'all' ? <Icon name="check" size={14} /> : state === 'some' ? <span className="nb-circle-dash" /> : null}
+    </span>
+  );
+}
+
+function SelectAllBox({ state, onChange }: { state: SelectState; onChange: () => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = state === 'some';
+  }, [state]);
+  return (
+    <>
+      <input ref={box} type="checkbox" className="nb-check-input" aria-label="Select all" checked={state === 'all'} onChange={onChange} />
+      <Circle state={state} />
+    </>
+  );
+}
+
+function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRestore: (ids: string[]) => void; onDelete: (ids: string[]) => void }) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [confirming, setConfirming] = useState(false);
+  const own = useMemo(() => pruneSelection(selected, pages), [selected, pages]);
+  const live = useMemo(() => withChildren(own, pages), [own, pages]);
+  const state = selectState(live, pages);
+  const empty = pages.length === 0;
+  const targets = targetIds(live, pages);
+  const dialog = useRef<HTMLDivElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) dialog.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [confirming]);
+  const close = () => {
+    setConfirming(false);
+    deleteButton.current?.focus();
+  };
   return (
     <div className="nb-column">
       <TrashTitle className="nb-trash-title">Trash</TrashTitle>
-      {pages.length === 0 ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      {empty ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      <div className="nb-trash-actions">
+        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); }}>
+          {actionLabel('Restore', live, pages)}
+        </button>
+        <button ref={deleteButton} type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => setConfirming(true)}>
+          {actionLabel('Delete', live, pages)}
+        </button>
+      </div>
+      {empty ? null : (
+        <label className="nb-trash-row nb-trash-head">
+          <span className="nb-trash-name nb-trash-label">Select all</span>
+          <SelectAllBox state={state} onChange={() => setSelected(toggleAll(live, pages))} />
+        </label>
+      )}
       <ul className="nb-trash-list">
-        {pages.map((page) => (
-          <li key={page.id} className="nb-trash-row">
-            <span className="nb-trash-name">
-              {page.title || untitled}
-              <span className="sr-only">, {courseName(page.courseId)}</span>
-            </span>
-            <button type="button" className="nb-button nb-button-quiet" onClick={() => onRestore(page.id)}>
-              Restore<span className="sr-only"> {page.title || untitled}</span>
-            </button>
-          </li>
-        ))}
+        {pages.map((page) => {
+          const title = page.title || untitled;
+          const covered = !own.has(page.id) && live.has(page.id);
+          return (
+            <li key={page.id}>
+              <label className="nb-trash-row">
+                <span className="nb-trash-name nb-trash-label">
+                  {title}
+                  <span className="sr-only">, {courseName(page.courseId)}</span>
+                </span>
+                <input type="checkbox" className="nb-check-input" aria-label={`Select ${title}`} checked={live.has(page.id)} disabled={covered} onChange={() => setSelected(toggleOne(own, page.id))} />
+                <Circle state={live.has(page.id) ? 'all' : 'none'} />
+              </label>
+            </li>
+          );
+        })}
       </ul>
+      {confirming ? (
+        <>
+          <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) close(); }} />
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmTitle(targets.length)}
+            className="nb-dialog"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+              }
+              if (event.key === 'Tab') {
+                const buttons = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button') ?? []);
+                const first = buttons[0];
+                const last = buttons.at(-1);
+                if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first?.focus();
+                }
+              }
+            }}
+          >
+            <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
+            <div className="nb-dialog-actions">
+              <button type="button" className="nb-button nb-button-quiet" onClick={close}>Cancel</button>
+              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); }}>Delete</button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
