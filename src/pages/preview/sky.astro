@@ -11,7 +11,7 @@ const locationEnabled = Reflect.get(siteSettings, 'skyLocationEnabled') === true
 ---
 
 <!-- Locked preview only: scripts/prune-preview.mjs removes this route from production builds. -->
-<Layout title="living sky preview" noindex promo={false} wide overlayHeader>
+<Layout title="living sky preview" description="Internal living sky preview for checking solar phases, weather states, and home-page contrast." noindex promo={false} wide overlayHeader>
   <div class="sky-preview-page">
     <SkyPreviewMount client:load locationEnabled={locationEnabled} />
     <div id="sky-preview-stage" class="sky-preview-stage" aria-label="Home page sky preview" data-phone="false">
