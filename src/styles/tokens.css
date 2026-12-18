@@ -172,6 +172,7 @@
   --game-frame-sidebar-bg: var(--color-surface); /* Linen (#eadccf) */
   --game-frame-border: var(--color-line);
   --game-frame-btn-size: 2.75rem;        /* 44px minimum tap target */
+  --game-frame-controls-min: 6rem;       /* 96px: the room a game's own control (the sudoku difficulty menu, "medium" and its arrow) needs beside the corner buttons on a phone; with less, it moves under them */
   --game-frame-btn-bg: var(--color-page);
   --game-frame-btn-border: 1.5px solid var(--color-highlight);
   --game-frame-btn-shadow: 0 6px 16px rgb(var(--shadow-tint) / 0.14);
