@@ -263,6 +263,15 @@ describe('study set: every problem code', () => {
     }
     expectOnly((set) => { item(set, 'note', 1).provenance.path = 'https://example.org'; }, 'not-same-site', 'items[10].provenance.path');
   });
+  it('not-same-site: control characters that URL parsing drops', () => {
+    for (const space of ['\n', '\t', '\r']) {
+      const path = `/${space}/example.org/a.png`;
+      expectOnly((set) => { set.assets[0].path = path; }, 'not-same-site', 'assets[0].path');
+      expectOnly((set) => { item(set, 'note', 1).provenance.path = path; }, 'not-same-site', 'items[10].provenance.path');
+    }
+    expectOnly((set) => { set.assets[0].path = '/a\u0000.png'; }, 'not-same-site', 'assets[0].path');
+    expectOnly((set) => { set.assets[0].path = '/a\u007F.png'; }, 'not-same-site', 'assets[0].path');
+  });
   it('unresolved-reference: every row of the reference table', () => {
     expectOnly((set) => { item(set, 'term').sourceIds = ['s9']; }, 'unresolved-reference', 'items[0].sourceIds[0]');
     expectOnly((set) => { item(set, 'term').image = 'img9'; }, 'unresolved-reference', 'items[0].image');
@@ -489,5 +498,15 @@ describe('study set: note documents', () => {
   it('rejects nodes in the wrong place', () => {
     expectOnly(doc([{ type: 'text', text: 'loose text' }]), 'bad-value', 'items[9].doc');
     expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleBody', content: [{ type: 'paragraph' }] }] }]), 'bad-value', 'items[9].doc');
+  });
+  it('accepts a picture with a path on this site', () => expect(codes(doc([{ type: 'image', attrs: { src: '/learn/a.png' } }]))).toEqual([]));
+  it('rejects a picture that is not on this site', () => {
+    for (const src of ['https://example.org/picture.png', '//example.org/a.png', 'data:image/png;base64,AAAA', '/\n/example.org/a.png']) {
+      expectOnly(doc([{ type: 'image', attrs: { src } }]), 'not-same-site', 'items[9].doc.content[0].attrs.src');
+    }
+  });
+  it('rejects a picture with no path', () => expectOnly(doc([{ type: 'image' }]), 'not-same-site', 'items[9].doc.content[0].attrs.src'));
+  it('finds pictures inside other nodes', () => {
+    expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleSummary' }, { type: 'toggleBody', content: [{ type: 'image', attrs: { src: 'https://example.org/a.png' } }] }] }]), 'not-same-site', 'items[9].doc.content[0].content[1].content[0].attrs.src');
   });
 });

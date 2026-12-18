@@ -65,6 +65,19 @@ function notebookDocProblem(doc: Obj): string | undefined {
   }
 }
 
+/** Any origin works here: only whether the path stays on it matters. */
+const PATH_BASE = 'https://cueory.app';
+
+/** True when `value` is a path on this site. Control characters are refused because URL parsing drops them, which can turn "/\n/host" into "//host". */
+function isSameSitePath(value: string): boolean {
+  if (!/^\/(?![/\\])/.test(value) || /[\u0000-\u001F\u007F]/.test(value)) return false;
+  try {
+    return new URL(value, PATH_BASE).origin === PATH_BASE;
+  } catch {
+    return false;
+  }
+}
+
 class Checker {
   readonly problems: Problem[] = [];
 
@@ -219,9 +232,9 @@ class Checker {
     return (value ?? []).filter((entry): entry is string => typeof entry === 'string');
   }
 
-  /** A same-site path: starts with one "/" (never "//" or a scheme). */
+  /** A same-site path: starts with one "/" (never "//" or a scheme) and still names this site once a browser resolves it. */
   sameSite(value: string | undefined, at: string): void {
-    if (value !== undefined && !/^\/(?![/\\])/.test(value)) this.add(at, 'not-same-site', 'This must be a path on this site, starting with "/".');
+    if (value !== undefined && !isSameSitePath(value)) this.add(at, 'not-same-site', 'This must be a path on this site, starting with "/".');
   }
 
   /** Answer fields that belong in `solution{}`, and the rule that only a sample set carries a `solution{}`. */
@@ -664,6 +677,21 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
   c.solution(item, at, [], context.sample);
 }
 
+/** Every picture in a note's document must come from this site, as the notebook's clip flow requires. */
+function checkDocImages(c: Checker, node: Obj, at: string): void {
+  if (node.type === 'image') {
+    const attrs = record(node.attrs) ? node.attrs : {};
+    const where = join(join(at, 'attrs'), 'src');
+    if (typeof attrs.src !== 'string') c.add(where, 'not-same-site', 'A picture must have a path on this site, starting with "/".');
+    else c.sameSite(attrs.src, where);
+  }
+  if (Array.isArray(node.content)) {
+    node.content.forEach((child, index) => {
+      if (record(child)) checkDocImages(c, child, join(join(at, 'content'), index));
+    });
+  }
+}
+
 function checkNote(c: Checker, item: Obj, at: string, id: string | undefined, context: SetContext): void {
   c.str(item, 'title', at, LIMITS.note.title);
   const doc = c.present(item, 'doc', at);
@@ -672,6 +700,7 @@ function checkNote(c: Checker, item: Obj, at: string, id: string | undefined, co
     else {
       const reason = notebookDocProblem(doc);
       if (reason !== undefined) c.add(join(at, 'doc'), 'bad-value', `"doc" is not a document the notebook can open: ${reason}`);
+      else checkDocImages(c, doc, join(at, 'doc'));
     }
   }
   const courseId = c.oneOf(item, 'courseId', at, COURSE_IDS);
