@@ -185,7 +185,7 @@ export function createAutosave(options: AutosaveOptions): Autosave {
     const entry: Entry = known ?? { page, version: 0, sentVersion: 0, state: 'unsaved', attempts: 0, timer: undefined };
     entry.page = page;
     entry.version += 1;
-    entry.attempts = 0;
+    // `attempts` counts failures in a row and is not reset here: steady typing must not hide a save that keeps failing.
     entries.set(page.id, entry);
     // A save already on its way schedules the follow-up itself when it finishes.
     if (entry.state !== 'saving') {
@@ -199,7 +199,6 @@ export function createAutosave(options: AutosaveOptions): Autosave {
     for (const entry of [...entries.values()]) {
       if (entry.state === 'saving') continue;
       clearTimeout(entry.timer);
-      entry.attempts = 0;
       void attempt(entry);
     }
   };
@@ -232,13 +231,13 @@ export function createAutosave(options: AutosaveOptions): Autosave {
 }
 
 /**
- * The file "Download a copy" saves: the pages that are not saved yet, or the whole notebook when none of them can be
- * exported. It is the same JSON backup that Export all writes and Import reads.
+ * The file "Download a copy" saves (named like Export all's): the pages that are not saved yet, or the whole notebook when
+ * none of them can be exported. It is the same JSON backup that Export all writes and Import reads.
  */
 export function backupForDownload(pages: readonly NotebookPage[], unsavedIds: readonly string[], now = new Date()): { text: string; filename: string } {
   const unsaved = new Set(unsavedIds);
   const pending = pages.filter((page) => unsaved.has(page.id) && !page.trashed);
-  if (pending.length > 0) return { text: exportPagesJson(pending, now), filename: 'cueory-notebook-unsaved.json' };
+  if (pending.length > 0) return { text: exportPagesJson(pending, now), filename: 'cueory-notebook.json' };
   return { text: exportPagesJson(pages, now), filename: 'cueory-notebook.json' };
 }
 

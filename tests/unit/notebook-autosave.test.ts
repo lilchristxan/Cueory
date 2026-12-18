@@ -195,6 +195,22 @@ describe('notebook autosave', () => {
     expect(autosave.snapshot()).toMatchObject({ status: 'saved', notice: null, unsavedIds: [] });
   });
 
+  it('steady typing does not hide an error that keeps failing', async () => {
+    const { store, calls, control } = fakeStore();
+    const autosave = make(store);
+    control.failWith = new Error('boom');
+    for (let second = 0; second < 30; second += 2) {
+      autosave.change(page('a', `typing ${second}`));
+      await vi.advanceTimersByTimeAsync(2000);
+    }
+    expect(calls.length).toBeGreaterThan(3);
+    expect(autosave.snapshot()).toMatchObject({ status: 'unsaved', notice: 'error' });
+    control.failWith = null;
+    autosave.flushNow();
+    await settle();
+    expect(autosave.snapshot()).toMatchObject({ status: 'saved', notice: null });
+  });
+
   it('an error that clears during the retries is never shown', async () => {
     const { store, control } = fakeStore();
     const autosave = make(store);
@@ -234,7 +250,7 @@ describe('the copy the student downloads', () => {
 
   it('holds the unsaved pages in the same file format Import reads', () => {
     const { text, filename } = backupForDownload(pages, ['b', 'c', 'd'], new Date('2026-12-18T10:00:00Z'));
-    expect(filename).toBe('cueory-notebook-unsaved.json');
+    expect(filename).toBe('cueory-notebook.json');
     const backup = JSON.parse(text);
     expect(backup.version).toBe(1);
     expect(backup.exportedAt).toBe('2026-12-18T10:00:00.000Z');

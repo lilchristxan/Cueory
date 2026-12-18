@@ -109,7 +109,7 @@ test('Download a copy writes a backup file that Import reads, and closes the pop
   const box = dialog(page);
   await expect(box).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Download a copy' }).click()]);
-  expect(file.suggestedFilename()).toBe('cueory-notebook-unsaved.json');
+  expect(file.suggestedFilename()).toBe('cueory-notebook.json');
   const backup = JSON.parse(readFileSync((await file.path())!, 'utf8')) as { version: number; pages: Array<{ title: string; courseId: string; doc: { type: string; content: unknown[] } }> };
   expect(backup.version).toBe(1);
   expect(backup.pages).toHaveLength(1);
