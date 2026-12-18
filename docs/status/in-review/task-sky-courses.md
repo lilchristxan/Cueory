@@ -1,0 +1,1 @@
+status: living sky (#1545) behind the course library (/courses), D-213: reuses the home mount (early phase script, still fallbacks, reduced-motion and Save-Data behaviour), course cards stay on solid panels, the heading block gets the sky-ink backing; stacked on #1552, so its commits show here until that merges.

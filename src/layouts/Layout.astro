@@ -61,7 +61,7 @@ interface Props {
   wide?: boolean;
   /** Place the centered overlay SiteHeader above a full-bleed cover banner (e.g. /profile). */
   overlayHeader?: boolean;
-  /** Explicit opt-in for the living sky on the home page (W14, #1545). */
+  /** Explicit opt-in for the living sky: the home page (W14, #1545) and the course library (D-213). */
   sky?: boolean;
 }
 
@@ -80,7 +80,7 @@ const socialImageInfo = socialImageUrl.origin === new URL(site.url).origin ? soc
 if (!socialImageInfo) throw new Error(`Layout: ${socialImagePath} is not a share card listed in src/config/socialimages.ts`);
 const isStudy = variant === 'study';
 const isHome = variant === 'home';
-const showSky = isHome && sky;
+const showSky = sky;
 const showPromo = promoSettings.show && promo && !isStudy;
 // The launch-updates pop-up (lane 14): the same pages as the promo panel, never on lesson, study or game screens.
 const showSignupPopup = promo && !isStudy && popupAllowedOn(Astro.url.pathname);

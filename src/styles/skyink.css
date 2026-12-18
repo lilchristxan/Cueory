@@ -39,6 +39,20 @@
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
 }
 
+/* D-213: the course library has one block of words directly on the sky (the
+   heading and its link). It gets the same backing; the cards stay on solid
+   surface panels. Centered like the home headings (D-212). */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .courses-intro {
+  background-color: var(--sky-ink-backplate);
+  border-radius: var(--radius-md);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: var(--spacing) calc(var(--spacing) * 2);
+  box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
 :root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark, [data-site-footer]) {
   background-color: var(--sky-ink-backplate);
 }

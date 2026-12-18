@@ -9,6 +9,8 @@ all packages are already deployed.
 
 - Only the home page replaces draped silk with a fixed, decorative sky. Other pages retain their existing
   backgrounds. UI, wordmark, cards, panels and controls retain their brand tokens.
+- D-213 adds one page: the course library (`/courses`) mounts the same sky. Its cards stay on solid surface panels;
+  lessons, quizzes and every other study screen stay plain.
 - By default, use the actual instant and a representative place from the local IANA time zone. Fair weather
   varies slowly with a deterministic date seed. No location prompt or weather request on page load.
 - Light: real sky if the sun is above 6°; otherwise today's solar noon at the visitor's place.
