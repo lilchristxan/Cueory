@@ -194,9 +194,9 @@ const initialJsBudget = {
   // Each game on its own page (2026-11-17, D-pending): these routes stopped being share landings and now load their game.
   // Measured from a local Node 24 build of lane8/game-pages; the old 89,662 baseline was a page with no game on it.
   'play/crossword.html': 121556,
-  'play/pillo.html': 119797,
+  'play/pillo.html': 114617,
   'play/sudoku.html': 122156,
-  'play/wordpill.html': 124013, // renamed from vialo (2026-11-26): the same game bundle
+  'play/wordpill.html': 121661, // renamed from vialo (2026-11-26): the same game bundle
   'play/vialo.html': 84678, // the old address: a small page that sends visitors to /play/wordpill; measured from a local build
   'play/word-path.html': 120824,
   'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
