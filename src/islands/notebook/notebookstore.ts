@@ -347,7 +347,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       await call(who.client, 'save_clip', clips[0]!);
       clips.shift();
     }
-    waitingClips.delete(key);
+    if (waitingClips.get(key) === clips && !clips?.length) waitingClips.delete(key);
   }
 
   /** One try at everything still waiting: the deletes, then the clips of pages that are saved. */
@@ -451,7 +451,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (deleted.has(key)) return;
       // Every clip waits until it is written. A page that has never been saved gets its clips right after its first save;
       // otherwise they go now, after any save of the page still on its way. A clip that fails is tried again (runPending).
-      waitingClips.set(key, [...(waitingClips.get(key) ?? []), args]);
+      // Add to the list a send may be draining right now, never replace it, so this clip is sent too.
+      const list = waitingClips.get(key);
+      if (list) list.push(args);
+      else waitingClips.set(key, [args]);
       if (!lastSent.has(key)) return;
       return queue(key, () => sendClips(who, key)).catch(() => runPending());
     },

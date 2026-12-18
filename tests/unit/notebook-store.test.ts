@@ -284,6 +284,33 @@ describe('the store', () => {
     expect(store.hasPending()).toBe(false);
   });
 
+  it('sends a second clip saved while the first is still on its way, and stays pending until both are written', async () => {
+    let release: (reply: Reply) => void = () => undefined;
+    let held = false;
+    const fake = fakeClient({
+      rpc: (fn) => {
+        if (fn === 'save_clip' && !held) {
+          held = true;
+          return new Promise<Reply>((resolve) => { release = resolve; });
+        }
+        return { data: null, error: null };
+      },
+    });
+    const store = storeFor(fake.client);
+    await store.savePage(page());
+    const first = store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' });
+    for (let tick = 0; tick < 5; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = store.saveClip(page(), { kind: 'text', text: 'pressure', sourceTitle: 'Cards', sourcePath: '/learn' });
+    for (let tick = 0; tick < 5; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store.hasPending()).toBe(true);
+    release({ data: null, error: null });
+    await Promise.all([first, second]);
+    for (let tick = 0; tick < 5; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    const clips = fake.calls.filter((call) => call.fn === 'save_clip').map((call) => call.args.text_content);
+    expect(new Set(clips)).toEqual(new Set(['pulse', 'pressure']));
+    expect(store.hasPending()).toBe(false);
+  });
+
   it('saves the page even when its waiting clip fails, and sends the clip again later', async () => {
     const offline: Reply = { data: null, error: { message: 'Failed to fetch' } };
     const replies: Reply[] = [{ data: null, error: null }, offline, offline, { data: null, error: null }];
