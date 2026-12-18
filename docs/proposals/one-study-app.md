@@ -11,7 +11,7 @@ answers the short list in section 5. Written 2026-12-18 from `origin/staging` at
 4. The shell comes in 3 layouts: full (math pages), page (study pages) and plain (no board). We move screens over one small pull request at a time, with no visual change unless one of your approved renders says so.
 5. Plan A builds on the new drawing toolbar that another agent is finishing; it does not rebuild it.
 6. Today every study tool saves in its own format, and moving between them loses things (titles, pictures, explanations, extra blanks) or breaks outright (a flashcards file opened as a quiz).
-7. Plan B: one "Cueory study set" file (a JSON file, plus a spreadsheet CSV form) that every tool reads and writes. Export then import gives back exactly what you started with.
+7. Plan B: one "Cueory study set" file (a JSON file, plus a spreadsheet CSV form) that every tool reads and writes. Exporting the JSON file and importing it again gives back exactly what you started with. The spreadsheet form is exact for cards, questions and fill-in; for anything else it tells you what it left out.
 8. Moving a set between tools (cards to quiz, quiz to fill-in, and so on) follows written rules. The screen always says what carried over, what we filled in for you, and what could not move. Nothing is dropped silently.
 9. Real questions and answer keys stay in the private question store. A study-set file never contains them; the mapping is described here, in words only.
 10. 6 decisions are listed in section 5, each with a default. Everything else is small pull requests, most of the first ones pure TypeScript that Gemini workers can do safely.
@@ -276,7 +276,7 @@ Common fields on every item: `id` (1 to 64 chars, `[A-Za-z0-9._-]`, unique in th
 | `occlusion` | `asset` (asset id), `masks[{id, shape rect\|ellipse\|polygon, x, y, w, h, points?, group?, answer?}]` in 0 to 1, `texts[{id, x, y, w, h, text}]`, `mode` `all \| one` | Label it |
 | `sort` | `groups[{id, name}]` (2 to 4), `entries[{id, text, group}]` (4 to 12) | organizer sort lesson |
 | `diagram` | `shapes[]` and `links[]` exactly as `Diagram` in `islands/diagram.ts` (versioned inside `ext.diagramVersion`) | diagram editor |
-| `note` | `title`, `doc` (the editor's JSON, validated against the notebook's node list), `parentId?`, `provenance?{path, title}` | notebook pages and clips |
+| `note` | `title` (1 to 200), `doc` (the editor's JSON or null, validated against the notebook's node list), `courseId` (one of the notebook's course ids, including `anatomy-lab`; required), `parentId?` (another `note` id in the set; top-level notes only, so one level; a child's `courseId` must equal its parent's), `trashed` (boolean, default false), `trashedAt?` (ISO time; present only when `trashed`), `provenance?{path, title}` | notebook pages and clips |
 
 Rules: `answer` ids must exist in `choices`; `single` has exactly one answer, `multiple` at least two (the quiz rule "two or more ticked = select all" is kept for the quiz view only; the file stores the explicit type, which fixes the `multiple` / `sata` naming mismatch: the file says `multiple`, adapters translate to `sata` for content and the bank). Every id is unique inside its list. Masks keep an optional `answer` string (new): today's editor has no answer text on a mask, so on convert it is filled from a text shape the mask covers, if any.
 
@@ -290,10 +290,12 @@ Columns (all optional except `kind`; unknown columns are kept and written back):
 
 `kind, id, front, back, blank, stem, answer_type, choice_1 ... choice_8, answer, rationale, rationale_1 ... rationale_8, text, distractors, group, tags, module, objective, sources, status`
 
-- `kind` is `term | mcq | cloze | sort` (one row per item; for `sort`, `group` is the group name and `text` the entry).
+- `kind` is `term | mcq | cloze` (one row per item). A `sort` set is not written to CSV; `group` stays as a read-only column so a spreadsheet of `text, group` pairs can still be imported as new `sort` or `term` items (a one-way import, never an export).
 - `answer` is choice numbers (`1;3`); letters are read too.
 - Set-level fields travel in the first rows as `kind=set` with `key,value` in `front,back`: `title`, `description`, `language`, `id`.
-- `occlusion`, `diagram` and `note` cannot be flat rows. They are written to the JSON file only, and the CSV export says how many were left out ("2 items need the JSON file").
+- **The CSV is lossless only for plain `term`, `mcq` and `cloze` items** (cards, questions and fill-in). The JSON file is the only lossless format for everything else. This is the decision: there is no reversible encoding of nested parts (sort groups and entries, masks, diagram shapes, notes) in a spreadsheet, because it would be unreadable to the people the CSV is for.
+- What the CSV does not carry, for any item: `ext`, `derivedFrom`, `created`, `updated` (set-level time stamps travel in the `kind=set` rows), `image` and the set's `assets` and `sources[]` details (a `sources` cell holds source ids only). Whole items of kind `sort`, `occlusion`, `diagram` and `note`, and unknown kinds, are not written at all.
+- **The export warns, same as the legacy formats.** Before the download the screen lists, with counts, the items left out ("3 organizer sorts and 2 notes need the JSON file") and the fields dropped from the items that were written ("Not exported: 4 pictures, 2 sources, 5 conversion links"), and the default button is "Save as JSON". The warning is computed by comparing the set with what the CSV reader gives back, so it cannot disagree with what really happens.
 - Legacy readers stay forever and are tried first by header: `front,back` (flashcards), `question, option n, correct, explanation` (quiz), single column of `[[ ]]` lines (fill-in). "Export as flashcards CSV / quiz CSV / fill-in CSV" remain as buttons built on the same core; before the download the screen lists what that smaller format will drop.
 
 ### 3.5 Conversion rules
@@ -324,7 +326,7 @@ How the screen says so. The "Study as..." and "Convert..." dialogs use the same 
 ### 3.6 Round-trip guarantees
 
 1. JSON: `parse(serialize(set))` deep-equals the set after canonicalization (fixed key order, NFC text, LF line ends, items in file order, ids kept, `ext` and unknown kinds kept). Tested with a seeded random set generator in plain Vitest (no new dependency), 1,000 sets per run, plus golden files.
-2. CSV: for sets made only of `term`, `mcq`, `cloze`, `sort`, `parse(serializeCsv(set))` equals the same subset of the set, including titles and ids. The test also feeds every legacy CSV through its reader and checks the result against the golden `.cueory.json`.
+2. CSV: for a plain set (only `term`, `mcq` and `cloze` items, none with `ext`, `derivedFrom`, `image`, or `sources[]` details), `parse(serializeCsv(set))` equals the set, including title, ids, tags, scope and status. For any other set the CSV is explicitly lossy: the export reports every dropped item and field, and a test asserts that the warning lists exactly the difference between the set and what the CSV reader returns (no silent loss, no false alarm). The test also feeds every legacy CSV through its reader and checks the result against the golden `.cueory.json`.
 3. Every existing sample in `content/` is converted by an adapter and checked against the old file it came from (fields, counts, ids). A sample that does not round trip fails the build.
 4. A file newer than the reader (`version` above the reader's) is refused with a plain message; an older one is migrated by chained pure functions `migrate_n_to_n+1`. Fields the reader does not know are kept in `ext`.
 5. Import never runs a file's content: text is plain; assets must be a same-site path or an embedded picture under the cap; any HTML-looking text is stored as text.
@@ -374,8 +376,21 @@ Rules that make the mapping safe:
 
 The notebook design is approved by Christian and remains its own design (`notebooks`, `pages`, `clips`). This proposal does not change those tables.
 
-- A `note` item is a notebook page: `title` = `pages.title`, `doc` = `pages.doc`, `parentId` = `pages.parent_id` (same one-level rule), `provenance` = the clip's `source_path` and `source_title`. The one-way gaps found today (ids, `parentId`, trash, provenance missing from `NotebookBackup`) are closed because the set format carries them.
-- Importing a `NotebookBackup` v1 file produces a set of `note` items; exporting a set with only `note` items can also write the old backup shape, so old files and old readers keep working.
+- A `note` item is a notebook page. Field by field:
+
+| Notebook today (`NotebookPage`, `NotebookBackup`) | Approved database (`notebook-clips.md`) | Study-set `note` |
+| --- | --- | --- |
+| page `id` (not in the backup file) | `pages.id` | `id` |
+| `title` | `pages.title` | `title` |
+| `courseId` (`fundamentals`, `med-surg-1`, `anatomy-lab`) | `pages.notebook_id` then `notebooks.course_id` (`kind` `course`, or `lab` for `anatomy-lab`) | `courseId` on each note, so one set can hold notes from several courses |
+| `parentId` (one level) | `pages.parent_id` | `parentId` |
+| `trashed` (the Trash; the backup file leaves trashed pages out) | `pages.trashed_at` | `trashed` and `trashedAt`; a trashed parent trashes its children, as `trashPage` does |
+| `doc` (editor JSON or null) | `pages.doc` | `doc` |
+| clip source (only inside the page's blocks today) | `clips.source_path`, `clips.source_title` | `provenance{path, title}` |
+| backup `version`, `exportedAt` | not stored | `ext.notebookBackup{version, exportedAt}` |
+
+- **Backup round trip.** Importing a `NotebookBackup` v1 file produces one `note` per page, in file order, with the page's `title`, `courseId` and `doc`, `trashed:false`, no `parentId` (the backup has none) and generated ids `note-1`, `note-2`, and so on in order. Writing those notes back in the backup shape gives the same `pages` list: same titles, same course ids (a mixed-course backup keeps each page's course), same documents, same order, with `version` and `exportedAt` restored from `ext`. Test: every fixture in `tests/unit` for `io.ts` plus a mixed-course fixture (all three course ids) round-trips to identical JSON. Two things are not exact by design: a page whose `courseId` is not one of the three is placed in the default course on import (what `importNotebookJson` does today), and a trashed or child note has no place in the old backup shape, so exporting to the old shape leaves trashed notes out (as `exportPagesJson` does) and lists child notes as top-level pages with the warning "pages under another page were flattened". The study-set JSON has none of these limits.
+- **With the database.** When the notebook database ships, a signed-in student's notes live in `pages` and are not copied into `study_sets`. A study set export builds its `note` items from `pages` (course from the notebook row, `trashed` from `trashed_at`), and an import writes them back through the same save function, so the study-set file and the database agree on course, parent and trash. This proposal changes none of the notebook tables.
 - Saved clips stay in the notebook. "Make cards from this selection" creates `term` items in a study set with `provenance` set, so a card can say where it came from.
 - Storage for study sets would be one new table (`study_sets`: `id`, `user_id`, `title`, `doc jsonb` with a size check, `updated_at`), row-level security like `pages`, saved through a `security invoker` RPC, with delete-my-account cascade, export-my-data and one sentence on `/privacy`. That is a database change, so it is not in this proposal's pull requests; it needs Christian's approval (decision 5). Until then `fillInStore`, `quizStore` and `notebookStore` converge into one `studySetStore` with `persists:false`, and the downloaded file is the save.
 - The same file is the offline fallback Christian asked for in the auto-save work: when a save fails, "Save to your computer" writes the study-set JSON, and importing it later restores the set.
@@ -395,9 +410,9 @@ Marking: **G** = safe for Gemini workers (pure TypeScript, Vitest only, no brows
 | P4b | Adapter: practice quiz `Quiz` to and from a set (`mcq`), including title, ids and explanation. | Unit: golden against `content/samples/templates/practice-quiz.csv`. | G |
 | P4c | Adapter: fill-in lines and lesson fill-in items to and from `cloze` (many blanks, alternatives, distractors). | Unit: golden against `content/fill-in/*.json`. | G |
 | P4d | Adapter: organizer sort set to and from `sort`; sample questions (`content/questions`) to and from `mcq` (`sata` to `multiple`). | Unit: golden against the two content folders. | G |
-| P4e | Adapter: notebook `NotebookBackup` v1 to and from `note`. | Unit: round trip of `io.ts` fixtures. | G |
+| P4e | Adapter: notebook `NotebookBackup` v1 to and from `note` (course, parent and trash as in 3.9). | Unit: round trip of `io.ts` fixtures and a mixed-course fixture. | G |
 | P5 | `src/study-set/convert.ts`: the conversion table of 3.5 as pure functions returning `{converted, defaulted, refused}` with reasons. | Unit: one test per table row; "no silent drop" invariant (counts add up). | G |
-| P6 | `src/study-set/csv.ts`: the set CSV of 3.4 plus the legacy header detection and the three "export as" shapes with the dropped-fields list. | Unit: round trip; every legacy CSV in section 1.4 reads as the table says. | G |
+| P6 | `src/study-set/csv.ts`: the set CSV of 3.4 (`term`, `mcq`, `cloze` only) plus the legacy header detection, the three "export as" shapes and the computed "not exported" warning. | Unit: round trip; every legacy CSV in section 1.4 reads as the table says. | G |
 | P7a | Adapter: Label it content (percent) and editor shapes (fractions) to and from `occlusion`, with `answer` filled from covered text. | Unit: golden against `content/label-it/*.json` and `templates/lesson-board.json`. | G |
 | P7b | Adapter: diagram model to and from `diagram` (JSON only). Embedding pictures (file reading, scaling) is separate. | Unit | G |
 | P7c | Picture embedding for `occlusion` (read, scale to 1280 px, cap) shared by Label it and the quiz builder. | Unit for the cap math; Playwright for the browser path. | C |
