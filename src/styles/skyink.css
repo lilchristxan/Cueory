@@ -61,6 +61,14 @@
   line-height: var(--text-2xl--line-height);
 }
 
+/* The "still building" strip sits at the very top of the sky. Its normal fade
+   (60% surface to transparent) leaves the small text about 3.3:1 over a day
+   sky, so on sky pages it takes the same 90% backing as the other words. */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .building-strip {
+  background-color: var(--sky-ink-backplate);
+  background-image: none;
+}
+
 :root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark, [data-site-footer]) {
   background-color: var(--sky-ink-backplate);
 }
