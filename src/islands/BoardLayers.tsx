@@ -13,10 +13,15 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TwoFingerScroll } from '../lib/math-board/twofinger';
-import { BoardModel, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type ToolId } from '../lib/math-board/board';
+import { freeSpot, type Rect } from '../lib/math-board/selection';
+import type { ShapeKind } from '../lib/math-board/shapes';
+import { BoardModel, DEFAULT_SHAPE, PAPER_NAMES, ZOOM_FLOOR, zoomLabel, toLocal, type PointerInput, type Stroke, type ToolId } from '../lib/math-board/board';
 import { setVars } from './BoardFrame';
-import { IconButton, Icon, TachyyyTile, type IconName } from './ScratchBoardParts';
+import { IconButton, TachyyyTile } from './ScratchBoardParts';
 import BoardMoreTools from './BoardMoreTools';
+import BoardToolbar, { COVERING } from './BoardToolbar';
+import BoardSelection from './BoardSelection';
+import { BarGlyph } from './BoardToolIcons';
 
 
 /** What the parts a page puts on the board (top bar, panels) may read and do. */
@@ -48,23 +53,8 @@ export interface BoardLayersProps {
   marksRef: RefObject<HTMLDivElement | null>;
 }
 
-function Tog({ label, pressed, onClick, children, testId }: { label: string; pressed: boolean; onClick: () => void; children: ReactNode; testId?: string }) {
-  return (
-    <button type="button" className="mb-tog" aria-label={label} aria-pressed={pressed} onClick={onClick} data-testid={testId}>
-      <span>{children}</span>
-    </button>
-  );
-}
-
-const TOOLS: Array<{ id: ToolId; label: string; icon: IconName }> = [
-  { id: 'pen', label: 'Marker', icon: 'pen' },
-  { id: 'pencil', label: 'Pencil', icon: 'pencil' },
-  { id: 'hi', label: 'Highlighter', icon: 'hi' },
-  { id: 'eraser', label: 'Eraser', icon: 'eraser' },
-  { id: 'hand', label: 'Pointer: stop writing', icon: 'hand' },
-];
-const INK_NAMES = ['Dark ink', 'Blue ink', 'Red ink'];
-const SIZE_NAMES = ['Thin line', 'Medium line', 'Thick line'];
+/** The class of a mark: pen ink or highlighter colour, and a dashed or dotted line style on a shape. */
+const strokeClass = (s: Stroke) => `mb-stroke mb-${s.tool === 'hi' ? 'hl' : 'ink'}-${s.ink}${s.shape && s.shape.line !== 'solid' ? ` mb-dash-${s.shape.line}` : ''}`;
 
 export default function BoardLayers({ layout, questionKey, top, panels, stage, onFocusChange, rootRef, boxRef, marksRef }: BoardLayersProps) {
   const model = useRef<BoardModel>(null as unknown as BoardModel);
@@ -75,6 +65,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
   const [marksEl, setMarksEl] = useState<HTMLDivElement | null>(null);
   const [focus, setFocus] = useState(false);
   const [race, setRace] = useState<number | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   // Every question opens on an empty writing area (the sample handwriting is retired); a new question clears the last one's ink.
   const lastKey = useRef(questionKey);
@@ -107,7 +98,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     const pad = padRef.current!.getBoundingClientRect();
     const box = boxRef.current!.getBoundingClientRect();
     const r1 = (n: number) => Math.round(n * 10) / 10;
-    return { board: [r1(e.clientX - pad.left), r1(e.clientY - pad.top)], box: toLocal(e.clientX, e.clientY, box, m.zoom), pressure: e.pressure, pointerType: e.pointerType };
+    return { board: [r1(e.clientX - pad.left), r1(e.clientY - pad.top)], box: toLocal(e.clientX, e.clientY, box, m.zoom), pressure: e.pressure, pointerType: e.pointerType, shift: e.shiftKey };
   }, [m]);
 
   // One finger draws; a second finger on the pad takes back the stroke and scrolls the page (the pad is touch-action: none).
@@ -138,7 +129,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     if (list.length > 1) {
       const pad = padRef.current!.getBoundingClientRect();
       const box = boxRef.current!.getBoundingClientRect();
-      for (const c of list) m.move({ board: [Math.round((c.clientX - pad.left) * 10) / 10, Math.round((c.clientY - pad.top) * 10) / 10], box: toLocal(c.clientX, c.clientY, box, m.zoom), pressure: c.pressure, pointerType: c.pointerType }, performance.now());
+      for (const c of list) m.move({ board: [Math.round((c.clientX - pad.left) * 10) / 10, Math.round((c.clientY - pad.top) * 10) / 10], box: toLocal(c.clientX, c.clientY, box, m.zoom), pressure: c.pressure, pointerType: c.pointerType, shift: c.shiftKey }, performance.now());
     } else m.move(inputFrom(e), performance.now());
     if (m.active) redraw();
   };
@@ -179,8 +170,31 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
   }, []);
 
   const act = (fn: () => void) => () => { fn(); redraw(); };
-  /** Tapping the highlighter or eraser again hands the page back to the question (the pointer). */
-  const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && (t === 'hi' || t === 'eraser') ? 'hand' : t));
+  /** Tapping the highlighter, select or eraser again hands the page back to the question (no tool). */
+  const chooseTool = (t: ToolId) => act(() => m.setTool(m.tool === t && COVERING.includes(t) ? 'hand' : t));
+  /** Enter on a shape: drops it on the free spot nearest the board's centre (clear of the question box and the open bar), selected. */
+  const placeShape = (kind: ShapeKind) => {
+    const pad = padRef.current?.getBoundingClientRect();
+    if (!pad) return;
+    const rel = (el: Element | null): Rect | null => {
+      const r = el?.getBoundingClientRect();
+      return r && r.width > 0 ? { x: r.left - pad.left, y: r.top - pad.top, w: r.width, h: r.height } : null;
+    };
+    const avoid = [rel(boxRef.current), rel(document.querySelector('[data-testid="tools-bar"]')), rel(document.querySelector('[data-testid="tools-close"]'))].filter((r): r is Rect => r !== null);
+    const at = freeSpot({ w: pad.width, h: pad.height }, { w: DEFAULT_SHAPE * 1.2, h: DEFAULT_SHAPE * 0.8 }, avoid);
+    m.placeShape(kind, at);
+    redraw();
+  };
+  /** Closing the bar keeps a tool that stays under the box (pen, shapes); one that covers the question steps back to the pen. */
+  const setOpen = (open: boolean) => {
+    setToolsOpen(open);
+    if (!open) {
+      if (m.tool === 'hand' || COVERING.includes(m.tool)) m.setTool('pen');
+      // The button that opens the bar is in the dock on a tablet or phone: focus goes to whichever one is on screen.
+      requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-bt-open]')).find((b) => b.offsetParent !== null)?.focus());
+    }
+    redraw();
+  };
   /** Hiding the tools hands the page back to the question: a covering tool (highlighter, eraser) steps aside and comes back when the tools do. */
   const stashed = useRef<ToolId | null>(null);
   const toggleFocus = () => {
@@ -196,8 +210,6 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
     focus, toggleFocus, race, toggleRace,
     clock: race === null ? '' : `${Math.floor(race / 60)}:${String(race % 60).padStart(2, '0')}`,
   };
-  /** A covering tool says, in its name and not in a pop-up, that a second tap hands the page back to the question. */
-  const toolName = (id: ToolId, label: string) => (m.tool === id && (id === 'hi' || id === 'eraser') ? `${label}, selected; tap again to answer` : label);
   const paperLabel = `Paper: ${PAPER_NAMES[m.paper]}. Tap to change`;
   const covering = m.overBox;
 
@@ -235,30 +247,18 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
           data-strokes={m.strokes.length}
         >
           <svg className="mb-ink-layer" focusable="false" data-testid="board-strokes">
-            {m.under.map((s) => (<path key={s.id} className={`mb-stroke mb-ink-${s.ink}`} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
+            {m.under.map((s) => (<path key={s.id} className={strokeClass(s)} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} data-shape={s.shape?.kind} />))}
+            {m.anchor ? <circle className="mb-anchor" cx={m.anchor[0]} cy={m.anchor[1]} r={7} data-testid="shape-anchor" /> : null}
           </svg>
         </div>
 
+        {m.tool === 'select' && !focus ? (
+          <BoardSelection m={m} act={act} redraw={redraw} moveStart={(e) => padHandlers.current.onDown(e)} toBoard={(e) => { const r = padRef.current!.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; }} />
+        ) : null}
+
         {top(api)}
 
-        {!focus ? (
-          <section className="mb-palette" aria-label="Writing tools">
-            <div className="mb-pal-col">
-              {TOOLS.map((t) => (
-                <Tog key={t.id} label={toolName(t.id, t.label)} pressed={m.tool === t.id} onClick={chooseTool(t.id)} testId={`tool-${t.id}`}><Icon name={t.icon} /></Tog>
-              ))}
-            </div>
-            <div className="mb-pal-col">
-              {INK_NAMES.map((n, i) => (
-                <Tog key={n} label={n} pressed={m.ink === i} onClick={act(() => m.setInk(i as 0 | 1 | 2))} testId={`ink-${i}`}><span className="mb-sw" data-i={i} /></Tog>
-              ))}
-              <span className="mb-pal-sep" aria-hidden="true" />
-              {SIZE_NAMES.map((n, i) => (
-                <Tog key={n} label={n} pressed={m.size === i} onClick={act(() => m.setSize(i as 0 | 1 | 2))} testId={`size-${i}`}><span className="mb-sz" data-s={i} /></Tog>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {!focus ? <BoardToolbar m={m} open={toolsOpen} setOpen={setOpen} act={act} chooseTool={chooseTool} placeShape={placeShape} /> : null}
 
         {stage}
 
@@ -270,10 +270,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
               <div className="mb-dock-l">{boardCtl}<span className="mb-dock-gap" aria-hidden="true" />{zoomCtl}</div>
             </div>
             <section className="mb-strip" aria-label="Writing tools">
-              <Tog label="Marker" pressed={m.tool === 'pen'} onClick={chooseTool('pen')}><Icon name="pen" /></Tog>
-              <Tog label={toolName('hi', 'Highlighter')} pressed={m.tool === 'hi'} onClick={chooseTool('hi')}><Icon name="hi" /></Tog>
-              <Tog label={toolName('eraser', 'Eraser')} pressed={m.tool === 'eraser'} onClick={chooseTool('eraser')}><Icon name="eraser" /></Tog>
-              <button type="button" className="mb-tog" aria-label={`Change color: ${INK_NAMES[m.ink].toLowerCase()}`} onClick={act(() => m.cycleInk())}><span className="mb-sw" data-i={m.ink} /></button>
+              <button type="button" className="mb-tog" aria-label={toolsOpen ? 'Close drawing tools' : 'Open drawing tools'} aria-expanded={toolsOpen} data-bt-open="true" data-testid="tools-open-dock" onClick={() => setOpen(!toolsOpen)}><span><BarGlyph name={m.tool === 'shape' ? 'shapes' : 'pen'} /></span></button>
               <IconButton icon={m.paper} label={paperLabel} variant="bare" onClick={act(() => m.cyclePaper())} />
               <IconButton icon="undo" label="Undo" variant="bare" onClick={act(() => m.undo())} />
               <IconButton icon="wipe" label="Wipe the board clean" variant="bare" onClick={act(() => m.wipe())} hidePhone />
@@ -299,7 +296,7 @@ export default function BoardLayers({ layout, questionKey, top, panels, stage, o
         ) : null}
       {marksEl ? createPortal(
         <svg className="mb-marks" aria-hidden="true" focusable="false" data-testid="box-marks">
-          {m.over.map((s) => (<path key={s.id} className={`mb-stroke mb-ink-${s.ink}`} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
+          {m.over.map((s) => (<path key={s.id} className={strokeClass(s)} d={s.d} strokeWidth={s.w} opacity={s.o} data-tool={s.tool} />))}
         </svg>,
         marksEl,
       ) : null}

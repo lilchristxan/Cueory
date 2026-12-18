@@ -118,7 +118,7 @@ for (const screen of screens) {
       expect(bg).not.toBe('rgba(0, 0, 0, 0)');
       // One row of 44 px buttons, and the popover is closed.
       const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, w: r.width, h: r.height, label: el.getAttribute('aria-label') }; }));
-      expect(buttons.length).toBeGreaterThanOrEqual(7);
+      expect(buttons.length).toBeGreaterThanOrEqual(4); // the drawing tools button, paper, undo, More tools
       expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top)), 'the dock is a single row').toBeLessThanOrEqual(1);
       for (const b of buttons) { expect(b.w, b.label ?? '').toBeGreaterThanOrEqual(43.5); expect(b.h, b.label ?? '').toBeGreaterThanOrEqual(43.5); }
       expect(buttons.map((b) => b.label)).toContain('More tools');

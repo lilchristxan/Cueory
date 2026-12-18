@@ -14,6 +14,13 @@ const runtimeProperties = new Set([
   'brk-step',
   'brk-radius',
   'brk-i',
+  // Board select tool: BoardSelection.tsx sets the dashed box's place and size, and how far the Duplicate / Delete bar is pulled in from the board's right edge.
+  'bt-x',
+  'bt-y',
+  'bt-w',
+  'bt-h',
+  'bt-mini-l',
+  'bt-mini-t',
   // Organizer diagram editor: React sets these inline per element (view pan/zoom on the canvas, size on shapes and tables).
   'dg-inv',
   'dg-pan-x',
