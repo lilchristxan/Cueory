@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { cardsToCsv, csvToCards } from '../../src/islands/flashcards/csv';
 import { CSV_HEADER, fromCsv, toCsv } from '../../src/islands/fillin/csv';
@@ -444,4 +445,67 @@ describe('the "not exported" warning', () => {
     expect(items).toHaveLength(1500);
     expect(lines).toEqual([expect.stringContaining('larger than 2 MB')]);
   });
+});
+
+describe('large or damaged files', () => {
+  // Four times the input may take eight times as long, plus a second for a busy machine. A loop inside a loop takes sixteen.
+  it.each<[string, number, (n: number) => string, Partial<ReadSetCsvOptions>?]>([
+    ['unknown set rows', 2500, (n) => csvOf('kind,front,back', ...Array.from({ length: n }, (_, index) => `set,k${index},v`))],
+    ['one column name repeated', 5000, (n) => `kind,${'a,'.repeat(n)}\nterm`],
+    ['one answer with many numbers', 12_000, (n) => csvOf('kind,stem,choice_1,choice_2,answer', `mcq,Which?,jug,fork,${Array.from({ length: n }, (_, index) => index + 1).join(';')}`)],
+    ['blanks that never close', 12_000, (n) => csvOf('kind,text', `cloze,${'[['.repeat(n)}`)],
+    ['blanks that never close, in a fill-in file', 12_000, (n) => csvOf(CSV_HEADER, '['.repeat(n))],
+    ['blanks that close once, in a fill-in file', 12_000, (n) => csvOf(CSV_HEADER, `${'['.repeat(n)}]]`)],
+    ['a long run of spaces on a card', 12_000, (n) => csvOf('front,back', `jug${' '.repeat(n)}pours,x`)],
+  ])('reads %s in time that grows with the file', (_, size, make, options) => {
+    const time = (text: string): number => {
+      const start = performance.now();
+      read(text, options);
+      return performance.now() - start;
+    };
+    const small = time(make(size));
+    expect(time(make(size * 4))).toBeLessThan(small * 8 + 1000);
+  }, 120_000);
+
+  it('still keeps every unknown set row and every repeated column', () => {
+    const { set } = read(csvOf('kind,front,back', 'set,k1,v1', 'set,title,Shelf', 'set,k2,v2', 'set,k1,again'));
+    expect(set).toMatchObject({ title: 'Shelf', ext: { csv: { k1: 'v1', k2: 'v2' } } });
+    expect(read(csvOf('kind,front,back,a,a (2),a,a', 'term,jug,pours,1,2,3,4')).set.items[0]!.ext).toEqual({ csv: { a: '1', 'a (2)': '2', 'a (3)': '3', 'a (4)': '4' } });
+  });
+
+  it('gives a short reason for a row with very many problems', () => {
+    const { skipped } = read(csvOf('kind,stem,choice_1,choice_2,answer', `mcq,Which?,jug,fork,${Array.from({ length: 500 }, (_, index) => index + 1).join(';')}`));
+    expect(skipped[0]!.reason).toMatch(/ \d+ more problems\.$/);
+    expect(skipped[0]!.reason.length).toBeLessThan(400);
+  });
+});
+
+describe('fill-in lines a set keeps outside its items', () => {
+  const text = (id: string) => ({ at: 0, id, segs: [{ kind: 'text', text: 'Around the kitchen' }] });
+  const odd = { at: 1, id: 'fi-9', segs: [{ kind: 'blank', word: 'jug]', alts: [] }] };
+  const linesFor = (ext: StudySet['ext'], shape?: CsvShape) => exportCsv(setOf([cloze('f1')], { ext }), shape).notExported.lines;
+
+  it('are named with a count when a CSV leaves them out', () => {
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1'), text('fi-2')] } })).toEqual(['Not exported: 2 lines without a blank.']);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1'), odd] } })).toEqual(['Not exported: 1 line without a blank, 1 line with a blank a CSV cannot hold.']);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')] } }, 'fill-in')[0]).toContain('1 line without a blank');
+  });
+
+  it('do not hide other extra details', () => {
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')], title: '' } })).toEqual(["Not exported: 1 line without a blank, the set's extra details."]);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')] }, flashcards: { nextId: 4 } })).toEqual(["Not exported: 1 line without a blank, the set's extra details."]);
+    expect(linesFor({ fillIn: { otherLines: [] } })).toEqual(["Not exported: the set's extra details."]);
+  });
+});
+
+it('has no literal "rationale" field, which the check for shipped answers would take for an answer', () => {
+  const source = ts.createSourceFile('csv.ts', readFileSync(new URL('../../src/study-set/csv.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isPropertyAssignment(node) && /^['"]?rationales?['"]?$/.test(node.name.getText())
+      && (ts.isStringLiteralLike(node.initializer) || ts.isArrayLiteralExpression(node.initializer))) found.push(node.getText());
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  expect(found).toEqual([]);
 });
