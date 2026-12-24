@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import FlagMount from './FlagMount';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { canSpeak } from './anatomyspeech';
 import { choiceKey, crossShortcut, isTypingTarget, type ChoiceKey } from './crossout';
 import { createReadAloud, watchLocalVoice, type ReadAloud } from './readaloud';
@@ -96,25 +95,8 @@ export function ReadAloudButton({ text }: { text: string }) {
   );
 }
 
-/** False inside a page that already has its own page-level flag (the real questions page), so there is exactly one. */
-export const BoxFlagContext = createContext(true);
-
-/**
- * The question box's bottom row, inside the box: the primary actions first (so Tab reaches them straight after the
- * question), then read-aloud, then flag. The flag's panel opens above the row, against the row's own edge.
- */
-export function QuestionActions({ speech, page, children }: { speech: string; page?: string; children?: ReactNode }) {
-  const boxFlag = useContext(BoxFlagContext);
-  return (
-    <div className="relative mt-stack flex flex-wrap items-center gap-2 border-t border-line pt-4 [&_[data-testid=flag-form]]:static" role="group" aria-label="Question actions" data-testid="question-actions">
-      {children}
-      {speech.trim() !== '' && <ReadAloudButton text={speech} />}
-      {boxFlag && (
-        <FlagMount page={page ?? (typeof window === 'undefined' ? '/' : window.location.pathname)} variant="icon" opens="down" />
-      )}
-    </div>
-  );
-}
+/** Compatibility names while the page surfaces migrate to the shared shell. */
+export { BoxFlagContext, ShellActions as QuestionActions } from './question-shell/ShellActions';
 
 /** The cross-out button beside one option. */
 export function CrossOutButton({ index, crossed, onToggle, disabled }: {
