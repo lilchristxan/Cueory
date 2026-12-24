@@ -108,6 +108,7 @@ export function setToDiagrams(set: StudySet): DiagramsView {
   const leftOut: LeftOut[] = [];
   const ext = record(file.ext) ? file.ext : {};
   const saved = record(ext.diagram) ? ext.diagram : {};
+  if (file.sample === true) leftOut.push({ part: 'sample', reason: 'A diagram that is saved again is no longer marked as a sample.' });
   for (const part of moreIn(file, SET_FIELDS)) leftOut.push({ part, reason: NO_PLACE });
   for (const key of moreIn(ext, record(ext.diagram) ? ['diagram'] : [])) leftOut.push({ part: `ext.${key}`, reason: NO_PLACE });
   for (const key of moreIn(saved, ['title'])) leftOut.push({ part: `ext.diagram.${key}`, reason: NO_PLACE });
@@ -159,7 +160,11 @@ function readDiagram(item: string, data: Obj, leftOut: LeftOut[]): Diagram {
   const twice = (part: Obj): string => (ids.has(part.id) ? 'Its id is used twice.' : '');
   const shapes = read('shapes', SHAPE_NEEDS, SHAPE_MAY, LIMITS.shapes, twice).map((part): Shape => {
     const shape = { text: '', ...part } as unknown as Shape;
-    return shape.kind === 'table' ? table(shape, () => leave(shape.id, 'Its text does not fit its columns and rows.')) : shape.cells ? { ...shape, cells: [...shape.cells] } : shape;
+    // Opened whole, and saved whole when it is not touched. The editor cuts a text only when the student changes it.
+    if ([shape.text, ...(shape.cells ?? [])].some((words) => words.length > LIMITS.text)) {
+      leave(shape.id, `The editor keeps ${LIMITS.text} characters of a text. A longer one here will be cut if it is changed.`);
+    }
+    return shape.kind === 'table' ? table(shape, (reason) => leave(shape.id, reason)) : shape.cells ? { ...shape, cells: [...shape.cells] } : shape;
   });
   const shapeIds = new Set<unknown>(shapes.map((shape) => shape.id));
   const links = read('links', LINK_NEEDS, LINK_MAY, LIMITS.links, (part) => {
@@ -170,10 +175,11 @@ function readDiagram(item: string, data: Obj, leftOut: LeftOut[]): Diagram {
 }
 
 /** A table with one text for every cell of its grid, as the editor draws it. A table without a size is 3 by 3, as a new one is. */
-function table(shape: Shape, tooMany: () => void): Shape {
+function table(shape: Shape, leave: (reason: string) => void): Shape {
   const cols = Math.floor(shape.cols ?? 3);
   const rows = Math.floor(shape.rows ?? 3);
   const cells = shape.cells ?? [];
-  if (cells.length > cols * rows && cells.slice(cols * rows).some(isText)) tooMany();
+  if (cells.length > cols * rows && cells.slice(cols * rows).some(isText)) leave('Its text does not fit its columns and rows.');
+  if ((shape.cols ?? cols) !== cols || (shape.rows ?? rows) !== rows) leave('A table has whole columns and rows only.');
   return { ...shape, cols, rows, cells: Array.from({ length: cols * rows }, (_, i) => cells[i] ?? '') };
 }

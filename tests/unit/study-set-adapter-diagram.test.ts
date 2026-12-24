@@ -109,8 +109,37 @@ describe('what the editor has no place for is named', () => {
   });
 });
 
+describe('text longer than the editor keeps', () => {
+  const long = 'x'.repeat(5000);
+  it('a shape with a long text or cell is named once, and opening and saving keeps every character', () => {
+    const shapes = [
+      box('s1', { kind: 'table', cols: 2, rows: 1, cells: [long, long] }), box('s2', { text: 'x'.repeat(LIMITS.text + 1) }),
+      box('s3', { text: 'x'.repeat(LIMITS.text) }), box('s4', { kind: 'table', cols: 1, rows: 1, cells: ['x'.repeat(LIMITS.text)] }),
+    ];
+    const set = diagramToSet(named({ shapes, links: [] }), info);
+    const view = setToDiagrams(viaFile(set));
+    expect(view.leftOut).toEqual(['s1', 's2'].map((part) => ({ item: 'diagram-1', part, reason: expect.stringContaining('200') })));
+    expect(diagramToSet(view.diagrams[0]!, info)).toStrictEqual(set);
+    // What the reason warns about: the editor cuts a text when it is changed.
+    expect(setShapeText(view.diagrams[0]!.diagram, 's1', long, 0).shapes[0]!.cells![0]).toHaveLength(LIMITS.text);
+  });
+});
+
+describe('small changes on opening are named too', () => {
+  it('part of a column or row', () => {
+    const set = diagramToSet(named({ shapes: [box('s1', { kind: 'table', cols: 2.5, rows: 1, cells: ['a', 'b'] }), box('s2', { cols: 2.5 })], links: [] }), info);
+    const { diagrams: [open], leftOut } = setToDiagrams(set);
+    expect(open!.diagram.shapes[0]).toMatchObject({ cols: 2, rows: 1, cells: ['a', 'b'] });
+    expect(leftOut).toEqual([{ item: 'diagram-1', part: 's1', reason: expect.stringContaining('whole') }]);
+  });
+  it('that the set is a sample', () => {
+    expect(partsOf({ ...teaSet(), sample: true })).toEqual(['sample']);
+    expect(partsOf(teaSet())).toEqual([]);
+  });
+});
+
 describe('damaged sets', () => {
-  const JUNK: unknown[] = [null, undefined, 0, -1, NaN, Infinity, '', 'x', [], [null], {}, { x: 1 }, true, { toString: 1, valueOf: 1 }];
+  const JUNK: unknown[] = [null, undefined, 0, -1, NaN, Infinity, '', 'x', [], [null], {}, { x: 1 }, true, { toString: 1, valueOf: 1 }, 'x'.repeat(201), ['x'.repeat(201)], 1.5];
 
   it('never throw, whichever field is damaged, and what opens is always a diagram the editor accepts', () => {
     const full = (): Obj => ({ ...diagramToSet(named({ ...teaDiagram(), shapes: [...teaDiagram().shapes, box('t1', { kind: 'table', cols: 2, rows: 1, cells: ['a', 'b'] })] }), info), ext: { diagram: { title: 'x' } } });
@@ -126,10 +155,14 @@ describe('damaged sets', () => {
       if (path.length === 0) { expect(() => setToDiagrams(junk as StudySet), where).not.toThrow(); continue; }
       path.slice(0, -1).reduce((value, key) => value[key], set)[path.at(-1)!] = junk;
       expect(() => setToDiagrams(set as StudySet), where).not.toThrow();
-      // The editor's own reader of untrusted data finds nothing to drop, apart from an explicit `false` or `auto`.
-      for (const { diagram } of setToDiagrams(set as StudySet).diagrams) {
-        const plain = (d: Diagram) => ({ shapes: d.shapes.map((s) => s.id), links: d.links.map((l) => l.id) });
-        expect(plain(parseDiagram(diagram)), where).toEqual(plain(diagram));
+      // The editor's own reader of untrusted data drops nothing, and cuts only text that is named.
+      const { diagrams, leftOut } = setToDiagrams(set as StudySet);
+      for (const { diagram } of diagrams) {
+        const cut = new Set(leftOut.filter(({ reason }) => reason.includes('200 characters')).map(({ part }) => part));
+        const words = ({ id, text, cells }: Shape) => (cut.has(id) ? { id } : { id, text, cells });
+        const parsed = parseDiagram(diagram);
+        expect(parsed.shapes.map(words), where).toEqual(diagram.shapes.map((shape) => words(shape.kind === 'table' ? shape : { ...shape, cells: undefined })));
+        expect(parsed.links.map(({ id }) => id), where).toEqual(diagram.links.map(({ id }) => id));
       }
     }
   }, 60_000);
