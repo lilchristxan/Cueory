@@ -1,0 +1,51 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-quiz-old-mac",
+  "title": "New set",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "row-2",
+      "kind": "mcq",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "stem": "Which beats eggs?\nPick one.",
+      "answerType": "single",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Whisk"
+        },
+        {
+          "id": "b",
+          "text": "Ladle"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "rationale": "",
+      "choiceRationales": {}
+    }
+  ]
+}

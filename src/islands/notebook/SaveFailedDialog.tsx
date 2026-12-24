@@ -1,6 +1,7 @@
 import '../../styles/notebook-autosave.css';
 import { useEffect, useRef } from 'react';
 import type { OutageReason } from './autosave';
+import { useLostDialogKeys } from './focus';
 
 interface Props {
   reason: OutageReason;
@@ -14,6 +15,7 @@ interface Props {
  */
 export function SaveFailedDialog({ reason, onDownload, onKeepEditing }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  useLostDialogKeys(true, root, onKeepEditing);
   useEffect(() => {
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.current?.querySelector<HTMLElement>('button')?.focus();

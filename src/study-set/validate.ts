@@ -9,13 +9,14 @@ import type { Schema } from '@tiptap/pm/model';
 import { KIND_DEFAULTS, LIMITS as DIAGRAM_LIMITS, SWATCH_NAMES } from '../islands/diagram';
 import { notebookExtensions } from '../islands/notebook/extensions';
 import { courses } from '../islands/notebook/pages';
-import { ACTIVITY_IDS } from '../lib/math-board/problems';
+import { ACTIVITY_IDS, type ActivityId } from '../lib/math-board/problems';
 import { SITE_NAMES } from '../lib/medkit/sites';
 import { SYRINGE_IDS } from '../lib/medkit/specs';
+import { EMBEDDED, embeddedProblem, isEmbedded } from './picture';
 import {
   ANSWER_TYPES, AUTHOR_ORIGINS, BODY_VIEWS, CASE_KINDS, CASE_STEP_ANSWER_FIELDS, CASE_STEP_KINDS, CHOICE_IDS, CLOCK_FACES,
   CONTAINER_KINDS, DOSE_UNITS, FORMAT, ITEM_ID_PATTERN, ITEM_KINDS, ITEM_STATUSES, LABEL_BANDS, LABEL_MARKS, LIMITS,
-  MASK_SHAPES, MATH_ANSWER_FIELDS, OCCLUSION_MODES, PER_UNITS, PILL_COLORS, PILL_SHAPES, ROUND_UNITS, SET_ID_PATTERN,
+  MASK_SHAPES, MATH_ANSWER_FIELDS, MATH_WORKING, OCCLUSION_MODES, PER_UNITS, PILL_COLORS, PILL_SHAPES, ROUND_UNITS, SET_ID_PATTERN,
   VERSION,
 } from './types';
 
@@ -45,8 +46,23 @@ const join = (path: string, key: string | number): string =>
   typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key;
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+/** A time that exists: `Date` reads 31 February as 3 March, so the day must come back the same. */
+const isTime = (value: string): boolean => {
+  const time = TIME.test(value) ? new Date(value) : undefined;
+  return time !== undefined && !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value.slice(0, 10));
+};
 const CLOCK = /^([01]\d|2[0-3])[0-5]\d$/;
 const BLANK = /\[\[([^\]]*)\]\]/g;
+/**
+ * Whether a note may hold this link: any text that cannot run code or hold a page of its own. Other unusual addresses, such
+ * as "file:", are kept, because the editor draws them without an address and one odd link must not cost a student the file.
+ * Browsers skip spaces and control characters inside the scheme.
+ */
+function isNoteLink(href: unknown): boolean {
+  if (href === undefined || href === null) return true;
+  if (typeof href !== 'string') return false;
+  return !/^(javascript|vbscript|data|blob|filesystem):/i.test(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, ''));
+}
 const COURSE_IDS: readonly string[] = courses.map((course) => course.id);
 const SHAPE_KINDS: readonly string[] = Object.keys(KIND_DEFAULTS);
 const SWATCHES: readonly string[] = Object.keys(SWATCH_NAMES);
@@ -73,6 +89,16 @@ function isSameSitePath(value: string): boolean {
   if (!/^\/(?![/\\])/.test(value) || /[\u0000-\u001F\u007F]/.test(value)) return false;
   try {
     return new URL(value, PATH_BASE).origin === PATH_BASE;
+  } catch {
+    return false;
+  }
+}
+
+/** `URL.canParse` would do, but Safari 16 does not have it. */
+function isWebAddress(value: string): boolean {
+  if (!/^https:\/\/[^/\s]/.test(value)) return false;
+  try {
+    return new URL(value).protocol === 'https:';
   } catch {
     return false;
   }
@@ -203,7 +229,7 @@ class Checker {
 
   time(obj: Obj, key: string, path: string, optional = false): void {
     const value = this.str(obj, key, path, undefined, optional);
-    if (value !== undefined && !(TIME.test(value) && !Number.isNaN(Date.parse(value)))) {
+    if (value !== undefined && !isTime(value)) {
       this.add(join(path, key), 'bad-time', `"${key}" must be a UTC time such as 2026-12-18T17:00:00Z.`);
     }
   }
@@ -237,15 +263,34 @@ class Checker {
     if (value !== undefined && !isSameSitePath(value)) this.add(at, 'not-same-site', 'This must be a path on this site, starting with "/".');
   }
 
-  /** Answer fields that belong in `solution{}`, and the rule that only a sample set carries a `solution{}`. */
-  solution(item: Obj, path: string, fields: readonly string[], sample: unknown): void {
-    for (const field of fields) {
-      if (item[field] !== undefined) this.add(join(path, field), 'answer-outside-solution', `"${field}" is an answer and belongs in "solution".`);
+  /**
+   * Answer fields anywhere in the item but its own `solution{}`, and the rule that only a sample set carries a `solution{}`.
+   * It keeps a list of what is left to look at instead of calling itself, so no depth of nesting can run it out of stack.
+   */
+  solution(item: Obj, path: string, sample: unknown): void {
+    const left: Array<{ value: Obj | unknown[]; at: string }> = [{ value: item, at: path }];
+    for (let next = left.pop(); next; next = left.pop()) {
+      const { value, at } = next;
+      const inside: typeof left = [];
+      for (const [key, entry] of Object.entries(value)) {
+        const own = value === item && key === 'solution';
+        if (own || entry === undefined) continue;
+        const where = join(at, Array.isArray(value) ? Number(key) : key);
+        if (!Array.isArray(value) && ANSWER_FIELDS.has(plainName(key))) this.add(where, 'answer-outside-solution', `"${key}" is an answer and belongs in "solution".`);
+        else if (Array.isArray(entry) || record(entry)) inside.push({ value: entry, at: where });
+      }
+      // The first one comes off the list first, so problems are named in the order of the file. One by one, because a list can be very long.
+      for (let index = inside.length - 1; index >= 0; index -= 1) left.push(inside[index]!);
     }
     const solution = this.obj(item, 'solution', path, true);
     if (solution && sample !== true) this.add(join(path, 'solution'), 'solution-not-allowed', 'Only a sample set may carry a solution.');
   }
 }
+
+/** A field name without capitals, spaces, "_" and "-", so another spelling of an answer field is still found. */
+const plainName = (name: string): string => name.replace(/[\s_-]/g, '').toLowerCase();
+/** Every field name that gives an answer away in a math problem or a case. A second `solution` could hold any of them. */
+const ANSWER_FIELDS: ReadonlySet<string> = new Set([...MATH_ANSWER_FIELDS, ...CASE_STEP_ANSWER_FIELDS, 'solution', 'answers', 'correctIndex'].map(plainName));
 
 interface SetContext {
   sample: unknown;
@@ -283,22 +328,33 @@ export function validate(set: unknown): Problem[] {
     c.uniqueId(source, 'id', at, sourceIds);
     c.str(source, 'title', at);
     const url = c.str(source, 'url', at);
-    if (url !== undefined && !/^https:\/\/[^/\s]/.test(url)) c.add(join(at, 'url'), 'not-https', '"url" must start with https://.');
+    if (url !== undefined && !isWebAddress(url)) c.add(join(at, 'url'), 'not-https', '"url" must be a web address that starts with https://.');
     c.str(source, 'license', at);
   });
 
   const assetIds = new Set<string>();
+  let embedded = 0;
   c.records(set, 'assets', '', (asset, at) => {
     c.uniqueId(asset, 'id', at, assetIds);
     c.oneOf(asset, 'kind', at, ['image']);
-    c.sameSite(c.str(asset, 'path', at), join(at, 'path'));
+    const path = c.str(asset, 'path', at);
+    if (isEmbedded(path)) {
+      embedded += 1;
+      // Past the limit the set is refused anyway, so a file full of pictures is not read to its end.
+      if (embedded <= EMBEDDED.perSet) checkEmbedded(c, asset, path, at, set.sample);
+    } else c.sameSite(path, join(at, 'path'));
     c.str(asset, 'alt', at);
     c.num(asset, 'width', at, 1, Number.MAX_SAFE_INTEGER);
     c.num(asset, 'height', at, 1, Number.MAX_SAFE_INTEGER);
     c.str(asset, 'credit', at);
   });
+  if (embedded > EMBEDDED.perSet) c.add('assets', 'too-many', `A set can hold at most ${EMBEDDED.perSet} pictures of its own.`);
 
   const items = c.list(set, 'items', '') ?? [];
+  const most = LIMITS.set.items.max;
+  if (items.length > most) {
+    c.add('items', 'too-many', `This set has ${items.length.toLocaleString('en-US')} items. A set can hold ${most.toLocaleString('en-US')} at most, so split it into smaller sets.`);
+  }
   // First pass: what items exist, so references between items (derivedFrom, parentId) resolve in any order.
   const itemIds = new Set<string>();
   const notes = new Map<string, Obj>();
@@ -316,6 +372,17 @@ export function validate(set: unknown): Problem[] {
     checkItem(c, item, at, seen, context);
   });
   return c.problems;
+}
+
+/** A picture inside the file (section 3.7). Everyone can see a sample, so its pictures must be on this site. */
+function checkEmbedded(c: Checker, asset: Obj, path: string, where: string, sample: unknown): void {
+  const problem = embeddedProblem(path, asset.width, asset.height);
+  const at = join(where, 'path');
+  if (problem === 'too-long') c.add(at, 'too-long', `A picture in the file must be ${EMBEDDED.chars} characters or fewer.`);
+  else if (problem === 'too-large') c.add(at, 'out-of-range', `A picture in the file must be at most ${EMBEDDED.side} pixels on its longer side.`);
+  else if (problem === 'wrong-size') c.add(where, 'bad-value', '"width" and "height" must be the size of the picture.');
+  else if (problem) c.add(at, 'not-same-site', 'This must be a path on this site, starting with "/", or a PNG, JPEG, WebP or GIF picture.');
+  else if (sample === true) c.add(at, 'not-same-site', 'A picture in a sample set must be a path on this site, starting with "/".');
 }
 
 function checkItem(c: Checker, item: Obj, at: string, seen: Set<string>, context: SetContext): void {
@@ -395,7 +462,8 @@ function checkMcq(c: Checker, item: Obj, at: string, context: SetContext): void 
 
 function checkCloze(c: Checker, item: Obj, at: string): void {
   const text = c.str(item, 'text', at, LIMITS.cloze.text);
-  if (text !== undefined && text.trim()) {
+  // Text over the limit is already refused, and searching a huge one could freeze the tab.
+  if (text !== undefined && text.trim() && text.length <= LIMITS.cloze.text.max) {
     const blanks = [...text.matchAll(BLANK)];
     if (blanks.length === 0) c.add(join(at, 'text'), 'no-blank', '"text" needs at least one [[blank]].');
     for (const blank of blanks) {
@@ -508,12 +576,79 @@ function checkFactor(c: Checker, obj: Obj, key: string, at: string): void {
   for (const part of ['n', 'd']) c.textFields(factor, part, join(at, key), ['value', 'unit']);
 }
 
+/** The 24-hour time at which a case or a chart is read. */
+function checkNow(c: Checker, item: Obj, at: string): void {
+  const now = c.str(item, 'now', at);
+  if (now !== undefined && !CLOCK.test(now)) c.add(join(at, 'now'), 'bad-time', '"now" must be a 24-hour time such as 2045.');
+}
+
+/** The `order` of a case or a chart (`CaseOrder` in `lib/medkit/types.ts`). */
+function checkOrder(c: Checker, item: Obj, at: string): void {
+  const order = c.textFields(item, 'order', at, ['drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber']);
+  if (!order) return;
+  const where = join(at, 'order');
+  c.amount(order, 'dose', where, DOSE_UNITS);
+  const scheduled = c.str(order, 'scheduled', where);
+  if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
+  const site = c.str(order, 'site', where, undefined, true);
+  if (site !== undefined && !SITE_IDS.includes(site)) {
+    c.add(join(where, 'site'), 'unsupported-id', `"${site}" is not a body site this version knows.`, 'warning');
+  }
+}
+
+/** A patient (`PatientBand`), its id aside. */
+function checkPatient(c: Checker, patient: Obj, at: string): void {
+  for (const key of ['name', 'dob', 'mrn']) c.str(patient, key, at);
+  c.texts(patient, 'allergies', at);
+  c.str(patient, 'room', at, undefined, true);
+}
+
+/** A drug label (`DrugLabelData`), its id aside. */
+function checkDrugLabel(c: Checker, label: Obj, at: string): void {
+  for (const key of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'maker']) c.str(label, key, at);
+  for (const key of ['strengthNote', 'storage']) c.str(label, key, at, undefined, true);
+  c.oneOfEach(label, 'marks', at, LABEL_MARKS);
+  c.oneOf(label, 'band', at, LABEL_BANDS);
+  c.oneOf(label, 'container', at, CONTAINER_KINDS);
+  c.amount(label, 'amount', at, DOSE_UNITS);
+  c.amount(label, 'per', at, PER_UNITS);
+}
+
+/** The optional chart and drug label that the math pre-test draws. */
+function checkChart(c: Checker, item: Obj, at: string): void {
+  const chart = c.obj(item, 'chart', at, true);
+  if (chart) {
+    const where = join(at, 'chart');
+    const patient = c.obj(chart, 'patient', where);
+    if (patient) { c.str(patient, 'id', join(where, 'patient')); checkPatient(c, patient, join(where, 'patient')); }
+    checkOrder(c, chart, where);
+    checkNow(c, chart, where);
+  }
+  const label = c.obj(item, 'drugLabel', at, true);
+  if (label) { c.str(label, 'id', join(at, 'drugLabel')); checkDrugLabel(c, label, join(at, 'drugLabel')); }
+}
+
+/** The working says the answer, so only a sample may have it filled in. */
+function checkWorking(c: Checker, item: Obj, at: string, activity: ActivityId): void {
+  const filled = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : typeof value === 'string' && value.trim() !== '');
+  const refuse = (where: string, field: string) => c.add(join(where, field), 'solution-not-allowed', `"${field}" shows how the answer is worked out, so only a sample set may have it filled in.`);
+  for (const [field, empty] of Object.entries(MATH_WORKING[activity])) {
+    const value = item[field];
+    if (typeof empty === 'string' || Array.isArray(empty)) {
+      if (filled(value)) refuse(at, field);
+    } else if (record(value)) {
+      for (const name of Object.keys(empty)) if (filled(value[name])) refuse(join(at, field), name);
+    }
+  }
+}
+
 /** The common fields, then the chosen activity's own fields (answers aside: those live in `solution{}`). */
 function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void {
   const activity = c.oneOf(item, 'activity', at, ACTIVITY_IDS);
   c.records(item, 'order', at, (row, where) => { c.str(row, 'k', where); c.str(row, 'v', where); c.bool(row, 'bold', where, true); });
   c.str(item, 'kicker', at);
   c.str(item, 'trail', at, undefined, true);
+  checkChart(c, item, at);
   const progress = c.obj(item, 'progress', at, true);
   if (progress) {
     const where = join(at, 'progress');
@@ -565,7 +700,8 @@ function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void
       break;
     }
   }
-  c.solution(item, at, MATH_ANSWER_FIELDS, context.sample);
+  if (activity !== undefined && context.sample !== true) checkWorking(c, item, at, activity as ActivityId);
+  c.solution(item, at, context.sample);
 }
 
 function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void {
@@ -573,37 +709,18 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
   if (context.sample !== true) c.add(at, 'sample-only', 'A case can only be in a sample set.');
   c.str(item, 'title', at, { min: 1, max: Number.POSITIVE_INFINITY });
   c.oneOf(item, 'caseKind', at, CASE_KINDS);
-  const now = c.str(item, 'now', at);
-  if (now !== undefined && !CLOCK.test(now)) c.add(join(at, 'now'), 'bad-time', '"now" must be a 24-hour time such as 2045.');
-  const order = c.textFields(item, 'order', at, ['drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber']);
-  if (order) {
-    const where = join(at, 'order');
-    c.amount(order, 'dose', where, DOSE_UNITS);
-    const scheduled = c.str(order, 'scheduled', where);
-    if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
-    const site = c.str(order, 'site', where, undefined, true);
-    if (site !== undefined && !SITE_IDS.includes(site)) {
-      c.add(join(where, 'site'), 'unsupported-id', `"${site}" is not a body site this version knows.`, 'warning');
-    }
-  }
+  checkNow(c, item, at);
+  checkOrder(c, item, at);
 
   const patientIds = new Set<string>();
   c.records(item, 'patients', at, (patient, where) => {
     c.uniqueId(patient, 'id', where, patientIds);
-    for (const key of ['name', 'dob', 'mrn']) c.str(patient, key, where);
-    c.texts(patient, 'allergies', where);
-    c.str(patient, 'room', where, undefined, true);
+    checkPatient(c, patient, where);
   });
   const labelIds = new Set<string>();
   c.records(item, 'labels', at, (label, where) => {
     c.uniqueId(label, 'id', where, labelIds);
-    for (const key of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'maker']) c.str(label, key, where);
-    for (const key of ['strengthNote', 'storage']) c.str(label, key, where, undefined, true);
-    c.oneOfEach(label, 'marks', where, LABEL_MARKS);
-    c.oneOf(label, 'band', where, LABEL_BANDS);
-    c.oneOf(label, 'container', where, CONTAINER_KINDS);
-    c.amount(label, 'amount', where, DOSE_UNITS);
-    c.amount(label, 'per', where, PER_UNITS);
+    checkDrugLabel(c, label, where);
   });
   const rightIds = new Set<string>();
   c.records(item, 'rights', at, (right, where) => { c.uniqueId(right, 'id', where, rightIds); c.str(right, 'name', where); });
@@ -617,9 +734,6 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
     c.present(step, 'right', where);
     if (step.right !== undefined) c.ref(step.right, join(where, 'right'), rightIds, 'this case\'s rights');
     c.str(step, 'prompt', where);
-    for (const field of CASE_STEP_ANSWER_FIELDS) {
-      if (step[field] !== undefined) c.add(join(where, field), 'answer-outside-solution', `"${field}" is an answer and belongs in "solution".`);
-    }
     const unsupportedSyringe = (value: unknown, path: string) => {
       if (typeof value === 'string' && !SYRINGES.includes(value)) c.add(path, 'unsupported-id', `"${value}" is not a syringe this version knows.`, 'warning');
       else if (typeof value !== 'string') c.add(path, 'wrong-type', 'A syringe id must be text.');
@@ -675,20 +789,28 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
       }
     }
   });
-  c.solution(item, at, [], context.sample);
+  c.solution(item, at, context.sample);
 }
 
-/** Every picture in a note's document must come from this site, as the notebook's clip flow requires. */
-function checkDocImages(c: Checker, node: Obj, at: string): void {
+/** Every picture in a note's document must come from this site, as the notebook's clip flow requires, and no link may run code. */
+function checkDocAddresses(c: Checker, node: Obj, at: string): void {
   if (node.type === 'image') {
     const attrs = record(node.attrs) ? node.attrs : {};
     const where = join(join(at, 'attrs'), 'src');
     if (typeof attrs.src !== 'string') c.add(where, 'not-same-site', 'A picture must have a path on this site, starting with "/".');
     else c.sameSite(attrs.src, where);
   }
+  if (Array.isArray(node.marks)) {
+    node.marks.forEach((mark, index) => {
+      const href = record(mark) && mark.type === 'link' && record(mark.attrs) ? mark.attrs.href : undefined;
+      if (!isNoteLink(href)) {
+        c.add(join(join(join(join(at, 'marks'), index), 'attrs'), 'href'), 'bad-value', 'A link in a note must be an address that cannot run code.');
+      }
+    });
+  }
   if (Array.isArray(node.content)) {
     node.content.forEach((child, index) => {
-      if (record(child)) checkDocImages(c, child, join(join(at, 'content'), index));
+      if (record(child)) checkDocAddresses(c, child, join(join(at, 'content'), index));
     });
   }
 }
@@ -701,7 +823,7 @@ function checkNote(c: Checker, item: Obj, at: string, id: string | undefined, co
     else {
       const reason = notebookDocProblem(doc);
       if (reason !== undefined) c.add(join(at, 'doc'), 'bad-value', `"doc" is not a document the notebook can open: ${reason}`);
-      else checkDocImages(c, doc, join(at, 'doc'));
+      else checkDocAddresses(c, doc, join(at, 'doc'));
     }
   }
   const courseId = c.oneOf(item, 'courseId', at, COURSE_IDS);

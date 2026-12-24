@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { markPanelsSeen } from './clock';
+import { expectAccessible } from './expect-accessible';
 import { sizeOf } from './projects';
 
 /**
@@ -136,6 +137,39 @@ test('builds a quiz by keyboard: type, tick with Space, add a choice with Enter,
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('textbox', { name: 'Question', exact: true }).nth(1)).toHaveValue('Second question');
+  await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
+});
+
+test('a late frame never pulls focus from the control a student has moved to', async ({ page }) => {
+  // Hold animation frames, as a slow phone does, and let them go once the student has moved on.
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    const held: FrameRequestCallback[] = [];
+    const w = window as unknown as { holdFrames: boolean; releaseFrames: () => void };
+    w.holdFrames = false;
+    window.requestAnimationFrame = (callback) => (w.holdFrames ? -held.push(callback) : real(callback));
+    w.releaseFrames = () => { w.holdFrames = false; for (const callback of held.splice(0)) callback(performance.now()); };
+  });
+  await open(page);
+  await page.evaluate(() => { (window as unknown as { holdFrames: boolean }).holdFrames = true; });
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(2);
+  const down = page.getByRole('button', { name: 'Move down' }).first();
+  await down.focus();
+  await page.evaluate(() => (window as unknown as { releaseFrames: () => void }).releaseFrames());
+  await expect(down).toBeFocused();
+});
+
+test('Alt + arrow on the drag handle moves the question once', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Question', exact: true }).first().fill('First question');
+  await page.getByRole('button', { name: 'Add question' }).click();
+  const second = page.getByRole('textbox', { name: 'Question', exact: true }).nth(1);
+  await expect(second).toBeFocused();
+  await second.fill('Second question');
+  await page.getByRole('button', { name: 'Drag to reorder' }).first().focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(second).toHaveValue('First question');
   await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
 });
 
@@ -355,6 +389,32 @@ test('Take quiz on an unfinished question says what is missing and moves to it',
   await expect(page.getByText('Question 1 of 1')).toBeVisible();
 });
 
+test('an imported select-all question with one correct choice shows checkboxes and is scored as select-all', async ({ page }) => {
+  const time = '2026-12-18T17:00:00Z';
+  const set = {
+    format: 'cueory-study-set', version: 1, id: 'set-select-all', title: 'Neutral quiz', description: '', language: 'en', created: time, updated: time,
+    author: { name: '', origin: 'user' }, sample: false, scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [],
+    items: [{
+      id: 'q1', kind: 'mcq', status: 'draft', tags: [], sourceIds: [], created: time, updated: time, stem: 'Pick every fruit', answerType: 'multiple',
+      choices: [{ id: 'a', text: 'apple' }, { id: 'b', text: 'red' }], answer: ['a'], rationale: '', choiceRationales: {},
+    }],
+  };
+  await open(page);
+  await page.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('tab', { name: 'File' }).click();
+  await page.getByLabel('Choose a file to import').setInputFiles({ name: 'quiz.cueory.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(set)) });
+  await page.getByRole('button', { name: 'Import 1 question' }).click();
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  const choices = page.getByTestId('pq-options');
+  await expect(choices.getByRole('checkbox')).toHaveCount(2);
+  await expect(choices.getByRole('radio')).toHaveCount(0);
+  // Both ticked is one too many: only the exact choice is right.
+  await choices.getByRole('checkbox', { name: /apple/ }).check();
+  await choices.getByRole('checkbox', { name: /red/ }).check();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByTestId('pq-feedback')).toContainText('Not quite. 1 of 1 correct.');
+});
+
 test('CSV: export has the documented columns and imports back, quotes and commas included', async ({ page }) => {
   await open(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Quiz, "with" quotes');
@@ -366,7 +426,7 @@ test('CSV: export has the documented columns and imports back, quotes and commas
   await page.getByRole('button', { name: 'Import 2 questions' }).click();
   await page.getByRole('button', { name: 'More actions' }).click();
   const menu = page.getByRole('menu', { name: 'More actions' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print', 'Study this set as…']);
   const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name: 'CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('quiz-with-quotes.csv');
   await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
@@ -539,6 +599,27 @@ test('the keyboard shortcuts button opens a dialog that Escape closes', async ({
   await expect(button).toBeFocused();
 });
 
+test('while taking a quiz, number keys and Enter never answer the question behind an open dialog', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'The shortcuts button is on wider screens.');
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  // Clicking plain text in the dialog leaves the focus on the page itself.
+  await dialog.getByRole('heading', { name: 'Keyboard shortcuts' }).click();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+  // With the dialog closed the keys work again.
+  await page.locator('.pq-take-question').focus();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
+});
+
 test('a picture can be added to a question and removed', async ({ page }) => {
   await open(page);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', 'base64');
@@ -620,6 +701,91 @@ test('dialogs trap Tab and return focus to the control that opened them', async 
   }
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(opener).toBeFocused();
+});
+
+test('the print dialog keeps Tab inside and closes with Escape, also after a click on a blank part of it', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  const more = page.getByRole('button', { name: 'More actions' });
+  await more.press('Enter');
+  await page.getByRole('menuitem', { name: 'Print' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  for (const [key, landsOn] of [['Tab', dialog.getByRole('button', { name: 'Close' })], ['Shift+Tab', dialog.locator('.pq-button-primary')]] as const) {
+    // The heading takes no focus, so the click leaves focus on the page behind.
+    await dialog.getByRole('heading', { name: 'Print' }).click();
+    await page.keyboard.press(key);
+    await expect(landsOn).toBeFocused();
+    for (let i = 0; i < 7; i += 1) {
+      await page.keyboard.press(key);
+      const ring = await dialog.locator(':focus').evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(ring, 'focus is visible').toBe('solid');
+    }
+  }
+  await dialog.getByRole('heading', { name: 'Print' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(more).toBeFocused();
+});
+
+/**
+ * With `dialog` open and focus lost by a click on its heading: the break note (a stand-in for the real one, which waits half an
+ * hour) and the break ideas it opens keep their own keys, and one Escape closes one thing.
+ */
+async function expectNoteKeepsItsKeys(page: Page, dialog: Locator) {
+  // The import dialog downloads the first time, and takes focus when it opens.
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button><button type="button">ideas next</button>';
+    document.body.append(note, ideas);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove();
+    });
+  });
+  const noteClose = page.getByRole('button', { name: 'note close' });
+  await noteClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await dialog.getByRole('heading').first().click();
+  await page.evaluate(() => (document.querySelector('#ideas') as HTMLDialogElement).showModal());
+  await expect(page.getByRole('button', { name: 'ideas close' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'ideas next' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('heading').first().click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(noteClose).toBeVisible();
+}
+
+test('a dialog leaves the keys of a break note on top of it alone', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expectNoteKeepsItsKeys(page, page.getByRole('dialog', { name: 'Import questions' }));
+});
+
+test('the print dialog leaves the keys of a break note on top of it alone', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await expectNoteKeepsItsKeys(page, page.getByRole('dialog', { name: 'Print' }));
+});
+
+test('the export menu and the print dialog are accessible and big enough to tap', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).press('Enter');
+  await expectAccessible(page, 'menu', 'export menu');
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await expectAccessible(page, 'dialog', 'print');
 });
 
 test('the home page vial now says practice quiz and links to the builder, with the same picture', async ({ page }) => {

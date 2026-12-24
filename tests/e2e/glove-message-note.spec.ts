@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
 import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
+import { keepSkyStill } from './clock';
 import { renderedSize } from './tap-target-rules';
 
 // The message-glove note: 30 minutes into a visit, then every 30 minutes, on every page except games (src/islands/
@@ -12,6 +13,7 @@ const note = (page: Page) => page.getByTestId('glove-note');
 
 /** Fake time from START; the launch-list pop-up and promo panel count as already seen so they never get in the way. */
 async function openAt(page: Page, path: string) {
+  await keepSkyStill(page);
   await page.clock.install({ time: new Date(START) });
   await page.addInitScript((key) => {
     try {

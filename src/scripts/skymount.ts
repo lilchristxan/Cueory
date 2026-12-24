@@ -131,7 +131,8 @@ export function mountSky(
     if (active) return;
     const candidate = root.ownerDocument.createElement('canvas');
     candidate.setAttribute('aria-hidden', 'true');
-    candidate.hidden = true;
+    // Not `hidden`: that is display: none, and the renderer measures the canvas to time a test frame before it starts.
+    candidate.setAttribute('data-sky-starting', '');
     const instance: Instance = {
       canvas: candidate,
       loseContext() {
@@ -166,7 +167,7 @@ export function mountSky(
         return;
       }
       instance.dispose = dispose;
-      candidate.hidden = false;
+      candidate.removeAttribute('data-sky-starting');
     } catch {
       // A missing context or failed shader must never hide the still sky.
       if (active === instance) stop();

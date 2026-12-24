@@ -184,7 +184,10 @@ test.describe('organizer editor', () => {
     const b = (await boil.boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2 + 40, { steps: 6 });
+    await page.mouse.move(b.x + b.width / 2 + 64, b.y + b.height / 2 + 32, { steps: 5 });
+    // Simulate a browser delivering the release before the final move reaches the editor.
+    await page.evaluate(() => window.addEventListener('pointermove', (event) => event.stopPropagation(), { capture: true, once: true }));
+    await page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2 + 40);
     await page.mouse.up();
     const a = (await boil.boundingBox())!;
     expect(Math.round(a.x - b.x)).toBe(80);

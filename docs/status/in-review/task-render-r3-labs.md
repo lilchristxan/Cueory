@@ -1,0 +1,1 @@
+status: Med-Surg Render r3 (#1565): plain TS labs model (panels, units, reference ranges, high/low/critical flags with non-colour badges/icons, stay trends), labeled non-clinical sample fixture, and unit tests.
