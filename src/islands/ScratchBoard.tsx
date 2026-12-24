@@ -7,9 +7,9 @@
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
  */
 import FullscreenButton from './FullscreenButton';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { CalcState } from '../lib/math-board/calculator';
-import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
+import MathReadAloudButton from './question-shell/MathReadAloudButton';
 import type { ActivityId, Progress } from '../lib/math-board/problems';
 import BoardShell from './BoardShell';
 import PracticeMoreMenu from './PracticeMoreMenu';
@@ -48,22 +48,6 @@ export default function ScratchBoard(props: BoardProps) {
   const countRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (pretest?.focus) countRef.current?.focus(); }, [pretest?.focus]);
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
-  const [playing, setPlaying] = useState(false);
-  const [reader, setReader] = useState<ReadAloud | null>(null);
-  const [canRead, setCanRead] = useState(false);
-
-  useEffect(() => {
-    const r = browserReadAloud();
-    setReader(r);
-    setCanRead(r.canRead);
-    const off = r.subscribe(() => setPlaying(r.playing));
-    // The voice list can fill in after load; a loaded list with no usable voice hides the button instead of leaving it dead.
-    const unwatch = r.watchVoices(() => setCanRead(r.canRead));
-    return () => { unwatch(); off(); r.stop(); };
-  }, []);
-  useEffect(() => { reader?.stop(); }, [speech, reader]);
-
-  const speak = () => reader?.toggle(speech);
 
   return (
     <BoardShell
@@ -112,7 +96,7 @@ export default function ScratchBoard(props: BoardProps) {
         <div data-question-scope>{children}</div>
         <div className="mb-actions" data-testid="box-actions">
           <span className="mb-sample" data-testid="sample-label">Sample, held for nurse review</span>
-          {canRead ? <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
+          <MathReadAloudButton text={speech} />
           {extraActions}
           <IconButton icon="flag" label="Flag this question" variant="bare" flagOpener testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
