@@ -36,4 +36,5 @@ export const PRESETS: Record<SurfaceId, { layout: Layout; features: ShellFeature
   'fill-in-practice': { layout: 'page', features: { ...pageFeatures } },
   'label-it': { layout: 'page', features: { ...pageFeatures } },
   'pretest-lockdown': { layout: 'page', features: { ...pageFeatures } },
+  adaptive: { layout: 'page', features: { ...pageFeatures, tachyyy: 'stopwatch' } },
 };

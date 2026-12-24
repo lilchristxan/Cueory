@@ -5,7 +5,7 @@ import type { SurfaceId } from '../../src/islands/question-shell/types';
 const mathSurfaces: readonly SurfaceId[] = ['math-practice', 'math-pretest', 'math-case'];
 const pageSurfaces: readonly SurfaceId[] = [
   'questions', 'unit-pretest', 'learn', 'review', 'fill-in', 'cards', 'organizer-sort',
-  'quiz-taker', 'fill-in-practice', 'label-it', 'pretest-lockdown',
+  'quiz-taker', 'fill-in-practice', 'label-it', 'pretest-lockdown', 'adaptive',
 ];
 
 // List non-math calculator exceptions with their reason when one is approved.
@@ -44,5 +44,12 @@ describe('question shell presets', () => {
     expect(PRESETS['math-practice'].features).toMatchObject({ tachyyy: 'stopwatch', crossOut: true });
     expect(PRESETS.questions.features).toMatchObject({ tachyyy: 'stopwatch', crossOut: true });
     expect(PRESETS.cards.features).toMatchObject({ tachyyy: false, crossOut: false });
+  });
+
+  it('uses the learning page preset for adaptive sessions', () => {
+    expect(PRESETS.adaptive).toMatchObject({
+      layout: 'page',
+      features: { tachyyy: 'stopwatch', fullscreen: false, crossOut: false },
+    });
   });
 });
