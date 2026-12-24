@@ -155,7 +155,8 @@ function parseInlineMarkdown(text: string): JSONContent[] {
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push({ type: 'text', text: token.slice(1, -1), marks: [{ type: 'italic' }] });
     } else if (token.startsWith('`') && token.endsWith('`')) {
-      nodes.push({ type: 'text', text: token.slice(1, -1), marks: [{ type: 'code' }] });
+      // The notebook has no code style, and one it does not know would make the editor open the whole page empty.
+      nodes.push({ type: 'text', text: token.slice(1, -1) });
     } else if (token.startsWith('[')) {
       const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (m) nodes.push({ type: 'text', text: m[1]!, marks: [{ type: 'link', attrs: { href: m[2]! } }] });
@@ -189,7 +190,6 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       continue;
     }
     if (line.startsWith('```')) {
-      const lang = line.slice(3).trim();
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i]!.startsWith('```')) {
@@ -197,11 +197,16 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
         i++;
       }
       if (i < lines.length && lines[i]!.startsWith('```')) i++;
-      content.push({
-        type: 'codeBlock',
-        attrs: lang ? { language: lang } : {},
-        content: codeLines.length ? [{ type: 'text', text: codeLines.join('\n') }] : [],
-      });
+      // Plain text with its line breaks, for the same reason as code inside a sentence.
+      if (codeLines.some((codeLine) => codeLine.trim() !== '')) {
+        content.push({
+          type: 'paragraph',
+          content: codeLines.flatMap((codeLine, n): JSONContent[] => [
+            ...(n > 0 ? [{ type: 'hardBreak' }] : []),
+            ...(codeLine ? [{ type: 'text', text: codeLine }] : []),
+          ]),
+        });
+      }
       continue;
     }
     if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
