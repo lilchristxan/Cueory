@@ -176,9 +176,18 @@ export function canonicalize(set: StudySet): StudySet {
   return canonicalObject(set as unknown as Obj) as unknown as StudySet;
 }
 
-/** The set as file text. The same set always gives the same text, whatever order its keys were added in. */
+const tooLarge = (text: string): boolean =>
+  // A character is at most three bytes in UTF-8, so most files need no exact count.
+  text.length * 3 > MAX_FILE_BYTES && new TextEncoder().encode(text).length > MAX_FILE_BYTES;
+
+/**
+ * The set as file text. The same set always gives the same text, whatever order its keys were added in. A set that would
+ * be too large to open again with its line breaks and spaces is written without them.
+ */
 export function serialize(set: StudySet): string {
-  return `${JSON.stringify(canonicalize(set), null, 2)}\n`;
+  const canonical = canonicalize(set);
+  const text = `${JSON.stringify(canonical, null, 2)}\n`;
+  return tooLarge(text) ? `${JSON.stringify(canonical)}\n` : text;
 }
 
 /** Turns a file of version `n` into version `n + 1`. A pure function: it returns a new object. */
@@ -209,10 +218,25 @@ export type ParseResult =
 const refuse = (code: ParseProblem['code'], message: string, path = ''): ParseResult =>
   ({ ok: false, problems: [{ path, code, message, level: 'error' }] });
 
+/** Far deeper than any real set, and shallow enough that every reader and `structuredClone` can walk it. */
+const MAX_DEPTH = 200;
+
+/** What is wrong with the data anywhere in it, known field or not. It uses no recursion, so depth cannot make it fail. */
+function look(data: Obj): { tooDeep: boolean; tooLargeNumber: boolean } {
+  let level: unknown[] = [data];
+  let tooLargeNumber = false;
+  for (let depth = 0; level.length > 0; depth += 1) {
+    if (depth > MAX_DEPTH) return { tooDeep: true, tooLargeNumber };
+    // JSON.parse reads a number like 1e999 as Infinity, which JSON cannot write.
+    tooLargeNumber ||= level.some((value) => value === Infinity || value === -Infinity);
+    level = level.flatMap((value) => (typeof value === 'object' && value !== null ? Object.values(value) : []));
+  }
+  return { tooDeep: false, tooLargeNumber };
+}
+
 /** Reads file text. It never throws: a file that cannot be used comes back with every reason why. */
 export function parse(source: string): ParseResult {
-  // A character is at most three bytes in UTF-8, so most files need no exact count.
-  if (source.length * 3 > MAX_FILE_BYTES && new TextEncoder().encode(source).length > MAX_FILE_BYTES) {
+  if (tooLarge(source)) {
     return refuse('too-large', 'This file is larger than 8 MB.');
   }
   let data: unknown;
@@ -222,6 +246,8 @@ export function parse(source: string): ParseResult {
     return refuse('not-json', 'This file is not readable JSON.');
   }
   if (!record(data)) return refuse('not-object', 'A study set must be a JSON object.');
+  const { tooDeep, tooLargeNumber } = look(data);
+  if (tooDeep) return refuse('not-json', 'This file is damaged or too deeply nested to read.');
   if (data.format !== FORMAT) return refuse('wrong-format', `This is not a Cueory study set ("format" must be "${FORMAT}").`, 'format');
   const { version } = data;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
@@ -233,11 +259,11 @@ export function parse(source: string): ParseResult {
   try {
     const set = canonicalObject(migrate(data));
     const problems = validate(set);
-    return problems.some((problem) => problem.level === 'error')
-      ? { ok: false, problems }
-      : { ok: true, set: set as unknown as StudySet, problems };
+    if (problems.some((problem) => problem.level === 'error')) return { ok: false, problems };
+    // Said last, because the validator names the field when it knows it.
+    if (tooLargeNumber) return refuse('not-json', 'This file has a number that is too large to keep.');
+    return { ok: true, set: set as unknown as StudySet, problems };
   } catch {
-    // Reached by a file nested so deeply that walking through it runs out of stack.
     return refuse('not-json', 'This file is damaged or too deeply nested to read.');
   }
 }
