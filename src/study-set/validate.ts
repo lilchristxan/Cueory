@@ -45,8 +45,23 @@ const join = (path: string, key: string | number): string =>
   typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key;
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+/** A time that exists: `Date` reads 31 February as 3 March, so the day must come back the same. */
+const isTime = (value: string): boolean => {
+  const time = TIME.test(value) ? new Date(value) : undefined;
+  return time !== undefined && !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value.slice(0, 10));
+};
 const CLOCK = /^([01]\d|2[0-3])[0-5]\d$/;
 const BLANK = /\[\[([^\]]*)\]\]/g;
+/**
+ * Whether a note may hold this link: any text that cannot run code or hold a page of its own. Other unusual addresses, such
+ * as "file:", are kept, because the editor draws them without an address and one odd link must not cost a student the file.
+ * Browsers skip spaces and control characters inside the scheme.
+ */
+function isNoteLink(href: unknown): boolean {
+  if (href === undefined || href === null) return true;
+  if (typeof href !== 'string') return false;
+  return !/^(javascript|vbscript|data|blob|filesystem):/i.test(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, ''));
+}
 const COURSE_IDS: readonly string[] = courses.map((course) => course.id);
 const SHAPE_KINDS: readonly string[] = Object.keys(KIND_DEFAULTS);
 const SWATCHES: readonly string[] = Object.keys(SWATCH_NAMES);
@@ -203,7 +218,7 @@ class Checker {
 
   time(obj: Obj, key: string, path: string, optional = false): void {
     const value = this.str(obj, key, path, undefined, optional);
-    if (value !== undefined && !(TIME.test(value) && !Number.isNaN(Date.parse(value)))) {
+    if (value !== undefined && !isTime(value)) {
       this.add(join(path, key), 'bad-time', `"${key}" must be a UTC time such as 2026-12-18T17:00:00Z.`);
     }
   }
@@ -395,7 +410,8 @@ function checkMcq(c: Checker, item: Obj, at: string, context: SetContext): void 
 
 function checkCloze(c: Checker, item: Obj, at: string): void {
   const text = c.str(item, 'text', at, LIMITS.cloze.text);
-  if (text !== undefined && text.trim()) {
+  // Text over the limit is already refused, and searching a huge one could freeze the tab.
+  if (text !== undefined && text.trim() && text.length <= LIMITS.cloze.text.max) {
     const blanks = [...text.matchAll(BLANK)];
     if (blanks.length === 0) c.add(join(at, 'text'), 'no-blank', '"text" needs at least one [[blank]].');
     for (const blank of blanks) {
@@ -678,17 +694,25 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
   c.solution(item, at, [], context.sample);
 }
 
-/** Every picture in a note's document must come from this site, as the notebook's clip flow requires. */
-function checkDocImages(c: Checker, node: Obj, at: string): void {
+/** Every picture in a note's document must come from this site, as the notebook's clip flow requires, and no link may run code. */
+function checkDocAddresses(c: Checker, node: Obj, at: string): void {
   if (node.type === 'image') {
     const attrs = record(node.attrs) ? node.attrs : {};
     const where = join(join(at, 'attrs'), 'src');
     if (typeof attrs.src !== 'string') c.add(where, 'not-same-site', 'A picture must have a path on this site, starting with "/".');
     else c.sameSite(attrs.src, where);
   }
+  if (Array.isArray(node.marks)) {
+    node.marks.forEach((mark, index) => {
+      const href = record(mark) && mark.type === 'link' && record(mark.attrs) ? mark.attrs.href : undefined;
+      if (!isNoteLink(href)) {
+        c.add(join(join(join(join(at, 'marks'), index), 'attrs'), 'href'), 'bad-value', 'A link in a note must be an address that cannot run code.');
+      }
+    });
+  }
   if (Array.isArray(node.content)) {
     node.content.forEach((child, index) => {
-      if (record(child)) checkDocImages(c, child, join(join(at, 'content'), index));
+      if (record(child)) checkDocAddresses(c, child, join(join(at, 'content'), index));
     });
   }
 }
@@ -701,7 +725,7 @@ function checkNote(c: Checker, item: Obj, at: string, id: string | undefined, co
     else {
       const reason = notebookDocProblem(doc);
       if (reason !== undefined) c.add(join(at, 'doc'), 'bad-value', `"doc" is not a document the notebook can open: ${reason}`);
-      else checkDocImages(c, doc, join(at, 'doc'));
+      else checkDocAddresses(c, doc, join(at, 'doc'));
     }
   }
   const courseId = c.oneOf(item, 'courseId', at, COURSE_IDS);

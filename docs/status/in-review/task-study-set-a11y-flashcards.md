@@ -1,0 +1,1 @@
+status: Import and export accessibility on `/cards`: Tab stays in the import dialog after a click on a blank part of it, file problems are tied to the file field and announced (an empty file now says so), the card count and the finished import are announced, the file field has a 44 px tap area with the same look, and Tab from the export menu carries on from its button.

@@ -195,7 +195,9 @@
 .fc-tab[aria-selected='true'] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 700; }
 .fc-paste { display: block; width: 100%; height: var(--fc-dialog-box); box-sizing: border-box; resize: none; padding: var(--nb-rem-750) var(--nb-rem-875); border: var(--nb-px-1) solid var(--color-control); border-radius: var(--nb-radius); background: var(--study-page); color: var(--color-ink); font-size: var(--nb-rem-1000); line-height: 1.75; }
 .fc-preview { display: flex; justify-content: space-between; margin-top: var(--nb-rem-750); color: var(--color-ink-soft); font-size: var(--nb-small-size); line-height: var(--fc-label-line); }
-.fc-file-input { display: block; width: 100%; color: var(--color-ink); }
+/* The padding makes the tap area 44 px tall; the margin and the outline take it back, so nothing moves or looks different. */
+.fc-file-input { display: block; width: calc(100% + 2 * var(--nb-rem-625)); box-sizing: border-box; margin: calc(-1 * var(--nb-rem-625)); padding: var(--nb-rem-625); color: var(--color-ink); }
+.fc-app .fc-file-input:focus-visible { border-radius: calc(var(--radius-sm) + var(--nb-rem-625)); outline-offset: calc(var(--nb-px-2) - var(--nb-rem-625)); }
 .fc-error { margin: var(--nb-rem-750) 0 0; padding-left: var(--nb-rem-750); border-left: var(--nb-px-3) solid var(--color-copper); }
 .fc-keys { display: grid; grid-template-columns: auto 1fr; gap: var(--nb-rem-500) var(--nb-rem-1500); margin: 0; }
 .fc-keys dt { font-weight: 700; }
