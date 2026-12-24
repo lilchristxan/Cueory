@@ -97,7 +97,7 @@ describe('every item of a set is accounted for in every tool', () => {
   it('lists fill-in lines without a blank when another tool opens the set', () => {
     const set = toolFor('fill-in').toSet({ title: 'Lines', lines: [parseLine('A heading', newId()), parseLine('Stir the [[soup]].', newId())] }, info).set;
     const r = json(set, 'flashcards');
-    expect(r.refused).toEqual([{ text: 'A heading', reason: 'It has no blank.' }]);
+    expect(r.refused).toEqual([{ text: 'A heading', reason: 'It has no blank that can be read.' }]);
     expect(r.total).toBe(2);
     expect(json(set, 'fill-in').carried.map(({ text }) => text)).toEqual(['A heading', 'Stir the [[soup]].']);
   });
@@ -149,6 +149,15 @@ describe('older CSV files', () => {
     expect(report(quizCsv(quiz), 'quiz').set.items[0]).toMatchObject({ stem: text, rationale: text, choices: [{ text }, { text: 'Other' }] });
   });
 
+  it('leaves an apostrophe in a file from before the guard alone, and marks a guarded file the way the set writer does', () => {
+    expect(report("front,back\r\n'-ish,'+5", 'flashcards').carried).toEqual([{ text: "'-ish", detail: "'+5" }]);
+    expect(report("'-ish [[word]]", 'fill-in').carried).toEqual([{ text: "'-ish [[word]]" }]);
+    const set = setOf([term('t1', '-ish', "'=1"), cloze('c1', '+5 [[word]]')]);
+    expect(`${flashcardsCsv([{ front: '-ish', back: "'=1" }])}\r\n`).toBe(exportCsv(set, 'flashcards').csv);
+    expect(fillInCsv([parseLine('+5 [[word]]', 'l1')])).toBe(exportCsv(set, 'fill-in').csv);
+    expect(flashcardsCsv([{ front: 'Whisk', back: 'Beats eggs' }])).toBe('front,back\r\nWhisk,Beats eggs');
+  });
+
   it('takes the guard off the files the study-set writer makes', () => {
     const set = setOf([term('t1', '-ish', '+5'), cloze('c1', '-ish [[word]]'), mcq('m1', '-ish', ['=1', 'B'], ['a'])]);
     const csv = (shape: CsvShape) => exportCsv(set, shape).csv;
@@ -160,9 +169,25 @@ describe('older CSV files', () => {
   });
 });
 
+describe('more lines than fill-in holds', () => {
+  const total = 305;
+  it.each([
+    ['cloze items', Array.from({ length: total }, (_, i) => `Line ${i} [[word]]`)],
+    ['lines without a blank', Array.from({ length: total }, (_, i) => `Line ${i}`)],
+  ])('lists every one of the %s past the limit', (_, lines) => {
+    const r = report(lines.join('\n'), 'fill-in');
+    expect(r.carried).toHaveLength(300);
+    expect(r.refused).toHaveLength(5);
+    expect(r.refused[0]).toEqual({ text: lines[300], reason: 'A fill-in holds up to 300 lines.' });
+    expect(r.total).toBe(total);
+    expect(toolFor('fill-in').fromSet(r.set).lines).toHaveLength(300);
+  });
+});
+
 describe('files that cannot be used', () => {
   it('says why in plain words', () => {
     expect(errors('', 'flashcards')).toEqual(['This file is empty.']);
+    expect(errors('front,back\n', 'flashcards')).toEqual(['There is nothing to import in this file.']);
     expect(errors('a\0b', 'flashcards')).toEqual(['This is not a text file.']);
     expect(errors('{"a":1}', 'quiz', 'x.json')).toEqual(['This is not a Cueory study set.']);
     expect(errors('{"a":', 'quiz', 'x.json')).toEqual(['This file is not readable JSON.']);
@@ -239,7 +264,7 @@ describe('export', () => {
     expect(exportFiles('quiz', quiz, info).map(({ left }) => left)).toEqual([['Not exported: 1 picture.'], ['Not exported: 1 picture.'], ['Not exported: 1 picture.']]);
     const lines = [parseLine('A heading', 'l1'), parseLine('Stir the [[soup]].', 'l2')];
     const files = exportFiles('fill-in', { title: '', lines }, info);
-    expect(files.map(({ left }) => left)).toEqual([[], ['Not exported: 1 line without a blank.'], []]);
+    expect(files.map(({ left }) => left)).toEqual([[], ['Not exported: 1 line without a blank that can be read.'], []]);
     expect(toolFor('fill-in').fromSet(report(files[0]!.text, 'fill-in', 'a.json').set).lines.map(serializeLine)).toEqual(['A heading', 'Stir the [[soup]].']);
   });
 });

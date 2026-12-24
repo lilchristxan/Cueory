@@ -15,7 +15,7 @@ import { convertSet, type Entry } from './convert';
 import { detectFormat, MAX_CSV_BYTES, readSetCsv, type CsvFormat } from './csv';
 import { readCsv } from './csv-core';
 import { FILE_EXTENSION, MAX_FILE_BYTES, parse } from './json';
-import { unguardCell } from './older/cells';
+import { GUARDED, unguardCell } from './older/cells';
 import { previewOf, toolFor, type Mode, type NewSet, type Preview } from './tools';
 import { FORMAT, type McqItem, type StudyItem, type StudySet, type TermItem } from './types';
 import { validate, type Problem } from './validate';
@@ -108,8 +108,8 @@ function readCards(text: string, header: boolean, info: NewSet): Read {
   const first = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/, 1)[0] ?? '';
   const delimiter = header ? undefined : first.includes('\t') && !first.includes(',') ? '\t' : ',';
   const rows = readCsv(text, delimiter ? { delimiter } : {}).map((cells, index) => ({ row: index + 1, cells })).filter(({ cells }) => filled(cells));
-  if (header) rows.shift();
-  const cards = rows.map(({ row, cells }) => ({ id: `card-${row}`, front: unguardCell(oneLine(cells[0] ?? '')), back: unguardCell(oneLine(cells[1] ?? '')) }));
+  const decode = header && rows.shift()?.cells[0]?.trim() === GUARDED.flashcards ? unguardCell : (cell: string) => cell;
+  const cards = rows.map(({ row, cells }) => ({ id: `card-${row}`, front: decode(oneLine(cells[0] ?? '')), back: decode(oneLine(cells[1] ?? '')) }));
   const deck = { title: '', nextId: 1, cards };
   const unread = rows.filter(({ cells }) => !filled(cells.slice(0, 2))).map(({ cells }) => ({ text: quoted(cells), reason: 'The first two columns are empty.' }));
   return { ok: true, native: true, set: deckToSet(deck, info), unread, notes: extraCells(rows.filter(({ cells }) => filled(cells.slice(0, 2))), 2) };
@@ -120,11 +120,12 @@ function readLines(text: string, plain: boolean, info: NewSet): Read {
   const source = text.replace(/^\uFEFF/, '');
   const rows = (plain ? source.split(/\r\n|\r|\n/).map((line) => [line]) : readCsv(source, { delimiter: ',' }))
     .map((cells, index) => ({ row: index + 1, cells })).filter(({ cells }) => filled(cells));
-  if (rows[0]?.cells[0]?.trim() === FILL_IN_HEADER) rows.shift();
+  const header = rows[0]?.cells[0]?.trim() === FILL_IN_HEADER ? rows.shift() : undefined;
+  const guarded = header?.cells.some((cell) => cell.trim() === GUARDED['fill-in']);
   const [used, empty] = [rows.filter(({ cells }) => cells[0]!.trim()), rows.filter(({ cells }) => !cells[0]!.trim())];
   const lines = used.map(({ row, cells }) => {
     const cell = cells[0]!.trim();
-    return parseLine(plain ? cell : unguardCell(cell), `line-${row}`);
+    return parseLine(guarded ? unguardCell(cell) : cell, `line-${row}`);
   });
   return {
     ok: true, native: true, set: linesToSet({ title: '', lines }, info), notes: extraCells(used, 1),
@@ -172,7 +173,9 @@ export function readSource(source: Source, mode: Mode, options: ReadOptions): Re
   if (!text.replace(/^\uFEFF/, '').trim()) return fail('This file is empty.');
   const garbled = text.includes('\uFFFD') ? ['Some letters could not be read. Save the file as UTF-8, then choose it again.'] : [];
   const read = readText(source, mode, options, info, name !== null && /\.json$/i.test(name));
-  return read.ok ? { ...read, notes: [...garbled, ...read.notes] } : read;
+  if (!read.ok) return read;
+  if (name !== null && read.set.items.length + read.unread.length + looseLines(read.set).length === 0) return fail('There is nothing to import in this file.');
+  return { ...read, notes: [...garbled, ...read.notes] };
 }
 
 function readText(source: Source, mode: Mode, options: ReadOptions, info: NewSet, jsonFile: boolean): Read {
@@ -278,8 +281,11 @@ function leftOut(set: StudySet, drops: readonly string[]): string[] {
 const TOOL_NOTES = ['flashcards', 'practiceQuiz', 'fillIn', 'notebookBackup', 'cardFile', 'fillInFile'];
 
 /** Lines of the fill-in tool that have no blank. They are not items, so no other tool can use them. */
-const linesWithoutBlank = (set: StudySet): Row[] =>
-  setToLines({ ...set, items: [] }).lines.map((line) => ({ text: serializeLine(line), reason: 'It has no blank.' }));
+function looseLines(set: StudySet): string[] {
+  const saved = record(set.ext?.fillIn) ? set.ext.fillIn.otherLines : undefined;
+  // One at a time, because the tool's own view stops at the most lines it holds.
+  return Array.isArray(saved) ? saved.flatMap((line) => setToLines({ ...set, items: [], ext: { fillIn: { otherLines: [line] } } }).lines.map(serializeLine)) : [];
+}
 
 const withLimit = ({ reason, limit }: Pick<Entry, 'reason' | 'limit'>): string =>
   limit === undefined ? reason : `${reason.replace(/\.$/, '')} (limit ${limit}).`;
@@ -288,6 +294,10 @@ const withLimit = ({ reason, limit }: Pick<Entry, 'reason' | 'limit'>): string =
 function reasonFor(source: StudyItem | undefined, reason: string): string {
   return source?.kind === 'mcq' && reason.startsWith('The wrong choices and explanations are kept') ? 'A card has no wrong choices.' : reason;
 }
+
+/** The most lines the fill-in tool holds. */
+const MAX_LOOSE = 300;
+const FULL = `A fill-in holds up to ${MAX_LOOSE} lines.`;
 
 export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report {
   const tool = toolFor(mode);
@@ -312,21 +322,26 @@ export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report
   const fits = ({ sourceId }: Entry): boolean => !over.has(sourceId);
   const items = entries.set.items.filter((item) => !over.has(item.id) && !over.has(item.derivedFrom ?? ''));
   const filledIds = new Set(entries.defaulted.map(({ sourceId }) => sourceId));
-  const set = { ...entries.set, items };
-  const carriedSet = { ...set, items: items.filter((item) => !filledIds.has(byId.has(item.id) ? item.id : item.derivedFrom!)) };
+  // Fill-in stops at a number of lines. Those past it are listed like any other item it cannot use.
+  const loose = looseLines(source);
+  const past = new Set(mode === 'fill-in' ? setToLines({ ...entries.set, items }).skipped : []);
+  const pastRows = items.filter(({ id }) => past.has(id)).map((item): Row => ({ text: previewOf(item).text, reason: FULL }));
+  const set = { ...entries.set, items: items.filter(({ id }) => !past.has(id)) };
+  const carriedSet = { ...set, items: set.items.filter((item) => !filledIds.has(byId.has(item.id) ? item.id : item.derivedFrom!)) };
   const carried = tool.previews(carriedSet);
-  const loose = linesWithoutBlank(source);
   const respaced = mode === 'fill-in' && !read.native ? setToLines(set).changed.length : 0;
   return {
     set,
     total: source.items.length + loose.length + read.unread.length,
     carried,
-    filled: entries.defaulted.filter(fits).map(({ sourceId, reason }) => ({ sourceId, reason: reasonFor(byId.get(sourceId), reason), items: made.get(sourceId) ?? [] })),
-    refused: [...entries.refused.map(row), ...(mode === 'fill-in' ? [] : loose)],
+    filled: entries.defaulted.filter(fits).map(({ sourceId, reason }) => ({
+      sourceId, reason: reasonFor(byId.get(sourceId), reason), items: (made.get(sourceId) ?? []).filter(({ id }) => !past.has(id)),
+    })).filter(({ items: kept }) => kept.length > 0),
+    refused: [...entries.refused.map(row), ...(mode === 'fill-in' ? [...loose.slice(MAX_LOOSE).map((text) => ({ text, reason: FULL })), ...pastRows] : loose.map((text) => ({ text, reason: 'It has no blank that can be read.' })))],
     tooLong: [...entries.tooLong.map(row), ...[...over].map(([sourceId, problem]) => row({ sourceId, ...problem }))],
     unread: read.unread,
     notes: read.notes,
-    left: read.native ? [] : [...leftOut(set, tool.drops), ...(respaced ? [`extra spacing in ${respaced} ${respaced === 1 ? 'line' : 'lines'}`] : [])],
+    left: read.native ? [] : [...leftOut(set, tool.drops), ...(respaced ? [`the exact spacing or brackets of ${respaced} ${respaced === 1 ? 'line' : 'lines'}`] : [])],
   };
 }
 

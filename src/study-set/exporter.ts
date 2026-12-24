@@ -50,7 +50,7 @@ export function exportFiles<M extends Mode>(mode: M, native: Natives[M], info: N
     const lines = mode === 'fill-in' ? count - set.items.length : 0;
     files.push({
       id: 'csv', name: 'CSV', filename: `${base}.csv`, mime: 'text/csv;charset=utf-8', text: `\uFEFF${csv}`, blocked,
-      left: [...lostPictures, ...(lines ? [`Not exported: ${lines} ${lines === 1 ? 'line' : 'lines'} without a blank.`] : []), ...notExported.lines],
+      left: [...lostPictures, ...(lines ? [`Not exported: ${lines} ${lines === 1 ? 'line' : 'lines'} without a blank that can be read.`] : []), ...notExported.lines],
     });
   }
   const older = tool.older(native);
