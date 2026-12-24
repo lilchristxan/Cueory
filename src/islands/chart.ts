@@ -136,6 +136,13 @@ const ISO_TIMESTAMP_RE =
 
 const OUTCOME_STATUSES: readonly MarAdministrationStatus[] = ['held', 'refused', 'missed'];
 
+/** When the entry's current status was recorded, if it has been. */
+function recordedTime(entry: MarEntry): string | undefined {
+  return OUTCOME_STATUSES.includes(entry.status)
+    ? (entry.outcomeAt ?? entry.administeredAt)
+    : entry.administeredAt;
+}
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -299,6 +306,12 @@ function validateOrders(orders: unknown, errors: string[]): Set<string> {
     const orderedAtValid = isValidIsoTimestamp(item.orderedAt);
     if (!orderedAtValid) {
       errors.push(`${prefix}.orderedAt must be a valid ISO-8601 timestamp`);
+    }
+    if (
+      item.updatedAt === undefined &&
+      (item.status === 'completed' || item.status === 'held' || item.status === 'discontinued')
+    ) {
+      errors.push(`${prefix}.updatedAt is required when status is "${item.status}"`);
     }
     if (item.updatedAt !== undefined) {
       if (!isValidIsoTimestamp(item.updatedAt)) {
@@ -504,15 +517,16 @@ export function buildAllVitalTrends(
   options: Omit<TrendOptions, 'referenceRange'> = {},
 ): Record<string, VitalTrendSummary> {
   const keys = Array.from(new Set(chart.vitals.map((reading) => reading.vitalKey)));
-  const result: Record<string, VitalTrendSummary> = {};
+  // Object.fromEntries keeps a key such as "__proto__", which plain assignment would lose.
+  const result: [string, VitalTrendSummary][] = [];
   for (const key of keys) {
     const summary = buildVitalTrend(chart.vitals, key, {
       ...options,
       referenceRange: chart.referenceRanges?.[key],
     });
-    if (summary) result[key] = summary;
+    if (summary) result.push([key, summary]);
   }
-  return result;
+  return Object.fromEntries(result);
 }
 
 /** Returns orders filtered to active status, optionally narrowed by category. */
@@ -533,8 +547,8 @@ export function getMarByMedication(
   return mar
     .filter((entry) => medicationId === undefined || entry.medicationId === medicationId)
     .sort((a, b) => {
-      const aTime = a.administeredAt ?? a.scheduledAt ?? '';
-      const bTime = b.administeredAt ?? b.scheduledAt ?? '';
+      const aTime = recordedTime(a) ?? a.scheduledAt ?? '';
+      const bTime = recordedTime(b) ?? b.scheduledAt ?? '';
       if (!aTime && !bTime) return 0;
       if (!aTime) return 1;
       if (!bTime) return -1;
@@ -562,13 +576,12 @@ export function getChartSnapshotAt(chart: PatientChart, atTimestamp: string): Ch
   }
   const cutoffMs = parseTimestampMs(atTimestamp);
 
-  const latestVitals: Record<string, VitalReading> = {};
   const sortedVitals = [...chart.vitals]
     .filter((reading) => parseTimestampMs(reading.recordedAt) <= cutoffMs)
     .sort((a, b) => parseTimestampMs(a.recordedAt) - parseTimestampMs(b.recordedAt));
-  for (const reading of sortedVitals) {
-    latestVitals[reading.vitalKey] = reading;
-  }
+  const latestVitals: Record<string, VitalReading> = Object.fromEntries(
+    sortedVitals.map((reading) => [reading.vitalKey, reading]),
+  );
 
   const orders = chart.orders
     .filter((order) => parseTimestampMs(order.orderedAt) <= cutoffMs)
@@ -582,9 +595,7 @@ export function getChartSnapshotAt(chart: PatientChart, atTimestamp: string): Ch
 
   const reached = (time?: string) => time !== undefined && parseTimestampMs(time) <= cutoffMs;
   const mar = chart.mar.flatMap((entry): MarEntry[] => {
-    const recordedAt = OUTCOME_STATUSES.includes(entry.status)
-      ? (entry.outcomeAt ?? entry.administeredAt)
-      : entry.administeredAt;
+    const recordedAt = recordedTime(entry);
     if (reached(recordedAt)) return [entry];
     if (!reached(entry.scheduledAt)) return [];
     if (recordedAt === undefined) return [entry];
@@ -615,10 +626,11 @@ export function recordMarAdministration(
   if (index === -1) {
     throw new Error(`MAR entry "${entryId}" not found`);
   }
-  // An earlier outcome time does not carry over to the new status.
-  const { outcomeAt: _previous, ...current } = chart.mar[index]!;
+  const current = chart.mar[index]!;
+  // Times and note describe one status, so none of them carries over to a different one.
+  const { administeredAt: _given, outcomeAt: _outcome, note: _note, ...base } = current;
   const updated: MarEntry = {
-    ...current,
+    ...(update.status === current.status ? current : base),
     status: update.status,
     ...(update.administeredAt !== undefined ? { administeredAt: update.administeredAt } : {}),
     ...(update.outcomeAt !== undefined ? { outcomeAt: update.outcomeAt } : {}),

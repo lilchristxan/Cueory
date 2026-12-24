@@ -112,6 +112,14 @@ describe('chart model (r5)', () => {
       );
     });
 
+    it('requires updatedAt on completed, held, and discontinued orders', () => {
+      for (const status of ['completed', 'held', 'discontinued'] as const) {
+        const chart = cloneSample();
+        chart.orders[0]!.status = status;
+        expect(validateChart(chart).errors).toEqual([`orders[0].updatedAt is required when status is "${status}"`]);
+      }
+    });
+
     it('rejects orders with updatedAt earlier than orderedAt', () => {
       const chart = cloneSample();
       chart.orders[0]!.updatedAt = '2026-01-01T07:00:00Z';
@@ -330,6 +338,54 @@ describe('chart model (r5)', () => {
         administeredAt: '2026-01-01T15:00:00Z',
       });
       expect(given.mar[1]!.outcomeAt).toBeUndefined();
+    });
+
+    it('drops the previous status times and note on a status change', () => {
+      expect(() => recordMarAdministration(cloneSample(), 'mar-1', { status: 'held' })).toThrow(
+        /outcomeAt or administeredAt is required/,
+      );
+
+      const reset = recordMarAdministration(cloneSample(), 'mar-1', { status: 'scheduled' }).mar[0]!;
+      expect(reset.status).toBe('scheduled');
+      expect(reset.administeredAt).toBeUndefined();
+      expect(reset.note).toBeUndefined();
+
+      const held = recordMarAdministration(cloneSample(), 'mar-1', {
+        status: 'held',
+        outcomeAt: '2026-01-01T08:30:00Z',
+      }).mar[0]!;
+      expect(held.administeredAt).toBeUndefined();
+      expect(held.note).toBeUndefined();
+
+      expect(() => recordMarAdministration(cloneSample(), 'mar-3', { status: 'given' })).toThrow(
+        /administeredAt is required/,
+      );
+
+      const same = recordMarAdministration(cloneSample(), 'mar-1', { status: 'given' }).mar[0]!;
+      expect(same).toEqual(SAMPLE_PATIENT_CHART.mar[0]);
+    });
+
+    it('sorts held, refused, and missed entries by the time the outcome was recorded', () => {
+      const chart = cloneSample();
+      chart.mar[2]!.medicationId = 'sample-med-a';
+      chart.mar[2]!.scheduledAt = '2026-01-01T07:00:00Z';
+      chart.mar[2]!.outcomeAt = '2026-01-01T15:00:00Z';
+      expect(getMarByMedication(chart.mar, 'sample-med-a').map((m) => m.id)).toEqual(['mar-1', 'mar-2', 'mar-3']);
+    });
+
+    it('keeps a vital with the key __proto__ in trends and snapshots', () => {
+      const chart = cloneSample();
+      chart.vitals.push({
+        id: 'sv-proto',
+        vitalKey: '__proto__',
+        label: 'Sample vital P',
+        value: 1,
+        unit: 'sample-uP',
+        recordedAt: '2026-01-01T08:00:00Z',
+      });
+      expect(Object.keys(buildAllVitalTrends(chart))).toContain('__proto__');
+      const snapshot = getChartSnapshotAt(chart, '2026-01-01T09:00:00Z');
+      expect(Object.keys(snapshot.latestVitals)).toContain('__proto__');
     });
 
     it('records new vital readings and MAR administrations immutably', () => {
