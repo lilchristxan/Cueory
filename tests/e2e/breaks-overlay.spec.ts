@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import data from '../../content/breaks/ideas.json' with { type: 'json' };
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
 import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
+import { keepSkyStill } from './clock';
 
 // The glove note's "break idea" link opens the drum over the current page instead of leaving it (src/scripts/breakoverlay.ts).
 const MINUTE = 60 * 1000;
@@ -16,6 +17,7 @@ test.use({ serviceWorkers: 'block' });
 
 /** Opens a page (the home page unless told), does what `first` says on it, remembers a focused link, and jumps 30 minutes so the glove note shows. */
 async function withNote(page: Page, path = '/', first?: () => Promise<void>): Promise<string> {
+  await keepSkyStill(page);
   await page.clock.install({ time: new Date(START) });
   await page.addInitScript((key) => {
     try {
