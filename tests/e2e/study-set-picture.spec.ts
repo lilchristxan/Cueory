@@ -218,12 +218,14 @@ const rowsOf = (page: Page, src: string) => page.evaluate(async (address) => {
 }, src);
 const farthest = (a: number[], b: number[]) => Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
 
-test('a drawing in wide colors looks the same in a set, and one in plain sRGB keeps its pixels', async ({ page }) => {
+test('a drawing in wide colors looks the same in a set, and one in plain sRGB keeps its pixels', async ({ page, browserName }) => {
   const soft = [[60, 200, 60], [200, 60, 60], [60, 60, 200], [120, 200, 200]];
   const softWide = coloredPng(64, 64, soft, profilePart('Display P3', DISPLAY_P3));
   const before = await shownColors(page, `data:image/png;base64,${softWide.toString('base64')}`);
-  // Without the profile the colors are clearly others, so this test would notice.
-  expect(farthest(before, await shownColors(page, `data:image/png;base64,${coloredPng(64, 64, soft).toString('base64')}`))).toBeGreaterThan(20);
+  const withoutProfile = await shownColors(page, `data:image/png;base64,${coloredPng(64, 64, soft).toString('base64')}`);
+  // Without the profile the colors are clearly others, so this test would notice. Not in Playwright's Firefox: it turns
+  // color profiles off (`gfx.color_management.mode` 0 in its playwright.cfg), while the Firefox students use has them on.
+  if (browserName !== 'firefox') expect(farthest(before, withoutProfile)).toBeGreaterThan(20);
   const { path } = good(await embedBytes(page, [...softWide], 'image/png'));
   expect(farthest(before, await shownColors(page, path))).toBeLessThanOrEqual(6);
   const plain = realPng(64, 64, profilePart('ICC Profile', SRGB));
