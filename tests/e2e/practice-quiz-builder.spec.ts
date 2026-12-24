@@ -139,6 +139,39 @@ test('builds a quiz by keyboard: type, tick with Space, add a choice with Enter,
   await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
 });
 
+test('a late frame never pulls focus from the control a student has moved to', async ({ page }) => {
+  // Hold animation frames, as a slow phone does, and let them go once the student has moved on.
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    const held: FrameRequestCallback[] = [];
+    const w = window as unknown as { holdFrames: boolean; releaseFrames: () => void };
+    w.holdFrames = false;
+    window.requestAnimationFrame = (callback) => (w.holdFrames ? -held.push(callback) : real(callback));
+    w.releaseFrames = () => { w.holdFrames = false; for (const callback of held.splice(0)) callback(performance.now()); };
+  });
+  await open(page);
+  await page.evaluate(() => { (window as unknown as { holdFrames: boolean }).holdFrames = true; });
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await expect(page.getByRole('button', { name: 'Delete question' })).toHaveCount(2);
+  const down = page.getByRole('button', { name: 'Move down' }).first();
+  await down.focus();
+  await page.evaluate(() => (window as unknown as { releaseFrames: () => void }).releaseFrames());
+  await expect(down).toBeFocused();
+});
+
+test('Alt + arrow on the drag handle moves the question once', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Question', exact: true }).first().fill('First question');
+  await page.getByRole('button', { name: 'Add question' }).click();
+  const second = page.getByRole('textbox', { name: 'Question', exact: true }).nth(1);
+  await expect(second).toBeFocused();
+  await second.fill('Second question');
+  await page.getByRole('button', { name: 'Drag to reorder' }).first().focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(second).toHaveValue('First question');
+  await expect(page.getByRole('button', { name: 'Drag to reorder' }).nth(1)).toBeFocused();
+});
+
 test('dragging a card by its handle moves it across several cards, down and then up, and lets go on release', async ({ page }) => {
   await open(page);
   await importKitchen(page);

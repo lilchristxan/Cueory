@@ -160,14 +160,18 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   /**
    * After the render that unmounted the control that had focus, puts focus on `target`, but only while focus is still lost (on
    * the page itself). A student who already moved on, such as a keyboard student who went straight to a line and is selecting
-   * words with the arrow keys, keeps their place: a late frame (a slow phone) must never pull focus away from them.
+   * words with the arrow keys, keeps their place: a late frame (a slow phone) must never pull focus away from them. Words
+   * selected by touch since then count too: they move no focus, and focusing anything else makes the browser drop them.
    */
-  const focusIfLost = (target: () => HTMLElement | null | undefined) =>
+  const focusIfLost = (target: () => HTMLElement | null | undefined) => {
+    const hadSelection = readNativeSelection() !== null;
     requestAnimationFrame(() => {
       const active = document.activeElement;
       if (active && active !== document.body && active.isConnected) return;
+      if (!hadSelection && readNativeSelection()) return;
       target()?.focus();
     });
+  };
 
   /** Focuses a line, after the render that may have unmounted the control that had focus. */
   const focusLine = (id: string) => focusIfLost(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current);
