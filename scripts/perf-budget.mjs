@@ -71,6 +71,8 @@ export function extractHtmlAssetUrls(html) {
     if (!['script', 'link', 'astro-island'].includes(name)) continue;
     const attrs = tagAttributes(tag);
     if (name === 'script' && attrs.has('src')) urls.add(attrs.get('src'));
+    // /profile parks its script files until it knows the visitor is signed in; they still count toward the page.
+    if (name === 'script' && attrs.has('data-module-src')) urls.add(attrs.get('data-module-src'));
     if (name === 'astro-island') {
       for (const attr of ['component-url', 'renderer-url', 'before-hydration-url', 'client-url']) {
         if (attrs.has(attr)) urls.add(attrs.get(attr));
