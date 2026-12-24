@@ -7,7 +7,7 @@ import { canonicalize, parse, serialize } from '../../src/study-set/json';
 import type { Asset, StudySet } from '../../src/study-set/types';
 import { validate } from '../../src/study-set/validate';
 import {
-  address, bytesOf, chunk, frame, gif, gifApp, gifNote, jpeg, jpegProfile, notes, part, photoNotes, png, pngAddress, profile, realJpeg, riffPart, webp, webpExtended, webpLossless,
+  CURVES, DISPLAY_P3, SRGB, address, bytesOf, chunk, colorProfile, frame, gif, gifApp, gifNote, jpeg, jpegProfile, notes, part, photoNotes, png, pngAddress, profile, realJpeg, riffPart, webp, webpExtended, webpLossless,
 } from './study-set-pictures';
 
 const text = (words: string) => [...words].map((letter) => letter.charCodeAt(0));
@@ -134,6 +134,29 @@ describe('what goes into a set with a picture', () => {
     }
     for (const damaged of [[], profile('sRGB').slice(0, 150), Array<number>(200).fill(255)]) expect(saved('jpeg', jpeg(30, 20, jpegProfile(damaged))).leftOut).toEqual(named);
   });
+  it('knows plain sRGB by its colors, whatever the profile is called', () => {
+    const cases: Array<[string, number[], boolean]> = [
+      ['formula', colorProfile('ICC Profile', SRGB), false], ['Chromium', colorProfile('ICC Profile', SRGB, CURVES.chromium), false], ['table', colorProfile('SECRET screen', SRGB, CURVES.table), false],
+      ['wide colors under the wrong name', colorProfile('sRGB', DISPLAY_P3), true], ['another power', colorProfile('sRGB', SRGB, CURVES.power), true],
+      ['straight', colorProfile('sRGB', SRGB, CURVES.straight), true],
+    ];
+    for (const [name, data, lost] of cases) {
+      expect(saved('jpeg', jpeg(30, 20, jpegProfile(data))).leftOut, name).toHaveLength(lost ? 1 : 0);
+      expect(saved('webp', webpExtended(30, 20, 0x20, riffPart('ICCP', data))).leftOut, name).toHaveLength(lost ? 1 : 0);
+    }
+  });
+  it('takes a picture at the length limit that cleaning makes a little longer', () => {
+    // The length of the data address is exactly the limit, and the missing end marker makes it longer.
+    const start = realJpeg(5, [0, 0x3f]).slice(0, -2);
+    const room = Math.floor((EMBEDDED.chars - 'data:image/jpeg;base64,'.length) / 4) * 3 - start.length;
+    const bytes = realJpeg(5, [0, 0x3f, ...Array<number>(room).fill(0)]).slice(0, -2);
+    const path = `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`;
+    expect(path.length).toBeGreaterThan(EMBEDDED.chars - 4);
+    const asset = { id: 'own', kind: 'image' as const, path, alt: '', width: 40, height: 8, credit: '' };
+    const set = canonicalize({ ...saved('png', png(30, 20)).set, assets: [{ ...asset, id: 'picture' }] });
+    expect(set.assets[0]!.path.length).toBeGreaterThan(EMBEDDED.chars);
+    expect(validate(set)).toEqual([]);
+  });
   it('reads a WebP frame with very many empty parts', () => {
     const empty = Array.from({ length: 200_000 }, () => [0x41, 0x4c, 0x50, 0x48, 0, 0, 0, 0]).flat();
     const lossy = webp(30, 20).slice(12);
@@ -166,8 +189,8 @@ describe('pictures inside a set', () => {
       return pngAddress(100, 80).replace(/=*$/, '') + data;
     };
     expect(embeddedProblem(longest(EMBEDDED.chars), 100, 80)).not.toBe('too-long');
-    expect(embeddedProblem(longest(EMBEDDED.chars + 9), 100, 80)).toBe('too-long');
-    expect(problems(setWith(longest(EMBEDDED.chars + 9)))).toEqual(['too-long assets[1].path']);
+    expect(embeddedProblem(longest(EMBEDDED.chars + 40), 100, 80)).toBe('too-long');
+    expect(problems(setWith(longest(EMBEDDED.chars + 40)))).toEqual(['too-long assets[1].path']);
   });
   it('refuses a picture over 1280 pixels, and a record that does not match', () => {
     expect(problems(setWith(pngAddress(1281, 5)))).toEqual(['out-of-range assets[1].path']);

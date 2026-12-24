@@ -44,3 +44,33 @@ export function profile(name: string, version = 2): number[] {
   return [...Array<number>(128).fill(0), ...big(1, 4), ...word('desc'), ...big(144, 4), ...big(text.length, 4), ...text];
 }
 export const jpegProfile = (data: number[]) => part(0xe2, [...word('ICC_PROFILE'), 0, 1, 1, ...data]);
+
+const fixed = (value: number) => big((Math.round(value * 65536) + 2 ** 32) % 2 ** 32, 4);
+/** The red, green and blue of a color profile, as its rows of numbers. */
+export const SRGB = [[0.4361, 0.2225, 0.0139], [0.3851, 0.7169, 0.0971], [0.1431, 0.0606, 0.7141]];
+export const DISPLAY_P3 = [[0.5151, 0.2412, -0.0011], [0.292, 0.6922, 0.0419], [0.1571, 0.0666, 0.7841]];
+/** How bright each step is: the sRGB curve as a formula or as a table, or a plain power. */
+export const CURVES = {
+  formula: [...word('para'), 0, 0, 0, 0, 0, 3, 0, 0, ...[2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045].flatMap(fixed)],
+  /** As Chromium writes it into the pictures it draws. */
+  chromium: [...word('para'), 0, 0, 0, 0, 0, 4, 0, 0, ...[0x26666, 0xf2a7, 0x0d59, 0x13d0, 0x0a5b, 0, 0].flatMap((value) => big(value, 4))],
+  table: [...word('curv'), 0, 0, 0, 0, ...big(1024, 4), ...Array.from({ length: 1024 }, (_, i) => i / 1023).flatMap((x) => big(Math.round(65535 * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)), 2))],
+  power: [...word('curv'), 0, 0, 0, 0, ...big(1, 4), ...big(Math.round(2.2 * 256), 2)],
+  straight: [...word('curv'), 0, 0, 0, 0, ...big(0, 4)],
+};
+/** A whole color profile that a browser reads. */
+export function colorProfile(name: string, primaries: number[][], curve: number[] = CURVES.formula): number[] {
+  const xyz = (row: number[]) => [...word('XYZ '), 0, 0, 0, 0, ...row.flatMap(fixed)];
+  const tags: Array<[string, number[]]> = [
+    ['desc', [...word('desc'), 0, 0, 0, 0, ...big(name.length + 1, 4), ...word(name), 0, ...Array<number>(78).fill(0)]],
+    ['cprt', [...word('text'), 0, 0, 0, 0, ...word('none'), 0]], ['wtpt', xyz([0.9642, 1, 0.8249])],
+    ['rXYZ', xyz(primaries[0]!)], ['gXYZ', xyz(primaries[1]!)], ['bXYZ', xyz(primaries[2]!)], ['rTRC', curve], ['gTRC', curve], ['bTRC', curve],
+  ];
+  const [table, data]: [number[], number[]] = [big(tags.length, 4), []];
+  for (const [tag, value] of tags) {
+    table.push(...word(tag), ...big(132 + tags.length * 12 + data.length, 4), ...big(value.length, 4));
+    data.push(...value, ...Array<number>((4 - (value.length % 4)) % 4).fill(0));
+  }
+  const head = [...big(128 + table.length + data.length, 4), 0, 0, 0, 0, 2, 0x40, 0, 0, ...word('mntrRGB XYZ '), ...Array<number>(12).fill(0), ...word('acsp')];
+  return [...head, ...Array<number>(28).fill(0), ...[0.9642, 1, 0.8249].flatMap(fixed), ...Array<number>(48).fill(0), ...table, ...data];
+}

@@ -12,6 +12,8 @@ import { MAX_PICTURE_CHARS, MAX_PICTURE_SIDE } from '../islands/labelit/model';
 
 /** The plan's limits. The length and the side are Label it's own. */
 export const EMBEDDED = { perSet: 25, chars: MAX_PICTURE_CHARS, side: MAX_PICTURE_SIDE } as const;
+/** Cleaning can make a picture a little longer: an end marker, a rewritten turn or a longer type name. */
+const SPARE_CHARS = 32;
 
 type Bytes = Uint8Array;
 type Part = ArrayLike<number>;
@@ -27,6 +29,12 @@ export interface PictureFile {
   parts: Part[];
   /** It has a color profile that is not plain sRGB. `parts` leaves the profile out, so its colors change unless it is redrawn. */
   otherColors: boolean;
+  /** A PNG's profile, which is packed: `otherColors` went by its name alone, and `hasOtherColors` can unpack it. */
+  packedProfile?: Bytes;
+  /** The end marker the file lacks. A browser leaves out the last rows of a JPEG without one. */
+  missingEnd?: number[];
+  /** It has more than one frame. */
+  moves?: boolean;
 }
 
 type Found = Omit<PictureFile, 'type'> | undefined;
@@ -94,6 +102,69 @@ function profileName(b: Bytes): string {
   return '';
 }
 
+/** The red, green and blue of sRGB in a color profile. */
+const SRGB = { rXYZ: [0.4361, 0.2225, 0.0139], gXYZ: [0.3851, 0.7169, 0.0971], bXYZ: [0.1431, 0.0606, 0.7141] } as const;
+const srgbCurve = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+
+/** How bright a profile makes a step from 0 to 1, or NaN when its curve is of a kind this does not know. */
+function brightness(curve: Bytes, x: number): number {
+  const fixed = (at: number) => (big4(curve, at) | 0) / 65536;
+  const kind = big(curve, 8);
+  if (word4(curve, 0) === 'para' && (kind === 3 || kind === 4)) {
+    const [power, a, b, c, d] = [12, 16, 20, 24, 28].map(fixed) as [number, number, number, number, number];
+    // The longer kind, which Chromium writes, can also raise each half.
+    const [e, f] = kind === 4 ? [fixed(32), fixed(36)] : [0, 0];
+    return x >= d ? (a * x + b) ** power + e : c * x + f;
+  }
+  if (word4(curve, 0) !== 'curv') return Number.NaN;
+  const count = big4(curve, 8);
+  if (count === 0) return x;
+  if (count === 1) return x ** (big(curve, 12) / 256);
+  const place = x * (count - 1);
+  const [low, high] = [Math.floor(place), Math.ceil(place)].map((step) => big(curve, 12 + step * 2) / 65535) as [number, number];
+  return low + (high - low) * (place % 1);
+}
+
+/** Does this profile mean plain sRGB? Its colors decide, and its name only when it lists none. */
+function isPlainProfile(b: Bytes): boolean {
+  const tags = new Map<string, Bytes>();
+  const count = Math.min(big4(b, 128), 100);
+  for (let i = 0; i < count; i += 1) tags.set(word4(b, 132 + i * 12), b.subarray(big4(b, 136 + i * 12)));
+  if (!tags.has('rXYZ')) return isPlainName(profileName(b));
+  // Tables for more exact colors, where there are any, come before the plain numbers.
+  if (['A2B0', 'A2B1', 'A2B2'].some((tag) => tags.has(tag))) return false;
+  return Object.entries(SRGB).every(([tag, row]) => {
+    const [color, curve] = [tags.get(tag), tags.get(`${tag[0]}TRC`)];
+    return color !== undefined && curve !== undefined && row.every((value, i) => Math.abs((big4(color, 8 + i * 4) | 0) / 65536 - value) < 0.003)
+      && [0.05, 0.2, 0.4, 0.6, 0.8, 1].every((x) => Math.abs(brightness(curve, x) - srgbCurve(x)) < 0.001);
+  });
+}
+
+/** Real profiles are far smaller. A small packed one can hold any amount. */
+const PROFILE_MAX = 4_000_000;
+
+/** `otherColors`, but with a PNG's profile unpacked, which a browser does only in its own time. By its name when it cannot. */
+export async function hasOtherColors({ otherColors, packedProfile }: PictureFile): Promise<boolean> {
+  if (!packedProfile) return otherColors;
+  try {
+    const reader = new Blob([Uint8Array.from(packedProfile)]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const pieces: Bytes[] = [];
+    for (let size = 0; ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > PROFILE_MAX) {
+        void reader.cancel();
+        return true;
+      }
+      pieces.push(value);
+    }
+    return !isPlainProfile(new Uint8Array(await new Blob(pieces as BlobPart[]).arrayBuffer()));
+  } catch {
+    return otherColors;
+  }
+}
+
 /* ---------- One reader for each kind. Each ends at the picture's own end, and gives nothing for one cut short. ---------- */
 
 /** What draws a PNG: its size, colours, see-through parts, pixels and frames. */
@@ -102,15 +173,21 @@ const PNG_PARTS = ['IHDR', 'PLTE', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'sBIT', 'cICP
 function readPng(b: Bytes): Found {
   if (word4(b, 12) !== 'IHDR') return undefined;
   const parts: Part[] = [b.subarray(0, 8)];
-  let [turn, drawn, otherColors] = [1, false, false];
+  let [turn, drawn, otherColors, moves] = [1, false, false, false];
+  let packedProfile: Bytes | undefined;
   for (let at = 8; at + 12 <= b.length;) {
     const kind = word4(b, at + 4);
     const end = at + 12 + big4(b, at);
     if (end > b.length) return undefined;
     if (PNG_PARTS.includes(kind)) parts.push(b.subarray(at, end));
     else if (kind === 'eXIf') turn = readTurn(b.subarray(at + 8, end - 4));
-    // The profile itself is packed, but its name stands in front of it.
-    else if (kind === 'iCCP') otherColors = !isPlainName(latin(b.subarray(at + 8, Math.min(at + 88, end))).split('\0')[0]!);
+    else if (kind === 'iCCP') {
+      const name = latin(b.subarray(at + 8, Math.min(at + 88, end))).split('\0')[0]!;
+      otherColors = !isPlainName(name);
+      // After the name come its end and the way it is packed, a byte each.
+      packedProfile = b.subarray(at + 10 + name.length, end - 4);
+    }
+    moves ||= kind === 'acTL' && big4(b, at + 8) > 1;
     drawn ||= kind === 'IDAT';
     if (kind === 'IEND') {
       if (turn > 1) {
@@ -118,7 +195,7 @@ function readPng(b: Bytes): Found {
         // Right after the size, where every reader looks for it.
         parts.splice(2, 0, [0, 0, 0, notes.length - 4, ...notes, ...checkSum(notes)]);
       }
-      return drawn ? { width: big4(b, 16), height: big4(b, 20), turn, parts, otherColors } : undefined;
+      return drawn ? { width: big4(b, 16), height: big4(b, 20), turn, parts, otherColors, moves, ...(packedProfile ? { packedProfile } : {}) } : undefined;
     }
     at = end;
   }
@@ -229,10 +306,10 @@ function readJpeg(b: Bytes): Found {
   let [turn, width, height, drawn, otherColors] = [0, 0, 0, false, false];
   /** Where each kept part starts, for a picture that has to be checked to its last pixel. */
   const starts: number[] = [];
-  const whole = (): Found => {
+  const whole = (missingEnd?: number[]): Found => {
     parts.push([0xff, 0xd9]);
     if (turn > 1) parts.splice(1, 0, [0xff, 0xe1, 0, 34, ...codes('Exif\0\0'), ...turnNotes(turn)]);
-    return { width, height, turn: turn || 1, parts, otherColors };
+    return { width, height, turn: turn || 1, parts, otherColors, ...(missingEnd ? { missingEnd } : {}) };
   };
   for (let at = 2; b[at] === 0xff;) {
     const marker = b[at + 1]!;
@@ -244,8 +321,8 @@ function readJpeg(b: Bytes): Found {
     if (marker === 0xe1) {
       if (spells(b, at + 4, 'Exif\0\0')) turn ||= readTurn(b.subarray(at + 4, end));
     } else if (marker === 0xe2) {
-      // A long profile comes in numbered pieces, and its name is in the first.
-      if (spells(b, at + 4, 'ICC_PROFILE\0') && b[at + 16] === 1) otherColors = !isPlainName(profileName(b.subarray(at + 18, end)));
+      // A long profile comes in numbered pieces. One of plain sRGB fits in the first.
+      if (spells(b, at + 4, 'ICC_PROFILE\0') && b[at + 16] === 1) otherColors = !isPlainProfile(b.subarray(at + 18, end));
     } else if (marker === 0xe0) {
       // The first 14 bytes say how to read the colours. A small second picture can follow them.
       if (length >= 16 && spells(b, at + 4, 'JFIF\0')) parts.push([0xff, 0xe0, 0, 16, ...b.subarray(at + 4, at + 16), 0, 0]);
@@ -264,7 +341,7 @@ function readJpeg(b: Bytes): Found {
       starts.push(at);
       parts.push(b.subarray(at, end));
       // It stops without an end marker, or in the middle of one. Fine when every pixel is there.
-      if (marker === 0xda && end >= b.length - 1) return hasEveryPixel(b, starts, end) ? whole() : undefined;
+      if (marker === 0xda && end >= b.length - 1) return hasEveryPixel(b, starts, end) ? whole(end === b.length ? [0xff, 0xd9] : [0xd9]) : undefined;
     }
     at = end;
   }
@@ -272,7 +349,7 @@ function readJpeg(b: Bytes): Found {
 }
 
 function readGif(b: Bytes): Found {
-  let [width, height, drawn] = [little(b, 6), little(b, 8), false];
+  let [width, height, frames] = [little(b, 6), little(b, 8), 0];
   if (!width || !height) return undefined;
   const colors = (flags: number) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
   /** Where a row of blocks, each with its length, ends. */
@@ -287,7 +364,7 @@ function readGif(b: Bytes): Found {
     // One that lacks only its end marker gets it: each part before it is known to be whole.
     if (at === b.length || b[at] === 0x3b) {
       parts.push([0x3b]);
-      return drawn ? { width, height, turn: 1, parts, otherColors: false } : undefined;
+      return frames > 0 ? { width, height, turn: 1, parts, otherColors: false, moves: frames > 1, ...(at === b.length ? { missingEnd: [0x3b] } : {}) } : undefined;
     }
     let end: number;
     if (b[at] === 0x2c) {
@@ -295,7 +372,7 @@ function readGif(b: Bytes): Found {
       height = Math.max(height, little(b, at + 3) + little(b, at + 7));
       end = skip(at + 11 + colors(b[at + 9]!));
       parts.push(b.subarray(at, end));
-      drawn = true;
+      frames += 1;
     } else if (b[at] === 0x21) {
       end = skip(at + 2);
       // How long a frame stays, and how often the frames repeat. Any other extra is words or notes.
@@ -311,7 +388,7 @@ function readGif(b: Bytes): Found {
 function readWebp(b: Bytes): Found {
   const last = 8 + little4(b, 4);
   if (!(last <= b.length)) return undefined;
-  let [turn, width, height, drawn, extended, otherColors] = [1, 0, 0, false, false, false];
+  let [turn, width, height, frames, extended, otherColors] = [1, 0, 0, 0, false, false];
   const grow = (w: number, h: number) => { width = Math.max(width, w); height = Math.max(height, h); };
   const sized = (kind: string, data: Part[]): Part[] => {
     const length = data.reduce((sum, part) => sum + part.length, 0);
@@ -333,11 +410,11 @@ function readWebp(b: Bytes): Found {
         data = [[b[start]! & 0x12, 0, 0, 0, ...b.subarray(start + 4, start + 10)]];
       } else if (kind === 'VP8 ') {
         grow(little(b, start + 6) % 16384, little(b, start + 8) % 16384);
-        drawn = true;
+        frames += 1;
       } else if (kind === 'VP8L' && b[start] === 0x2f) {
         const bits = little4(b, start + 1);
         grow((bits % 16384) + 1, (Math.floor(bits / 16384) % 16384) + 1);
-        drawn = true;
+        frames += 1;
       } else if (kind === 'ANMF' && !inFrame) {
         grow(little3(b, start) * 2 + little3(b, start + 6) + 1, little3(b, start + 3) * 2 + little3(b, start + 9) + 1);
         const inner = read(start + 16, end, true);
@@ -345,7 +422,7 @@ function readWebp(b: Bytes): Found {
         data = [b.subarray(start, start + 16), ...inner];
       } else if (kind !== 'ALPH' && !(kind === 'ANIM' && !inFrame)) {
         if (kind === 'EXIF') turn = readTurn(b.subarray(start, end));
-        if (kind === 'ICCP') otherColors = !isPlainName(profileName(b.subarray(start, end)));
+        if (kind === 'ICCP') otherColors = !isPlainProfile(b.subarray(start, end));
         data = undefined;
       }
       // One by one: a frame can hold more parts than one call takes arguments.
@@ -355,14 +432,14 @@ function readWebp(b: Bytes): Found {
     return kept;
   };
   const kept = read(12, last, false);
-  if (!kept || !drawn) return undefined;
+  if (!kept || frames === 0) return undefined;
   if (!extended) turn = 1;
   if (turn > 1) {
     const mark = kept.findIndex((part) => word4(Uint8Array.from(part), 0) === 'VP8X') + 1;
     kept[mark] = [kept[mark]![0]! | 0x08, ...Array.from(kept[mark]!).slice(1)];
     kept.push(...sized('EXIF', [turnNotes(turn)]));
   }
-  return { width, height, turn, otherColors, parts: sized('RIFF', [codes('WEBP'), ...kept]) };
+  return { width, height, turn, otherColors, moves: frames > 1, parts: sized('RIFF', [codes('WEBP'), ...kept]) };
 }
 
 /**
@@ -415,7 +492,7 @@ export function cleanPicture(path: string): { path: string; otherColors: boolean
 
 /** What is wrong with a picture inside a set and the size recorded for it, or undefined when it may be kept and shown. */
 export function embeddedProblem(path: string, width: unknown, height: unknown): 'too-long' | 'not-a-picture' | 'too-large' | 'wrong-size' | undefined {
-  if (path.length > EMBEDDED.chars) return 'too-long';
+  if (path.length > EMBEDDED.chars + SPARE_CHARS) return 'too-long';
   const picture = readAddress(path);
   if (!picture) return 'not-a-picture';
   if (Math.max(picture.width, picture.height) > EMBEDDED.side) return 'too-large';
