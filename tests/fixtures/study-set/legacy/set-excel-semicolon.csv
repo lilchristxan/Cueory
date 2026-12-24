@@ -1,0 +1,8 @@
+﻿kind;id;front;back;stem;choice_1;choice_2;answer;rationale_2;text;distractors;tags;shelf
+set;;title;Kitchen, words;;;;;;;;;
+set;;id;set-kitchen-01;;;;;;;;;
+set;;tags;"tools;food";;;;;;;;;
+term;c-1;whisk;adds air, slowly;;;;;;;;"tools;eggs";top
+;;;;;;;;;;;;
+mcq;q-1;;;Which beats eggs?;Whisk;Ladle;1;It serves soup.;;;;
+cloze;f-1;;;;;;;;Light the [[lamp]].;"jug;fork";;

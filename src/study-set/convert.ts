@@ -1,25 +1,29 @@
 /**
  * Turns the items of a study set into another kind: the conversion table of docs/proposals/one-study-app.md,
- * section 3.5, for `term`, `mcq`, `cloze` and `sort`. Pure functions: the input set is never changed, nothing is read
+ * section 3.5. The math and case rows live in `convert-math.ts`. Pure functions: the input set is never changed, nothing is read
  * from the clock and every shuffle is seeded from the item's id, so the same set always converts the same way.
  *
  * Every source item lands in exactly one list of the result. Nothing is truncated: an item that would break a limit of
  * the TARGET kind is reported in `tooLong` and left out.
  *
- * To add a row (math and case come in a later phase), add an entry to `RULES`.
+ * To add a row, add an entry to `RULES`.
  */
 import { order, type Random } from '../islands/cards';
 import { normalize } from '../islands/learn';
+import { DEFAULT_ROUNDING, type RoundingSettings } from '../lib/math-board/rounding';
+import { convertCase, convertMath, type MathTarget, type StepReport } from './convert-math';
 import {
   CHOICE_IDS, LIMITS,
-  type ClozeItem, type ItemBase, type ItemKind, type McqItem, type SortItem, type StudyItem, type StudySet,
-  type TermItem,
+  type CaseItem, type ClozeItem, type ItemBase, type ItemKind, type MathItem, type McqItem, type SortItem, type StudyItem,
+  type StudySet, type TermItem,
 } from './types';
 
 export interface Entry {
   sourceId: string;
   reason: string;
   limit?: number;
+  /** A case only: what happened to each of its steps, in order. */
+  steps?: StepReport[];
 }
 
 export interface ConvertResult {
@@ -38,19 +42,27 @@ export interface ConvertOptions {
   now?: string;
   /** Put in front of every new id. */
   idPrefix?: string;
+  /** The student's rounding, for the answers of a pump question. */
+  rounding?: RoundingSettings;
 }
 
 /** A new item before it has its id and time stamps. */
 type Draft<T extends ItemBase = ItemBase> = T extends ItemBase ? Omit<T, 'id' | 'created' | 'updated' | 'derivedFrom'> : never;
 type NewItem = Draft<TermItem> | Draft<McqItem> | Draft<ClozeItem> | Draft<SortItem>;
 
-type Outcome =
+type Outcome = (
   | { list: 'converted' | 'defaulted'; reason: string; items: NewItem[] }
   | { list: 'refused'; reason: string }
-  | { list: 'tooLong'; reason: string; limit: number };
+  | { list: 'tooLong'; reason: string; limit: number }
+) & { steps?: StepReport[] };
 
 interface Context {
-  items: readonly StudyItem[];
+  /** Every other answer a card's, or a fill-in's, wrong choices can come from. Built once, the first time a rule asks. */
+  backs: () => Pool;
+  words: () => Pool;
+  /** What is right for each question asked, by the form of the question: several items can ask the same one. */
+  right: () => ReadonlyMap<string, Right>;
+  rounding: RoundingSettings;
 }
 
 type Rule = (item: StudyItem, context: Context) => Outcome;
@@ -98,14 +110,77 @@ function distinct(values: readonly string[], taken: readonly string[]): string[]
   });
 }
 
-/** A question with `right` and `wrong` as its choices, in the order given. */
+/** Texts that read differently from each other, each with the form it is compared in. */
+interface Pool {
+  /** The forms of all of them, whatever their length. */
+  all: ReadonlySet<string>;
+  /** Those short enough to be a choice. */
+  fitting: ReadonlyArray<{ key: string; text: string }>;
+}
+
+/** Where two texts read the same, the first one that fits stands for both. */
+function poolOf(texts: Iterable<string>): Pool {
+  const all = new Set<string>();
+  const fitting = new Map<string, string>();
+  for (const text of texts) {
+    if (!text.trim()) continue;
+    const key = normalize(text);
+    all.add(key);
+    if (text.length <= LIMITS.mcq.choiceText.max && !fitting.has(key)) fitting.set(key, text);
+  }
+  return { all, fitting: [...fitting].map(([key, text]) => ({ key, text })) };
+}
+
+/** Every right answer to one question. */
+interface Right {
+  /** Their forms. */
+  keys: Set<string>;
+  /** What is left of the pool without them. Made only when they are most of it, so that drawing never has to search. */
+  rest?: Pool['fitting'];
+}
+
+function rightAnswers(entries: Iterable<[question: string, answers: readonly string[]]>): Map<string, Right> {
+  const found = new Map<string, Right>();
+  for (const [asked, answers] of entries) {
+    const right = found.get(asked) ?? { keys: new Set<string>() };
+    for (const answer of answers) right.keys.add(normalize(answer));
+    found.set(asked, right);
+  }
+  return found;
+}
+
+/**
+ * Up to `count` texts of the pool in random order, none that is right and none that reads like one in `not`. It shuffles
+ * only as far as it has to and does not copy the pool for each item, so its cost does not grow with the size of the set.
+ */
+function draw({ fitting }: Pool, count: number, right: Right, not: readonly string[], random: Random): string[] {
+  if (right.keys.size * 2 > fitting.length) right.rest ??= fitting.filter(({ key }) => !right.keys.has(key));
+  const from = right.rest ?? fitting;
+  const skip = new Set(not.map(normalize));
+  const moved = new Map<number, number>();
+  const out: string[] = [];
+  for (let i = 0; i < from.length && out.length < count; i += 1) {
+    const j = i + Math.floor(random() * (from.length - i));
+    const picked = from[moved.get(j) ?? j]!;
+    moved.set(j, moved.get(i) ?? i);
+    if (!skip.has(picked.key) && !right.keys.has(picked.key)) out.push(picked.text);
+  }
+  return out;
+}
+
+const once = <T>(make: () => T): (() => T) => {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+};
+
+/** A question with `right` and `wrong` as its choices, in the order given. No rationale unless one is passed. */
 function question(
-  item: ItemBase, stem: string, texts: readonly string[], right: number, image?: string,
+  item: ItemBase, stem: string, texts: readonly string[], right: number, image?: string, rationale = '',
 ): Draft<McqItem> {
   // Past eight there is no id left; `overLimit` then reports the question, so the spare ids are never kept.
   const choices = texts.map((text, i) => ({ id: CHOICE_IDS[i] ?? CHOICE_IDS[0], text }));
   return {
-    ...base(item), kind: 'mcq', stem, answerType: 'single', choices, answer: [choices[right]!.id], rationale: '',
+    ...base(item), kind: 'mcq', stem, answerType: 'single', choices, answer: [choices[right]!.id], rationale,
     choiceRationales: {}, ...(image !== undefined ? { image } : {}),
   };
 }
@@ -144,6 +219,13 @@ function withGap(text: string, blanks: readonly Blank[], gap: number): string {
   return out + text.slice(at);
 }
 
+/** The form of the sentence around the blank at `gap`. The two sides stay apart, so where the blank stands counts. */
+function askedBy(text: string, blanks: readonly Blank[], gap: number): string {
+  const shown = withGap(text, blanks, gap);
+  const start = withGap(text.slice(0, blanks[gap]!.start), blanks.slice(0, gap), -1).length;
+  return `${normalize(shown.slice(0, start))}\n${normalize(shown.slice(start + GAP.length))}`;
+}
+
 /** `before [[word]] after`, or undefined when the text around it or the word itself would change what is blanked. */
 function oneBlank(before: string, word: string, after: string): string | undefined {
   if (/[|\]]|\[\[/.test(word)) return undefined;
@@ -156,17 +238,18 @@ function oneBlank(before: string, word: string, after: string): string | undefin
 
 const UNWRITABLE_BLANK = 'Its text uses brackets or a bar, so the blank cannot be written.';
 
-const termToMcq: Rule = (item, { items }) => {
+const termToMcq: Rule = (item, { backs, right }) => {
   const card = item as TermItem;
   const max = LIMITS.mcq.choiceText.max;
-  const others = items.filter((other): other is TermItem => other.kind === 'term' && other !== item).map((other) => other.back);
-  const random = seeded(card.id);
-  const candidates = distinct(shuffled(others, random), [card.back]);
-  if (candidates.length < 3) return refuse('Too few different answers to make choices.');
+  const pool = backs();
+  // The answers of every card that asks the same, this one's too. All of them are in the pool.
+  const same = right().get(`term\n${normalize(card.front)}`)!;
+  if (pool.all.size - same.keys.size < 3) return refuse('Too few different answers to make choices.');
   if (card.back.length > max) return tooLong('The answer is too long to be a choice.', max);
-  const fitting = candidates.filter((text) => text.length <= max);
-  if (fitting.length < 3) return tooLong('The other answers are too long to be choices.', max);
-  const texts = shuffled([card.back, ...fitting.slice(0, 3)], random);
+  const random = seeded(card.id);
+  const wrong = draw(pool, 3, same, [], random);
+  if (wrong.length < 3) return tooLong('The other answers are too long to be choices.', max);
+  const texts = shuffled([card.back, ...wrong], random);
   return made('defaulted', 'We picked the wrong choices from your other cards.', [
     question(card, card.front, texts, texts.indexOf(card.back), card.image),
   ]);
@@ -186,9 +269,6 @@ const termToCloze: Rule = (item) => {
     : made('defaulted', 'We made the whole answer the blank. Check it.', [out]);
 };
 
-/** The table block of section 3.5 does not exist in the notebook's document schema (`islands/notebook/extensions.ts`). */
-const termToNote: Rule = () => refuse('The notebook has no table block yet, so cards cannot become a note.');
-
 const mcqToTerm: Rule = (item) => {
   const mcq = item as McqItem;
   const back = mcq.choices.filter((choice) => mcq.answer.includes(choice.id)).map((choice) => choice.text).join('; ');
@@ -197,7 +277,12 @@ const mcqToTerm: Rule = (item) => {
     rationale: mcq.rationale,
     choiceRationales: mcq.choiceRationales,
   });
-  return made('defaulted', 'The wrong choices and explanations are kept, but a card does not show them.', [{
+  const hidden = [
+    ...(fromMcq.distractors.length ? ['wrong choices'] : []),
+    ...([mcq.rationale, ...Object.values(mcq.choiceRationales)].some((text) => text.trim()) ? ['explanations'] : []),
+  ].join(' and ');
+  const became = mcq.answer.length === 1 ? 'The correct choice became the back.' : 'The correct choices became the back.';
+  return made('defaulted', hidden ? `The ${hidden} are kept, but a card does not show them.` : became, [{
     ...base(mcq), kind: 'term', front: mcq.stem, back, ...(mcq.image !== undefined ? { image: mcq.image } : {}),
     ext: { ...mcq.ext, fromMcq },
   }]);
@@ -220,30 +305,36 @@ const mcqToCloze: Rule = (item) => {
   ]);
 };
 
+/** Between the accepted answers of one blank, on the back of its card. */
+const OR = '; or ';
+
+/** The answers a card made from a blank accepts, or undefined when it has only one or its back has been changed since. */
+export function acceptedAnswers(back: string, ext: ItemBase['ext']): string[] | undefined {
+  const answers = (ext?.fromCloze as { answers?: unknown } | undefined)?.answers;
+  if (!Array.isArray(answers) || !answers.every((answer): answer is string => typeof answer === 'string')) return undefined;
+  return answers.length > 1 && answers.join(OR) === back ? answers : undefined;
+}
+
 const clozeToTerm: Rule = (item) => {
   const cloze = item as ClozeItem;
   const blanks = blanksOf(cloze.text);
   if (!blanks) return refuse('It has no blank with a word in it.');
   return made('defaulted', 'Each blank became its own card.', blanks.map((blank, i): Draft<TermItem> => ({
-    ...base(cloze), kind: 'term', front: withGap(cloze.text, blanks, i), back: [blank.word, ...blank.alts].join('; or '),
+    ...base(cloze), kind: 'term', front: withGap(cloze.text, blanks, i), back: [blank.word, ...blank.alts].join(OR),
+    ...(blank.alts.length ? { ext: { ...cloze.ext, fromCloze: { answers: [blank.word, ...blank.alts] } } } : {}),
   })));
 };
 
-const clozeToMcq: Rule = (item, { items }) => {
+const clozeToMcq: Rule = (item, { words, right }) => {
   const cloze = item as ClozeItem;
   const blanks = blanksOf(cloze.text);
   if (!blanks || blanks.length !== 1) return refuse('Only a fill-in with exactly one blank can become a question.');
-  const { word, alts } = blanks[0]!;
-  const max = LIMITS.mcq.choiceText.max;
+  const { word } = blanks[0]!;
   const random = seeded(cloze.id);
-  // Another accepted answer is never offered as a wrong one.
-  const wrong = distinct(cloze.distractors, [word, ...alts]);
-  if (wrong.length < 2) {
-    const others = items.flatMap((other) =>
-      other.kind === 'cloze' && other !== item ? (blanksOf((other as ClozeItem).text) ?? []).map((blank) => blank.word) : []);
-    const padding = distinct(shuffled(others, random), [word, ...alts, ...wrong]).filter((text) => text.length <= max);
-    wrong.push(...padding.slice(0, 2 - wrong.length));
-  }
+  // Another accepted answer, here or in a fill-in with the same sentence, is never offered as a wrong one.
+  const same = right().get(`cloze\n${askedBy(cloze.text, blanks, 0)}`)!;
+  const wrong = distinct(cloze.distractors, []).filter((text) => !same.keys.has(normalize(text)));
+  if (wrong.length < 2) wrong.push(...draw(words(), 2 - wrong.length, same, wrong, random));
   if (wrong.length < 2) return refuse('Too few different answers to make choices.');
   const texts = shuffled([word, ...wrong], random);
   return made('defaulted', 'We made the choices from the answer and the wrong words. Check them.', [
@@ -267,28 +358,41 @@ const sortToMcq: Rule = (item) => {
     question(sort, `Which group does “${entry.text}” belong to?`, names, sort.groups.findIndex((group) => group.id === entry.group))));
 };
 
+const mathTo = (target: MathTarget): Rule => (item, { rounding }) => convertMath(item as MathItem, target, rounding);
+const caseTo = (target: MathTarget): Rule => (item) => convertCase(item as CaseItem, target);
+
 /** One row of the table per `source>target`. `term` to `sort` works on all the cards at once: see `termsToSort`. */
 const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'term>mcq': termToMcq,
   'term>cloze': termToCloze,
-  'term>note': termToNote,
   'mcq>term': mcqToTerm,
   'mcq>cloze': mcqToCloze,
   'cloze>term': clozeToTerm,
   'cloze>mcq': clozeToMcq,
   'sort>term': sortToTerm,
   'sort>mcq': sortToMcq,
+  'math>mcq': mathTo('mcq'),
+  'math>cloze': mathTo('cloze'),
+  'math>term': mathTo('term'),
+  'case>mcq': caseTo('mcq'),
+  'case>cloze': caseTo('cloze'),
+  'case>term': caseTo('term'),
 };
 
-/** Why a pairing with no rule is refused. */
+const KIND_NAMES: Record<ItemKind, string> = {
+  term: 'cards', mcq: 'questions', cloze: 'fill-in lines', occlusion: 'Label it pictures', sort: 'organizer sorts', diagram: 'diagrams',
+  math: 'math problems', case: 'case studies', note: 'notebook pages',
+};
+
+/**
+ * Why a pairing with no rule is refused. Cards to a page waits for a table block, which the notebook's document schema
+ * (`islands/notebook/extensions.ts`) does not have (section 3.5).
+ */
 function noRule(source: string, target: ItemKind): string {
   if (source === 'occlusion' && target === 'term') return 'Label it sets stay in Label it.';
-  if (source === 'math' || source === 'case' || target === 'math' || target === 'case') {
-    return 'Math and case study conversions are not available yet.';
-  }
-  if (source === 'diagram' && target === 'term') return 'Cards from a diagram are made by choosing its linked shapes yourself.';
-  if (source === 'note' && target === 'term') return 'Cards from a note are made by selecting its text yourself.';
-  return 'This kind of item cannot become that kind.';
+  if (!Object.hasOwn(KIND_NAMES, source)) return 'Cueory cannot use this kind of item here.';
+  const name = KIND_NAMES[source as ItemKind];
+  return `${name[0]!.toUpperCase()}${name.slice(1)} cannot become ${KIND_NAMES[target]}.`;
 }
 
 /** The first limit of its own kind that `item` breaks. */
@@ -326,21 +430,25 @@ function hasEmptyText(item: NewItem): boolean {
  * Every card gets the same outcome, so each is still counted once.
  */
 function termsToSort(cards: readonly TermItem[]): Outcome {
-  const backs = [...new Set(cards.map((card) => card.back))];
+  // Answers that read the same are one group, under the first spelling.
+  const names = new Map<string, string>();
+  const keys = cards.map((card) => normalize(card.back));
+  cards.forEach((card, i) => { if (!names.has(keys[i]!)) names.set(keys[i]!, card.back); });
+  const groupKeys = [...names.keys()];
   const { groups, entries } = LIMITS.sort;
-  if (backs.length < groups.min || backs.length > groups.max || cards.length < entries.min || cards.length > entries.max) {
+  if (names.size < groups.min || names.size > groups.max || cards.length < entries.min || cards.length > entries.max) {
     return refuse(`A sort needs ${entries.min} to ${entries.max} cards that share ${groups.min} to ${groups.max} answers.`);
   }
   const first = cards[0]!;
   const sameScope = cards.every((card) => JSON.stringify(card.scope) === JSON.stringify(first.scope));
-  return made('defaulted', 'Cards with the same answer became one group.', [{
+  return made('defaulted', names.size < cards.length ? 'Cards with the same answer became one group.' : 'Each answer became a group.', [{
     kind: 'sort',
     status: cards.every((card) => card.status === first.status) ? first.status : 'draft',
     tags: [...new Set(cards.flatMap((card) => card.tags))],
     sourceIds: [...new Set(cards.flatMap((card) => card.sourceIds))],
     ...(sameScope && first.scope ? { scope: structuredClone(first.scope) } : {}),
-    groups: backs.map((name, i) => ({ id: `g${i + 1}`, name })),
-    entries: cards.map((card, i) => ({ id: `e${i + 1}`, text: card.front, group: `g${backs.indexOf(card.back) + 1}` })),
+    groups: [...names.values()].map((name, i) => ({ id: `g${i + 1}`, name })),
+    entries: cards.map((card, i) => ({ id: `e${i + 1}`, text: card.front, group: `g${groupKeys.indexOf(keys[i]!) + 1}` })),
   }]);
 }
 
@@ -367,8 +475,11 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
   const report = (sourceId: string, outcome: Outcome) => {
     const entry: Entry = { sourceId, reason: outcome.reason };
     if (outcome.list === 'tooLong') entry.limit = outcome.limit;
+    if (outcome.steps) entry.steps = outcome.steps;
     result[outcome.list].push(entry);
   };
+  const full = (more: number): boolean => out.length + more > LIMITS.set.items.max;
+  const noRoom = (): Outcome => refuse(`The new set is full: it can hold at most ${LIMITS.set.items.max} items.`);
   /** Checks what a rule made against the target's limits, then adds it: all of a source's items, or none. */
   const add = (outcome: Outcome, sourceId: string): Outcome => {
     if (outcome.list !== 'converted' && outcome.list !== 'defaulted') return outcome;
@@ -377,19 +488,47 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
       if (limit !== undefined) return tooLong('Part of it would be over a limit.', limit);
       if (hasEmptyText(item)) return refuse('Part of it would be empty.');
     }
+    if (full(outcome.items.length)) return noRoom();
     for (const item of outcome.items) {
       out.push({ ...item, id: newId(sourceId, target, opts.idPrefix ?? '', taken), derivedFrom: sourceId, created: now, updated: now });
     }
     return outcome;
   };
 
-  const cards = target === 'sort' ? set.items.filter((item): item is TermItem => item.kind === 'term') : [];
+  /** What is missing from a card or question that is not finished. It is left out of everything, so it never spoils a whole sort. */
+  const missing = (item: StudyItem): string | undefined => {
+    if (item.kind === 'term' && (!(item as TermItem).front.trim() || !(item as TermItem).back.trim())) return 'One side is empty.';
+    if (item.kind !== 'mcq') return undefined;
+    if (!(item as McqItem).stem.trim()) return 'It has no question text.';
+    return (item as McqItem).answer.length ? undefined : 'No correct choice is ticked.';
+  };
+  const terms = set.items.filter((item): item is TermItem => item.kind === 'term' && !missing(item));
+  const clozes = once(() => set.items.flatMap((item) => {
+    const { text } = item as ClozeItem;
+    const blanks = item.kind === 'cloze' ? blanksOf(text) : undefined;
+    return blanks ? [{ text, blanks }] : [];
+  }));
+  const context: Context = {
+    backs: once(() => poolOf(terms.map((card) => card.back))),
+    words: once(() => poolOf(clozes().flatMap(({ blanks }) => blanks.map((blank) => blank.word)))),
+    right: once(() => rightAnswers([
+      ...terms.map((card): [string, string[]] => [`term\n${normalize(card.front)}`, [card.back]]),
+      ...clozes().flatMap(({ text, blanks }) => blanks.map(({ word, alts }, i): [string, string[]] => [`cloze\n${askedBy(text, blanks, i)}`, [word, ...alts]])),
+    ])),
+    rounding: opts.rounding ?? DEFAULT_ROUNDING,
+  };
+
+  const cards = target === 'sort' ? terms : [];
   const sorted = cards.length ? add(termsToSort(cards), cards[0]!.id) : undefined;
 
   for (const item of set.items) {
-    if (item.kind === target) {
+    const lacks = missing(item);
+    if (lacks) {
+      report(item.id, refuse(lacks));
+    } else if (item.kind === target) {
       const limit = overLimit(item);
       if (limit !== undefined) report(item.id, tooLong('It is over a limit.', limit));
+      else if (full(1)) report(item.id, noRoom());
       else {
         out.push(structuredClone(item));
         report(item.id, made('converted', 'Already this kind.', []));
@@ -398,7 +537,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
       report(item.id, sorted);
     } else {
       const rule = RULES[`${item.kind as ItemKind}>${target}`];
-      report(item.id, rule ? add(rule(item, { items: set.items }), item.id) : refuse(noRule(item.kind, target)));
+      report(item.id, rule ? add(rule(item, context), item.id) : refuse(noRule(item.kind, target)));
     }
   }
 
