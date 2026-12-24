@@ -561,11 +561,11 @@ describe('hostile files: numbers', () => {
       expect(after('math: quiz', (set) => { set.items[0].crossed = [value]; })).toEqual([`${code} items[0].crossed[0]`]);
     }
   });
-  it('does not play a sample whose answer is not a usable number', () => {
-    const answers: Array<[string, string]> = [['math: step-builder', 'result'], ['math: measure-it', 'target'], ['math: quiz', 'rightIndex'], ['math: is-this-safe', 'rightIndex']];
+  it('refuses a sample answer too big to hold, and does not play one that is not a usable number', () => {
+    const answers: Array<[string, string]> = [['math: step-builder', 'result'], ['math: measure-it', 'targetV'], ['math: quiz', 'rightIndex'], ['math: is-this-safe', 'rightIndex']];
     for (const [kind, field] of answers) {
       const result = read(infinite(kind, ['items', 0, 'solution', field]).replace('"rightFactor":1e999', '"rightFactor":"x"'));
-      expect(result.ok && setToProblems(result.set).problems, kind).toEqual([]);
+      expect(result.ok ? [] : result.problems.map((problem) => problem.code), kind).toEqual(['not-json']);
     }
     for (const rightIndex of [-1, 0.5, 99, 1e300, '0', null, [0]]) {
       const result = read({ ...SAMPLES['math: quiz']!(), items: SAMPLES['math: quiz']!().items.map((item: Obj) => ({ ...item, solution: { ...item.solution, rightIndex } })) });
