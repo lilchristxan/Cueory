@@ -82,6 +82,16 @@ describe('notebook import and export', () => {
       ]);
     }
   });
+  it('opens an empty heading, and one that holds a Unicode line separator', () => {
+    const words = { type: 'paragraph', content: [{ type: 'text', text: 'more' }] };
+    expect(importMarkdown('Notes\n\n## \n\nmore').doc.content?.slice(1)).toEqual([{ type: 'heading', attrs: { level: 2 }, content: [] }, words]);
+    expect(importMarkdown('# \nmore', 'Saved.md')).toEqual({ title: 'Saved', doc: { type: 'doc', content: [words] } });
+    for (const mark of ['\u2028', '\u2029']) {
+      expect(importMarkdown(`# a${mark}b\n## c${mark}d`)).toEqual({
+        title: `a${mark}b`, doc: { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: `c${mark}d` }] }] },
+      });
+    }
+  });
   it('imports Markdown into a title and TipTap doc', () => {
     const imported = importMarkdown([
       '# My Imported Page',

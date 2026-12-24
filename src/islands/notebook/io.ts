@@ -174,7 +174,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
   let start = 0;
 
   while (start < lines.length && lines[start]!.trim() === '') start++;
-  const firstHeading = /^#\s+(.+)$/.exec(lines[start] ?? '');
+  const firstHeading = /^#\s+(.*)$/s.exec(lines[start] ?? '');
   if (firstHeading) {
     title = firstHeading[1]!.trim() || title;
     start++;
@@ -209,7 +209,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const heading = /^(#{1,3})\s+(.*)$/s.exec(line);
     if (heading) {
       content.push({
         type: 'heading',
