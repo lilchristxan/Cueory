@@ -185,8 +185,8 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   };
 
   /** The lines and the editor as they are now, for an import that waited for its file to be read. */
-  const latest = useRef({ lines, editorHeld });
-  latest.current = { lines, editorHeld };
+  const latest = useRef({ lines, editingId, editorHeld });
+  latest.current = { lines, editingId, editorHeld };
 
   const startEdit = (id: string) => {
     if (id !== editingId && editorHeld()) return;
@@ -308,7 +308,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       return;
     }
     // The whole file goes in or none of it: a line or a set over the limit is refused rather than cut off with writing lost.
-    const result = appendImport(latest.current.lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    // A line being written while the file was read stays open: its text is not in `lines` yet.
+    const writing = Boolean(draft.current.trim() || document.activeElement?.matches('.fi-line-input'));
+    const openId = writing ? latest.current.editingId : null;
+    const result = appendImport(latest.current.lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE }, openId);
     if (!result.ok) {
       setError(result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
@@ -318,7 +321,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       return;
     }
     setLines(result.lines);
-    setEditingId(null);
+    if (!openId) setEditingId(null);
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
   };
 

@@ -23,7 +23,8 @@ export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLE
     const behind = root ? [...root.children].filter((child) => child !== node && !child.contains(node)) : [];
     behind.forEach((child) => child.setAttribute('inert', ''));
     const keydown = (event: KeyboardEvent) => {
-      if (document.activeElement?.closest('[data-glove-note]')) return; // the break note can open on top, and has its own keys
+      // The break note, and the break ideas it opens, can be on top. They have their own keys.
+      if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         close.current();

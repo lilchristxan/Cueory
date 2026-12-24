@@ -594,6 +594,16 @@ test('CSV: a file that cannot be read says so, and a line added while a slow fil
   await expect(page.getByText('Slow line of stew', { exact: true })).toBeVisible();
   await expect(page.getByText('Quick line of rice', { exact: true })).toBeVisible();
   await expect(page.getByText('First line of soup', { exact: true })).toBeVisible();
+
+  // A line still being written when the file arrives stays open, with its words and the student's place in it.
+  await give('slow.csv');
+  await page.getByRole('button', { name: 'Add line' }).click();
+  await page.keyboard.type('my new');
+  await page.evaluate(() => (window as unknown as { finish: () => void }).finish());
+  await expect(page.getByText('Slow line of stew', { exact: true })).toHaveCount(2);
+  await page.keyboard.type(' words');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('my new words', { exact: true })).toBeVisible();
 });
 
 test('print dialog: with a break note open on top, one Escape closes only the dialog, and Tab works in the note', async ({ page }) => {
@@ -609,11 +619,22 @@ test('print dialog: with a break note open on top, one Escape closes only the di
     note.dataset.gloveNote = '';
     note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
     document.body.append(note);
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented) note.remove(); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove(); });
   });
   await page.getByRole('button', { name: 'note close' }).focus();
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  // The note's link opens the break ideas, a real <dialog>, over both: Escape closes that first.
+  await page.evaluate(() => {
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button>';
+    document.body.append(ideas);
+    ideas.showModal();
+  });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).focus();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
