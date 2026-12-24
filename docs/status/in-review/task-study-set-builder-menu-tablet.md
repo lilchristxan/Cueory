@@ -1,1 +1,1 @@
-status: The fill-in menu leaves no slivers of the first line's buttons on a tablet, and CSV in the three builders' menus says when a file cannot be saved.
+status: The fill-in menu matches the other builders' menus, no open menu leaves a sliver of a button beside it, import and export can be opened again after a failed load, and CSV in the menus says when a file cannot be saved.

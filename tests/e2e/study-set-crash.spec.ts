@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
+import { isDesktopOfEachEngine } from './projects';
 
 /**
  * A crash inside the import and export dialog or "Study this set as..." closes only that part. The builder, and what the
@@ -443,25 +444,70 @@ for (const { name, item, menu } of [
   });
 }
 
-test('the open menu of each builder leaves no sliver of a button beside or under it', async ({ page }) => {
-  await markPanelsSeen(page);
-  // Leaving a builder with unsaved work asks first.
-  page.on('dialog', (box) => void box.accept());
-  const width = page.viewportSize()!.width;
-  // The menus sit over the first line, card or question from the phone's size up to where the column ends beside them.
-  const widths = width === 820 ? [768, 820, 912, 1024, 1180] : [width];
-  for (const name of ['cards', 'practice quiz', 'fill-in']) {
+for (const name of ['cards', 'practice quiz', 'fill-in']) {
+  const openMenu = async (page: Page) => {
     const tool = TOOLS[name]!;
+    await markPanelsSeen(page);
     await page.goto(tool.path);
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
     await tool.write(page);
-    for (const each of widths) {
-      await page.setViewportSize({ width: each, height: page.viewportSize()!.height });
-      await page.getByRole('button', { name: tool.menu! }).click();
-      await expect(page.getByRole('menuitem', { name: 'Study this set as…' })).toBeVisible();
-      const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
-      expect(result.violations.map((v) => `${name} at ${each}: ${v.id} ${v.nodes.map((node) => node.target.join(' ')).join(' | ')}`)).toEqual([]);
-      await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: tool.menu! }).click();
+    await expect(page.getByRole('menuitem', { name: 'Study this set as…' })).toBeVisible();
+  };
+
+  test(`${name}: the open menu leaves no sliver of a button beside or under it, at any width`, async ({ page }, info) => {
+    test.skip(!isDesktopOfEachEngine(info), 'sets its own window sizes');
+    test.setTimeout(180_000);
+    await openMenu(page);
+    // Four pixels at a time up to 1300, then the wider windows where the menu's edge once crossed a button.
+    const widths = [...Array.from({ length: 134 }, (_, i) => 768 + 4 * i), 1354, 1366, 1388, 1440, 1456, 1476, 1564];
+    const bad: string[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 1000 });
+      const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+      bad.push(...result.violations.flatMap((v) => v.nodes.map((node) => `${width}: ${node.target.join(' ')}`)));
     }
-  }
+    expect(bad).toEqual([]);
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test(`${name}: the open menu is as wide as the other builders' and stays on the screen, each label on one line`, async ({ page }) => {
+    await openMenu(page);
+    const own = page.viewportSize()!;
+    for (const width of own.width === 390 ? [320, 390] : [own.width]) {
+      await page.setViewportSize({ width, height: own.height });
+      const box = (await page.getByRole('menu').boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      // On a wide window the width settles to within half a button of 340.
+      if (width === 1440) expect(Math.abs(box.width - 340)).toBeLessThanOrEqual(22);
+      else expect(box.width).toBe(Math.min(340, width - 32));
+      const lines = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => {
+        const label = document.createRange();
+        label.selectNode([...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!);
+        return label.getClientRects().length;
+      }));
+      expect(lines).toEqual(lines.map(() => 1));
+    }
+  });
+}
+
+test('import and export that fail to load can be opened again', async ({ page }) => {
+  const tool = TOOLS.cards!;
+  await page.goto(tool.path);
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+  await tool.write(page);
+  // The loader looks at the page's own links before it asks for anything, so this fails at once, not later.
+  await page.evaluate(() => {
+    document.addEventListener('click', () => {
+      const real = document.getElementsByTagName;
+      document.getElementsByTagName = () => { document.getElementsByTagName = real; throw new Error('forced by the test'); };
+    }, { capture: true, once: true });
+  });
+  const said = new Promise<string>((resolve) => page.once('dialog', (box) => { resolve(box.message()); void box.accept(); }));
+  await tool.openImport(page);
+  expect(await said).toContain('could not open');
+  await tool.openImport(page);
+  await expect(importDialog(page)).toBeVisible();
+  await tool.kept(page);
 });
