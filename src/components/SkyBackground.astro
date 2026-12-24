@@ -95,9 +95,10 @@ import '../styles/sky.css';
   }
 
   /* Keep the startup canvas measurable while hiding it until the renderer
-     succeeds. W10 reads its viewport rectangle during initialization. */
-  body[data-living-sky] .sky-background canvas[hidden] {
-    display: block;
+     succeeds. W10 reads its viewport rectangle during initialization. The
+     hidden attribute can't do this: the base styles give it display: none
+     with !important, so the canvas measured 0 by 0. */
+  body[data-living-sky] .sky-background canvas[data-sky-starting] {
     visibility: hidden;
   }
 
