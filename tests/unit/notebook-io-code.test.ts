@@ -29,6 +29,12 @@ describe('importing Markdown that contains code', () => {
     expect(open('```one``` two\n\nthree')).toHaveLength(2);
   });
 
+  it('reads everything up to a closing line of enough backticks as code', () => {
+    const lines = (...text: string[]) => paragraph(...text.flatMap((line, n) => [...(n > 0 ? [{ type: 'hardBreak' }] : []), words(line)]));
+    expect(open('````\none\n# two\n```\nthree\n````\n\nafter')).toEqual([lines('one', '# two', '```', 'three'), paragraph(words('after'))]);
+    expect(open('```\none\n```two``` three\nfour\n``` \nafter')).toEqual([lines('one', '```two``` three', 'four'), paragraph(words('after'))]);
+  });
+
   it('opens a page with only an empty code block', () => {
     for (const empty of ['```\n```', '```\n\n```', '```']) expect(open(empty)).toEqual([{ type: 'paragraph' }]);
   });

@@ -143,7 +143,7 @@ export function exportPagesJson(pages: readonly NotebookPage[], now = new Date()
 }
 
 /** The line that opens a code block. A line such as "```word``` and more" is a sentence with code in it. */
-const FENCE = /^```[^`]*$/;
+const FENCE = /^(`{3,})[^`]*$/;
 
 function parseInlineMarkdown(text: string): JSONContent[] {
   const nodes: JSONContent[] = [];
@@ -192,14 +192,17 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    if (FENCE.test(line)) {
+    const fence = FENCE.exec(line)?.[1];
+    if (fence) {
+      // Only backticks close it, at least as many as opened it. Any other line is part of the code.
+      const closes = (text: string) => /^`+\s*$/.test(text) && text.startsWith(fence);
       const codeLines: string[] = [];
       i++;
-      while (i < lines.length && !lines[i]!.startsWith('```')) {
+      while (i < lines.length && !closes(lines[i]!)) {
         codeLines.push(lines[i]!);
         i++;
       }
-      if (i < lines.length && lines[i]!.startsWith('```')) i++;
+      if (i < lines.length) i++;
       // Plain text with its line breaks, for the same reason as code inside a sentence.
       if (codeLines.some((codeLine) => codeLine.trim() !== '')) {
         content.push({
