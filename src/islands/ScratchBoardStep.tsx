@@ -1,5 +1,5 @@
 /** Step builder: set up a dimensional-analysis fraction from tiles, key in the answer, check it. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { factorText, checkStep, unitLeft, unitsCancel, type Factor, type StepProblem, type StepVerdict } from '../lib/math-board/problems';
 import { formatRounded } from '../lib/math-board/rounding';
 import { readScript } from '../lib/math-board/speech';
@@ -10,6 +10,7 @@ import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './Sc
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordAnswer } from './mathadaptive';
+import PretestOrder from './PretestOrder';
 
 function Tile({ f, struckTop, struckBottom, placed }: { f: Factor; struckTop?: boolean; struckBottom?: boolean; placed?: boolean }) {
   const q = (v: Factor['n'], struck?: boolean) => (v.unit ? (<span>{v.value} {struck ? <s className="mb-strike">{v.unit}</s> : v.unit}</span>) : <span>{v.value}</span>);
@@ -27,7 +28,8 @@ const WORKED_CALC: CalcState = ['5', '0', '0', '×', '5', '÷', '2', '5', '0', '
 export default function ScratchBoardStep({ problem: p, nav, worked, wide }: ActivityProps<StepProblem>) {
   const rounding = useRounding();
   const [placed, setPlaced] = useState<string | null>(worked ? p.rightFactor : null);
-  const [typed, setTyped] = useState(worked ? formatRounded(p.result, rounding.settings[p.roundUnit]).replace(/\.0+$/, '') : '');
+  const answerRef = useRef<HTMLInputElement>(null);
+  const initialAnswer = worked ? formatRounded(p.result, rounding.settings[p.roundUnit]).replace(/\.0+$/, '') : '';
   const [unit, setUnit] = useState(worked ? p.unit : '');
   const [verdict, setVerdict] = useState<StepVerdict>(worked ? 'right' : 'idle');
   const [methods, setMethods] = useState(false);
@@ -39,12 +41,19 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
   const record = useRecordAnswer(nav, 'step-builder', p.id);
   const check = () => {
-    const result = checkStep(p, { placedId: placed, typed, unit }, rounding.settings);
+    // Read the field directly so text entered before hydration counts too.
+    const result = checkStep(p, { placedId: placed, typed: answerRef.current?.value ?? '', unit }, rounding.settings);
     setVerdict(result);
     // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
     if (result === 'right' || result === 'wrong') record(result === 'right');
   };
-  const next = () => { setRound((n) => n + 1); setPlaced(null); setTyped(''); setUnit(''); setVerdict('idle'); };
+  const next = () => {
+    if (answerRef.current) answerRef.current.value = '';
+    setRound((n) => n + 1);
+    setPlaced(null);
+    setUnit('');
+    setVerdict('idle');
+  };
   const done = verdict === 'right';
   const speech = readScript({ text: p.order.map((r) => `${r.k}: ${r.v}`).join('. ') });
 
@@ -67,7 +76,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'Check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="Show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
-      <OrderCard rows={p.order} side={side} />
+      {nav.pretest && p.chart ? <PretestOrder chart={p.chart} label={p.drugLabel} rows={p.order} /> : <OrderCard rows={p.order} side={side} />}
       <div className="mb-bench" data-oneline="true" data-testid="step-bench">
         <Tile f={p.given} struckTop={cancels} />
         <span className="mb-op" aria-hidden="true">×</span>
@@ -78,13 +87,14 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
         )}
         <span className="mb-op" aria-hidden="true">=</span>
         <input
+          ref={answerRef}
           className="mb-answer"
           aria-label="Your answer"
           inputMode="decimal"
           autoComplete="off"
-          value={typed}
+          defaultValue={initialAnswer}
           data-ok={verdict === 'right' ? 'true' : verdict === 'wrong' ? 'false' : undefined}
-          onChange={(e) => edit(() => setTyped(e.target.value))}
+          onChange={() => setVerdict('idle')}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (done) next(); else check(); } }}
           data-testid="step-answer"
         />

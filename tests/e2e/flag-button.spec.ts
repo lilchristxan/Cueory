@@ -146,6 +146,12 @@ test.describe('Task 203: the flag link without JavaScript', () => {
     await expect(link).toBeVisible();
     await expect(page.getByTestId('flag-fallback-warning').first()).toBeVisible();
     await expect(page.getByTestId('flag-fallback-warning').first()).toContainText("Please don't include patient names, dates of birth, medical record numbers");
+    // Every page shows this text until the flag island takes over, so it keeps the 1.5 line height all body text has.
+    const ratio = await page.getByTestId('flag-fallback-warning').first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(1.499);
     const href = (await link.getAttribute('href')) ?? '';
     expect(decodeURIComponent(href.split('&body=')[1] ?? '')).toContain("Please don't include patient names");
   });
