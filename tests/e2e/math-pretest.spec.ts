@@ -41,22 +41,78 @@ async function skipIt(page: Page, n: number, total: number) {
 
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth);
 
-/** Answers every question: the multiple-choice ones right, the others skipped. Returns how many were answered right. */
-async function runTest(page: Page, total: number): Promise<number> {
-  let right = 0;
-  for (let n = 1; n <= total; n++) {
-    await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-    const activity = (await page.getByTestId('board-root').getAttribute('data-practice-page'))!;
-    if (activity in RIGHT) {
-      await page.getByTestId(`choice-${RIGHT[activity]! + 1}`).click();
-      await page.getByTestId('primary-action').click();
-      right++;
-    } else {
-      await skipIt(page, n, total);
+/** What one question showed while the walk below passed it. */
+interface Seen { activity: string; ownSkip: number; testSkip: number; order: number; chart: number; label: number; find: string; onHand: boolean; art: number; oldLabel: number; sideways: boolean }
+
+/**
+ * Goes through the whole pre-test. The first question of each activity is `first`'s, with real taps and full checks. The
+ * test asks up to 20 questions a module, but its samples hold one item per activity, so every later question is a repeat
+ * of one already checked: those are passed inside the page, pressing the same buttons, because a tap from outside costs
+ * Safari's engine seconds and 32 of them outlast a test. What each question showed comes back, one entry per question.
+ */
+async function walk(page: Page, total: number, first: (n: number, activity: string) => Promise<void>, right: Record<string, number> = {}): Promise<Seen[]> {
+  const seen: Seen[] = [];
+  const known: string[] = [];
+  while (seen.length < total) {
+    const passed = await page.evaluate(async ({ from, total: last, known: repeats, right: answers }) => {
+      const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
+      const all = (selector: string) => document.querySelectorAll(selector).length;
+      const ownSkip = () => [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim().toLowerCase() === "don't know?");
+      const until = async (what: string, ok: () => boolean) => {
+        const end = performance.now() + 10_000;
+        while (!ok()) {
+          if (performance.now() > end) throw new Error(what);
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      };
+      const out: Seen[] = [];
+      const press = (button: HTMLButtonElement | null | undefined, name: string) => {
+        if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') throw new Error(`${name} can't be pressed`);
+        button.click();
+      };
+      for (let n = from; n <= last; n++) {
+        await until(`question ${n} never came`, () => find('pretest-count')?.textContent === `Question ${n} of ${last}`);
+        const activity = find('board-root')!.dataset.practicePage!;
+        const order = find('pretest-order');
+        out.push({
+          activity, ownSkip: ownSkip().length, testSkip: all('[data-testid="pretest-skip"]'), order: all('[data-testid="pretest-order"]'),
+          chart: all('[data-testid="pretest-order"] [data-testid="pretest-chart"]'), label: all('[data-testid="pretest-order"] [data-testid="pretest-label"]'),
+          find: order?.querySelector('.mb-order-row[data-b="true"] dt')?.textContent ?? '',
+          onHand: [...(order?.querySelectorAll('*') ?? [])].some((e) => e.textContent?.trim().toLowerCase() === 'on hand'),
+          art: all('img.mb-art'), oldLabel: all('.mb-label'),
+          sideways: document.documentElement.scrollWidth > window.innerWidth || document.body.scrollWidth > window.innerWidth,
+        });
+        if (!repeats.includes(activity)) return out;
+        if (activity in answers) {
+          press(find<HTMLButtonElement>(`choice-${answers[activity]! + 1}`), 'the answer');
+          await until('the check button never woke', () => { const b = find<HTMLButtonElement>('primary-action'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; });
+          press(find<HTMLButtonElement>('primary-action'), 'the check button');
+        } else press(ownSkip()[0] ?? find<HTMLButtonElement>('pretest-skip'), 'the skip button');
+      }
+      return out;
+    }, { from: seen.length + 1, total, known, right });
+    seen.push(...passed);
+    const { activity } = passed.at(-1)!;
+    if (!known.includes(activity)) {
+      await first(seen.length, activity);
+      known.push(activity);
     }
   }
   await expect(page.getByTestId('pretest-results')).toBeVisible();
-  return right;
+  return seen;
+}
+
+/** Skips every question. */
+const skipAll = (page: Page, total: number) => walk(page, total, (n) => skipIt(page, n, total));
+
+/** Answers every question: the multiple-choice ones right, the others skipped. Returns how many were answered right. */
+async function runTest(page: Page, total: number): Promise<number> {
+  const seen = await walk(page, total, async (n, activity) => {
+    if (!(activity in RIGHT)) return skipIt(page, n, total);
+    await page.getByTestId(`choice-${RIGHT[activity]! + 1}`).click();
+    await page.getByTestId('primary-action').click();
+  }, RIGHT);
+  return seen.filter((question) => question.activity in RIGHT).length;
 }
 
 test.describe('the pre-test card on the course home', () => {
@@ -86,12 +142,9 @@ test.describe('the order on a chart, with the drug label', () => {
   test('shows the chart, the label and the Find line instead of Order / On hand / Find rows, and no bottle picture', async ({ page }) => {
     test.setTimeout(120_000);
     const total = await openTest(page);
-    const seen = new Set<string>();
-    for (let n = 1; n <= total; n++) {
-      await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-      const activity = (await page.getByTestId('board-root').getAttribute('data-practice-page'))!;
-      if (activity !== 'is-this-safe' && activity !== 'measure-it') {
-        seen.add(activity);
+    const noOrder = ['is-this-safe', 'measure-it'];
+    const seen = await walk(page, total, async (n, activity) => {
+      if (!noOrder.includes(activity)) {
         const order = page.getByTestId('pretest-order');
         await expect(order).toBeVisible();
         await expect(order.getByTestId('pretest-chart')).toBeVisible();
@@ -114,8 +167,18 @@ test.describe('the order on a chart, with the drug label', () => {
         await expect(page.getByTestId('pretest-order')).toHaveCount(0);
       }
       await skipIt(page, n, total);
+    });
+    // The same on every question, not only the first of its kind.
+    for (const [at, q] of seen.entries()) {
+      const ordered = !noOrder.includes(q.activity);
+      const pump = q.activity === 'pump';
+      expect(q, `question ${at + 1} (${q.activity})`).toMatchObject({
+        order: ordered ? 1 : 0, chart: ordered ? 1 : 0, onHand: false,
+        ...(ordered ? { label: pump ? 0 : 1, art: pump ? 1 : 0, oldLabel: 0, sideways: false } : {}),
+        ...(ordered && !pump ? { find: 'Find' } : {}),
+      });
     }
-    expect([...seen].sort()).toEqual(['pump', 'quiz', 'step-builder']);
+    expect([...new Set(seen.map((q) => q.activity).filter((activity) => !noOrder.includes(activity)))].sort()).toEqual(['pump', 'quiz', 'step-builder']);
   });
 
   test('the first question keeps the step-by-step walkthrough: tiles, cancelling and the placed tile', async ({ page }) => {
@@ -246,10 +309,7 @@ test.describe('taking the pre-test', () => {
   test('a skipped question counts as a gap, so skipping everything leaves nothing to skip', async ({ page }) => {
     test.setTimeout(120_000);
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) {
-      await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-      await skipIt(page, n, total);
-    }
+    expect(await skipAll(page, total)).toHaveLength(total);
     const results = page.getByTestId('pretest-results');
     await expect(results).toBeVisible();
     expect(await results.locator('[data-status="known"]').count()).toBe(0);
@@ -295,7 +355,7 @@ test.describe('taking the pre-test', () => {
   test('the results screen reflows at 32px root text with no sideways scroll', async ({ page }) => {
     test.setTimeout(120_000);
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) await skipIt(page, n, total);
+    await skipAll(page, total);
     await expect(page.getByTestId('pretest-results')).toBeVisible();
     await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -356,23 +416,15 @@ test.describe('one skip control per question', () => {
   test('a quiz question shows its own "don\'t know?" and no second skip; the others show the pre-test skip', async ({ page }) => {
     test.setTimeout(120_000);
     const total = await openTest(page);
-    let sawQuiz = false;
-    let sawOther = false;
-    for (let n = 1; n <= total; n++) {
-      await expect(page.getByTestId('pretest-count')).toHaveText(`Question ${n} of ${total}`);
-      const activity = await page.getByTestId('board-root').getAttribute('data-practice-page');
-      if (activity === 'quiz') {
-        sawQuiz = true;
-        await expect(page.getByTestId('pretest-skip')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(1);
-      } else {
-        sawOther = true;
-        await expect(page.getByTestId('pretest-skip')).toHaveCount(1);
-        await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(0);
-      }
+    const seen = await walk(page, total, async (n, activity) => {
+      await expect(page.getByTestId('pretest-skip')).toHaveCount(activity === 'quiz' ? 0 : 1);
+      await expect(page.getByRole('button', { name: "don't know?" })).toHaveCount(activity === 'quiz' ? 1 : 0);
       await skipIt(page, n, total);
+    });
+    for (const [at, q] of seen.entries()) {
+      expect([q.ownSkip, q.testSkip], `question ${at + 1} (${q.activity})`).toEqual(q.activity === 'quiz' ? [1, 0] : [0, 1]);
     }
-    expect(sawQuiz && sawOther).toBe(true);
+    expect(new Set(seen.map((q) => q.activity === 'quiz')).size).toBe(2);
     // Giving up on the quiz counts as a gap too.
     await expect(page.getByTestId('pretest-results').locator('[data-status="known"]')).toHaveCount(0);
   });
@@ -386,7 +438,7 @@ test.describe('a browser that will not save', () => {
       Storage.prototype.setItem = function (key: string, value: string) { if (key === 'cueory-adaptive') throw new Error('blocked'); return real.call(this, key, value); };
     });
     const total = await openTest(page);
-    for (let n = 1; n <= total; n++) await skipIt(page, n, total);
+    await skipAll(page, total);
     const note = page.getByRole('status').filter({ hasText: "Your browser didn't save these results, so they won't show on the course page." });
     await expect(note).toBeVisible();
     await expect(page.getByTestId('pretest-results')).toBeVisible();
