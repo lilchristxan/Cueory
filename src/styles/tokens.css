@@ -54,6 +54,7 @@
   /* Math course question pages (the "question pages" token block above the anatomy-lab look): below mathpal the writing tools become a strip along
      the bottom like the phone's; below mathphone the top bar is the phone's. Breakpoints must live in @theme. */
   --breakpoint-mathpal: 60rem;
+  --breakpoint-builderbar: 50.0625rem;  /* 801px: the builders' top bar has its full spacing from here */
   --breakpoint-mathphone: 40rem;
   /* The organizer (diagram editor) switches from its phone layout to its desktop layout here (diagram.css). */
   --breakpoint-dgwide: 48rem;
@@ -4203,7 +4204,7 @@
   --profile-blob-opacity-b: 0.38;
 }
 
-/* The three builders' top bar on an upright tablet (40 to 50rem). */
+/* The three builders' top bar on an upright tablet (640 to 800px). */
 :root {
   --builder-bar-pad-x: 0.5rem;
   --builder-bar-gap: 0.25rem;

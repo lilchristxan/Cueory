@@ -1,3 +1,4 @@
+@reference "./global.css";
 /* The practice quiz builder at /practice-quiz (Christian's approved boards, 2026-12-05). Colours and sizes come from tokens.css. */
 
 .pq-app {
@@ -81,9 +82,11 @@
   white-space: nowrap;
 }
 /* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
-@media (40rem <= width <= 50rem) {
-  .pq-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
-  .pq-bar:has(button[aria-label='Keyboard shortcuts']) .pq-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+@variant mathphone {
+  @variant max-builderbar {
+    .pq-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+    .pq-bar:has(button[aria-label='Keyboard shortcuts']) .pq-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+  }
 }
 .pq-button-primary { background: var(--color-copper); color: var(--cueory-copper-ink); }
 .pq-button-primary:hover:not([aria-disabled='true']) { background: var(--color-copper-glow); }

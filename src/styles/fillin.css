@@ -1,3 +1,4 @@
+@reference "./global.css";
 /* The fill-in builder at /fill-in (Christian's approved boards, 2026-12-05). Colours are the existing tokens; sizes are the --fi- tokens in tokens.css. */
 
 .fi-app {
@@ -80,9 +81,11 @@
   white-space: nowrap;
 }
 /* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
-@media (40rem <= width <= 50rem) {
-  .fi-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
-  .fi-bar:has(button[aria-label='Keyboard shortcuts']) .fi-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+@variant mathphone {
+  @variant max-builderbar {
+    .fi-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+    .fi-bar:has(button[aria-label='Keyboard shortcuts']) .fi-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+  }
 }
 .fi-button-quiet { border: var(--fi-px-1) solid var(--color-control); background: transparent; color: var(--color-ink); }
 .fi-button-quiet:hover { background: var(--fi-hover); }
