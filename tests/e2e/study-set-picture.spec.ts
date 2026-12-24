@@ -5,6 +5,7 @@ import type { Shape } from '../../src/islands/labelit/model';
 import { boardToSet, setToBoards } from '../../src/study-set/adapters/labelit';
 import type { Embedded } from '../../src/study-set/embed-picture';
 import { validate } from '../../src/study-set/validate';
+import { DISPLAY_P3, SRGB, colorProfile } from '../unit/study-set-pictures';
 
 /**
  * A student's own picture put into a study set (docs/proposals/one-study-app.md, plan P7c). No screen offers this yet, so
@@ -152,12 +153,12 @@ function pngPart(type: string, data: Buffer): Buffer {
   return out;
 }
 /** A real PNG: four coloured quarters, with `extra` parts after the first one. */
-function realPng(width: number, height: number, ...extra: Buffer[]): Buffer {
+const realPng = (width: number, height: number, ...extra: Buffer[]) => coloredPng(width, height, [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]], ...extra);
+function coloredPng(width: number, height: number, colors: number[][], ...extra: Buffer[]): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
   head.set([8, 2], 8);
-  const colors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
   const rows = Buffer.concat(Array.from({ length: height }, (_, y) => Buffer.from([0, ...Array.from({ length: width }, (_x, x) => colors[(y < height / 2 ? 0 : 2) + (x < width / 2 ? 0 : 1)]!).flat()])));
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), pngPart('IHDR', head), ...extra, pngPart('IDAT', deflateSync(rows)), pngPart('IEND', Buffer.alloc(0))]);
 }
@@ -188,6 +189,85 @@ test('a drawing with a turn is redrawn the way the browser shows it', async ({ p
   expect([picture.width, picture.height]).toEqual(shown);
   const quarters: Array<[number, number]> = [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
   expect(await colorsAt(page, picture.src, quarters)).toEqual(shown[0] === 40 ? ['blue', 'red', 'yellow', 'green'] : UPRIGHT);
+});
+
+const profilePart = (name: string, colors: number[][]) => pngPart('iCCP', Buffer.concat([Buffer.from(`${name}\0\0`, 'latin1'), deflateSync(Buffer.from(colorProfile(name, colors)))]));
+/** The color a browser shows in the middle of each quarter, as numbers. */
+const shownColors = (page: Page, src: string) => page.evaluate(async (address) => {
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d')!;
+  context.drawImage(image, 0, 0);
+  return [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].flatMap(([x, y]) => [...context.getImageData(x! * canvas.width, y! * canvas.height, 1, 1).data].slice(0, 3));
+}, src);
+/** The color at the left edge of every row, down to the last. */
+const rowsOf = (page: Page, src: string) => page.evaluate(async (address) => {
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d')!;
+  context.drawImage(image, 0, 0);
+  return [...context.getImageData(0, 0, 1, canvas.height).data].filter((_, i) => i % 4 !== 3);
+}, src);
+const farthest = (a: number[], b: number[]) => Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
+
+test('a drawing in wide colors looks the same in a set, and one in plain sRGB keeps its pixels', async ({ page }) => {
+  const soft = [[60, 200, 60], [200, 60, 60], [60, 60, 200], [120, 200, 200]];
+  const softWide = coloredPng(64, 64, soft, profilePart('Display P3', DISPLAY_P3));
+  const before = await shownColors(page, `data:image/png;base64,${softWide.toString('base64')}`);
+  // Without the profile the colors are clearly others, so this test would notice.
+  expect(farthest(before, await shownColors(page, `data:image/png;base64,${coloredPng(64, 64, soft).toString('base64')}`))).toBeGreaterThan(20);
+  const { path } = good(await embedBytes(page, [...softWide], 'image/png'));
+  expect(farthest(before, await shownColors(page, path))).toBeLessThanOrEqual(6);
+  const plain = realPng(64, 64, profilePart('ICC Profile', SRGB));
+  expect(good(await embedBytes(page, [...plain], 'image/png')).path).toBe(`data:image/png;base64,${realPng(64, 64).toString('base64')}`);
+});
+
+test('a moving drawing in wide colors becomes a still one, and the result says so', async ({ page }) => {
+  const numbers = (...values: number[]) => Buffer.concat(values.map((value) => { const b = Buffer.alloc(4); b.writeUInt32BE(value); return b; }));
+  const control = (order: number) => pngPart('fcTL', Buffer.concat([numbers(order, 8, 8, 0, 0), Buffer.from([0, 1, 0, 1, 0, 0])]));
+  const rows = deflateSync(Buffer.alloc(8 * 25));
+  const moving = (...profile: Buffer[]) => {
+    const still = realPng(8, 8, pngPart('acTL', numbers(2, 0)), ...profile, control(0));
+    return [...Buffer.concat([still.subarray(0, -12), control(1), pngPart('fdAT', Buffer.concat([numbers(2), rows])), still.subarray(-12)])];
+  };
+  const wide = await embedBytes(page, moving(profilePart('Display P3', DISPLAY_P3)), 'image/png');
+  expect(good(wide).path).toMatch(/^data:image\/jpeg/);
+  expect(wide).toMatchObject({ note: 'This picture moves. Only its first frame was kept.' });
+  const plain = await embedBytes(page, moving(), 'image/png');
+  expect(good(plain).path).toBe(`data:image/png;base64,${Buffer.from(moving()).toString('base64')}`);
+  expect(plain).not.toHaveProperty('note');
+});
+
+test('a photo that lacks only its end marker keeps every row', async ({ page }) => {
+  for (const [width, height] of [[200, 120], [16, 16], [1, 1]] as const) {
+    const drawn = Buffer.from(good((await embedDrawing(page, { type: 'image/jpeg', width, height })).result).path.split(',')[1]!, 'base64');
+    // The whole photo, put in the same way.
+    const before = await rowsOf(page, good(await embedBytes(page, [...drawn], 'image/jpeg')).path);
+    expect(before).toHaveLength(height * 3);
+    // Not the white or grey a browser leaves where rows are missing.
+    expect(farthest(before.slice(-3), [255, 255, 255])).toBeGreaterThan(50);
+    expect(farthest(before.slice(-3), [128, 128, 128])).toBeGreaterThan(50);
+    for (const cut of [1, 2]) {
+      const { picture } = throughSet(await embedBytes(page, [...drawn.subarray(0, -cut)], 'image/jpeg'));
+      expect(await rowsOf(page, picture.src), `${width} x ${height}`).toEqual(before);
+    }
+  }
+});
+
+test('a photo that lacks only its end marker is kept', async ({ page }) => {
+  const { result } = await embedDrawing(page, { type: 'image/jpeg', width: 600, height: 400 });
+  const photo = Buffer.from(good(result).path.split(',')[1]!, 'base64');
+  const { picture } = throughSet(await embedBytes(page, [...photo.subarray(0, -2)], 'image/jpeg'));
+  expect([picture.width, picture.height]).toEqual([600, 400]);
+  expect(await colorsAt(page, picture.src, NEAR_MIDDLE)).toEqual(UPRIGHT);
 });
 
 test('a picture Label it opened is cleaned on its way into a set, and still shows the same', async ({ page }) => {
