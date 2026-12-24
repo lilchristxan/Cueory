@@ -366,7 +366,7 @@ test('CSV: export has the documented columns and imports back, quotes and commas
   await page.getByRole('button', { name: 'Import 2 questions' }).click();
   await page.getByRole('button', { name: 'More actions' }).click();
   const menu = page.getByRole('menu', { name: 'More actions' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['CSV', 'Print', 'Study this set as…']);
   const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name: 'CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('quiz-with-quotes.csv');
   await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
