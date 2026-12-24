@@ -1,0 +1,25 @@
+---
+/**
+ * The practice quiz builder (Christian's approved boards, 2026-12-05): make a multiple-choice quiz, take it, import or
+ * export it as CSV and print it as a worksheet with the answer key on the last page. Nothing is saved: a quiz lives in
+ * the open tab, so signed-out visitors build, take, export and print, and the Save button says "Sign in to save"
+ * (src/islands/practicequiz/quizstore.ts holds the place where a database save will go). The app loads only here.
+ */
+import Layout from '../layouts/Layout.astro';
+import PracticeQuizApp from '../islands/practicequiz/PracticeQuizApp';
+import { accountHref, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
+import { draftsAllowed } from '../islands/anatomylab';
+import { draftBuildEnv } from '../lessons/draftgate';
+import '../styles/practice-quiz.css';
+
+const accountsOn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const signInHref = accountsOn ? '/signin?next=%2Fpractice-quiz' : accountHref;
+// Staging, previews and test builds only: ?preview=1 shows the signed-in buttons without an account.
+const previewAllowed = draftsAllowed(draftBuildEnv(process.env));
+---
+
+<Layout title="Practice quiz" description="Make a practice quiz, take it, and print it as a worksheet." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
+  <PracticeQuizApp client:only="react" signInHref={signInHref} previewAllowed={previewAllowed} />
+  <noscript><p class="mx-auto max-w-page px-gutter py-section">The practice quiz needs JavaScript.</p></noscript>
+</Layout>

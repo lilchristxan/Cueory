@@ -1,7 +1,0 @@
-status: W19 (#1545) contrast bounds and hourly weather matrix, including the location invitation and live widget, in review; full verify pending CI.
-
-The reference atmosphere, celestial contributions, cloud attenuation, precipitation, lightning, tone mapping and dither are bounded across all viewports and animation phases. A separate full-sRGB bound covers real locations, live weather, fallback and stage photography.
-
-Integration finding: bare text is not safe over the sky (a full lightning core is a concrete failing case). Existing frosted secondary-text worst-case guarantees are only 3.54:1 Daytime and 3.43:1 Evening; Evening hero accent is 4.09:1. These conservative gamut bounds are not claims that every reference frame fails. W14/W16/W21 should use a home-local 90% brand veil (Ivory Daytime, Walnut Evening) behind every formerly bare text run and translucent widget/panel with secondary text; the universal secondary-text bounds become 5.30:1 and 5.06:1. Existing opaque pill and glass CTA text pass. Do not fade the glyphs and their opposing backing through intermediate contrast; switch the matched text/backplate atomically and cross-fade decorative sky only. No integration CSS changed by W19. Widget and mount are not yet present on the inspected staging revision; integration verification remains outstanding. Local npm run verify unavailable because the container cannot resolve github.com to obtain the repository; GitHub CI is required.
-
-Signed: w19.

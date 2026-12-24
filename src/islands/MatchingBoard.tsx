@@ -232,7 +232,7 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
               Matched
             </span>
           )}
-          {picked && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
+          {picked && <span className="mt-1 block text-sm text-ink-soft">Selected</span>}
         </button>
       </li>
     );
@@ -250,7 +250,7 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
         </p>
         <div
           role="progressbar"
-          aria-label="matching progress"
+          aria-label="Matching progress"
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={matched}

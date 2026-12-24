@@ -65,7 +65,7 @@ it.runIf(closed)('a drafts-closed build shows a coming-soon marker, noindex and 
     const html = readFileSync(join(dist, `${route}.html`), 'utf8');
     expect(html, route).toContain('data-testid="lesson-soon"');
     expect(html, route).toMatch(/<meta name="robots" content="noindex, nofollow"/);
-    expect(html, route).toMatch(/<title>coming soon: [^<]*<\/title>/);
+    expect(html, route).toMatch(/<title>Coming soon: [^<]*<\/title>/);
     expect(html, route).not.toMatch(/placeholder (lesson|card)|\[sample/i);
   }
 });

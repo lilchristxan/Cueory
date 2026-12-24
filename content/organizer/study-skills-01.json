@@ -2,7 +2,7 @@
   "id": "study-skills-01",
   "lesson": "study-skills-01",
   "status": "sample",
-  "title": "sample: sort the foods",
+  "title": "Sample: sort the foods",
   "groups": [
     { "id": "fruit", "name": "fruit" },
     { "id": "vegetable", "name": "vegetable" },
