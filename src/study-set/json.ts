@@ -176,9 +176,18 @@ export function canonicalize(set: StudySet): StudySet {
   return canonicalObject(set as unknown as Obj) as unknown as StudySet;
 }
 
-/** The set as file text. The same set always gives the same text, whatever order its keys were added in. */
+const tooLarge = (text: string): boolean =>
+  // A character is at most three bytes in UTF-8, so most files need no exact count.
+  text.length * 3 > MAX_FILE_BYTES && new TextEncoder().encode(text).length > MAX_FILE_BYTES;
+
+/**
+ * The set as file text. The same set always gives the same text, whatever order its keys were added in. A set that would
+ * be too large to open again with its line breaks and spaces is written without them.
+ */
 export function serialize(set: StudySet): string {
-  return `${JSON.stringify(canonicalize(set), null, 2)}\n`;
+  const canonical = canonicalize(set);
+  const text = `${JSON.stringify(canonical, null, 2)}\n`;
+  return tooLarge(text) ? `${JSON.stringify(canonical)}\n` : text;
 }
 
 /** Turns a file of version `n` into version `n + 1`. A pure function: it returns a new object. */
@@ -209,10 +218,24 @@ export type ParseResult =
 const refuse = (code: ParseProblem['code'], message: string, path = ''): ParseResult =>
   ({ ok: false, problems: [{ path, code, message, level: 'error' }] });
 
+/** Far deeper than any real set, and shallow enough that every reader and `structuredClone` can walk it. */
+const MAX_DEPTH = 200;
+
+/** Why the data cannot be kept as it is, or undefined. It uses no recursion, so depth cannot make it fail. */
+function unusable(data: Obj): string | undefined {
+  let level: unknown[] = [data];
+  for (let depth = 0; level.length > 0; depth += 1) {
+    if (depth > MAX_DEPTH) return 'This file is damaged or too deeply nested to read.';
+    // JSON.parse reads a number like 1e999 as Infinity, which JSON cannot write.
+    if (level.some((value) => value === Infinity || value === -Infinity)) return 'This file has a number that is too large to keep.';
+    level = level.flatMap((value) => (typeof value === 'object' && value !== null ? Object.values(value) : []));
+  }
+  return undefined;
+}
+
 /** Reads file text. It never throws: a file that cannot be used comes back with every reason why. */
 export function parse(source: string): ParseResult {
-  // A character is at most three bytes in UTF-8, so most files need no exact count.
-  if (source.length * 3 > MAX_FILE_BYTES && new TextEncoder().encode(source).length > MAX_FILE_BYTES) {
+  if (tooLarge(source)) {
     return refuse('too-large', 'This file is larger than 8 MB.');
   }
   let data: unknown;
@@ -222,6 +245,8 @@ export function parse(source: string): ParseResult {
     return refuse('not-json', 'This file is not readable JSON.');
   }
   if (!record(data)) return refuse('not-object', 'A study set must be a JSON object.');
+  const reason = unusable(data);
+  if (reason) return refuse('not-json', reason);
   if (data.format !== FORMAT) return refuse('wrong-format', `This is not a Cueory study set ("format" must be "${FORMAT}").`, 'format');
   const { version } = data;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
@@ -237,7 +262,6 @@ export function parse(source: string): ParseResult {
       ? { ok: false, problems }
       : { ok: true, set: set as unknown as StudySet, problems };
   } catch {
-    // Reached by a file nested so deeply that walking through it runs out of stack.
     return refuse('not-json', 'This file is damaged or too deeply nested to read.');
   }
 }
