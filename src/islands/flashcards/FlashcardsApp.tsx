@@ -46,7 +46,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
       const count = added.cards.length;
       setLive(`${count} ${count === 1 ? 'card' : 'cards'} imported.`);
     },
-  });
+  }, view === 'edit');
   const [keysOpen, setKeysOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);

@@ -148,7 +148,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     return undefined;
   };
 
-  const importer = useStudySetDialog('fill-in', { current: { title, lines }, onImport: addLines });
+  const importer = useStudySetDialog('fill-in', { current: { title, lines }, onImport: addLines }, view === 'edit');
 
   // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
   useEffect(() => {

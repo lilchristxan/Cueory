@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
+import { CrashGuard } from '../studyset/CrashGuard';
 import { ItemForm } from './ItemForm';
 import { draftIn, forgetStale, keepEdit, resolveKept } from './kept';
 import { modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
@@ -69,7 +70,12 @@ function Preview({ item }: { item: StudyItem }) {
  * "Study this set as...": pick a tool, see what carries over, what we filled in and what stays behind, then study. It
  * works on a copy in memory. Nothing goes in the address, to a server or into the browser's storage.
  */
-export default function StudyAs({ source, phone, kept, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
+export default function StudyAs(props: StudyAsProps) {
+  const { phone, returnFocus, onCrash, onRetry, onClose } = props;
+  return <CrashGuard phone={phone} returnFocus={returnFocus} onCrash={onCrash} onRetry={onRetry} onClose={onClose}><Switcher {...props} /></CrashGuard>;
+}
+
+function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
   const [opened] = useState(() => openSource(source, newSetId(), new Date().toISOString()));
   const modes = useMemo(() => modesFor(source.tool), [source]);
   const [picked, setPicked] = useState<ModeId>(() => kept.picked ?? (modes.find((mode) => planFor(opened, mode.id).set.items.length > 0) ?? modes[0]!).id);
@@ -77,7 +83,7 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
   // `kept` belongs to the builder and outlives this dialog, so a change to it asks for a new drawing itself.
   const [version, changed] = useReducer((n: number) => n + 1, 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { edits, lost } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
+  const { edits, lost, unfit } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
   const open = draftIn(plan, kept);
   const draft = open?.now;
   const editing = open && draft ? open.row.item.id : null;
@@ -185,6 +191,7 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
               {converted.length + defaulted.length} of {total} ready for {mode.label}
             </p>
             {lost ? <p className="sa-note">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
+            {unfit ? <p className="sa-note">{unfit} earlier {unfit === 1 ? 'change' : 'changes'} cannot be used in {mode.label}.</p> : null}
           </div>
           <Rows title={`${refused.length} cannot become ${refused.length === 1 || mode.kind === 'sort' ? `${/^[aeiou]/.test(mode.one) ? 'an' : 'a'} ${mode.one}` : mode.many} and ${stay(refused.length)}`} rows={refused} />
           <Rows title={`${tooLong.length} ${tooLong.length === 1 ? 'is' : 'are'} too long and ${stay(tooLong.length)}`} rows={tooLong} />

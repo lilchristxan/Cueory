@@ -8,6 +8,7 @@ import {
 } from '../../study-set/importer';
 import { previewOf, toolFor, type Mode, type Natives, type Preview } from '../../study-set/tools';
 import type { StudyItem, StudySet } from '../../study-set/types';
+import { CrashGuard } from './CrashGuard';
 import '../../styles/study-set.css';
 
 export type Tab = 'paste' | 'file' | 'export';
@@ -38,7 +39,14 @@ const newInfo = () => ({
 });
 
 function saveFile(filename: string, text: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  let url: string;
+  try {
+    url = URL.createObjectURL(new Blob([text], { type: mime }));
+  } catch (error) {
+    console.error(error);
+    window.alert('The file could not be saved. Try again.');
+    return;
+  }
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -89,7 +97,36 @@ function usePhone(): boolean {
 }
 
 /** Import and export for flashcards, the practice quiz, fill-in and the notebook. Files never leave the browser. */
-export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 'paste', source: chosen, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M>) {
+export function StudySetDialog<M extends Mode>(props: StudySetDialogProps<M>) {
+  // What the student gave the dialog outlives a failure, so that Try again has it.
+  const held = useRef<Held>({ tab: props.source ? 'file' : props.tab ?? 'paste', pasted: '', picked: props.source ?? null, changes: noChanges(), unread: null, failures: 0 });
+  const crash = () => {
+    const now = { ...held.current, failures: held.current.failures + 1 };
+    held.current = now;
+    if (now.failures < 2) return undefined;
+    // Twice in a row: what was given may be the cause, so it is shown again but not read, and never lost.
+    const changed = now.changes.paste.size + now.changes.file.size > 0;
+    held.current = { ...now, tab: 'paste', picked: null, changes: noChanges(), unread: now.pasted };
+    return changed ? 'Your work is still here. Changes made in this window were cleared.' : undefined;
+  };
+  return <CrashGuard returnFocus={props.returnFocus} onCrash={crash} onClose={props.onClose}><Contents {...props} held={held} /></CrashGuard>;
+}
+
+type Changes = Record<'paste' | 'file', ReadonlyMap<string, StudyItem>>;
+const noChanges = (): Changes => ({ paste: new Map(), file: new Map() });
+
+interface Held {
+  tab: Tab;
+  pasted: string;
+  picked: Source | null;
+  changes: Changes;
+  /** Pasted words that made the dialog fail twice. They are shown, and read only once they change. */
+  unread: string | null;
+  /** Failures in a row, since the student last gave it something new. */
+  failures: number;
+}
+
+function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M> & { held: { current: Held } }) {
   const tool = toolFor(mode);
   const id = useId();
   const phone = usePhone();
@@ -99,20 +136,27 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   const chooseButton = useRef<HTMLButtonElement>(null);
   const report = useRef<HTMLDivElement>(null);
   const [info] = useState(newInfo);
-  const [tab, setTab] = useState<Tab>(chosen ? 'file' : firstTab);
+  const [tab, setTab] = useState<Tab>(held.current.tab);
   // Kept apart, so a file that is refused never costs the student what they pasted.
-  const [pasted, setPasted] = useState('');
-  const [picked, setPicked] = useState<Source | null>(chosen ?? null);
+  const [pasted, setPasted] = useState(held.current.pasted);
+  const [picked, setPicked] = useState<Source | null>(held.current.picked);
   const [fileError, setFileError] = useState('');
   const [addError, setAddError] = useState('');
   const [over, setOver] = useState(false);
   // Two sources can use the same ids, so each keeps its own changes.
-  const [changes, setChanges] = useState<Record<'paste' | 'file', ReadonlyMap<string, StudyItem>>>({ paste: new Map(), file: new Map() });
+  const [changes, setChanges] = useState<Changes>(held.current.changes);
+  /** Each change is noted before it is drawn, because drawing it is what can fail. */
+  const hold = (part: Partial<Held>) => Object.assign(held.current, part);
+  const change = (next: Changes) => {
+    hold({ changes: next });
+    setChanges(next);
+  };
+  const unread = tab === 'paste' && pasted.trim() !== '' && pasted === held.current.unread;
 
   const [one, many] = tool.words;
   const words = (n: number) => `${n} ${n === 1 ? one : many}`;
   // The Paste tab shows what is typed there, or the chosen file while nothing is.
-  const source = useMemo<Source | null>(() => (tab === 'paste' && pasted.trim() ? { name: null, text: pasted } : picked), [tab, pasted, picked]);
+  const source = useMemo<Source | null>(() => (unread ? null : tab === 'paste' && pasted.trim() ? { name: null, text: pasted } : picked), [tab, pasted, picked, unread]);
   const from = source && source !== picked ? 'paste' : 'file';
   const edits = changes[from];
   const read = useMemo(
@@ -131,7 +175,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   );
   const count = found ? found.carried.length + found.filled.reduce((sum, { items }) => sum + items.length, 0) : 0;
   const canImport = count > 0 && problems.size === 0;
-  const errors = tab === 'file' && fileError ? [fileError] : read && !read.ok ? read.errors : [];
+  const errors = unread ? ['This could not be read. Change it, or choose a file.'] : tab === 'file' && fileError ? [fileError] : read && !read.ok ? read.errors : [];
   const loaded = found !== null;
 
   useEffect(() => {
@@ -156,14 +200,21 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   }, [picked, fileError, tab]);
 
   const pick = (next: Source | null, problem = '') => {
+    hold({ picked: next, failures: 0 });
     setPicked(next);
-    setChanges((previous) => ({ ...previous, file: new Map() }));
+    change({ ...held.current.changes, file: new Map() });
     setFileError(problem);
     setAddError('');
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
-    const opened = await openFile(file, mode);
+    let opened: Awaited<ReturnType<typeof openFile>>;
+    try {
+      opened = await openFile(file, mode);
+    } catch (error) {
+      console.error(error);
+      opened = { error: 'That file could not be read.' };
+    }
     move.current = 'report';
     if ('error' in opened) pick(null, opened.error);
     else pick(opened.source);
@@ -176,7 +227,14 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
 
   const add = () => {
     if (!set || !canImport) return;
-    const problem = onImport(tool.fromSet(set));
+    // A failure in a button is not a failure in drawing, so no error boundary sees it.
+    let problem: string | void;
+    try {
+      problem = onImport(tool.fromSet(set));
+    } catch (error) {
+      console.error(error);
+      problem = 'This could not be added. Try again.';
+    }
     if (problem) setAddError(problem);
     else onClose();
   };
@@ -212,12 +270,16 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   }, []);
   // The page behind has keys of its own.
   const onKeyDown = (event: ReactKeyboardEvent) => event.stopPropagation();
+  const toTab = (next: Tab) => {
+    hold({ tab: next });
+    setTab(next);
+  };
   const onTabKey = (event: ReactKeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
     const next = TABS[(TABS.findIndex(([name]) => name === tab) + step + TABS.length) % TABS.length]![0];
-    setTab(next);
+    toTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
   };
 
@@ -236,7 +298,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
         listLabel={tool.listLabel}
         edits={edits}
         problems={problems}
-        onEdit={(item) => setChanges((previous) => ({ ...previous, [from]: new Map(previous[from]).set(item.id, item) }))}
+        onEdit={(item) => change({ ...held.current.changes, [from]: new Map(held.current.changes[from]).set(item.id, item) })}
       />
     </div>
   ) : null;
@@ -259,7 +321,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
               aria-selected={tab === name}
               aria-controls={`${id}-panel`}
               tabIndex={tab === name ? 0 : -1}
-              onClick={() => setTab(name)}
+              onClick={() => toTab(name)}
               onKeyDown={onTabKey}
             >
               {label}
@@ -273,7 +335,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
             <div className="ss-columns" data-one={result ? undefined : ''}>
               <div>
                 <label htmlFor={`${id}-paste`} className="ss-label">{tool.pasteLabel}</label>
-                <textarea id={`${id}-paste`} className="ss-input ss-paste" value={pasted} spellCheck={false} aria-describedby={errorList ? `${id}-errors` : undefined} onChange={(event) => { setPasted(event.target.value); setChanges((previous) => ({ ...previous, paste: new Map() })); setAddError(''); }} />
+                <textarea id={`${id}-paste`} className="ss-input ss-paste" value={pasted} spellCheck={false} aria-describedby={errorList ? `${id}-errors` : undefined} onChange={(event) => { hold({ pasted: event.target.value, failures: 0 }); setPasted(event.target.value); change({ ...held.current.changes, paste: new Map() }); setAddError(''); }} />
                 {errorList}
               </div>
               {result}

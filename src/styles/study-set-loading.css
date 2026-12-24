@@ -5,4 +5,6 @@
 /* On a phone a card's own buttons are at the end of its row, so this keeps to the start and is no wider than its words. */
 .study-as-loading[data-phone] { inset-inline: var(--pq-rem-500) auto; margin-inline: 0; }
 .study-as-loading[data-phone]:has(button) { padding: 0; }
+.study-crash { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--pq-rem-500); max-width: calc(100% - var(--pq-rem-1000)); }
+.study-crash p { margin: 0; }
 @media print { .study-set-loading { display: none; } }

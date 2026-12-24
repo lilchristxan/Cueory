@@ -252,7 +252,7 @@ describe('changes kept while the builder is open', () => {
   it('are left out, and counted, when their own card changed since', () => {
     const kept = edit(plan(SOURCES.capitals!, 'fill-in'), 0, (item) => { item.text = 'Capital of France: [[Paris]]'; });
     const changed = deck(['Spain', 'Madrid'], ...capitals.slice(1));
-    expect(resolveKept(plan(changed, 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 1 });
+    expect(resolveKept(plan(changed, 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 1, unfit: 0 });
     // Another card changing does not touch it.
     const other = resolveKept(plan(deck(...capitals.slice(0, 3), ['Chad', 'Ndjamena']), 'fill-in'), kept);
     expect([other.edits.size, other.lost]).toEqual([1, 0]);
@@ -275,7 +275,7 @@ describe('changes kept while the builder is open', () => {
     const gone = first.choices[at]!.text;
     const kept = edit(before, 0, (item) => { item.choices[at].text = 'Atlantis'; });
     const after = plan(deck(...[...capitals, ['Chad', 'Ndjamena'] as [string, string]].map(([front, back]): [string, string] => [front, back === gone ? 'Elsewhere' : back])), 'quiz');
-    expect(resolveKept(after, kept)).toEqual({ edits: new Map(), lost: 1 });
+    expect(resolveKept(after, kept)).toEqual({ edits: new Map(), lost: 1, unfit: 0 });
   });
 
   it('opening an edit and changing nothing is not a change', () => {
@@ -285,7 +285,7 @@ describe('changes kept while the builder is open', () => {
     // Putting the words back as they were takes the change away again.
     edit(before, 0, (item) => { item.text = 'Capital: [[Paris]]'; }, kept);
     edit(before, 0, () => {}, kept);
-    expect(resolveKept(plan(deck(['Spain', 'Madrid'], ...capitals.slice(1)), 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 0 });
+    expect(resolveKept(plan(deck(['Spain', 'Madrid'], ...capitals.slice(1)), 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 0, unfit: 0 });
   });
 
   it('are named once when they no longer fit: after that only the ones that fit are kept', () => {
@@ -299,8 +299,33 @@ describe('changes kept while the builder is open', () => {
     expect([again.edits.size, again.lost]).toEqual([1, 0]);
   });
 
+  it('one that only this tool cannot use is kept for the others, and is not blamed on the set', () => {
+    const cards = plan(SOURCES.lines!, 'cards');
+    const kept = edit(cards, 0, (item) => { item.back = '...'; });
+    const learn = plan(SOURCES.lines!, 'learn');
+    expect(resolveKept(learn, kept)).toEqual({ edits: new Map(), lost: 0, unfit: 1 });
+    forgetStale(learn, kept);
+    const again = resolveKept(cards, kept);
+    expect([...again.edits.values()].map((item) => (item as TermItem).back)).toEqual(['...']);
+    expect([again.lost, again.unfit]).toEqual([0, 0]);
+  });
+
+  it('a new wording for a wrong choice comes back with the choice, and its loss is named once', () => {
+    const cards: Array<[string, string]> = [...capitals, ['Chad', 'Ndjamena']];
+    const before = plan(deck(...cards), 'quiz');
+    const first = before.review[0]!.item as McqItem;
+    const at = first.choices.findIndex((choice) => choice.id !== first.answer[0]);
+    const gone = first.choices[at]!.text;
+    const kept = edit(before, 0, (item) => { item.choices[at].text = 'Atlantis'; });
+    const after = plan(deck(...cards.map(([front, back]): [string, string] => [front, back === gone ? 'Elsewhere' : back])), 'quiz');
+    expect(resolveKept(after, kept).lost).toBe(1);
+    forgetStale(after, kept);
+    expect(resolveKept(after, kept).lost).toBe(0);
+    expect(resolveKept(before, kept).edits.size).toBe(1);
+  });
+
   it('a card that is gone takes its change with it, without a word', () => {
     const kept = edit(plan(SOURCES.capitals!, 'fill-in'), 3, (item) => { item.text = 'Kenya: [[Nairobi]]!'; });
-    expect(resolveKept(plan(deck(...capitals.slice(0, 3)), 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 0 });
+    expect(resolveKept(plan(deck(...capitals.slice(0, 3)), 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 0, unfit: 0 });
   });
 });

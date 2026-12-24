@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import type { Kept } from './kept';
 import type { Source } from './plan';
+import { takeTurn } from '../studyset/oneAtATime';
 import '../../styles/study-set-loading.css';
 
 export interface StudyAsProps {
@@ -12,6 +13,10 @@ export interface StudyAsProps {
   returnFocus: RefObject<HTMLElement | null>;
   onStudying: () => void;
   onClose: () => void;
+  /** The switcher failed and is off the page: the builder shows again. */
+  onCrash: () => string | undefined;
+  /** Hands over the set as it is now. False when the builder cannot yet. */
+  onRetry: () => boolean;
   onFail: () => void;
 }
 
@@ -52,8 +57,18 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
     };
   }, []);
 
+  /** Goes up when a switcher still on its way is no longer wanted. */
+  const turn = useRef(0);
+  const putAway = useRef(() => {
+    turn.current += 1;
+    loading.current = false;
+    setSlow(false);
+    setWaiting(null);
+    setShown(null);
+    setStudying(false);
+  });
   useEffect(() => {
-    if (!editing) setWaiting(null);
+    if (!editing) putAway.current();
   }, [editing]);
 
   const close = useCallback(() => {
@@ -68,23 +83,39 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
     window.alert(FAILED);
   }, [close]);
 
-  const show = (Screen: Opened) => {
+  /** Failures since the switcher last closed by itself. */
+  const failures = useRef(0);
+  const crash = () => {
+    setStudying(false);
+    failures.current += 1;
+    // Twice in a row: a change made in the switcher may be the cause. The student's set itself is never touched.
+    const { edits, drafts } = kept.current;
+    if (failures.current < 2 || edits.size + drafts.size === 0) return undefined;
+    kept.current = { edits: new Map(), drafts: new Map() };
+    return 'Your set is still here. Changes made in the study options were cleared.';
+  };
+
+  const show = (Screen: Opened): boolean => {
     const now = latest.current();
-    if (!now) return;
+    if (!now) return false;
     setWaiting(null);
     setShown({ source: now, Screen });
+    return true;
   };
 
   const open = async () => {
     if (loading.current) return;
+    takeTurn(putAway.current);
+    // One that failed, or waits, can still be here with its message.
+    putAway.current();
     loading.current = true;
-    setWaiting(null);
+    const mine = turn.current;
     let typed = false;
     const onInput = () => {
       typed = true;
     };
     document.addEventListener('input', onInput, true);
-    const timer = window.setTimeout(() => live.current && setSlow(true), QUIET_MS);
+    const timer = window.setTimeout(() => live.current && mine === turn.current && setSlow(true), QUIET_MS);
     let Screen: Opened | null = null;
     try {
       const module = await import('./StudyAs');
@@ -95,8 +126,8 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
     }
     window.clearTimeout(timer);
     document.removeEventListener('input', onInput, true);
+    if (!live.current || mine !== turn.current) return;
     loading.current = false;
-    if (!live.current) return;
     setSlow(false);
     if (!Screen) window.alert(FAILED);
     else if (!here.current) return;
@@ -107,7 +138,7 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
   /** For a builder that starts another set. */
   const forget = useCallback(() => {
     kept.current = { edits: new Map(), drafts: new Map() };
-    setWaiting(null);
+    putAway.current();
   }, []);
 
   const screen = (
@@ -118,7 +149,7 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
         </div>
       ) : null}
       {shown ? (
-        <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onClose={close} onFail={fail} />
+        <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onCrash={crash} onRetry={() => show(shown.Screen)} onClose={() => { failures.current = 0; close(); }} onFail={fail} />
       ) : null}
     </>
   );
