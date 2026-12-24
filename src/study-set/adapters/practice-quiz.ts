@@ -64,10 +64,16 @@ function mcqItem(question: QuizQuestion, now: string): McqItem {
   };
 }
 
-/** Adds a picture and returns its id. Questions from two sets can use one id for two pictures: the second gets a number. */
+const sameAsset = (a: Asset, b: Asset): boolean =>
+  a.path === b.path && a.alt === b.alt && a.credit === b.credit && a.width === b.width && a.height === b.height && a.kind === b.kind;
+
+/**
+ * Adds a picture and returns its id. Questions from two sets can use one id for two pictures, or for one picture with
+ * another description or credit: the second gets a number, so both records are kept.
+ */
 function addAsset(assets: Map<string, Asset>, asset: Asset): string {
   let id = asset.id;
-  for (let n = 2; assets.has(id) && assets.get(id)!.path !== asset.path; n += 1) id = `${asset.id}-${n}`;
+  for (let n = 2; assets.has(id) && !sameAsset(assets.get(id)!, asset); n += 1) id = `${asset.id}-${n}`;
   assets.set(id, { ...asset, id });
   return id;
 }

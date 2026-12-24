@@ -134,9 +134,13 @@ describe('pictures', () => {
     expect(quiz.questions[0]).toMatchObject({ image: picture.path, imageWidth: 800, imageHeight: 600 });
     expect(quizToSet(quiz, info)).toStrictEqual({ set, picturesLeftOut: [] });
   });
-  it('keeps two pictures apart when questions from two sets use the same picture id', () => {
+  it.each([
+    ['two pictures', { path: '/learn/tree.svg', alt: 'A tree' }],
+    ['two descriptions of one picture', { alt: 'A house with a red roof' }],
+    ['two credits for one picture', { credit: 'Another sample credit' }],
+  ])('keeps %s apart when questions from two sets use the same picture id', (_, change) => {
     const { quiz } = setToQuiz(withPicture());
-    const other = { ...picture, path: '/learn/tree.svg', alt: 'A tree' };
+    const other = { ...picture, ...change };
     Object.assign(quiz.questions[1]!, { image: other.path, asset: other });
     const { set } = quizToSet(quiz, info);
     expect(set.assets).toEqual([picture, { ...other, id: 'img1-2' }]);
