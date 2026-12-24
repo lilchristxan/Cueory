@@ -649,6 +649,31 @@ test('phone: the selected words show above the Make blank button', async ({ page
   await expect(page.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
 });
 
+test('phone: a late frame after writing never drops the words a student has selected', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the selection bar is the phone layout');
+  // Hold animation frames, as a slow phone does, and let them go once the student has moved on.
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    const held: FrameRequestCallback[] = [];
+    const w = window as unknown as { holdFrames: boolean; releaseFrames: () => void };
+    w.holdFrames = false;
+    window.requestAnimationFrame = (callback) => (w.holdFrames ? -held.push(callback) : real(callback));
+    w.releaseFrames = () => { w.holdFrames = false; for (const callback of held.splice(0)) callback(performance.now()); };
+  });
+  await open(page);
+  await page.getByRole('textbox', { name: 'Line 1' }).click();
+  await page.keyboard.type('Use a wooden spoon.');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => { (window as unknown as { holdFrames: boolean }).holdFrames = true; });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await select(page, 1, 'wooden', undefined, 'native');
+  await expect(page.locator('.fi-selection-text')).toHaveText('wooden');
+  await page.evaluate(() => (window as unknown as { releaseFrames: () => void }).releaseFrames());
+  await expect(page.getByRole('button', { name: 'Add line' })).not.toBeFocused();
+  await expect(page.locator('.fi-selection-text')).toHaveText('wooden');
+});
+
 test('the builder, a blank popover, the practice screen and the print dialog have no accessibility violations', async ({ page }, info) => {
   await open(page);
   const scan = async (label: string) => {
