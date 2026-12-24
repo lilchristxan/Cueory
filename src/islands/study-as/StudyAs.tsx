@@ -16,6 +16,16 @@ const SCREENS: { [M in ModeId]: () => Promise<{ default: ComponentType<ScreenPro
   organizer: () => import('./views/OrganizerScreen'),
 };
 
+/** Fetches the dialog's stylesheets, so that it opens in one step. They leave the page again until it does. */
+export async function ready(): Promise<void> {
+  const sheets = addSheets(BASE_SHEETS);
+  try {
+    await sheets.ready;
+  } finally {
+    sheets.remove();
+  }
+}
+
 const newSetId = (): string => `set-${Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('-')}`;
 
 function Rows({ title, rows }: { title: string; rows: readonly Row[] }) {

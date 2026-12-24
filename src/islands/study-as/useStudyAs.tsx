@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import type { Kept } from './kept';
 import type { Source } from './plan';
+import '../../styles/study-set-loading.css';
 
 export interface StudyAsProps {
   source: Source;
@@ -14,19 +15,39 @@ export interface StudyAsProps {
   onFail: () => void;
 }
 
-export const FAILED = 'This could not be opened. Check your connection and try again.';
+export const FAILED = 'The study options could not open. Check your connection, then try again.';
+/** Something that is already here opens at once, with no word about it. */
+const QUIET_MS = 300;
+
+type Opened = ComponentType<StudyAsProps>;
 
 /**
  * "Study this set as..." for a builder. The builder stays mounted, and hidden while `studying`, so the set never leaves
  * the page and nothing is stored (D-210). The switcher's code loads the first time it is opened; if it cannot load, the
  * builder and the set stay as they are.
+ *
+ * On a slow connection it says so, and it never opens over a student who has started typing: they get a button to open
+ * it when ready, as the import and export dialog does (`studyset/useStudySetDialog.tsx`). `source` is read at the moment
+ * it opens, so what was typed meanwhile is in it; null means the builder cannot hand its set over yet.
  */
-export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | null>): { open: (source: Source) => void; forget: () => void; studying: boolean; screen: ReactNode } {
-  const [shown, setShown] = useState<{ source: Source; Screen: ComponentType<StudyAsProps> } | null>(null);
+export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | null>, source: () => Source | null): { open: () => void; forget: () => void; studying: boolean; screen: ReactNode } {
+  const [shown, setShown] = useState<{ source: Source; Screen: Opened } | null>(null);
+  const [waiting, setWaiting] = useState<Opened | null>(null);
+  const [slow, setSlow] = useState(false);
   const [studying, setStudying] = useState(false);
   const loading = useRef(false);
+  const live = useRef(true);
+  const latest = useRef(source);
+  latest.current = source;
   // The same as `newKept()`, written here so that the switcher's code still loads only when it is opened.
   const kept = useRef<Kept>({ edits: new Map(), drafts: new Map() });
+
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
   const close = useCallback(() => {
     setShown(null);
@@ -40,19 +61,60 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
     window.alert(FAILED);
   }, [close]);
 
-  const open = useCallback((source: Source) => {
+  const show = (Screen: Opened) => {
+    const now = latest.current();
+    if (!now) return;
+    setWaiting(null);
+    setShown({ source: now, Screen });
+  };
+
+  const open = async () => {
     if (loading.current) return;
     loading.current = true;
-    import('./StudyAs')
-      .then((module) => setShown({ source, Screen: module.default }), () => window.alert(FAILED))
-      .finally(() => { loading.current = false; });
-  }, []);
+    setWaiting(null);
+    let typed = false;
+    const onInput = () => {
+      typed = true;
+    };
+    document.addEventListener('input', onInput, true);
+    const timer = window.setTimeout(() => live.current && setSlow(true), QUIET_MS);
+    let Screen: Opened | null = null;
+    try {
+      const module = await import('./StudyAs');
+      await module.ready();
+      Screen = module.default;
+    } catch {
+      // Said below, once the "Opening" line is gone.
+    }
+    window.clearTimeout(timer);
+    document.removeEventListener('input', onInput, true);
+    loading.current = false;
+    if (!live.current) return;
+    setSlow(false);
+    if (!Screen) window.alert(FAILED);
+    // Gone on to something else, such as studying the cards: the menu this was chosen from is not there any more.
+    else if (!returnFocus.current?.isConnected) return;
+    else if (typed) setWaiting(() => Screen);
+    else show(Screen);
+  };
 
   /** For a builder that starts another set. */
-  const forget = useCallback(() => { kept.current = { edits: new Map(), drafts: new Map() }; }, []);
+  const forget = useCallback(() => {
+    kept.current = { edits: new Map(), drafts: new Map() };
+    setWaiting(null);
+  }, []);
 
-  const screen = shown ? (
-    <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onClose={close} onFail={fail} />
-  ) : null;
-  return { open, forget, studying, screen };
+  const screen = (
+    <>
+      {slow || waiting ? (
+        <div className="study-set-loading" role="status" data-testid="study-as-loading">
+          {waiting ? <button type="button" onClick={() => show(waiting)}>Open study options</button> : 'Opening…'}
+        </div>
+      ) : null}
+      {shown ? (
+        <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onClose={close} onFail={fail} />
+      ) : null}
+    </>
+  );
+  return { open: () => void open(), forget, studying, screen };
 }

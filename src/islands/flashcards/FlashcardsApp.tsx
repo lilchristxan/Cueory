@@ -50,7 +50,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [keysOpen, setKeysOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const studyAs = useStudyAs(phone, menuButton);
+  const studyAs = useStudyAs(phone, menuButton, () => ({ tool: 'cards', deck }));
 
   useEffect(() => watchMedia('(max-width: 39.99rem)', setPhone), []);
 
@@ -143,7 +143,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const openStudyAs = () => {
     if (!canUse) return;
     closeMenu(true);
-    studyAs.open({ tool: 'cards', deck });
+    studyAs.open();
   };
 
   const startNew = () => {
@@ -154,6 +154,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
 
   const leaveEdit = () => {
     if (hasContent(deck) && !window.confirm('Discard this set? It has not been saved.')) return;
+    studyAs.forget();
     setDeck(newDeck());
     setView('cards');
   };

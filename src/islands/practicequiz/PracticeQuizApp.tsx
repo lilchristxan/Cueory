@@ -105,7 +105,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
   const [live, setLive] = useAnnounce();
   const moreButton = useRef<HTMLButtonElement>(null);
-  const studyAs = useStudyAs(phone, moreButton);
+  const studyAs = useStudyAs(phone, moreButton, () => ({ tool: 'quiz', quiz }));
   const printFromMenu = useRef(false);
   const moreReturn = { get current() { return printFromMenu.current ? moreButton.current : null; } };
   const importButton = useRef<HTMLButtonElement>(null);
@@ -227,7 +227,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const openStudyAs = () => {
     setMenu(false);
     moreButton.current?.focus();
-    studyAs.open({ tool: 'quiz', quiz });
+    studyAs.open();
   };
 
   const print = () => {
