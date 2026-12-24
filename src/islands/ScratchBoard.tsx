@@ -16,6 +16,7 @@ import PracticeMoreMenu from './PracticeMoreMenu';
 import { CalculatorPanel, usePanels } from './ScratchBoardPanels';
 import { IconButton, ProgressBar, Lab, TachyyyTile, type IconName } from './ScratchBoardParts';
 import type { PretestBar } from './mathnav';
+import { ShellActions } from './question-shell/ShellActions';
 
 
 export interface BoardProps {
@@ -110,15 +111,14 @@ export default function ScratchBoard(props: BoardProps) {
           {progress ? <ProgressBar p={progress} /> : trail ? <Lab>{trail}</Lab> : <span />}
         </div>
         <div data-question-scope>{children}</div>
-        <div className="mb-actions" data-testid="box-actions">
-          <span className="mb-sample" data-testid="sample-label">Sample, held for nurse review</span>
-          {canRead ? <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
-          {extraActions}
-          <IconButton icon="flag" label="Flag this question" variant="bare" flagOpener testId="flag" />
-          <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
-          {afterPrimary}
-          {pretest?.showSkip ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}
-        </div>
+        <ShellActions layout="full"
+          readAloud={canRead ? <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
+          extraActions={extraActions}
+          flag={<IconButton icon="flag" label="Flag this question" variant="bare" flagOpener testId="flag" />}
+          primary={<IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />}
+          afterPrimary={afterPrimary}
+          skip={pretest?.showSkip ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}
+        />
       </div>
     </BoardShell>
   );
