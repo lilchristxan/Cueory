@@ -86,7 +86,7 @@ describe('chart model (r5)', () => {
       expect(result.valid).toBe(false);
       expect(result.errors).toContain('vitals[5].id "sv-1" is duplicated');
       expect(result.errors).toContain('orders[3].id "ord-1" is duplicated');
-      expect(result.errors).toContain('mar[2].id "mar-1" is duplicated');
+      expect(result.errors).toContain('mar[3].id "mar-1" is duplicated');
     });
 
     it('rejects invalid referenceRanges where min exceeds max', () => {
@@ -95,6 +95,21 @@ describe('chart model (r5)', () => {
       const result = validateChart(chart);
       expect(result.valid).toBe(false);
       expect(result.errors).toContain('referenceRanges.sample-vital-a.min cannot exceed referenceRanges.sample-vital-a.max');
+    });
+
+    it('rejects mixed units within a vital series or against its reference range', () => {
+      const mixed = cloneSample();
+      delete mixed.referenceRanges;
+      mixed.vitals[2]!.unit = 'sample-other';
+      expect(validateChart(mixed).errors).toEqual([
+        'vitals[2].unit "sample-other" does not match unit "sample-uA" for vitalKey "sample-vital-a"',
+      ]);
+
+      const offRange = cloneSample();
+      offRange.referenceRanges!['sample-vital-b']!.unit = 'sample-other';
+      expect(validateChart(offRange).errors).toContain(
+        'vitals[3].unit "sample-uB" does not match unit "sample-other" for vitalKey "sample-vital-b"',
+      );
     });
 
     it('rejects orders with updatedAt earlier than orderedAt', () => {
@@ -268,6 +283,53 @@ describe('chart model (r5)', () => {
       const after = getChartSnapshotAt(chart, '2026-01-01T10:00:00Z');
       expect(after.mar[0]).toEqual(chart.mar[0]);
       expect(chart.mar[0]!.status).toBe('given');
+    });
+
+    it('does not reveal a held, refused, or missed outcome before it was recorded', () => {
+      for (const status of ['held', 'refused', 'missed'] as const) {
+        const chart = recordMarAdministration(cloneSample(), 'mar-2', {
+          status,
+          outcomeAt: '2026-01-01T16:00:00Z',
+          note: 'Sample outcome note',
+        });
+
+        const before = getChartSnapshotAt(chart, '2026-01-01T14:00:00Z').mar.find((m) => m.id === 'mar-2');
+        expect(before?.status).toBe('scheduled');
+        expect(before?.outcomeAt).toBeUndefined();
+        expect(before?.note).toBeUndefined();
+
+        const after = getChartSnapshotAt(chart, '2026-01-01T16:00:00Z').mar.find((m) => m.id === 'mar-2');
+        expect(after).toEqual(chart.mar.find((m) => m.id === 'mar-2'));
+        expect(after?.status).toBe(status);
+      }
+    });
+
+    it('requires a recorded time for held, refused, and missed entries', () => {
+      for (const status of ['held', 'refused', 'missed'] as const) {
+        const chart = cloneSample();
+        chart.mar[1]!.status = status;
+        expect(validateChart(chart).errors).toContain(
+          `mar[1].outcomeAt or administeredAt is required when status is "${status}"`,
+        );
+        chart.mar[1]!.administeredAt = '2026-01-01T14:10:00Z';
+        expect(validateChart(chart).errors).toEqual([]);
+      }
+
+      const badTime = cloneSample();
+      badTime.mar[1]!.outcomeAt = 'later';
+      expect(validateChart(badTime).errors).toContain('mar[1].outcomeAt must be a valid ISO-8601 timestamp');
+    });
+
+    it('drops a stale outcome time when a held dose is later given', () => {
+      const held = recordMarAdministration(cloneSample(), 'mar-2', {
+        status: 'held',
+        outcomeAt: '2026-01-01T14:00:00Z',
+      });
+      const given = recordMarAdministration(held, 'mar-2', {
+        status: 'given',
+        administeredAt: '2026-01-01T15:00:00Z',
+      });
+      expect(given.mar[1]!.outcomeAt).toBeUndefined();
     });
 
     it('records new vital readings and MAR administrations immutably', () => {

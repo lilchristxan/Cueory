@@ -78,6 +78,8 @@ export interface MarEntry {
   orderId?: string;
   scheduledAt?: string;
   administeredAt?: string;
+  /** When a held, refused, or missed outcome was recorded. */
+  outcomeAt?: string;
   status: MarAdministrationStatus;
   note?: string;
 }
@@ -131,6 +133,8 @@ export interface ChartSnapshot {
 
 const ISO_TIMESTAMP_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const OUTCOME_STATUSES: readonly MarAdministrationStatus[] = ['held', 'refused', 'missed'];
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
@@ -216,6 +220,7 @@ function validateVitals(vitals: unknown, ranges: unknown, errors: string[]): voi
     return;
   }
   const seenIds = new Set<string>();
+  const seriesUnits = new Map<string, string>();
   vitals.forEach((item, index) => {
     const prefix = `vitals[${index}]`;
     if (!isRecord(item)) {
@@ -229,7 +234,20 @@ function validateVitals(vitals: unknown, ranges: unknown, errors: string[]): voi
     if (item.secondaryValue !== undefined && !isFiniteNumber(item.secondaryValue)) {
       errors.push(`${prefix}.secondaryValue must be a finite number`);
     }
-    if (!isNonEmptyString(item.unit)) errors.push(`${prefix}.unit must be a non-empty string`);
+    if (!isNonEmptyString(item.unit)) {
+      errors.push(`${prefix}.unit must be a non-empty string`);
+    } else if (isNonEmptyString(item.vitalKey)) {
+      const range = isRecord(ranges) && Object.hasOwn(ranges, item.vitalKey) ? ranges[item.vitalKey] : undefined;
+      const expectedUnit =
+        isRecord(range) && isNonEmptyString(range.unit) ? range.unit : seriesUnits.get(item.vitalKey);
+      if (expectedUnit === undefined) {
+        seriesUnits.set(item.vitalKey, item.unit);
+      } else if (item.unit !== expectedUnit) {
+        errors.push(
+          `${prefix}.unit "${item.unit}" does not match unit "${expectedUnit}" for vitalKey "${item.vitalKey}"`,
+        );
+      }
+    }
     if (!isValidIsoTimestamp(item.recordedAt)) {
       errors.push(`${prefix}.recordedAt must be a valid ISO-8601 timestamp`);
     }
@@ -333,10 +351,19 @@ function validateMar(mar: unknown, orderIds: Set<string>, errors: string[]): voi
     if (item.administeredAt !== undefined && !isValidIsoTimestamp(item.administeredAt)) {
       errors.push(`${prefix}.administeredAt must be a valid ISO-8601 timestamp`);
     }
+    if (item.outcomeAt !== undefined && !isValidIsoTimestamp(item.outcomeAt)) {
+      errors.push(`${prefix}.outcomeAt must be a valid ISO-8601 timestamp`);
+    }
     if (!isInEnum(item.status, MAR_STATUSES)) {
       errors.push(`${prefix}.status must be one of: ${MAR_STATUSES.join(', ')}`);
     } else if ((item.status === 'given' || item.status === 'prn-given') && !isValidIsoTimestamp(item.administeredAt)) {
       errors.push(`${prefix}.administeredAt is required when status is "${item.status}"`);
+    } else if (
+      OUTCOME_STATUSES.includes(item.status) &&
+      item.outcomeAt === undefined &&
+      item.administeredAt === undefined
+    ) {
+      errors.push(`${prefix}.outcomeAt or administeredAt is required when status is "${item.status}"`);
     }
     if (item.note !== undefined && typeof item.note !== 'string') {
       errors.push(`${prefix}.note must be a string`);
@@ -555,11 +582,14 @@ export function getChartSnapshotAt(chart: PatientChart, atTimestamp: string): Ch
 
   const reached = (time?: string) => time !== undefined && parseTimestampMs(time) <= cutoffMs;
   const mar = chart.mar.flatMap((entry): MarEntry[] => {
-    if (reached(entry.administeredAt)) return [entry];
+    const recordedAt = OUTCOME_STATUSES.includes(entry.status)
+      ? (entry.outcomeAt ?? entry.administeredAt)
+      : entry.administeredAt;
+    if (reached(recordedAt)) return [entry];
     if (!reached(entry.scheduledAt)) return [];
-    if (entry.administeredAt === undefined) return [entry];
-    // Due but recorded later: hide the later time, outcome, and note.
-    const { administeredAt: _later, note: _note, ...due } = entry;
+    if (recordedAt === undefined) return [entry];
+    // Due but recorded later: hide the later times, outcome, and note.
+    const { administeredAt: _given, outcomeAt: _outcome, note: _note, ...due } = entry;
     return [{ ...due, status: 'scheduled' }];
   });
 
@@ -579,17 +609,19 @@ export function recordVitalReading(chart: PatientChart, reading: VitalReading): 
 export function recordMarAdministration(
   chart: PatientChart,
   entryId: string,
-  update: { status: MarAdministrationStatus; administeredAt?: string; note?: string },
+  update: { status: MarAdministrationStatus; administeredAt?: string; outcomeAt?: string; note?: string },
 ): PatientChart {
   const index = chart.mar.findIndex((entry) => entry.id === entryId);
   if (index === -1) {
     throw new Error(`MAR entry "${entryId}" not found`);
   }
-  const current = chart.mar[index]!;
+  // An earlier outcome time does not carry over to the new status.
+  const { outcomeAt: _previous, ...current } = chart.mar[index]!;
   const updated: MarEntry = {
     ...current,
     status: update.status,
     ...(update.administeredAt !== undefined ? { administeredAt: update.administeredAt } : {}),
+    ...(update.outcomeAt !== undefined ? { outcomeAt: update.outcomeAt } : {}),
     ...(update.note !== undefined ? { note: update.note } : {}),
   };
   const nextMar = [...chart.mar];
@@ -714,6 +746,18 @@ export const SAMPLE_PATIENT_CHART: PatientChart = {
       orderId: 'ord-1',
       scheduledAt: '2026-01-01T14:00:00Z',
       status: 'scheduled',
+    },
+    {
+      id: 'mar-3',
+      medicationId: 'sample-med-b',
+      medicationName: 'Sample medication B',
+      dose: '5 sample-units',
+      route: 'oral',
+      frequency: 'Sample interval 2',
+      scheduledAt: '2026-01-01T16:00:00Z',
+      outcomeAt: '2026-01-01T16:20:00Z',
+      status: 'held',
+      note: 'Sample MAR note 3',
     },
   ],
 };
