@@ -24,7 +24,9 @@ interface Props {
 export function Frame({ view, phone, onExit, flow, ownHeading, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const label = MODES.find((mode) => mode.id === view.mode)!.label;
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <div className="pq-app sa-view" data-phone={phone ? '' : undefined} data-flow={flow ? '' : undefined} data-testid={`study-as-${view.mode}`}>
       <header className="pq-bar" data-study-bar>

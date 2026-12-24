@@ -50,7 +50,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [keysOpen, setKeysOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const studyAs = useStudyAs(phone, menuButton, () => ({ tool: 'cards', deck }));
+  const studyAs = useStudyAs(phone, menuButton, view === 'edit', () => ({ tool: 'cards', deck }));
 
   useEffect(() => watchMedia('(max-width: 39.99rem)', setPhone), []);
 

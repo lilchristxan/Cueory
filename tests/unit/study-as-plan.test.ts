@@ -5,7 +5,7 @@ import { submit, startLearn, pickChoices, type LearnCard } from '../../src/islan
 import { parseSet } from '../../src/islands/organizer';
 import { problemsOfQuiz, type Quiz } from '../../src/islands/practicequiz/quiz';
 import { faultOf, MODES, modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Source, type View } from '../../src/islands/study-as/plan';
-import { keepEdit, newKept, resolveKept } from '../../src/islands/study-as/kept';
+import { forgetStale, keepEdit, newKept, resolveKept } from '../../src/islands/study-as/kept';
 import type { ClozeItem, McqItem, StudyItem, TermItem } from '../../src/study-set/types';
 import { validate } from '../../src/study-set/validate';
 
@@ -276,6 +276,27 @@ describe('changes kept while the builder is open', () => {
     const kept = edit(before, 0, (item) => { item.choices[at].text = 'Atlantis'; });
     const after = plan(deck(...[...capitals, ['Chad', 'Ndjamena'] as [string, string]].map(([front, back]): [string, string] => [front, back === gone ? 'Elsewhere' : back])), 'quiz');
     expect(resolveKept(after, kept)).toEqual({ edits: new Map(), lost: 1 });
+  });
+
+  it('opening an edit and changing nothing is not a change', () => {
+    const before = plan(SOURCES.capitals!, 'fill-in');
+    const kept = edit(before, 0, () => {});
+    expect(kept.edits.size).toBe(0);
+    // Putting the words back as they were takes the change away again.
+    edit(before, 0, (item) => { item.text = 'Capital: [[Paris]]'; }, kept);
+    edit(before, 0, () => {}, kept);
+    expect(resolveKept(plan(deck(['Spain', 'Madrid'], ...capitals.slice(1)), 'fill-in'), kept)).toEqual({ edits: new Map(), lost: 0 });
+  });
+
+  it('are named once when they no longer fit: after that only the ones that fit are kept', () => {
+    const before = plan(SOURCES.capitals!, 'fill-in');
+    const kept = edit(before, 0, (item) => { item.text = 'Capital of France: [[Paris]]'; });
+    edit(before, 1, (item) => { item.text = 'Capital of Japan: [[Tokyo]]'; }, kept);
+    const after = plan(deck(['Spain', 'Madrid'], ...capitals.slice(1)), 'fill-in');
+    expect(resolveKept(after, kept).lost).toBe(1);
+    forgetStale(after, kept);
+    const again = resolveKept(after, kept);
+    expect([again.edits.size, again.lost]).toEqual([1, 0]);
   });
 
   it('a card that is gone takes its change with it, without a word', () => {

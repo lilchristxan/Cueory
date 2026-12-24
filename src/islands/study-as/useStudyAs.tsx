@@ -28,9 +28,10 @@ type Opened = ComponentType<StudyAsProps>;
  *
  * On a slow connection it says so, and it never opens over a student who has started typing: they get a button to open
  * it when ready, as the import and export dialog does (`studyset/useStudySetDialog.tsx`). `source` is read at the moment
- * it opens, so what was typed meanwhile is in it; null means the builder cannot hand its set over yet.
+ * it opens, so what was typed meanwhile is in it; null means the builder cannot hand its set over yet. `editing` is false
+ * once the student has left the builder's edit view, for example to study there: then it does not open at all.
  */
-export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | null>, source: () => Source | null): { open: () => void; forget: () => void; studying: boolean; screen: ReactNode } {
+export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | null>, editing: boolean, source: () => Source | null): { open: () => void; forget: () => void; studying: boolean; screen: ReactNode } {
   const [shown, setShown] = useState<{ source: Source; Screen: Opened } | null>(null);
   const [waiting, setWaiting] = useState<Opened | null>(null);
   const [slow, setSlow] = useState(false);
@@ -39,6 +40,8 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
   const live = useRef(true);
   const latest = useRef(source);
   latest.current = source;
+  const here = useRef(editing);
+  here.current = editing;
   // The same as `newKept()`, written here so that the switcher's code still loads only when it is opened.
   const kept = useRef<Kept>({ edits: new Map(), drafts: new Map() });
 
@@ -48,6 +51,10 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
       live.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!editing) setWaiting(null);
+  }, [editing]);
 
   const close = useCallback(() => {
     setShown(null);
@@ -92,8 +99,7 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
     if (!live.current) return;
     setSlow(false);
     if (!Screen) window.alert(FAILED);
-    // Gone on to something else, such as studying the cards: the menu this was chosen from is not there any more.
-    else if (!returnFocus.current?.isConnected) return;
+    else if (!here.current) return;
     else if (typed) setWaiting(() => Screen);
     else show(Screen);
   };
@@ -106,8 +112,8 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
 
   const screen = (
     <>
-      {slow || waiting ? (
-        <div className="study-set-loading" role="status" data-testid="study-as-loading">
+      {editing && (slow || waiting) ? (
+        <div className="study-set-loading study-as-loading" data-phone={phone ? '' : undefined} role="status" data-testid="study-as-loading">
           {waiting ? <button type="button" onClick={() => show(waiting)}>Open study options</button> : 'Opening…'}
         </div>
       ) : null}

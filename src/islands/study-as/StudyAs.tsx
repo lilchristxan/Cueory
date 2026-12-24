@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type ComponentType } 
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
 import { ItemForm } from './ItemForm';
-import { applyChange, keepEdit, resolveKept } from './kept';
+import { draftIn, forgetStale, keepEdit, resolveKept } from './kept';
 import { modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
 import { addSheets, BASE_SHEETS, VIEW_SHEETS } from './sheets';
 import { FAILED, type StudyAsProps } from './useStudyAs';
@@ -77,12 +77,10 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
   // `kept` belongs to the builder and outlives this dialog, so a change to it asks for a new drawing itself.
   const [version, changed] = useReducer((n: number) => n + 1, 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { edits, lost: lostEdits } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
-  const change = kept.drafts.get(picked);
-  const open = change && plan.review.find((row) => row.item.id === change.was.id);
-  const draft = change && open && applyChange(change, open);
-  const lost = lostEdits + (open && !draft ? 1 : 0);
-  const editing = draft ? open.item.id : null;
+  const { edits, lost } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
+  const open = draftIn(plan, kept);
+  const draft = open?.now;
+  const editing = open && draft ? open.row.item.id : null;
   const [held, hold] = useReducer((n: number) => n + 1, 0);
   /** The form just opened by its Edit button, which is the one that takes focus. */
   const justOpened = useRef<string | null>(null);
@@ -109,6 +107,16 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
     // Once, when the switcher opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The plans the student has seen, with their note about changes that no longer fit. It is said once.
+  const seen = useRef(new Map<ModeId, Plan>());
+  useEffect(() => {
+    if (styled) seen.current.set(picked, plan);
+  }, [styled, picked, plan]);
+  useEffect(() => {
+    const told = seen.current;
+    return () => told.forEach((each) => forgetStale(each, kept));
+  }, [kept]);
 
   const usable = plan.set.items.length > 0;
   const start = async () => {
@@ -178,7 +186,7 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
             </p>
             {lost ? <p className="sa-note">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
           </div>
-          <Rows title={`${refused.length} cannot become ${mode.many} and ${stay(refused.length)}`} rows={refused} />
+          <Rows title={`${refused.length} cannot become ${refused.length === 1 || mode.kind === 'sort' ? `${/^[aeiou]/.test(mode.one) ? 'an' : 'a'} ${mode.one}` : mode.many} and ${stay(refused.length)}`} rows={refused} />
           <Rows title={`${tooLong.length} ${tooLong.length === 1 ? 'is' : 'are'} too long and ${stay(tooLong.length)}`} rows={tooLong} />
           {review.length ? (
             <section className="sa-part">

@@ -56,6 +56,12 @@ export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCa
   const [{ turn, text: problem }, setSaid] = useState({ turn: 0, text: '' });
   const setProblem = (text: string) => setSaid((last) => ({ turn: last.turn + 1, text }));
   const form = useRef<HTMLFormElement>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  // It stands above the first field, which has focus by now, so it only has to come into view itself.
+  // In braces: newer browsers return a promise from scrollIntoView, which React would take for a cleanup function.
+  useEffect(() => {
+    said.current?.scrollIntoView({ block: 'nearest' });
+  }, [turn]);
   const focusFirst = () => form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
   const heldBefore = useRef(held);
   useEffect(() => {
@@ -73,6 +79,7 @@ export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCa
   const describe = problem ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } as const : {};
   return (
     <form ref={form} className="sa-form" onSubmit={save} noValidate>
+      {problem ? <p key={turn} ref={said} id={`${id}-problem`} className="pq-error" role="alert">{problem}</p> : null}
       {fieldsOf(draft).map((field, i) => (
         <div key={i} className="pq-field">
           <label className="pq-label" htmlFor={`${id}-${i}`}>{field.label}</label>
@@ -87,7 +94,6 @@ export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCa
           </select>
         </div>
       )) : null}
-      {problem ? <p key={turn} id={`${id}-problem`} className="pq-error" role="alert">{problem}</p> : null}
       <div className="sa-form-actions">
         <button type="button" className="pq-button pq-button-quiet" onClick={onCancel}>Cancel</button>
         <button type="submit" className="pq-button pq-button-primary">Done</button>

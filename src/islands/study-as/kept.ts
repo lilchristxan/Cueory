@@ -25,8 +25,12 @@ export interface Kept {
 
 export const newKept = (): Kept => ({ edits: new Map(), drafts: new Map() });
 
+const sameWords = (a: StudyItem, b: StudyItem): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** An item left, or put back, as we made it is not a change. */
 export function keepEdit(kept: Kept, { item, source }: Review, now: StudyItem): void {
-  kept.edits.set(item.id, { source, was: item, now });
+  if (sameWords(item, now)) kept.edits.delete(item.id);
+  else kept.edits.set(item.id, { source, was: item, now });
 }
 
 /**
@@ -50,16 +54,42 @@ export function applyChange({ source, was, now }: Change, review: Review): Study
   return { ...fresh, stem: after.stem, choices };
 }
 
-/** The saved changes that fit this plan, by item id, and how many there are that no longer do. */
-export function resolveKept({ review, mode }: Plan, kept: Kept): { edits: Map<string, StudyItem>; lost: number } {
+/** The saved change to an item as it is made today, or undefined when it no longer fits or can no longer be studied. */
+function fitting(change: Change, row: Review, mode: ModeId): StudyItem | undefined {
+  const item = applyChange(change, row);
+  return item && !faultOf(item, mode) ? item : undefined;
+}
+
+/** The form left open in this tool, on the item it belongs to. `now` is undefined when it no longer fits. */
+export function draftIn({ review, mode }: Plan, kept: Kept): { row: Review; now: StudyItem | undefined } | undefined {
+  const change = kept.drafts.get(mode.id);
+  const row = change && review.find(({ item }) => item.id === change.was.id);
+  return change && row && { row, now: applyChange(change, row) };
+}
+
+/** The changes that fit this plan, by item id, and how many items have one that no longer does. */
+export function resolveKept(plan: Plan, kept: Kept): { edits: Map<string, StudyItem>; lost: number } {
   const edits = new Map<string, StudyItem>();
-  let lost = 0;
-  for (const row of review) {
+  const lost = new Set<string>();
+  for (const row of plan.review) {
     const change = kept.edits.get(row.item.id);
     if (!change) continue;
-    const item = applyChange(change, row);
-    if (item && !faultOf(item, mode.id)) edits.set(row.item.id, item);
-    else lost += 1;
+    const item = fitting(change, row, plan.mode.id);
+    if (item) edits.set(row.item.id, item);
+    else lost.add(row.item.id);
   }
-  return { edits, lost };
+  const change = kept.drafts.get(plan.mode.id);
+  const draft = draftIn(plan, kept);
+  if (change && draft && !draft.now && !sameWords(change.was, change.now)) lost.add(draft.row.item.id);
+  return { edits, lost: lost.size };
+}
+
+/** Drops the changes that no longer fit this plan, once the student has been told about them. */
+export function forgetStale(plan: Plan, kept: Kept): void {
+  for (const row of plan.review) {
+    const change = kept.edits.get(row.item.id);
+    if (change && !fitting(change, row, plan.mode.id)) kept.edits.delete(row.item.id);
+  }
+  const draft = draftIn(plan, kept);
+  if (draft && !draft.now) kept.drafts.delete(plan.mode.id);
 }

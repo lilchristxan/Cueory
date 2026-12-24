@@ -114,7 +114,7 @@ test('what was refused, too long and filled in is listed before studying, and wh
   await openSwitcher(page);
   await pick(page, 'Practice quiz');
   await expect(summary(page)).toHaveText('4 of 6 ready for Practice quiz');
-  await expect(dialog(page).getByRole('heading', { name: '1 cannot become questions and stays in your set' })).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: '1 cannot become a question and stays in your set' })).toBeVisible();
   await expect(dialog(page).getByRole('heading', { name: '1 is too long and stays in your set' })).toBeVisible();
   await expect(dialog(page).getByText('Limit: 300.')).toBeVisible();
   await expect(dialog(page).getByRole('heading', { name: 'We filled in 4. Review them.' })).toBeVisible();
@@ -333,6 +333,11 @@ test('changes are kept: Escape closes the form first, another tool keeps a draft
   await openSwitcher(page);
   await expect(dialog(page).getByText('Paris is in: [[Paris]]')).toBeVisible();
   await expect(dialog(page).getByText('1 earlier change was left out because the set changed.')).toBeVisible();
+  // Said once.
+  await page.keyboard.press('Escape');
+  await openSwitcher(page);
+  await expect(dialog(page).getByText('Paris is in: [[Paris]]')).toBeVisible();
+  await expect(dialog(page).getByText(/earlier change/)).toHaveCount(0);
 });
 
 test('Learn accepts every answer the fill-in accepts', async ({ page }) => {
@@ -493,4 +498,110 @@ test('a waiting "Open study options" goes away when the switcher is opened anoth
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toHaveCount(0);
   await expect(loading).toHaveCount(0);
+});
+
+test('a problem in an edit is in view, above the fields', async ({ page }) => {
+  await makeCards(page, fruit);
+  await openSwitcher(page);
+  const alert = dialog(page).getByRole('alert');
+  const inView = async (words: string) => {
+    await expect(alert).toHaveText(words);
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    // In view of the dialog's own scrolling area too, not under its buttons.
+    expect(await alert.evaluate((el) => {
+      const [box, area] = [el.getBoundingClientRect(), el.closest('.pq-dialog-body')!.getBoundingClientRect()];
+      return box.top >= area.top - 1 && box.bottom <= area.bottom + 1;
+    })).toBe(true);
+  };
+  for (const [tool, field] of [['Practice quiz', 'Question'], ['Organizer', 'Group 1']] as const) {
+    if (tool === 'Practice quiz') {
+      // Four different answers are needed for a question.
+      await page.keyboard.press('Escape');
+      for (const [i, back] of ['one', 'two', 'three', 'four'].entries()) await page.locator('[data-card-id]').nth(i).locator('[data-control="back"]').fill(back);
+      await openSwitcher(page);
+    }
+    await pick(page, tool);
+    await dialog(page).getByRole('button', { name: 'Edit what we filled in' }).last().click();
+    await start(page).click();
+    await inView('Finish or cancel this edit first.');
+    await dialog(page).getByRole('textbox', { name: field }).fill('');
+    await dialog(page).getByRole('button', { name: 'Done' }).click();
+    await inView('Part of it is empty.');
+    await axe(page);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test.describe('a waiting "Open study options" goes away when the student leaves the builder’s edit view', () => {
+  /** Opens the switcher with its code held back, writes something, then lets it load. */
+  async function wait(page: Page, menu: 'More actions' | 'More options', write: () => Promise<void>) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/StudyAs.*.js', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: menu }).click();
+    await page.getByRole('menuitem', { name: 'Study this set as…' }).click();
+    await write();
+    release();
+    await expect(page.getByRole('button', { name: 'Open study options' })).toBeVisible();
+  }
+  const gone = async (page: Page) => {
+    await expect(page.getByTestId('study-as-loading')).toHaveCount(0);
+    await expect(dialog(page)).toHaveCount(0);
+  };
+
+  test('cards', async ({ page }) => {
+    await makeCards(page, capitals);
+    await wait(page, 'More actions', async () => {
+      await page.locator('[data-control="front"]').first().click();
+      await page.keyboard.type('x');
+    });
+    // It never lies over a card's own buttons.
+    const toast = (await page.getByTestId('study-as-loading').boundingBox())!;
+    const buttons = await page.locator('[data-card-id]').first().getByRole('button').evaluateAll((els) => els.map((el) => { const { left, right } = el.getBoundingClientRect(); return { left, right }; }));
+    expect(buttons.length).toBeGreaterThan(2);
+    for (const { left, right } of buttons) expect(right <= toast.x || left >= toast.x + toast.width).toBe(true);
+    await page.getByRole('button', { name: 'Study', exact: true }).first().click();
+    await expect(page.getByTestId('flashcards-study')).toBeVisible();
+    await gone(page);
+    await page.getByRole('button', { name: 'Edit set' }).click();
+    await gone(page);
+  });
+
+  test('practice quiz', async ({ page }) => {
+    await page.goto('/practice-quiz');
+    await settled(page);
+    const question = page.getByRole('textbox', { name: /^Question/ }).first();
+    await question.fill('Which one is a fruit?');
+    const choices = page.getByRole('textbox', { name: /choice/i });
+    await choices.nth(0).fill('apple');
+    await choices.nth(1).fill('red');
+    await page.getByRole('checkbox').first().click();
+    await wait(page, 'More actions', async () => {
+      await question.click();
+      await page.keyboard.type('x');
+    });
+    await page.getByRole('button', { name: 'Take quiz' }).click();
+    await expect(page.getByTestId('pq-options')).toBeVisible();
+    await gone(page);
+  });
+
+  test('fill-in', async ({ page }) => {
+    await page.goto('/fill-in');
+    await settled(page);
+    await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('The sky is [[blue]].\r\n') });
+    await expect(page.locator('[data-line]')).toContainText('blue');
+    await wait(page, 'More options', async () => {
+      await page.getByRole('textbox', { name: 'Title' }).click();
+      await page.keyboard.type('x');
+    });
+    await page.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Blank 1' })).toBeVisible();
+    await gone(page);
+    await page.getByRole('button', { name: 'Back to editing' }).click();
+    await expect(page.locator('[data-line]')).toContainText('blue');
+    await gone(page);
+  });
 });

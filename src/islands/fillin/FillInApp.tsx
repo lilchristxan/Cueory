@@ -74,7 +74,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const file = useRef<HTMLInputElement>(null);
   /** The menu's own button, which an entry hands over when it is chosen. */
   const menuButton = useRef<HTMLElement | null>(null);
-  const studyAs = useStudyAs(phone, menuButton, () => (editorHeld() ? null : { tool: 'fill-in', fillIn: { title, lines } }));
+  const studyAs = useStudyAs(phone, menuButton, view === 'edit', () => (editorHeld() ? null : { tool: 'fill-in', fillIn: { title, lines } }));
 
   // The first, empty line starts in writing mode (without taking focus on load).
   useEffect(() => {
