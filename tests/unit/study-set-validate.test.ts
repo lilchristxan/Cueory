@@ -397,6 +397,14 @@ describe('study set: math activity fields', () => {
       }
     });
   }
+  it('measure-it: the dose, targetV, is an answer and belongs in solution{}', () => {
+    const { targetV } = mathPractice.problems['measure-it'];
+    const set = validSet();
+    withActivity('measure-it')(set);
+    expect(set.items[7].solution.targetV).toBe(targetV);
+    expect(set.items[7].targetV).toBeUndefined();
+    expectOnly((s) => { withActivity('measure-it')(s); s.items[7].targetV = targetV; }, 'answer-outside-solution', 'items[7].targetV');
+  });
   it('rejects a quiz with only the common fields', () => {
     expect(codes((set) => { set.items[7] = { ...common('quiz-bare', 'math'), activity: 'quiz', order: [], kicker: '' }; })).toEqual([
       'required items[7].art', 'required items[7].choices', 'required items[7].crossed',
