@@ -1,0 +1,2 @@
+status: In review
+The glove note's "break idea" link no longer leaves the page: a plain click opens the break-idea drum as a full-screen dialog that spins at once (reduced motion: the idea shows at once). X, Escape or a backdrop click closes it and returns scroll position and focus. The drum, React renderer and ideas load only on that click; modified clicks and no-JavaScript visits still go to `/breaks`.

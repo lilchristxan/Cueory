@@ -474,17 +474,22 @@ test('the print dialog offers the three options and prints the worksheet with th
   expect(key.map((row) => row.replace(/\s+/g, ' ').trim())).toEqual(['1 A Whisk', '2 A, C Colander, Strainer', '3 A Spatula']);
 });
 
-test('the printed pages: questions first, then the answer key on page 2; options turn the key and the lines off', async ({ page }, info) => {
+test('the printed pages: questions first, then the answer key on page 2; options turn the key and the lines off', async ({ page, browserName }, info) => {
   test.skip(sizeOf(info) !== 'desktop', 'the paper layout does not depend on the window');
   await open(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
   await importKitchen(page);
-  const printPages = async () => {
+  // page.pdf exists only in Chromium (Playwright: "PDF generation is only supported for Headless Chromium"), so the
+  // printed page count is read there. Every engine checks the page break that puts the key on its own page.
+  const printPages = async (expected: number) => {
+    if (browserName !== 'chromium') return;
     const pdf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
-    return { pdf, pages: (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length };
+    expect((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(expected);
   };
   await page.emulateMedia({ media: 'print' });
-  expect((await printPages()).pages).toBe(2);
+  await expect(page.getByTestId('pq-sheet-key')).toHaveCount(1);
+  expect(await page.getByTestId('pq-sheet-key').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');
+  await printPages(2);
   await page.emulateMedia({ media: 'screen' });
 
   await page.getByRole('button', { name: 'More actions' }).click();
@@ -496,7 +501,7 @@ test('the printed pages: questions first, then the answer key on page 2; options
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('pq-sheet-key')).toHaveCount(0);
   await expect(page.locator('.pq-sheet-fill')).toHaveCount(0);
-  expect((await printPages()).pages).toBe(1);
+  await printPages(1);
 });
 
 test('shuffled print keeps the key in step with the questions', async ({ page }) => {

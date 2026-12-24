@@ -35,7 +35,7 @@ describe('top bar links (redesign P2)', () => {
 
   it('the side bar holds exactly study, anatomy lab, games, support and about, and the about page holds the rest', () => {
     expect(drawerPrimaryLinks.map((link) => link.label)).toEqual(['study', 'anatomy lab', 'games', 'support', 'about']);
-    expect(aboutPageLinks.map((link) => link.href)).toEqual(['/resources', '/coming-soon', '/message', '/support#advertise', '/progress', '/privacy', '/terms', '/disclaimer']);
+    expect(aboutPageLinks.map((link) => link.href)).toEqual(['/resources', '/coming-soon', '/message', '/support#advertise', '/profile', '/privacy', '/terms', '/disclaimer']);
   });
 
   it('points games at the hub, which still gates the closed games', () => {

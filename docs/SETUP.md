@@ -187,7 +187,7 @@ Tell Claude when you're done, or which step didn't match.
 ## Part K — Supabase for accounts (15 minutes, $0)
 
 Supabase holds student accounts and the database (ROADMAP Task 2). Free plan: two active projects, which is exactly
-ours. A free project pauses after a week without use; the roadmap's daily keep-alive covers that.
+ours. A free project pauses after a week without use; a daily keep-alive workflow is proposed in `docs/GO-LIVE.md` section 4.2 (not active yet; resume by hand if paused).
 
 1. Open https://supabase.com and click **Start your project** (or **Sign up**). Sign up with **email and password**,
    using your **business Gmail**, never an address on cueory.app. Use a strong password from your password manager.
@@ -293,8 +293,7 @@ file run out of order or twice fails or leaves a gap.
 12. Tell Claude "staging database done" only after step 11 passes. Otherwise report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Do not report the database as ready.
 
 Supabase's docs prefer the command-line tool for migrations; the SQL Editor is used here because it needs no terminal.
-Running SQL there skips Supabase's migration history, so before anyone uses the command-line tool on this project,
-Claude marks only migrations confirmed to have **succeeded in the specific hosted project** as applied (`supabase migration repair <version> --status applied`). 26 files exist in Git, but the hosted database may have fewer applied versions. Never mark a failed, pending, or unrun migration as applied. Sources:
+**Stop before any `supabase db push`, `supabase migration repair`, other CLI migration action, or manual SQL Editor run until Christian has approved the plan.** SQL Editor runs create no `supabase_migrations.schema_migrations` entries, and connected Supabase tools record runs under their own timestamp versions rather than the repository file versions. 26 files exist in Git (`supabase/migrations/`); `docs/ACCOUNTS-OPENING.md` recorded 20 applied on `cueory-staging` and `cueory-prod` paused as of 28 November 2026, and current hosted history against all 26 files is (unverified) from this repository alone. Before any CLI migration action or SQL Editor run, verify each project's SQL, schema and history version by version and get Christian's approval. Never rerun already-applied SQL or mark a failed, pending, or unrun migration as applied. Sources:
 [Supabase: Database functions](https://supabase.com/docs/guides/database/functions) (SQL Editor, **New Query**,
 **Run**), [Supabase: Use Supabase with Next.js](https://supabase.com/docs/guides/getting-started/quickstarts/nextjs)
 (paste into the SQL Editor, then **Run**),
@@ -376,7 +375,7 @@ the exact wording: if what you see doesn't match, stop and tell Claude what it s
 26. In the project's left menu, click **Multi-Factor** (**check on screen**). Make sure the authenticator-app option
     (TOTP) is on. Supabase's docs say it's free and on by default. Leave the phone (text message) option **off**:
     Cueory doesn't use text messages.
-    Two-factor inside Cueory's own admin area needs code that isn't built yet; Claude will tell you when to set it up.
+    Two-factor inside Cueory itself is the `/account/two-factor` page (on `staging` since #337; the admin inbox at `/admin/flags` requires it, #338); Claude will tell you when to enrol.
 
 Tell Claude "Part M done", or which step didn't match.
 

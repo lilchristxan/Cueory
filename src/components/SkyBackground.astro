@@ -1,0 +1,107 @@
+---
+/** W14 — decorative, viewport-fixed sky layer. No canvas until motion and WebGL permit it. */
+import '../styles/sky.css';
+---
+<div class="sky-background" data-sky-background data-sky-fallback="" data-sky-initial aria-hidden="true"></div>
+
+<script>
+  import type { HomeSkyModules } from '../scripts/skymount';
+
+  const skyRoot = document.querySelector<HTMLElement>('[data-sky-background]');
+  if (skyRoot) {
+    // Earliest step: small chunk, picks the local solar phase before the rest loads.
+    void import('../scripts/skyearly').then((early) => early.applyEarlySky(skyRoot)).catch(() => {});
+    // W10 (renderer) and W12 (state) are still in review: lazy globs keep
+    // this branch buildable until they land and keep initial home JS within budget.
+    const stateGlob = import.meta.glob<HomeSkyModules['state']>('../scripts/sky/state.ts');
+    const rendererGlob = import.meta.glob<HomeSkyModules['renderer']>('../scripts/sky/renderer.ts');
+
+    void Promise.all([
+      import('../scripts/skymount'),
+      import('../scripts/sky/sun'),
+      import('../scripts/sky/moon'),
+      import('../scripts/sky/place'),
+      import('../scripts/sky/weather'),
+      import('../scripts/sky/fallback'),
+      import('../scripts/skyink'),
+      stateGlob['../scripts/sky/state.ts']?.() ?? Promise.resolve(undefined),
+      rendererGlob['../scripts/sky/renderer.ts']?.() ?? Promise.resolve(undefined),
+    ]).then(([mount, sun, moon, place, weather, fallback, ink, state, renderer]) => {
+      const modules = { sun, moon, place, weather, fallback, ink, state, renderer };
+      const sources = mount.homeSkySources(
+        modules,
+        document.documentElement,
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      );
+      if (sources) mount.initSkyBackground(mount.skyMountAdapters(sources));
+    });
+  }
+</script>
+
+<style is:global>
+  body[data-living-sky] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  body[data-living-sky] .sky-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    /* W13 supplies the phase and weather layers; retain the existing ground\n       before those tokens/styles arrive on staging. */
+    background-color: var(--home-ground-b);
+    background-image: var(--home-ground);
+  }
+
+  /* Before JS, choose W13's actual token using the same device/picked-theme
+     rules as sky.css. The client state then replaces this placeholder with
+     the actual solar phase and weather layers. Static output has no visitor
+     clock or time zone, and a lookup or permission request is not allowed, so
+     without JavaScript only the day or night bucket of the theme can be shown;
+     the real phase applies as soon as the script runs, before the renderer.
+     Where JavaScript runs, skyearly.ts picks the local solar phase first. */
+  body[data-living-sky] .sky-background[data-sky-initial] {
+    --sky-initial-gradient: var(--sky-day, var(--home-ground));
+    background-image: var(--sky-initial-gradient);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body[data-living-sky] .sky-background[data-sky-initial] {
+      --sky-initial-gradient: var(--sky-night, var(--home-ground));
+    }
+  }
+
+  :root[data-theme="dark"] body[data-living-sky] .sky-background[data-sky-initial] {
+    --sky-initial-gradient: var(--sky-night, var(--home-ground));
+  }
+
+  /* The early client step sets a real phase (not the empty marker) here. */
+  body[data-living-sky] .sky-background[data-sky-initial][data-sky-fallback]:not([data-sky-fallback=""]) {
+    --sky-initial-gradient: var(--sky-gradient, var(--home-ground));
+  }
+
+  body[data-living-sky] .sky-background[data-sky-active] {
+    background-image: var(--sky-weather-layer, none), var(--sky-gradient, var(--home-ground));
+  }
+
+  body[data-living-sky] .sky-background canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* Keep the startup canvas measurable while hiding it until the renderer
+     succeeds. W10 reads its viewport rectangle during initialization. */
+  body[data-living-sky] .sky-background canvas[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  body[data-living-sky]:has(.sky-background:is([data-sky-initial], [data-sky-active])) .scene::before {
+    content: none;
+  }
+</style>

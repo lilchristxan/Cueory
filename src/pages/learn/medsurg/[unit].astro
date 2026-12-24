@@ -55,7 +55,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 
 <Layout
   title={unit.title}
-  description={`The topics and lessons of the Med-surg I unit "${unit.title}". Lessons open here as each one is released.`}
+  description={`The topics and lessons of the Med-Surg I unit "${unit.title}". Lessons open here as each one is released.`}
   variant="study"
 >
   <div class="mx-auto max-w-page pb-section pt-8 sm:pt-12">
@@ -130,7 +130,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
         );})}
       </ul>
 
-      <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighbouring units">
+      <nav class="mt-8 flex items-center justify-between gap-3" aria-label="Neighboring units">
         {previous ? (
           <a href={previous.href} aria-label={`Previous unit: ${previous.title}`}
             class="inline-flex min-h-(--tap-min) min-w-(--tap-min) items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"><Glyph name="back" /></a>

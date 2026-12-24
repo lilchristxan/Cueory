@@ -6,7 +6,7 @@ import { isEveningProject, sizeOf } from './projects';
 /**
  * Design declutter audit guard: the student-facing pages stay clean on phone, tablet and desktop, Light and Evening.
  * Every page has one h1, no sideways scroll, no axe violations, and standalone controls of at least 44 x 44 px.
- * Documented exceptions to the tap-size check (each is recorded in docs/status/in-review/task-design-declutter-audit.md):
+ * Documented exceptions to the tap-size check (each is recorded in docs/STATUS.md, task-design-declutter-audit):
  *  - links set inside a sentence or list item (WCAG 2.5.8 inline exception);
  *  - the skip link, which is visually hidden until focused;
  *  - the sudoku grid cells and wordpill letter keys, whose size is set by the board and keyboard fitting a phone;
