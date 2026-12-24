@@ -10,7 +10,7 @@ import type { PracticeSamples } from '../../src/lib/math-board/problems';
 import { casesToSet, setToCaseFile, setToCases } from '../../src/study-set/adapters/cases';
 import { setToFillInFile, setToFillInItems, setToLines } from '../../src/study-set/adapters/fill-in';
 import { setToCardFile, setToDeck } from '../../src/study-set/adapters/flashcards';
-import { practiceToSet, setToPractice, setToProblems } from '../../src/study-set/adapters/math';
+import { practiceToSet, setToPractice, setToProblems, withoutWorking } from '../../src/study-set/adapters/math';
 import { setToBackup, setToPages } from '../../src/study-set/adapters/notebook';
 import { setToOrganizer, setToOrganizerFile } from '../../src/study-set/adapters/organizer';
 import { setToQuiz } from '../../src/study-set/adapters/practice-quiz';
@@ -289,7 +289,7 @@ describe('hostile files: very large ones', () => {
     expect(reasons(setOf(cards(2000)))).toEqual(['ok']);
     expect(reasons(setOf(lines))).toEqual(['ok']);
     for (const n of [2001, 5000]) {
-      expect(read(setOf(cards(n))).problems).toEqual([{ path: 'items', code: 'too-many', level: 'error', message: '"items" can hold at most 2000.' }]);
+      expect(read(setOf(cards(n))).problems).toEqual([{ path: 'items', code: 'too-many', level: 'error', message: `This set has ${n === 2001 ? '2,001' : '5,000'} items. A set can hold 2,000 at most, so split it into smaller sets.` }]);
     }
   });
 });
@@ -413,7 +413,10 @@ describe('hostile files: "__proto__", "constructor" and "prototype" as field nam
       const set = SAMPLES[kind]!();
       const target = at(set, path);
       if (!record(target) || path.at(-1) === 'choiceRationales') continue;
-      for (const key of PROTO_KEYS) own(target, key, PAYLOAD);
+      // A math problem or a case may not hold a second solution anywhere, under any name.
+      const { solution, ...rest } = PAYLOAD;
+      const inAnswers = path[0] === 'items' && /^(math|case)/.test(kind);
+      for (const key of PROTO_KEYS) own(target, key, inAnswers ? rest : { ...rest, solution });
       const result = read(set);
       expect(told(result), written(path)).toEqual([]);
       const kept = JSON.stringify((result as { set: StudySet }).set);
@@ -666,11 +669,13 @@ describe('hostile files: links', () => {
 describe('hostile files: answers where they must not be', () => {
   const problems = KINDS.filter((kind) => kind.startsWith('math'));
   const cases = KINDS.filter((kind) => kind.startsWith('case'));
+  /** The set says it is not a sample, and its math problem has no working, which only a sample may have. */
+  const notSample = (set: Obj): void => { set.sample = false; set.items[0] = withoutWorking(set.items[0].activity, set.items[0]); };
   it('refuses an answer on a math problem itself, whatever its value and whether or not the set is a sample', () => {
     for (const kind of problems) {
       for (const field of MATH_ANSWER_FIELDS) {
         for (const value of [null, 0, '', [], {}]) expect(after(kind, (set) => { set.items[0][field] = value; }), `${kind} ${field}`).toEqual([`answer-outside-solution items[0].${field}`]);
-        expect(after(kind, (set) => { set.sample = false; delete set.items[0].solution; set.items[0][field] = 1; })).toEqual([`answer-outside-solution items[0].${field}`]);
+        expect(after(kind, (set) => { notSample(set); delete set.items[0].solution; set.items[0][field] = 1; })).toEqual([`answer-outside-solution items[0].${field}`]);
       }
     }
   });
@@ -686,8 +691,8 @@ describe('hostile files: answers where they must not be', () => {
   });
   it('refuses a solution, even an empty one, in a set that is not a sample', () => {
     for (const kind of problems) {
-      expect(after(kind, (set) => { set.sample = false; })).toEqual(['solution-not-allowed items[0].solution']);
-      expect(after(kind, (set) => { set.sample = false; set.items[0].solution = {}; })).toEqual(['solution-not-allowed items[0].solution']);
+      expect(after(kind, notSample)).toEqual(['solution-not-allowed items[0].solution']);
+      expect(after(kind, (set) => { notSample(set); set.items[0].solution = {}; })).toEqual(['solution-not-allowed items[0].solution']);
     }
   });
   it('refuses a case in a set that is not a sample, with or without its solution', () => {
@@ -698,12 +703,12 @@ describe('hostile files: answers where they must not be', () => {
   });
   it('is not fooled by a "sample" that only looks true', () => {
     for (const sample of ['true', 1, {}, [true], null]) {
-      const found = after('math: quiz', (set) => { set.sample = sample; });
+      const found = after('math: quiz', (set) => { notSample(set); set.sample = sample; });
       expect(found).toEqual(['wrong-type sample', 'solution-not-allowed items[0].solution']);
     }
   });
   it('gives the players nothing to check from a set that is not a sample', () => {
-    const items = [...KINDS.filter((kind) => !kind.startsWith('case')).map((kind, i) => { const item = SAMPLES[kind]!().items[0]; delete item.solution; return { ...item, id: `i${i}` }; })];
+    const items = [...KINDS.filter((kind) => !kind.startsWith('case')).map((kind, i) => { const item = SAMPLES[kind]!().items[0]; delete item.solution; return { ...(item.kind === 'math' ? withoutWorking(item.activity, item) : item), id: `i${i}` }; })];
     const result = read(setOf(items, { sample: false }));
     expect(told(result)).toEqual([]);
     if (!result.ok) return;
