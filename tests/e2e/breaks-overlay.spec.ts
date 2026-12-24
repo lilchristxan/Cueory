@@ -14,8 +14,8 @@ const live = (page: Page) => overlay(page).getByTestId('break-drum-live');
 
 test.use({ serviceWorkers: 'block' });
 
-/** Opens the home page, remembers a focused link, and jumps 30 minutes so the glove note shows. */
-async function withNote(page: Page): Promise<string> {
+/** Opens a page (the home page unless told), does what `first` says on it, remembers a focused link, and jumps 30 minutes so the glove note shows. */
+async function withNote(page: Page, path = '/', first?: () => Promise<void>): Promise<string> {
   await page.clock.install({ time: new Date(START) });
   await page.addInitScript((key) => {
     try {
@@ -27,8 +27,9 @@ async function withNote(page: Page): Promise<string> {
       // The page also works without storage.
     }
   }, SIGNUP_POPUP_STORAGE_KEY);
-  await page.goto('/');
+  await page.goto(path);
   await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, VISIT_STORAGE_KEY);
+  await first?.();
   const before = page.locator('main a[href]').first();
   await before.focus();
   const href = (await before.getAttribute('href'))!;
@@ -79,6 +80,25 @@ test('a click on the dimmed edge closes it', async ({ page }) => {
   await openOverlay(page);
   await overlay(page).click({ position: { x: 2, y: 2 } });
   await expect(overlay(page)).toHaveCount(0);
+});
+
+test('while the drum is open, keys never act on the Label it card behind it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await withNote(page, '/learn/study-skills/label-it', () => page.getByRole('button', { name: 'Study', exact: true }).click());
+  const review = page.getByTestId('review');
+  await openOverlay(page);
+  // A click on the drum's plain text leaves the focus on the page itself, not in the dialog.
+  await overlay(page).locator('.brk-viewport').click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press(' ');
+  await expect(review).toHaveAttribute('data-side', 'front');
+  await page.keyboard.press('Escape');
+  await expect(overlay(page)).toHaveCount(0);
+  // With the drum closed the keys work again.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press(' ');
+  await expect(review).toHaveAttribute('data-side', 'back');
+  await expect(page.getByTestId('review-count')).toContainText('1 of 4');
 });
 
 test('reduced motion shows the idea at once', async ({ page }) => {
