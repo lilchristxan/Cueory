@@ -12,6 +12,7 @@ import { Icon } from './icons';
 import { Logo } from './Logo';
 import { PrintSheets } from './PrintSheets';
 import { Study } from './Study.tsx';
+import { useStudyAs } from '../study-as/useStudyAs';
 
 interface Props {
   /** Where Sign in and Sign in to save go. */
@@ -49,6 +50,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [keysOpen, setKeysOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const studyAs = useStudyAs(phone, menuButton, view === 'edit', () => ({ tool: 'cards', deck }));
 
   useEffect(() => watchMedia('(max-width: 39.99rem)', setPhone), []);
 
@@ -138,13 +140,21 @@ export default function FlashcardsApp({ signInHref }: Props) {
     if (canUse) window.print();
   };
 
+  const openStudyAs = () => {
+    if (!canUse) return;
+    closeMenu(true);
+    studyAs.open();
+  };
+
   const startNew = () => {
+    studyAs.forget();
     setDeck(newDeck());
     setView('edit');
   };
 
   const leaveEdit = () => {
     if (hasContent(deck) && !window.confirm('Discard this set? It has not been saved.')) return;
+    studyAs.forget();
     setDeck(newDeck());
     setView('cards');
   };
@@ -204,7 +214,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
 
   return (
     <>
-      <div className="fc-app" data-phone={phone ? '' : undefined} data-view={view} data-testid="flashcards-app">
+      <div className="fc-app" hidden={studyAs.studying} data-phone={phone ? '' : undefined} data-view={view} data-testid="flashcards-app">
         <header className="fc-bar" data-study-bar>
           {backControl}
           {phone ? null : crumbs}
@@ -242,6 +252,11 @@ export default function FlashcardsApp({ signInHref }: Props) {
                 <Icon name="print" />
                 Print
               </button>
+              <div className="fc-menu-rule" aria-hidden="true" />
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={openStudyAs}>
+                <Icon name="shuffle" />
+                Study this set as…
+              </button>
             </div>
           ) : null}
         </header>
@@ -275,6 +290,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
         {importer.node}
         {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       </div>
+      {studyAs.screen}
       <PrintSheets deck={deck} />
     </>
   );

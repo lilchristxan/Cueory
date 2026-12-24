@@ -7,7 +7,8 @@ interface Props {
   title: string;
   lines: Line[];
   onExit: () => void;
-  onPrint: () => void;
+  /** Left out where the page has no worksheet to print. */
+  onPrint?: () => void;
 }
 
 /** Practising: one line at a time, each blank is a box to type in. Check marks every box with a word as well as a border, then Next. */
@@ -133,7 +134,7 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
         crumb={title}
         right={
           <>
-            <button type="button" className="fi-button fi-button-quiet fi-print-trigger" aria-label="Print" onClick={onPrint}><Icon name="print" /><span className="fi-trigger-text">Print</span></button>
+            {onPrint ? <button type="button" className="fi-button fi-button-quiet fi-print-trigger" aria-label="Print" onClick={onPrint}><Icon name="print" /><span className="fi-trigger-text">Print</span></button> : null}
             <span className="fi-count">{index + 1} of {lines.length}</span>
             <button type="button" className="fi-icon-button" aria-label="Close" onClick={onExit}><Icon name="close" /></button>
           </>

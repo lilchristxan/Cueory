@@ -277,7 +277,12 @@ const mcqToTerm: Rule = (item) => {
     rationale: mcq.rationale,
     choiceRationales: mcq.choiceRationales,
   });
-  return made('defaulted', 'The wrong choices and explanations are kept, but a card does not show them.', [{
+  const hidden = [
+    ...(fromMcq.distractors.length ? ['wrong choices'] : []),
+    ...([mcq.rationale, ...Object.values(mcq.choiceRationales)].some((text) => text.trim()) ? ['explanations'] : []),
+  ].join(' and ');
+  const became = mcq.answer.length === 1 ? 'The correct choice became the back.' : 'The correct choices became the back.';
+  return made('defaulted', hidden ? `The ${hidden} are kept, but a card does not show them.` : became, [{
     ...base(mcq), kind: 'term', front: mcq.stem, back, ...(mcq.image !== undefined ? { image: mcq.image } : {}),
     ext: { ...mcq.ext, fromMcq },
   }]);
@@ -300,12 +305,23 @@ const mcqToCloze: Rule = (item) => {
   ]);
 };
 
+/** Between the accepted answers of one blank, on the back of its card. */
+const OR = '; or ';
+
+/** The answers a card made from a blank accepts, or undefined when it has only one or its back has been changed since. */
+export function acceptedAnswers(back: string, ext: ItemBase['ext']): string[] | undefined {
+  const answers = (ext?.fromCloze as { answers?: unknown } | undefined)?.answers;
+  if (!Array.isArray(answers) || !answers.every((answer): answer is string => typeof answer === 'string')) return undefined;
+  return answers.length > 1 && answers.join(OR) === back ? answers : undefined;
+}
+
 const clozeToTerm: Rule = (item) => {
   const cloze = item as ClozeItem;
   const blanks = blanksOf(cloze.text);
   if (!blanks) return refuse('It has no blank with a word in it.');
   return made('defaulted', 'Each blank became its own card.', blanks.map((blank, i): Draft<TermItem> => ({
-    ...base(cloze), kind: 'term', front: withGap(cloze.text, blanks, i), back: [blank.word, ...blank.alts].join('; or '),
+    ...base(cloze), kind: 'term', front: withGap(cloze.text, blanks, i), back: [blank.word, ...blank.alts].join(OR),
+    ...(blank.alts.length ? { ext: { ...cloze.ext, fromCloze: { answers: [blank.word, ...blank.alts] } } } : {}),
   })));
 };
 
@@ -425,7 +441,7 @@ function termsToSort(cards: readonly TermItem[]): Outcome {
   }
   const first = cards[0]!;
   const sameScope = cards.every((card) => JSON.stringify(card.scope) === JSON.stringify(first.scope));
-  return made('defaulted', 'Cards with the same answer became one group.', [{
+  return made('defaulted', names.size < cards.length ? 'Cards with the same answer became one group.' : 'Each answer became a group.', [{
     kind: 'sort',
     status: cards.every((card) => card.status === first.status) ? first.status : 'draft',
     tags: [...new Set(cards.flatMap((card) => card.tags))],
@@ -479,9 +495,14 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
     return outcome;
   };
 
-  /** A card with only one side written is left out of everything, so it is named itself and never spoils a whole sort. */
-  const isHalf = (item: StudyItem): boolean => item.kind === 'term' && (!(item as TermItem).front.trim() || !(item as TermItem).back.trim());
-  const terms = set.items.filter((item): item is TermItem => item.kind === 'term' && !isHalf(item));
+  /** What is missing from a card or question that is not finished. It is left out of everything, so it never spoils a whole sort. */
+  const missing = (item: StudyItem): string | undefined => {
+    if (item.kind === 'term' && (!(item as TermItem).front.trim() || !(item as TermItem).back.trim())) return 'One side is empty.';
+    if (item.kind !== 'mcq') return undefined;
+    if (!(item as McqItem).stem.trim()) return 'It has no question text.';
+    return (item as McqItem).answer.length ? undefined : 'No correct choice is ticked.';
+  };
+  const terms = set.items.filter((item): item is TermItem => item.kind === 'term' && !missing(item));
   const clozes = once(() => set.items.flatMap((item) => {
     const { text } = item as ClozeItem;
     const blanks = item.kind === 'cloze' ? blanksOf(text) : undefined;
@@ -501,8 +522,9 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
   const sorted = cards.length ? add(termsToSort(cards), cards[0]!.id) : undefined;
 
   for (const item of set.items) {
-    if (isHalf(item)) {
-      report(item.id, refuse('One side is empty.'));
+    const lacks = missing(item);
+    if (lacks) {
+      report(item.id, refuse(lacks));
     } else if (item.kind === target) {
       const limit = overLimit(item);
       if (limit !== undefined) report(item.id, tooLong('It is over a limit.', limit));

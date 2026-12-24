@@ -18,6 +18,8 @@ export interface LearnCard {
   back: string;
   /** Words from the back that fill-in leaves out for the student to type. */
   blank?: string;
+  /** Other whole answers that count as right when typed, for a back that lists several. */
+  accept?: readonly string[];
 }
 
 export type Step = 'see' | 'choose' | 'type' | 'fill';
@@ -93,11 +95,11 @@ export function fillParts(card: LearnCard): { before: string; after: string } | 
   return { before: card.back.slice(0, at), after: card.back.slice(at + card.blank.length) };
 }
 
-/** Every answer that is right for a card: its own, and those of the cards whose front reads the same. */
+/** Every answer that is right for a card: its own, others it accepts, and those of the cards whose front reads the same. */
 function rightAnswers(cards: readonly LearnCard[], index: number): Set<string> {
   const front = (card: LearnCard): string => normalize(card.front) || card.front.trim();
   const asked = front(cards[index]!);
-  return new Set(cards.filter((card, i) => i === index || front(card) === asked).map((card) => normalize(card.back)));
+  return new Set(cards.filter((card, i) => i === index || front(card) === asked).flatMap((card) => [card.back, ...(card.accept ?? [])].map(normalize)));
 }
 
 /** A choice question needs at least one other card whose answer is wrong for this one. */
@@ -172,8 +174,8 @@ export function submit(state: LearnState, cards: readonly LearnCard[], typed: st
   const step = stepOf(state, cards);
   if (index === undefined || (step !== 'type' && step !== 'fill') || state.result || normalize(typed) === '') return state;
   const card = cards[index]!;
-  const expected = step === 'fill' ? card.blank! : card.back;
-  return { ...state, result: { correct: normalize(typed) === normalize(expected), given: typed, overruled: false } };
+  const expected = step === 'fill' ? [card.blank!] : [card.back, ...(card.accept ?? [])];
+  return { ...state, result: { correct: expected.some((answer) => normalize(typed) === normalize(answer)), given: typed, overruled: false } };
 }
 
 /** "I was right": after a typed answer was marked wrong, the student counts it as right (a typo, say). */

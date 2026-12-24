@@ -301,7 +301,7 @@ const withLimit = ({ reason, limit }: Pick<Entry, 'reason' | 'limit'>): string =
 
 /** `convertSet` says what its result keeps in the set. A tool shows only its own fields, so this row needs other words. */
 function reasonFor(source: StudyItem | undefined, reason: string): string {
-  return source?.kind === 'mcq' && reason.startsWith('The wrong choices and explanations are kept') ? 'The wrong choices were left out.' : reason;
+  return source?.kind === 'mcq' && reason.startsWith('The wrong choices') ? 'The wrong choices were left out.' : reason;
 }
 
 /** `room` is how many more items the tool can take. What is past it is named in `full`, never listed as something that goes in. */

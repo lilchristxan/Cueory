@@ -289,6 +289,11 @@ describe('cards with the same front', () => {
     for (let seed = 1; seed <= 30; seed += 1) expect(pickChoices(cards, 0, seeded(seed)).sort()).toEqual([0, 3]);
   });
 
+  it('leaves out the other answers that such a card accepts too', () => {
+    const cards: LearnCard[] = [{ front: 'Grass', back: 'emerald' }, { front: 'grass', back: 'green; or verdant', accept: ['green', 'verdant'] }, { front: 'Lush', back: 'Verdant' }, { front: 'Sky', back: 'blue' }];
+    for (let seed = 1; seed <= 30; seed += 1) for (const index of [0, 1]) expect(pickChoices(cards, index, seeded(seed)).sort()).toEqual([index, 3]);
+  });
+
   it('skips choosing for a card with nothing else to offer, also after a miss, and still ends', () => {
     const cards: LearnCard[] = [{ front: 'A fruit', back: 'apple' }, { front: 'A fruit', back: 'pear' }];
     let state = startLearn(cards);
