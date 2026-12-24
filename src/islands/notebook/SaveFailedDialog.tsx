@@ -33,24 +33,6 @@ export function SaveFailedDialog({ reason, onDownload, onKeepEditing }: Props) {
         aria-labelledby="nb-save-failed-title"
         aria-describedby="nb-save-failed-reason"
         className="nb-save-dialog"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            onKeepEditing();
-            return;
-          }
-          if (event.key !== 'Tab') return;
-          const focusable = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []);
-          const first = focusable[0];
-          const last = focusable.at(-1);
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
-          }
-        }}
       >
         <h2 id="nb-save-failed-title" className="nb-save-dialog-title">Couldn't save your notes</h2>
         <p id="nb-save-failed-reason" className="nb-save-dialog-reason">{reason === 'offline' ? "You're offline." : 'Something went wrong.'}</p>
