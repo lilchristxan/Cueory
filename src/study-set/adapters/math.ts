@@ -38,12 +38,12 @@ const isScratch = (value: unknown): value is Scratch =>
   record(value) && isNumber(value.circle) && Array.isArray(value.lines) && value.lines.every((line) => record(line) && isText(line.t) && (line.c === 0 || line.c === 1));
 
 /**
- * Each activity's answer fields in `solution`, and what each must be before a problem is played. The syringe's `targetV`
- * is called `target` there, the name the format gives it.
+ * Each activity's answer fields in `solution`, under the engine's own names, and what each must be before a problem is
+ * played. The format also calls the syringe's `targetV` by the name `target`, so that is read too, but never written.
  */
 const SOLUTION: Record<ActivityId, Record<string, (value: unknown, item: Obj) => boolean>> = {
   'step-builder': { rightFactor: isTile, result: isNumber, feedRight: isText, feedWrong: isText },
-  'measure-it': { target: isReading, feedRight: isText },
+  'measure-it': { targetV: isReading, feedRight: isText },
   pump: { feedRight: isText },
   'is-this-safe': { rightIndex: isPlaceIn('options'), why: isTexts },
   quiz: { rightIndex: isPlaceIn('choices'), feedRight: isText, feedWrong: isText },
@@ -53,7 +53,6 @@ const PLAYABLE: Partial<typeof SOLUTION> = {
   'step-builder': { unit: isOneOf('units') },
   pump: { volume: isAbove0, hours: isAbove0, dropFactor: isAbove0 },
 };
-const fieldOf = (name: string): string => (name === 'target' ? 'targetV' : name);
 
 /** What is left of the fields that work the answer out, for an item that is not a sample. The format requires the fields. */
 function withoutWorking(activity: ActivityId, fields: Obj): Obj {
@@ -70,11 +69,11 @@ function withoutWorking(activity: ActivityId, fields: Obj): Obj {
 export function problemToItem(problem: Problem, { now, sample }: Pick<NewSet, 'now' | 'sample'>): MathItem {
   const { id, activity, scratch, ...rest } = problem;
   const answers = Object.keys(SOLUTION[activity]);
-  const hidden = new Set(answers.map(fieldOf));
+  const hidden = new Set(answers);
   const fields = Object.fromEntries(Object.entries(rest).filter(([key, value]) => !hidden.has(key) && value !== undefined));
   const base: ItemBase = { id, kind: 'math', status: sample ? 'sample' : 'draft', tags: [], sourceIds: [], created: now, updated: now };
   // The sample handwriting shows the working and the answer, so it is part of the solution.
-  const solution = { ...Object.fromEntries(answers.map((name) => [name, (rest as Obj)[fieldOf(name)]])), scratch };
+  const solution = { ...Object.fromEntries(answers.map((name) => [name, (rest as Obj)[name]])), scratch };
   return { ...base, activity, ...(sample ? { ...fields, solution } : withoutWorking(activity, fields)) } as MathItem;
 }
 
@@ -84,15 +83,16 @@ const ITEM_FIELDS: readonly string[] = [
 
 /** The problem an item holds, or null when it is not a sample, has no complete solution, or no answer to it could be right. */
 export function itemToProblem(item: MathItem): Problem | null {
-  const { solution } = item;
-  if (item.status !== 'sample' || !record(solution) || !Object.hasOwn(SOLUTION, item.activity)) return null;
+  if (item.status !== 'sample' || !record(item.solution) || !Object.hasOwn(SOLUTION, item.activity)) return null;
+  const { target, ...named } = item.solution;
+  const solution: Obj = { targetV: target, ...named };
   const answers = Object.entries(SOLUTION[item.activity]);
   if (!answers.every(([name, fits]) => fits(solution[name], item))) return null;
   const fields = item as unknown as Obj;
   if (!Object.entries(PLAYABLE[item.activity] ?? {}).every(([name, fits]) => fits(fields[name], fields))) return null;
   return {
     ...Object.fromEntries(Object.entries(item).filter(([key]) => !ITEM_FIELDS.includes(key))),
-    ...Object.fromEntries(answers.map(([name]) => [fieldOf(name), solution[name]])),
+    ...Object.fromEntries(answers.map(([name]) => [name, solution[name]])),
     scratch: isScratch(solution.scratch) ? solution.scratch : { lines: [], circle: -1 },
   } as unknown as Problem;
 }
