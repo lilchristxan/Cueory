@@ -155,7 +155,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     );
   };
 
-  const importer = useStudySetDialog('quiz', { current: quiz, onImport: importQuestions, returnFocus: moreButton });
+  const importer = useStudySetDialog('quiz', { current: quiz, onImport: importQuestions, returnFocus: moreButton }, view === 'build');
 
   const used = useMemo(() => ready(quiz), [quiz]);
   const sheetQuiz = useMemo(() => {

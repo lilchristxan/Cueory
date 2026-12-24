@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Mode } from '../../study-set/tools';
+import { takeTurn } from './oneAtATime';
 import type { StudySetDialogProps } from './StudySetDialog';
 import '../../styles/study-set-loading.css';
 
@@ -28,8 +29,9 @@ const onControl = (el: Element | null): HTMLElement | null => (el instanceof HTM
 /**
  * The import and export dialog for one tool. It downloads, with every reader, the first time it is needed. `tool` is read
  * again on every render, so a file that takes a moment to load is never added to an older copy of the student's work.
+ * `editing` is false once the student has left the tool's edit view: whatever is here goes, and nothing opens there.
  */
-export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 'mode' | 'onClose' | keyof Opening<M>>): StudySetHandle<M> {
+export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 'mode' | 'onClose' | keyof Opening<M>>, editing = true): StudySetHandle<M> {
   const [shown, setShown] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
   const [waiting, setWaiting] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
   const [slow, setSlow] = useState(false);
@@ -47,7 +49,23 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
     };
   }, []);
 
+  const here = useRef(editing);
+  here.current = editing;
+  /** Goes up when a dialog still on its way is no longer wanted. */
+  const turn = useRef(0);
+  const putAway = useRef(() => {
+    turn.current += 1;
+    opening.current = false;
+    setSlow(false);
+    setWaiting(null);
+    setShown(null);
+  });
+  useEffect(() => {
+    if (!editing) putAway.current();
+  }, [editing]);
+
   const start = async (): Promise<Loaded | null> => {
+    takeTurn(putAway.current);
     typed.current = false;
     opener.current = onControl(document.activeElement);
     const onInput = () => {
@@ -70,16 +88,18 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
   const load = () => (loading.current ??= start());
   const open = (how: Opening<M> = {}) => {
     if (opening.current) return;
+    takeTurn(putAway.current);
+    // One that failed, or waits, can still be here with its message.
+    putAway.current();
     opening.current = true;
-    setWaiting(null);
-    // One that failed can still be here, with its message.
-    setShown(null);
+    const mine = turn.current;
     // `load` may have run just before, for a file that then turned out to need the dialog.
     const typedBefore = typed.current;
     const from = opener.current;
     void load().then((module) => {
+      if (!live.current || mine !== turn.current) return;
       opening.current = false;
-      if (!live.current) return;
+      if (!here.current) return;
       if (!module) return window.alert(LOAD_FAILED);
       if (how.source) opener.current = from;
       // A student who started typing meanwhile keeps their place, and opens the dialog when ready.
@@ -90,11 +110,17 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
 
   const Dialog = shown?.module.StudySetDialog;
   const returnFocus = { get current() { return opener.current?.isConnected ? opener.current : latest.current.returnFocus?.current ?? null; } };
+  /** For a file, which may turn out to need no dialog. */
+  const loadFor = () => {
+    takeTurn(putAway.current);
+    putAway.current();
+    return load();
+  };
   return {
     open,
-    load,
+    load: loadFor,
     older: async () => {
-      const module = await load();
+      const module = await loadFor();
       if (!module && live.current) window.alert(LOAD_FAILED);
       return module && module.olderText(mode, latest.current.current);
     },

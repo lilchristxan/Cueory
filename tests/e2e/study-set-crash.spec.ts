@@ -83,6 +83,17 @@ const foreign = JSON.stringify({
   items: [{ id: 't1', kind: 'term', status: 'draft', tags: [], sourceIds: [], created: '2026-12-18T17:00:00Z', updated: '2026-12-18T17:00:00Z', front: 'apple', back: 'fruit' }],
 });
 
+/** Sets with something each tool can add. */
+const foreign_ = JSON.stringify({ ...JSON.parse(foreign), items: ['apple', 'pear', 'red', 'blue'].flatMap((word, i) => {
+  const base = { ...JSON.parse(foreign).items[0], id: `t${i}` };
+  const { front: _front, back: _back, ...rest } = base;
+  return [
+    { ...base, front: word, back: `back of ${word}` },
+    { ...rest, id: `c${i}`, kind: 'cloze', text: `Here is [[${word}]].`, distractors: [] },
+  ];
+}) });
+const note_ = JSON.stringify({ ...JSON.parse(foreign), items: [{ id: 'n1', kind: 'note', status: 'draft', tags: [], sourceIds: [], created: '2026-12-18T17:00:00Z', updated: '2026-12-18T17:00:00Z', title: 'Another page', doc: null, courseId: 'fundamentals', trashed: false }] });
+
 /** Makes one browser function throw, and puts it back. */
 const break_ = (page: Page, name: 'randomUUID' | 'getRandomValues' | 'structuredClone' | 'normalize') => page.evaluate((key) => {
   const owner = (key === 'structuredClone' ? window : key === 'normalize' ? String.prototype : crypto) as unknown as Record<string, unknown>;
@@ -138,6 +149,56 @@ for (const [name, tool] of Object.entries(TOOLS)) {
       await tool.kept(page);
     });
 
+    test('Try again brings back what was pasted, also when the paste itself is the cause', async ({ page }) => {
+      await tool.openImport(page);
+      await importDialog(page).getByRole('tab', { name: 'Paste' }).click();
+      const paste = importDialog(page).getByRole('textbox').first();
+      await break_(page, 'structuredClone');
+      await paste.fill(foreign);
+      const again = note(page).getByRole('button', { name: 'Try again' });
+      await again.click();
+      // It failed again on the same words, so the third time it shows them without reading them.
+      await again.click();
+      await expect(paste).toHaveValue(foreign);
+      await expect(importDialog(page).getByRole('alert')).toHaveText('This could not be read. Change it, or choose a file.');
+      await mend(page);
+      await paste.fill(`${foreign} `);
+      await expect(importDialog(page).getByRole('alert')).toHaveCount(0);
+      await expect(importDialog(page).locator('.ss-report')).toBeVisible();
+      await tool.kept(page);
+    });
+
+    test('a failure in the Import button, or while a file is chosen, is said and leaves everything', async ({ page }) => {
+      const logged: string[] = [];
+      page.on('console', (message) => { if (message.type() === 'error') logged.push(message.text()); });
+      await tool.openImport(page);
+      await importDialog(page).getByRole('tab', { name: 'File' }).click();
+      await page.evaluate(() => {
+        const size = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!;
+        Object.defineProperty(Blob.prototype, 'size', { configurable: true, get() { Object.defineProperty(Blob.prototype, 'size', size); throw new Error('forced by the test'); } });
+      });
+      const chosen = { name: 'set.cueory.json', mimeType: 'application/json', buffer: Buffer.from(name === 'notebook' ? note_ : foreign_) };
+      const input = importDialog(page).locator('input[type="file"]');
+      await input.setInputFiles(chosen);
+      await expect(importDialog(page).getByRole('alert')).toHaveText('That file could not be read.');
+      await input.setInputFiles(chosen);
+      const add = importDialog(page).getByRole('button', { name: /^Import \d/ });
+      await expect(add).toBeVisible();
+      // From the click on, the first list the button goes through throws, once.
+      await page.evaluate(() => {
+        document.addEventListener('click', () => {
+          const { map } = Array.prototype;
+          Array.prototype.map = () => { Array.prototype.map = map; throw new Error('forced by the test'); };
+        }, { capture: true, once: true });
+      });
+      await add.click();
+      await expect(importDialog(page).getByRole('alert')).toHaveText('This could not be added. Try again.');
+      expect(logged.filter((text) => text.includes('forced by the test')).length).toBeGreaterThanOrEqual(2);
+      await tool.kept(page);
+      await add.click();
+      await expect(importDialog(page)).toHaveCount(0);
+    });
+
     if (!tool.menu) return;
     const menu = tool.menu;
     const openSwitcher = async (page: Page) => {
@@ -163,6 +224,53 @@ for (const [name, tool] of Object.entries(TOOLS)) {
       await switcher(page).getByRole('radio').last().click({ force: true });
       await closedCleanly(page, tool);
       await expect(page.getByRole('button', { name: menu })).toBeFocused();
+    });
+
+    test('a crash message goes away with the edit view, and there is never more than one', async ({ page }) => {
+      const messages = page.locator('.study-set-loading');
+      await break_(page, 'randomUUID');
+      await tool.openImport(page);
+      await expect(note(page)).toBeVisible();
+      await mend(page);
+      await break_(page, 'getRandomValues');
+      await openSwitcher(page);
+      await expect(note(page)).toBeVisible();
+      await expect(messages).toHaveCount(1);
+      await mend(page);
+      await break_(page, 'randomUUID');
+      await tool.openImport(page);
+      await expect.poll(() => messages.count()).toBe(1);
+      await expect(note(page)).toBeVisible();
+      await mend(page);
+      await page.getByRole('button', { name: /^(Study|Take quiz)$/ }).first().click();
+      await expect(page.getByRole('button', { name: /^(Study|Take quiz)$/ })).toHaveCount(0);
+      await expect(messages).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Edit set|Edit quiz|Back to editing)$/ }).first().click();
+      await tool.kept(page);
+      await expect(messages).toHaveCount(0);
+    });
+
+    test('a second crash in a row clears the changes made in the switcher, and says so', async ({ page }) => {
+      await openSwitcher(page);
+      const edit = switcher(page).getByRole('button', { name: 'Edit what we filled in' });
+      // A tool that fills something in, for each builder.
+      const mode = switcher(page).getByRole('radio', { name: name === 'fill-in' ? 'Cards' : 'Fill-in' });
+      await mode.check();
+      await edit.first().click();
+      await switcher(page).locator('form textarea').first().fill('Changed here [[word]]');
+      await switcher(page).getByRole('button', { name: 'Done' }).click();
+      await page.keyboard.press('Escape');
+      await break_(page, 'getRandomValues');
+      await openSwitcher(page);
+      await expect(note(page)).toContainText('Your work is still here.');
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await expect(note(page)).toContainText('Something went wrong. Your set is still here. Changes made in the study options were cleared.');
+      await tool.kept(page);
+      await mend(page);
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await mode.check();
+      await expect(edit.first()).toBeVisible();
+      await expect(switcher(page).getByText('Changed here')).toHaveCount(0);
     });
 
     test('a crash while studying shows the builder again with the work in it', async ({ page }) => {
