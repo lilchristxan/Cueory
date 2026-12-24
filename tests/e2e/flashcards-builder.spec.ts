@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { expectAccessible } from './expect-accessible';
 import { sizeOf } from './projects';
 
 /**
@@ -231,6 +232,12 @@ test('import from pasted text works and Escape closes the dialog', async ({ page
   await expect(terms(page).nth(1)).toHaveValue('Two');
 });
 
+test('the export menu is accessible and big enough to tap', async ({ page }) => {
+  await newSet(page);
+  await page.getByRole('button', { name: 'More actions' }).press('Enter');
+  await expectAccessible(page, 'menu', 'export menu');
+});
+
 test('the More menu opens by keyboard and closes with Escape', async ({ page }) => {
   await newSet(page);
   await page.getByRole('button', { name: 'More actions' }).focus();
@@ -241,6 +248,13 @@ test('the More menu opens by keyboard and closes with Escape', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  // Tab closes it too and carries on from the button, not from where the menu sat in the page.
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'CSV' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  const before = await page.getByRole('button', { name: 'More actions' }).evaluate((more) => document.activeElement !== document.body && Boolean(more.compareDocumentPosition(document.activeElement!) & Node.DOCUMENT_POSITION_PRECEDING));
+  expect(before).toBe(true);
 });
 
 test('the keyboard shortcuts dialog opens and closes', async ({ page }) => {

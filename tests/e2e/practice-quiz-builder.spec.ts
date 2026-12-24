@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { markPanelsSeen } from './clock';
+import { expectAccessible } from './expect-accessible';
 import { sizeOf } from './projects';
 
 /**
@@ -679,6 +680,89 @@ test('dialogs trap Tab and return focus to the control that opened them', async 
   }
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(opener).toBeFocused();
+});
+
+test('the print dialog keeps Tab inside and closes with Escape, also after a click on a blank part of it', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  const more = page.getByRole('button', { name: 'More actions' });
+  await more.press('Enter');
+  await page.getByRole('menuitem', { name: 'Print' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  for (const [key, landsOn] of [['Tab', dialog.getByRole('button', { name: 'Close' })], ['Shift+Tab', dialog.locator('.pq-button-primary')]] as const) {
+    // The heading takes no focus, so the click leaves focus on the page behind.
+    await dialog.getByRole('heading', { name: 'Print' }).click();
+    await page.keyboard.press(key);
+    await expect(landsOn).toBeFocused();
+    for (let i = 0; i < 7; i += 1) {
+      await page.keyboard.press(key);
+      const ring = await dialog.locator(':focus').evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(ring, 'focus is visible').toBe('solid');
+    }
+  }
+  await dialog.getByRole('heading', { name: 'Print' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(more).toBeFocused();
+});
+
+/**
+ * With `dialog` open and focus lost by a click on its heading: the break note (a stand-in for the real one, which waits half an
+ * hour) and the break ideas it opens keep their own keys, and one Escape closes one thing.
+ */
+async function expectNoteKeepsItsKeys(page: Page, dialog: Locator) {
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button><button type="button">ideas next</button>';
+    document.body.append(note, ideas);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove();
+    });
+  });
+  const noteClose = page.getByRole('button', { name: 'note close' });
+  await noteClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await dialog.getByRole('heading').first().click();
+  await page.evaluate(() => (document.querySelector('#ideas') as HTMLDialogElement).showModal());
+  await expect(page.getByRole('button', { name: 'ideas close' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'ideas next' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('heading').first().click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(noteClose).toBeVisible();
+}
+
+test('a dialog leaves the keys of a break note on top of it alone', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expectNoteKeepsItsKeys(page, page.getByRole('dialog', { name: 'Import questions' }));
+});
+
+test('the print dialog leaves the keys of a break note on top of it alone', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await expectNoteKeepsItsKeys(page, page.getByRole('dialog', { name: 'Print' }));
+});
+
+test('the export menu and the print dialog are accessible and big enough to tap', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).press('Enter');
+  await expectAccessible(page, 'menu', 'export menu');
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await expectAccessible(page, 'dialog', 'print');
 });
 
 test('the home page vial now says practice quiz and links to the builder, with the same picture', async ({ page }) => {

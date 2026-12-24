@@ -15,7 +15,7 @@
 .ss-tab { display: flex; align-items: center; height: var(--pq-tabs-height); padding: 0 var(--pq-rem-1000); border: 0; border-bottom: var(--pq-px-3) solid transparent; background: transparent; color: var(--color-ink-soft); font-size: var(--pq-rem-1000); }
 .ss-tab[aria-selected='true'] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 700; }
 .ss-tab:focus-visible { outline-offset: calc(-1 * var(--pq-px-3)); }
-.ss-body { flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: var(--pq-rem-1500); }
+.ss-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: var(--pq-rem-1500); }
 .ss-foot { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--pq-rem-750); box-sizing: border-box; height: var(--pq-foot-height); padding: 0 var(--pq-rem-1500); border-top: var(--pq-px-1) solid var(--color-line); }
 
 .ss-button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--pq-rem-500); box-sizing: border-box; height: var(--pq-tap); padding: 0 var(--pq-rem-1000); border: var(--pq-px-1) solid var(--color-control); border-radius: var(--pq-radius); background: transparent; color: var(--color-ink); font-size: var(--pq-rem-1000); font-weight: 700; white-space: nowrap; }
@@ -34,7 +34,7 @@
 .ss-columns[data-one] { grid-template-columns: minmax(0, 1fr); }
 .ss-errors { margin-top: var(--pq-rem-750); padding-left: var(--pq-rem-750); border-left: var(--pq-px-3) solid var(--color-copper); font-weight: 700; overflow-wrap: anywhere; }
 
-.ss-file { display: flex; flex-direction: column; gap: var(--pq-rem-1000); min-height: 100%; }
+.ss-file { display: flex; flex-direction: column; flex: 1 0 auto; gap: var(--pq-rem-1000); }
 .ss-file > .ss-link-button { align-self: flex-start; }
 .ss-file-input { display: none; }
 .ss-file-name { display: flex; align-items: center; gap: var(--pq-rem-500); font-weight: 700; overflow-wrap: anywhere; }
@@ -47,6 +47,8 @@
 .ss-types li { padding: var(--pq-rem-125) var(--pq-rem-600); border: var(--pq-px-1) solid var(--color-line); border-radius: var(--pq-radius-small); color: var(--color-ink-soft); font-size: var(--pq-small-size); }
 
 .ss-report { min-width: 0; }
+/* No height while it is empty. */
+.ss-count:not(:empty) { margin-bottom: var(--pq-rem-500); }
 .ss-count { color: var(--color-ink-soft); font-size: var(--pq-small-size); }
 .ss-note { color: var(--color-ink); font-size: var(--pq-crumb-size); overflow-wrap: anywhere; }
 .ss-section { margin-top: var(--pq-rem-1000); }

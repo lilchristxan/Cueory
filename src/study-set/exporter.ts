@@ -55,7 +55,7 @@ export function exportFiles<M extends Mode>(mode: M, native: Natives[M], info: N
   }
   const older = tool.older(native);
   files.push({
-    id: 'older', name: older.name, filename: `${base}.${older.extension}`, mime: older.mime, text: older.text,
+    id: 'older', name: older.name, filename: `${base.endsWith(older.suffix) ? `${base}-older` : `${base}-${older.suffix}`}.${older.extension}`, mime: older.mime, text: older.text,
     left: older.left.length ? [`Not exported: ${older.left.join(', ')}.`] : [], blocked: mode === 'quiz' ? blocked : nothing,
   });
   return files;

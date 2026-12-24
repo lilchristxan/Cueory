@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { markPanelsSeen } from './clock';
+import { expectAccessible } from './expect-accessible';
+import { sizeOf } from './projects';
 
 /** The one import and export dialog of flashcards, the practice quiz, fill-in and the notebook (one-study-app.md, plan P9). */
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
@@ -49,9 +51,9 @@ test('flashcards: a study set shows what carries over, what was filled in and wh
   await page.getByRole('button', { name: 'Import' }).click();
   await dialog(page).getByRole('tab', { name: 'File' }).click();
   await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('kitchen.cueory.json', kitchen));
-  await expect(heading(page, 'These 2 carry over')).toBeVisible();
-  await expect(heading(page, 'We filled in 2 (review them)')).toBeVisible();
-  await expect(heading(page, 'This 1 cannot become a flashcard')).toBeVisible();
+  await expect(heading(page, '2 items carry over')).toBeVisible();
+  await expect(heading(page, '2 items were filled in (review them)')).toBeVisible();
+  await expect(heading(page, '1 item cannot become a flashcard')).toBeVisible();
   await expect(dialog(page).getByText('Shopping list')).toBeVisible();
   await expect(dialog(page).getByText('Not imported: 1 hint.')).toBeVisible();
   await expect(dialog(page).getByRole('list', { name: 'Cards to import' })).toBeFocused();
@@ -105,7 +107,7 @@ test('flashcards: Export saves a study set that opens in the quiz, and an unfini
   await page.getByRole('button', { name: 'Import' }).click();
   await dialog(page).getByRole('tab', { name: 'File' }).click();
   await dialog(page).getByLabel('Choose a file to import').setInputFiles(file('flashcards.cueory.json', text));
-  await expect(heading(page, 'These 3 cannot become questions')).toBeVisible();
+  await expect(heading(page, '3 items cannot become questions')).toBeVisible();
   await expect(dialog(page).getByText('Too few different answers to make choices.')).toHaveCount(3);
   await expect(page.getByTestId('pq-import-count')).toHaveText('0 of 3 questions');
   await expect(dialog(page).getByRole('button', { name: 'Import questions' })).toHaveAttribute('aria-disabled', 'true');
@@ -132,8 +134,8 @@ test('fill-in: a set with other items opens the dialog first, and nothing is add
   await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(file('kitchen.cueory.json', kitchen));
   await expect(page.getByRole('dialog', { name: 'Import lines' })).toBeVisible();
-  await expect(heading(page, 'This 1 carries over')).toBeVisible();
-  await expect(heading(page, 'We filled in 3 (review them)')).toBeVisible();
+  await expect(heading(page, '1 item carries over')).toBeVisible();
+  await expect(heading(page, '3 items were filled in (review them)')).toBeVisible();
   await expect(dialog(page).getByText('Whisk: [[Beats eggs]]').first()).toBeVisible();
   await expect(page.locator('.fi-row')).toHaveCount(1);
   await scan(page);
@@ -192,4 +194,338 @@ test('a bad file is explained in words, and Tab stays in the dialog', async ({ p
   }
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Import' })).toBeFocused();
+});
+
+/* ---- keyboard, screen reader and tap checks, in flashcards and in the practice quiz (moved here with the dialog, #1648 and #1650) ---- */
+
+const quizCsv = 'question,option 1,option 2,correct\nWhich tool beats eggs?,Whisk,Ladle,1\nWhich tools drain water?,Colander,Strainer,1;2\nWhich tool flips food?,Spatula,Whisk,1\n';
+const tooLarge = 'x'.repeat(2 * 1024 * 1024 + 1);
+const openQuiz = (page: Page) => go(page, '/practice-quiz');
+
+for (const { tool, open, title, last } of [
+  { tool: 'flashcards', open: openCards, title: 'Import cards', last: 'Import cards' },
+  { tool: 'practice quiz', open: openQuiz, title: 'Import questions', last: 'Import questions' },
+]) {
+  test(`${tool}: Tab stays inside and Escape closes, also after a click on a blank part or the backdrop`, async ({ page }, info) => {
+    await open(page);
+    const opener = page.getByRole('button', { name: 'Import', exact: true });
+    const box = page.getByRole('dialog', { name: title });
+    // On a phone the dialog fills the screen, so there is no backdrop to click.
+    const spots = [
+      () => box.getByRole('heading', { name: title }).click(),
+      ...(sizeOf(info) === 'phone' ? [] : [() => page.mouse.click(4, 400)]),
+    ];
+    for (const clickBlank of spots) {
+      await opener.press('Enter');
+      await expect(box.locator(':focus')).toHaveCount(1);
+      for (const [key, landsOn] of [['Tab', 'Close'], ['Shift+Tab', last]] as const) {
+        await clickBlank();
+        await page.keyboard.press(key);
+        await expect(box.getByRole('button', { name: landsOn })).toBeFocused();
+        for (let i = 0; i < 7; i += 1) {
+          await page.keyboard.press(key);
+          const ring = await box.locator(':focus').evaluate((el) => getComputedStyle(el).outlineStyle);
+          expect(ring, 'focus is visible').toBe('solid');
+        }
+      }
+      await clickBlank();
+      await page.keyboard.press('Escape');
+      await expect(box).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    }
+  });
+}
+
+for (const { tool, open, label, problems, good, found, add, live, done } of [
+  {
+    tool: 'flashcards', open: openCards, label: 'Study set or CSV file', good: 'front,back\nOne,First\nTwo,Second', found: '2 cards', add: 'Import 2 cards',
+    live: 'flashcards-live', done: '2 cards imported.',
+    problems: [['cards.csv', 'front,back\n', 'This file has no cards.'], ['cards.csv', tooLarge, 'This file is larger than 2 MB.']],
+  },
+  {
+    tool: 'practice quiz', open: openQuiz, label: 'Choose a file to import', good: quizCsv, found: '3 of 3 questions', add: 'Import 3 questions',
+    live: 'pq-live', done: '3 questions imported.',
+    problems: [
+      ['quiz.pdf', 'x', 'Use a .cueory.json, .csv, .tsv or .txt file.'],
+      ['quiz.csv', 'question,option 1,option 2,correct\n', 'This file has no questions.'],
+      ['quiz.csv', 'a,b\n1,2\n', 'The first row needs a "question" column.'],
+    ],
+  },
+]) {
+  test(`${tool}: a file problem is announced and tied to Choose file, and the count and the import are announced`, async ({ page }) => {
+    // Kept on for the whole test: switching it on just before each press can be too late to catch the file picker.
+    page.on('filechooser', () => {});
+    await open(page);
+    const opener = page.getByRole('button', { name: 'Import', exact: true });
+    await opener.click();
+    await dialog(page).getByRole('tab', { name: 'Paste' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog(page).getByRole('tab', { name: 'File' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const choose = dialog(page).getByRole('button', { name: 'Choose file', exact: true });
+    await expect(choose).toBeFocused();
+    for (const [name, text, message] of problems) {
+      const picker = page.waitForEvent('filechooser');
+      await page.keyboard.press('Enter');
+      await (await picker).setFiles({ name: name!, mimeType: 'text/csv', buffer: Buffer.from(text!) });
+      await expect(dialog(page).getByRole('alert')).toHaveText(message!);
+      await expect(choose).toHaveAccessibleDescription(message!);
+      await expect(choose).toBeFocused();
+    }
+    await dialog(page).getByLabel(label).setInputFiles(file('good.csv', good));
+    await expect(dialog(page).getByRole('status')).toHaveText(found);
+    await expect(dialog(page).getByRole('alert')).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: add }).press('Enter');
+    await expect(page.getByTestId(live)).toHaveText(done);
+    await expect(opener).toBeFocused();
+  });
+}
+
+test('flashcards: the same import twice is announced twice', async ({ page }) => {
+  await openCards(page);
+  const words = page.getByTestId('flashcards-live');
+  const add = async () => {
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await dialog(page).getByRole('textbox', { name: 'Paste your cards' }).fill('One,First\nTwo,Second');
+    await dialog(page).getByRole('button', { name: 'Import 2 cards' }).click();
+    await expect(words).toHaveText('2 cards imported.');
+  };
+  await add();
+  await words.evaluate((el) => {
+    // A screen reader speaks when the region changes, so the second import must change it even with the same words.
+    new MutationObserver(() => { el.setAttribute('data-changed', ''); }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await add();
+  await expect(words).toHaveAttribute('data-changed', '');
+});
+
+test('a file that is refused after a good one leaves nothing to import, and pasted text is kept', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const count = page.getByTestId('flashcards-import-count');
+  const pasted = 'front,back\nOne,First';
+  const paste = dialog(page).getByRole('textbox', { name: 'Paste your cards' });
+  await paste.fill(pasted);
+  await expect(count).toHaveText('1 card');
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  const input = dialog(page).getByLabel('Study set or CSV file');
+  for (const [name, text, message] of [['cards.csv', tooLarge, 'larger than 2 MB'], ['cards.png', 'x', 'Use a .cueory.json'], ['set.json', '{', 'not readable JSON'], ['empty.csv', '', 'empty']] as const) {
+    await input.setInputFiles(file(name, text));
+    await expect(dialog(page).getByRole('alert')).toContainText(message);
+    await dialog(page).getByRole('tab', { name: 'Paste' }).click();
+    await expect(paste).toHaveValue(pasted);
+    await expect(dialog(page).getByRole('alert')).toHaveCount(0);
+    await expect(dialog(page).getByRole('button', { name: 'Import 1 card' })).not.toHaveAttribute('aria-disabled');
+    await dialog(page).getByRole('tab', { name: 'File' }).click();
+  }
+  await input.setInputFiles(file('cards.csv', 'front,back\nOne,First\nTwo,Second'));
+  await expect(count).toHaveText('2 cards');
+  await input.setInputFiles(file('cards.csv', tooLarge));
+  await expect(dialog(page).getByRole('alert')).toContainText('larger than 2 MB');
+  await expect(count).toHaveCount(0);
+  const importButton = dialog(page).getByRole('button', { name: 'Import cards' });
+  await expect(importButton).toHaveAttribute('aria-disabled', 'true');
+  await importButton.press('Enter');
+  await expect(dialog(page)).toBeVisible();
+});
+
+for (const { tool, open, label, pasteLabel, pasted, bad, good, countId } of [
+  { tool: 'flashcards', open: openCards, label: 'Study set or CSV file', pasteLabel: 'Paste your cards', pasted: '', bad: 'front,back\n', good: 'One,First', countId: 'flashcards-import-count' },
+  {
+    tool: 'practice quiz', open: openQuiz, label: 'Choose a file to import', pasteLabel: 'Paste your questions', bad: 'a,b\n1,2\n', good: quizCsv, countId: 'pq-import-count',
+    pasted: 'Which tool beats eggs?\n*Whisk\nLadle\n\nWhich tool flips food?\nSpatula\nTongs',
+  },
+]) {
+  test(`${tool}: every state of the dialog is accessible and big enough to tap, by day and by evening`, async ({ page }) => {
+    test.slow(); // ten axe scans in one test
+    await open(page);
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await dialog(page).getByRole('textbox', { name: pasteLabel }).fill(pasted);
+    await expectAccessible(page, 'dialog', 'paste');
+    await dialog(page).getByRole('tab', { name: 'File' }).click();
+    await expectAccessible(page, 'dialog', 'file');
+    await dialog(page).getByLabel(label).setInputFiles(file('a.csv', bad));
+    await expect(dialog(page).getByRole('alert')).toBeVisible();
+    await expectAccessible(page, 'dialog', 'file error');
+    await dialog(page).getByLabel(label).setInputFiles(file('a.csv', good));
+    await expect(page.getByTestId(countId)).toBeVisible();
+    await expectAccessible(page, 'dialog', 'file preview');
+    await dialog(page).getByRole('tab', { name: 'Export' }).click();
+    await expectAccessible(page, 'dialog', 'export');
+  });
+}
+
+test('a change to a pasted item stays with it and never reaches an item of a file', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const header = 'question,option 1,option 2,correct,explanation\n';
+  await dialog(page).getByRole('textbox', { name: 'Paste your cards' }).fill(`${header}Pasted?,Yes,No,1,`);
+  await dialog(page).getByRole('button', { name: 'Edit: Pasted?' }).click();
+  await dialog(page).getByRole('textbox', { name: 'Back' }).fill('Changed');
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('quiz.csv', `${header}From the file?,Yes,No,1,`));
+  await expect(dialog(page).getByText('From the file?')).toBeVisible();
+  await expect(dialog(page).getByText('Pasted?')).toHaveCount(0);
+  await dialog(page).getByRole('tab', { name: 'Paste' }).click();
+  await expect(dialog(page).getByText('Changed')).toBeVisible();
+});
+
+/* ---- a slow connection: the dialog downloads while the student works ---- */
+
+async function slowDialog(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/StudySetDialog*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test('fill-in: a line typed while a file is still being read is kept, and writing carries on', async ({ page }) => {
+  await go(page, '/fill-in');
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
+  const release = await slowDialog(page);
+  await page.locator('input[type="file"]').setInputFiles(file('lines.csv', 'Stir the [[soup]].\nPeel the [[potato]].'));
+  const line = page.getByRole('textbox', { name: 'Line 1' });
+  await line.click();
+  await page.keyboard.type('Whisk the');
+  await expect(page.getByTestId('study-set-loading')).toHaveText('Opening…');
+  release();
+  await expect(page.locator('.fi-row')).toHaveCount(3);
+  await expect(line).toBeFocused();
+  await page.keyboard.type(' eggs');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-line]').filter({ hasText: 'Whisk the eggs' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Blank: soup. Edit blank' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Blank: potato. Edit blank' })).toBeVisible();
+});
+
+test('the dialog says it is opening, and waits for a student who has started typing', async ({ page }) => {
+  await openCards(page);
+  const release = await slowDialog(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const loading = page.getByTestId('study-set-loading');
+  await expect(loading).toHaveText('Opening…');
+  const front = page.locator('[data-control="front"]').first();
+  await front.click();
+  await page.keyboard.type('Whisk');
+  release();
+  const ready = loading.getByRole('button', { name: 'Open import' });
+  await expect(ready).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(front).toBeFocused();
+  await page.keyboard.type(' and bowl');
+  await expect(front).toHaveValue('Whisk and bowl');
+  await scan(page);
+  await ready.click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+});
+
+test('notebook: after Import, focus is on a control that is still there', async ({ page }) => {
+  await go(page, '/notebook?preview=1');
+  await expect(page.locator('.nb-prose')).toBeVisible();
+  const importRow = page.getByRole('button', { name: 'Import', exact: true });
+  const show = async () => {
+    if (!(await importRow.isVisible())) await page.getByRole('button', { name: /pages and search|sidebar/i }).first().click();
+    await importRow.focus();
+  };
+  const focused = () => page.evaluate(() => { const at = document.activeElement as HTMLElement; return at !== document.body && at.offsetParent !== null; });
+  await show();
+  await page.getByLabel('Import notebook file').setInputFiles(file('page.md', '# Soup\n\nStir.'));
+  await expect(page.getByRole('textbox', { name: /title/i }).first()).toHaveValue('Soup');
+  await expect.poll(focused).toBe(true);
+  await show();
+  await page.getByLabel('Import notebook file').setInputFiles(file('kitchen.cueory.json', kitchen));
+  await dialog(page).getByRole('button', { name: 'Import 1 page' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /title/i }).first()).toHaveValue('Shopping list');
+  await expect.poll(focused).toBe(true);
+});
+
+test('practice quiz: questions past the limit are named in their own list, and a long list comes in parts', async ({ page }) => {
+  await openQuiz(page);
+  const rows = Array.from({ length: 97 }, (_, i) => `Question ${i + 1}?,Yes,No,1`).join('\n');
+  const read = async (name: string, text: string) => {
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: 'File' }).click();
+    await dialog(page).getByLabel('Choose a file to import').setInputFiles(file(name, text));
+  };
+  await read('quiz.csv', `question,option 1,option 2,correct\n${rows}`);
+  await expect(dialog(page).getByRole('list', { name: 'Questions to import' }).locator('> li')).toHaveCount(50);
+  await dialog(page).getByRole('button', { name: 'Show 47 more' }).click();
+  await expect(dialog(page).getByRole('list', { name: 'Questions to import' }).locator('> li')).toHaveCount(97);
+  await dialog(page).getByRole('button', { name: 'Import 97 questions' }).click();
+  const set = JSON.parse(kitchen);
+  set.items = [...['Whisk', 'Ladle', 'Tongs', 'Peeler'].map((front, i) => ({ ...base, id: `t${i}`, kind: 'term', front, back: `Use ${i}` })), ...set.items.slice(2)];
+  await read('kitchen.cueory.json', JSON.stringify(set));
+  await expect(heading(page, '3 items were filled in (review them)')).toBeVisible();
+  await expect(heading(page, '2 questions do not fit')).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: /carr/ })).toHaveCount(0);
+  await expect(dialog(page).getByText('A quiz holds up to 100 questions.')).toHaveCount(2);
+  await dialog(page).getByRole('button', { name: 'Import 3 questions' }).click();
+  await expect(page.getByTestId('pq-live')).toHaveText('3 questions imported.');
+});
+
+test('flashcards: CSV in the menu guards a cell a spreadsheet could run, and the file reads back as it was', async ({ page }) => {
+  await openCards(page);
+  await page.locator('[data-control="front"]').first().fill('-ish');
+  await page.locator('[data-control="back"]').first().fill('Somewhat');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV' }).click()]);
+  await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  const text = readFileSync((await saved.path())!, 'utf8');
+  expect(text).toBe("\uFEFFFront,bacK\r\n'-ish,Somewhat");
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('set.csv', text));
+  await expect(dialog(page).getByRole('list', { name: 'Cards to import' }).getByText('-ish', { exact: true })).toBeVisible();
+});
+
+test('notebook: Export all gives focus back to its row, still inside the drawer on a small screen', async ({ page }) => {
+  await go(page, '/notebook?preview=1');
+  await expect(page.locator('.nb-prose')).toBeVisible();
+  const row = page.getByRole('button', { name: 'Export all' });
+  if (!(await row.isVisible())) await page.getByRole('button', { name: /pages and search|sidebar/i }).first().click();
+  for (const close of [() => page.keyboard.press('Escape'), () => dialog(page).getByRole('button', { name: 'Done' }).click()]) {
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Export pages' })).toBeVisible();
+    await close();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await expect(page.getByRole('navigation', { name: 'Pages', exact: true })).toBeVisible();
+  }
+});
+
+test('the dialog leaves the keys of a break note, and of the break ideas over it, alone', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog(page)).toBeVisible();
+  // A stand-in for the real note, which waits half an hour: it closes on an Escape nobody else has used.
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button>';
+    document.body.append(note, ideas);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove(); });
+  });
+  const noteClose = page.getByRole('button', { name: 'note close' });
+  await noteClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await page.evaluate(() => (document.querySelector('#ideas') as HTMLDialogElement).showModal());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('heading', { name: 'Import cards' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(noteClose).toBeVisible();
 });

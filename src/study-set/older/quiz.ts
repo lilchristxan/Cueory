@@ -1,6 +1,7 @@
 import { quizToCsv } from '../../islands/practicequiz/csv';
 import type { Quiz } from '../../islands/practicequiz/quiz';
-import { GUARDED, hasOwnApostrophe } from './cells';
+import { GUARDED_HEADERS } from '../csv';
+import { hasOwnApostrophe } from './cells';
 
 /** The quiz CSV. `quizToCsv` guards its own cells and only misses an apostrophe that is part of the text. */
 export function quizCsv(quiz: Quiz): string {
@@ -17,5 +18,5 @@ export function quizCsv(quiz: Quiz): string {
       choices: question.choices.map((choice) => ({ ...choice, text: keep(choice.text) })),
     })),
   });
-  return kept ? csv.replace(/^question/, GUARDED.quiz) : csv;
+  return kept ? csv.replace('\r\n', `,${GUARDED_HEADERS.quiz}\r\n`) : csv;
 }

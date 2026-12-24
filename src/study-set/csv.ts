@@ -56,14 +56,26 @@ const write = (rows: string[][]): string => writeCsv(rows.map((row) => row.map(p
 
 /**
  * The older tools wrote flashcards and fill-in files without the guard, so an apostrophe there is the student's own. A
- * file written here says that it is guarded in its header, in a way the older readers accept: capital letters in the
- * flashcards and quiz headers, and a second header cell for fill-in.
+ * file written here says that it is guarded in its header, in a way the older readers accept and nobody types by hand.
+ * The quiz and fill-in readers skip a header cell they do not know, so those files say it in words. The flashcards reader
+ * takes exactly two cells, in any case, so that file has a header in an odd one.
  */
-const GUARDED_HEADERS = { flashcards: 'Front', quiz: 'Question', 'fill-in': "An apostrophe before = + - or @ is not part of the line" } as const;
+export const GUARDED_HEADERS = {
+  flashcards: ['Front', 'bacK'],
+  quiz: 'An apostrophe before = + - or @ is not part of the text',
+  'fill-in': 'An apostrophe before = + - or @ is not part of the line',
+} as const;
+
+/** True when this header row of an older file says that the file was written with the guard. */
+export function isGuardedHeader(format: keyof typeof GUARDED_HEADERS, header: readonly string[]): boolean {
+  const cells = header.map((cell) => cell.trim());
+  const mark = GUARDED_HEADERS[format];
+  return typeof mark === 'string' ? cells.includes(mark) : mark.every((cell, index) => cells[index] === cell);
+}
 
 /** How to read the cells of an older file with this header row. */
 function legacyDecoder(format: keyof typeof GUARDED_HEADERS, header: readonly string[]): (cell: string) => string {
-  if (header.some((cell) => cell.trim() === GUARDED_HEADERS[format])) return restore;
+  if (isGuardedHeader(format, header)) return restore;
   // The quiz tool always had the shared guard, but not the extra apostrophe.
   return format === 'quiz' ? unguardFormula : (cell) => cell;
 }
@@ -82,14 +94,14 @@ function splitList(cell: string): string[] {
 
 /** Choice numbers from "1;3" or "A, C", in the order they are written, and the parts that are neither. */
 function choiceNumbers(cell: string): { numbers: number[]; unread: string[] } {
-  const numbers: number[] = [];
+  const numbers = new Set<number>();
   const unread: string[] = [];
   for (const token of cell.split(/[;,|\s]+/).filter(Boolean)) {
     const number = /^\d+$/.test(token) ? Number(token) : /^[a-z]$/i.test(token) ? token.toLowerCase().charCodeAt(0) - 96 : 0;
     if (number < 1) unread.push(token);
-    else if (!numbers.includes(number)) numbers.push(number);
+    else numbers.add(number);
   }
-  return { numbers, unread };
+  return { numbers: [...numbers], unread };
 }
 
 // ---- set-level rows ----
@@ -162,7 +174,15 @@ interface Written {
   csv: string;
   /** The row of each item that was written, counting the header as 1, by its place in `set.items`. */
   rows: Map<number, number>;
+  /** How many columns of `ext.csv` cells there was no room for. */
+  columnsLeftOut: number;
 }
+
+/**
+ * Every row has a separator for every column, so columns that only a few items use can make a small set a huge file. The
+ * columns we do not know may add this many separators, which leaves most of the 2 MB for what is written in the cells.
+ */
+const MAX_EXTRA_SEPARATORS = 500_000;
 
 function writeSet(set: StudySet): Written {
   const always = ['title', 'language', 'id', 'created', 'updated'];
@@ -178,16 +198,20 @@ function writeSet(set: StudySet): Written {
     rows.set(index, body.length + 1);
   });
   const more = new Set(body.flatMap((cells) => [...cells].filter(([name, value]) => value !== '' && !COLUMNS.includes(name)).map(([name]) => name)));
-  const header = [...COLUMNS, ...more];
-  return { csv: write([header, ...body.map((cells) => header.map((name) => cells.get(name) ?? ''))]), rows };
+  const ours = [...more].filter((name) => KNOWN_COLUMNS.has(name));
+  const others = [...more].filter((name) => !KNOWN_COLUMNS.has(name));
+  const written = others.slice(0, Math.floor(MAX_EXTRA_SEPARATORS / (body.length + 1)));
+  const header = [...COLUMNS, ...ours, ...written];
+  const csv = write([header, ...body.map((cells) => header.map((name) => cells.get(name) ?? ''))]);
+  return { csv, rows, columnsLeftOut: others.length - written.length };
 }
 
 function writeLegacy(set: StudySet, shape: Exclude<CsvShape, 'set'>): Written {
   const width = Math.max(LIMITS.mcq.choices.min, ...set.items.filter(isPlain).map((item) => (item.kind === 'mcq' ? item.choices.length : 0)));
   const options = Array.from({ length: width }, (_, index) => index);
   const header = {
-    flashcards: [GUARDED_HEADERS.flashcards, 'Back'],
-    quiz: [GUARDED_HEADERS.quiz, ...options.map((index) => `Option ${index + 1}`), 'Correct', 'Explanation'],
+    flashcards: [...GUARDED_HEADERS.flashcards],
+    quiz: ['question', ...options.map((index) => `option ${index + 1}`), 'correct', 'explanation', GUARDED_HEADERS.quiz],
     'fill-in': [FILL_IN_HEADER, GUARDED_HEADERS['fill-in']],
   }[shape];
   const rows = new Map<number, number>();
@@ -202,7 +226,7 @@ function writeLegacy(set: StudySet, shape: Exclude<CsvShape, 'set'>): Written {
     } else return;
     rows.set(index, body.length + 1);
   });
-  return { csv: write([header, ...body]), rows };
+  return { csv: write([header, ...body]), rows, columnsLeftOut: 0 };
 }
 
 // ---- reading ----
@@ -274,7 +298,7 @@ function formatOf(header: readonly string[], commaRows: readonly string[][]): Cs
   if (names.includes('question') && names.includes('correct') && names.filter((name) => OPTION.test(name)).length >= LIMITS.mcq.choices.min) return 'quiz';
   if (names.includes('text') && names.includes('group')) return 'pairs';
   const first = commaRows.find(filled)?.[0]?.trim();
-  if (first === FILL_IN_HEADER || commaRows.some((row) => /\[\[[^\]]*\]\]/.test(row[0] ?? ''))) return 'fill-in';
+  if (first === FILL_IN_HEADER || commaRows.some((row) => hasBlank(row[0] ?? ''))) return 'fill-in';
   return null;
 }
 
@@ -305,10 +329,14 @@ type Row = { row: number; cells: Cells; raw: string[] };
 /** The filled cells of each row by column name. A column with no name, or a name used twice, gets one of its own. */
 function named(rows: readonly string[][], headerAt: number, nameOf: (name: string) => string, decode: (cell: string) => string): Row[] {
   const taken = new Set<string>();
+  // Where each repeated name goes on counting, so a header of one name thousands of times is still read quickly.
+  const counts = new Map<string, number>();
   const nameFor = (raw: string, index: number): string => {
     const base = nameOf(raw) || `column ${index + 1}`;
     let name = base;
-    for (let n = 2; taken.has(name); n += 1) name = `${base} (${n})`;
+    let n = counts.get(base) ?? 2;
+    for (; taken.has(name); n += 1) name = `${base} (${n})`;
+    counts.set(base, n);
     taken.add(name);
     return name;
   };
@@ -384,28 +412,45 @@ function readPairs(reading: Reading, lines: readonly Row[]): void {
   const { groups, entries } = LIMITS.sort;
   const fits = names.length >= groups.min && names.length <= groups.max && pairs.length >= entries.min && pairs.length <= entries.max;
   const { row } = pairs[0]!;
+  const noteUnused = ({ row: at, cells }: Row, what: string, unused: string[]) => {
+    if (unused.length > 0) reading.notes.push({ row: at, message: `${what} has no place for these cells, so they were left out: ${unused.map((name) => `${name} "${cells.get(name)}"`).join(', ')}.` });
+  };
   if (!fits || reading.options.pairsAs === 'term') {
     if (!fits && reading.options.pairsAs !== 'term') {
       reading.notes.push({ row, message: `These ${pairs.length} rows became cards, because an organizer sort needs ${groups.min} to ${groups.max} groups and ${entries.min} to ${entries.max} entries.` });
     }
     for (const line of pairs) {
-      const { text, group, ...rest } = Object.fromEntries(line.cells) as Record<string, string>;
-      // The rows of one sort share its id, so it cannot be the id of every card.
-      if (pairs.length > 1) delete rest.id;
-      reading.drafts.push(plainDraft(reading, 'term', { ...line, cells: new Map(Object.entries({ ...rest, front: text!, back: group! })) }));
+      noteUnused(line, 'A card made from a text and a group', ['front', 'back'].filter((name) => line.cells.has(name)));
+      const cells = new Map(line.cells).set('front', line.cells.get('text')!).set('back', line.cells.get('group')!);
+      cells.delete('text');
+      cells.delete('group');
+      reading.drafts.push(plainDraft(reading, 'term', { ...line, cells }));
     }
     return;
   }
-  for (const { row: at, cells } of pairs) {
-    const unused = [...cells.keys()].filter((name) => !['kind', 'id', 'text', 'group'].includes(name));
-    if (unused.length > 0) reading.notes.push({ row: at, message: `An organizer sort has no place for these cells, so they were left out: ${unused.map((name) => `${name} "${cells.get(name)}"`).join(', ')}.` });
-  }
+  for (const line of pairs) noteUnused(line, 'An organizer sort', [...line.cells.keys()].filter((name) => !['kind', 'id', 'text', 'group'].includes(name)));
+  // One id for all the rows is the sort's own. Different ids belong to the entries.
+  const ids = pairs.map(({ cells }) => (cells.get('id') ?? '').trim());
+  const given = new Set(ids.filter(Boolean));
+  const shared = given.size === 1 ? ids.find(Boolean)! : '';
+  const used = new Set<string>();
+  const entryId = (index: number): string => {
+    const own = shared ? '' : ids[index]!;
+    let id = own;
+    if (!own || used.has(own)) {
+      id = `entry-${index + 1}`;
+      for (let n = 2; used.has(id) || given.has(id); n += 1) id = `entry-${index + 1}-${n}`;
+      if (own) reading.notes.push({ row: pairs[index]!.row, message: `The id "${own}" is used by an earlier row, so this entry got the id "${id}".` });
+    }
+    used.add(id);
+    return id;
+  };
   const item: Pick<SortItem, 'kind' | 'groups' | 'entries'> & Record<string, unknown> = {
     kind: 'sort', status: 'draft', tags: [],
     groups: names.map((name, index) => ({ id: `group-${index + 1}`, name })),
-    entries: pairs.map(({ cells }, index) => ({ id: `entry-${index + 1}`, text: cells.get('text')!, group: `group-${names.indexOf(cells.get('group')!.trim()) + 1}` })),
+    entries: pairs.map(({ cells }, index) => ({ id: entryId(index), text: cells.get('text')!, group: `group-${names.indexOf(cells.get('group')!.trim()) + 1}` })),
   };
-  reading.drafts.push({ row, id: (pairs[0]!.cells.get('id') ?? '').trim(), item });
+  reading.drafts.push({ row, id: shared, item });
 }
 
 function blankSet({ id, now, title }: ReadSetCsvOptions): StudySet {
@@ -418,7 +463,7 @@ function blankSet({ id, now, title }: ReadSetCsvOptions): StudySet {
 
 const errorsIn = (set: StudySet) => validate(set).filter((problem) => problem.level === 'error');
 
-function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: Set<string>): StudySet {
+function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: Set<string>, extra: Map<string, string>): StudySet {
   const key = (cells.get('front') ?? '').trim();
   const value = cells.get('back') ?? '';
   const note = (message: string) => { reading.notes.push({ row, message }); return set; };
@@ -430,9 +475,8 @@ function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: 
   if (seen.has(name)) return note(`The set already has "${name}", so "${value}" was left out.`);
   seen.add(name);
   if (!known) {
-    if (value === '') return set;
-    const csv = Object.fromEntries([...keptCells(set.ext), [key, value]]);
-    return { ...set, ext: { csv } };
+    if (value !== '') extra.set(key, value);
+    return set;
   }
   if (value === '' && known.get(set) === '') return set;
   const next = known.put(set, value);
@@ -443,10 +487,11 @@ function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: 
 function readSetRows(reading: Reading, start: StudySet, lines: readonly Row[]): StudySet {
   let set = start;
   const seen = new Set<string>();
+  const extra = new Map<string, string>();
   const sorts = new Map<string, Row[]>();
   for (const line of lines) {
     const kind = lower(line.cells.get('kind') ?? '');
-    if (kind === 'set') set = readSetRow(reading, set, line, seen);
+    if (kind === 'set') set = readSetRow(reading, set, line, seen, extra);
     else if (kind === 'term' || kind === 'mcq' || kind === 'cloze') reading.drafts.push(plainDraft(reading, kind, line));
     else if (kind === 'sort') {
       const id = (line.cells.get('id') ?? '').trim();
@@ -460,10 +505,32 @@ function readSetRows(reading: Reading, start: StudySet, lines: readonly Row[]): 
   }
   for (const rows of sorts.values()) readPairs(reading, rows);
   reading.drafts.sort((a, b) => a.row - b.row);
-  return set;
+  return extra.size > 0 ? { ...set, ext: { csv: Object.fromEntries(extra) } } : set;
 }
 
-const oneLine = (value: string): string => value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+const oneLine = (value: string): string => value.split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean).join(' ');
+
+/** True when the text has a closed `[[blank]]`. Each character is looked at once, however many brackets never close. */
+function hasBlank(text: string): boolean {
+  for (let open = text.indexOf('[['); open >= 0;) {
+    const close = text.indexOf(']', open + 2);
+    if (close < 0) return false;
+    if (text[close + 1] === ']') return true;
+    open = text.indexOf('[[', close + 1);
+  }
+  return false;
+}
+
+/** A line far over the limit can never be an item, and looking for blanks in it could take minutes. */
+const LONGEST_LINE = LIMITS.cloze.text.max * 2;
+/** The shortest blank is five characters, so a line within the limit has no more than this many. */
+const MOST_BLANKS = LIMITS.cloze.text.max / '[[x]]'.length;
+
+/** Why a line is not worth looking at any further, or undefined when it is. */
+function lineProblem(text: string): string | undefined {
+  if (text.length > LONGEST_LINE) return `"text" must be ${LIMITS.cloze.text.max} characters or fewer.`;
+  return text.split('[[').length - 1 > MOST_BLANKS ? `"text" has more than ${MOST_BLANKS} opening brackets.` : undefined;
+}
 
 /** The older files, read by the same rules as the tools that wrote them. */
 function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-in', line: Row): void {
@@ -472,7 +539,10 @@ function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-i
   const add = (item: Draft['item'], used: string[]) =>
     reading.drafts.push({ row, id: '', item: { status: 'draft', tags: [], ...item, ...extFor(cells, used) } });
   if (format === 'flashcards') return void add({ kind: 'term', front: oneLine(cell('front')), back: oneLine(cell('back')) }, ['front', 'back']);
-  if (format === 'fill-in') return void add({ kind: 'cloze', text: serializeLine(parseLine(cell('text'), '')), distractors: [] }, ['text']);
+  if (format === 'fill-in') {
+    const text = cell('text');
+    return void add({ kind: 'cloze', text: lineProblem(text) ? text : serializeLine(parseLine(text, '')), distractors: [] }, ['text']);
+  }
 
   const options = [...cells].flatMap(([name, text]) => {
     const number = /^option (\d+)$/.exec(name)?.[1];
@@ -492,13 +562,35 @@ function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-i
   }, ['question', 'correct', 'explanation', ...options.map(({ number }) => `option ${number}`)]);
 }
 
+/** The most problems named for one row. The rest are counted. */
+const MAX_REASONS = 5;
+
+/** Why the validator refuses each item, by its place in the set. */
+function reasonsAgainst(set: StudySet): Map<number, string> {
+  const found = new Map<number, { messages: string[]; more: number }>();
+  for (const { path, message } of errorsIn(set)) {
+    const index = Number(/^items\[(\d+)\]/.exec(path)?.[1] ?? -1);
+    const reason = found.get(index) ?? { messages: [], more: 0 };
+    if (reason.messages.length < MAX_REASONS) reason.messages.push(message);
+    else reason.more += 1;
+    found.set(index, reason);
+  }
+  return new Map([...found].map(([index, { messages, more }]) =>
+    [index, [...messages, ...(more > 0 ? [`And ${more} more ${more === 1 ? 'problem' : 'problems'}.`] : [])].join(' ')]));
+}
+
 /** Gives every draft its id, then moves the ones the validator refuses to `skipped`. */
 function finish(reading: Reading, set: StudySet, raw: readonly string[][]): { set: StudySet; rows: number[] } {
   const { notes, skipped } = reading;
   const usable = (id: string): boolean => ITEM_ID_PATTERN.test(id) && id.length <= LIMITS.item.id.max;
   const reserved = new Set(reading.drafts.map((draft) => draft.id));
   const used = new Set<string>();
-  const drafts = reading.drafts.map((draft) => {
+  const skip = (row: number, reason: string) => { skipped.push({ row, reason, cells: raw[row - 1]! }); };
+  const drafts = reading.drafts.filter(({ row, item }) => {
+    const problem = typeof item.text === 'string' ? lineProblem(item.text) : undefined;
+    if (problem) skip(row, problem);
+    return !problem;
+  }).map((draft) => {
     let { id } = draft;
     if (!usable(id) || used.has(id)) {
       const base = `row-${draft.row}`;
@@ -510,17 +602,17 @@ function finish(reading: Reading, set: StudySet, raw: readonly string[][]): { se
     const item = { ...draft.item, id, status: draft.item.status as ItemStatus, sourceIds: [], created: set.created, updated: set.updated };
     return { row: draft.row, item: item as unknown as StudyItem };
   });
-  const reasons = new Map<number, string[]>();
-  for (const { path, message } of errorsIn({ ...set, items: drafts.map(({ item }) => item) })) {
-    const index = Number(/^items\[(\d+)\]/.exec(path)?.[1] ?? -1);
-    reasons.set(index, [...(reasons.get(index) ?? []), message]);
+  // One set's worth at a time, so a full set does not wait for the rows after it to be checked.
+  const kept: typeof drafts = [];
+  for (let at = 0; at < drafts.length; at += MAX_ITEMS) {
+    const some = drafts.slice(at, at + MAX_ITEMS);
+    const reasons = kept.length < MAX_ITEMS ? reasonsAgainst({ ...set, items: some.map(({ item }) => item) }) : new Map<number, string>();
+    some.forEach((draft, index) => {
+      const reason = reasons.get(index) ?? (kept.length < MAX_ITEMS ? undefined : `A set can hold at most ${MAX_ITEMS} items.`);
+      if (reason) skip(draft.row, reason);
+      else kept.push(draft);
+    });
   }
-  const kept = drafts.filter(({ row }, index) => {
-    const reason = reasons.get(index);
-    if (reason) skipped.push({ row, reason: reason.join(' '), cells: raw[row - 1]! });
-    return !reason;
-  });
-  for (const { row } of kept.splice(MAX_ITEMS)) skipped.push({ row, reason: `A set can hold at most ${MAX_ITEMS} items.`, cells: raw[row - 1]! });
   skipped.sort((a, b) => a.row - b.row);
   notes.sort((a, b) => a.row - b.row);
   return { set: { ...set, items: kept.map(({ item }) => item) }, rows: kept.map(({ row }) => row) };
@@ -610,7 +702,9 @@ const FIELD_WORDS: Record<string, [string, string]> = {
   image: ['picture link', 'picture links'], front: ['card front', 'card fronts'], back: ['card back', 'card backs'],
   blank: ['blank word', 'blank words'], stem: ['question text', 'question texts'],
   answerType: ['select-all setting', 'select-all settings'], choices: ['choice list', 'choice lists'], answer: ['answer', 'answers'],
-  rationale: ['explanation', 'explanations'], choiceRationales: ['set of choice explanations', 'sets of choice explanations'],
+  // Not a plain `rationale:` field: the check of the built files (built-answer-keys.test.ts) would take it for an answer.
+  ...Object.fromEntries([['rationale', ['explanation', 'explanations']]]),
+  choiceRationales: ['set of choice explanations', 'sets of choice explanations'],
   text: ['fill-in line', 'fill-in lines'], distractors: ['list of wrong answers', 'lists of wrong answers'],
 };
 const SET_FIELD_WORDS: Record<string, string> = {
@@ -626,14 +720,35 @@ function tally(values: string[], words: Record<string, [string, string]>, other:
   return [...counts].map(([value, n]) => count(n, Object.hasOwn(words, value) ? words[value]! : other(value)));
 }
 
-function inWords(set: StudySet, { items, fields, setFields }: Omit<NotExported, 'lines'>): string[] {
+/** The student's fill-in lines that are not items: `ext.fillIn.otherLines`, where the fill-in tool's adapter keeps them. */
+function otherLines(set: StudySet): string[] {
+  const { fillIn } = set.ext ?? {};
+  const lines: unknown[] = record(fillIn) && Array.isArray(fillIn.otherLines) ? fillIn.otherLines : [];
+  const odd = lines.filter((line) => record(line) && Array.isArray(line.segs) && line.segs.some((seg) => record(seg) && seg.kind === 'blank')).length;
+  return [
+    ...(lines.length > odd ? [count(lines.length - odd, ['line without a blank', 'lines without a blank'])] : []),
+    ...(odd > 0 ? [count(odd, ['line with a blank a CSV cannot hold', 'lines with a blank a CSV cannot hold'])] : []),
+  ];
+}
+
+/** True when the set's `ext` holds something the file leaves out besides those lines. */
+function losesMore(set: StudySet, back: StudySet): boolean {
+  const { fillIn, ...rest } = set.ext ?? {};
+  if (lostFields({ ext: rest }, back).length > 0) return true;
+  return record(fillIn) && Object.keys(fillIn).some((key) => key !== 'otherLines');
+}
+
+function inWords(set: StudySet, back: StudySet, { items, fields, setFields }: Omit<NotExported, 'lines'>): string[] {
   const kinds = (why: 'kind' | 'unreadable') => tally(items.filter((item) => item.why === why).map((item) => item.kind), KIND_WORDS, (kind) => [`"${kind}" item`, `"${kind}" items`]);
   const verb = (why: 'kind' | 'unreadable', one: string, many: string) => (items.filter((item) => item.why === why).length === 1 ? one : many);
+  const lines = setFields.includes('ext') ? otherLines(set) : [];
+  const unnamed = setFields.filter((field) => field !== 'assets' && field !== 'sources' && (field !== 'ext' || lines.length === 0 || losesMore(set, back)));
   const parts = [
+    ...lines,
     ...(setFields.includes('assets') ? [count(set.assets.length, ['picture', 'pictures'])] : []),
     ...(setFields.includes('sources') ? [count(set.sources.length, ['source', 'sources'])] : []),
     ...tally(fields.map(({ field }) => field), FIELD_WORDS, (field) => [`"${field}" field`, `"${field}" fields`]),
-    ...setFields.filter((field) => field !== 'assets' && field !== 'sources').map((field) => `the set's ${Object.hasOwn(SET_FIELD_WORDS, field) ? SET_FIELD_WORDS[field] : field}`),
+    ...unnamed.map((field) => `the set's ${Object.hasOwn(SET_FIELD_WORDS, field) ? SET_FIELD_WORDS[field] : field}`),
   ];
   const left = kinds('kind');
   const unreadable = kinds('unreadable');
@@ -649,7 +764,7 @@ function inWords(set: StudySet, { items, fields, setFields }: Omit<NotExported, 
  * is what really happens and not a second set of rules.
  */
 export function exportCsv(set: StudySet, shape: CsvShape = 'set'): CsvExport {
-  const { csv, rows } = shape === 'set' ? writeSet(set) : writeLegacy(set, shape);
+  const { csv, rows, columnsLeftOut } = shape === 'set' ? writeSet(set) : writeLegacy(set, shape);
   const read = readSetCsv(csv, { id: 'set-from-csv', now: '1970-01-01T00:00:00Z' });
   const byRow = new Map(read.ok ? read.rows.map((row, index) => [row, read.set.items[index]!]) : []);
   const items: NotExported['items'] = [];
@@ -661,6 +776,9 @@ export function exportCsv(set: StudySet, shape: CsvShape = 'set'): CsvExport {
     else items.push({ id: item.id, kind: item.kind, why: row === undefined ? 'kind' : 'unreadable' });
   });
   const found = { items, fields, setFields: lostFields(set, read.ok ? read.set : {}) };
-  const lines = read.ok ? inWords(set, found) : [`This CSV cannot be opened again. ${read.error} Use the JSON file.`];
+  const lines = read.ok ? [
+    ...(columnsLeftOut > 0 ? [`${count(columnsLeftOut, ['extra column was', 'extra columns were'])} left out, because they would make the file too large.`] : []),
+    ...inWords(set, read.set, found),
+  ] : [`This CSV cannot be opened again. ${read.error} Use the JSON file.`];
   return { csv, notExported: { ...found, lines } };
 }

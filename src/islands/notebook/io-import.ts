@@ -2,6 +2,9 @@
 import type { JSONContent } from '@tiptap/core';
 import { courses, untitled } from './pages';
 
+/** The line that opens a code block. A line such as "```word``` and more" is a sentence with code in it. */
+const FENCE = /^(`{3,})[^`]*$/;
+
 function parseInlineMarkdown(text: string): JSONContent[] {
   const nodes: JSONContent[] = [];
   const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
@@ -15,7 +18,8 @@ function parseInlineMarkdown(text: string): JSONContent[] {
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push({ type: 'text', text: token.slice(1, -1), marks: [{ type: 'italic' }] });
     } else if (token.startsWith('`') && token.endsWith('`')) {
-      nodes.push({ type: 'text', text: token.slice(1, -1), marks: [{ type: 'code' }] });
+      // The notebook has no code style, and one it does not know would make the editor open the whole page empty.
+      nodes.push({ type: 'text', text: token.slice(1, -1) });
     } else if (token.startsWith('[')) {
       const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (m) nodes.push({ type: 'text', text: m[1]!, marks: [{ type: 'link', attrs: { href: m[2]! } }] });
@@ -34,7 +38,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
   let start = 0;
 
   while (start < lines.length && lines[start]!.trim() === '') start++;
-  const firstHeading = /^#\s+(.+)$/.exec(lines[start] ?? '');
+  const firstHeading = /^#\s+(.*)$/s.exec(lines[start] ?? '');
   if (firstHeading) {
     title = firstHeading[1]!.trim() || title;
     start++;
@@ -48,20 +52,27 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    if (line.startsWith('```')) {
-      const lang = line.slice(3).trim();
+    const fence = FENCE.exec(line)?.[1];
+    if (fence) {
+      // Only backticks close it, at least as many as opened it. Any other line is part of the code.
+      const closes = (text: string) => /^`+\s*$/.test(text) && text.startsWith(fence);
       const codeLines: string[] = [];
       i++;
-      while (i < lines.length && !lines[i]!.startsWith('```')) {
+      while (i < lines.length && !closes(lines[i]!)) {
         codeLines.push(lines[i]!);
         i++;
       }
-      if (i < lines.length && lines[i]!.startsWith('```')) i++;
-      content.push({
-        type: 'codeBlock',
-        attrs: lang ? { language: lang } : {},
-        content: codeLines.length ? [{ type: 'text', text: codeLines.join('\n') }] : [],
-      });
+      if (i < lines.length) i++;
+      // Plain text with its line breaks, for the same reason as code inside a sentence.
+      if (codeLines.some((codeLine) => codeLine.trim() !== '')) {
+        content.push({
+          type: 'paragraph',
+          content: codeLines.flatMap((codeLine, n): JSONContent[] => [
+            ...(n > 0 ? [{ type: 'hardBreak' }] : []),
+            ...(codeLine ? [{ type: 'text', text: codeLine }] : []),
+          ]),
+        });
+      }
       continue;
     }
     if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
@@ -69,7 +80,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const heading = /^(#{1,3})\s+(.*)$/s.exec(line);
     if (heading) {
       content.push({
         type: 'heading',
@@ -94,7 +105,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
     if (/^[-*]\s+\[[ xX]\]\s+/.test(line)) {
       const items: JSONContent[] = [];
       while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i]!)) {
-        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(lines[i]!)!;
+        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/s.exec(lines[i]!)!;
         items.push({
           type: 'taskItem',
           attrs: { checked: m[1]!.toLowerCase() === 'x' },
@@ -134,7 +145,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
     while (
       i < lines.length
       && lines[i]!.trim() !== ''
-      && !lines[i]!.startsWith('```')
+      && !FENCE.test(lines[i]!)
       && !/^(#{1,3})\s+/.test(lines[i]!)
       && !/^>\s?/.test(lines[i]!)
       && !/^[-*]\s+/.test(lines[i]!)

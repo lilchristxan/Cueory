@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { cardsToCsv, csvToCards } from '../../src/islands/flashcards/csv';
 import { CSV_HEADER, fromCsv, toCsv } from '../../src/islands/fillin/csv';
@@ -259,6 +260,37 @@ describe('text, group pairs', () => {
   });
 });
 
+describe('the other cells of text, group pairs', () => {
+  it('cards keep their own ids, and a note names the front and back cells they have no place for', () => {
+    const { set, notes } = read(csvOf('text,group,front,back,id', 'a,g,F1,B1,card-1', 'b,g,F2,B2,card-2'));
+    expect((set.items as TermItem[]).map(({ id, front, back }) => [id, front, back])).toEqual([['card-1', 'a', 'g'], ['card-2', 'b', 'g']]);
+    for (const [row, cells] of [[2, ['F1', 'B1']], [3, ['F2', 'B2']]] as const) {
+      const said = notes.filter((note) => note.row === row).map((note) => note.message).join(' ');
+      for (const cell of cells) expect(said).toContain(`"${cell}"`);
+    }
+  });
+
+  const four = (ids: string[]) => csvOf('text,group,id', ...['plate,round', 'coin,round', 'tile,square', 'box,square'].map((row, index) => `${row},${ids[index]}`));
+
+  it('cards keep four different ids, and a note says when an id was used twice', () => {
+    expect(read(four(['c1', 'c2', 'c3', 'c4']), { pairsAs: 'term' })).toMatchObject({ set: { items: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }, { id: 'c4' }] }, notes: [] });
+    const twice = read(four(['c1', 'c1', '', 'c4']), { pairsAs: 'term' });
+    expect(twice.set.items.map((item) => item.id)).toEqual(['c1', 'row-3', 'row-4', 'c4']);
+    expect(twice.notes).toEqual([{ row: 3, message: expect.stringContaining('"c1"') }]);
+  });
+
+  it('a sort keeps different ids as the ids of its entries, and one shared id as its own', () => {
+    const own = read(four(['c1', 'c2', 'c3', 'c4']));
+    expect((own.set.items[0] as SortItem).entries.map((entry) => entry.id)).toEqual(['c1', 'c2', 'c3', 'c4']);
+    expect([own.set.items[0]!.id, own.notes]).toEqual(['row-2', []]);
+    const shared = read(four(['s1', 's1', 's1', 's1']));
+    expect([shared.set.items[0]!.id, shared.notes]).toEqual(['s1', []]);
+    const mixed = read(four(['entry-2', '', 'entry-2', 'c4']));
+    expect((mixed.set.items[0] as SortItem).entries.map((entry) => entry.id)).toEqual(['entry-2', 'entry-2-2', 'entry-3', 'c4']);
+    expect(mixed.notes).toEqual([{ row: 4, message: expect.stringContaining('"entry-2"') }]);
+  });
+});
+
 describe('the older files (section 1.4)', () => {
   const quizCsv = readFileSync(new URL('../../content/samples/templates/practice-quiz.csv', import.meta.url), 'utf8');
   const deck = [{ front: 'jug, large', back: 'pours "well"' }, { front: '-ish', back: 'nearly' }];
@@ -337,6 +369,20 @@ describe('apostrophes in front of formula characters', () => {
     expect((read(quiz).set.items as McqItem[]).map((item) => item.stem)).toEqual(csvToQuestions(quiz).questions.map((question) => question.text));
   });
 
+  it('are kept in a file typed by hand with capital letters in its header', () => {
+    for (const header of ['Front,Back', 'FRONT,BACK', 'front,Back']) {
+      expect((read(csvOf(header, "'+' sign,'=' sign")).set.items as TermItem[]).map(({ front, back }) => [front, back])).toEqual([["'+' sign", "'=' sign"]]);
+    }
+    const quiz = csvOf('Question,Option 1,Option 2,Correct', "''=twice,jug,fork,1");
+    expect((read(quiz).set.items as McqItem[])[0]!.stem).toBe(csvToQuestions(quiz).questions[0]!.text);
+  });
+
+  it('are the same for the older tools whatever marks our file as guarded', () => {
+    const { csv } = exportCsv(setOf([term('c1'), mcq('q1'), cloze('f1')]), 'quiz');
+    expect(csvToQuestions(csv).skipped).toEqual([]);
+    expect(csvToQuestions(csv).questions).toHaveLength(1);
+  });
+
   it('come back exactly from the exports in the older shapes', () => {
     const cards = read(exportCsv(setOf(words.map((front, index) => term(`c${index}`, { front }))), 'flashcards').csv);
     expect((cards.set.items as TermItem[]).map((item) => item.front)).toEqual(words);
@@ -357,7 +403,7 @@ describe('export as an older file', () => {
   });
 
   it('guards formula cells in every shape', () => {
-    expect(exportCsv(set, 'flashcards').csv).toBe("Front,Back\r\n'-ish,boils water\r\n");
+    expect(exportCsv(set, 'flashcards').csv).toBe("Front,bacK\r\n'-ish,boils water\r\n");
     expect(exportCsv(setOf([cloze('f1', { text: '=[[jug]]' })]), 'fill-in').csv).toContain("\r\n'=[[jug]]\r\n");
   });
 
@@ -444,4 +490,100 @@ describe('the "not exported" warning', () => {
     expect(items).toHaveLength(1500);
     expect(lines).toEqual([expect.stringContaining('larger than 2 MB')]);
   });
+});
+
+describe('large or damaged files', () => {
+  // Four times the input may take eight times as long, plus a second for a busy machine. A loop inside a loop takes sixteen.
+  it.each<[string, number, (n: number) => string, Partial<ReadSetCsvOptions>?]>([
+    ['unknown set rows', 2500, (n) => csvOf('kind,front,back', ...Array.from({ length: n }, (_, index) => `set,k${index},v`))],
+    ['one column name repeated', 5000, (n) => `kind,${'a,'.repeat(n)}\nterm`],
+    ['one answer with many numbers', 12_000, (n) => csvOf('kind,stem,choice_1,choice_2,answer', `mcq,Which?,jug,fork,${Array.from({ length: n }, (_, index) => index + 1).join(';')}`)],
+    ['blanks that never close', 12_000, (n) => csvOf('kind,text', `cloze,${'[['.repeat(n)}`)],
+    ['blanks that never close, in a fill-in file', 12_000, (n) => csvOf(CSV_HEADER, '['.repeat(n))],
+    ['blanks that close once, in a fill-in file', 12_000, (n) => csvOf(CSV_HEADER, `${'['.repeat(n)}]]`)],
+    ['blanks that never close, before any header', 40_000, (n) => csvOf('['.repeat(n), 'Light the [[lamp]]')],
+    ['many lines full of brackets', 250, (n) => csvOf(CSV_HEADER, ...Array.from({ length: n }, () => `${'['.repeat(900)}]]`))],
+    ['a long run of spaces on a card', 12_000, (n) => csvOf('front,back', `jug${' '.repeat(n)}pours,x`)],
+  ])('reads %s in time that grows with the file', (_, size, make, options) => {
+    const time = (text: string): number => {
+      const start = performance.now();
+      read(text, options);
+      return performance.now() - start;
+    };
+    const small = time(make(size));
+    expect(time(make(size * 4))).toBeLessThan(small * 8 + 1000);
+  }, 120_000);
+
+  it('still keeps every unknown set row and every repeated column', () => {
+    const { set } = read(csvOf('kind,front,back', 'set,k1,v1', 'set,title,Shelf', 'set,k2,v2', 'set,k1,again'));
+    expect(set).toMatchObject({ title: 'Shelf', ext: { csv: { k1: 'v1', k2: 'v2' } } });
+    expect(read(csvOf('kind,front,back,a,a (2),a,a', 'term,jug,pours,1,2,3,4')).set.items[0]!.ext).toEqual({ csv: { a: '1', 'a (2)': '2', 'a (3)': '3', 'a (4)': '4' } });
+  });
+
+  it('gives a short reason for a row with very many problems', () => {
+    const { skipped } = read(csvOf('kind,stem,choice_1,choice_2,answer', `mcq,Which?,jug,fork,${Array.from({ length: 500 }, (_, index) => index + 1).join(';')}`));
+    expect(skipped[0]!.reason).toMatch(/ \d+ more problems\.$/);
+    expect(skipped[0]!.reason.length).toBeLessThan(400);
+  });
+});
+
+describe('fill-in lines a set keeps outside its items', () => {
+  const text = (id: string) => ({ at: 0, id, segs: [{ kind: 'text', text: 'Around the kitchen' }] });
+  const odd = { at: 1, id: 'fi-9', segs: [{ kind: 'blank', word: 'jug]', alts: [] }] };
+  const linesFor = (ext: StudySet['ext'], shape?: CsvShape) => exportCsv(setOf([cloze('f1')], { ext }), shape).notExported.lines;
+
+  it('are named with a count when a CSV leaves them out', () => {
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1'), text('fi-2')] } })).toEqual(['Not exported: 2 lines without a blank.']);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1'), odd] } })).toEqual(['Not exported: 1 line without a blank, 1 line with a blank a CSV cannot hold.']);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')] } }, 'fill-in')[0]).toContain('1 line without a blank');
+  });
+
+  it('do not hide other extra details', () => {
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')], title: '' } })).toEqual(["Not exported: 1 line without a blank, the set's extra details."]);
+    expect(linesFor({ fillIn: { otherLines: [text('fi-1')] }, flashcards: { nextId: 4 } })).toEqual(["Not exported: 1 line without a blank, the set's extra details."]);
+    expect(linesFor({ fillIn: { otherLines: [] } })).toEqual(["Not exported: the set's extra details."]);
+  });
+});
+
+it('has no literal "rationale" field, which the check for shipped answers would take for an answer', () => {
+  const source = ts.createSourceFile('csv.ts', readFileSync(new URL('../../src/study-set/csv.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isPropertyAssignment(node) && /^['"]?rationales?['"]?$/.test(node.name.getText())
+      && (ts.isStringLiteralLike(node.initializer) || ts.isArrayLiteralExpression(node.initializer))) found.push(node.getText());
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  expect(found).toEqual([]);
+});
+
+describe('columns only a few items use', () => {
+  const wide = (items: number, columns: number) => setOf(Array.from({ length: items }, (_, at) => term(`c${at}`, {
+    hint: 'a hint', ext: { csv: Object.fromEntries(Array.from({ length: columns }, (_, n) => [`x${at}-${n}`, 'v'])) },
+  })));
+
+  it('never make a file many times larger than what is in it, and are named when they are left out', () => {
+    const { csv, notExported } = exportCsv(wide(1000, 30));
+    expect(csv.length).toBeLessThan(MAX_CSV_BYTES);
+    const back = read(csv);
+    expect(back.set.items).toHaveLength(1000);
+    expect(back.set.items.every((item) => item.hint === 'a hint')).toBe(true);
+    const kept = back.set.items.reduce((sum, item) => sum + Object.keys((item.ext?.csv ?? {}) as object).length, 0);
+    expect(kept).toBeGreaterThan(0);
+    expect(notExported.lines[0]).toBe(`${30_000 - kept} extra columns were left out, because they would make the file too large.`);
+    expect(notExported.fields.filter(({ field }) => field === 'ext').length).toBeGreaterThan(900);
+  });
+
+  it('are all written when they fit', () => {
+    expect(exportCsv(wide(20, 30)).notExported).toEqual(NOTHING);
+  });
+});
+
+it('does not check the rows far past a full set', () => {
+  const rows = Array.from({ length: MAX_ITEMS * 2 }, (_, index) => `term,jug ${index},pours`);
+  const { set, skipped } = read(csvOf('kind,front,back', 'term,,no front', ...rows, 'term,,past the end'));
+  expect(set.items).toHaveLength(MAX_ITEMS);
+  expect(skipped).toHaveLength(MAX_ITEMS + 2);
+  expect(skipped[0]).toMatchObject({ row: 2, reason: expect.stringContaining('"front"') });
+  expect(skipped.at(-1)!.reason).toBe(`A set can hold at most ${MAX_ITEMS} items.`);
 });

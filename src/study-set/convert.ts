@@ -60,6 +60,8 @@ interface Context {
   /** Every other answer a card's, or a fill-in's, wrong choices can come from. Built once, the first time a rule asks. */
   backs: () => Pool;
   words: () => Pool;
+  /** What is right for each question asked, by the form of the question: several items can ask the same one. */
+  right: () => ReadonlyMap<string, Right>;
   rounding: RoundingSettings;
 }
 
@@ -129,19 +131,39 @@ function poolOf(texts: Iterable<string>): Pool {
   return { all, fitting: [...fitting].map(([key, text]) => ({ key, text })) };
 }
 
+/** Every right answer to one question. */
+interface Right {
+  /** Their forms. */
+  keys: Set<string>;
+  /** What is left of the pool without them. Made only when they are most of it, so that drawing never has to search. */
+  rest?: Pool['fitting'];
+}
+
+function rightAnswers(entries: Iterable<[question: string, answers: readonly string[]]>): Map<string, Right> {
+  const found = new Map<string, Right>();
+  for (const [asked, answers] of entries) {
+    const right = found.get(asked) ?? { keys: new Set<string>() };
+    for (const answer of answers) right.keys.add(normalize(answer));
+    found.set(asked, right);
+  }
+  return found;
+}
+
 /**
- * Up to `count` texts of the pool in random order, none that reads like one in `not`. It shuffles only as far as it has
- * to and never copies the pool, so its cost does not grow with the size of the set.
+ * Up to `count` texts of the pool in random order, none that is right and none that reads like one in `not`. It shuffles
+ * only as far as it has to and does not copy the pool for each item, so its cost does not grow with the size of the set.
  */
-function draw({ fitting }: Pool, count: number, not: readonly string[], random: Random): string[] {
+function draw({ fitting }: Pool, count: number, right: Right, not: readonly string[], random: Random): string[] {
+  if (right.keys.size * 2 > fitting.length) right.rest ??= fitting.filter(({ key }) => !right.keys.has(key));
+  const from = right.rest ?? fitting;
   const skip = new Set(not.map(normalize));
   const moved = new Map<number, number>();
   const out: string[] = [];
-  for (let i = 0; i < fitting.length && out.length < count; i += 1) {
-    const j = i + Math.floor(random() * (fitting.length - i));
-    const picked = fitting[moved.get(j) ?? j]!;
+  for (let i = 0; i < from.length && out.length < count; i += 1) {
+    const j = i + Math.floor(random() * (from.length - i));
+    const picked = from[moved.get(j) ?? j]!;
     moved.set(j, moved.get(i) ?? i);
-    if (!skip.has(picked.key)) out.push(picked.text);
+    if (!skip.has(picked.key) && !right.keys.has(picked.key)) out.push(picked.text);
   }
   return out;
 }
@@ -197,6 +219,13 @@ function withGap(text: string, blanks: readonly Blank[], gap: number): string {
   return out + text.slice(at);
 }
 
+/** The form of the sentence around the blank at `gap`. The two sides stay apart, so where the blank stands counts. */
+function askedBy(text: string, blanks: readonly Blank[], gap: number): string {
+  const shown = withGap(text, blanks, gap);
+  const start = withGap(text.slice(0, blanks[gap]!.start), blanks.slice(0, gap), -1).length;
+  return `${normalize(shown.slice(0, start))}\n${normalize(shown.slice(start + GAP.length))}`;
+}
+
 /** `before [[word]] after`, or undefined when the text around it or the word itself would change what is blanked. */
 function oneBlank(before: string, word: string, after: string): string | undefined {
   if (/[|\]]|\[\[/.test(word)) return undefined;
@@ -209,15 +238,16 @@ function oneBlank(before: string, word: string, after: string): string | undefin
 
 const UNWRITABLE_BLANK = 'Its text uses brackets or a bar, so the blank cannot be written.';
 
-const termToMcq: Rule = (item, { backs }) => {
+const termToMcq: Rule = (item, { backs, right }) => {
   const card = item as TermItem;
   const max = LIMITS.mcq.choiceText.max;
   const pool = backs();
-  // The card's own answer is in the pool too.
-  if (pool.all.size - 1 < 3) return refuse('Too few different answers to make choices.');
+  // The answers of every card that asks the same, this one's too. All of them are in the pool.
+  const same = right().get(`term\n${normalize(card.front)}`)!;
+  if (pool.all.size - same.keys.size < 3) return refuse('Too few different answers to make choices.');
   if (card.back.length > max) return tooLong('The answer is too long to be a choice.', max);
   const random = seeded(card.id);
-  const wrong = draw(pool, 3, [card.back], random);
+  const wrong = draw(pool, 3, same, [], random);
   if (wrong.length < 3) return tooLong('The other answers are too long to be choices.', max);
   const texts = shuffled([card.back, ...wrong], random);
   return made('defaulted', 'We picked the wrong choices from your other cards.', [
@@ -238,9 +268,6 @@ const termToCloze: Rule = (item) => {
     ? made('converted', 'The marked word became the blank.', [out])
     : made('defaulted', 'We made the whole answer the blank. Check it.', [out]);
 };
-
-/** The table block of section 3.5 does not exist in the notebook's document schema (`islands/notebook/extensions.ts`). */
-const termToNote: Rule = () => refuse('The notebook has no table block yet, so cards cannot become a note.');
 
 const mcqToTerm: Rule = (item) => {
   const mcq = item as McqItem;
@@ -282,15 +309,16 @@ const clozeToTerm: Rule = (item) => {
   })));
 };
 
-const clozeToMcq: Rule = (item, { words }) => {
+const clozeToMcq: Rule = (item, { words, right }) => {
   const cloze = item as ClozeItem;
   const blanks = blanksOf(cloze.text);
   if (!blanks || blanks.length !== 1) return refuse('Only a fill-in with exactly one blank can become a question.');
-  const { word, alts } = blanks[0]!;
+  const { word } = blanks[0]!;
   const random = seeded(cloze.id);
-  // Another accepted answer is never offered as a wrong one.
-  const wrong = distinct(cloze.distractors, [word, ...alts]);
-  if (wrong.length < 2) wrong.push(...draw(words(), 2 - wrong.length, [word, ...alts, ...wrong], random));
+  // Another accepted answer, here or in a fill-in with the same sentence, is never offered as a wrong one.
+  const same = right().get(`cloze\n${askedBy(cloze.text, blanks, 0)}`)!;
+  const wrong = distinct(cloze.distractors, []).filter((text) => !same.keys.has(normalize(text)));
+  if (wrong.length < 2) wrong.push(...draw(words(), 2 - wrong.length, same, wrong, random));
   if (wrong.length < 2) return refuse('Too few different answers to make choices.');
   const texts = shuffled([word, ...wrong], random);
   return made('defaulted', 'We made the choices from the answer and the wrong words. Check them.', [
@@ -321,7 +349,6 @@ const caseTo = (target: MathTarget): Rule => (item) => convertCase(item as CaseI
 const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'term>mcq': termToMcq,
   'term>cloze': termToCloze,
-  'term>note': termToNote,
   'mcq>term': mcqToTerm,
   'mcq>cloze': mcqToCloze,
   'cloze>term': clozeToTerm,
@@ -336,12 +363,20 @@ const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'case>term': caseTo('term'),
 };
 
-/** Why a pairing with no rule is refused. */
+const KIND_NAMES: Record<ItemKind, string> = {
+  term: 'cards', mcq: 'questions', cloze: 'fill-in lines', occlusion: 'Label it pictures', sort: 'organizer sorts', diagram: 'diagrams',
+  math: 'math problems', case: 'case studies', note: 'notebook pages',
+};
+
+/**
+ * Why a pairing with no rule is refused. Cards to a page waits for a table block, which the notebook's document schema
+ * (`islands/notebook/extensions.ts`) does not have (section 3.5).
+ */
 function noRule(source: string, target: ItemKind): string {
   if (source === 'occlusion' && target === 'term') return 'Label it sets stay in Label it.';
-  if (source === 'diagram' && target === 'term') return 'Cards from a diagram are made by choosing its linked shapes yourself.';
-  if (source === 'note' && target === 'term') return 'Cards from a note are made by selecting its text yourself.';
-  return 'This kind of item cannot become that kind.';
+  if (!Object.hasOwn(KIND_NAMES, source)) return 'Cueory cannot use this kind of item here.';
+  const name = KIND_NAMES[source as ItemKind];
+  return `${name[0]!.toUpperCase()}${name.slice(1)} cannot become ${KIND_NAMES[target]}.`;
 }
 
 /** The first limit of its own kind that `item` breaks. */
@@ -379,9 +414,13 @@ function hasEmptyText(item: NewItem): boolean {
  * Every card gets the same outcome, so each is still counted once.
  */
 function termsToSort(cards: readonly TermItem[]): Outcome {
-  const backs = [...new Set(cards.map((card) => card.back))];
+  // Answers that read the same are one group, under the first spelling.
+  const names = new Map<string, string>();
+  const keys = cards.map((card) => normalize(card.back));
+  cards.forEach((card, i) => { if (!names.has(keys[i]!)) names.set(keys[i]!, card.back); });
+  const groupKeys = [...names.keys()];
   const { groups, entries } = LIMITS.sort;
-  if (backs.length < groups.min || backs.length > groups.max || cards.length < entries.min || cards.length > entries.max) {
+  if (names.size < groups.min || names.size > groups.max || cards.length < entries.min || cards.length > entries.max) {
     return refuse(`A sort needs ${entries.min} to ${entries.max} cards that share ${groups.min} to ${groups.max} answers.`);
   }
   const first = cards[0]!;
@@ -392,8 +431,8 @@ function termsToSort(cards: readonly TermItem[]): Outcome {
     tags: [...new Set(cards.flatMap((card) => card.tags))],
     sourceIds: [...new Set(cards.flatMap((card) => card.sourceIds))],
     ...(sameScope && first.scope ? { scope: structuredClone(first.scope) } : {}),
-    groups: backs.map((name, i) => ({ id: `g${i + 1}`, name })),
-    entries: cards.map((card, i) => ({ id: `e${i + 1}`, text: card.front, group: `g${backs.indexOf(card.back) + 1}` })),
+    groups: [...names.values()].map((name, i) => ({ id: `g${i + 1}`, name })),
+    entries: cards.map((card, i) => ({ id: `e${i + 1}`, text: card.front, group: `g${groupKeys.indexOf(keys[i]!) + 1}` })),
   }]);
 }
 
@@ -439,13 +478,23 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
 
   /** A card with only one side written is left out of everything, so it is named itself and never spoils a whole sort. */
   const isHalf = (item: StudyItem): boolean => item.kind === 'term' && (!(item as TermItem).front.trim() || !(item as TermItem).back.trim());
+  const terms = set.items.filter((item): item is TermItem => item.kind === 'term' && !isHalf(item));
+  const clozes = once(() => set.items.flatMap((item) => {
+    const { text } = item as ClozeItem;
+    const blanks = item.kind === 'cloze' ? blanksOf(text) : undefined;
+    return blanks ? [{ text, blanks }] : [];
+  }));
   const context: Context = {
-    backs: once(() => poolOf(set.items.flatMap((item) => (item.kind === 'term' && !isHalf(item) ? [(item as TermItem).back] : [])))),
-    words: once(() => poolOf(set.items.flatMap((item) => (item.kind === 'cloze' ? (blanksOf((item as ClozeItem).text) ?? []).map((blank) => blank.word) : [])))),
+    backs: once(() => poolOf(terms.map((card) => card.back))),
+    words: once(() => poolOf(clozes().flatMap(({ blanks }) => blanks.map((blank) => blank.word)))),
+    right: once(() => rightAnswers([
+      ...terms.map((card): [string, string[]] => [`term\n${normalize(card.front)}`, [card.back]]),
+      ...clozes().flatMap(({ text, blanks }) => blanks.map(({ word, alts }, i): [string, string[]] => [`cloze\n${askedBy(text, blanks, i)}`, [word, ...alts]])),
+    ])),
     rounding: opts.rounding ?? DEFAULT_ROUNDING,
   };
 
-  const cards = target === 'sort' ? set.items.filter((item): item is TermItem => item.kind === 'term' && !isHalf(item)) : [];
+  const cards = target === 'sort' ? terms : [];
   const sorted = cards.length ? add(termsToSort(cards), cards[0]!.id) : undefined;
 
   for (const item of set.items) {

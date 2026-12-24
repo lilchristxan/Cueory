@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { watchMedia } from '../notebook/floating';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
-import { flashcardsCsv } from '../../study-set/older/flashcards';
+import { needsGuard } from '../../study-set/older/cells';
+import { cardsToCsv } from './csv';
 import { appendCards, deckName, filledCards, hasContent, newDeck, type Deck } from './deck';
 import { ShortcutsDialog } from './Dialogs';
 import { Editor } from './Editor';
@@ -34,12 +35,16 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [view, setView] = useState<View>('cards');
   const [deck, setDeck] = useState<Deck>(() => newDeck());
   const [menuOpen, setMenuOpen] = useState(false);
+  // The turn makes the words a new element each time, so the same count twice is announced twice.
+  const [live, setLive] = useState({ turn: 0, text: '' });
   const importer = useStudySetDialog('flashcards', {
     current: deck,
     // Added after the cards that are there. The title comes along only when this set has none.
     onImport: (added) => {
       const next = appendCards(deck, added.cards);
       setDeck(deck.title.trim() ? next : { ...next, title: added.title });
+      const count = added.cards.length;
+      setLive(({ turn }) => ({ turn: turn + 1, text: `${count} ${count === 1 ? 'card' : 'cards'} imported.` }));
     },
   });
   const [keysOpen, setKeysOpen] = useState(false);
@@ -103,7 +108,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
       event.preventDefault();
       closeMenu(true);
     } else if (event.key === 'Tab') {
-      closeMenu(false);
+      // Back to the button first, so Tab carries on from there and not from where the menu sat in the page.
+      closeMenu(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
@@ -113,9 +119,12 @@ export default function FlashcardsApp({ signInHref }: Props) {
     }
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     closeMenu(true);
-    const blob = new Blob([`﻿${flashcardsCsv(cards)}`], { type: 'text/csv;charset=utf-8' });
+    const guarded = cards.some(({ front, back }) => needsGuard(front) || needsGuard(back));
+    const text = guarded ? await importer.older() : `\uFEFF${cardsToCsv(cards)}`;
+    if (text === null) return;
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -232,7 +241,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
           {menuOpen && view === 'edit' ? (
             <div ref={menu} className="fc-menu" role="menu" aria-label="More actions" onKeyDown={menuKeys}>
               <div className="fc-menu-title" aria-hidden="true">Export</div>
-              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && exportCsv()}>
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && void exportCsv()}>
                 <Icon name="file" />
                 CSV
               </button>
@@ -275,6 +284,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
             {saveButton}
           </div>
         ) : null}
+        <p className="sr-only" role="status" data-testid="flashcards-live"><span key={live.turn}>{live.text}</span></p>
         {importer.node}
         {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       </div>

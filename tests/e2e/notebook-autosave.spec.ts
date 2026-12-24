@@ -86,6 +86,14 @@ test('offline: the pop-up shows once, Keep editing closes it, and the notes save
   await expect(download).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(keep).toBeFocused();
+  // A click on the dimmed page or on the dialog's text does not put Tab and Escape out of reach.
+  await page.mouse.click(4, 4);
+  await page.keyboard.press('Tab');
+  await expect(download).toBeFocused();
+  await box.getByText("You're offline.").click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(keep).toBeFocused();
+  await box.getByText("You're offline.").click();
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
   await expect(page.locator('.nb-prose')).toBeFocused();

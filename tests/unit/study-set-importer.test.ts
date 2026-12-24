@@ -29,10 +29,10 @@ const setOf = (items: StudyItem[], more: Partial<StudySet> = {}): StudySet => ({
   author: { name: '', origin: 'user' }, sample: false, scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [], items, ...more,
 });
 
-function report(text: string, mode: Mode, name: string | null = 'file.csv'): Report {
+function report(text: string, mode: Mode, name: string | null = 'file.csv', room?: number): Report {
   const read = readSource({ text, name }, mode, info);
   if (!read.ok) throw new Error(read.errors.join(' '));
-  return reportFor(read, mode);
+  return reportFor(read, mode, room);
 }
 const errors = (text: string, mode: Mode, name: string | null = 'file.csv') => {
   const read = readSource({ text, name }, mode, info);
@@ -54,7 +54,7 @@ const mixed = setOf([
 describe('every item of a set is accounted for in every tool', () => {
   it.each(['flashcards', 'quiz', 'fill-in', 'notebook'] as const)('%s', (mode) => {
     const r = json(mixed, mode);
-    const left = r.refused.length + r.tooLong.length + r.unread.length;
+    const left = r.refused.length + r.tooLong.length + r.unread.length + r.full.length;
     expect(adds(r) + left).toBe(mixed.items.length);
     expect(r.total).toBe(mixed.items.length);
     expect(new Set(r.set.items.map(({ kind }) => kind))).toEqual(new Set([toolFor(mode).kind]));
@@ -64,7 +64,7 @@ describe('every item of a set is accounted for in every tool', () => {
   it('puts what was made up under its own heading, with the reason', () => {
     const r = json(mixed, 'flashcards');
     expect(r.carried.map(({ text }) => text)).toEqual(['Whisk', 'Ladle', 'Tongs', 'Peeler', 'Soup', 'Tea', 'Ice', 'Salad']);
-    expect(r.filled.map(({ sourceId, items, reason }) => [sourceId, items.length, reason])).toEqual([['m1', 1, 'A card has no wrong choices.'], ['c1', 2, 'Each blank became its own card.']]);
+    expect(r.filled.map(({ sourceId, items, reason }) => [sourceId, items.length, reason])).toEqual([['m1', 1, 'The wrong choices were left out.'], ['c1', 2, 'Each blank became its own card.']]);
     expect(r.refused.map(({ text }) => text)).toEqual(['A note', 'x1']);
     expect(isClean(r)).toBe(false);
   });
@@ -156,6 +156,8 @@ describe('older CSV files', () => {
     expect(`${flashcardsCsv([{ front: '-ish', back: "'=1" }])}\r\n`).toBe(exportCsv(set, 'flashcards').csv);
     expect(fillInCsv([parseLine('+5 [[word]]', 'l1')])).toBe(exportCsv(set, 'fill-in').csv);
     expect(flashcardsCsv([{ front: 'Whisk', back: 'Beats eggs' }])).toBe('front,back\r\nWhisk,Beats eggs');
+    const quiz: Quiz = { title: '', questions: [{ id: 'q1', text: "'=1", explanation: '', image: '', choices: [{ id: 'c1', text: '-ish', correct: true }, { id: 'c2', text: 'B', correct: false }] }] };
+    expect(quizCsv(quiz)).toBe(exportCsv(setOf([mcq('m1', "'=1", ['-ish', 'B'], ['a'])]), 'quiz').csv);
   });
 
   it('takes the guard off the files the study-set writer makes', () => {
@@ -177,8 +179,9 @@ describe('more lines than fill-in holds', () => {
   ])('lists every one of the %s past the limit', (_, lines) => {
     const r = report(lines.join('\n'), 'fill-in');
     expect(r.carried).toHaveLength(300);
-    expect(r.refused).toHaveLength(5);
-    expect(r.refused[0]).toEqual({ text: lines[300], reason: 'A fill-in holds up to 300 lines.' });
+    expect(r.refused).toEqual([]);
+    expect(r.full).toHaveLength(5);
+    expect(r.full[0]).toEqual({ text: lines[300], reason: 'A fill-in holds up to 300 lines.' });
     expect(r.total).toBe(total);
     expect(toolFor('fill-in').fromSet(r.set).lines).toHaveLength(300);
   });
@@ -187,7 +190,7 @@ describe('more lines than fill-in holds', () => {
 describe('files that cannot be used', () => {
   it('says why in plain words', () => {
     expect(errors('', 'flashcards')).toEqual(['This file is empty.']);
-    expect(errors('front,back\n', 'flashcards')).toEqual(['There is nothing to import in this file.']);
+    expect(errors('front,back\n', 'flashcards')).toEqual(['This file has no cards.']);
     expect(errors('a\0b', 'flashcards')).toEqual(['This is not a text file.']);
     expect(errors('{"a":1}', 'quiz', 'x.json')).toEqual(['This is not a Cueory study set.']);
     expect(errors('{"a":', 'quiz', 'x.json')).toEqual(['This file is not readable JSON.']);
@@ -246,7 +249,7 @@ describe('export', () => {
 
   it('offers the study set first, and it opens again as it was', () => {
     const files = exportFiles('flashcards', deck, info);
-    expect(files.map(({ id, filename }) => [id, filename])).toEqual([['json', 'kitchen-tools.cueory.json'], ['csv', 'kitchen-tools.csv'], ['older', 'kitchen-tools.csv']]);
+    expect(files.map(({ id, filename }) => [id, filename])).toEqual([['json', 'kitchen-tools.cueory.json'], ['csv', 'kitchen-tools.csv'], ['older', 'kitchen-tools-flashcards.csv']]);
     expect(files.map(({ left }) => left)).toEqual([[], [], ['Not exported: the title.']]);
     const parsed = parse(files[0]!.text);
     expect(parsed.ok && parsed.set.items).toMatchObject([{ front: 'Whisk', back: 'Beats eggs' }]);
@@ -267,4 +270,52 @@ describe('export', () => {
     expect(files.map(({ left }) => left)).toEqual([[], ['Not exported: 1 line without a blank that can be read.'], []]);
     expect(toolFor('fill-in').fromSet(report(files[0]!.text, 'fill-in', 'a.json').set).lines.map(serializeLine)).toEqual(['A heading', 'Stir the [[soup]].']);
   });
+});
+
+describe('more questions than the quiz has room for', () => {
+  const set = setOf([
+    term('t1', 'Whisk', 'Beats eggs'), term('t2', 'Ladle', 'Serves soup'), term('t3', 'Tongs', 'Grips food'), term('t4', 'Peeler', 'Peels skin'),
+    mcq('m1', 'Which tool flips food?', ['Spatula', 'Whisk'], ['a']), cloze('c1', 'Stir the [[soup]].', ['salad', 'bread']), note('n1', 'A note'),
+  ]);
+
+  it('names every item that does not fit, and only lists what will be added as carried over or filled in', () => {
+    const r = report(serialize(set), 'quiz', 'a.json', 3);
+    expect(r.set.items.map(({ derivedFrom, id }) => derivedFrom ?? id)).toEqual(['t1', 't2', 't3']);
+    expect(r.carried).toEqual([]);
+    expect(r.filled.map(({ sourceId }) => sourceId)).toEqual(['t1', 't2', 't3']);
+    expect(r.full.map(({ text }) => text)).toEqual(['Peeler', 'Which tool flips food?', 'Stir the ____.']);
+    expect(new Set(r.full.map(({ reason }) => reason))).toEqual(new Set(['A quiz holds up to 100 questions.']));
+    expect(r.refused.map(({ text }) => text)).toEqual(['A note']);
+    expect(isClean(r)).toBe(false);
+  });
+
+  it('has nothing to name when everything fits', () => {
+    expect(report(serialize(set), 'quiz', 'a.json', 6).full).toEqual([]);
+  });
+
+  it('reads 2,000 cards into the quiz quickly', () => {
+    const cards = setOf(Array.from({ length: 2000 }, (_, i) => term(`t${i}`, `Front ${i}`, `Back ${i}`)));
+    const text = serialize(cards);
+    const start = performance.now();
+    expect(report(text, 'quiz', 'a.json', 100).full).toHaveLength(1900);
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+});
+
+describe('words a student reads', () => {
+  const reasons = (item: StudyItem, mode: Mode) => json(setOf([item]), mode).refused.map(({ reason }) => reason);
+  it('say which kind cannot become which', () => {
+    expect(reasons(note('n1', 'A'), 'quiz')).toEqual(['Notebook pages cannot become questions.']);
+    expect(reasons(note('n1', 'A'), 'flashcards')).toEqual(['Notebook pages cannot become cards.']);
+    expect(reasons(term('t1', 'A', 'B'), 'notebook')).toEqual(['Cards cannot become notebook pages.']);
+    expect(reasons(mcq('m1', 'Q', ['A', 'B'], ['a']), 'notebook')).toEqual(['Questions cannot become notebook pages.']);
+    expect(reasons({ ...base, id: 'x1', kind: 'later-kind' } as StudyItem, 'quiz')).toEqual(['Cueory cannot use this kind of item here.']);
+  });
+});
+
+it('reads a .tsv file by its tabs, even with a comma in the header', () => {
+  const tsv = 'question\toption 1\toption 2\tcorrect\texplanation\tnotes, mine\nWhich, exactly?\tYes, this\tNo\t1\tWhy, then\t';
+  expect(report(tsv, 'quiz', 'quiz.tsv').set.items[0]).toMatchObject({ stem: 'Which, exactly?', rationale: 'Why, then', choices: [{ text: 'Yes, this' }, { text: 'No' }] });
+  expect(report('Whisk, wire\tBeats eggs', 'flashcards', 'cards.tsv').carried).toEqual([{ text: 'Whisk, wire', detail: 'Beats eggs' }]);
+  expect(report('Whisk,Beats eggs', 'flashcards', 'cards.tsv').carried).toEqual([{ text: 'Whisk', detail: 'Beats eggs' }]);
 });

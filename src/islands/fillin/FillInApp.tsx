@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toCsv } from './csv';
 import { Icon } from './icons';
 import { LineRow, type KeyboardRange } from './LineRow';
 import { MoreMenu } from './MoreMenu';
 import {
-  addAlt, appendImport, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, unmarkBlank, type Line,
+  addAlt, appendImport, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, serializeLine, unmarkBlank, type Line,
 } from './model';
 import { Practice } from './Practice';
 import { PrintDialog } from './PrintDialog';
@@ -12,9 +13,9 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 import { fillInStore } from './store';
 import { TopBar } from './TopBar';
 import { useStudyAs } from '../study-as/useStudyAs';
-import { LOAD_FAILED, loadStudySet, useStudySetDialog } from '../studyset/useStudySetDialog';
+import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
-import { fillInCsv } from '../../study-set/older/fill-in';
+import { needsGuard } from '../../study-set/older/cells';
 
 interface Props {
   /** Where the Sign in to save button goes. */
@@ -62,6 +63,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
   const draft = useRef('');
@@ -124,10 +126,13 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   /**
    * Adds lines after the ones that are there. The whole import goes in or none of it: a line or a set over the limit is refused,
-   * with the reason returned, rather than cut off with writing lost.
+   * with the reason returned, rather than cut off with writing lost. A line the student is writing at that moment stays open and
+   * keeps its place, because a file can take a while to load.
    */
   const addLines = (added: { title: string; lines: Line[] }): string | undefined => {
-    const result = appendImport(lines, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    const writing = Boolean(draft.current.trim() || document.activeElement?.matches('.fi-line-input'));
+    const openId = writing ? editingId : null;
+    const result = appendImport(lines, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE }, openId);
     if (!result.ok) {
       return result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
@@ -137,12 +142,17 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     }
     setLines(result.lines);
     if (!title.trim()) setTitle(added.title);
-    setEditingId(null);
+    if (!openId) setEditingId(null);
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
     return undefined;
   };
 
   const importer = useStudySetDialog('fill-in', { current: { title, lines }, onImport: addLines });
+
+  // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
+  useEffect(() => {
+    if (error) errorBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   const signedIn = access === 'signedIn' || access === 'preview';
   const studyLines = useMemo(() => practiceLines(lines), [lines]);
@@ -207,6 +217,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     document.querySelector<HTMLTextAreaElement>('[data-fi-root] .fi-line-input')?.focus();
     return true;
   };
+
+  /** The editor as it is now, for an import that waited for its file to be read. */
+  const latest = useRef({ editorHeld });
+  latest.current = { editorHeld };
 
   const startEdit = (id: string) => {
     if (id !== editingId && editorHeld()) return;
@@ -299,8 +313,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     if (andStudy) study();
   };
 
-  const download = () => {
-    const blob = new Blob(['﻿', fillInCsv(lines.filter(hasText))], { type: 'text/csv;charset=utf-8' });
+  const download = async () => {
+    const filled = lines.filter(hasText);
+    const text = filled.some((line) => needsGuard(serializeLine(line))) ? await importer.older() : `\uFEFF${toCsv(filled)}`;
+    if (text === null) return;
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const name = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fill-in';
@@ -315,15 +332,22 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
   const importFile = async (chosen: File | undefined) => {
     if (!chosen || editorHeld()) return;
+    // Cleared before the file is read, so the same message a second time is read out again.
     setError('');
-    const reader = await loadStudySet();
+    setMessage('');
+    const reader = await importer.load();
     if (!reader) return setError(LOAD_FAILED);
     const opened = await reader.openFile(chosen, 'fill-in');
     if ('error' in opened) return setError(opened.error);
+    if (latest.current.editorHeld()) return;
     if (!opened.source.text.replace(/^\uFEFF/, '').trim()) return setError('That file has no lines.');
-    const clean = reader.readClean(opened.source, 'fill-in');
-    if (clean) setError(importer.add(clean) || '');
-    else importer.open({ source: opened.source });
+    const checked = reader.checkFile(opened.source, 'fill-in');
+    if ('error' in checked) setError(checked.error);
+    else if ('ready' in checked) {
+      // Another file may have failed meanwhile, so a file that goes in does not clear its message.
+      const problem = importer.add(checked.ready);
+      if (problem) setError(problem);
+    } else importer.open({ source: opened.source });
   };
 
   /**
@@ -343,9 +367,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       trigger={<Icon name="dots" />}
       entries={[
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
-        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
+        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: () => void download() },
         { id: 'export-set', label: 'Export study set', icon: <Icon name="download" />, onSelect: () => { if (!editorHeld()) importer.open({ tab: 'export' }); } },
-        { id: 'import', label: 'Import', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
+        { id: 'import', label: 'Import CSV or study set', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
         ...(lines.some(hasText) ? [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="blank" />, onSelect: openStudyAs }] : []),
       ]}
     />
@@ -369,7 +393,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} returnFocus={printReturn} /> : null}
       {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       {importer.node}
-      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
+      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import CSV file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
       <p className="sr-only" role="status">{message}</p>
     </>
   );
@@ -430,7 +454,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <label className="fi-label" htmlFor="fi-title">Title</label>
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
-          {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          {error ? <p ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
           {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}
