@@ -93,9 +93,17 @@ export function fillParts(card: LearnCard): { before: string; after: string } | 
   return { before: card.back.slice(0, at), after: card.back.slice(at + card.blank.length) };
 }
 
-/** A choice question needs at least two answers that read differently. */
-function canChoose(cards: readonly LearnCard[]): boolean {
-  return new Set(cards.map((c) => normalize(c.back))).size >= 2;
+/** Every answer that is right for a card: its own, and those of the cards whose front reads the same. */
+function rightAnswers(cards: readonly LearnCard[], index: number): Set<string> {
+  const front = (card: LearnCard): string => normalize(card.front) || card.front.trim();
+  const asked = front(cards[index]!);
+  return new Set(cards.filter((card, i) => i === index || front(card) === asked).map((card) => normalize(card.back)));
+}
+
+/** A choice question needs at least one other card whose answer is wrong for this one. */
+function canChoose(cards: readonly LearnCard[], index: number): boolean {
+  const right = rightAnswers(cards, index);
+  return cards.some((card) => !right.has(normalize(card.back)));
 }
 
 /** What the card on screen asks for, or null when the session is over. */
@@ -108,9 +116,9 @@ export function stepOf(state: LearnState, cards: readonly LearnCard[]): Step | n
   return fillParts(cards[index]!) ? 'fill' : 'type';
 }
 
-/** The card's own answer and up to three other answers from the deck that read differently, in random order. */
+/** The card's own answer and up to three wrong ones from the deck that read differently, in random order. */
 export function pickChoices(cards: readonly LearnCard[], index: number, random: Random = Math.random): number[] {
-  const seen = new Set([normalize(cards[index]!.back)]);
+  const seen = rightAnswers(cards, index);
   const others = order(
     cards.map((_, i) => i).filter((i) => i !== index),
     true,
@@ -201,7 +209,7 @@ export function advance(state: LearnState, cards: readonly LearnCard[], random: 
   const step = stepOf(state, cards);
   if (index === undefined || step === null || !canAdvance(state, cards)) return state;
 
-  const choosing: Stage = canChoose(cards) ? 1 : 2;
+  const choosing: Stage = canChoose(cards, index) ? 1 : 2;
   const right = state.result?.correct === true;
   let stage: Stage;
   if (step === 'see') stage = choosing;

@@ -266,3 +266,45 @@ describe('a Learn session', () => {
     expect(isOver(s)).toBe(true);
   });
 });
+
+describe('cards with the same front', () => {
+  const fruit: LearnCard[] = [
+    { front: 'A fruit', back: 'apple' },
+    { front: 'a  fruit.', back: 'pear' },
+    { front: 'A colour', back: 'red' },
+    { front: 'A colour', back: 'blue' },
+    { front: 'A city', back: 'Lima' },
+  ];
+
+  it('never offers the answer of another card with the same front as a wrong choice', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      expect(pickChoices(fruit, 0, seeded(seed)).sort()).toEqual([0, 2, 3, 4]);
+      expect(pickChoices(fruit, 1, seeded(seed)).sort()).toEqual([1, 2, 3, 4]);
+      expect(pickChoices(fruit, 2, seeded(seed)).sort()).toEqual([0, 1, 2, 4]);
+    }
+  });
+
+  it('does not offer it by way of a third card with the same back', () => {
+    const cards: LearnCard[] = [{ front: 'A fruit', back: 'apple' }, { front: 'A tree', back: 'Pear' }, { front: 'A fruit', back: 'pear' }, { front: 'A city', back: 'Lima' }];
+    for (let seed = 1; seed <= 30; seed += 1) expect(pickChoices(cards, 0, seeded(seed)).sort()).toEqual([0, 3]);
+  });
+
+  it('skips choosing for a card with nothing else to offer, also after a miss, and still ends', () => {
+    const cards: LearnCard[] = [{ front: 'A fruit', back: 'apple' }, { front: 'A fruit', back: 'pear' }];
+    let state = startLearn(cards);
+    state = advance(reveal(state, cards), cards);
+    state = advance(reveal(state, cards), cards);
+    expect(stepOf(state, cards)).toBe('type');
+    state = advance(submit(state, cards, 'wrong'), cards);
+    for (let turn = 0; turn < 10 && !isOver(state); turn += 1) {
+      expect(stepOf(state, cards)).toBe('type');
+      state = advance(submit(state, cards, cards[state.queue[0]!]!.back), cards);
+    }
+    expect(isOver(state)).toBe(true);
+  });
+
+  it('fronts of only punctuation are different cards', () => {
+    const cards: LearnCard[] = [{ front: '?', back: 'question mark' }, { front: '...', back: 'dots' }];
+    expect(pickChoices(cards, 0, seeded(2)).sort()).toEqual([0, 1]);
+  });
+});
