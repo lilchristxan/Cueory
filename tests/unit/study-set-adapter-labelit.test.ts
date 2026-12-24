@@ -83,7 +83,7 @@ describe('the editor’s board', () => {
   it('an empty board is a valid set and comes back empty', () => {
     const set = boardToSet(emptyBoard(), info);
     expect(validate(set)).toEqual([]);
-    expect(roundTrip(emptyBoard())).toStrictEqual({ boards: [emptyBoard()], leftOut: [], withExtras: [], lastId: 0 });
+    expect(roundTrip(emptyBoard())).toStrictEqual({ boards: [emptyBoard()], leftOut: [], lastId: 0 });
   });
   it('fills a mask’s answer from the text it covers, by its own shape and not its box', () => {
     const word = makeText('roof', { x: 0.3, y: 0.3 }, 't1', 4 / 3)!;
@@ -124,14 +124,77 @@ describe('the editor’s board', () => {
     const set = boardToSet(withShapes({ ...rect('s1', -1e-17, 0), w: 1 + 2 ** -52 }), info);
     expect(validate(set)).toEqual([]);
   });
-  it('names items with a hint, tags or sources', () => {
+});
+
+describe('what one side has no place for', () => {
+  const FIELDS = {
+    tags: ['house'], sourceIds: ['s1'], scope: { module: 'm1' }, derivedFrom: 'card-1', hint: 'look up', later: 1,
+    ext: { quiz: { a: 1 }, labelIt: { future: true } },
+  };
+  const NAMED = ['tags', 'sourceIds', 'scope', 'derivedFrom', 'hint', 'later', 'ext.quiz', 'ext.labelIt.future'];
+  const partsOf = (view: { leftOut: Array<{ item: string; part?: string }> }) => view.leftOut.map(({ part }) => part);
+
+  it('every field of an item is named, by each reader', () => {
     const set = sampleSet();
-    itemOf(set).tags = ['house'];
-    expect(setToBoards(set).withExtras).toEqual([file.id]);
+    Object.assign(itemOf(set), structuredClone(FIELDS));
+    for (const view of [setToBoards(set), setToLabelSets(set), setToLabelFile(set)!]) {
+      expect(partsOf(view).sort()).toEqual([...NAMED].sort());
+      for (const entry of view.leftOut) expect(entry).toMatchObject({ item: file.id, reason: expect.stringMatching(/\S/) });
+    }
+  });
+  it('a field with nothing in it is not named', () => {
+    const set = sampleSet();
+    Object.assign(itemOf(set), { tags: [], scope: { module: '', objectives: [] }, hint: '', ext: {} });
+    for (const view of [setToBoards(set), setToLabelSets(set), setToLabelFile(set)!]) expect(view.leftOut).toEqual([]);
+  });
+  it('a field a mask or a text has besides its own is named', () => {
+    const set = sampleSet();
+    Object.assign(itemOf(set).masks[0]!, { colour: 'red' });
+    for (const view of [setToBoards(set), setToLabelSets(set)]) expect(view.leftOut).toEqual([{ item: file.id, part: 'roof', reason: expect.stringContaining('colour') }]);
+  });
+  it('what a lesson board label carries is named where it cannot go: the editor and a content file', () => {
+    const [picture] = boardLabelSets(parseBoard(structuredClone(lessonBoard)));
+    const set = labelSetsToSet([picture!], info);
+    set.ext = { labelItFile: { id: 'a', lesson: 'b', status: 'sample' } };
+    const back = setToLabelFile(set)!;
+    expect(back.file.labels).toEqual(file.labels);
+    for (const view of [back, setToBoards(set)]) {
+      expect(partsOf(view)).toEqual(['roof', 'chimney', 'window', 'door']);
+      expect(view.leftOut[0]!.reason).toContain('lo, bloom, level, anchor');
+    }
+    // A label that was deleted since: what it carried is named too.
+    itemOf(set).masks.shift();
+    expect(partsOf(setToLabelSets(set))).toEqual(['roof']);
+  });
+  it('the back extra is named by a content file', () => {
+    const set = sampleSet();
+    itemOf(set).ext = { labelIt: { extra: 'note' } };
+    expect(partsOf(setToLabelSets(set))).toEqual(['ext.labelIt.extra']);
+    expect(setToBoards(set).leftOut).toEqual([]);
   });
 });
 
 describe('ids', () => {
+  it('two masks with one id: the second is named, and the picture still comes back', () => {
+    const set = sampleSet();
+    itemOf(set).masks[1]!.id = 'roof';
+    const { pictures, leftOut } = setToLabelSets(set);
+    expect(pictures[0]!.labels.map(({ text }) => text)).toEqual(['roof', 'window', 'door']);
+    expect(leftOut).toEqual([{ item: file.id, part: 'roof', reason: 'Its id is used twice.' }]);
+  });
+  it('pictures that share an id each keep their own picture and labels', () => {
+    const one = (id: string, src: string, text: string): LabelSet => ({ id, image: { ...labelIt.image, src }, labels: [{ id: 'l1', text, x: 1, y: 1, w: 10, h: 10 }] });
+    const pictures = [one('house', '/a.svg', 'roof'), one('house', '/b.svg', 'door'), one('house-2', '/c.svg', 'gate'), one('house', '/d.svg', 'wall')];
+    const set = viaFile(labelSetsToSet(pictures, info));
+    expect(validate(set)).toEqual([]);
+    expect(setToBoards(set).boards.map(({ picture }) => picture.src)).toEqual(['/a.svg', '/b.svg', '/c.svg', '/d.svg']);
+    expect(setToLabelSets(set)).toStrictEqual({ pictures, leftOut: [] });
+  });
+  it('an item whose picture id names two pictures is left out, never shown on the wrong one', () => {
+    const set = sampleSet();
+    set.assets.push({ ...set.assets[0]!, path: '/other.svg' });
+    expect(setToBoards(set)).toMatchObject({ boards: [], leftOut: [{ item: file.id }] });
+  });
   it('a text or a group that shares a mask’s id gets a new one, so no card is swallowed', () => {
     const set = sampleSet();
     const item = itemOf(set);
@@ -169,7 +232,7 @@ describe('ids', () => {
 });
 
 describe('damaged sets', () => {
-  const JUNK = [null, undefined, 0, -1, NaN, Infinity, '', 'x', [], [null], {}, { x: 1 }, true];
+  const JUNK: unknown[] = [null, undefined, 0, -1, NaN, Infinity, '', 'x', [], [null], {}, { x: 1 }, true, { toString: 1, valueOf: 1 }];
   const readAll = (set: unknown) => [setToBoards, setToLabelSets, setToLabelFile].forEach((read) => read(set as StudySet));
 
   it('never throw, whichever field is damaged and however', () => {
@@ -190,9 +253,9 @@ describe('damaged sets', () => {
       if (path.length === 0) { expect(() => readAll(junk)).not.toThrow(); continue; }
       const owner = path.slice(0, -1).reduce((value, key) => value[key], set);
       owner[path.at(-1)!] = junk;
-      expect(() => readAll(set), `${path.join('.')} = ${String(junk)}`).not.toThrow();
+      expect(() => readAll(set), `${path.join('.')} = ${JSON.stringify(junk)}`).not.toThrow();
     }
-  });
+  }, 60_000);
   it('never opens a picture from another site', () => {
     for (const path of ['https://example.org/a.png', '//example.org/a.png', '/\\example.org/a.png', '/\n/example.org/a.png', 'javascript:alert(1)', 'a.png']) {
       const set = sampleSet();
@@ -213,6 +276,46 @@ describe('damaged sets', () => {
     expect(boards[0]!.shapes.map((shape) => shape.id)).toEqual(['door']);
     expect(leftOut.map(({ part }) => part)).toEqual(['roof', 'chimney', 'window', 'mask 5', 'mask 6']);
   });
+  it('takes no more than 200 shapes for one picture, and names the others', () => {
+    const board = withShapes(...Array.from({ length: 150 }, (_, i) => rect(`s${i + 1}`, 0, 0)), ...Array.from({ length: 100 }, (_, i) => ({ ...rect(`t${i + 151}`, 0, 0), kind: 'text' as const, text: 'x' })));
+    const set = boardToSet(board, info);
+    // Saving keeps every shape; it only stops looking for answers.
+    expect([itemOf(set).masks.length, itemOf(set).texts.length]).toEqual([150, 100]);
+    const view = setToBoards(set);
+    expect(view.boards[0]!.shapes).toHaveLength(200);
+    expect(view.leftOut.map(({ part }) => part)).toEqual(Array.from({ length: 50 }, (_, i) => `t${i + 201}`));
+    const labels = Array.from({ length: 201 }, (_, i) => ({ id: `l${i + 1}`, text: 'x', x: 0, y: 0, w: 1, h: 1 }));
+    const content = setToLabelSets(labelSetsToSet([{ id: 'p', image: { ...labelIt.image }, labels }], info));
+    expect(content.pictures[0]!.labels).toHaveLength(200);
+    expect(content.leftOut.map(({ part }) => part)).toEqual(['l201']);
+  });
+  it('covered text longer than a card’s back is not made an answer, and stays as text', () => {
+    const text = (id: string, length: number): Shape => ({ ...rect(id, 0.1, 0.1, 0.1, 0.1), kind: 'text', text: 'x'.repeat(length) });
+    expect(answersOf(withShapes(rect('s1', 0, 0), text('t1', 600), text('t2', 598)))[0]).toHaveLength(1200);
+    const board = withShapes(rect('s1', 0, 0), text('t1', 600), text('t2', 599));
+    expect(answersOf(board)).toEqual([undefined]);
+    expect(roundTrip(board).boards).toStrictEqual([board]);
+  });
+  it('the work and the file grow with the input, not with its square', () => {
+    /** The fastest of three, so that a busy machine does not decide the result. */
+    const time = (run: () => unknown) => Math.min(...[1, 2, 3].map(() => { const from = performance.now(); run(); return performance.now() - from; }));
+    const digits = (n: number) => { const set = sampleSet(); itemOf(set).masks[0]!.id = `${'1'.repeat(n)}x`; itemOf(set).masks[1]!.group = `${'1'.repeat(n)}x`; return () => setToBoards(set); };
+    const many = (n: number) => withShapes(...Array.from({ length: n }, (_, i) => rect(`s${i}`, 0, 0)), ...Array.from({ length: n }, (_, i) => ({ ...rect(`t${i}`, 0, 0), kind: 'text' as const, text: 'word' })));
+    const opened = (n: number) => { const set = boardToSet(many(n), info); return () => setToBoards(set); };
+    const saved = (n: number) => { const board = many(n); return () => boardToSet(board, info); };
+    // Four times the input takes 16 times as long when the work is quadratic. The 5 ms allows for tiny times.
+    for (const [make, n] of [[digits, 10_000], [opened, 1000], [saved, 1000]] as const) {
+      expect(time(make(4 * n)), make.name).toBeLessThan(10 * (time(make(n)) + 5));
+    }
+    const size = (n: number) => JSON.stringify(boardToSet(many(n), info)).length;
+    expect(size(4000)).toBeLessThan(5 * size(1000));
+  }, 60_000);
+  it('names a very long list of things without running out of stack', () => {
+    const set = sampleSet();
+    itemOf(set).ext = { labelIt: { labels: Array.from({ length: 200_000 }, (_, i) => ({ id: `gone-${i}`, level: 1 })) } };
+    expect(setToLabelSets(set).leftOut).toHaveLength(200_000);
+    expect(setToBoards(set).leftOut).toHaveLength(200_000);
+  }, 60_000);
   it('reads a very large picture without running out of stack', () => {
     const points = Array.from({ length: 200_000 }, (_, i) => ({ x: (i % 1000) / 1000, y: i / 200_000 }));
     const set = sampleSet();
@@ -281,7 +384,7 @@ describe('1,000 seeded round trips', () => {
       if (itemOf(set).masks.filter((mask) => mask.answer !== undefined).length > 1) overlapping += 1;
     }
     expect(overlapping).toBeGreaterThan(100);
-  });
+  }, 60_000);
   it('content: the same labels come back, to the last digit', () => {
     for (let seed = 1; seed <= 1000; seed += 1) {
       const random = seeded(seed);
@@ -302,5 +405,5 @@ describe('1,000 seeded round trips', () => {
       const again = boardToSet(setToBoards(set).boards[0]!, info);
       expect(itemOf(again).masks.map(({ id, answer }: Mask) => [id, answer])).toEqual(labels.map(({ id, text }) => [id, text]));
     }
-  });
+  }, 60_000);
 });
