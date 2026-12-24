@@ -1,0 +1,1 @@
+status: Study set store (plan P11, first half): `src/study-set/store.ts` adds `studySetStore`, the one store that will later replace the fill-in, quiz and notebook stores. It keeps nothing (`persists: false`) and no tool uses it yet; the "save to your computer" half of P11 is not in it.

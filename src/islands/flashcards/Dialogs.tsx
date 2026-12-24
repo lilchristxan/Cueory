@@ -12,6 +12,8 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
   const [text, setText] = useState('');
   const [fileError, setFileError] = useState('');
   const parsed = useMemo(() => csvToCards(text), [text]);
+  // A file that was refused leaves nothing to import, even after a good one. Text on the Paste tab is kept.
+  const cards = tab === 'file' && fileError ? [] : parsed.cards;
   useDialog(root, onClose);
 
   const readFile = async (file: File | undefined) => {
@@ -22,7 +24,9 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
       return;
     }
     try {
-      setText(await file.text());
+      const read = await file.text();
+      setText(read);
+      if (csvToCards(read).cards.length === 0) setFileError('That file has no cards.');
     } catch {
       setFileError('That file could not be read.');
     }
@@ -71,19 +75,19 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           ) : (
             <>
               <label className="fc-label" htmlFor="fc-file">CSV file</label>
-              <input id="fc-file" className="fc-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(event) => void readFile(event.target.files?.[0])} />
-              {fileError ? <p className="fc-error" role="alert">{fileError}</p> : null}
+              <input id="fc-file" className="fc-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? 'fc-file-error' : undefined} onChange={(event) => void readFile(event.target.files?.[0])} />
+              {fileError ? <p id="fc-file-error" className="fc-error" role="alert">{fileError}</p> : null}
             </>
           )}
           <div className="fc-preview">
             <span>Preview</span>
-            <span data-testid="flashcards-import-count">{cardsWord(parsed.cards.length)}</span>
+            <span role="status" data-testid="flashcards-import-count">{cardsWord(cards.length)}</span>
           </div>
         </div>
         <div className="fc-dialog-foot">
           <button type="button" className="fc-button" data-quiet onClick={onClose}>Cancel</button>
-          <button type="button" className="fc-button" aria-disabled={parsed.cards.length === 0 ? true : undefined} onClick={() => parsed.cards.length > 0 && onImport(parsed.cards)}>
-            Import {cardsWord(parsed.cards.length)}
+          <button type="button" className="fc-button" aria-disabled={cards.length === 0 ? true : undefined} onClick={() => cards.length > 0 && onImport(cards)}>
+            Import {cardsWord(cards.length)}
           </button>
         </div>
       </div>

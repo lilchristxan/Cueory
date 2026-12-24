@@ -14,7 +14,7 @@ import { PRACTICE_LESSON } from '../../../math/adaptive';
 import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
 import { mathSamplesShown } from '../../../math/gate';
 import { pretestQuestions } from '../../../math/pretest-build';
-import type { ActivityId, Problem } from '../../../lib/math-board/problems';
+import type { Problem } from '../../../lib/math-board/problems';
 import practice from '../../../../content/samples/math-practice.json';
 
 const shown = mathSamplesShown();
@@ -22,8 +22,9 @@ const course = await loadCourse();
 const units = courseUnits(course.modules, practice, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
 const questions = shown ? pretestQuestions(units) : [];
 // Only the items the questions use, so nothing else of the sample file reaches this page.
-const problems: Partial<Record<ActivityId, Problem>> = {};
-for (const { activity } of questions) problems[activity as ActivityId] = (practice.problems as unknown as Record<string, Problem>)[activity];
+const byId = new Map((Object.values(practice.problems) as unknown as Problem[]).map((problem) => [problem.id, problem]));
+const problems: Record<string, Problem> = {};
+for (const { item } of questions) { const problem = byId.get(item); if (problem) problems[item] = problem; }
 ---
 {shown ? (
 <Layout

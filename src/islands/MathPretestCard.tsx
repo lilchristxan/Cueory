@@ -20,7 +20,7 @@ export default function MathPretestCard({ units, count }: { units: PretestUnit[]
         <h2 id="pt-card-title" className="pt-card-title">Pre-test</h2>
         <p className="pt-card-line" data-testid="pretest-line">
           {result.taken
-            ? `${plural(result.known, 'skill', 'skills')} you can skip, ${plural(result.gaps, 'gap', 'gaps')} to work on.`
+            ? `${plural(result.passed, 'module', 'modules')} you can skip, ${plural(result.gaps, 'gap', 'gaps')} to work on.`
             : `Find out what you already know and where your gaps are. About ${count} questions.`}
         </p>
       </div>
