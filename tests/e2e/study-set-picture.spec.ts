@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
+import { crc32, deflateSync } from 'node:zlib';
 import type { Shape } from '../../src/islands/labelit/model';
 import { boardToSet, setToBoards } from '../../src/study-set/adapters/labelit';
 import type { Embedded } from '../../src/study-set/embed-picture';
@@ -141,6 +142,92 @@ test('a small drawing is kept exactly, and a picture with the wrong type gets it
   }
 });
 
+/** A PNG part with its check sum, so a real browser reads it. */
+function pngPart(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+/** A real PNG: four coloured quarters, with `extra` parts after the first one. */
+function realPng(width: number, height: number, ...extra: Buffer[]): Buffer {
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2], 8);
+  const colors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
+  const rows = Buffer.concat(Array.from({ length: height }, (_, y) => Buffer.from([0, ...Array.from({ length: width }, (_x, x) => colors[(y < height / 2 ? 0 : 2) + (x < width / 2 ? 0 : 1)]!).flat()])));
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), pngPart('IHDR', head), ...extra, pngPart('IDAT', deflateSync(rows)), pngPart('IEND', Buffer.alloc(0))]);
+}
+const cameraNotes = (turn: number) => Buffer.concat([Buffer.from([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]), Buffer.from('SECRET')]);
+
+test('a drawing keeps its pixels and loses its notes and whatever follows it', async ({ page }) => {
+  const noted = Buffer.concat([realPng(60, 40, pngPart('tEXt', Buffer.from('Place\0SECRET')), pngPart('eXIf', cameraNotes(1))), Buffer.from('SECRET')]);
+  const { path } = good(await embedBytes(page, [...noted], 'image/png'));
+  expect(Buffer.from(path.split(',')[1]!, 'base64').equals(realPng(60, 40))).toBe(true);
+  const dot = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
+  const comment = Buffer.concat([Buffer.from([0x21, 0xfe, 6]), Buffer.from('SECRET'), Buffer.from([0])]);
+  const gif = Buffer.concat([dot.subarray(0, 19), comment, dot.subarray(19), Buffer.from('SECRET')]);
+  const kept = good(await embedBytes(page, [...gif], 'image/gif'));
+  expect(Buffer.from(kept.path.split(',')[1]!, 'base64').equals(dot)).toBe(true);
+});
+
+test('a drawing with a turn is redrawn the way the browser shows it', async ({ page }) => {
+  const turned = realPng(60, 40, pngPart('eXIf', cameraNotes(6)));
+  const shown = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, `data:image/png;base64,${turned.toString('base64')}`);
+  const { picture } = throughSet(await embedBytes(page, [...turned], 'image/png'));
+  expect(picture.src).toMatch(/^data:image\/jpeg/);
+  expect(Buffer.from(picture.src.split(',')[1]!, 'base64').includes('SECRET')).toBe(false);
+  expect([picture.width, picture.height]).toEqual(shown);
+  const quarters: Array<[number, number]> = [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
+  expect(await colorsAt(page, picture.src, quarters)).toEqual(shown[0] === 40 ? ['blue', 'red', 'yellow', 'green'] : UPRIGHT);
+});
+
+test('a picture Label it opened is cleaned on its way into a set, and still shows the same', async ({ page }) => {
+  const photo = await page.evaluate(async (note) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 60;
+    canvas.height = 40;
+    const context = canvas.getContext('2d')!;
+    ['rgb(255,0,0)', 'rgb(0,255,0)', 'rgb(0,0,255)', 'rgb(255,255,0)'].forEach((color, i) => {
+      context.fillStyle = color;
+      context.fillRect((i % 2) * 30, Math.floor(i / 2) * 20, 30, 20);
+    });
+    const blob = await new Promise<Blob>((done) => canvas.toBlob((made) => done(made!), 'image/jpeg', 0.95));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return [...bytes.slice(0, 2), 0xff, 0xe1, 0, note.length + 8, 0x45, 0x78, 0x69, 0x66, 0, 0, ...note, ...bytes.slice(2)];
+  }, [...cameraNotes(6)]);
+  for (const [name, type, bytes] of [['photo.jpg', 'image/jpeg', Buffer.from(photo)], ['drawing.png', 'image/png', realPng(60, 40, pngPart('eXIf', cameraNotes(6)))]] as const) {
+    if (!(await page.getByTestId('own-picture').count())) await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByTestId('own-picture').setInputFiles({ name, mimeType: type, buffer: bytes });
+    const src = `data:${type};base64,${bytes.toString('base64')}`;
+    const image = page.locator('.li-svg image');
+    await expect(image).toHaveAttribute('href', src);
+    const sizeOf = (address: string) => page.evaluate(async (value) => {
+      const probe = new Image();
+      probe.src = value;
+      await probe.decode();
+      return { width: probe.naturalWidth, height: probe.naturalHeight };
+    }, address);
+    const size = await sizeOf(src);
+    const { set, leftOut } = boardToSet({ id: 'board', picture: { src, alt: 'Your picture', ...size, credit: '' }, shapes: masks, mode: 'all', header: '', extra: '', answers: {} }, { id: 'set-own-picture', now: '2026-12-18T17:00:00Z' });
+    expect(leftOut).toEqual([]);
+    expect(validate(set)).toEqual([]);
+    const { path } = set.assets[0]!;
+    expect(Buffer.from(path.split(',')[1]!, 'base64').includes('SECRET')).toBe(false);
+    expect(await sizeOf(path)).toEqual(size);
+    const quarters: Array<[number, number]> = [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
+    expect(await colorsAt(page, path, quarters)).toEqual(await colorsAt(page, src, quarters));
+  }
+});
+
 test('a very detailed picture ends inside the length limit or with a message', async ({ page }) => {
   const { result, size } = await embedDrawing(page, { type: 'image/jpeg', width: 1600, height: 1600, noise: true });
   expect(size).toBeGreaterThan(1_500_000);
@@ -162,6 +249,9 @@ test('bad pictures get a plain message, and nothing runs', async ({ page }) => {
   const svg = text('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" onload="alert(1)"><script>alert(1)</script></svg>');
   const TYPE = 'Choose a PNG, JPEG, WebP or GIF picture.';
   const OPEN = 'That picture could not be opened.';
+  const { result } = await embedDrawing(page, { type: 'image/jpeg', width: 600, height: 400 });
+  const photo = [...Buffer.from(good(result).path.split(',')[1]!, 'base64')];
+  const hugeGif = Buffer.from('R0lGODlhCgAKAIAAAAAAAP///ywAAAAAsDawNgACAUwAOw==', 'base64');
   const cases: Array<[string, number[], string, string]> = [
     ['empty', [], 'image/png', 'That file is empty.'],
     ['svg', svg, 'image/svg+xml', TYPE],
@@ -170,7 +260,10 @@ test('bad pictures get a plain message, and nothing runs', async ({ page }) => {
     ['broken', text('not a picture'), 'image/jpeg', OPEN],
     ['a header and nothing behind it', pngOf(10, 10), 'image/png', OPEN],
     ['no width', pngOf(0, 10), 'image/png', OPEN],
-    ['billions of pixels', pngOf(60_000, 60_000), 'image/png', 'That picture is too large. Choose one with smaller dimensions.'],
+    ['a drawing cut short', [...realPng(60, 40).subarray(0, -20)], 'image/png', OPEN],
+    ['a photo cut short', photo.slice(0, -40), 'image/jpeg', OPEN],
+    ['a GIF with a frame far larger than its screen', [...hugeGif], 'image/gif', 'That picture is too large. Choose one with smaller dimensions.'],
+    ['billions of pixels', [...realPng(2, 2).subarray(0, 16), 0, 0, 0xea, 0x60, 0, 0, 0xea, 0x60, ...realPng(2, 2).subarray(24)], 'image/png', 'That picture is too large. Choose one with smaller dimensions.'],
   ];
   for (const [name, bytes, type, message] of cases) expect(await embedBytes(page, bytes, type), name).toMatchObject({ ok: false, message });
   const big = await page.evaluate(() => (window as unknown as { pictureTools: Tools }).pictureTools.embedPicture(new File([new Uint8Array(10_000_001)], 'a.png', { type: 'image/png' }), { id: 'own' }));

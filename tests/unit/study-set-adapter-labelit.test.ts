@@ -142,6 +142,9 @@ describe('the editor’s board', () => {
       ['svg', (set) => { set.assets[0]!.path = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='; }, false],
       ['page under a picture type', (set) => { set.assets[0]!.path = `data:image/png;base64,${btoa('<svg onload="x()"></svg>')}`; }, false],
       ['too many pixels', (set) => { set.assets[0]!.path = pngAddress(1281, 80); }, false],
+      ['a width under 1', (set) => { set.assets[0]!.width = 0.5; }, false],
+      ['a width that is not its own', (set) => { set.assets[0]!.width = 99; }, false],
+      ['another kind of asset', (set) => { (set.assets[0] as Obj).kind = 'video'; }, false],
       ['declared too wide', (set) => { set.assets[0]!.width = 1281; }, false],
       ['too long', (set) => { set.assets[0]!.path = good + 'A'.repeat(2_000_000); }, false],
       ['in a sample', (set) => { set.sample = true; }, false],
@@ -152,6 +155,24 @@ describe('the editor’s board', () => {
       expect(validate(set).length === 0, name).toBe(fits);
       expect(setToBoards(set).boards.length === 1, name).toBe(fits);
     }
+  });
+  it('a picture on this site needs the right kind and size too', () => {
+    for (const change of [{ kind: 'video' }, { width: 0.5 }]) {
+      const set = sampleSet();
+      Object.assign(set.assets[0]!, change);
+      expect(validate(set)).toHaveLength(1);
+      expect(setToBoards(set).boards).toEqual([]);
+    }
+  });
+  it('opens 25 pictures of the student’s own and names the 26th, as the validator does', () => {
+    const one = toSet({ ...emptyBoard(), picture: { src: pngAddress(100, 80), alt: 'a', width: 100, height: 80, credit: '' } });
+    const many = (n: number): StudySet => ({
+      ...one, assets: Array.from({ length: n }, (_, i) => ({ ...one.assets[0]!, id: `p${i}` })), items: Array.from({ length: n }, (_, i) => ({ ...itemOf(one), id: `i${i}`, asset: `p${i}` })),
+    });
+    expect(validate(many(25))).toEqual([]);
+    expect(setToBoards(many(25)).leftOut).toEqual([]);
+    expect(validate(many(26)).map(({ code }) => code)).toEqual(['too-many']);
+    expect(setToBoards(many(26)).leftOut.map(({ item }) => item)).toEqual(['i25']);
   });
   it('a hair outside the picture after a move is still valid', () => {
     const set = toSet(withShapes({ ...rect('s1', -1e-17, 0), w: 1 + 2 ** -52 }), info);
