@@ -129,25 +129,33 @@ export function CrossOutButton({ index, crossed, onToggle, disabled }: {
   );
 }
 
-/** Listens for 1 to 9 (pick) and Shift+1 to 9 (cross out) while `active` and focus is inside a `[data-question-scope]` element, except while typing or in the flag form. */
-export function useChoiceShortcuts(optionCount: number, active: boolean, onKey: (key: ChoiceKey) => void) {
-  const handler = useRef(onKey);
-  handler.current = onKey;
-  const count = optionCount;
+/** Listen inside the question scope. Enter is opt-in so native controls keep their existing behavior. */
+export function useChoiceShortcuts(
+  optionCount: number,
+  active: boolean,
+  onKey: (key: ChoiceKey) => void,
+  onOtherKey?: (event: KeyboardEvent, target: HTMLElement) => boolean,
+) {
+  const handlers = useRef({ onKey, onOtherKey });
+  handlers.current = { onKey, onOtherKey };
   useEffect(() => {
     if (!active) return;
     const listen = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      // Single-character shortcuts act only while focus is inside a question component (WCAG 2.1.4), never from a
-      // link, button or field elsewhere on the page.
+      // Single-character shortcuts only act while focus is inside a question (WCAG 2.1.4).
       if (!target?.closest?.('[data-question-scope]')) return;
+
+      if (handlers.current.onOtherKey?.(event, target)) {
+        event.preventDefault();
+        return;
+      }
       if (isTypingTarget(target) || target.closest('[data-testid="flag-form"]')) return;
-      const found = choiceKey(event, count);
-      if (!found) return;
+      const choice = choiceKey(event, optionCount);
+      if (!choice) return;
       event.preventDefault();
-      handler.current(found);
+      handlers.current.onKey(choice);
     };
     document.addEventListener('keydown', listen);
     return () => document.removeEventListener('keydown', listen);
-  }, [active, count]);
+  }, [active, optionCount]);
 }

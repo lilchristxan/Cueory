@@ -66,7 +66,7 @@ describe('lesson reading parts (Task 742)', () => {
 
     expect(basic).toContain(site.contentNotice);
     expect(basic).toMatch(/<a\b[^>]*href="\/disclaimer"/);
-    expect(basic).toContain('disclaimer</a>');
+    expect(basic).toContain('Disclaimer</a>');
     expect(basic).toContain('bg-surface/50');
     expect(spaced).toContain('mt-6');
     expect(spaced).toContain(site.contentNotice);

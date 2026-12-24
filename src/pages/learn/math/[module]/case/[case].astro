@@ -11,8 +11,6 @@ import CaseStudy from '../../../../../islands/medkit/CaseStudy';
 import { validateSamples } from '../../../../../lib/medkit/casestudy';
 import { draftsAllowed } from '../../../../../islands/anatomylab';
 import { draftBuildEnv } from '../../../../../lessons/draftgate';
-import { site } from '../../../../../config/site';
-import { flagMailto } from '../../../../../scripts/footer';
 import type { PracticeSamples } from '../../../../../lib/math-board/problems';
 import practice from '../../../../../../content/samples/math-practice.json';
 import caseSamples from '../../../../../../content/samples/math-cases.json';
@@ -62,7 +60,6 @@ const nav = {
   backHref: moduleHref,
   closeHref: moduleHref,
   homeHref,
-  flagHref: flagMailto(site.contactEmail, Astro.url.pathname),
 };
 ---
 
