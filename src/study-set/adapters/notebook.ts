@@ -2,7 +2,7 @@
  * The notebook to and from a study set (docs/proposals/one-study-app.md, plan P4e and section 3.9). A page is a `note`
  * item. Two sources: the notebook's backup file, version 1, and its open pages, which also have a parent page and a Trash.
  *
- * Nothing is cut here. What the old backup file cannot hold is named in the result.
+ * No words are cut here. A link that could run code is dropped, because the validator refuses a file that has one. What the old backup file cannot hold is named in the result.
  */
 import type { NotebookBackup } from '../../islands/notebook/io';
 import { courses, untitled, type NotebookPage } from '../../islands/notebook/pages';
@@ -21,12 +21,28 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 /** A page in a course the notebook does not have goes to the first one, as the notebook's own import does. */
 const knownCourse = (id: string): string => (courses.some((course) => course.id === id) ? id : courses[0]!.id);
 
+/** Addresses that could run code or hold a page of their own, as the validator lists them. Browsers skip spaces and control characters. */
+const unsafeLink = (href: unknown): boolean => href !== undefined && href !== null
+  && (typeof href !== 'string' || /^(javascript|vbscript|data|blob|filesystem):/i.test(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, '')));
+/** The same document, with the words of such a link kept and the link taken off. The editor already shows them without an address. */
+function safeLinks<T>(node: T): T {
+  if (!record(node)) return node;
+  const safe: Record<string, unknown> = { ...node };
+  if (Array.isArray(node.marks)) {
+    const marks = node.marks.filter((mark) => !(record(mark) && mark.type === 'link' && record(mark.attrs) && unsafeLink(mark.attrs.href)));
+    if (marks.length === 0 && node.marks.length > 0) delete safe.marks;
+    else safe.marks = marks;
+  }
+  if (Array.isArray(node.content)) safe.content = node.content.map(safeLinks);
+  return safe as T;
+}
+
 type PageText = Pick<NotebookPage, 'title' | 'courseId' | 'doc'>;
 
 function noteItem(id: string, page: PageText, now: string, more: Pick<NoteItem, 'parentId' | 'trashed'>): NoteItem {
   return {
     id, kind: 'note', status: 'draft', tags: [], sourceIds: [], created: now, updated: now,
-    title: page.title.trim() === '' ? untitled : page.title, doc: (page.doc ?? null) as NoteItem['doc'], courseId: knownCourse(page.courseId), ...more,
+    title: page.title.trim() === '' ? untitled : page.title, doc: safeLinks(page.doc ?? null) as NoteItem['doc'], courseId: knownCourse(page.courseId), ...more,
   };
 }
 
