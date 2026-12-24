@@ -85,6 +85,21 @@ function isSeg(value: unknown): value is Seg {
 const isOtherLine = (value: unknown): value is OtherLine =>
   record(value) && Number.isInteger(value.at) && typeof value.id === 'string' && Array.isArray(value.segs) && value.segs.every(isSeg);
 
+/** A saved extra line that cannot be read, so it is not among the lines. It stays in the set. */
+export interface DamagedLine {
+  /** Its place in the saved list, counting from 1. */
+  place: number;
+  id?: string;
+  /** The words that can still be read. Empty when there are none. */
+  text: string;
+}
+
+function damagedLine(value: unknown, index: number): DamagedLine {
+  const { id, segs } = record(value) ? value : {};
+  const words = (Array.isArray(segs) ? segs : []).map((seg: unknown) => (record(seg) ? seg.text ?? seg.word : undefined));
+  return { place: index + 1, ...(typeof id === 'string' ? { id } : {}), text: words.filter((word) => typeof word === 'string').join('') };
+}
+
 export interface FillInView extends FillInSet {
   /** Ids of the items fill-in cannot use: another kind, or past the 300 lines it holds, saved extra lines included. They stay in the set. */
   skipped: string[];
@@ -95,6 +110,8 @@ export interface FillInView extends FillInSet {
    * brackets can start or end a blank in another place.
    */
   changed: string[];
+  /** Saved extra lines that are damaged. */
+  damaged: DamagedLine[];
 }
 
 /** True when the builder finds the same blanks and would write the same text. */
@@ -105,13 +122,27 @@ function readsTheSame({ id, text }: Pick<ClozeItem, 'id' | 'text'>): boolean {
 }
 
 /**
- * The set's fill-in items as lines. Ids are kept. The builder numbers new lines from fi-1 in every tab, so whoever adds
+ * The set's fill-in items as lines. Ids are kept, except that a saved extra line whose id is already an item's or an
+ * earlier line's gets a new one, because the builder finds a line by its id. The builder numbers new lines from fi-1 in every tab, so whoever adds
  * these to an open set must first check for a repeated id.
  */
 export function setToLines(set: StudySet): FillInView {
   const saved = record(set.ext?.fillIn) ? set.ext.fillIn : {};
-  const allOthers = Array.isArray(saved.otherLines) ? saved.otherLines.filter(isOtherLine) : [];
-  const others = allOthers.slice(0, MAX_LINES);
+  const savedLines: unknown[] = Array.isArray(saved.otherLines) ? saved.otherLines : saved.otherLines === undefined ? [] : [saved.otherLines];
+  const allOthers = savedLines.filter(isOtherLine);
+  const used = new Set(set.items.map((item) => item.id));
+  const known = new Set([...used, ...allOthers.map((line) => line.id)]);
+  let next = 1;
+  const others = allOthers.slice(0, MAX_LINES).map((line) => {
+    let { id } = line;
+    if (used.has(id)) {
+      while (known.has(`line-${next}`)) next += 1;
+      id = `line-${next}`;
+      known.add(id);
+    }
+    used.add(id);
+    return { ...line, id };
+  });
   const clozes = set.items.filter(isCloze).slice(0, MAX_LINES - others.length);
   const shown = new Set(clozes.map((item) => item.id));
   const lines = clozes.map((item) => parseLine(item.text, item.id));
@@ -123,6 +154,7 @@ export function setToLines(set: StudySet): FillInView {
     skipped: [...set.items.filter((item) => !shown.has(item.id)), ...allOthers.slice(MAX_LINES)].map(({ id }) => id),
     withDistractors: clozes.filter((item) => item.distractors.length > 0).map((item) => item.id),
     changed: clozes.filter((item) => !readsTheSame(item)).map((item) => item.id),
+    damaged: savedLines.flatMap((line, index) => (isOtherLine(line) ? [] : [damagedLine(line, index)])),
   };
 }
 
