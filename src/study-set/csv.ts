@@ -648,7 +648,7 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
     const names = start.map(lower);
     // Without its header row, a flashcards or fill-in file starts with its first card or line.
     const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : names.includes('front') && names.includes('back'));
-    const ours: readonly string[] = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: [] }[format];
+    const ours: string[] = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: [] }[format];
     // The fill-in header is a sentence, so its column gets a name here. Other columns keep the names they have.
     const header = !headed ? ours : format === 'fill-in' ? [...ours, ...raw[first]!.slice(1)] : raw[first]!;
     const nameOf = format === 'quiz' ? quizColumnName : (name: string) => (ours.includes(lower(name)) ? lower(name) : name.trim());
