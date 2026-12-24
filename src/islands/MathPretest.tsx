@@ -23,10 +23,9 @@ export interface PretestProps {
   questions: PretestQuestion[];
   /** The existing sample item of each practice activity the questions use. */
   problems: Partial<Record<ActivityId, Problem>>;
-  flagHref: string;
 }
 
-export default function MathPretest({ units, questions, problems, flagHref }: PretestProps) {
+export default function MathPretest({ units, questions, problems }: PretestProps) {
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState<{ record: AdaptiveRecord; saved: boolean } | null>(null);
   const [wide, setWide] = useState(true);
@@ -63,7 +62,6 @@ export default function MathPretest({ units, questions, problems, flagHref }: Pr
     backHref: MATH_HOME,
     closeHref: MATH_HOME,
     homeHref: MATH_HOME,
-    flagHref,
     record,
     pretest: { count: `Question ${index + 1} of ${questions.length}`, onSkip: () => give(false), showSkip: !OWN_DONT_KNOW.includes(question.activity), focus: index > 0 },
   };

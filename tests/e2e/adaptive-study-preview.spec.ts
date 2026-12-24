@@ -23,7 +23,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('Enter');
 
       const heading = page.getByRole('heading', { level: 2 });
-      const reveal = page.getByRole('button', { name: 'show answer' });
+      const reveal = page.getByRole('button', { name: 'Show answer' });
       await expect(heading).toBeFocused();
       const first = await heading.innerText();
       await page.keyboard.press(nextControl);
@@ -72,7 +72,7 @@ test('the optional exam date accepts a calendar day and rejects an impossible da
   await expect(start).toBeVisible();
   await exam.fill('2028-02-29');
   await start.click();
-  await expect(page.getByRole('button', { name: 'show answer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
 });
 
 test('correcting the exam date clears its error before the browser handles the input event', async ({ page }) => {
@@ -94,7 +94,7 @@ test('correcting the exam date clears its error before the browser handles the i
   await exam.fill('2028-02-29');
   expect(await exam.getAttribute('data-valid-at-input')).toBe('true');
   await start.click();
-  await expect(page.getByRole('button', { name: 'show answer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
 });
 
 test('a backwards device clock keeps the sample session on the last accepted day', async ({ page }) => {
@@ -102,7 +102,7 @@ test('a backwards device clock keeps the sample session on the last accepted day
   await markPanelsSeen(page);
   await page.goto('/preview/adaptive-learning');
   await page.getByRole('button', { name: 'Start sample session' }).click();
-  const reveal = page.getByRole('button', { name: 'show answer' });
+  const reveal = page.getByRole('button', { name: 'Show answer' });
   const knew = page.getByRole('button', { name: 'I knew it' });
   await reveal.click();
   await knew.click();
