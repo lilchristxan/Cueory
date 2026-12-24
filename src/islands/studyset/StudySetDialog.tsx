@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { csvTemplate } from '../practicequiz/csv';
 import { Icon } from '../practicequiz/icons';
@@ -94,16 +94,23 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   const report = useRef<HTMLDivElement>(null);
   const [info] = useState(newInfo);
   const [tab, setTab] = useState<Tab>(chosen ? 'file' : firstTab);
-  const [source, setSource] = useState<Source>(chosen ?? { name: null, text: '' });
+  // Kept apart, so a file that is refused never costs the student what they pasted.
+  const [pasted, setPasted] = useState('');
+  const [picked, setPicked] = useState<Source | null>(chosen ?? null);
   const [fileError, setFileError] = useState('');
   const [addError, setAddError] = useState('');
   const [over, setOver] = useState(false);
-  const [edits, setEdits] = useState<ReadonlyMap<string, StudyItem>>(new Map());
+  // Two sources can use the same ids, so each keeps its own changes.
+  const [changes, setChanges] = useState<Record<'paste' | 'file', ReadonlyMap<string, StudyItem>>>({ paste: new Map(), file: new Map() });
 
   const [one, many] = tool.words;
   const words = (n: number) => `${n} ${n === 1 ? one : many}`;
+  // The Paste tab shows what is typed there, or the chosen file while nothing is.
+  const source = useMemo<Source | null>(() => (tab === 'paste' && pasted.trim() ? { name: null, text: pasted } : picked), [tab, pasted, picked]);
+  const from = source && source !== picked ? 'paste' : 'file';
+  const edits = changes[from];
   const read = useMemo(
-    () => (source.name === null && !source.text.trim() ? null : readSource(source, mode, { ...info, ...(courseId ? { courseId } : {}) })),
+    () => (source ? readSource(source, mode, { ...info, ...(courseId ? { courseId } : {}) }) : null),
     [source, mode, info, courseId],
   );
   const found = useMemo(() => (read?.ok ? reportFor(read, mode) : null), [read, mode]);
@@ -119,8 +126,8 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   const room = tool.max === undefined ? Infinity : Math.max(0, tool.max - tool.count(current));
   const count = Math.min(ready, room);
   const canImport = count > 0 && problems.size === 0;
-  const errors = fileError ? [fileError] : read && !read.ok ? read.errors : [];
-  const loaded = source.name !== null && found !== null;
+  const errors = tab === 'file' && fileError ? [fileError] : read && !read.ok ? read.errors : [];
+  const loaded = found !== null;
 
   useEffect(() => {
     const first = box.current?.querySelector<HTMLElement>('.ss-body textarea, .ss-body [data-list], .ss-body button');
@@ -135,26 +142,22 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   const move = useRef<'report' | 'choose' | null>(null);
   useEffect(() => {
     if (move.current === 'choose') chooseButton.current?.focus();
-    else if (move.current === 'report' && tab === 'file') (report.current?.querySelector<HTMLElement>('[data-list]') ?? report.current)?.focus();
+    else if (move.current === 'report' && tab === 'file') (report.current?.querySelector<HTMLElement>('[data-list]') ?? report.current ?? chooseButton.current)?.focus();
     move.current = null;
-  }, [source, tab]);
+  }, [picked, fileError, tab]);
 
-  const take = (next: Source) => {
-    setSource(next);
-    setEdits(new Map());
-    setFileError('');
+  const pick = (next: Source | null, problem = '') => {
+    setPicked(next);
+    setChanges((previous) => ({ ...previous, file: new Map() }));
+    setFileError(problem);
     setAddError('');
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
     const opened = await openFile(file, mode);
-    if ('error' in opened) {
-      take({ name: null, text: '' });
-      setFileError(opened.error);
-      return;
-    }
     move.current = 'report';
-    take(opened.source);
+    if ('error' in opened) pick(null, opened.error);
+    else pick(opened.source);
   };
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -169,28 +172,36 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
     else onClose();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // The page behind has keys of its own.
-    event.stopPropagation();
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
-    const first = stops[0];
-    const last = stops.at(-1);
-    const at = document.activeElement;
-    if (event.shiftKey && (at === first || at === box.current)) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && at === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  };
-  const onTabKey = (event: KeyboardEvent) => {
+  // Listens on the document, not the dialog: a click on the backdrop drops focus to the page, and Escape and Tab must
+  // still work from there.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      const at = document.activeElement;
+      const outside = at === box.current || !box.current?.contains(at);
+      if (event.shiftKey && (outside || at === stops[0])) {
+        event.preventDefault();
+        stops.at(-1)?.focus();
+      } else if (!event.shiftKey && (outside || at === stops.at(-1))) {
+        event.preventDefault();
+        stops[0]?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
+  // The page behind has keys of its own.
+  const onKeyDown = (event: ReactKeyboardEvent) => event.stopPropagation();
+  const onTabKey = (event: ReactKeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
@@ -201,14 +212,13 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
 
   const countText = mode === 'quiz' && found ? `${ready} of ${ready + notAdded(found)} ${many}` : words(ready);
   const errorList = errors.length || addError ? (
-    <div className="ss-errors" role="alert">
+    <div id={`${id}-errors`} className="ss-errors" role="alert">
       {[...errors, ...(addError ? [addError] : [])].slice(0, SHOWN).map((message, i) => <p key={i}>{message}</p>)}
       {errors.length > SHOWN ? <p>{errors.length - SHOWN} more problems.</p> : null}
     </div>
   ) : null;
   const result = found ? (
     <div ref={report} className="ss-report" tabIndex={-1}>
-      <p className="ss-count" data-testid={tool.countId}>{countText}</p>
       <ReportView
         report={found}
         mode={mode}
@@ -216,7 +226,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
         full={ready > room ? `A quiz holds up to ${tool.max} questions, so the last ${ready - room} will not be added.` : ''}
         edits={edits}
         problems={problems}
-        onEdit={(item) => setEdits((previous) => new Map(previous).set(item.id, item))}
+        onEdit={(item) => setChanges((previous) => ({ ...previous, [from]: new Map(previous[from]).set(item.id, item) }))}
       />
     </div>
   ) : null;
@@ -247,11 +257,13 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
           ))}
         </div>
         <div className="ss-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+          {/* In the page before it has words, so a screen reader hears them arrive. */}
+          <p className="ss-count" role="status">{tab !== 'export' && found ? <span data-testid={tool.countId}>{countText}</span> : null}</p>
           {tab === 'paste' ? (
             <div className="ss-columns" data-one={result ? undefined : ''}>
               <div>
                 <label htmlFor={`${id}-paste`} className="ss-label">{tool.pasteLabel}</label>
-                <textarea id={`${id}-paste`} className="ss-input ss-paste" value={source.text} spellCheck={false} onChange={(event) => take({ name: null, text: event.target.value })} />
+                <textarea id={`${id}-paste`} className="ss-input ss-paste" value={pasted} spellCheck={false} aria-describedby={errorList ? `${id}-errors` : undefined} onChange={(event) => { setPasted(event.target.value); setChanges((previous) => ({ ...previous, paste: new Map() })); setAddError(''); }} />
                 {errorList}
               </div>
               {result}
@@ -261,10 +273,10 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
             <div className="ss-file">
               {loaded ? (
                 <>
-                  <p className="ss-file-name"><Icon name="file" />{source.name}</p>
+                  <p className="ss-file-name"><Icon name="file" />{picked?.name}</p>
                   {errorList}
                   {result}
-                  <button type="button" className="ss-link-button" onClick={() => { move.current = 'choose'; take({ name: null, text: '' }); }}>Choose another file</button>
+                  <button type="button" className="ss-link-button" onClick={() => { move.current = 'choose'; pick(null); }}>Choose another file</button>
                 </>
               ) : (
                 <>
@@ -272,7 +284,7 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
                     <span className="ss-drop-icon"><Icon name="upload" size={36} /></span>
                     <p className="ss-drop-title">{phone ? 'Choose a file' : 'Drop a file here'}</p>
                     <div className="ss-drop-actions">
-                      <button ref={chooseButton} type="button" className="ss-button" onClick={() => input.current?.click()}><Icon name="file" />Choose file</button>
+                      <button ref={chooseButton} type="button" className="ss-button" aria-describedby={errorList ? `${id}-errors` : undefined} onClick={() => input.current?.click()}><Icon name="file" />Choose file</button>
                       {mode === 'quiz' ? (
                         <button type="button" className="ss-link-button" onClick={() => saveFile('practice-quiz-template.csv', csvTemplate(), 'text/csv;charset=utf-8')}>
                           <Icon name="download" size={18} />Download template

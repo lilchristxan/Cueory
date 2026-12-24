@@ -174,7 +174,7 @@ export function readSource(source: Source, mode: Mode, options: ReadOptions): Re
   const garbled = text.includes('\uFFFD') ? ['Some letters could not be read. Save the file as UTF-8, then choose it again.'] : [];
   const read = readText(source, mode, options, info, name !== null && /\.json$/i.test(name));
   if (!read.ok) return read;
-  if (name !== null && read.set.items.length + read.unread.length + looseLines(read.set).length === 0) return fail('There is nothing to import in this file.');
+  if (name !== null && read.set.items.length + read.unread.length + looseLines(read.set).length === 0) return fail(`This file has no ${toolFor(mode).words[1]}.`);
   return { ...read, notes: [...garbled, ...read.notes] };
 }
 

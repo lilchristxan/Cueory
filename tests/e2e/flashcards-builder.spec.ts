@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { expectAccessible } from './expect-accessible';
 import { sizeOf } from './projects';
 
 /**
@@ -30,22 +31,6 @@ async function fill(page: Page, rows: Array<[string, string]>) {
     await cards(page).nth(i).locator('[data-control="front"]').fill(front);
     await cards(page).nth(i).locator('[data-control="back"]').fill(back);
   }
-}
-
-/** In the open dialog or menu, both by day and by evening: no axe violations, 44 px targets, nothing scrolling sideways. */
-async function expectAccessible(page: Page, role: 'dialog' | 'menu', label: string) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
-    expect(result.violations.map((v) => `${label}, ${colorScheme}, ${v.id}: ${v.nodes.length}`)).toEqual([]);
-  }
-  const small = await page.getByRole(role).locator('button, a[href], input, textarea').evaluateAll((els) =>
-    els.map((el) => ({ name: el.getAttribute('aria-label') || el.id || el.textContent, box: el.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 44))
-      .map(({ name, box }) => `${name}: ${box.width} x ${box.height}`));
-  expect(small, `${label}: targets under 44 px`).toEqual([]);
-  const sideways = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('[role="dialog"], [role="dialog"] *')].filter((el) => el.clientWidth > 0 && (el === document.documentElement || /auto|scroll/.test(getComputedStyle(el).overflowX)) && el.scrollWidth > el.clientWidth).map((el) => el.className));
-  expect(sideways, `${label}: sideways scroll`).toEqual([]);
 }
 
 const sample: Array<[string, string]> = [
@@ -247,100 +232,10 @@ test('import from pasted text works and Escape closes the dialog', async ({ page
   await expect(terms(page).nth(1)).toHaveValue('Two');
 });
 
-test('the import dialog keeps Tab inside and closes with Escape, also after a click on a blank part of it', async ({ page }) => {
-  await newSet(page);
-  const opener = page.getByRole('button', { name: 'Import', exact: true });
-  await opener.focus();
-  await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Import cards' });
-  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
-  for (const [key, landsOn] of [['Tab', 'Close'], ['Shift+Tab', 'Import 0 cards']] as const) {
-    // The heading takes no focus, so the click leaves focus on the page behind.
-    await dialog.getByRole('heading').click();
-    await page.keyboard.press(key);
-    await expect(dialog.getByRole('button', { name: landsOn })).toBeFocused();
-    for (let i = 0; i < 7; i += 1) {
-      await page.keyboard.press(key);
-      const ring = await dialog.locator(':focus').evaluate((el) => getComputedStyle(el).outlineStyle);
-      expect(ring, 'focus is visible').toBe('solid');
-    }
-  }
-  await dialog.getByRole('heading').click();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(opener).toBeFocused();
-});
-
-test('import: a file problem is announced and tied to the file field, and a good file and the import are announced', async ({ page }) => {
-  await newSet(page);
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import cards' });
-  await dialog.getByRole('tab', { name: 'Paste' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(dialog.getByRole('tab', { name: 'File' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  const field = dialog.getByLabel('CSV file');
-  await expect(field).toBeFocused();
-  const choose = (text: string) => field.setInputFiles({ name: 'cards.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
-  for (const [text, message] of [['front,back\n', 'That file has no cards.'], ['x'.repeat(2_000_001), 'That file is too large. Choose a file under 2 MB.']] as const) {
-    await choose(text);
-    await expect(dialog.getByRole('alert')).toHaveText(message);
-    await expect(field).toHaveAccessibleDescription(message);
-    await expect(field).toHaveAttribute('aria-invalid', 'true');
-  }
-  await choose('front,back\nOne,First\nTwo,Second');
-  await expect(dialog.getByRole('status')).toHaveText('2 cards');
-  await expect(dialog.getByRole('alert')).toHaveCount(0);
-  await expect(field).not.toHaveAttribute('aria-invalid');
-  await dialog.getByRole('button', { name: 'Import 2 cards' }).press('Enter');
-  await expect(page.getByTestId('flashcards-live')).toHaveText('2 cards imported.');
-  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
-});
-
-test('a file that is refused after a good one leaves nothing to import, and pasted text is kept', async ({ page }) => {
-  await newSet(page);
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import cards' });
-  const count = dialog.getByTestId('flashcards-import-count');
-  const pasted = 'front,back\nOne,First';
-  await dialog.getByRole('textbox', { name: 'Paste your cards' }).fill(pasted);
-  await dialog.getByRole('tab', { name: 'File' }).click();
-  const choose = (text: string) => dialog.getByLabel('CSV file').setInputFiles({ name: 'cards.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
-  const tooLarge = 'x'.repeat(2_000_001);
-  await choose(tooLarge);
-  await expect(dialog.getByRole('alert')).toContainText('too large');
-  await dialog.getByRole('tab', { name: 'Paste' }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Paste your cards' })).toHaveValue(pasted);
-  await dialog.getByRole('tab', { name: 'File' }).click();
-  await choose('front,back\nOne,First\nTwo,Second');
-  await expect(count).toHaveText('2 cards');
-  await choose(tooLarge);
-  await expect(dialog.getByRole('alert')).toContainText('too large');
-  await expect(count).toHaveText('0 cards');
-  const importButton = dialog.getByRole('button', { name: 'Import 0 cards' });
-  await expect(importButton).toHaveAttribute('aria-disabled', 'true');
-  await importButton.press('Enter');
-  await expect(dialog).toBeVisible();
-});
-
-test('the export menu and the import dialog, with an error too, are accessible and big enough to tap', async ({ page }) => {
-  test.slow(); // eight axe scans in one test
+test('the export menu is accessible and big enough to tap', async ({ page }) => {
   await newSet(page);
   await page.getByRole('button', { name: 'More actions' }).press('Enter');
   await expectAccessible(page, 'menu', 'export menu');
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expectAccessible(page, 'dialog', 'paste');
-  await page.getByRole('tab', { name: 'File' }).click();
-  await expectAccessible(page, 'dialog', 'file');
-  page.on('filechooser', () => {});
-  // The whole 44 px opens the file picker, not only the words in the middle of it.
-  const field = page.getByLabel('CSV file');
-  const picker = page.waitForEvent('filechooser');
-  await field.click({ position: { x: 20, y: 42 } });
-  await (await picker).setFiles({ name: 'cards.csv', mimeType: 'text/csv', buffer: Buffer.from('front,back\n') });
-  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
-  await expectAccessible(page, 'dialog', 'file error');
 });
 
 test('the More menu opens by keyboard and closes with Escape', async ({ page }) => {

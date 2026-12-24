@@ -187,7 +187,7 @@ describe('more lines than fill-in holds', () => {
 describe('files that cannot be used', () => {
   it('says why in plain words', () => {
     expect(errors('', 'flashcards')).toEqual(['This file is empty.']);
-    expect(errors('front,back\n', 'flashcards')).toEqual(['There is nothing to import in this file.']);
+    expect(errors('front,back\n', 'flashcards')).toEqual(['This file has no cards.']);
     expect(errors('a\0b', 'flashcards')).toEqual(['This is not a text file.']);
     expect(errors('{"a":1}', 'quiz', 'x.json')).toEqual(['This is not a Cueory study set.']);
     expect(errors('{"a":', 'quiz', 'x.json')).toEqual(['This file is not readable JSON.']);

@@ -33,8 +33,8 @@ describe('notebook backups', () => {
     expect(result).toMatchObject({ trashed: [], flattened: [], skipped: [] });
   });
   it('carries a document the editor cannot open unchanged, and the validator names it', () => {
-    // The Markdown import can make a code block, which the notebook editor does not have.
-    const doc = importMarkdown('# Code\n\n```ts\nconst x = 1;\n```').doc;
+    // The notebook editor has no code block. An older backup can hold one, from before the Markdown import stopped making them.
+    const doc = { type: 'doc' as const, content: [{ type: 'codeBlock', attrs: { language: 'ts' }, content: [{ type: 'text', text: 'const x = 1;' }] }] };
     const backup = written([page('a', 'fundamentals', { doc })]);
     const set = backupToSet(backup, info);
     expect(setToBackup(viaFile(set)).backup).toEqual(backup);
