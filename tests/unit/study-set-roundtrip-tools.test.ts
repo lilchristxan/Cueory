@@ -172,9 +172,9 @@ describe('practice quiz', () => {
 describe('fill-in', () => {
   /**
    * A line, and whether it can be a cloze item. The others are kept in `ext`, word for word. A set reads `[[a]b]]` as
-   * plain text and the builder reads it as a blank, so `changed` names a cloze line that also has one of those ("mixed").
+   * plain text and the builder reads it as a blank, so a line with one of those is kept that way too.
    */
-  type Made = { line: Line; as: 'cloze' | 'mixed' | 'other' | 'empty' };
+  type Made = { line: Line; as: 'cloze' | 'other' | 'empty' };
   const answer = (make: Maker): string => make.pick([...PLAIN.filter((word) => word.trim() !== ''), 'a[b', 'two words']);
   const blank = (make: Maker): string => `[[${[answer(make), ...make.many(0, 3, () => answer(make))].join('|')}]]`;
 
@@ -197,7 +197,7 @@ describe('fill-in', () => {
       case 8: return cloze(`[[${answer(make)}]] `.padEnd(LIMITS.cloze.text.max, 'long'));
       case 9: return cloze(`${blank(make)} and [[ left open ${words()}`);
       case 10: return cloze(`${words()} ]] stray ${blank(make)}]`);
-      case 11: return { ...cloze(`${blank(make)}${blank(make)} [[a]b]]`), as: 'mixed' };
+      case 11: return other(parseLine(`${blank(make)}${blank(make)} [[a]b]]`, id));
       default: return cloze(make.many(1, 3, () => `${words()} ${blank(make)}`).join(' ') + words());
     }
   }
@@ -211,13 +211,12 @@ describe('fill-in', () => {
       const made = make.many(full ? 300 : 0, full ? 300 : 8, (index) => line(make, index + 1));
       const before = { title: title(make, 'New fill-in'), lines: made.map((entry) => entry.line) };
       const set = linesToSet(before, { id: make.setId(), now });
-      expect(set.items.map(({ id }) => id)).toEqual(made.filter(({ as }) => as === 'cloze' || as === 'mixed').map((entry) => entry.line.id));
+      expect(set.items.map(({ id }) => id)).toEqual(made.filter(({ as }) => as === 'cloze').map((entry) => entry.line.id));
       set.items.forEach((item) => sizes.push(item.kind === 'cloze' ? String(item.text) : ''));
       const long = set.items.flatMap((item, index) => (String((item as { text: string }).text).length > LIMITS.cloze.text.max ? [`too-long items[${index}].text`] : []));
       const changed: string[] = [];
       const lines = made.filter(({ as }) => as !== 'empty').map(({ line: { id, segs }, as }) => {
         if (as === 'other') return { id, segs };
-        if (as === 'mixed') changed.push(id);
         const whole = segs.map((seg) => (seg.kind === 'text' ? seg.text : `[[${[seg.word, ...seg.alts].join('|')}]]`)).join('');
         // One text, one rule: json.ts cleans the whole line or, when that would make it longer, none of it.
         if (whole.normalize('NFC').length > whole.length) return { id, segs };

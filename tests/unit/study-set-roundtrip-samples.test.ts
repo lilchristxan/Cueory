@@ -153,7 +153,8 @@ describe('math practice', () => {
       const set = throughFile(practiceToSet(file, now));
       expect(set.title).toBe(clean(file.label));
       // Everything but the problems is kept in `ext`, word for word. A file needs at least one activity.
-      const expected = { file: { ...file, problems: cleanAll(file.problems, AS_IS) }, skipped: [] };
+      // The label is the set's title.
+      const expected = { file: { ...file, label: clean(file.label), problems: cleanAll(file.problems, AS_IS) }, skipped: [] };
       expect(setToPractice(set)).toStrictEqual(activities.length === 0 ? null : expected);
     });
   }, TIME);
