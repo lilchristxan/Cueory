@@ -22,7 +22,7 @@ function Preview({ result, listRef }: { result: Imported; listRef?: RefObject<HT
     <div className="pq-preview">
       <div className="pq-preview-head">
         <h3 className="pq-preview-title">Preview</h3>
-        <span className="pq-preview-count" data-testid="pq-import-count">{result.questions.length} of {found} questions</span>
+        <span className="pq-preview-count" role="status" data-testid="pq-import-count">{result.questions.length} of {found} questions</span>
       </div>
       <ol ref={listRef} className="pq-preview-list" tabIndex={0} aria-label="Questions to import">
         {result.items.map((item, i) => (
@@ -87,8 +87,10 @@ export function ImportDialog({ onClose, onImport }: Props) {
     reader.onload = () => {
       const text = typeof reader.result === 'string' ? reader.result : '';
       const result = csvToQuestions(text, /\.tsv$/i.test(file.name) ? '\t' : undefined);
-      if (result.error) setFileError(result.error);
-      setLoaded(result.error && result.items.length === 0 ? null : { name: file.name, result });
+      // A file with only its header row has no error of its own, but there is nothing in it to import either.
+      const error = result.error ?? (result.items.length === 0 ? 'This file has no questions.' : '');
+      setFileError(error);
+      setLoaded(error ? null : { name: file.name, result });
     };
     reader.onerror = () => setFileError('This file could not be read.');
     reader.readAsText(file);
@@ -175,7 +177,7 @@ export function ImportDialog({ onClose, onImport }: Props) {
               <span className="pq-drop-icon"><Icon name="upload" size={36} /></span>
               <p className="pq-drop-title"><span className="pq-drop-desktop">Drop a file here</span><span className="pq-drop-phone">Choose a file</span></p>
               <div className="pq-drop-actions">
-                <button ref={chooseButton} type="button" className="pq-button pq-button-quiet" onClick={() => input.current?.click()}>
+                <button ref={chooseButton} type="button" className="pq-button pq-button-quiet" aria-describedby={fileError ? 'pq-file-error' : undefined} onClick={() => input.current?.click()}>
                   <Icon name="file" />
                   Choose file
                 </button>
@@ -189,7 +191,7 @@ export function ImportDialog({ onClose, onImport }: Props) {
               </ul>
             </div>
           )}
-          {fileError ? <p className="pq-error" role="alert">{fileError}</p> : null}
+          {fileError ? <p id="pq-file-error" className="pq-error" role="alert">{fileError}</p> : null}
           {loaded ? (
             <button type="button" className="pq-link-button pq-link-start" onClick={() => { refocusChoose.current = true; setLoaded(null); setFileError(''); }}>Choose another file</button>
           ) : null}
