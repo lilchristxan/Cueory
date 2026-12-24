@@ -22,9 +22,11 @@ const emptyBoard = (): LabelBoard => ({
   id: 'picture-1', picture: { ...labelIt.image }, shapes: [], mode: 'all', header: '', extra: '', answers: {},
 });
 const withShapes = (...shapes: Shape[]): LabelBoard => ({ ...emptyBoard(), shapes });
-const roundTrip = (board: LabelBoard) => setToBoards(viaFile(boardToSet(board, info)));
+const save = (board: LabelBoard) => boardToSet(board, info);
+const toSet = (board: LabelBoard, _info = info): StudySet => save(board).set;
+const roundTrip = (board: LabelBoard) => setToBoards(viaFile(toSet(board, info)));
 const rect = (id: string, x: number, y: number, w = 0.2, h = 0.2): Shape => ({ id, kind: 'rect', x, y, w, h });
-const answersOf = (board: LabelBoard) => itemOf(boardToSet(board, info)).masks.map((mask) => mask.answer);
+const answersOf = (board: LabelBoard) => itemOf(toSet(board, info)).masks.map((mask) => mask.answer);
 
 describe('content files', () => {
   it('the committed sample becomes a valid sample set and comes back unchanged', () => {
@@ -75,13 +77,13 @@ describe('content files', () => {
     expect(back.leftOut.map(({ item }) => item).sort()).toEqual(['card-1', 'second']);
     expect(setToLabelFile({ ...set, items: [second] })).toBeNull();
     expect(setToLabelFile({ ...set, sample: false })).toBeNull();
-    expect(setToLabelFile(boardToSet(emptyBoard(), info))).toBeNull();
+    expect(setToLabelFile(toSet(emptyBoard(), info))).toBeNull();
   });
 });
 
 describe('the editor’s board', () => {
   it('an empty board is a valid set and comes back empty', () => {
-    const set = boardToSet(emptyBoard(), info);
+    const set = toSet(emptyBoard(), info);
     expect(validate(set)).toEqual([]);
     expect(roundTrip(emptyBoard())).toStrictEqual({ boards: [emptyBoard()], leftOut: [], lastId: 0 });
   });
@@ -105,10 +107,11 @@ describe('the editor’s board', () => {
     const board = setToBoards(sampleSet()).boards[0]!;
     board.shapes = board.shapes.map((shape) => (shape.id === 'roof' ? moveShapes([shape], 0, 0.5)[0]! : moveShapes([shape], 0.01, 0)[0]!));
     expect(answersOf(board)).toEqual([undefined, 'chimney', 'window', 'door']);
+    expect(save(board).leftOut).toEqual([{ item: file.id, part: 'roof', reason: expect.stringContaining('moved') }]);
   });
   it('keeps a header a title cannot hold, and follows a title that was changed', () => {
     for (const header of ['', '  ', 'House', 'Label it', 'x'.repeat(120), 'x'.repeat(121)]) {
-      const set = boardToSet({ ...emptyBoard(), header }, info);
+      const set = toSet({ ...emptyBoard(), header }, info);
       expect(validate(set)).toEqual([]);
       expect(setToBoards(viaFile(set)).boards[0]!.header).toBe(header);
       expect(setToBoards({ ...set, title: 'Boat' }).boards[0]!.header).toBe('Boat');
@@ -116,12 +119,12 @@ describe('the editor’s board', () => {
   });
   it('a student’s own picture is named by the validator until pictures can be embedded', () => {
     const own = { ...emptyBoard(), picture: { src: 'data:image/png;base64,AAAA', alt: 'Your picture', width: 10, height: 10, credit: '' } };
-    const set = boardToSet(own, info);
+    const set = toSet(own, info);
     expect(validate(set).map((problem) => `${problem.code} ${problem.path}`)).toEqual(['not-same-site assets[0].path']);
     expect(setToBoards(set)).toMatchObject({ boards: [], leftOut: [{ item: 'picture-1' }] });
   });
   it('a hair outside the picture after a move is still valid', () => {
-    const set = boardToSet(withShapes({ ...rect('s1', -1e-17, 0), w: 1 + 2 ** -52 }), info);
+    const set = toSet(withShapes({ ...rect('s1', -1e-17, 0), w: 1 + 2 ** -52 }), info);
     expect(validate(set)).toEqual([]);
   });
 });
@@ -132,7 +135,7 @@ describe('what one side has no place for', () => {
     ext: { quiz: { a: 1 }, labelIt: { future: true } },
   };
   const NAMED = ['tags', 'sourceIds', 'scope', 'derivedFrom', 'hint', 'later', 'ext.quiz', 'ext.labelIt.future'];
-  const partsOf = (view: { leftOut: Array<{ item: string; part?: string }> }) => view.leftOut.map(({ part }) => part);
+  const partsOf = (view: { leftOut: Array<{ item?: string; part?: string }> }) => view.leftOut.map(({ part }) => part);
 
   it('every field of an item is named, by each reader', () => {
     const set = sampleSet();
@@ -141,6 +144,21 @@ describe('what one side has no place for', () => {
       expect(partsOf(view).sort()).toEqual([...NAMED].sort());
       for (const entry of view.leftOut) expect(entry).toMatchObject({ item: file.id, reason: expect.stringMatching(/\S/) });
     }
+  });
+  it('every field of the set itself is named, without an item', () => {
+    const set = sampleSet();
+    Object.assign(set, { description: 'about', tags: ['house'], sources: [{ id: 's1' }], scope: { course: 'c', module: '', objectives: [] }, later: 1 });
+    Object.assign(set.ext!, { quiz: { a: 1 }, labelIt: { future: 1 } });
+    const named = ['description', 'tags', 'sources', 'scope', 'later', 'ext.quiz', 'ext.labelIt.future'];
+    for (const view of [setToBoards(set), setToLabelSets(set), setToLabelFile(set)!]) {
+      expect(partsOf(view).sort()).toEqual([...named].sort());
+      expect(view.leftOut.every((entry) => !('item' in entry))).toBe(true);
+    }
+    // The editor shows the title and a saved header; a content file has neither.
+    const titled = toSet({ ...emptyBoard(), header: 'House' });
+    expect(setToBoards(titled).leftOut).toEqual([]);
+    expect(partsOf(setToLabelSets(titled))).toContain('title');
+    expect(partsOf(setToLabelSets(toSet({ ...emptyBoard(), header: 'x'.repeat(121) })))).toContain('ext.labelIt.header');
   });
   it('a field with nothing in it is not named', () => {
     const set = sampleSet();
@@ -188,6 +206,13 @@ describe('ids', () => {
     const set = viaFile(labelSetsToSet(pictures, info));
     expect(validate(set)).toEqual([]);
     expect(setToBoards(set).boards.map(({ picture }) => picture.src)).toEqual(['/a.svg', '/b.svg', '/c.svg', '/d.svg']);
+    expect(setToLabelSets(set)).toStrictEqual({ pictures, leftOut: [] });
+  });
+  it('a new id for a long one still fits the format, and the first id comes back', () => {
+    const long = 'x'.repeat(64);
+    const pictures = [long, long, `${'x'.repeat(63)}y`, `${'x'.repeat(63)}y`, long].map((id): LabelSet => ({ id, image: { ...labelIt.image }, labels: [{ id: 'l1', text: 'a', x: 1, y: 1, w: 1, h: 1 }] }));
+    const set = viaFile(labelSetsToSet(pictures, info));
+    expect(validate(set)).toEqual([]);
     expect(setToLabelSets(set)).toStrictEqual({ pictures, leftOut: [] });
   });
   it('an item whose picture id names two pictures is left out, never shown on the wrong one', () => {
@@ -243,7 +268,7 @@ describe('damaged sets', () => {
     };
     const full = (): Obj => {
       const board = withShapes(makeText('roof', { x: 0.1, y: 0.1 }, 't1', 1)!, { ...makePolygon([{ x: 0, y: 0 }, { x: 0.5, y: 0 }, { x: 0, y: 0.5 }], 's1')!, group: 'g1' });
-      const set = viaFile(boardToSet({ ...board, extra: 'note' }, info)) as unknown as Obj;
+      const set = viaFile(toSet({ ...board, extra: 'note' }, info)) as unknown as Obj;
       const content = viaFile(labelSetsToSet(boardLabelSets(parseBoard(structuredClone(lessonBoard))), info)) as unknown as Obj;
       return { ...set, sample: true, assets: [...set.assets, ...content.assets], items: [...set.items, ...content.items], ext: { labelIt: { header: 'x' }, labelItFile: { id: 'a', lesson: 'b', status: 'sample' } } };
     };
@@ -278,8 +303,8 @@ describe('damaged sets', () => {
   });
   it('takes no more than 200 shapes for one picture, and names the others', () => {
     const board = withShapes(...Array.from({ length: 150 }, (_, i) => rect(`s${i + 1}`, 0, 0)), ...Array.from({ length: 100 }, (_, i) => ({ ...rect(`t${i + 151}`, 0, 0), kind: 'text' as const, text: 'x' })));
-    const set = boardToSet(board, info);
-    // Saving keeps every shape; it only stops looking for answers.
+    const set = toSet(board, info);
+    // Saving keeps every shape.
     expect([itemOf(set).masks.length, itemOf(set).texts.length]).toEqual([150, 100]);
     const view = setToBoards(set);
     expect(view.boards[0]!.shapes).toHaveLength(200);
@@ -294,20 +319,39 @@ describe('damaged sets', () => {
     expect(answersOf(withShapes(rect('s1', 0, 0), text('t1', 600), text('t2', 598)))[0]).toHaveLength(1200);
     const board = withShapes(rect('s1', 0, 0), text('t1', 600), text('t2', 599));
     expect(answersOf(board)).toEqual([undefined]);
+    expect(save(board).leftOut).toEqual([{ item: 'picture-1', part: 's1', reason: expect.stringContaining('1200') }]);
     expect(roundTrip(board).boards).toStrictEqual([board]);
+  });
+  it('fills answers past 200 shapes too, and says so when a board is too full to finish', () => {
+    // Each mask over its own word, on a grid.
+    const grid = (n: number) => withShapes(...Array.from({ length: n }, (_, i) => {
+      const [x, y] = [(i % 40) / 40, Math.floor(i / 40) / 100];
+      return [rect(`s${i}`, x, y, 0.02, 0.009), { ...rect(`t${i}`, x, y, 0.02, 0.009), kind: 'text' as const, text: `word ${i}` }];
+    }).flat());
+    for (const extra of [0, 1, 2]) {
+      const board = grid(100);
+      for (let i = 0; i < extra; i += 1) board.shapes.push(rect(`s${100 + i}`, 0.9, 0.9, 0.05, 0.05));
+      expect(answersOf(board).filter(Boolean)).toEqual(Array.from({ length: 100 }, (_, i) => `word ${i}`));
+      expect(save(board).leftOut).toEqual([]);
+    }
+    const { set, leftOut } = save(grid(4000));
+    const blank = itemOf(set).masks.filter((mask) => mask.answer === undefined).map((mask) => mask.id);
+    expect(blank.length).toBeGreaterThan(0);
+    expect(blank.length).toBeLessThan(4000);
+    expect(leftOut.map(({ part }) => part)).toEqual(blank);
   });
   it('the work and the file grow with the input, not with its square', () => {
     /** The fastest of three, so that a busy machine does not decide the result. */
     const time = (run: () => unknown) => Math.min(...[1, 2, 3].map(() => { const from = performance.now(); run(); return performance.now() - from; }));
     const digits = (n: number) => { const set = sampleSet(); itemOf(set).masks[0]!.id = `${'1'.repeat(n)}x`; itemOf(set).masks[1]!.group = `${'1'.repeat(n)}x`; return () => setToBoards(set); };
     const many = (n: number) => withShapes(...Array.from({ length: n }, (_, i) => rect(`s${i}`, 0, 0)), ...Array.from({ length: n }, (_, i) => ({ ...rect(`t${i}`, 0, 0), kind: 'text' as const, text: 'word' })));
-    const opened = (n: number) => { const set = boardToSet(many(n), info); return () => setToBoards(set); };
-    const saved = (n: number) => { const board = many(n); return () => boardToSet(board, info); };
+    const opened = (n: number) => { const set = toSet(many(n), info); return () => setToBoards(set); };
+    const saved = (n: number) => { const board = many(n); return () => toSet(board, info); };
     // Four times the input takes 16 times as long when the work is quadratic. The 5 ms allows for tiny times.
     for (const [make, n] of [[digits, 10_000], [opened, 1000], [saved, 1000]] as const) {
       expect(time(make(4 * n)), make.name).toBeLessThan(10 * (time(make(n)) + 5));
     }
-    const size = (n: number) => JSON.stringify(boardToSet(many(n), info)).length;
+    const size = (n: number) => JSON.stringify(toSet(many(n), info)).length;
     expect(size(4000)).toBeLessThan(5 * size(1000));
   }, 60_000);
   it('names a very long list of things without running out of stack', () => {
@@ -371,7 +415,7 @@ describe('1,000 seeded round trips', () => {
     let overlapping = 0;
     for (let seed = 1; seed <= 1000; seed += 1) {
       const board = randomBoard(seeded(seed));
-      const set = viaFile(boardToSet(board, info));
+      const set = viaFile(toSet(board, info));
       expect(validate(set), `seed ${seed}`).toEqual([]);
       const { boards, leftOut, lastId } = setToBoards(set);
       expect(leftOut).toEqual([]);
@@ -380,7 +424,7 @@ describe('1,000 seeded round trips', () => {
       expect(round(boards), `seed ${seed}`).toEqual(round([board]));
       for (const shape of board.shapes) expect(Number(shape.id.slice(1))).toBeLessThanOrEqual(lastId);
       // Saving what was read changes nothing at all.
-      expect(viaFile(boardToSet(boards[0]!, info)), `seed ${seed}`).toEqual(set);
+      expect(viaFile(toSet(boards[0]!, info)), `seed ${seed}`).toEqual(set);
       if (itemOf(set).masks.filter((mask) => mask.answer !== undefined).length > 1) overlapping += 1;
     }
     expect(overlapping).toBeGreaterThan(100);
@@ -402,7 +446,7 @@ describe('1,000 seeded round trips', () => {
       expect(validate(set), `seed ${seed}`).toEqual([]);
       expect(setToLabelSets(set), `seed ${seed}`).toStrictEqual({ pictures: [picture], leftOut: [] });
       // Through the editor and back: every mask keeps its words.
-      const again = boardToSet(setToBoards(set).boards[0]!, info);
+      const again = toSet(setToBoards(set).boards[0]!, info);
       expect(itemOf(again).masks.map(({ id, answer }: Mask) => [id, answer])).toEqual(labels.map(({ id, text }) => [id, text]));
     }
   }, 60_000);

@@ -21,7 +21,8 @@ export interface NewSet {
 
 /** Something one side cannot hold: a whole item, or one `part` of it (a mask, a text or a field such as `tags`). */
 export interface LeftOut {
-  item: string;
+  /** Missing when the part belongs to the set itself. */
+  item?: string;
   part?: string;
   reason: string;
 }
@@ -33,6 +34,8 @@ const UNTITLED = 'Label it';
 const TITLE_MAX = LIMITS.set.title.max;
 /** The most masks and texts one picture opens with: the plan's limit for the shapes of a diagram. It gives none for a picture. */
 const SHAPES_MAX = DIAGRAM_LIMITS.shapes;
+/** The most corners of masks one save compares with texts: enough for 2,000 rectangles over 2,000 texts, and quick. */
+const CHECKS_MAX = 4_000_000;
 /** The longest answer made from covered text: the plan's limit for a card's back. */
 const ANSWER_MAX = LIMITS.term.back.max;
 
@@ -63,6 +66,21 @@ const isEmpty = (value: unknown): boolean =>
 /** The fields of `owner` that say something and are not in `known`. */
 const moreIn = (owner: object, known: readonly string[]): string[] => Object.entries(owner)
   .filter(([key, value]) => !known.includes(key) && !isEmpty(value) && !(record(value) && Object.values(value).every(isEmpty))).map(([key]) => key);
+
+/** The fields of a set that are read, or that say only what kind of file it is. `ext.labelItFile` names the file it came from. */
+const SET_FIELDS = ['format', 'version', 'id', 'title', 'language', 'created', 'updated', 'author', 'sample', 'assets', 'items', 'ext'];
+
+/** Names every field of the set itself that `place` has no room for. */
+function nameSetExtras(set: Obj, place: string, leftOut: LeftOut[]): void {
+  const reason = `${place} has no place for this.`;
+  const ext = record(set.ext) ? set.ext : {};
+  const own = moreIn(savedOn(set), place === EDITOR ? ['header'] : []);
+  const parts = [
+    ...(place === CONTENT && set.title !== UNTITLED && !isEmpty(set.title) ? ['title'] : []), ...moreIn(set, SET_FIELDS),
+    ...moreIn(ext, ['labelIt', 'labelItFile']).map((key) => `ext.${key}`), ...own.map((key) => `ext.labelIt.${key}`),
+  ];
+  for (const part of parts) leftOut.push({ part, reason });
+}
 
 /** Names every field of an item, its masks and its texts that `place` has no room for. `known` is what it reads from `ext.labelIt`. */
 function nameExtras({ id, item, masks, texts }: Read, place: string, known: readonly string[], leftOut: LeftOut[]): void {
@@ -176,32 +194,56 @@ function covers(mask: Shape, p: Point): boolean {
   return inside;
 }
 
+/** The text shapes that say something, in reading order. */
+const readingOrder = (shapes: readonly Shape[]): Shape[] =>
+  shapes.filter((shape) => !isMask(shape) && isText(shape.text)).sort((a, b) => a.y - b.y || a.x - b.x);
+
 /**
- * The words of the text shapes whose middle is under the mask, in reading order. Undefined when there are none, or more
- * than an answer can hold: nothing is cut, and the words are still there as text shapes.
+ * The words whose middle is under the mask, from texts in reading order. Undefined when there are none, and 'too-long'
+ * when they are more than an answer can hold: nothing is cut, and the words are still there as text shapes.
  */
-function coveredText(mask: Shape, texts: readonly Shape[]): string | undefined {
-  const found = texts.filter((text) => isText(text.text) && covers(mask, centerOf(text))).sort((a, b) => a.y - b.y || a.x - b.x);
+function coveredText(mask: Shape, texts: readonly Shape[]): { words: string } | 'too-long' | undefined {
+  const found = texts.filter((text) => covers(mask, centerOf(text)));
+  if (found.length === 0) return undefined;
   // Counted before joining, so a picture full of long texts never makes a huge string.
   const length = found.reduce((sum, { text }) => sum + text!.length + 2, -2);
-  return found.length > 0 && length <= ANSWER_MAX ? found.map(({ text }) => text).join('; ') : undefined;
+  return length <= ANSWER_MAX ? { words: found.map(({ text }) => text).join('; ') } : 'too-long';
 }
 
 /** Moving and resizing can leave a number a hair outside the picture, which the format does not allow. */
 const tidy = (value: number): number => (value < 0 && value > -1e-9 ? 0 : value > 1 && value < 1 + 1e-9 ? 1 : value);
 const tidyBox = ({ x, y, w, h }: Box): Box => ({ x: tidy(x), y: tidy(y), w: tidy(w), h: tidy(h) });
 
-/**
- * Every shape is saved. Only a board within `SHAPES_MAX` gets answers from its texts, because each mask is compared with
- * each text.
- */
-export function boardToSet(board: LabelBoard, { id, now }: NewSet): StudySet {
+export interface SavedBoard {
+  set: StudySet;
+  /** The masks that were saved without words they should have had, each with a reason. Every shape itself is saved. */
+  leftOut: LeftOut[];
+}
+
+export function boardToSet(board: LabelBoard, { id, now }: NewSet): SavedBoard {
   const { picture, shapes, mode, header, extra, answers } = board;
   const texts = shapes.filter((shape) => !isMask(shape));
-  const readable = shapes.length <= SHAPES_MAX ? texts : [];
+  const readable = readingOrder(texts);
+  const leftOut: LeftOut[] = [];
+  let checks = 0;
+  /** A mask's own words while it is still on their place, or else those it covers. */
+  const answerOf = (mask: Shape): string | undefined => {
+    const known = Object.hasOwn(answers, mask.id) ? answers[mask.id]! : undefined;
+    if (known && inBox(known.at, mask)) return known.text;
+    // Each mask is compared with each text, so the work has a limit. A smaller mask later on may still fit in it.
+    const cost = readable.length * Math.max(1, mask.points?.length ?? 1);
+    const fits = checks + cost <= CHECKS_MAX;
+    if (fits) checks += cost;
+    const covered = fits ? coveredText(mask, readable) : undefined;
+    if (typeof covered === 'object') return covered.words;
+    const reason = !fits ? 'This picture has too many masks and texts to find the words under this mask.'
+      : covered === 'too-long' ? `The words under it are longer than an answer can be (${ANSWER_MAX} characters).`
+        : known ? 'It was moved off the place its words were written for.' : '';
+    if (reason) leftOut.push({ item: board.id, part: mask.id, reason });
+    return undefined;
+  };
   const masks = shapes.filter(isMask).map((shape): Mask => {
-    const known = Object.hasOwn(answers, shape.id) ? answers[shape.id]! : undefined;
-    const answer = known && inBox(known.at, shape) ? known.text : coveredText(shape, readable);
+    const answer = answerOf(shape);
     return {
       id: shape.id, shape: shape.kind as Mask['shape'], ...tidyBox(shape),
       ...(shape.points ? { points: shape.points.map(({ x, y }) => ({ x: tidy(x), y: tidy(y) })) } : {}),
@@ -218,26 +260,29 @@ export function boardToSet(board: LabelBoard, { id, now }: NewSet): StudySet {
     texts: texts.map((shape) => ({ id: shape.id, ...tidyBox(shape), text: shape.text ?? '' })), mode,
     ...(Object.keys(kept).length > 0 ? { ext: { labelIt: kept } } : {}),
   };
-  return {
+  const set: StudySet = {
     format: 'cueory-study-set', version: 1, id, title: asTitle ? header : UNTITLED, description: '', language: 'en',
     created: now, updated: now, author: { name: '', origin: 'user' }, sample: false,
     scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [assetOf('picture', picture)], items: [item],
     ...(asTitle || header === '' ? {} : { ext: { labelIt: { header } } }),
   };
+  return { set, leftOut };
 }
 
 function assetOf(id: string, { src, alt, width, height, credit }: LabelImage): Asset {
   return { id, kind: 'image', path: src, alt, width, height, credit };
 }
 
-/** Hands out ids that are not in `taken`, keeping an id as it is whenever it is free. */
-function idGiver(taken: Set<string>): (id: string) => string {
+/** Hands out ids that are not in `taken`, keeping an id as it is whenever it is free. A new one is at most `max` long. */
+function idGiver(taken: Set<string>, max = Number.POSITIVE_INFINITY): (id: string) => string {
   const next = new Map<string, number>();
   return (id) => {
     let free = id;
-    for (let n = next.get(id) ?? 2; taken.has(free); n += 1) {
-      free = `${id}-${n}`;
-      next.set(id, n + 1);
+    // Room for the number is taken off the end, so long ids that start the same count on together.
+    const stem = id.slice(0, max - 8);
+    for (let n = next.get(stem) ?? 2; taken.has(free); n += 1) {
+      free = `${stem}-${n}`;
+      next.set(stem, n + 1);
     }
     taken.add(free);
     return free;
@@ -285,6 +330,7 @@ export function setToBoards(set: StudySet): BoardsView {
   const title = typeof file.title === 'string' ? file.title : '';
   const header = title !== UNTITLED ? title : typeof saved === 'string' ? saved : '';
   const ids: string[] = [];
+  nameSetExtras(file, EDITOR, leftOut);
 
   const boards = read.map((one): LabelBoard => {
     const { id, item, image, masks, texts } = one;
@@ -307,10 +353,12 @@ export function setToBoards(set: StudySet): BoardsView {
       ...(points ? { points: points.map((p) => ({ x: p.x, y: p.y })) } : {}), ...(group === undefined ? {} : { group: groups.get(group)! }),
     }));
     const textShapes = texts.map((text, i): Shape => ({ id: shapeIds[masks.length + i]!, kind: 'text', text: text.text, ...boxOf(text) }));
+    const readable = readingOrder(textShapes);
     const answers = masks.flatMap(({ answer }, i): Array<[string, { text: string; at: Point }]> => {
       const shape = maskShapes[i]!;
       // Words a text shape already gives are read from it again, so that editing the text changes the answer.
-      return answer === undefined || answer === coveredText(shape, textShapes) ? [] : [[shape.id, { text: answer, at: centerOf(shape) }]];
+      const covered = answer === undefined ? undefined : coveredText(shape, readable);
+      return answer === undefined || (typeof covered === 'object' && covered.words === answer) ? [] : [[shape.id, { text: answer, at: centerOf(shape) }]];
     });
 
     const kept = savedOn(item);
@@ -353,7 +401,7 @@ const moreOf = (label: Label): Array<[string, unknown]> => Object.entries(label)
  * id. A picture whose id is taken gets a new one, and its own is kept in `ext`.
  */
 export function labelSetsToSet(pictures: readonly LabelSet[], { id, now }: NewSet, { title = UNTITLED, status = 'sample' as ItemStatus } = {}): StudySet {
-  const give = idGiver(new Set());
+  const give = idGiver(new Set(), LIMITS.item.id.max);
   const ids = pictures.map((picture) => give(picture.id));
   return structuredClone({
     format: 'cueory-study-set', version: 1, id, title, description: '', language: 'en', created: now, updated: now,
@@ -415,6 +463,7 @@ function labelSetOf(one: Read, leftOut: LeftOut[]): LabelSet | undefined {
 /** The pictures of a set as content: covers with words, in percent. The board's own `parseSet` accepts each of them. */
 export function setToLabelSets(set: StudySet): { pictures: LabelSet[]; leftOut: LeftOut[] } {
   const leftOut: LeftOut[] = [];
+  nameSetExtras(record(set) ? set : {}, CONTENT, leftOut);
   const pictures = readItems(set, leftOut).flatMap((one) => labelSetOf(one, leftOut) ?? []);
   return { pictures, leftOut };
 }
@@ -445,6 +494,7 @@ export function setToLabelFile(set: StudySet): { file: LabelItFile; leftOut: Lef
   // Sorted out before reading: a draft never ends up in a file that says it is a sample.
   const samples: Obj[] = [];
   const leftOut: LeftOut[] = [];
+  nameSetExtras(set as unknown as Obj, CONTENT, leftOut);
   list(set.items).forEach((item, index) => {
     if (record(item) && item.status === 'sample') samples.push(item);
     else leftOut.push({ item: nameOf(item, index), reason: 'A content file holds only samples.' });
