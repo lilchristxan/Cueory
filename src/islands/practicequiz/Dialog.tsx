@@ -41,6 +41,8 @@ export function Dialog({ title, onClose, children, footer, tabs, size = 'small',
   // must still work from there.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // The break note, and the break ideas it opens, can be on top. They have their own keys.
+      if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
