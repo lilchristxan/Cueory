@@ -46,6 +46,8 @@ export function Review({ picture, shapes, cards, session, mode, header, extra, o
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   onKey.current = (event) => {
     if (!card || event.altKey || event.ctrlKey || event.metaKey) return;
+    // A click on a dialog's plain text leaves the focus on the page, so the key would act on the card behind it.
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
     if ((event.target as HTMLElement | null)?.closest?.('button, a, input, select, textarea, [role="dialog"], [role="radio"]')) return;
     if (side === 'front' && (event.key === ' ' || event.key === 'Enter')) {
       event.preventDefault();

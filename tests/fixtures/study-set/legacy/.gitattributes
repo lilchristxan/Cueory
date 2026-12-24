@@ -1,0 +1,3 @@
+# The line ends, tabs and byte order marks in these files are what the test is about, so git must not touch them.
+*.csv -text
+*.tsv -text

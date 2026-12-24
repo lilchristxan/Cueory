@@ -31,6 +31,8 @@ export interface Question {
   /** The picture's own size in pixels, so the page keeps its space while it loads. */
   imageWidth?: number;
   imageHeight?: number;
+  /** Set on an imported select-all question with one correct choice, which the ticks alone would turn into single-answer. */
+  answerType?: 'multiple';
   choices: Choice[];
 }
 
@@ -70,8 +72,9 @@ export function filledChoices(question: Question): Choice[] {
   return question.choices.filter((choice) => choice.text.trim() !== '');
 }
 
-/** One ticked choice is single-answer, two or more is select-all-that-apply. */
+/** One ticked choice is single-answer, two or more is select-all-that-apply, unless an imported question says select-all. */
 export function inferType(question: Question): QuestionType {
+  if (question.answerType === 'multiple') return 'multiple';
   return filledChoices(question).filter((choice) => choice.correct).length >= 2 ? 'multiple' : 'single';
 }
 

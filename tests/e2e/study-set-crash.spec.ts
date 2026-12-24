@@ -1,0 +1,386 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { markPanelsSeen } from './clock';
+
+/**
+ * A crash inside the import and export dialog or "Study this set as..." closes only that part. The builder, and what the
+ * student wrote and has not saved, stay as they were. The crash is forced by making something the part calls throw.
+ */
+const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+const WORK = 'Written and not saved';
+
+interface Tool {
+  path: string;
+  /** Writes something that is nowhere else. */
+  write: (page: Page) => Promise<void>;
+  kept: (page: Page) => Promise<void>;
+  openImport: (page: Page) => Promise<void>;
+  menu?: string;
+}
+
+const field = (page: Page, name: string | RegExp) => page.getByRole('textbox', { name }).first();
+const importButton = async (page: Page) => page.getByRole('button', { name: 'Import', exact: true }).click();
+
+const TOOLS: Record<string, Tool> = {
+  cards: {
+    path: '/cards',
+    write: async (page) => {
+      await page.getByRole('button', { name: 'New set' }).click();
+      for (const [i, text] of [WORK, 'red', 'pear', 'blue'].entries()) {
+        if (i === 3) await page.getByRole('button', { name: 'Add card' }).click();
+        await page.locator('[data-control="front"]').nth(i).fill(text);
+        await page.locator('[data-control="back"]').nth(i).fill(`back ${i}`);
+      }
+    },
+    kept: async (page) => expect(page.locator('[data-control="front"]').first()).toHaveValue(WORK),
+    openImport: importButton,
+    menu: 'More actions',
+  },
+  'practice quiz': {
+    path: '/practice-quiz',
+    write: async (page) => {
+      await field(page, /^Question/).fill(WORK);
+      await page.getByRole('textbox', { name: /choice/i }).nth(0).fill('apple');
+      await page.getByRole('textbox', { name: /choice/i }).nth(1).fill('red');
+      await page.getByRole('checkbox').first().click();
+    },
+    kept: async (page) => expect(field(page, /^Question/)).toHaveValue(WORK),
+    openImport: importButton,
+    menu: 'More actions',
+  },
+  'fill-in': {
+    path: '/fill-in',
+    write: async (page) => {
+      await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from(`${WORK} [[here]].\r\n`) });
+      await expect(page.locator('[data-line]')).toContainText(WORK);
+    },
+    kept: async (page) => expect(page.locator('[data-line]').first()).toContainText(WORK),
+    openImport: async (page) => {
+      await page.getByRole('button', { name: 'More options' }).click();
+      await page.getByRole('menuitem', { name: 'Export study set' }).click();
+    },
+    menu: 'More options',
+  },
+  notebook: {
+    path: '/notebook?preview=1',
+    write: async (page) => {
+      await expect(page.locator('.nb-prose')).toBeVisible();
+      await page.getByLabel('Page title').fill(WORK);
+    },
+    kept: async (page) => expect(page.getByLabel('Page title')).toHaveValue(WORK),
+    openImport: async (page) => {
+      const row = page.getByRole('button', { name: 'Export all' });
+      if (!(await row.isVisible())) await page.getByRole('button', { name: 'Pages and search' }).first().click();
+      await row.click();
+    },
+  },
+};
+
+/** A study set that every tool has to convert, so opening it runs the whole reader. */
+const foreign = JSON.stringify({
+  format: 'cueory-study-set', version: 1, id: 'set-neutral-01', title: 'Neutral words', description: '', language: 'en', created: '2026-12-18T17:00:00Z',
+  updated: '2026-12-18T17:00:00Z', author: { name: '', origin: 'user' }, sample: false, scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [],
+  items: [{ id: 't1', kind: 'term', status: 'draft', tags: [], sourceIds: [], created: '2026-12-18T17:00:00Z', updated: '2026-12-18T17:00:00Z', front: 'apple', back: 'fruit' }],
+});
+
+/** Sets with something each tool can add. */
+const foreign_ = JSON.stringify({ ...JSON.parse(foreign), items: ['apple', 'pear', 'red', 'blue'].flatMap((word, i) => {
+  const base = { ...JSON.parse(foreign).items[0], id: `t${i}` };
+  const { front: _front, back: _back, ...rest } = base;
+  return [
+    { ...base, front: word, back: `back of ${word}` },
+    { ...rest, id: `c${i}`, kind: 'cloze', text: `Here is [[${word}]].`, distractors: [] },
+  ];
+}) });
+const note_ = JSON.stringify({ ...JSON.parse(foreign), items: [{ id: 'n1', kind: 'note', status: 'draft', tags: [], sourceIds: [], created: '2026-12-18T17:00:00Z', updated: '2026-12-18T17:00:00Z', title: 'Another page', doc: null, courseId: 'fundamentals', trashed: false }] });
+
+/** Makes one browser function throw, and puts it back. */
+const break_ = (page: Page, name: 'randomUUID' | 'getRandomValues' | 'structuredClone' | 'normalize') => page.evaluate((key) => {
+  const owner = (key === 'structuredClone' ? window : key === 'normalize' ? String.prototype : crypto) as unknown as Record<string, unknown>;
+  const real = owner[key];
+  Object.defineProperty(owner, key, { configurable: true, writable: true, value: () => { throw new Error('forced by the test'); } });
+  (window as unknown as { mend: () => void }).mend = () => Object.defineProperty(owner, key, { configurable: true, writable: true, value: real });
+}, name);
+const mend = (page: Page) => page.evaluate(() => (window as unknown as { mend: () => void }).mend());
+
+const note = (page: Page) => page.getByTestId('study-crash');
+const importDialog = (page: Page) => page.getByTestId('study-set-dialog');
+const switcher = (page: Page) => page.getByRole('dialog', { name: 'Study this set as' });
+
+async function closedCleanly(page: Page, tool: Tool) {
+  await expect(note(page)).toContainText('Something went wrong. Your work is still here.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tool.kept(page);
+  await expect.poll(() => page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null)).toBe(true);
+}
+
+for (const [name, tool] of Object.entries(TOOLS)) {
+  test.describe(name, () => {
+    test.beforeEach(async ({ page }) => {
+      await markPanelsSeen(page);
+      await page.goto(tool.path);
+      await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+      await tool.write(page);
+    });
+
+    test('a crash as import and export opens leaves the work, and Try again opens it', async ({ page }) => {
+      await break_(page, 'randomUUID');
+      await tool.openImport(page);
+      await closedCleanly(page, tool);
+      const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+      expect(result.violations.map((v) => v.id)).toEqual([]);
+      await mend(page);
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await expect(importDialog(page)).toBeVisible();
+      await expect(note(page)).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(importDialog(page)).toHaveCount(0);
+      await tool.kept(page);
+    });
+
+    test('a crash while reading an import leaves the work', async ({ page }) => {
+      await tool.openImport(page);
+      await importDialog(page).getByRole('tab', { name: 'Paste' }).click();
+      await break_(page, 'structuredClone');
+      await importDialog(page).getByRole('textbox').first().fill(foreign);
+      await closedCleanly(page, tool);
+      await note(page).getByRole('button', { name: 'Close' }).click();
+      await expect(note(page)).toHaveCount(0);
+      await tool.kept(page);
+    });
+
+    test('Try again brings back what was pasted, also when the paste itself is the cause', async ({ page }) => {
+      await tool.openImport(page);
+      await importDialog(page).getByRole('tab', { name: 'Paste' }).click();
+      const paste = importDialog(page).getByRole('textbox').first();
+      await break_(page, 'structuredClone');
+      await paste.fill(foreign);
+      const again = note(page).getByRole('button', { name: 'Try again' });
+      await again.click();
+      // It failed again on the same words, so the third time it shows them without reading them.
+      await again.click();
+      await expect(paste).toHaveValue(foreign);
+      await expect(importDialog(page).getByRole('alert')).toHaveText('This could not be read. Change it, or choose a file.');
+      await mend(page);
+      await paste.fill(`${foreign} `);
+      await expect(importDialog(page).getByRole('alert')).toHaveCount(0);
+      await expect(importDialog(page).locator('.ss-report')).toBeVisible();
+      await tool.kept(page);
+    });
+
+    test('a failure in the Import button, or while a file is chosen, is said and leaves everything', async ({ page }) => {
+      const logged: string[] = [];
+      page.on('console', (message) => { if (message.type() === 'error') logged.push(message.text()); });
+      await tool.openImport(page);
+      await importDialog(page).getByRole('tab', { name: 'File' }).click();
+      await page.evaluate(() => {
+        const size = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!;
+        Object.defineProperty(Blob.prototype, 'size', { configurable: true, get() { Object.defineProperty(Blob.prototype, 'size', size); throw new Error('forced by the test'); } });
+      });
+      const chosen = { name: 'set.cueory.json', mimeType: 'application/json', buffer: Buffer.from(name === 'notebook' ? note_ : foreign_) };
+      const input = importDialog(page).locator('input[type="file"]');
+      await input.setInputFiles(chosen);
+      await expect(importDialog(page).getByRole('alert')).toHaveText('That file could not be read.');
+      await input.setInputFiles(chosen);
+      const add = importDialog(page).getByRole('button', { name: /^Import \d/ });
+      await expect(add).toBeVisible();
+      // From the click on, the first list the button goes through throws, once.
+      await page.evaluate(() => {
+        document.addEventListener('click', () => {
+          const { map } = Array.prototype;
+          Array.prototype.map = () => { Array.prototype.map = map; throw new Error('forced by the test'); };
+        }, { capture: true, once: true });
+      });
+      await add.click();
+      await expect(importDialog(page).getByRole('alert')).toHaveText('This could not be added. Try again.');
+      expect(logged.filter((text) => text.includes('forced by the test')).length).toBeGreaterThanOrEqual(2);
+      await tool.kept(page);
+      await add.click();
+      await expect(importDialog(page)).toHaveCount(0);
+    });
+
+    if (!tool.menu) return;
+    const menu = tool.menu;
+    const openSwitcher = async (page: Page) => {
+      await page.getByRole('button', { name: menu }).click();
+      await page.getByRole('menuitem', { name: 'Study this set as…' }).click();
+    };
+
+    test('a crash as the switcher opens leaves the work, gives focus back, and Try again opens it', async ({ page }) => {
+      await break_(page, 'getRandomValues');
+      await openSwitcher(page);
+      await closedCleanly(page, tool);
+      await expect(page.getByRole('button', { name: menu })).toBeFocused();
+      await mend(page);
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await expect(switcher(page)).toBeVisible();
+      await expect(note(page)).toHaveCount(0);
+    });
+
+    test('a crash while choosing a tool leaves the work', async ({ page }) => {
+      await openSwitcher(page);
+      await expect(switcher(page)).toBeVisible();
+      await break_(page, 'structuredClone');
+      await switcher(page).getByRole('radio').last().click({ force: true });
+      await closedCleanly(page, tool);
+      await expect(page.getByRole('button', { name: menu })).toBeFocused();
+    });
+
+    test('a crash message goes away with the edit view, and there is never more than one', async ({ page }) => {
+      const messages = page.locator('.study-set-loading');
+      await break_(page, 'randomUUID');
+      await tool.openImport(page);
+      await expect(note(page)).toBeVisible();
+      await mend(page);
+      await break_(page, 'getRandomValues');
+      await openSwitcher(page);
+      await expect(note(page)).toBeVisible();
+      await expect(messages).toHaveCount(1);
+      await mend(page);
+      await break_(page, 'randomUUID');
+      await tool.openImport(page);
+      await expect.poll(() => messages.count()).toBe(1);
+      await expect(note(page)).toBeVisible();
+      await mend(page);
+      await page.getByRole('button', { name: /^(Study|Take quiz)$/ }).first().click();
+      await expect(page.getByRole('button', { name: /^(Study|Take quiz)$/ })).toHaveCount(0);
+      await expect(messages).toHaveCount(0);
+      await page.getByRole('button', { name: /^(Edit set|Edit quiz|Back to editing)$/ }).first().click();
+      await tool.kept(page);
+      await expect(messages).toHaveCount(0);
+    });
+
+    test('a second crash in a row clears the changes made in the switcher, and says so', async ({ page }) => {
+      await openSwitcher(page);
+      const edit = switcher(page).getByRole('button', { name: 'Edit what we filled in' });
+      // A tool that fills something in, for each builder.
+      const mode = switcher(page).getByRole('radio', { name: name === 'fill-in' ? 'Cards' : 'Fill-in' });
+      await mode.check();
+      await edit.first().click();
+      await switcher(page).locator('form textarea').first().fill('Changed here [[word]]');
+      await switcher(page).getByRole('button', { name: 'Done' }).click();
+      await page.keyboard.press('Escape');
+      await break_(page, 'getRandomValues');
+      await openSwitcher(page);
+      await expect(note(page)).toContainText('Your work is still here.');
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await expect(note(page)).toContainText('Something went wrong. Your set is still here. Changes made in the study options were cleared.');
+      await tool.kept(page);
+      await mend(page);
+      await note(page).getByRole('button', { name: 'Try again' }).click();
+      await mode.check();
+      await expect(edit.first()).toBeVisible();
+      await expect(switcher(page).getByText('Changed here')).toHaveCount(0);
+    });
+
+    test('a crash while studying shows the builder again with the work in it', async ({ page }) => {
+      const sheets = () => page.locator('link[rel="stylesheet"]').count();
+      const before = await sheets();
+      await openSwitcher(page);
+      await switcher(page).getByRole('radio', { name: 'Learn' }).check();
+      await switcher(page).getByRole('button', { name: 'Study', exact: true }).click();
+      await page.getByRole('button', { name: 'Show answer' }).click();
+      await break_(page, 'normalize');
+      await page.getByRole('button', { name: 'Next card' }).click();
+      await closedCleanly(page, tool);
+      await expect(page.getByRole('button', { name: menu })).toBeFocused();
+      expect(await sheets()).toBe(before);
+    });
+  });
+}
+
+/** Fill-in and the notebook add a file that is fine as it is without opening the dialog, so a failure there is theirs to say. */
+for (const { name, input, chosen, message } of [
+  {
+    name: 'fill-in', input: 'Import CSV file', message: (page: Page) => page.locator('.fi-error'),
+    chosen: { name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('From the file [[here]].\r\n') },
+  },
+  {
+    name: 'notebook', input: 'Import notebook file', message: (page: Page) => page.locator('.nb-side [role="alert"]'),
+    chosen: { name: 'page.md', mimeType: 'text/markdown', buffer: Buffer.from('# From the file\n\nWords.') },
+  },
+]) {
+  test(`${name}: a failure while a file goes in without the dialog is said, and leaves the work and focus`, async ({ page }) => {
+    const tool = TOOLS[name]!;
+    const logged: string[] = [];
+    page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+    await markPanelsSeen(page);
+    await page.goto(tool.path);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+    await tool.write(page);
+    if (name === 'notebook' && !(await page.getByRole('button', { name: 'Export all' }).isVisible())) await page.getByRole('button', { name: 'Pages and search' }).first().click();
+    const opener = name === 'notebook' ? page.getByRole('button', { name: 'Export all' }) : page.getByRole('button', { name: 'More options' });
+    await opener.focus();
+    const file = page.getByLabel(input, { exact: true });
+
+    // While the file is read.
+    await page.evaluate(() => {
+      const size = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!;
+      Object.defineProperty(Blob.prototype, 'size', { configurable: true, get() { Object.defineProperty(Blob.prototype, 'size', size); throw new Error('forced by the test'); } });
+    });
+    await file.setInputFiles(chosen);
+    await expect(message(page)).toHaveText('That file could not be read.');
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+
+    // While what it says is worked out.
+    await break_(page, 'structuredClone');
+    await file.setInputFiles({ name: 'set.cueory.json', mimeType: 'application/json', buffer: Buffer.from(foreign) });
+    await expect(message(page)).toHaveText('That file could not be read.');
+    await mend(page);
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+
+    // While it is added: the list the tool goes through then holds what came from the file.
+    await page.evaluate(() => {
+      const list = Array.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+      for (const key of ['some', 'find']) {
+        const real = list[key]!;
+        list[key] = function broken(this: unknown[], ...args: unknown[]) {
+          const [first] = this as Array<{ segs?: unknown; courseId?: unknown } | undefined>;
+          if (first && typeof first === 'object' && (first.segs || first.courseId) && JSON.stringify(first).includes('From the file')) {
+            list[key] = real;
+            throw new Error('forced by the test');
+          }
+          return real.apply(this, args);
+        };
+      }
+    });
+    await file.setInputFiles(chosen);
+    await expect(message(page)).toHaveText('This could not be added. Try again.');
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+    await expect(page.getByText('From the file')).toHaveCount(0);
+    expect(logged.filter((text) => text.includes('forced by the test'))).toHaveLength(3);
+
+    await file.setInputFiles(chosen);
+    await expect(message(page).filter({ hasText: 'could not' })).toHaveCount(0);
+    await expect(page.getByText('From the file').or(page.locator('input[value="From the file"], textarea')).first()).toBeAttached();
+  });
+}
+
+test('an export that cannot be saved says so, and the dialog and focus stay', async ({ page }) => {
+  const tool = TOOLS.cards!;
+  const logged: string[] = [];
+  page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+  await page.goto(tool.path);
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+  await tool.write(page);
+  await tool.openImport(page);
+  await importDialog(page).getByRole('tab', { name: 'Export' }).click();
+  const save = importDialog(page).getByRole('button', { name: 'Save as JSON' });
+  await page.evaluate(() => {
+    const real = URL.createObjectURL;
+    URL.createObjectURL = () => { URL.createObjectURL = real; throw new Error('forced by the test'); };
+  });
+  const said = new Promise<string>((resolve) => page.once('dialog', (box) => { resolve(box.message()); void box.accept(); }));
+  await save.press('Enter');
+  expect(await said).toBe('The file could not be saved. Try again.');
+  await expect.poll(() => logged.filter((text) => text.includes('forced by the test')).length).toBe(1);
+  await expect(importDialog(page)).toBeVisible();
+  await expect(save).toBeFocused();
+  const [saved] = await Promise.all([page.waitForEvent('download'), save.press('Enter')]);
+  expect(saved.suggestedFilename()).toContain('.cueory.json');
+  await page.keyboard.press('Escape');
+  await tool.kept(page);
+});
