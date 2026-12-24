@@ -1,3 +1,4 @@
+@reference "./global.css";
 /* The flashcards builder at /cards (Christian's approved boards, 6 Dec 2026). Colours and sizes come from tokens.css. */
 
 .fc-app {
@@ -84,6 +85,13 @@
   line-height: 1.5;
   text-decoration: none;
   white-space: nowrap;
+}
+/* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
+@variant mathphone {
+  @variant max-builderbar {
+    .fc-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+    .fc-bar:has(button[aria-label='Keyboard shortcuts']) .fc-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+  }
 }
 .fc-button:hover:not([aria-disabled='true']) { background: var(--color-copper-glow); }
 .fc-button[data-quiet] { padding: 0 var(--nb-rem-1000); border-color: var(--color-control); background: transparent; color: var(--color-ink); }

@@ -14,6 +14,7 @@ for (const { name, route, choices, crossOut } of surfaces) {
     test(`${name} keeps its crossed-out choice in ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(route);
+      await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
       const group = page.locator(choices);
       const strike = group.getByTestId(crossOut).first();
       await expect(strike).toHaveAttribute('aria-pressed', 'false');
