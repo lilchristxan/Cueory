@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { VISIT_STORAGE_KEY } from '../../src/scripts/glovenote';
 import { isDesktopOfEachEngine } from './projects';
 
 /**
@@ -365,4 +366,69 @@ test('printing from Learn on the quiz page prints the card, not a blank sheet', 
   await expect(page.getByTestId('learn-prompt')).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('learn-prompt')).toBeVisible();
+});
+
+test('the same problem twice is read out twice', async ({ page }) => {
+  await makeCards(page, capitals);
+  await openSwitcher(page);
+  await pick(page, 'Fill-in');
+  await dialog(page).getByRole('button', { name: 'Edit what we filled in' }).first().click();
+  const alert = dialog(page).getByRole('alert');
+  await dialog(page).getByRole('textbox', { name: /^Line/ }).fill('No blank');
+  // A screen reader reads an alert when it appears, so each try has to make a new one.
+  for (const [button, words] of [['Done', 'It has no blank.'], ['Study', 'Finish or cancel this edit first.']] as const) {
+    await dialog(page).getByRole('button', { name: button, exact: true }).click();
+    await expect(alert).toHaveText(words);
+    await alert.evaluate((el) => el.setAttribute('data-first', ''));
+    await dialog(page).getByRole('button', { name: button, exact: true }).click();
+    await expect(dialog(page).locator('[role="alert"]:not([data-first])')).toHaveText(words);
+  }
+});
+
+test('focus is never lost when a control goes away', async ({ page }) => {
+  await makeCards(page, capitals);
+  await openSwitcher(page);
+  await pick(page, 'Fill-in');
+  const edit = dialog(page).getByRole('button', { name: 'Edit what we filled in' }).nth(1);
+  for (const button of ['Cancel', 'Done']) {
+    await edit.press('Enter');
+    await expect(dialog(page).getByRole('textbox', { name: /^Line/ })).toBeFocused();
+    await dialog(page).locator('form').getByRole('button', { name: button }).press('Enter');
+    await expect(edit).toBeFocused();
+  }
+  await start(page).press('Enter');
+  await expect(page.getByTestId('study-as-fill-in').getByRole('textbox', { name: 'Blank 1' })).toBeFocused();
+  await page.getByRole('button', { name: 'Back to editing' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  await openSwitcher(page);
+  await pick(page, 'Learn');
+  await start(page).press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Neutral words: Learn' })).toBeFocused();
+});
+
+test('the real break note shows over the dialog, closes with its own button, and leaves an open edit as it was', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-24T12:00:00Z') });
+  await makeCards(page, capitals);
+  await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, VISIT_STORAGE_KEY);
+  await openSwitcher(page);
+  await pick(page, 'Fill-in');
+  await dialog(page).getByRole('button', { name: 'Edit what we filled in' }).first().click();
+  const line = dialog(page).getByRole('textbox', { name: /^Line/ });
+  await line.fill('Capital of France: [[Paris]]');
+  // The note waits while a text box has focus.
+  await dialog(page).getByRole('radio', { name: 'Fill-in' }).focus();
+  await page.clock.fastForward(31 * 60_000);
+  const note = page.getByTestId('glove-note');
+  await expect(async () => {
+    await page.clock.runFor(1_000);
+    await expect(note).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 20_000 });
+  expect(await dialog(page).evaluate((el) => { const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.left + 8, box.top + 8)); })).toBe(false);
+  await note.getByRole('button', { name: 'close glove note' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(line).toHaveValue('Capital of France: [[Paris]]');
+  // Focus may be back on the page, and Escape still closes one thing at a time.
+  await page.keyboard.press('Escape');
+  await expect(line).toHaveCount(0);
+  await expect(dialog(page)).toBeVisible();
 });

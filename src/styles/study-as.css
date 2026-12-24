@@ -1,6 +1,7 @@
 /* "Study this set as..." (src/islands/study-as): the dialog's report and the bar around a borrowed study screen. The rest is the practice quiz's own classes. Sizes and colours come from tokens.css. */
 
 .pq-app.sa-host { display: contents; }
+.sa-host .pq-scrim { z-index: var(--layer-study-dialog); }
 
 .sa-body { display: flex; flex-direction: column; gap: var(--pq-rem-1000); }
 .pq-option.sa-option { min-height: var(--pq-tap); }

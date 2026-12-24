@@ -162,9 +162,12 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
             ))}
           </div>
           {error ? <p className="pq-error" role="alert">{error}</p> : null}
-          <p className="sa-summary" role="status" data-testid="study-as-summary">
-            {converted.length + defaulted.length} of {total} ready for {mode.label}
-          </p>
+          <div role="status">
+            <p className="sa-summary" data-testid="study-as-summary">
+              {converted.length + defaulted.length} of {total} ready for {mode.label}
+            </p>
+            {lost ? <p className="sa-note">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
+          </div>
           <Rows title={`${refused.length} cannot become ${mode.many} and ${stay(refused.length)}`} rows={refused} />
           <Rows title={`${tooLong.length} ${tooLong.length === 1 ? 'is' : 'are'} too long and ${stay(tooLong.length)}`} rows={tooLong} />
           {review.length ? (
@@ -207,7 +210,6 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
               </ul>
             </section>
           ) : null}
-          {lost ? <p className="sa-note" role="status">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
           {notes.map((note) => <p key={note} className="sa-note">{note}</p>)}
           <Rows title={`${converted.length} ${converted.length === 1 ? 'carries' : 'carry'} over`} rows={converted.map((row) => ({ ...row, reason: '' }))} />
         </div>

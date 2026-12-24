@@ -52,7 +52,9 @@ function fieldsOf(item: StudyItem): Field[] {
 /** Changes one item we filled in. Only the copy that is about to be studied changes, never the student's own set. */
 export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCancel }: Props) {
   const id = useId();
-  const [problem, setProblem] = useState('');
+  // The turn makes it a new element each time, so the same problem twice is read out twice.
+  const [{ turn, text: problem }, setSaid] = useState({ turn: 0, text: '' });
+  const setProblem = (text: string) => setSaid((last) => ({ turn: last.turn + 1, text }));
   const form = useRef<HTMLFormElement>(null);
   const focusFirst = () => form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
   const heldBefore = useRef(held);
@@ -85,7 +87,7 @@ export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCa
           </select>
         </div>
       )) : null}
-      {problem ? <p id={`${id}-problem`} className="pq-error" role="alert">{problem}</p> : null}
+      {problem ? <p key={turn} id={`${id}-problem`} className="pq-error" role="alert">{problem}</p> : null}
       <div className="sa-form-actions">
         <button type="button" className="pq-button pq-button-quiet" onClick={onCancel}>Cancel</button>
         <button type="submit" className="pq-button pq-button-primary">Done</button>
