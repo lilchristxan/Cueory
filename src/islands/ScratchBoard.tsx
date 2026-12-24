@@ -24,7 +24,6 @@ export interface BoardProps {
   backHref: string;
   closeHref: string;
   homeHref: string;
-  flagHref: string;
   kicker: string;
   trail?: string;
   progress?: Progress;
@@ -45,7 +44,7 @@ export interface BoardProps {
 }
 
 export default function ScratchBoard(props: BoardProps) {
-  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc, pretest } = props;
+  const { activity, crumbs, backHref, closeHref, homeHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc, pretest } = props;
   const countRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (pretest?.focus) countRef.current?.focus(); }, [pretest?.focus]);
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
@@ -92,7 +91,7 @@ export default function ScratchBoard(props: BoardProps) {
             <IconButton icon="calc" label="Calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
             <FullscreenButton className="mb-btn" extra={{ 'data-v': 'ghost', 'data-hide-phone': 'true' }} />
-            <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} hidePhone />
+            <IconButton icon="close" label={pretest ? 'Close the pre-test' : 'Close practice'} href={closeHref} hidePhone />
             <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} fullscreen closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
           </div>
         </header>
@@ -115,7 +114,7 @@ export default function ScratchBoard(props: BoardProps) {
           <span className="mb-sample" data-testid="sample-label">Sample, held for nurse review</span>
           {canRead ? <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
           {extraActions}
-          <IconButton icon="flag" label="Flag this question" variant="bare" href={flagHref} testId="flag" />
+          <IconButton icon="flag" label="Flag this question" variant="bare" flagOpener testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
           {afterPrimary}
           {pretest?.showSkip ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}

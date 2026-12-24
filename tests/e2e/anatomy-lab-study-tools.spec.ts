@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { renderedSize } from './tap-target-rules';
 import { openLabPanels, searchField } from './anatomy-lab-panels';
 
 /**
@@ -252,13 +253,13 @@ test.describe('anatomy lab study tools', () => {
     const count = await buttons.count();
     expect(count).toBeGreaterThan(5);
     for (let i = 0; i < count; i++) {
-      const box = await buttons.nth(i).boundingBox();
-      expect(box, `tools button ${i}`).not.toBeNull();
-      expect(box!.width, `tools button ${i} width`).toBeGreaterThanOrEqual(44);
-      expect(box!.height, `tools button ${i} height`).toBeGreaterThanOrEqual(44);
+      expect(await buttons.nth(i).boundingBox(), `tools button ${i}`).not.toBeNull();
+      const size = await renderedSize(buttons.nth(i));
+      expect(size.width, `tools button ${i} width`).toBeGreaterThanOrEqual(44);
+      expect(size.height, `tools button ${i} height`).toBeGreaterThanOrEqual(44);
     }
     const summary = tools(page).locator('summary');
-    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await renderedSize(summary)).height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
     // The group collapses from the keyboard and opens again.

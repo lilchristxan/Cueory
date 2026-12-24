@@ -136,6 +136,20 @@ describe('sky WCAG math (W19, #1545)', () => {
     }
   });
 
+  it('backs the "still building" strip on sky pages with the proven 90% veil, in every sky state', () => {
+    const css = readFileSync(new URL('../../src/styles/skyink.css', import.meta.url), 'utf8');
+    const rule = css.match(/\.building-strip \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toContain('background-color: var(--sky-ink-backplate)');
+    expect(rule).toContain('background-image: none');
+    expect(css).toContain('--sky-ink-veil-alpha: 0.90');
+    for (const p of palettes) {
+      // The strip text is the matched ink and ink-soft links; the worst sky colour behind it is any sky.
+      for (const ink of [p.ink, p.soft]) {
+        expect(worstContrast(ink, veilBounds(anySky, p.veil, PROPOSED_HOME_VEIL)).ratio).toBeGreaterThanOrEqual(AA);
+      }
+    }
+  });
+
   it('flags a real reference lightning-core failure for unbacked light ink', () => {
     // At FL=1, directly on the bolt with uv.y<=.78, the reference adds
     // .75/.8/1 * .25 (minimum flash) plus .9/.93/1 * 1.35 (core + halo).

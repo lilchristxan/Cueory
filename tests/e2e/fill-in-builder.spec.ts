@@ -563,7 +563,7 @@ test('signed in (preview): Save and Save and study replace Sign in to save, and 
   expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).filter(([key]) => key !== 'cueory-glove-note').sort()]))).toBe(before);
 });
 
-test('print: worksheet pages first, the answer key last, with a page break before it', async ({ page }, info) => {
+test('print: worksheet pages first, the answer key last, with a page break before it', async ({ page, browserName }, info) => {
   await open(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen basics');
   await importCsv(page, blanked);
@@ -591,7 +591,9 @@ test('print: worksheet pages first, the answer key last, with a page break befor
   // Only the pages print: the editor behind the dialog is hidden in print.
   await expect(page.locator('.fi-bar')).toBeHidden();
   await expect(page.locator('.fi-print-side')).toBeHidden();
-  if (sizeOf(info) === 'desktop' && info.project.use.browserName !== 'webkit' && info.project.use.browserName !== 'firefox') {
+  // page.pdf exists only in Chromium. The engine comes from the browserName fixture: the WebKit and Firefox projects are
+  // built from Playwright's device presets, which set defaultBrowserType and leave project.use.browserName unset.
+  if (sizeOf(info) === 'desktop' && browserName === 'chromium') {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(2);
   }

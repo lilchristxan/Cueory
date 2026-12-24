@@ -104,7 +104,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
             <button key={t.id} type="button" className="mb-trayblk" aria-pressed={on} onClick={() => edit(() => setPlaced(on ? null : t.id))} data-testid={`tray-${t.id}`}>
               {on ? <Icon name="check" size={16} sw={2.2} /> : null}
               {factorText(t.factor)}
-              {on ? <small>placed</small> : null}
+              {on ? <small>Placed</small> : null}
             </button>
           );
         })}
