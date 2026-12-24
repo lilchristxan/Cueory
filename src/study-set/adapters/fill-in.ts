@@ -159,10 +159,21 @@ export function setToFillInItems(set: StudySet): FillInItems {
   return { items, skipped };
 }
 
-/** The fill-in file a set was made from, with the set's present items, and the ids it leaves out. Null when the set did not come from one. */
+/** The `fillIn` collection's limits in src/content.config.ts, which a file must meet to build. A study set allows more. */
+const FILE = { items: 30, sentence: 400, id: /^[a-z0-9]+(-[a-z0-9]+)*$/ } as const;
+
+/**
+ * The fill-in file a set was made from, with the set's present items, and the ids of those a file cannot hold. Null when
+ * the set did not come from one, or no item fits.
+ */
 export function setToFillInFile(set: StudySet): { file: FillInFile; skipped: string[] } | null {
   const saved = set.ext?.fillInFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
-  const { items, skipped } = setToFillInItems(set);
-  return { file: { id: saved.id, lesson: saved.lesson, status: 'sample', items }, skipped };
+  const items = setToFillInItems(set).items.filter(({ id, sentence }) => FILE.id.test(id) && sentence.length <= FILE.sentence).slice(0, FILE.items);
+  if (items.length === 0) return null;
+  const kept = new Set(items.map(({ id }) => id));
+  return {
+    file: { id: saved.id, lesson: saved.lesson, status: 'sample', items },
+    skipped: set.items.filter(({ id }) => !kept.has(id)).map(({ id }) => id),
+  };
 }

@@ -55,6 +55,27 @@ describe('lesson fill-in files', () => {
   });
 });
 
+describe('writing a fill-in file after edits', () => {
+  it('leaves out, by name, what the file may not hold, though the board can play it', () => {
+    const { set } = fillInFileToSet(files[0]![1], now);
+    const before = set.items.map(({ id }) => id);
+    set.items.unshift(cloze('long', `[[pear]] ${'x'.repeat(400)}`), cloze('Capital.1', 'A [[pear]].'));
+    expect(validate(set)).toEqual([]);
+    expect(setToFillInItems(set).skipped).toEqual([]);
+    const written = setToFillInFile(set)!;
+    expect(written.skipped).toEqual(['long', 'Capital.1']);
+    expect(written.file.items.map(({ id }) => id)).toEqual(before);
+  });
+  it('holds at most 30 items and at least one', () => {
+    const { set } = fillInFileToSet(files[0]![1], now);
+    const many = Array.from({ length: 32 }, (_, i) => cloze(`item-${i}`, 'A [[pear]].'));
+    const written = setToFillInFile({ ...set, items: many })!;
+    expect(written.file.items).toHaveLength(30);
+    expect(written.skipped).toEqual(['item-30', 'item-31']);
+    expect(setToFillInFile({ ...set, items: [] })).toBeNull();
+  });
+});
+
 describe('the lesson board', () => {
   it('gets only items it can play, and the others are named', () => {
     const set = setOf(
