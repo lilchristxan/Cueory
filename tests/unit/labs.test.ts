@@ -13,6 +13,7 @@ import {
   labsProblems,
   labsRecordSchema,
   parseLabsRecord,
+  referenceRangeSchema,
   summarizePanel,
   type LabAnalyte,
   type LabsRecord,
@@ -195,6 +196,16 @@ describe('labs model (r3)', () => {
       const badCritHigh = structuredClone(base);
       badCritHigh.panels[0]!.analytes[0]!.referenceRange = { low: 10, high: 20, criticalHigh: 20 };
       expect(labsRecordSchema.safeParse(badCritHigh).success).toBe(false);
+    });
+
+    it('rejects critical thresholds that cross the opposite bound of a one-sided range', () => {
+      const range = referenceRangeSchema;
+      expect(range.safeParse({ high: 20, criticalLow: 25 }).success).toBe(false);
+      expect(range.safeParse({ high: 20, criticalLow: 20 }).success).toBe(false);
+      expect(range.safeParse({ low: 10, criticalHigh: 5 }).success).toBe(false);
+      expect(range.safeParse({ low: 10, criticalHigh: 10 }).success).toBe(false);
+      expect(range.safeParse({ high: 20, criticalLow: 5 }).success).toBe(true);
+      expect(range.safeParse({ low: 10, criticalHigh: 30 }).success).toBe(true);
     });
 
     it('rejects mismatched reading flags, unknown timepoints, and duplicate IDs', () => {

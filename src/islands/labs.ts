@@ -128,6 +128,18 @@ export const referenceRangeSchema = z
         message: `referenceRange.criticalHigh (${range.criticalHigh}) must be > high (${range.high})`,
       });
     }
+    if (range.criticalLow !== undefined && range.high !== undefined && range.criticalLow >= range.high) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `referenceRange.criticalLow (${range.criticalLow}) must be < high (${range.high})`,
+      });
+    }
+    if (range.criticalHigh !== undefined && range.low !== undefined && range.criticalHigh <= range.low) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `referenceRange.criticalHigh (${range.criticalHigh}) must be > low (${range.low})`,
+      });
+    }
     if (
       range.criticalLow !== undefined &&
       range.criticalHigh !== undefined &&
