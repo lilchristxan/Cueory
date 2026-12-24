@@ -101,7 +101,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
       event.preventDefault();
       closeMenu(true);
     } else if (event.key === 'Tab') {
-      closeMenu(false);
+      // Back to the button first, so Tab carries on from there and not from where the menu sat in the page.
+      closeMenu(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
