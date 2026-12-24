@@ -297,6 +297,32 @@ test('import: a file problem is announced and tied to the file field, and a good
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
 });
 
+test('a file that is refused after a good one leaves nothing to import, and pasted text is kept', async ({ page }) => {
+  await newSet(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import cards' });
+  const count = dialog.getByTestId('flashcards-import-count');
+  const pasted = 'front,back\nOne,First';
+  await dialog.getByRole('textbox', { name: 'Paste your cards' }).fill(pasted);
+  await dialog.getByRole('tab', { name: 'File' }).click();
+  const choose = (text: string) => dialog.getByLabel('CSV file').setInputFiles({ name: 'cards.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+  const tooLarge = 'x'.repeat(2_000_001);
+  await choose(tooLarge);
+  await expect(dialog.getByRole('alert')).toContainText('too large');
+  await dialog.getByRole('tab', { name: 'Paste' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Paste your cards' })).toHaveValue(pasted);
+  await dialog.getByRole('tab', { name: 'File' }).click();
+  await choose('front,back\nOne,First\nTwo,Second');
+  await expect(count).toHaveText('2 cards');
+  await choose(tooLarge);
+  await expect(dialog.getByRole('alert')).toContainText('too large');
+  await expect(count).toHaveText('0 cards');
+  const importButton = dialog.getByRole('button', { name: 'Import 0 cards' });
+  await expect(importButton).toHaveAttribute('aria-disabled', 'true');
+  await importButton.press('Enter');
+  await expect(dialog).toBeVisible();
+});
+
 test('the export menu and the import dialog, with an error too, are accessible and big enough to tap', async ({ page }) => {
   test.slow(); // eight axe scans in one test
   await newSet(page);
