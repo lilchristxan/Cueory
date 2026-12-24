@@ -1,25 +1,29 @@
 /**
  * Turns the items of a study set into another kind: the conversion table of docs/proposals/one-study-app.md,
- * section 3.5, for `term`, `mcq`, `cloze` and `sort`. Pure functions: the input set is never changed, nothing is read
+ * section 3.5. The math and case rows live in `convert-math.ts`. Pure functions: the input set is never changed, nothing is read
  * from the clock and every shuffle is seeded from the item's id, so the same set always converts the same way.
  *
  * Every source item lands in exactly one list of the result. Nothing is truncated: an item that would break a limit of
  * the TARGET kind is reported in `tooLong` and left out.
  *
- * To add a row (math and case come in a later phase), add an entry to `RULES`.
+ * To add a row, add an entry to `RULES`.
  */
 import { order, type Random } from '../islands/cards';
 import { normalize } from '../islands/learn';
+import { DEFAULT_ROUNDING, type RoundingSettings } from '../lib/math-board/rounding';
+import { convertCase, convertMath, type MathTarget, type StepReport } from './convert-math';
 import {
   CHOICE_IDS, LIMITS,
-  type ClozeItem, type ItemBase, type ItemKind, type McqItem, type SortItem, type StudyItem, type StudySet,
-  type TermItem,
+  type CaseItem, type ClozeItem, type ItemBase, type ItemKind, type MathItem, type McqItem, type SortItem, type StudyItem,
+  type StudySet, type TermItem,
 } from './types';
 
 export interface Entry {
   sourceId: string;
   reason: string;
   limit?: number;
+  /** A case only: what happened to each of its steps, in order. */
+  steps?: StepReport[];
 }
 
 export interface ConvertResult {
@@ -38,19 +42,23 @@ export interface ConvertOptions {
   now?: string;
   /** Put in front of every new id. */
   idPrefix?: string;
+  /** The student's rounding, for the answers of a pump question. */
+  rounding?: RoundingSettings;
 }
 
 /** A new item before it has its id and time stamps. */
 type Draft<T extends ItemBase = ItemBase> = T extends ItemBase ? Omit<T, 'id' | 'created' | 'updated' | 'derivedFrom'> : never;
 type NewItem = Draft<TermItem> | Draft<McqItem> | Draft<ClozeItem> | Draft<SortItem>;
 
-type Outcome =
+type Outcome = (
   | { list: 'converted' | 'defaulted'; reason: string; items: NewItem[] }
   | { list: 'refused'; reason: string }
-  | { list: 'tooLong'; reason: string; limit: number };
+  | { list: 'tooLong'; reason: string; limit: number }
+) & { steps?: StepReport[] };
 
 interface Context {
   items: readonly StudyItem[];
+  rounding: RoundingSettings;
 }
 
 type Rule = (item: StudyItem, context: Context) => Outcome;
@@ -267,6 +275,9 @@ const sortToMcq: Rule = (item) => {
     question(sort, `Which group does “${entry.text}” belong to?`, names, sort.groups.findIndex((group) => group.id === entry.group))));
 };
 
+const mathTo = (target: MathTarget): Rule => (item, { rounding }) => convertMath(item as MathItem, target, rounding);
+const caseTo = (target: MathTarget): Rule => (item) => convertCase(item as CaseItem, target);
+
 /** One row of the table per `source>target`. `term` to `sort` works on all the cards at once: see `termsToSort`. */
 const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'term>mcq': termToMcq,
@@ -278,14 +289,17 @@ const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'cloze>mcq': clozeToMcq,
   'sort>term': sortToTerm,
   'sort>mcq': sortToMcq,
+  'math>mcq': mathTo('mcq'),
+  'math>cloze': mathTo('cloze'),
+  'math>term': mathTo('term'),
+  'case>mcq': caseTo('mcq'),
+  'case>cloze': caseTo('cloze'),
+  'case>term': caseTo('term'),
 };
 
 /** Why a pairing with no rule is refused. */
 function noRule(source: string, target: ItemKind): string {
   if (source === 'occlusion' && target === 'term') return 'Label it sets stay in Label it.';
-  if (source === 'math' || source === 'case' || target === 'math' || target === 'case') {
-    return 'Math and case study conversions are not available yet.';
-  }
   if (source === 'diagram' && target === 'term') return 'Cards from a diagram are made by choosing its linked shapes yourself.';
   if (source === 'note' && target === 'term') return 'Cards from a note are made by selecting its text yourself.';
   return 'This kind of item cannot become that kind.';
@@ -367,6 +381,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
   const report = (sourceId: string, outcome: Outcome) => {
     const entry: Entry = { sourceId, reason: outcome.reason };
     if (outcome.list === 'tooLong') entry.limit = outcome.limit;
+    if (outcome.steps) entry.steps = outcome.steps;
     result[outcome.list].push(entry);
   };
   /** Checks what a rule made against the target's limits, then adds it: all of a source's items, or none. */
@@ -398,7 +413,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
       report(item.id, sorted);
     } else {
       const rule = RULES[`${item.kind as ItemKind}>${target}`];
-      report(item.id, rule ? add(rule(item, { items: set.items }), item.id) : refuse(noRule(item.kind, target)));
+      report(item.id, rule ? add(rule(item, { items: set.items, rounding: opts.rounding ?? DEFAULT_ROUNDING }), item.id) : refuse(noRule(item.kind, target)));
     }
   }
 
