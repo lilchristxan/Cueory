@@ -142,6 +142,9 @@ export function exportPagesJson(pages: readonly NotebookPage[], now = new Date()
   return JSON.stringify(backup, null, 2) + '\n';
 }
 
+/** The line that opens a code block. A line such as "```word``` and more" is a sentence with code in it. */
+const FENCE = /^```[^`]*$/;
+
 function parseInlineMarkdown(text: string): JSONContent[] {
   const nodes: JSONContent[] = [];
   const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
@@ -189,7 +192,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    if (line.startsWith('```')) {
+    if (FENCE.test(line)) {
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i]!.startsWith('```')) {
@@ -279,7 +282,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
     while (
       i < lines.length
       && lines[i]!.trim() !== ''
-      && !lines[i]!.startsWith('```')
+      && !FENCE.test(lines[i]!)
       && !/^(#{1,3})\s+/.test(lines[i]!)
       && !/^>\s?/.test(lines[i]!)
       && !/^[-*]\s+/.test(lines[i]!)

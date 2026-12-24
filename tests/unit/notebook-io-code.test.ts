@@ -23,6 +23,12 @@ describe('importing Markdown that contains code', () => {
     ]);
   });
 
+  it('keeps the words of a line that starts with code between three backticks', () => {
+    const text = JSON.stringify(open('start\n```one``` two\n\nthree'));
+    for (const word of ['start', 'one', 'two', 'three']) expect(text).toContain(word);
+    expect(open('```one``` two\n\nthree')).toHaveLength(2);
+  });
+
   it('opens a page with only an empty code block', () => {
     for (const empty of ['```\n```', '```\n\n```', '```']) expect(open(empty)).toEqual([{ type: 'paragraph' }]);
   });
