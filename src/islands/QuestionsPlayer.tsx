@@ -6,7 +6,7 @@ import {
 import QuestionShell, { boardCard } from './question-shell/QuestionShell';
 import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, toggleCrossOut, pickShortcut, type CrossedOut } from './crossout';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 import { answerErrorMessage, remoteChecker, type RemoteQuestions } from './questionsremote';
 import { getSupabase } from './supabaseclient';
 import {
