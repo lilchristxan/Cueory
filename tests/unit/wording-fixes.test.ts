@@ -50,7 +50,6 @@ describe('US wording and unified picture error messages (Worker 4, #1700)', () =
     for (const rel of [
       'src/study-set/embed-picture.ts',
       'src/islands/notebook/NotebookEditor.tsx',
-      'src/islands/practicequiz/Builder.tsx',
       'src/islands/labelit/LabelItApp.tsx',
     ]) {
       expect(read(rel), rel).toContain(WRONG_TYPE);
@@ -59,6 +58,8 @@ describe('US wording and unified picture error messages (Worker 4, #1700)', () =
     const pqBuilder = read('src/islands/practicequiz/Builder.tsx');
     expect(pqBuilder).not.toContain('Use a PNG, JPEG, WebP or GIF picture.');
     expect(pqBuilder).not.toContain('That picture could not be read.');
+    // The quiz shows embed-picture.ts's own messages.
+    expect(pqBuilder).toContain('setImageError(result.message)');
     expect(pqBuilder).toContain(CANNOT_OPEN);
 
     const labelIt = read('src/islands/labelit/LabelItApp.tsx');
