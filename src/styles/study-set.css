@@ -1,6 +1,6 @@
 /* The import and export dialog of the study tools. It has the look of the practice quiz's dialogs (Christian's approved boards) and uses the same tokens. */
 
-.ss-scrim { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: var(--pq-rem-1500); background: var(--pq-scrim); color: var(--color-ink); font-family: var(--font-body); font-size: var(--pq-rem-1000); line-height: 1.5; }
+.ss-scrim { position: fixed; inset: 0; z-index: var(--layer-study-dialog); display: flex; align-items: center; justify-content: center; padding: var(--pq-rem-1500); background: var(--pq-scrim); color: var(--color-ink); font-family: var(--font-body); font-size: var(--pq-rem-1000); line-height: 1.5; }
 .ss-scrim :focus-visible { outline: var(--pq-px-2) solid var(--color-focus); outline-offset: var(--pq-px-2); }
 .ss-scrim :is(button, textarea) { font-family: inherit; }
 .ss-scrim button { cursor: pointer; }

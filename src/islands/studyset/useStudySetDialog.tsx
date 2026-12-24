@@ -71,6 +71,7 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
   const open = (how: Opening<M> = {}) => {
     if (opening.current) return;
     opening.current = true;
+    setWaiting(null);
     // `load` may have run just before, for a file that then turned out to need the dialog.
     const typedBefore = typed.current;
     const from = opener.current;

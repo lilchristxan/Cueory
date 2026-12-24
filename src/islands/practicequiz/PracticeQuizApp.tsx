@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useAnnounce } from '../studyset/useAnnounce';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 import { hasOwnApostrophe } from '../../study-set/older/cells';
@@ -101,7 +102,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
-  const [live, setLive] = useState('');
+  const [live, setLive] = useAnnounce();
   const moreButton = useRef<HTMLButtonElement>(null);
   const printFromMenu = useRef(false);
   const moreReturn = { get current() { return printFromMenu.current ? moreButton.current : null; } };
