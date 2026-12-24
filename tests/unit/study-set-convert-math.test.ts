@@ -174,6 +174,14 @@ describe('case rows', () => {
     expect(mcq.stem).toContain('5,000 units/mL');
     expect(rightText(mcq)).toBe('1 mL tuberculin syringe, marked every 0.01 mL');
   });
+  it('pick-syringe to mcq: a mark of one unit is written in the singular', () => {
+    const texts = mathCases.cases.flatMap(({ id }) => {
+      const outcome = convertCase(study(id), 'mcq');
+      return outcome.list === 'defaulted' ? outcome.items.flatMap((item) => (item.kind === 'mcq' ? item.choices.map((choice) => choice.text) : [])) : [];
+    }).filter((text) => text.includes('marked every'));
+    expect(texts.some((text) => text.endsWith('marked every 1 unit'))).toBe(true);
+    expect(texts.filter((text) => /every 1 units/.test(text))).toEqual([]);
+  });
   it('pick-patient to mcq: the bands come from the item’s own patients', () => {
     const mcq = fromStep<McqItem>(injection, 'inj-samplamide-patient');
     expect(mcq.stem).toContain('Chart: RIVERA, Ana M.; born 04/12/1961');
