@@ -1,0 +1,1 @@
+status: Task fix/notebook-escape-one-at-a-time: handle Escape and Tab in document capture phase in notebook/focus.ts like practicequiz/Dialog.tsx so Escape closes one layer at a time for Trash and SaveFailedDialog.

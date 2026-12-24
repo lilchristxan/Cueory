@@ -754,24 +754,6 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
             aria-modal="true"
             aria-label={confirmTitle(targets.length)}
             className="nb-dialog"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                close();
-              }
-              if (event.key === 'Tab') {
-                const buttons = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button') ?? []);
-                const first = buttons[0];
-                const last = buttons.at(-1);
-                if (event.shiftKey && document.activeElement === first) {
-                  event.preventDefault();
-                  last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                  event.preventDefault();
-                  first?.focus();
-                }
-              }
-            }}
           >
             <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
             <div className="nb-dialog-actions">

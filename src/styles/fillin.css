@@ -153,7 +153,7 @@
 
 /* the menu */
 .fi-more { position: relative; }
-.fi-menu { position: absolute; right: 0; top: calc(100% + var(--fi-rem-250)); z-index: 60; display: flex; flex-direction: column; min-width: var(--fi-menu-width); padding: var(--fi-rem-250); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius-lg); background: var(--color-surface); box-shadow: var(--fi-shadow); }
+.fi-menu { position: absolute; right: 0; top: calc(100% + var(--fi-rem-250)); z-index: 60; display: flex; flex-direction: column; width: min(var(--fi-menu-width), calc(100vw - var(--fi-rem-2000))); box-sizing: border-box; padding: var(--fi-rem-500); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius-lg); background: var(--color-surface); box-shadow: var(--fi-shadow); }
 .fi-menu-item { display: flex; align-items: center; gap: var(--fi-rem-750); height: var(--fi-tap); padding: 0 var(--fi-rem-750); border: 0; border-radius: var(--fi-radius); background: transparent; color: var(--color-ink); font-size: var(--fi-rem-1000); text-align: left; }
 .fi-menu-item:hover { background: var(--fi-hover); }
 

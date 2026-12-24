@@ -793,3 +793,45 @@ test('pictures: a big one is made smaller, one too large for a page is refused, 
   await expect(page.getByRole('alert')).toHaveText('This picture is too large for one page. Try a smaller picture.');
   await expect(pictures).toHaveCount(2);
 });
+
+test('Escape closes one thing at a time when a break note is on top of the Trash window', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'the sidebar is covered on the phone layout');
+  await openEditor(page);
+  const side = await ensureSidebarOpen(page);
+  await side.getByRole('button', { name: 'New page' }).click();
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Alpha');
+  await closeDrawer(page);
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await ensureSidebarOpen(page);
+  await side.getByRole('button', { name: 'Trash' }).click();
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete 1 page forever?' });
+  await expect(dialog).toBeVisible();
+
+  // A stand-in for the break note, which listens for Escape the way src/scripts/glovenote.ts does.
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<button type="button">break note</button>';
+    document.body.append(note);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) note.remove();
+    });
+  });
+  const note = page.getByRole('button', { name: 'break note' });
+
+  // From inside the window, Escape closes the window and leaves the note.
+  await dialog.getByRole('button').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(note).toHaveCount(1);
+
+  // From inside the note, Escape closes the note and leaves the window.
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  await expect(dialog).toBeVisible();
+  await note.focus();
+  await page.keyboard.press('Escape');
+  await expect(note).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+});

@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * After the render that removed (or turned off) the control that had focus, puts focus on `target`, but only while focus is
  * still lost: a student who already moved on keeps their place.
@@ -13,18 +15,19 @@ export function focusIfLost(target: () => HTMLElement | null | undefined): void 
 }
 
 /**
- * A click on a dialog's plain text or on the dimmed page leaves focus nowhere, out of reach of the dialog's own keys. Until
- * focus is back inside, Escape and Tab are heard on the document.
+ * Handles Escape and Tab for a modal dialog on `document` in capture phase (same pattern as practicequiz/Dialog.tsx),
+ * whether focus is inside the dialog or dropped onto the page. Yields to an open native `<dialog>` or break note on top,
+ * and stops propagation + prevents default so one Escape closes only one thing.
  */
 export function useLostDialogKeys(open: boolean, dialog: RefObject<HTMLElement | null>, onEscape: () => void): void {
   const escape = useRef(onEscape);
   escape.current = onEscape;
   useEffect(() => {
     if (!open) return;
-    const lost = (event: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       // The break note, and the break ideas it opens, can be on top. They have their own keys.
       if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
-      if (!dialog.current || dialog.current.contains(document.activeElement)) return;
+      if (!dialog.current) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation(); // one Escape closes one thing
@@ -32,10 +35,20 @@ export function useLostDialogKeys(open: boolean, dialog: RefObject<HTMLElement |
         return;
       }
       if (event.key !== 'Tab') return;
-      event.preventDefault();
-      [...dialog.current.querySelectorAll<HTMLElement>('button')].at(event.shiftKey ? -1 : 0)?.focus();
+      const stops = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (stops.length === 0) return;
+      const first = stops[0]!;
+      const last = stops[stops.length - 1]!;
+      const inside = dialog.current.contains(document.activeElement);
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    document.addEventListener('keydown', lost, true);
-    return () => document.removeEventListener('keydown', lost, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [open, dialog]);
 }

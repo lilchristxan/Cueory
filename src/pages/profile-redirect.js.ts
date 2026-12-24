@@ -8,7 +8,7 @@ import { buildPlainScript } from '../scripts/swbuild';
 
 const script = buildPlainScript([
   profileredirect,
-  'redirectIfSignedOut((function () { try { return window.localStorage; } catch { return null; } })(), window.location);',
+  'if (!redirectIfSignedOut((function () { try { return window.localStorage; } catch { return null; } })(), window.location)) startParkedScripts(window.document);',
 ]);
 
 export const GET: APIRoute = () =>
