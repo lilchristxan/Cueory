@@ -26,8 +26,6 @@ export async function expandBodySystem(page: Page): Promise<void> {
   const current = page.locator('.lab-level-1 button[aria-pressed="true"]').first();
   if ((await current.count()) > 0 && (await current.isVisible()) && (await current.getAttribute('aria-expanded')) === 'false') await current.click();
   const openAll = page.getByTestId('anatomy-fold-all');
-  // The button stays disabled until the model is ready. Tests that open the panels while a model is still pending or
-  // has failed must not wait for it, so only press it when it can be pressed now.
   if ((await openAll.count()) > 0 && (await openAll.isVisible()) && (await openAll.isEnabled())) {
     if ((await openAll.innerText()).includes('Open all')) await openAll.dispatchEvent('click');
   }
@@ -58,6 +56,6 @@ export function searchField(page: Page) {
 
 /** For tests that opened the panels while the model was still pending or failed: once it is ready, open the groups. */
 export async function expandBodySystemWhenReady(page: Page): Promise<void> {
-  await expect(page.getByTestId('anatomy-fold-all')).toBeEnabled({ timeout: 25_000 });
+  await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 25_000 });
   await expandBodySystem(page);
 }
