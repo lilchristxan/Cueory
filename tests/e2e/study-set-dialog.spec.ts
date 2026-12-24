@@ -484,3 +484,48 @@ test('flashcards: CSV in the menu guards a cell a spreadsheet could run, and the
   await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('set.csv', text));
   await expect(dialog(page).getByRole('list', { name: 'Cards to import' }).getByText('-ish', { exact: true })).toBeVisible();
 });
+
+test('notebook: Export all gives focus back to its row, still inside the drawer on a small screen', async ({ page }) => {
+  await go(page, '/notebook?preview=1');
+  await expect(page.locator('.nb-prose')).toBeVisible();
+  const row = page.getByRole('button', { name: 'Export all' });
+  if (!(await row.isVisible())) await page.getByRole('button', { name: /pages and search|sidebar/i }).first().click();
+  for (const close of [() => page.keyboard.press('Escape'), () => dialog(page).getByRole('button', { name: 'Done' }).click()]) {
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Export pages' })).toBeVisible();
+    await close();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await expect(page.getByRole('navigation', { name: 'Pages', exact: true })).toBeVisible();
+  }
+});
+
+test('the dialog leaves the keys of a break note, and of the break ideas over it, alone', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog(page)).toBeVisible();
+  // A stand-in for the real note, which waits half an hour: it closes on an Escape nobody else has used.
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button>';
+    document.body.append(note, ideas);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove(); });
+  });
+  const noteClose = page.getByRole('button', { name: 'note close' });
+  await noteClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await page.evaluate(() => (document.querySelector('#ideas') as HTMLDialogElement).showModal());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('heading', { name: 'Import cards' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(noteClose).toBeVisible();
+});

@@ -333,8 +333,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     if (!opened.source.text.replace(/^\uFEFF/, '').trim()) return setError('That file has no lines.');
     const checked = reader.checkFile(opened.source, 'fill-in');
     if ('error' in checked) setError(checked.error);
-    else if ('ready' in checked) setError(importer.add(checked.ready) || '');
-    else importer.open({ source: opened.source });
+    else if ('ready' in checked) {
+      // Another file may have failed meanwhile, so a file that goes in does not clear its message.
+      const problem = importer.add(checked.ready);
+      if (problem) setError(problem);
+    } else importer.open({ source: opened.source });
   };
 
   /**
@@ -379,7 +382,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} returnFocus={printReturn} /> : null}
       {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       {importer.node}
-      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import CSV file or study set" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
+      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import CSV file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
       <p className="sr-only" role="status">{message}</p>
     </>
   );
