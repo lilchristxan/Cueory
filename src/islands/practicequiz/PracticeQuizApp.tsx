@@ -92,6 +92,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [problemCount, setProblemCount] = useState(0);
   const problemBox = useRef<HTMLParagraphElement>(null);
+  const isEmptyQuiz = useRef(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
@@ -132,7 +133,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   }, [quiz]);
 
   useEffect(() => {
-    if (problem) problemBox.current?.scrollIntoView({ block: 'nearest' });
+    // A question that needs work gets focus and is scrolled to by the builder; only an empty quiz is brought to the message.
+    if (problem && isEmptyQuiz.current) problemBox.current?.scrollIntoView({ block: 'nearest' });
   }, [problem, problemCount]);
 
   const setQuiz = useCallback((update: (quiz: Quiz) => Quiz) => {
@@ -164,6 +166,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   /** Stops with a message when the quiz cannot be used yet. Returns true when it can. */
   const check = (): boolean => {
     const first = used.problems[0];
+    isEmptyQuiz.current = !first;
     if (first) {
       setProblem(first);
       setProblemCount((n) => n + 1);

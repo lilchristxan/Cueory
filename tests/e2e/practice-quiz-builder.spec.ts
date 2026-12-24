@@ -797,3 +797,22 @@ test('the home page vial now says practice quiz and links to the builder, with t
   await expect(vial.locator('img.platter-img')).toHaveAttribute('src', '/vials/v2/vial-learn-mode.webp');
   await expect(page.locator('[data-platter-vial][data-name="learn"]')).toHaveCount(0);
 });
+
+test('CSV says what to add when the quiz is empty, and keeps an unfinished later question in view', async ({ page }) => {
+  await open(page);
+  const csvItem = async () => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'CSV' }).click();
+  };
+  await csvItem();
+  await expect(page.getByTestId('pq-problem')).toHaveText('Add a question first.');
+  await expect(page.getByTestId('pq-problem')).toBeInViewport();
+
+  await importKitchen(page);
+  const last = page.locator('.pq-card').last().getByRole('textbox').first();
+  await last.fill('');
+  await page.getByRole('heading', { level: 1 }).evaluate(() => document.querySelector('.pq-card')!.scrollIntoView());
+  await csvItem();
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport();
+});
