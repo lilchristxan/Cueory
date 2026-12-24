@@ -8,9 +8,10 @@ import { Icon } from './icons';
 import { ImportDialog } from './ImportDialog';
 import { MoreMenu } from './MoreMenu';
 import { PrintSheet, defaultPrintOptions, type PrintOptions } from './PrintSheet';
-import { blankQuiz, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
+import { blankQuiz, isBlankQuestion, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
 import { quizStore } from './quizstore';
 import { Taker } from './Taker';
+import { useStudyAs } from '../study-as/useStudyAs';
 
 interface Props {
   /** Where the Sign in to save link goes. */
@@ -102,6 +103,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
   const [live, setLive] = useState('');
   const moreButton = useRef<HTMLButtonElement>(null);
+  const studyAs = useStudyAs(phone, moreButton);
   const printFromMenu = useRef(false);
   const moreReturn = { get current() { return printFromMenu.current ? moreButton.current : null; } };
   const importButton = useRef<HTMLButtonElement>(null);
@@ -197,6 +199,12 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setDialog('print');
   };
 
+  const openStudyAs = () => {
+    setMenu(false);
+    moreButton.current?.focus();
+    studyAs.open({ tool: 'quiz', quiz });
+  };
+
   const print = () => {
     flushSync(() => {
       setPrintOrder(options.shuffle ? shuffled(used.quiz.questions.map((question) => question.id)) : null);
@@ -239,6 +247,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const menuItems = [
     { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: exportCsv },
     { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: openPrint, separatorBefore: true },
+    ...(quiz.questions.every(isBlankQuestion) ? [] : [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="retake" />, onSelect: openStudyAs, separatorBefore: true }]),
   ];
 
   const shortcutsButton = (
@@ -251,7 +260,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const crumb = taking ? quiz.title.trim() || 'New quiz' : 'New quiz';
 
   return (
-    <div className="pq-app" data-phone={phone ? '' : undefined} data-view={view}>
+    <>
+    <div className="pq-app" hidden={studyAs.studying} data-phone={phone ? '' : undefined} data-view={view}>
       <header className="pq-bar" data-study-bar>
         {taking ? (
           <button type="button" className="pq-icon-button" aria-label="Back to editing" onClick={edit}><Icon name="left" /></button>
@@ -375,6 +385,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
         </Dialog>
       ) : null}
     </div>
+    {studyAs.screen}
+    </>
   );
 }
 

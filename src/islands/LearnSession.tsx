@@ -26,6 +26,8 @@ interface Props {
   cards: LearnCard[];
   /** Where "Back to the lesson" on the summary card goes. */
   lessonHref?: string;
+  /** For a set with no lesson: the summary card goes back this way instead, without leaving the page. */
+  onLeave?: () => void;
 }
 
 const primaryButton =
@@ -72,7 +74,7 @@ function ResultIcon({ correct }: { correct: boolean }) {
  * tapping, clicking or keyboard, and nothing moves on by itself. Rendered only in the browser (client:only); without
  * JavaScript the page shows its <noscript> note instead.
  */
-export default function LearnSession({ cards, lessonHref = '/learn/study-skills', tachyyyIcon = '/brand/games/tachyyy-light.svg' }: Props) {
+export default function LearnSession({ cards, lessonHref = '/learn/study-skills', onLeave, tachyyyIcon = '/brand/games/tachyyy-light.svg' }: Props) {
   const [state, setState] = useState<LearnState>(() => startLearn(cards));
   const [timedOut, setTimedOut] = useState('');
   // Counts every card shown, so a card that comes straight back at the same step still gets its own countdown.
@@ -197,9 +199,15 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
           >
             Start again
           </button>
-          <a href={lessonHref} className={secondaryButton}>
-            Back to the lesson
-          </a>
+          {onLeave ? (
+            <button type="button" onClick={onLeave} className={secondaryButton}>
+              Back to editing
+            </button>
+          ) : (
+            <a href={lessonHref} className={secondaryButton}>
+              Back to the lesson
+            </a>
+          )}
         </div>
       </QuestionBoard>
     );

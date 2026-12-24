@@ -1,0 +1,83 @@
+import { useId, useRef, useState, type FormEvent } from 'react';
+import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
+import { faultOf, type ModeId } from './plan';
+
+interface Props {
+  item: StudyItem;
+  mode: ModeId;
+  onDone: (item: StudyItem) => void;
+  onCancel: () => void;
+}
+
+interface Field {
+  label: string;
+  value: string;
+  put: (item: StudyItem, value: string) => StudyItem;
+}
+
+const swap = <T,>(list: readonly T[], at: number, change: Partial<T>): T[] => list.map((each, i) => (i === at ? { ...each, ...change } : each));
+
+/** The texts of an item, each with how to put a new one in. */
+function fieldsOf(item: StudyItem): Field[] {
+  if (item.kind === 'term') {
+    const card = item as TermItem;
+    return [
+      { label: 'Front', value: card.front, put: (now, front) => ({ ...now, front }) },
+      { label: 'Back', value: card.back, put: (now, back) => ({ ...now, back }) },
+    ];
+  }
+  if (item.kind === 'mcq') {
+    const mcq = item as McqItem;
+    return [
+      { label: 'Question', value: mcq.stem, put: (now, stem) => ({ ...now, stem }) },
+      ...mcq.choices.map((choice, i): Field => ({
+        label: mcq.answer.includes(choice.id) ? 'Correct choice' : `Choice ${choice.id.toUpperCase()}`, value: choice.text,
+        put: (now, text) => ({ ...now, choices: swap((now as McqItem).choices, i, { text }) }),
+      })),
+    ];
+  }
+  if (item.kind === 'cloze') return [{ label: 'Line, with each blank in [[ ]]', value: (item as ClozeItem).text, put: (now, text) => ({ ...now, text }) }];
+  if (item.kind !== 'sort') return [];
+  return (item as SortItem).groups.map((group, i): Field => ({
+    label: `Group ${i + 1}`, value: group.name, put: (now, name) => ({ ...now, groups: swap((now as SortItem).groups, i, { name }) }),
+  }));
+}
+
+/** Changes one item we filled in. Only the copy that is about to be studied changes, never the student's own set. */
+export function ItemForm({ item, mode, onDone, onCancel }: Props) {
+  const id = useId();
+  const [draft, setDraft] = useState(item);
+  const [problem, setProblem] = useState('');
+  const form = useRef<HTMLFormElement>(null);
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    const fault = faultOf(draft, mode);
+    if (!fault) return onDone(draft);
+    setProblem(fault.limit === undefined ? fault.reason : `${fault.reason} Limit: ${fault.limit}.`);
+    form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
+  };
+  const describe = problem ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } as const : {};
+  return (
+    <form ref={form} className="sa-form" onSubmit={save} noValidate>
+      {fieldsOf(draft).map((field, i) => (
+        <div key={i} className="pq-field">
+          <label className="pq-label" htmlFor={`${id}-${i}`}>{field.label}</label>
+          <textarea id={`${id}-${i}`} className="pq-input sa-text" rows={2} value={field.value} autoFocus={i === 0} {...describe} onChange={(event) => setDraft(field.put(draft, event.target.value))} />
+        </div>
+      ))}
+      {draft.kind === 'sort' ? (draft as SortItem).entries.map((entry, i) => (
+        <div key={entry.id} className="pq-field">
+          <label className="pq-label" htmlFor={`${id}-e${i}`}>{entry.text}</label>
+          <select id={`${id}-e${i}`} className="pq-input sa-select" value={entry.group} onChange={(event) => setDraft({ ...draft, entries: swap((draft as SortItem).entries, i, { group: event.target.value }) })}>
+            {(draft as SortItem).groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+          </select>
+        </div>
+      )) : null}
+      {problem ? <p id={`${id}-problem`} className="pq-error" role="alert">{problem}</p> : null}
+      <div className="sa-form-actions">
+        <button type="button" className="pq-button pq-button-quiet" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="pq-button pq-button-primary">Done</button>
+      </div>
+    </form>
+  );
+}

@@ -12,6 +12,7 @@ import { readNativeSelection, textWords } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { fillInStore } from './store';
 import { TopBar } from './TopBar';
+import { useStudyAs } from '../study-as/useStudyAs';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -68,6 +69,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const rejected = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  /** The menu's own button, which an entry hands over when it is chosen. */
+  const menuButton = useRef<HTMLElement | null>(null);
+  const studyAs = useStudyAs(phone, menuButton);
 
   // The first, empty line starts in writing mode (without taking focus on load).
   useEffect(() => {
@@ -258,6 +262,12 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     setView('practise');
   };
 
+  const openStudyAs = (returnTo: HTMLElement | null) => {
+    if (editorHeld()) return;
+    menuButton.current = returnTo;
+    studyAs.open({ tool: 'fill-in', fillIn: { title, lines } });
+  };
+
   const save = async (andStudy: boolean) => {
     await fillInStore.save(title, lines);
     if (andStudy) study();
@@ -322,6 +332,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
         { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
         { id: 'import', label: 'Import CSV', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
+        ...(lines.some(hasText) ? [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="blank" />, onSelect: openStudyAs }] : []),
       ]}
     />
   );
@@ -372,8 +383,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   );
 
   return (
+    <>
     <div
       className="fi-app"
+      hidden={studyAs.studying}
       data-fi-root
       data-phone={phone ? '' : undefined}
       aria-busy={access === 'checking' ? 'true' : undefined}
@@ -447,6 +460,8 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       ) : null}
       {dialogs}
     </div>
+    {studyAs.screen}
+    </>
   );
 }
 

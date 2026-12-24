@@ -13,13 +13,16 @@ interface TakerProps {
   /** The quiz as a student sees it: blank choices already dropped. */
   quiz: Quiz;
   onEdit: () => void;
-  onPrint: () => void;
+  /** What the way back says when the quiz was made from another tool's set. */
+  editLabel?: string;
+  /** Left out where the page has no worksheet to print. */
+  onPrint?: () => void;
   /** Tells the top bar when the score screen is showing. */
   onPhase: (done: boolean) => void;
 }
 
 /** Taking the quiz: one question at a time, Check, then Next question, then the score. Nothing is stored. */
-export function Taker({ quiz, onEdit, onPrint, onPhase }: TakerProps) {
+export function Taker({ quiz, onEdit, editLabel = 'Edit quiz', onPrint, onPhase }: TakerProps) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [checked, setChecked] = useState(false);
@@ -115,12 +118,14 @@ export function Taker({ quiz, onEdit, onPrint, onPhase }: TakerProps) {
             </button>
             <button type="button" className="pq-button pq-button-quiet pq-button-large" onClick={onEdit}>
               <Icon name="edit" />
-              Edit quiz
+              {editLabel}
             </button>
-            <button type="button" className="pq-button pq-button-quiet pq-button-large" onClick={onPrint}>
-              <Icon name="print" />
-              Print
-            </button>
+            {onPrint ? (
+              <button type="button" className="pq-button pq-button-quiet pq-button-large" onClick={onPrint}>
+                <Icon name="print" />
+                Print
+              </button>
+            ) : null}
           </div>
         </div>
       </section>
