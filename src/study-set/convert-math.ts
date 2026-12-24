@@ -234,8 +234,8 @@ function pumpToCloze(item: MathItem, settings: RoundingSettings): MathOutcome {
 
 function measureToTerm(item: MathItem, solution: Record<string, unknown>): MathOutcome {
   const p = item as unknown as SyringeProblem;
-  // The engine's `targetV` (hundredths of a mL) is not in the validator's list of answer fields, so it may still sit on the item.
-  const target = solution.targetV ?? p.targetV;
+  // Hundredths of a mL. The engine calls it `targetV` and the format `target`; the math adapter reads both too.
+  const target = solution.targetV ?? solution.target;
   if (typeof target !== 'number' || !Number.isInteger(target) || target <= 0 || target > SYRINGE_MAX) return refuse(BAD_ANSWER);
   return made('defaulted', 'The dose became a card. The syringe drawing is left out.', [{
     ...base(item, { fromMath: { activity: p.activity, feedRight: text(solution.feedRight) } }), kind: 'term',
@@ -327,11 +327,14 @@ function splitText(step: CountTabletsStep): string {
 
 const halvesText = (halves: number): string => `${Math.floor(halves / 2) || ''}${halves % 2 ? '½' : ''}`;
 
+/** The explanations say the answer, so the case adapter keeps them in `solution{}`; the validator also lets a step hold them. */
+const explanation = (step: CaseStepData, answers: StepAnswers, field: 'feedRight' | 'feedWrong'): string => text(answers[field] ?? step[field]);
+
 /** One step as a question with choices. */
 function stepQuestion(reader: CaseReader, step: CaseStepData, answers: StepAnswers): MathOutcome {
   const { item } = reader;
   const common = base(item, { fromCase: { step: step.id } });
-  const feedback = { rationale: text(step.feedRight), wrong: text(step.feedWrong) };
+  const feedback = { rationale: explanation(step, answers, 'feedRight'), wrong: explanation(step, answers, 'feedWrong') };
   const order = orderText(item);
   const ask = (reason: string, stem: string, ids: readonly string[], texts: Array<string | undefined>): MathOutcome => {
     if (texts.some((choice) => choice === undefined)) return refuse(MISSING);
@@ -392,7 +395,7 @@ function stepQuestion(reader: CaseReader, step: CaseStepData, answers: StepAnswe
 function stepCard(reader: CaseReader, step: CaseStepData, answers: StepAnswers): MathOutcome {
   const { item } = reader;
   const card = (reason: string, front: string, back: string): MathOutcome => made('defaulted', reason, [{
-    ...base(item, { fromCase: { step: step.id, feedRight: text(step.feedRight) } }), kind: 'term', front, back,
+    ...base(item, { fromCase: { step: step.id, feedRight: explanation(step, answers, 'feedRight') } }), kind: 'term', front, back,
   }]);
   if (step.kind !== 'draw-dose' && step.kind !== 'count-tablets') return only('This step', 'mcq');
   const label = reader.label(step.label);

@@ -29,10 +29,13 @@ function math(activity: string, change: (item: Obj) => void = () => {}): MathIte
   return item as unknown as MathItem;
 }
 
-/** A sample case as a study set item, after `change`. */
+/** The answer fields of a case step, with its two explanations, which say the answer: the case adapter keeps them together. */
+const STEP_SOLUTION = [...CASE_STEP_ANSWER_FIELDS, 'feedRight', 'feedWrong'];
+
+/** A sample case as a study set item, in the shape the case adapter writes, after `change`. */
 function study(id: string, change: (item: Obj) => void = () => {}): CaseItem {
   const data = mathCases.cases.find((entry) => entry.id === id)!;
-  const steps = data.steps.map((step: Obj) => split(step, CASE_STEP_ANSWER_FIELDS));
+  const steps = data.steps.map((step: Obj) => split(step, STEP_SOLUTION));
   const item = structuredClone({
     ...common(data.id, 'case'), title: data.title, caseKind: data.kind, now: data.now, patient: data.patient, order: data.order,
     patients: mathCases.patients, labels: mathCases.labels, rights: mathCases.rights, steps: steps.map((step) => step.rest),
@@ -146,9 +149,12 @@ describe('math rows', () => {
     expect(card.back).toBe('0.5 mL');
     // The worked setup is a cue the student has to ask for.
     expect(card.front).not.toContain('Setup');
-    // `targetV` is not one of the validator's answer fields, so a valid item may carry it outside `solution{}`.
+    // The format's own name for the dose is `target`, in the same hundredths of a mL.
+    const named = math('measure-it', (item) => { item.solution.target = item.solution.targetV; delete item.solution.targetV; });
+    expect(first<TermItem>(convertMath(named, 'term')).back).toBe('0.5 mL');
+    // An answer outside `solution{}` is not read.
     const outside = math('measure-it', (item) => { item.targetV = item.solution.targetV; delete item.solution.targetV; });
-    expect(first<TermItem>(convertMath(outside, 'term')).back).toBe('0.5 mL');
+    expect(convertMath(outside, 'term').list).toBe('refused');
   });
 });
 
@@ -218,6 +224,33 @@ describe('case rows', () => {
       for (const step of checks.steps!) expect(step).toMatchObject({ list: 'refused', reason: expect.stringContaining('label picture') });
     }
     expect(injection.reason).toMatch(/^6 of 8 steps became questions\. Left out: .*Pick the site/);
+  });
+});
+
+describe('case explanations', () => {
+  it('every question and card keeps the explanations of its step, from the solution or from the step', () => {
+    for (const data of mathCases.cases) {
+      const onStep = study(data.id, (item) => {
+        for (const step of item.steps) for (const field of ['feedRight', 'feedWrong']) {
+          step[field] = item.solution[step.id][field];
+          delete item.solution[step.id][field];
+        }
+      });
+      for (const source of [study(data.id), onStep]) for (const target of ['mcq', 'term'] as const) {
+        const outcome = convertCase(source, target);
+        for (const item of outcome.list === 'defaulted' ? outcome.items : []) {
+          const from = item.ext!.fromCase as Obj;
+          const step = data.steps.find((entry) => entry.id === from.step)!;
+          if (item.kind === 'mcq') {
+            const mcq = item as McqItem;
+            expect(mcq.rationale).toBe(step.feedRight);
+            expect(mcq.choiceRationales).toEqual(Object.fromEntries(mcq.choices.filter(({ id }) => id !== mcq.answer[0]).map(({ id }) => [id, step.feedWrong])));
+          } else {
+            expect(from.feedRight).toBe(step.feedRight);
+          }
+        }
+      }
+    }
   });
 });
 
@@ -339,7 +372,7 @@ describe('every sample, to every target', () => {
       const filler = 'y'.repeat(n);
       const source = study(id, (item) => {
         item.order.frequency += filler;
-        for (const step of item.steps) step.feedWrong += filler;
+        for (const step of item.steps) item.solution[step.id].feedWrong += filler;
       });
       const outcome = convertCase(source, target);
       expect(outcome.steps).toHaveLength(source.steps.length);
