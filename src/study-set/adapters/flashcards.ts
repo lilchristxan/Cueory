@@ -68,20 +68,26 @@ export interface DeckView {
   deck: Deck;
   /** Ids of the items flashcards cannot use. They stay in the set. */
   skipped: string[];
+  /** Ids of cards with a picture, or a word the learn mode blanks out. The builder has no place for either. Both stay in the set. */
+  withExtras: string[];
 }
 
 export function setToDeck(set: StudySet): DeckView {
   const saved = record(set.ext?.flashcards) ? set.ext.flashcards : {};
   // Every item counts, not only cards: a new card must not take the id of a question in the same set.
   let nextId = nextNumber(set.items, typeof saved.nextId === 'number' ? saved.nextId : undefined);
-  const cards: Card[] = set.items.filter(isTerm).map(({ id, front, back }) => ({ id, front, back }));
+  const terms = set.items.filter(isTerm);
+  const cards: Card[] = terms.map(({ id, front, back }) => ({ id, front, back }));
   // The editor never shows an empty list.
   if (cards.length === 0) {
     cards.push({ id: `card-${nextId}`, front: '', back: '' });
     nextId += 1;
   }
   const title = set.title === UNTITLED && typeof saved.title === 'string' ? saved.title : set.title;
-  return { deck: { title, cards, nextId }, skipped: set.items.filter((item) => !isTerm(item)).map((item) => item.id) };
+  return {
+    deck: { title, cards, nextId }, skipped: set.items.filter((item) => !isTerm(item)).map((item) => item.id),
+    withExtras: terms.filter((item) => item.blank !== undefined || item.image !== undefined).map((item) => item.id),
+  };
 }
 
 export type ContentStatus = 'placeholder' | 'sample' | 'draft' | 'in_review' | 'published';
@@ -103,7 +109,8 @@ export function cardFileToSet(file: CardFile, now: string): StudySet {
   const status = ITEM_STATUS[file.status];
   const sample = status === 'sample';
   return {
-    format: 'cueory-study-set', version: 1, id: `set-cards-${file.id}`, title: file.title, description: '', language: 'en',
+    format: 'cueory-study-set', version: 1, // A file in a folder has a "/" in its id, which a set id cannot have.
+    id: `set-cards-${file.id.replaceAll('/', '-')}`, title: file.title, description: '', language: 'en',
     created: now, updated: now, author: { name: '', origin: sample ? 'cueory-sample' : 'user' }, sample,
     scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [],
     items: file.cards.map((card) => termItem(card, status, now)),
@@ -122,13 +129,16 @@ function fitsFile({ id, front, back, blank }: CardFile['cards'][number]): boolea
 
 /**
  * The card file a set was made from, with the set's present title and cards, and the ids of the items a file cannot
- * hold. Null when the set did not come from one, or no card fits.
+ * hold. A file has one status for all its cards and no pictures, so a card with another status, or with a picture, is one
+ * of those: a draft card never ends up in a published file. Null when the set did not come from one, or no card fits.
  */
 export function setToCardFile(set: StudySet): { file: CardFile; skipped: string[] } | null {
   const saved = set.ext?.cardFile;
   if (!record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
   if (typeof saved.status !== 'string' || !Object.hasOwn(ITEM_STATUS, saved.status)) return null;
-  const cards = set.items.filter(isTerm).map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) })).filter(fitsFile);
+  const status = ITEM_STATUS[saved.status as ContentStatus];
+  const usable = set.items.filter(isTerm).filter((item) => item.status === status && item.image === undefined);
+  const cards = usable.map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) })).filter(fitsFile);
   if (cards.length === 0) return null;
   const kept = new Set(cards.map(({ id }) => id));
   return {
