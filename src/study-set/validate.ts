@@ -395,7 +395,8 @@ function checkMcq(c: Checker, item: Obj, at: string, context: SetContext): void 
 
 function checkCloze(c: Checker, item: Obj, at: string): void {
   const text = c.str(item, 'text', at, LIMITS.cloze.text);
-  if (text !== undefined && text.trim()) {
+  // Text over the limit is already refused, and searching a huge one could freeze the tab.
+  if (text !== undefined && text.trim() && text.length <= LIMITS.cloze.text.max) {
     const blanks = [...text.matchAll(BLANK)];
     if (blanks.length === 0) c.add(join(at, 'text'), 'no-blank', '"text" needs at least one [[blank]].');
     for (const blank of blanks) {

@@ -320,6 +320,12 @@ describe('study set: every problem code', () => {
   });
   it('blank-not-in-back', () => expectOnly((set) => { item(set, 'term').blank = 'wax'; }, 'blank-not-in-back', 'items[0].blank'));
   it('no-blank', () => expectOnly((set) => { item(set, 'cloze').text = 'Bees make honey from flowers.'; }, 'no-blank', 'items[3].text'));
+  it('refuses a huge cloze without searching it for blanks', () => {
+    // The search takes time that grows with the square of the length: about 4 seconds for this one.
+    const start = performance.now();
+    expectOnly((set) => { item(set, 'cloze').text = '['.repeat(60_000); }, 'too-long', 'items[3].text');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
   it('empty-blank', () => {
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[]] from flowers.'; }, 'empty-blank', 'items[3].text');
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[honey| ]] from flowers.'; }, 'empty-blank', 'items[3].text');
