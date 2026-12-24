@@ -258,6 +258,19 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'case').now = '8:45 PM'; }, 'bad-time', 'items[8].now');
     expectOnly((set) => { item(set, 'case').now = '2460'; }, 'bad-time', 'items[8].now');
   });
+  it('not-https: an address no browser can open', () => {
+    for (const url of ['https://[', 'https://?', 'https://#', 'https://a b']) expectOnly((set) => { set.sources[0].url = url; }, 'not-https', 'sources[0].url');
+    expect(codes((set) => { set.sources[0].url = 'https://example.org/a b?c=é'; })).toEqual([]);
+  });
+  it('checks an address in a browser that has no URL.canParse', () => {
+    const canParse = Object.getOwnPropertyDescriptor(URL, 'canParse')!;
+    try {
+      Object.defineProperty(URL, 'canParse', { value: undefined, configurable: true });
+      expect(codes((set) => { set.sources[0].url = 'https://example.org/bees'; })).toEqual([]);
+    } finally {
+      Object.defineProperty(URL, 'canParse', canParse);
+    }
+  });
   it('not-https', () => {
     expectOnly((set) => { set.sources[0].url = 'http://example.org'; }, 'not-https', 'sources[0].url');
   });
@@ -324,6 +337,12 @@ describe('study set: every problem code', () => {
   });
   it('blank-not-in-back', () => expectOnly((set) => { item(set, 'term').blank = 'wax'; }, 'blank-not-in-back', 'items[0].blank'));
   it('no-blank', () => expectOnly((set) => { item(set, 'cloze').text = 'Bees make honey from flowers.'; }, 'no-blank', 'items[3].text'));
+  it('refuses a huge cloze without searching it for blanks', () => {
+    // The search takes time that grows with the square of the length: about 4 seconds for this one.
+    const start = performance.now();
+    expectOnly((set) => { item(set, 'cloze').text = '['.repeat(60_000); }, 'too-long', 'items[3].text');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
   it('empty-blank', () => {
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[]] from flowers.'; }, 'empty-blank', 'items[3].text');
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[honey| ]] from flowers.'; }, 'empty-blank', 'items[3].text');
@@ -521,6 +540,13 @@ describe('study set: note documents', () => {
     }
   });
   it('rejects a picture with no path', () => expectOnly(doc([{ type: 'image' }]), 'not-same-site', 'items[9].doc.content[0].attrs.src'));
+  it('rejects a link that could run code, and keeps ordinary and unusual ones', () => {
+    const link = (href: unknown) => doc([{ type: 'paragraph', content: [{ type: 'text', text: 'Bees', marks: [{ type: 'link', attrs: { href } }] }] }]);
+    for (const href of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,x', 'blob:https://example.org/1', 'filesystem:x', 5, ['javascript:alert(1)'], {}]) {
+      expectOnly(link(href), 'bad-value', 'items[9].doc.content[0].content[0].marks[0].attrs.href');
+    }
+    for (const href of ['https://example.org', '/learn', '#top', 'mailto:a@example.org', 'tel:555', 'file:///C:/syllabus.pdf', 'obsidian://open', 'example.org:8080/a', 'Chapter 3: notes', 'HTTP://example.org', 'learn/javascript:notes', '', null]) expect(codes(link(href)), String(href)).toEqual([]);
+  });
   it('finds pictures inside other nodes', () => {
     expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleSummary' }, { type: 'toggleBody', content: [{ type: 'image', attrs: { src: 'https://example.org/a.png' } }] }] }]), 'not-same-site', 'items[9].doc.content[0].content[1].content[0].attrs.src');
   });
