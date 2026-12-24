@@ -53,7 +53,7 @@ test('checking an empty answer explains the problem, marks the field and keeps f
 
   await check.click();
   const problem = page.getByTestId('answer-problem');
-  await expect(problem).toHaveText('problem: type an answer first, or look at the card again.');
+  await expect(problem).toHaveText('Problem: Type an answer first, or look at the card again.');
   await expect(problem).toHaveAttribute('role', 'alert');
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await expect(field).toHaveAttribute('aria-describedby', (await problem.getAttribute('id'))!);
@@ -62,7 +62,7 @@ test('checking an empty answer explains the problem, marks the field and keeps f
   await field.fill('   ');
   await expect(problem).toHaveText('');
   await page.keyboard.press('Enter');
-  await expect(problem).toContainText('type an answer first');
+  await expect(problem).toContainText('Type an answer first');
 
   // Typing clears the message and the invalid mark.
   await field.fill('x');

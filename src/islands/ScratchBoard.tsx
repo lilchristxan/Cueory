@@ -6,6 +6,7 @@
  *
  * The board is aria-hidden and never needed to answer: every question works with keys, taps or a mouse alone.
  */
+import FullscreenButton from './FullscreenButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CalcState } from '../lib/math-board/calculator';
 import { browserReadAloud, type ReadAloud } from '../lib/math-board/speech';
@@ -23,7 +24,6 @@ export interface BoardProps {
   backHref: string;
   closeHref: string;
   homeHref: string;
-  flagHref: string;
   kicker: string;
   trail?: string;
   progress?: Progress;
@@ -44,7 +44,7 @@ export interface BoardProps {
 }
 
 export default function ScratchBoard(props: BoardProps) {
-  const { activity, crumbs, backHref, closeHref, homeHref, flagHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc, pretest } = props;
+  const { activity, crumbs, backHref, closeHref, homeHref, kicker, trail, progress, children, primary, extraActions, afterPrimary, speech, questionKey, startCalc, pretest } = props;
   const countRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (pretest?.focus) countRef.current?.focus(); }, [pretest?.focus]);
   const { panel, setPanel, calc, setCalc, toggle } = usePanels(startCalc);
@@ -74,24 +74,25 @@ export default function ScratchBoard(props: BoardProps) {
         <header className="mb-top">
           {/* The board's own top bar is the page's top region (a real header element). A practice page is a full-screen focused screen with no site header (tests/e2e/sticky-header-overlap.spec.ts). */}
           <div className="mb-top-l">
-            <IconButton icon="back" label={pretest ? 'back to the course' : 'back to the module'} href={backHref} variant="bare" />
-            <ol className="mb-crumbs" aria-label="you are here">
+            <IconButton icon="back" label={pretest ? 'Back to the course' : 'Back to the module'} href={backHref} variant="bare" />
+            <ol className="mb-crumbs" aria-label="You are here">
               {crumbs.map((c, i) => (<li key={c} aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c}</li>))}
             </ol>
           </div>
-          <a className="mb-logo" href={homeHref} aria-label="cueory, nursing math home">
+          <a className="mb-logo" href={homeHref} aria-label="cueory, Nursing Math home">
             <span className="logo" aria-hidden="true">
               <img className="logo-day" src="/brand/v1/logo-full-light-480.png" alt="" width={480} height={151} decoding="async" loading="eager" data-image-priority="header" draggable={false} />
               <img className="logo-evening" src="/brand/v1/logo-full-dark-480.png" alt="" width={480} height={151} decoding="async" loading="eager" data-image-priority="header" draggable={false} />
             </span>
           </a>
           <div className="mb-top-r">
-            <IconButton icon="eye" label="hide the tools for a clean board" pressed={focus} onClick={toggleFocus} hidePhone testId="focus" />
-            {clock ? <output className="mb-clock" aria-label="time on this question" data-testid="race-clock">{clock}</output> : null}
-            <IconButton icon="calc" label="calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
+            <IconButton icon="eye" label="Hide the tools for a clean board" pressed={focus} onClick={toggleFocus} hidePhone testId="focus" />
+            {clock ? <output className="mb-clock" aria-label="Time on this question" data-testid="race-clock">{clock}</output> : null}
+            <IconButton icon="calc" label="Calculator" pressed={panel === 'calc'} onClick={toggle('calc')} testId="calc-button" />
             <IconButton label="tachyyy mode: race the clock" variant="tach" pressed={race !== null} onClick={toggleRace} hidePhone testId="tachyyy-button"><TachyyyTile /></IconButton>
-            <IconButton icon="close" label={pretest ? 'close the pre-test' : 'close practice'} href={closeHref} hidePhone />
-            <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
+            <FullscreenButton className="mb-btn" extra={{ 'data-v': 'ghost', 'data-hide-phone': 'true' }} />
+            <IconButton icon="close" label={pretest ? 'Close the pre-test' : 'Close practice'} href={closeHref} hidePhone />
+            <PracticeMoreMenu focus={focus} toggleFocus={toggleFocus} fullscreen closeHref={closeHref} closeLabel={pretest ? 'Close the pre-test' : 'Close practice'} />
           </div>
         </header>
       )}
@@ -110,10 +111,10 @@ export default function ScratchBoard(props: BoardProps) {
         </div>
         <div data-question-scope>{children}</div>
         <div className="mb-actions" data-testid="box-actions">
-          <span className="mb-sample" data-testid="sample-label">sample, held for nurse review</span>
-          {canRead ? <IconButton icon="speaker" label={playing ? 'stop reading aloud' : 'read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
+          <span className="mb-sample" data-testid="sample-label">Sample, held for nurse review</span>
+          {canRead ? <IconButton icon="speaker" label={playing ? 'Stop reading aloud' : 'Read the question aloud'} variant="bare" playing={playing} pressed={playing} onClick={speak} testId="read-aloud" /> : null}
           {extraActions}
-          <IconButton icon="flag" label="flag this question" variant="bare" href={flagHref} testId="flag" />
+          <IconButton icon="flag" label="Flag this question" variant="bare" flagOpener testId="flag" />
           <IconButton icon={primary.icon} label={primary.label} variant="solid" isize={22} onClick={primary.onClick} href={primary.href} testId="primary-action" />
           {afterPrimary}
           {pretest?.showSkip ? <button type="button" className="mb-dontknow mb-pretest-skip" onClick={pretest.onSkip} data-testid="pretest-skip">Skip — I don't know this yet</button> : null}

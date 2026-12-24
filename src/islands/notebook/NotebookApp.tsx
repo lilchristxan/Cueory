@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { watchMedia } from './floating';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
+import { backupForDownload, injectedStore } from './autosave';
 import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
 import { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
@@ -10,10 +11,16 @@ import { insertClip, type Clip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
-  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, restorePage, setDoc, trail, trashPage, trashed, untitled,
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
 } from './pages';
+import { SaveFailedDialog } from './SaveFailedDialog';
+import { SaveStatus } from './SaveStatus';
 import { Sidebar } from './Sidebar';
+import { useAutosave } from './useAutosave';
+import {
+  actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
+} from './trashselect';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -101,6 +108,13 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const focusTitle = useRef(false);
   const docTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
+  const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
+
+  // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
+  // while notebookStore.persists is false, and then none of this shows.
+  const testStore = useMemo(() => injectedStore(previewAllowed), [previewAllowed]);
+  const savingStore = access === 'signedIn' ? notebookStore : access === 'preview' ? testStore : null;
+  const { autosave, snapshot: saveState } = useAutosave(savingStore);
 
   useEffect(() => {
     if (compact) return;
@@ -143,13 +157,17 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     const next = pending.current;
     if (!next) return;
     pending.current = null;
-    setPages((previous) => {
-      const updated = setDoc(previous, next.id, next.doc);
-      const saved = updated.find((page) => page.id === next.id);
-      if (saved && access === 'signedIn') void notebookStore.savePage(saved);
-      return updated;
-    });
-  }, [access]);
+    setPages((previous) => setDoc(previous, next.id, next.doc));
+  }, []);
+
+  // Every page that changed in any way (text, title, move, Trash, a clip, an import) goes to autosave.
+  useEffect(() => {
+    for (const page of pages) {
+      if (seen.current.get(page.id) === page) continue;
+      seen.current.set(page.id, page);
+      autosave?.change(page);
+    }
+  }, [pages, autosave]);
 
   const onDoc = useCallback(
     (id: string, doc: JSONContent, now: boolean) => {
@@ -161,16 +179,17 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     [flush],
   );
 
-  // Nothing is kept yet, so leaving a page with writing on it asks first.
+  // Leaving with writing that is not saved asks first: any writing while nothing is kept, or the pages still waiting to save.
   useEffect(() => {
-    if (notebookStore.persists) return;
+    if (!autosave && notebookStore.persists) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (!pages.some(hasContent) && !pending.current) return;
+      const unsaved = autosave ? autosave.hasUnsaved() || Boolean(pending.current) : pages.some(hasContent) || Boolean(pending.current);
+      if (!unsaved) return;
       event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [pages]);
+  }, [pages, autosave]);
 
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
@@ -224,6 +243,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
         open(page.id);
       },
     },
+    ...(page.parentId === null
+      ? [{ id: 'add-inside', label: 'Add page inside', icon: <Icon name="plus" />, onSelect: () => create({ courseId: page.courseId, parentId: page.id }) }]
+      : []),
     {
       id: 'duplicate',
       label: 'Duplicate',
@@ -277,7 +299,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if (!clip) return;
     const made = insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
-    if (access === 'signedIn') void notebookStore.savePage(made.page);
     setTrashOpen(false);
     setCurrentId(made.page.id);
     setRev((value) => value + 1);
@@ -340,6 +361,16 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
   };
 
+  const handleDownloadCopy = () => {
+    const waiting = pending.current?.id;
+    const all = takePages();
+    const { text, filename } = backupForDownload(all, waiting ? [...saveState.unsavedIds, waiting] : saveState.unsavedIds);
+    downloadText(filename, text, 'application/json;charset=utf-8');
+    autosave?.dismiss();
+  };
+
+  const saveStatusNode = autosave ? <SaveStatus status={saveState.status} /> : null;
+
   const sidebarShown = docked ? sidebarOpen : sidebarOpen;
   const sidebar = (
     <Sidebar
@@ -348,7 +379,6 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       trashOpen={trashOpen}
       onOpen={open}
       onNewPage={() => create({ courseId: current?.courseId ?? courses[0]!.id })}
-      onAddChild={(parentId) => create({ courseId: findPage(pages, parentId)?.courseId ?? courses[0]!.id, parentId })}
       onImport={handleImport}
       onExportAll={handleExportAll}
       ioStatus={ioStatus}
@@ -388,6 +418,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       <Logo />
       <span className="nb-spacer" />
       <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
       {pageMenuButtonNode}
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label="Pages and search" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="search" />
@@ -418,6 +449,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       {compact ? null : <Logo />}
       <span className="nb-spacer" />
       <FullscreenButton className="nb-icon-button" />
+      {saveStatusNode}
       {pageMenuButtonNode}
       {compact ? null : <a className="nb-icon-button nb-account" href={accountHref} aria-label="Account"><Icon name="account" /></a>}
       {pageMenuNode}
@@ -457,9 +489,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           {trashOpen ? (
             <TrashList
               pages={trashed(pages)}
-              onRestore={(id) => {
-                setPages((previous) => restorePage(previous, id));
-              }}
+              onRestore={(ids) => setPages((previous) => restoreMany(previous, ids))}
+              onDelete={(ids) => setPages((previous) => deleteMany(previous, ids))}
             />
           ) : current ? (
             <Suspense fallback={null}>
@@ -475,6 +506,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ) : null}
         </div>
       </div>
+      {saveState.notice ? <SaveFailedDialog reason={saveState.notice} onDownload={handleDownloadCopy} onKeepEditing={() => autosave?.dismiss()} /> : null}
     </div>
   );
 }
@@ -482,24 +514,116 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
 /** The Trash screen's own page heading (one heading per screen: the signed-out screen and the editor have theirs). */
 const TrashTitle = 'h1';
 
-function TrashList({ pages, onRestore }: { pages: NotebookPage[]; onRestore: (id: string) => void }) {
+function Circle({ state }: { state: SelectState }) {
+  return (
+    <span className="nb-circle" data-state={state} aria-hidden="true">
+      {state === 'all' ? <Icon name="check" size={14} /> : state === 'some' ? <span className="nb-circle-dash" /> : null}
+    </span>
+  );
+}
+
+function SelectAllBox({ state, onChange }: { state: SelectState; onChange: () => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = state === 'some';
+  }, [state]);
+  return (
+    <>
+      <input ref={box} type="checkbox" className="nb-check-input" aria-label="Select all" checked={state === 'all'} onChange={onChange} />
+      <Circle state={state} />
+    </>
+  );
+}
+
+function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRestore: (ids: string[]) => void; onDelete: (ids: string[]) => void }) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [confirming, setConfirming] = useState(false);
+  const own = useMemo(() => pruneSelection(selected, pages), [selected, pages]);
+  const live = useMemo(() => withChildren(own, pages), [own, pages]);
+  const state = selectState(live, pages);
+  const empty = pages.length === 0;
+  const targets = targetIds(live, pages);
+  const dialog = useRef<HTMLDivElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) dialog.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [confirming]);
+  const close = () => {
+    setConfirming(false);
+    deleteButton.current?.focus();
+  };
   return (
     <div className="nb-column">
       <TrashTitle className="nb-trash-title">Trash</TrashTitle>
-      {pages.length === 0 ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      {empty ? <p className="nb-trash-empty">Trash is empty</p> : null}
+      <div className="nb-trash-actions">
+        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); }}>
+          {actionLabel('Restore', live, pages)}
+        </button>
+        <button ref={deleteButton} type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => setConfirming(true)}>
+          {actionLabel('Delete', live, pages)}
+        </button>
+      </div>
+      {empty ? null : (
+        <label className="nb-trash-row nb-trash-head">
+          <span className="nb-trash-name nb-trash-label">Select all</span>
+          <SelectAllBox state={state} onChange={() => setSelected(toggleAll(live, pages))} />
+        </label>
+      )}
       <ul className="nb-trash-list">
-        {pages.map((page) => (
-          <li key={page.id} className="nb-trash-row">
-            <span className="nb-trash-name">
-              {page.title || untitled}
-              <span className="sr-only">, {courseName(page.courseId)}</span>
-            </span>
-            <button type="button" className="nb-button nb-button-quiet" onClick={() => onRestore(page.id)}>
-              Restore<span className="sr-only"> {page.title || untitled}</span>
-            </button>
-          </li>
-        ))}
+        {pages.map((page) => {
+          const title = page.title || untitled;
+          const covered = !own.has(page.id) && live.has(page.id);
+          return (
+            <li key={page.id}>
+              <label className="nb-trash-row">
+                <span className="nb-trash-name nb-trash-label">
+                  {title}
+                  <span className="sr-only">, {courseName(page.courseId)}</span>
+                </span>
+                <input type="checkbox" className="nb-check-input" aria-label={`Select ${title}`} checked={live.has(page.id)} disabled={covered} onChange={() => setSelected(toggleOne(own, page.id))} />
+                <Circle state={live.has(page.id) ? 'all' : 'none'} />
+              </label>
+            </li>
+          );
+        })}
       </ul>
+      {confirming ? (
+        <>
+          <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) close(); }} />
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmTitle(targets.length)}
+            className="nb-dialog"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+              }
+              if (event.key === 'Tab') {
+                const buttons = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button') ?? []);
+                const first = buttons[0];
+                const last = buttons.at(-1);
+                if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first?.focus();
+                }
+              }
+            }}
+          >
+            <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
+            <div className="nb-dialog-actions">
+              <button type="button" className="nb-button nb-button-quiet" onClick={close}>Cancel</button>
+              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); }}>Delete</button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

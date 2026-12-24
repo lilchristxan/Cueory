@@ -24,14 +24,20 @@ export const site = {
    * link to the tip page (`tipPageUrl`); with no tip page it is plain text.
    */
   /**
-   * The "still building" strip. On phones only `before` and the link show ("we're still building. support"), so the
-   * strip stays on one line; `please` and `after` join them from 40 rem up (Christian, 1 Dec 2026: declutter phones).
+   * The "still building" strip. On phones `before`, `linkShort` and `afterShort` show ("We're still building. Support
+   * us."), a whole sentence that still fits on one line, so the page below does not move (Christian, 1 Dec 2026:
+   * declutter phones). From 40 rem up `please`, `link`, `after` and `more` show instead.
    */
   buildingNotice: {
-    before: "we're still building. ",
-    please: 'please ',
+    before: "We're still building. ",
+    please: 'Please ',
     link: 'support',
-    after: ' our development. more coming soon!',
+    /** The link's word where "Please" is hidden (phones), so the short form is still a sentence. */
+    linkShort: 'Support',
+    /** The phone sentence's end: " our development." would wrap the strip onto a second line at 390 px. */
+    afterShort: ' us.',
+    after: ' our development.',
+    more: ' More coming soon!',
   },
 
   /** The supporting-our-mission page (Ko-fi; D-94). Leave empty to hide the button on /support. */
@@ -41,7 +47,7 @@ export const site = {
   contactEmail: 'hello@cueory.app',
 
   /** Student-facing status of nursing-content review (Task 520). */
-  contentNotice: 'some lessons are samples or placeholders. content may not have citations or licensed-nurse review',
+  contentNotice: 'Some lessons are samples or placeholders. Content may not have citations or licensed-nurse review.',
 } as const;
 
 /**
@@ -166,7 +172,7 @@ export const menuLinks = [
   { href: '/#ways-to-study', label: 'ways to study' },
   { href: '/learn/study-skills', label: 'lessons' },
   { href: '/play', label: 'daily games' },
-  { href: '/progress', label: 'my progress', note: 'saved on this device' },
+  { href: '/profile', label: 'my progress', note: 'saved on this device' },
   { href: '/support', label: 'support cueory' },
 ] as const;
 

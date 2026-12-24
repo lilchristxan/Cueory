@@ -14,8 +14,6 @@ import { PRACTICE_LESSON } from '../../../math/adaptive';
 import { RECORDED_ACTIVITIES } from '../../../math/adaptive-items';
 import { mathSamplesShown } from '../../../math/gate';
 import { pretestQuestions } from '../../../math/pretest-build';
-import { site } from '../../../config/site';
-import { flagMailto } from '../../../scripts/footer';
 import type { ActivityId, Problem } from '../../../lib/math-board/problems';
 import practice from '../../../../content/samples/math-practice.json';
 
@@ -29,20 +27,20 @@ for (const { activity } of questions) problems[activity as ActivityId] = (practi
 ---
 {shown ? (
 <Layout
-  title="Pre-test: nursing math"
+  title="Pre-test: Nursing Math"
   description="A short pre-test for nursing math that shows which skills you can skip and where your gaps are."
   variant="study"
   noindex
   promo={false}
   bareHeader
 >
-  <MathPretest client:load units={units} questions={questions} problems={problems} flagHref={flagMailto(site.contactEmail, Astro.url.pathname)} />
+  <MathPretest client:load units={units} questions={questions} problems={problems} />
   <noscript><p class="p-6" data-testid="pretest-nojs">The pre-test needs JavaScript. You can still <a href="/learn/math">go back to the course</a>.</p></noscript>
 </Layout>
 ) : (
 <Layout
-  title="Coming soon: pre-test, nursing math"
-  description="The nursing math pre-test is not open yet and is coming soon to cueory. the daily games are open in the meantime."
+  title="Coming soon: Pre-test, Nursing Math"
+  description="The Nursing Math pre-test is not open yet and is coming soon to Cueory. The daily games are open in the meantime."
   variant="study"
   noindex
   promo={false}

@@ -124,7 +124,7 @@ describe('"ways to study" merry-go-round (D-50, D-60)', () => {
     const links = Object.fromEntries(studyModes.filter((mode) => mode.link).map((mode) => [mode.id, mode.link!.href]));
     expect(links).toEqual({
       cards: '/learn/study-skills/cards',
-      learn: '/learn/study-skills/learn-mode',
+      learn: '/practice-quiz',
       organizer: '/learn/study-skills/organizer',
       'fill-in': '/learn/study-skills/fill-in',
       'label-it': '/learn/study-skills/label-it',

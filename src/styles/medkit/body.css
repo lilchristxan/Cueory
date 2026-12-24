@@ -1,0 +1,96 @@
+/* The body map (src/islands/medkit/BodyMap.tsx). Colours come from the --mk-body-* tokens. */
+
+.mk-body {
+  margin: 0;
+  display: grid;
+  gap: var(--mk-body-gap);
+  justify-items: center;
+  max-width: var(--mk-body-max-width);
+  inline-size: 100%;
+  margin-inline: auto;
+}
+
+.mk-body-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  background: var(--mk-body-panel);
+  border-radius: var(--radius-lg);
+}
+
+.mk-body-stop-glow { stop-color: var(--mk-body-skin-hi); stop-opacity: 0.75; }
+.mk-body-stop-glow-clear { stop-color: var(--mk-body-skin-hi); stop-opacity: 0; }
+.mk-body-stop-form { stop-color: var(--mk-body-skin-deep); stop-opacity: 0.5; }
+.mk-body-stop-form-clear { stop-color: var(--mk-body-skin-deep); stop-opacity: 0; }
+.mk-body-stop-cloth-glow { stop-color: var(--mk-body-shorts-hi); stop-opacity: 0.7; }
+.mk-body-stop-cloth-clear { stop-color: var(--mk-body-shorts-hi); stop-opacity: 0; }
+.mk-body-stop-cloth-form { stop-color: var(--mk-body-shorts-lo); stop-opacity: 0.8; }
+.mk-body-stop-cloth-form-clear { stop-color: var(--mk-body-shorts-lo); stop-opacity: 0; }
+.mk-body-stop-floor { stop-color: var(--mk-body-floor); }
+.mk-body-stop-floor-clear { stop-color: var(--mk-body-floor); stop-opacity: 0; }
+.mk-body-stop-hair-hi { stop-color: var(--mk-body-hair-hi); }
+.mk-body-stop-hair { stop-color: var(--mk-body-hair); }
+
+/* the figure: a flat base, then blurred shading clipped to each part, then thin contours */
+.mk-body-skin { fill: var(--mk-body-skin-mid); }
+.mk-body-shorts { fill: var(--mk-body-shorts); }
+.mk-body-rimshade { fill: none; stroke-width: 14; stroke-linejoin: round; }
+.mk-body-skin-rimshade { stroke: var(--mk-body-skin-lo); opacity: 0.85; }
+.mk-body-cloth-rimshade { stroke: var(--mk-body-shorts-lo); opacity: 0.9; }
+.mk-body-crease { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.32; }
+.mk-body-band { fill: none; stroke-width: 9; stroke-linecap: round; opacity: 0.22; }
+.mk-body-skin-crease { stroke: var(--mk-body-skin-deep); }
+.mk-body-cloth-crease { stroke: var(--mk-body-shorts-lo); }
+.mk-body-outline { fill: none; stroke: var(--mk-body-rim); stroke-width: 1; stroke-linejoin: round; opacity: 0.6; }
+.mk-body-outline-fill { stroke: var(--mk-body-rim); stroke-width: 1; stroke-opacity: 0.6; }
+.mk-body-line { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 0.8; stroke-linecap: round; opacity: 0.4; }
+.mk-body-seam { fill: none; stroke: var(--mk-body-shorts-lo); stroke-width: 1.2; opacity: 0.8; }
+.mk-body-brow { fill: none; stroke: var(--mk-body-hair); stroke-width: 2; stroke-linecap: round; opacity: 0.4; }
+.mk-body-face { fill: none; stroke: var(--mk-body-skin-deep); stroke-width: 1; stroke-linecap: round; opacity: 0.5; }
+.mk-body-strand { fill: none; stroke: var(--mk-body-hair-hi); stroke-width: 1.2; stroke-linecap: round; opacity: 0.5; }
+.mk-body-navel { fill: var(--mk-body-skin-deep); opacity: 0.6; }
+
+.mk-body-marker {
+  fill: var(--mk-body-marker);
+  font: 700 var(--mk-body-marker-size)/1 var(--font-body);
+  paint-order: stroke;
+  stroke: var(--mk-body-halo);
+  stroke-width: var(--mk-body-marker-stroke-width);
+}
+
+/* targets */
+.mk-body-target { cursor: pointer; outline: none; }
+.mk-body-hit { fill: transparent; stroke: none; }
+.mk-body-focus { fill: none; stroke: var(--mk-body-focus); stroke-width: var(--mk-body-focus-stroke-width); opacity: 0; pointer-events: none; }
+.mk-body-target:focus-visible .mk-body-focus { opacity: 1; }
+.mk-body-halo { fill: none; stroke: var(--mk-body-halo); stroke-width: var(--mk-body-halo-stroke-width); pointer-events: none; }
+.mk-body-area {
+  fill: transparent;
+  stroke: var(--mk-body-ink);
+  stroke-width: var(--mk-body-outline-w);
+  stroke-dasharray: var(--mk-body-dash);
+  pointer-events: none;
+  transition: fill 0.15s ease;
+}
+.mk-body-target:hover .mk-body-area { fill: var(--mk-body-hover); }
+.mk-body-target.is-selected .mk-body-area { fill: var(--mk-body-chosen); stroke-dasharray: none; stroke-width: var(--mk-body-target-is-selected-body-area-stroke-width); }
+.mk-body-leader { stroke: var(--mk-body-ink); stroke-width: 1; opacity: 0.7; pointer-events: none; }
+.mk-body-label {
+  fill: var(--mk-body-ink);
+  font: 500 var(--mk-body-label-size)/1.1 var(--font-body);
+  paint-order: stroke;
+  stroke: var(--mk-body-panel);
+  stroke-width: var(--mk-body-label-stroke-width);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.mk-body-label-side { font-weight: 700; }
+.mk-body-target.is-selected .mk-body-label { font-weight: 700; }
+.mk-body-tick-disc { fill: var(--mk-body-tick-bg); stroke: var(--mk-body-halo); stroke-width: var(--mk-body-tick-disc-stroke-width); }
+.mk-body-tick-mark { fill: none; stroke: var(--mk-body-tick-fg); stroke-width: var(--mk-body-tick-mark-stroke-width); stroke-linecap: round; stroke-linejoin: round; }
+
+.mk-body-caption { font: 600 var(--mk-body-caption-size)/1.2 var(--font-body); color: var(--color-ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-body-area { transition: none; }
+}

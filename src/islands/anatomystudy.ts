@@ -134,12 +134,12 @@ export interface ViewState {
  * with the wrong shape is saved as no selection.
  */
 export function viewSnapshot(state: ViewState): { ok: true; args: SaveViewArgs } | { ok: false; message: string } {
-  if (!SYSTEM_KEY.test(state.systemKey)) return { ok: false, message: 'that anatomy system could not be found.' };
+  if (!SYSTEM_KEY.test(state.systemKey)) return { ok: false, message: 'That anatomy system could not be found.' };
   const name = state.name.trim();
   if (name.length < 1 || name.length > VIEW_NAME_LIMIT || /[\u0000-\u001f\u007f]/.test(name)) {
-    return { ok: false, message: `a view name is 1 to ${VIEW_NAME_LIMIT} characters of plain text.` };
+    return { ok: false, message: `A view name is 1 to ${VIEW_NAME_LIMIT} characters of plain text.` };
   }
-  if (!isViewCamera(state.camera)) return { ok: false, message: 'the camera could not be read. move the view and try again.' };
+  if (!isViewCamera(state.camera)) return { ok: false, message: 'The camera could not be read. Move the view and try again.' };
   const ids = (list: Iterable<string> | undefined) => [...new Set(list ?? [])].filter((id) => STRUCTURE_ID.test(id));
   const camera: ViewCamera = state.camera.up
     ? { position: [...state.camera.position], target: [...state.camera.target], up: [...state.camera.up] }
@@ -176,20 +176,20 @@ export function anatomyStudyMessage(error: unknown): string {
   const message = typeof error === 'object' && error !== null && typeof (error as { message?: unknown }).message === 'string'
     ? (error as { message: string }).message
     : '';
-  if ((SIGNED_OUT_MESSAGES as readonly string[]).includes(message)) return 'please sign in to use this.';
-  if (message === CONFIRM_EMAIL_MESSAGE) return 'please confirm your email first. the link is in the email we sent you.';
-  if (message === 'study account changed; reload before continuing') return 'your account changed. reload the anatomy lab before continuing.';
-  if (message === TWO_FACTOR_MESSAGE) return 'please finish two-factor sign-in to use this.';
-  if (message === VIEW_LIMIT_MESSAGE) return `you can keep up to ${SAVED_VIEW_LIMIT} saved views. delete one to save another.`;
-  if (message === HISTORY_FULL_MESSAGE) return "your review history is full, so new misses can't be kept.";
-  if (message === MISS_LIMIT_MESSAGE) return "you've recorded a lot of misses recently. they'll be kept again in a little while.";
-  if (message === 'a view name is 1 to 60 characters of plain text') return `a view name is 1 to ${VIEW_NAME_LIMIT} characters of plain text.`;
-  if (message === 'that anatomy system was not found') return 'that anatomy system could not be found.';
+  if ((SIGNED_OUT_MESSAGES as readonly string[]).includes(message)) return 'Please sign in to use this.';
+  if (message === CONFIRM_EMAIL_MESSAGE) return 'Please confirm your email first. The link is in the email we sent you.';
+  if (message === 'study account changed; reload before continuing') return 'Your account changed. Reload the anatomy lab before continuing.';
+  if (message === TWO_FACTOR_MESSAGE) return 'Please finish two-factor sign-in to use this.';
+  if (message === VIEW_LIMIT_MESSAGE) return `You can keep up to ${SAVED_VIEW_LIMIT} saved views. Delete one to save another.`;
+  if (message === HISTORY_FULL_MESSAGE) return "Your review history is full, so new misses can't be kept.";
+  if (message === MISS_LIMIT_MESSAGE) return "You've recorded a lot of misses recently. They'll be kept again in a little while.";
+  if (message === 'a view name is 1 to 60 characters of plain text') return `A view name is 1 to ${VIEW_NAME_LIMIT} characters of plain text.`;
+  if (message === 'that anatomy system was not found') return 'That anatomy system could not be found.';
   if (message === 'the camera has the wrong shape' || message === 'a structure id has the wrong shape'
       || message === 'send between 1 and 50 structures' || message === 'that view was not found') {
-    return 'something went wrong — please reload the page and try again.';
+    return 'Something went wrong — please reload the page and try again.';
   }
-  return 'something went wrong — please try again.';
+  return 'Something went wrong — please try again.';
 }
 
 // ── The client ────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ export interface AnatomyStudy {
   views(systemKey: string, expectedUserId: string): Promise<Outcome<SavedViewRow[]>>;
 }
 
-const NOT_SIGNED_IN = 'please sign in to use this.';
+const NOT_SIGNED_IN = 'Please sign in to use this.';
 
 /** True when the database does not have the Task 178 RPCs or tables yet (e.g. migration held). */
 export function isMissingDatabaseRpc(error: unknown): boolean {
@@ -316,7 +316,7 @@ export function createAnatomyStudy(getClient: () => Promise<AnatomyStudyClient |
   }
   function settle<T>(reply: Reply<T>, check: (data: unknown) => data is T): Outcome<T> {
     if (reply.error != null) return { ok: false, message: anatomyStudyMessage(reply.error), cause: reply.error };
-    if (!check(reply.data)) return { ok: false, message: 'something went wrong — please try again.' };
+    if (!check(reply.data)) return { ok: false, message: 'Something went wrong — please try again.' };
     return { ok: true, value: reply.data };
   }
   const isNumber = (d: unknown): d is number => typeof d === 'number';
@@ -407,18 +407,18 @@ export function createAnatomyStudy(getClient: () => Promise<AnatomyStudyClient |
         const outcome = settle(reply, isRows<ReviewQueueRow>);
         if (!outcome.ok) return outcome;
         if (outcome.value.length > REVIEW_PAGE_SIZE || rows.length + outcome.value.length > REVIEW_QUEUE_MAX_ROWS) {
-          return { ok: false, message: 'could not load your full review queue. please try again.' };
+          return { ok: false, message: 'Could not load your full review queue. Please try again.' };
         }
         for (const item of outcome.value) {
           if (typeof item?.id !== 'string' || seen.has(item.id)) {
-            return { ok: false, message: 'could not load your full review queue. please try again.' };
+            return { ok: false, message: 'Could not load your full review queue. Please try again.' };
           }
           seen.add(item.id);
         }
         rows.push(...outcome.value);
         if (outcome.value.length < REVIEW_PAGE_SIZE) return { ok: true, value: rows };
       }
-      return { ok: false, message: 'could not load your full review queue. please try again.' };
+      return { ok: false, message: 'Could not load your full review queue. Please try again.' };
     },
     async saveView(state, expectedUserId) {
       const snapshot = viewSnapshot(state);
@@ -432,7 +432,7 @@ export function createAnatomyStudy(getClient: () => Promise<AnatomyStudyClient |
         const existing: SavedViewRow[] = raw ? JSON.parse(raw) : [];
         const existingIndex = existing.findIndex((v) => v.name === snapshot.args.name);
         if (existingIndex < 0 && existing.length >= SAVED_VIEW_LIMIT) {
-          return { ok: false, message: 'you can keep up to 50 saved views; delete one first.' };
+          return { ok: false, message: 'You can keep up to 50 saved views; delete one first.' };
         }
         const now = new Date().toISOString();
         const viewRow: SavedViewRow = {
