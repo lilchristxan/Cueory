@@ -24,6 +24,7 @@ export const LIMITS = {
     id: { min: 8, max: 64 },
     title: { min: 1, max: 120 },
     description: { min: 0, max: 500 },
+    items: { min: 0, max: 2000 },
   },
   item: {
     id: { min: 1, max: 64 },

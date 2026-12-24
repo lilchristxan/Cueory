@@ -18,7 +18,7 @@ import { validate } from './validate';
 
 /** The largest CSV file that is read, and the most items in a set (section 3.7). */
 export const MAX_CSV_BYTES = 2 * 1024 * 1024;
-export const MAX_ITEMS = 2000;
+export const MAX_ITEMS = LIMITS.set.items.max;
 
 /** The shapes a set can be written in. */
 export type CsvShape = 'set' | 'flashcards' | 'quiz' | 'fill-in';
