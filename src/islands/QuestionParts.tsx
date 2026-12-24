@@ -1,7 +1,11 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, type ComponentType, type ReactNode, type Ref } from 'react';
 import FlagMount from './FlagMount';
 import { choiceKey, crossShortcut, isTypingTarget, type ChoiceKey } from './crossout';
-const QuestionReadAloudButton = lazy(() => import('./question-shell/QuestionReadAloudButton'));
+
+// If the read-aloud code cannot be fetched (offline, a stale page), its button is left out and the question stays.
+const QuestionReadAloudButton = lazy(async (): Promise<{ default: ComponentType<{ text: string }> }> => {
+  try { return await import('./question-shell/QuestionReadAloudButton'); } catch { return { default: () => null }; }
+});
 
 export function ReadAloudButton({ text }: { text: string }) {
   return <Suspense fallback={null}><QuestionReadAloudButton text={text} /></Suspense>;

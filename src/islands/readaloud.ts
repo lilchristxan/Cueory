@@ -89,12 +89,3 @@ export function hasLocalVoice(synthesis: { getVoices?: () => SpeechSynthesisVoic
     return false;
   }
 }
-
-/** Tells `listener` whether an on-device voice exists now and each time the browser's voice list changes. Returns the unsubscribe. */
-export function watchLocalVoice(listener: (available: boolean) => void, lang = 'en-US'): () => void {
-  const synth = typeof window === 'undefined' ? undefined : (window as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
-  const look = () => listener(hasLocalVoice(synth, lang));
-  look();
-  synth?.addEventListener?.('voiceschanged', look);
-  return () => synth?.removeEventListener?.('voiceschanged', look);
-}

@@ -88,12 +88,6 @@ export class ReadAloud {
     } catch { return true; }
   }
 
-  watchVoices(fn: () => void): () => void {
-    const synth = this.synth;
-    synth?.addEventListener?.('voiceschanged', fn);
-    return () => synth?.removeEventListener?.('voiceschanged', fn);
-  }
-
   toggle(text: string): void { this.player.toggle(text); }
   stop(): void { this.player.stop(); }
 }
