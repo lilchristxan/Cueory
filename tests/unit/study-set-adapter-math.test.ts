@@ -103,4 +103,13 @@ describe('damaged and mixed sets', () => {
     expect(setToPractice(set)).toBeNull();
     expect(setToPractice({ ...set, ext: {} })).toBeNull();
   });
+  it('writes no problem with another status into the sample file', () => {
+    const set = practiceToSet(file, now);
+    const first = set.items[0]!;
+    set.items.unshift({ ...structuredClone(first), id: 'draft-one', status: 'draft' });
+    expect(validate(set)).toEqual([]);
+    expect(setToPractice(set)).toEqual({ file, skipped: ['draft-one'] });
+    first.status = 'published';
+    expect(setToPractice(set)).toBeNull();
+  });
 });
