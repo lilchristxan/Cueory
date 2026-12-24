@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
+import { focusIfLost, useLostDialogKeys } from './focus';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
 import { backupForDownload, injectedStore } from './autosave';
@@ -578,6 +579,7 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
   const targets = targetIds(live, pages);
   const dialog = useRef<HTMLDivElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (confirming) dialog.current?.querySelector<HTMLElement>('button')?.focus();
   }, [confirming]);
@@ -585,12 +587,15 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
     setConfirming(false);
     deleteButton.current?.focus();
   };
+  useLostDialogKeys(confirming, dialog, close);
+  /** Restore and Delete turn off when the Trash is empty, so focus goes to the heading then. */
+  const keepPlace = () => focusIfLost(() => (deleteButton.current?.disabled ? heading.current : deleteButton.current));
   return (
     <div className="nb-column">
-      <TrashTitle className="nb-trash-title">Trash</TrashTitle>
+      <TrashTitle ref={heading} tabIndex={-1} className="nb-trash-title">Trash</TrashTitle>
       {empty ? <p className="nb-trash-empty">Trash is empty</p> : null}
       <div className="nb-trash-actions">
-        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); }}>
+        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); keepPlace(); }}>
           {actionLabel('Restore', live, pages)}
         </button>
         <button ref={deleteButton} type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => setConfirming(true)}>
@@ -652,7 +657,7 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
             <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
             <div className="nb-dialog-actions">
               <button type="button" className="nb-button nb-button-quiet" onClick={close}>Cancel</button>
-              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); }}>Delete</button>
+              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); keepPlace(); }}>Delete</button>
             </div>
           </div>
         </>

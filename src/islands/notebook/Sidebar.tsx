@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { focusIfLost } from './focus';
 import { Icon } from './icons';
 import { Menu, type MenuItem } from './Menu';
 import { courses, childrenOf, findPage, searchPages, topPagesOf, untitled, type NotebookPage } from './pages';
@@ -25,7 +26,36 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const latest = useRef(pages);
+  latest.current = pages;
+  const nav = useRef<HTMLElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const newPageButton = useRef<HTMLButtonElement>(null);
   const results = searchPages(pages, query);
+
+  /** Closing the search removes the box (or the result) that had focus, so focus goes back to the Search button. */
+  const closeSearch = () => {
+    setQuery('');
+    setSearching(false);
+    focusIfLost(() => searchButton.current);
+  };
+
+  /**
+   * Moving or deleting a page takes its row away. Focus follows the moved page (or goes to its notebook, when that is folded);
+   * after a delete it goes to the next row, the one before, or New page when no row is left.
+   */
+  const keepPlace = (page: NotebookPage) => {
+    const options = () => [...(nav.current?.querySelectorAll<HTMLElement>('[data-options-for]') ?? [])];
+    const before = options().map((button) => button.dataset.optionsFor!);
+    const at = before.indexOf(page.id);
+    const order = [page.id, ...before.slice(at + 1), ...before.slice(0, Math.max(at, 0)).reverse()];
+    focusIfLost(() => {
+      const now = new Map(options().map((button) => [button.dataset.optionsFor!, button]));
+      const moved = findPage(latest.current, page.id);
+      if (moved && !moved.trashed && !now.has(moved.id)) return nav.current?.querySelector<HTMLElement>(`[data-fold="${moved.courseId}"]`);
+      return order.map((id) => now.get(id)).find(Boolean) ?? newPageButton.current;
+    });
+  };
 
   const toggle = (key: string) => setFolded((previous) => toggleFold(previous, key));
 
@@ -62,6 +92,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
             <button
               type="button"
               className="nb-icon-button"
+              data-options-for={page.id}
               aria-label={`Page options for ${page.title || untitled}`}
               aria-haspopup="menu"
               aria-expanded={menuFor === page.id}
@@ -82,6 +113,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
                 onClose={(reason) => {
                   setMenuFor(null);
                   if (reason === 'escape' || reason === 'select') menuButton.current?.focus();
+                  if (reason === 'select') keepPlace(page);
                 }}
               />
             </div>
@@ -93,7 +125,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
   };
 
   return (
-    <nav className="nb-side" aria-label="Pages">
+    <nav ref={nav} className="nb-side" aria-label="Pages">
       <div className="nb-side-top">
         {searching ? (
           <div className="nb-row">
@@ -108,20 +140,19 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   event.stopPropagation();
-                  setQuery('');
-                  setSearching(false);
+                  closeSearch();
                 }
               }}
               autoFocus
             />
           </div>
         ) : (
-          <button type="button" className="nb-row nb-row-button" onClick={() => setSearching(true)}>
+          <button ref={searchButton} type="button" className="nb-row nb-row-button" onClick={() => setSearching(true)}>
             <span className="nb-row-icon" aria-hidden="true"><Icon name="search" size={18} /></span>
             <span className="nb-row-label">Search</span>
           </button>
         )}
-        <button type="button" className="nb-row nb-row-button" onClick={onNewPage}>
+        <button ref={newPageButton} type="button" className="nb-row nb-row-button" onClick={onNewPage}>
           <span className="nb-row-icon" aria-hidden="true"><Icon name="plus" size={18} /></span>
           <span className="nb-row-label">New page</span>
         </button>
@@ -135,7 +166,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
               <li key={page.id} className="nb-row-item">
                 <div className="nb-row" data-current={page.id === currentId && !trashOpen ? '' : undefined}>
                   <span className="nb-row-icon" aria-hidden="true"><Icon name="page" size={18} /></span>
-                  <button type="button" className="nb-row-name" onClick={() => { onOpen(page.id); setQuery(''); setSearching(false); }}>
+                  <button type="button" className="nb-row-name" onClick={() => { onOpen(page.id); closeSearch(); }}>
                     {page.title || untitled}
                   </button>
                 </div>
@@ -147,7 +178,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
         courses.map((course) => (
           <div key={course.id} className="nb-section" role="group" aria-label={course.name}>
             <div className="nb-section-title">
-              <button type="button" className="nb-row-icon" aria-label={foldLabel(isOpen(folded, sectionKey(course.id)), course.name)} aria-expanded={isOpen(folded, sectionKey(course.id))} onClick={() => toggle(sectionKey(course.id))}>
+              <button type="button" className="nb-row-icon" data-fold={course.id} aria-label={foldLabel(isOpen(folded, sectionKey(course.id)), course.name)} aria-expanded={isOpen(folded, sectionKey(course.id))} onClick={() => toggle(sectionKey(course.id))}>
                 <Icon name={isOpen(folded, sectionKey(course.id)) ? 'minus' : 'plus'} size={18} />
               </button>
               <span aria-hidden="true">{course.name}</span>

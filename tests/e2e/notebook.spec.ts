@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
@@ -367,6 +367,124 @@ test('import and export by keyboard: the pages drawer, a file it cannot read, a 
   await exportFrom(page.getByRole('button', { name: 'Page menu' }), 'Export JSON', 'soup.json');
   await show();
   await exportFrom(button('Page options for Soup'), 'Export Markdown', 'soup.md');
+});
+
+/** The pages list, opened from its button when it is a drawer, and driven by keyboard. */
+async function pagesByKeyboard(page: Page, info: TestInfo) {
+  await openEditor(page);
+  const side = page.getByRole('navigation', { name: 'Pages', exact: true });
+  const opener = page.getByRole('button', { name: sizeOf(info) === 'phone' ? 'Pages and search' : /^(Expand|Collapse) sidebar$/ });
+  const button = (name: string) => side.getByRole('button', { name, exact: true });
+  const options = (title: string) => button(`Page options for ${title}`);
+  const show = async () => {
+    if (await side.isVisible()) return;
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(side).toBeVisible();
+  };
+  const press = async (target: Locator) => {
+    await target.focus();
+    await page.keyboard.press('Enter');
+  };
+  const pick = async (from: Locator, ...items: string[]) => {
+    await press(from);
+    for (const item of items) await press(page.getByRole('menuitem', { name: item, exact: true }));
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  };
+  const add = async (...titles: string[]) => {
+    for (const title of titles) {
+      await show();
+      await button('New page').click();
+      await page.getByRole('textbox', { name: 'Page title' }).fill(title);
+    }
+    await show();
+  };
+  return { side, opener, button, options, show, press, pick, add, isDrawer: sizeOf(info) !== 'desktop' };
+}
+
+test('focus: moving or deleting a page, from its row or the header, never loses the keyboard\'s place', async ({ page }, info) => {
+  const { button, options, show, pick, add } = await pagesByKeyboard(page, info);
+  await add('Soup', 'Bread', 'Cake');
+
+  // Move: focus follows the page, whether or not it is the open one, or goes to its notebook when that is folded.
+  await pick(options('Soup'), 'Move to', 'Med-surg I');
+  await expect(options('Soup')).toBeFocused();
+  await pick(options('Cake'), 'Move to', 'Med-surg I');
+  await expect(options('Cake')).toBeFocused();
+  await button('Collapse Fundamentals').click();
+  await pick(options('Soup'), 'Move to', 'Fundamentals');
+  await expect(button('Expand Fundamentals')).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  // Delete: the next row, then the one before when there is no next.
+  await pick(options('Soup'), 'Delete');
+  await expect(options('Bread')).toBeFocused();
+  await pick(options('Cake'), 'Delete');
+  await expect(options('Bread')).toBeFocused();
+
+  // The header's own menu keeps its button through both.
+  await page.keyboard.press('Escape');
+  if (sizeOf(info) !== 'desktop') await expect(button('Search')).toBeHidden();
+  const pageMenu = page.getByRole('button', { name: 'Page menu' });
+  await pick(pageMenu, 'Move to', 'Med-surg I');
+  await expect(pageMenu).toBeFocused();
+  await pick(pageMenu, 'Delete');
+  await expect(pageMenu).toBeFocused();
+
+  // With one page left, deleting it leaves no old row: New page. (A new empty page takes its place.)
+  await show();
+  await pick(options('Bread'), 'Delete');
+  await expect(button('New page')).toBeFocused();
+});
+
+test('focus: Escape in Search goes back to the Search button, and a second Escape closes the drawer', async ({ page }, info) => {
+  const { side, opener, button, show, press, add, isDrawer } = await pagesByKeyboard(page, info);
+  await add('Bread');
+  await press(button('Search'));
+  await expect(side.getByRole('searchbox', { name: 'Search pages' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button('Search')).toBeFocused();
+  if (isDrawer) {
+    await page.keyboard.press('Escape');
+    await expect(side).toBeHidden();
+    await expect(opener).toBeFocused();
+    await show();
+  }
+  // Opening a result closes the search too.
+  await press(button('Search'));
+  await page.keyboard.type('Bread');
+  await press(side.getByRole('group', { name: 'Search results' }).getByRole('button', { name: 'Bread' }));
+  await expect(isDrawer ? opener : button('Search')).toBeFocused();
+});
+
+test('focus: the Trash confirmation still hears Escape and Tab after a click on its text, and Delete and Restore keep focus', async ({ page }, info) => {
+  const { button, options, press, pick, add } = await pagesByKeyboard(page, info);
+  await add('Soup', 'Cake');
+  await pick(options('Soup'), 'Delete');
+  await pick(options('Cake'), 'Delete');
+  await press(button('Trash'));
+  const del = page.getByRole('button', { name: /^Delete/ });
+  await page.getByRole('checkbox', { name: 'Select Cake' }).focus();
+  await page.keyboard.press('Space');
+  await del.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Delete 1 page forever?' });
+  await checkBox(page, dialog);
+  await dialog.getByText('Delete 1 page forever?').click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(del).toBeFocused();
+  await page.keyboard.press('Enter');
+  await dialog.getByText('Delete 1 page forever?').click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Delete' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox', { name: 'Select Cake' })).toHaveCount(0);
+  await expect(del).toBeFocused();
+  await page.getByRole('button', { name: 'Restore all' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Trash is empty')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trash' })).toBeFocused();
 });
 
 test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
