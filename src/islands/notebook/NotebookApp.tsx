@@ -6,9 +6,9 @@ import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
 import { backupForDownload, injectedStore } from './autosave';
 import { exportPageMarkdown, exportPagesJson, safeFilename } from './io';
-import { ClipPicker } from './ClipPicker';
+import type { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
-import { insertClip, type Clip } from './clips';
+import type { Clip, insertClip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
@@ -34,6 +34,8 @@ interface Props {
   compact?: boolean;
   /** A clip waiting to be saved (from the right-click menu or the selection button). */
   clip?: { clip: Clip; path: string } | null;
+  /** What saves a clip. Only the side panel does, so it brings this along and the notebook page does not load it. */
+  clipTools?: { ClipPicker: typeof ClipPicker; insertClip: typeof insertClip };
   /** Called once the clip is saved or the picker is cancelled. */
   onClipDone?: () => void;
 }
@@ -93,7 +95,7 @@ function downloadText(filename: string, text: string, mime: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, onClipDone }: Props) {
+export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, clipTools, onClipDone }: Props) {
   const [access, setAccess] = useState<Access>('checking');
   const [phone, setPhone] = useState(false);
   const [docked, setDocked] = useState(!compact);
@@ -331,8 +333,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   ];
 
   const saveClip = (destination: Destination) => {
-    if (!clip) return;
-    const made = insertClip(takePages(), destination, clip.clip);
+    if (!clip || !clipTools) return;
+    const made = clipTools.insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
     setTrashOpen(false);
     setCurrentId(made.page.id);
@@ -481,8 +483,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
       {header}
       <p className="sr-only" role="status">{message}</p>
-      {clip ? (
-        <ClipPicker
+      {clip && clipTools ? (
+        <clipTools.ClipPicker
           clip={clip.clip}
           path={clip.path}
           pages={pages.filter((page) => !page.trashed)}
