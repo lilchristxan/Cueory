@@ -1,0 +1,1 @@
+status: Study set hostile files (#1605, tests only): `tests/unit/study-set-hostile.test.ts` puts damaged and hostile files through the reader, the validator and every adapter. Each is refused with a plain reason and nothing crashes. Builds on the eight adapter pull requests and waits for them. The bugs it found are listed for their own fixes.
