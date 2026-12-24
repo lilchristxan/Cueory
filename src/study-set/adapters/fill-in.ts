@@ -64,7 +64,7 @@ export function linesToSet({ title, lines }: FillInSet, { id, now }: NewSet): St
   lines.filter(isWritten).forEach((line, at) => {
     const text = serializeSegs(line.segs);
     // The line must also read back as itself: an answer that ends in "]" does not, for example.
-    if (isClozeText(text) && sameSegs(parseLine(text, line.id).segs, line.segs)) items.push(clozeItem(line.id, text, [], 'draft', now));
+    if (isClozeText(text) && readsTheSame({ id: line.id, text }) && sameSegs(parseLine(text, line.id).segs, line.segs)) items.push(clozeItem(line.id, text, [], 'draft', now));
     else others.push({ at, id: line.id, segs: line.segs });
   });
   const untitled = title.trim() === '';
@@ -86,7 +86,7 @@ const isOtherLine = (value: unknown): value is OtherLine =>
   record(value) && Number.isInteger(value.at) && typeof value.id === 'string' && Array.isArray(value.segs) && value.segs.every(isSeg);
 
 export interface FillInView extends FillInSet {
-  /** Ids of the items fill-in cannot use: another kind, or past the 300 lines it holds. They stay in the set. */
+  /** Ids of the items fill-in cannot use: another kind, or past the 300 lines it holds, saved extra lines included. They stay in the set. */
   skipped: string[];
   /** Ids of items with wrong choices for a dropdown, which the builder has no place for. They stay in the set. */
   withDistractors: string[];
@@ -98,7 +98,7 @@ export interface FillInView extends FillInSet {
 }
 
 /** True when the builder finds the same blanks and would write the same text. */
-function readsTheSame({ id, text }: ClozeItem): boolean {
+function readsTheSame({ id, text }: Pick<ClozeItem, 'id' | 'text'>): boolean {
   const { segs } = parseLine(text, id);
   const blanks = segs.flatMap((seg) => (seg.kind === 'blank' ? [[seg.word, ...seg.alts]] : []));
   return serializeSegs(segs) === text && JSON.stringify(blanks) === JSON.stringify(blanksIn(text));
@@ -110,7 +110,8 @@ function readsTheSame({ id, text }: ClozeItem): boolean {
  */
 export function setToLines(set: StudySet): FillInView {
   const saved = record(set.ext?.fillIn) ? set.ext.fillIn : {};
-  const others = Array.isArray(saved.otherLines) ? saved.otherLines.filter(isOtherLine).slice(0, MAX_LINES) : [];
+  const allOthers = Array.isArray(saved.otherLines) ? saved.otherLines.filter(isOtherLine) : [];
+  const others = allOthers.slice(0, MAX_LINES);
   const clozes = set.items.filter(isCloze).slice(0, MAX_LINES - others.length);
   const shown = new Set(clozes.map((item) => item.id));
   const lines = clozes.map((item) => parseLine(item.text, item.id));
@@ -119,7 +120,7 @@ export function setToLines(set: StudySet): FillInView {
   return {
     title: set.title === UNTITLED && typeof saved.title === 'string' ? saved.title : set.title,
     lines,
-    skipped: set.items.filter((item) => !shown.has(item.id)).map((item) => item.id),
+    skipped: [...set.items.filter((item) => !shown.has(item.id)), ...allOthers.slice(MAX_LINES)].map(({ id }) => id),
     withDistractors: clozes.filter((item) => item.distractors.length > 0).map((item) => item.id),
     changed: clozes.filter((item) => !readsTheSame(item)).map((item) => item.id),
   };

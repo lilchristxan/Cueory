@@ -27,9 +27,8 @@ describe('the sample math problems', () => {
   it.each(each)('%s: every answer is in the solution, and nowhere else on the item', (_, problem) => {
     const item = problemToItem(problem, { now, sample: true });
     for (const field of [...MATH_ANSWER_FIELDS, 'targetV', 'scratch']) expect(field in item).toBe(false);
-    const { targetV, ...rest } = problem as unknown as Record<string, unknown>;
-    const whole = { ...rest, ...(targetV === undefined ? {} : { target: targetV }) } as Record<string, unknown>;
-    const names = [...MATH_ANSWER_FIELDS, 'scratch'].filter((field) => field in whole);
+    const whole = problem as unknown as Record<string, unknown>;
+    const names = [...MATH_ANSWER_FIELDS, 'targetV', 'scratch'].filter((field) => field in whole);
     expect(item.solution).toEqual(Object.fromEntries(names.map((field) => [field, whole[field]])));
     expect(itemToProblem(item)).toStrictEqual(problem);
   });
@@ -83,10 +82,38 @@ describe('damaged and mixed sets', () => {
   it('does not play a problem whose solution is missing something or points at nothing', () => {
     expect(itemToProblem(broken('step-builder', { rightFactor: 'nowhere' }))).toBeNull();
     expect(itemToProblem(broken('step-builder', { result: '10' }))).toBeNull();
-    expect(itemToProblem(broken('measure-it', { target: undefined }))).toBeNull();
+    expect(itemToProblem(broken('measure-it', { targetV: undefined }))).toBeNull();
     expect(itemToProblem(broken('quiz', { rightIndex: 4 }))).toBeNull();
+    expect(itemToProblem(broken('measure-it', { targetV: 150 }))).toBeNull();
+    expect(itemToProblem(broken('measure-it', { targetV: 50.5 }))).toBeNull();
     expect(itemToProblem(broken('is-this-safe', { why: 'because' }))).toBeNull();
     expect(itemToProblem({ ...broken('quiz', {}), activity: 'toString' as 'quiz' })).toBeNull();
+  });
+  it.each<[string, MathItem['activity'], object]>([
+    ['a unit that is not offered', 'step-builder', { unit: 'mcg' }],
+    ['no hours', 'pump', { hours: 0 }],
+    ['no volume', 'pump', { volume: 0 }],
+    ['no drop factor', 'pump', { dropFactor: 0 }],
+  ])('does not play a problem with %s, which no answer could get right', (_, activity, change) => {
+    const set = sampleSet();
+    const item = Object.assign(mathItems(set).find((entry) => entry.activity === activity)!, change);
+    expect(setToProblems(set).skipped).toEqual([item.id]);
+  });
+  it('does not play a problem that is not marked as a sample, even in a sample set', () => {
+    const set = sampleSet();
+    const item = mathItems(set).find((entry) => entry.activity === 'quiz')!;
+    item.status = 'published';
+    expect(validate(set)).toEqual([]);
+    expect(setToProblems(set).skipped).toEqual([item.id]);
+  });
+  it('writes the set\'s present title into the file', () => {
+    expect(setToPractice({ ...sampleSet(), title: 'Renamed' })!.file.label).toBe('Renamed');
+  });
+  it('also reads the dose under the name the format gives it', () => {
+    const { targetV } = file.problems['measure-it'] as { targetV?: number };
+    const item = mathItems(sampleSet()).find((entry) => entry.activity === 'measure-it')!;
+    const { targetV: _, ...others } = item.solution!;
+    expect(itemToProblem({ ...item, solution: { ...others, target: targetV } })).toStrictEqual(file.problems['measure-it']);
   });
   it('plays without the sample handwriting, and takes nothing else from the solution', () => {
     expect(itemToProblem(broken('quiz', { scratch: 'x' }))!.scratch).toEqual({ lines: [], circle: -1 });

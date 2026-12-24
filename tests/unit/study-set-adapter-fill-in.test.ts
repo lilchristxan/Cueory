@@ -131,6 +131,12 @@ describe('the fill-in builder', () => {
     expect(validate(set)).toEqual([]);
     expect(setToLines(viaFile(set)).lines).toStrictEqual(all);
   });
+  it('keeps a line whose blanks a study set would count differently', () => {
+    const all = lines('Press [[enter]] or [[a]b]].', 'Press [[enter]].');
+    const set = linesToSet({ title: 'Baking', lines: all }, info);
+    expect(set.items.map((item) => item.id)).toEqual([all[1]!.id]);
+    expect(setToLines(viaFile(set))).toMatchObject({ lines: all, changed: [] });
+  });
   it('leaves out empty lines', () => {
     const set = linesToSet({ title: 'Baking', lines: [{ id: 'fi-9', segs: [] }, ...sample(), parseLine('   ', 'fi-8')] }, info);
     expect(set.items).toHaveLength(2);
@@ -167,6 +173,12 @@ describe('the fill-in builder', () => {
     const withHeading = setToLines({ ...set, ext: { fillIn: { otherLines: [heading] } } });
     expect(withHeading.lines).toHaveLength(300);
     expect(withHeading.skipped).toEqual(['c-299', 'c-300']);
+  });
+  it('names the saved extra lines past the 300 it holds', () => {
+    const otherLines = Array.from({ length: 301 }, (_, at) => ({ at, id: `h-${at}`, segs: [{ kind: 'text', text: 'Fruit' }] }));
+    const view = setToLines({ ...setOf(cloze('one', 'A [[pear]].')), ext: { fillIn: { otherLines } } });
+    expect(view.lines).toHaveLength(300);
+    expect(view.skipped).toEqual(['one', 'h-300']);
   });
   it('names the items it cannot use, and ignores damaged extra lines', () => {
     const set: StudySet = { ...setOf(card, cloze('one', 'A [[pear]].')), ext: { fillIn: { title: 3, otherLines: [null, { at: 0 }, { at: 0, id: 'x', segs: [{ kind: 'text' }] }, { at: -4, id: 'y', segs: [{ kind: 'text', text: 'First' }] }] } } };

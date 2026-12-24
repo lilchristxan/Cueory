@@ -105,6 +105,7 @@ describe('sets the case screen cannot fully play', () => {
     ['a target that is text', 'draw-dose', (answers) => { answers.target = String(answers.target); }],
     ['no tablet count', 'count-tablets', (answers) => { delete answers.targetHalves; }],
     ['a site that is not a list', 'pick-site', (answers) => { answers.answer = 'abdomen-left'; }],
+    ['a site the body does not have', 'pick-site', (answers) => { answers.answer = [...(answers.answer as string[]), 'nowhere']; }],
     ['a label part that does not exist', 'check-label', (answers) => { answers.mismatch = 'color'; }],
     ['no explanation', 'pick-time', (answers) => { delete answers.feedWrong; }],
   ])('skips a case with %s and names it', (_, kind, change) => {
@@ -130,6 +131,19 @@ describe('sets the case screen cannot fully play', () => {
     set.items.push(term);
     expect(setToCases(set).skipped).toEqual(['t1']);
     expect(setToCaseFile(set)).toStrictEqual({ file, skipped: ['t1'] });
+  });
+  it('skips a case that is not marked as a sample, even in a sample set', () => {
+    const set = sampleSet();
+    const first = items(set)[0]!;
+    first.status = 'published';
+    expect(validate(set)).toEqual([]);
+    expect(setToCases(set).skipped).toEqual([first.id]);
+  });
+  it('writes no case without a module into the file', () => {
+    const set = sampleSet();
+    const first = items(set)[0]!;
+    delete first.scope;
+    expect(setToCaseFile(set)!.skipped).toEqual([first.id]);
   });
   it('uses the set\'s module when a case has none of its own', () => {
     const set = sampleSet();
@@ -175,6 +189,23 @@ describe('writing the case file again', () => {
     const set = sampleSet();
     for (const item of items(set).slice(1)) item.labels = item.labels.map((label) => Object.fromEntries(Object.entries(label).reverse()) as unknown as typeof label);
     expect(setToCaseFile(set)).toEqual({ file, skipped: [] });
+  });
+  it('leaves damaged spare records out of the file', () => {
+    const set = sampleSet();
+    const about = set.ext!.mathCases as Record<string, unknown>;
+    about.otherLabels = [null, {}, { id: 5 }, { id: 'x' }];
+    about.otherPatients = [{}, { id: 'x' }];
+    const written = setToCaseFile(set)!;
+    expect(() => casesToSet(written.file, now)).not.toThrow();
+    expect(written.file.labels.every(({ generic }) => typeof generic === 'string')).toBe(true);
+    expect(written.file.patients.every(({ name }) => typeof name === 'string')).toBe(true);
+  });
+  it('keeps the answer of a step called "__proto__"', () => {
+    const odd = structuredClone(file);
+    odd.cases = [odd.cases[0]!];
+    odd.cases[0]!.steps[0]!.id = '__proto__';
+    const set = casesToSet(odd, now);
+    expect(setToCases(set)).toMatchObject({ skipped: [], cases: [{ study: odd.cases[0] }] });
   });
   it('is null for a set that did not come from the file, or has no case left', () => {
     const { ext: _, ...made } = sampleSet();
