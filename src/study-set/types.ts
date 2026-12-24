@@ -137,7 +137,7 @@ export interface Source {
 export interface Asset {
   id: string;
   kind: 'image';
-  /** A same-site path, for example `/learn/anatomy/house.svg`. */
+  /** A same-site path, for example `/learn/anatomy/house.svg`, or a student's own picture as a data address (`picture.ts`). */
   path: string;
   alt: string;
   width: number;

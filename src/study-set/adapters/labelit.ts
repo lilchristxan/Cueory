@@ -3,13 +3,15 @@
  * `occlusion` item and one asset. Two sources: a content file or lesson board picture (boxes in percent), and the
  * editor's board (shapes from 0 to 1).
  *
- * Pictures are kept by address only. A student's own picture is a data address, which a set cannot hold until pictures
- * can be embedded (P7c): it goes into the set as it is, and `validate` names it. Reading never throws, whatever is in the
- * set, and everything the other side cannot hold is listed in `leftOut` with a plain reason. It stays in the set.
+ * A picture is an address on this site or, for a student's own, the picture itself inside the set (`../picture.ts`). A
+ * picture this side takes from a set is one `validate` accepts too. A content file holds only pictures on this site.
+ * Reading never throws, whatever is in the set, and everything the other side cannot hold is listed in `leftOut` with a
+ * plain reason. It stays in the set.
  */
 import { LIMITS as DIAGRAM_LIMITS } from '../../islands/diagram';
 import { parseSet, type Label, type LabelImage, type LabelSet } from '../../islands/labelit';
 import { isMask, type Box, type Mode, type Point, type Shape } from '../../islands/labelit/model';
+import { EMBEDDED, embeddedProblem, isEmbedded } from '../picture';
 import { LIMITS, type Asset, type ItemStatus, type Mask, type OcclusionItem, type OcclusionText, type StudySet } from '../types';
 
 export interface NewSet {
@@ -46,6 +48,9 @@ const isShare = (value: unknown): value is number => typeof value === 'number' &
 const isPoint = (value: unknown): value is Point => record(value) && isShare(value.x) && isShare(value.y);
 /** One address on this site, so opening a file never loads a picture from somewhere else. */
 const isOwnPicture = (path: unknown): path is string => typeof path === 'string' && /^\/(?![/\\])[^\\\u0000-\u001F\u007F]*$/.test(path);
+/** A student's own picture inside the set, as `validate` accepts it. */
+const isInSet = ({ path, width, height }: Obj): boolean =>
+  isEmbedded(path) && Number(width) <= EMBEDDED.side && Number(height) <= EMBEDDED.side && embeddedProblem(path) === undefined;
 const nameOf = (item: unknown, index = 0): string => (record(item) && typeof item.id === 'string' ? item.id : `item ${index + 1}`);
 const boxOf = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
 const objectFrom = <T>(entries: Array<[string, T]>): Record<string, T> => Object.fromEntries(entries) as Record<string, T>;
@@ -115,6 +120,12 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
   // An id two pictures share could mean either, so it means neither.
   const assets = new Map<unknown, Obj | undefined>();
   for (const asset of list(file.assets).filter(record)) assets.set(asset.id, assets.has(asset.id) ? undefined : asset);
+  // Read once per picture, however many items share it. Everyone can see a sample, so it has none of its own.
+  const inSet = new Map<Obj, boolean>();
+  const isKept = (asset: Obj): boolean => {
+    if (!inSet.has(asset)) inSet.set(asset, file.sample !== true && isInSet(asset));
+    return inSet.get(asset)!;
+  };
   return list(file.items).flatMap((item, index): Read[] => {
     const id = nameOf(item, index);
     if (!record(item) || item.kind !== 'occlusion') {
@@ -123,8 +134,8 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
     }
     const asset = assets.get(item.asset);
     const size = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
-    if (!asset || !isOwnPicture(asset.path) || !size(asset.width) || !size(asset.height)) {
-      leftOut.push({ item: id, reason: 'Its picture is missing, is not on this site, or shares its id with another.' });
+    if (!asset || !size(asset.width) || !size(asset.height) || !(isOwnPicture(asset.path) || isKept(asset))) {
+      leftOut.push({ item: id, reason: 'Its picture is missing, cannot be used here, or shares its id with another.' });
       return [];
     }
     const words = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -145,7 +156,7 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
     }
     return [{
       id, item,
-      image: { src: asset.path, alt: words(asset.alt), width: asset.width, height: asset.height, credit: words(asset.credit) },
+      image: { src: asset.path as string, alt: words(asset.alt), width: asset.width, height: asset.height, credit: words(asset.credit) },
       masks: masks.slice(0, SHAPES_MAX), texts: texts.slice(0, room),
     }];
   });
@@ -423,6 +434,10 @@ export function labelSetsToSet(pictures: readonly LabelSet[], { id, now }: NewSe
 /** One picture as content, or undefined when the board's own `parseSet` would refuse it. */
 function labelSetOf(one: Read, leftOut: LeftOut[]): LabelSet | undefined {
   const { id, item, image, masks, texts } = one;
+  if (!isOwnPicture(image.src)) {
+    leftOut.push({ item: id, reason: 'A content file needs a picture on this site.' });
+    return undefined;
+  }
   const parts: LeftOut[] = [];
   const leave = (part: string, reason: string) => { parts.push({ item: id, part, reason }); };
   const kept = savedOn(item);

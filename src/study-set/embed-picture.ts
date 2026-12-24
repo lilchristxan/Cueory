@@ -1,0 +1,49 @@
+/**
+ * Turns a picture a student chose into a study set's own copy of it (docs/proposals/one-study-app.md, plan P7c). It happens
+ * in this browser tab: nothing is sent or stored. Load it when a student picks a picture, not with the page.
+ *
+ * Masks and texts are shares of the picture, so scaling moves none of them. A photo's turn (EXIF) is drawn into the copy,
+ * and the width and height are those of the turned picture.
+ */
+import { MAX_PICTURE_BYTES, fitPicture, readAsAddress } from '../islands/labelit/fitpicture';
+import { embeddedProblem, readPictureHeader } from './picture';
+import type { Asset } from './types';
+
+/** More pixels than this can freeze or crash a phone when opened: a small file can claim billions. Phone photos have up to 50 million. */
+export const MAX_PIXELS = 64_000_000;
+
+const MESSAGES = {
+  empty: 'That file is empty.',
+  type: 'Choose a PNG, JPEG, WebP or GIF picture.',
+  bytes: 'Choose a picture under 10 MB.',
+  pixels: 'That picture is too large. Choose one with smaller dimensions.',
+  open: 'That picture could not be opened.',
+  size: 'That picture is too detailed to keep. Choose a smaller one.',
+} as const;
+
+export type EmbedProblem = keyof typeof MESSAGES;
+export type Embedded = { ok: true; asset: Asset } | { ok: false; problem: EmbedProblem; message: string };
+
+const refuse = (problem: EmbedProblem): Embedded => ({ ok: false, problem, message: MESSAGES[problem] });
+
+/** Never throws. The asset it gives always passes `validate`. */
+export async function embedPicture(file: Blob, { id, alt = '', credit = '' }: { id: string; alt?: string; credit?: string }): Promise<Embedded> {
+  if (file.size === 0) return refuse('empty');
+  if (file.size > MAX_PICTURE_BYTES) return refuse('bytes');
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const header = readPictureHeader((at) => bytes[at] ?? Number.NaN);
+    if (!header) return refuse(/^image\/(png|jpeg|webp|gif)$/.test(file.type) && !startsLikeText(bytes) ? 'open' : 'type');
+    if (header.width * header.height > MAX_PIXELS) return refuse('pixels');
+    // The bytes decide the type, not the file's name. Photos are always redrawn, so where one was taken stays out of the file.
+    const raw = await readAsAddress(new Blob([bytes], { type: header.type }));
+    const { src, width, height } = await fitPicture(raw, { redraw: header.type === 'image/jpeg' || header.type === 'image/webp' });
+    if (embeddedProblem(src) !== undefined) return refuse('open');
+    return { ok: true, asset: { id, kind: 'image', path: src, alt, width, height, credit } };
+  } catch (error) {
+    return refuse(error instanceof Error && error.message === 'size' ? 'size' : 'open');
+  }
+}
+
+/** An SVG or a web page under a picture's name is the wrong type, not a broken picture. */
+const startsLikeText = (bytes: Uint8Array): boolean => /^\uFEFF?\s*</.test(new TextDecoder().decode(bytes.subarray(0, 64)));
