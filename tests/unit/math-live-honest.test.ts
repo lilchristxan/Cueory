@@ -55,7 +55,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
       expect(html, `${route} island`).not.toMatch(/MathNextForYou/);
       expect(html, `${route} Next for you`).not.toMatch(/next for you/i);
       expect(html, `${route} sample ids`).not.toMatch(/sample-[a-z]+-\d/);
-      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/);
+      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/i);
     }
   });
 
@@ -121,7 +121,22 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     expect(html).toContain('data-testid="pretest-soon"');
     expect(html).toContain('The pre-test is coming soon.');
     expect(html).toContain('href="/learn/math"');
-    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/])
+    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/i])
       expect(html, `learn/math/pretest ${pattern}`).not.toMatch(pattern);
+  });
+
+  it('builds no case study page at all: no address, no sample text, no made-up drug names', () => {
+    const cases = JSON.parse(readFileSync(fileURLToPath(new URL('../../content/samples/math-cases.json', import.meta.url)), 'utf8')) as { cases: Array<{ id: string; module: string; title: string }> };
+    expect(cases.cases.length).toBeGreaterThan(0);
+    for (const study of cases.cases) {
+      for (const file of [`learn/math/${study.module}/case/${study.id}.html`, `learn/math/${study.module}/case/${study.id}/index.html`, `learn/math/${study.module}/case`])
+        expect(existsSync(join(dist, file)), `${file} must not be built`).toBe(false);
+    }
+  });
+
+  it('has no link to a case study on any module page', () => {
+    for (const route of ['learn/math/oral-meds', 'learn/math/injections-syringes', 'learn/math/critical-care-drips'])
+      expect(read(route), `${route} case link`).not.toMatch(/\/case\//);
+    for (const route of mathRoutes) expect(read(route), `${route} case link`).not.toMatch(/href="[^"]*\/case\//);
   });
 });

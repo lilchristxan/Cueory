@@ -11,8 +11,6 @@ import ComingSoonPanel from '../../../../../components/ComingSoonPanel.astro';
 import ScratchBoardPractice from '../../../../../islands/ScratchBoardPractice';
 import { draftsAllowed } from '../../../../../islands/anatomylab';
 import { draftBuildEnv } from '../../../../../lessons/draftgate';
-import { site } from '../../../../../config/site';
-import { flagMailto } from '../../../../../scripts/footer';
 import type { PracticeSamples } from '../../../../../lib/math-board/problems';
 import samples from '../../../../../../content/samples/math-practice.json';
 
@@ -43,7 +41,6 @@ const nav = {
   backHref: moduleHref,
   closeHref: moduleHref,
   homeHref,
-  flagHref: flagMailto(site.contactEmail, Astro.url.pathname),
 };
 ---
 
@@ -63,7 +60,7 @@ const nav = {
 ) : (
 <Layout
   title={`Coming soon: ${activityName}, module ${mod.number}`}
-  description={`${activityName} for ${mod.name} is not open yet and is coming soon to cueory. The daily games are open in the meantime.`}
+  description={`${activityName} for ${mod.name} is not open yet and is coming soon to Cueory. The daily games are open in the meantime.`}
   variant="study"
   noindex
   promo={false}

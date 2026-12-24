@@ -166,6 +166,13 @@ test('with 32 px text at 320 px the sudoku settings dialog wraps inside its card
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/play/sudoku');
   await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
+  // No room beside the corner buttons: the difficulty menu moves under them, whole and on screen, never over the gear
+  // (which engine then paints on top differs: Safari's menu took the gear's taps).
+  const menu = (await page.getByTestId('game-frame-sudoku-difficulty').boundingBox())!;
+  const corner = (await frameControls(page).boundingBox())!;
+  expect(menu.y, 'the difficulty menu sits under the corner buttons').toBeGreaterThanOrEqual(corner.y + corner.height);
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(320);
   await frameControls(page).getByTestId('game-frame-gear').click();
   const card = page.getByRole('dialog', { name: 'sudoku settings' }).locator('.game-settings');
   await expect(card).toBeVisible();

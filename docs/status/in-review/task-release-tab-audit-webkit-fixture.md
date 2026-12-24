@@ -1,0 +1,1 @@
+status: Release #1434 browser tests, tab audit self-test in WebKit: the fixture's buttons get appearance: none, like every styled button on the site, because WebKit drops box-shadow from a button that keeps its native look (WebKit bug 240635), so its shadow-only focus changes were truly invisible there and the audit rightly flagged them.

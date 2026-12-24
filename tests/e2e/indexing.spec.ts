@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { indexablePages as fixedPages } from '../../src/config/routes';
 import { lessonRoutes } from '../lessonroutes';
+import { settleProfileRedirect } from './built-pages';
 
 // The fixed pages plus every lesson page generated from /content (Task 300), as the sitemap lists them.
 const indexablePages = [...new Set([...fixedPages, ...lessonRoutes])];
@@ -30,7 +31,7 @@ const noindexPages = [
   '/signup',
   '/start',
   '/subscribed',
-  '/progress',
+  '/profile',
   '/account/two-factor',
   '/learn/video-sample',
   '/breaks', // until Christian approves its sample ideas
@@ -53,6 +54,7 @@ test.describe('Task 127: indexing', () => {
     test(`${path} tells search engines not to index it`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
+      await settleProfileRedirect(page, path);
       await expect(robots(page)).toHaveCount(1);
       await expect(robots(page)).toHaveAttribute('content', /\bnoindex\b/);
     });
