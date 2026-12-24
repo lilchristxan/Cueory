@@ -30,3 +30,17 @@ export const webpLossless = (w: number, h: number) => riff(riffPart('VP8L', [0x2
 export const address = (type: string, bytes: number[]) => `data:image/${type};base64,${btoa(String.fromCharCode(...bytes))}`;
 export const bytesOf = (src: string) => [...atob(src.split(',')[1]!)].map((letter) => letter.charCodeAt(0));
 export const pngAddress = (w: number, h: number) => address('png', png(w, h));
+
+/** A whole small grey photo, 8 by 8 for each block, with the tables its pixels are written in. `scan` is its pixel data. */
+export const realJpeg = (blocks: number, scan: number[], before: number[] = []) => [
+  0xff, 0xd8, ...before, ...part(0xc4, [0, 1, ...Array<number>(15).fill(0), 0]), ...part(0xc4, [0x10, 1, ...Array<number>(15).fill(0), 0]),
+  ...part(0xc0, [8, 0, 8, ...big(blocks * 8, 2), 1, 1, 17, 0]), ...part(0xda, [1, 1, 0, 0, 63, 0]), ...scan, 0xff, 0xd9,
+];
+
+/** The start of a colour profile with its name, as version 2 and version 4 profiles write it. */
+export function profile(name: string, version = 2): number[] {
+  const wide = [...name].flatMap((letter) => [0, letter.charCodeAt(0)]);
+  const text = version === 2 ? [...word('desc'), 0, 0, 0, 0, ...big(name.length + 1, 4), ...word(name), 0] : [...word('mluc'), 0, 0, 0, 0, ...big(1, 4), ...big(12, 4), ...word('enUS'), ...big(wide.length, 4), ...big(28, 4), ...wide];
+  return [...Array<number>(128).fill(0), ...big(1, 4), ...word('desc'), ...big(144, 4), ...big(text.length, 4), ...text];
+}
+export const jpegProfile = (data: number[]) => part(0xe2, [...word('ICC_PROFILE'), 0, 1, 1, ...data]);

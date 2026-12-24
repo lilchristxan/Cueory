@@ -4,8 +4,10 @@
  *
  * Canonical means: a fixed key order, NFC and LF in the text people read, lists in file order and ids as they were.
  * Nothing is dropped. A field of the set or of an item that this version does not know moves into its `ext`. An unknown
- * field deeper inside, and an item of an unknown kind, stay exactly where and as they were.
+ * field deeper inside, and an item of an unknown kind, stay exactly where and as they were. One thing does go: whatever a
+ * picture inside the set carries besides the picture, such as where a photo was taken (`picture.ts`).
  */
+import { cleanPicture, isEmbedded } from './picture';
 import { FORMAT, ITEM_KINDS, VERSION, type ItemKind, type StudySet } from './types';
 import { validate, type Problem, type ProblemCode } from './validate';
 
@@ -162,10 +164,22 @@ function canonicalItem(item: unknown): unknown {
   return withExtLast(own ? adoptUnknown(item, [...ITEM_FIELDS, ...own]) : item, { ...ITEM_TEXT, ...map });
 }
 
+/** Cleans the pictures inside a set and returns the paths of those that lost a color profile. One that cannot be read stays: the validator refuses it. */
+function cleanPictures(assets: unknown): string[] {
+  if (!Array.isArray(assets)) return [];
+  return assets.flatMap((asset: unknown, index) => {
+    if (!record(asset) || !isEmbedded(asset.path)) return [];
+    const clean = cleanPicture(asset.path);
+    if (clean) asset.path = clean.path;
+    return clean?.otherColors ? [`assets[${index}].path`] : [];
+  });
+}
+
 /** Works on anything that looks like a set, so a damaged file still reaches the validator. */
-function canonicalObject(set: Obj): Obj {
+function canonicalObject(set: Obj, recolored: string[] = []): Obj {
   const { items, ext, ...rest } = adoptUnknown(set, SET_FIELDS);
   const out = copy(rest, SET_TEXT) as Obj;
+  for (const path of cleanPictures(out.assets)) recolored.push(path);
   if (items !== undefined) out.items = Array.isArray(items) ? items.map(canonicalItem) : copy(items);
   if (ext !== undefined) out.ext = copy(ext);
   return out;
@@ -208,7 +222,7 @@ export function migrate(set: Obj, migrations: Readonly<Record<number, Migration>
 }
 
 export interface ParseProblem extends Omit<Problem, 'code'> {
-  code: ProblemCode | 'too-large' | 'not-json' | 'newer-version';
+  code: ProblemCode | 'too-large' | 'not-json' | 'newer-version' | 'color-profile-removed';
 }
 
 export type ParseResult =
@@ -259,13 +273,17 @@ export function parse(source: string): ParseResult {
     return refuse('newer-version', 'This study set was made by a newer version of Cueory. Reload the page, then open it again.', 'version');
   }
   try {
-    const set = canonicalObject(migrate(data));
+    const recolored: string[] = [];
+    const set = canonicalObject(migrate(data), recolored);
     // An unknown field moves one level down, into `ext`: what opens here must open again after a save.
     if (look(set).tooDeep) return refuse('not-json', TOO_DEEP);
-    const problems = validate(set);
+    const problems: ParseProblem[] = validate(set);
     if (problems.some((problem) => problem.level === 'error')) return { ok: false, problems };
     // Said last, because the validator names the field when it knows it.
     if (tooLargeNumber) return refuse('not-json', 'This file has a number that is too large to keep.');
+    for (const path of recolored) {
+      problems.push({ path, code: 'color-profile-removed', message: 'The color profile of this picture was removed, so its colors may look a little different.', level: 'warning' });
+    }
     return { ok: true, set: set as unknown as StudySet, problems };
   } catch {
     return refuse('not-json', TOO_DEEP);

@@ -152,12 +152,12 @@ function pngPart(type: string, data: Buffer): Buffer {
   return out;
 }
 /** A real PNG: four coloured quarters, with `extra` parts after the first one. */
-function realPng(width: number, height: number, ...extra: Buffer[]): Buffer {
+const realPng = (width: number, height: number, ...extra: Buffer[]) => coloredPng(width, height, [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]], ...extra);
+function coloredPng(width: number, height: number, colors: number[][], ...extra: Buffer[]): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
   head.set([8, 2], 8);
-  const colors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
   const rows = Buffer.concat(Array.from({ length: height }, (_, y) => Buffer.from([0, ...Array.from({ length: width }, (_x, x) => colors[(y < height / 2 ? 0 : 2) + (x < width / 2 ? 0 : 1)]!).flat()])));
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), pngPart('IHDR', head), ...extra, pngPart('IDAT', deflateSync(rows)), pngPart('IEND', Buffer.alloc(0))]);
 }
@@ -188,6 +188,71 @@ test('a drawing with a turn is redrawn the way the browser shows it', async ({ p
   expect([picture.width, picture.height]).toEqual(shown);
   const quarters: Array<[number, number]> = [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
   expect(await colorsAt(page, picture.src, quarters)).toEqual(shown[0] === 40 ? ['blue', 'red', 'yellow', 'green'] : UPRIGHT);
+});
+
+/** A small Display P3 color profile: the wide colors of recent phones and laptops. */
+function p3Profile(): Buffer {
+  const fixed = (...values: number[]) => Buffer.concat(values.map((value) => { const b = Buffer.alloc(4); b.writeInt32BE(Math.round(value * 65536)); return b; }));
+  const xyz = (...values: number[]) => Buffer.concat([Buffer.from('XYZ \0\0\0\0', 'latin1'), fixed(...values)]);
+  const name = Buffer.concat([Buffer.from('desc\0\0\0\0\0\0\0\x0bDisplay P3\0', 'latin1'), Buffer.alloc(81)]);
+  const curve = Buffer.concat([Buffer.from('para\0\0\0\0\0\x03\0\0', 'latin1'), fixed(2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045)]);
+  const tags: Array<[string, Buffer]> = [
+    ['desc', name], ['cprt', Buffer.from('text\0\0\0\0none\0\0\0\0', 'latin1')], ['wtpt', xyz(0.9642, 1, 0.8249)],
+    ['rXYZ', xyz(0.5151, 0.2412, -0.0011)], ['gXYZ', xyz(0.292, 0.6922, 0.0419)], ['bXYZ', xyz(0.1571, 0.0666, 0.7841)],
+    ['rTRC', curve], ['gTRC', curve], ['bTRC', curve],
+  ];
+  const table = Buffer.alloc(4 + tags.length * 12);
+  table.writeUInt32BE(tags.length, 0);
+  let at = 128 + table.length;
+  const data = tags.map(([tag, value], i) => {
+    const padded = Buffer.concat([value, Buffer.alloc((4 - (value.length % 4)) % 4)]);
+    table.write(tag, 4 + i * 12, 'latin1');
+    table.writeUInt32BE(at, 8 + i * 12);
+    table.writeUInt32BE(value.length, 12 + i * 12);
+    at += padded.length;
+    return padded;
+  });
+  const head = Buffer.alloc(128);
+  head.writeUInt32BE(at, 0);
+  head.writeUInt32BE(0x02400000, 8);
+  head.write('mntrRGB XYZ ', 12, 'latin1');
+  head.write('acsp', 36, 'latin1');
+  fixed(0.9642, 1, 0.8249).copy(head, 68);
+  return Buffer.concat([head, table, ...data]);
+}
+const profilePart = (name: string, data: Buffer) => pngPart('iCCP', Buffer.concat([Buffer.from(`${name}\0\0`, 'latin1'), deflateSync(data)]));
+/** The color a browser shows in the middle of each quarter, as numbers. */
+const shownColors = (page: Page, src: string) => page.evaluate(async (address) => {
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d')!;
+  context.drawImage(image, 0, 0);
+  return [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].flatMap(([x, y]) => [...context.getImageData(x! * canvas.width, y! * canvas.height, 1, 1).data].slice(0, 3));
+}, src);
+const farthest = (a: number[], b: number[]) => Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
+
+test('a drawing in wide colors looks the same in a set, and one in plain sRGB keeps its pixels', async ({ page }) => {
+  const soft = [[60, 200, 60], [200, 60, 60], [60, 60, 200], [120, 200, 200]];
+  const softWide = coloredPng(64, 64, soft, profilePart('Display P3', p3Profile()));
+  const before = await shownColors(page, `data:image/png;base64,${softWide.toString('base64')}`);
+  // Without the profile the colors are clearly others, so this test would notice.
+  expect(farthest(before, await shownColors(page, `data:image/png;base64,${coloredPng(64, 64, soft).toString('base64')}`))).toBeGreaterThan(20);
+  const { path } = good(await embedBytes(page, [...softWide], 'image/png'));
+  expect(farthest(before, await shownColors(page, path))).toBeLessThanOrEqual(6);
+  const plain = realPng(64, 64, profilePart('sRGB IEC61966-2.1', p3Profile()));
+  expect(good(await embedBytes(page, [...plain], 'image/png')).path).toBe(`data:image/png;base64,${realPng(64, 64).toString('base64')}`);
+});
+
+test('a photo that lacks only its end marker is kept', async ({ page }) => {
+  const { result } = await embedDrawing(page, { type: 'image/jpeg', width: 600, height: 400 });
+  const photo = Buffer.from(good(result).path.split(',')[1]!, 'base64');
+  const { picture } = throughSet(await embedBytes(page, [...photo.subarray(0, -2)], 'image/jpeg'));
+  expect([picture.width, picture.height]).toEqual([600, 400]);
+  expect(await colorsAt(page, picture.src, NEAR_MIDDLE)).toEqual(UPRIGHT);
 });
 
 test('a picture Label it opened is cleaned on its way into a set, and still shows the same', async ({ page }) => {

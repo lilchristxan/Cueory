@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import labelIt from '../../content/label-it/study-skills-01.json';
 import { capPictureSize } from '../../src/islands/labelit/model';
 import { boardToSet, labelFileToSet, type LabelItFile } from '../../src/study-set/adapters/labelit';
-import { EMBEDDED, embeddedProblem } from '../../src/study-set/picture';
+import { EMBEDDED, embeddedProblem, readPicture } from '../../src/study-set/picture';
+import { canonicalize, parse, serialize } from '../../src/study-set/json';
 import type { Asset, StudySet } from '../../src/study-set/types';
 import { validate } from '../../src/study-set/validate';
 import {
-  address, bytesOf, chunk, frame, gif, gifApp, gifNote, jpeg, notes, part, photoNotes, png, pngAddress, riffPart, webp, webpExtended, webpLossless,
+  address, bytesOf, chunk, frame, gif, gifApp, gifNote, jpeg, jpegProfile, notes, part, photoNotes, png, pngAddress, profile, realJpeg, riffPart, webp, webpExtended, webpLossless,
 } from './study-set-pictures';
 
 const text = (words: string) => [...words].map((letter) => letter.charCodeAt(0));
@@ -49,7 +50,8 @@ describe('reading what a picture is from its bytes', () => {
   it('refuses a picture cut short at any byte', () => {
     for (const [type, make] of kinds) {
       const bytes = make(300, 200);
-      for (let end = 0; end < bytes.length; end += 1) expect(embeddedProblem(address(type, bytes.slice(0, end)), 300, 200), `${type} ${end}`).toBe('not-a-picture');
+      // A GIF without its last byte, the end marker, is still whole.
+      for (let end = 0; end < bytes.length - (type === 'gif' ? 1 : 0); end += 1) expect(embeddedProblem(address(type, bytes.slice(0, end)), 300, 200), `${type} ${end}`).toBe('not-a-picture');
     }
   });
   it('refuses anything else, and a size of zero', () => {
@@ -85,7 +87,7 @@ describe('what goes into a set with a picture', () => {
   const secret = text('SECRET');
   it('is the picture alone, without notes, comments or bytes after the end', () => {
     const cases: Array<[string, number[], number[]]> = [
-      ['png', png(30, 20, [...chunk('tEXt', secret), ...chunk('eXIf', notes()), ...chunk('iTXt', secret), ...chunk('tIME', secret), ...chunk('iCCP', secret), ...chunk('prVt', secret), ...chunk('gAMA', [0, 0, 1, 1])], secret), png(30, 20, chunk('gAMA', [0, 0, 1, 1]))],
+      ['png', png(30, 20, [...chunk('tEXt', secret), ...chunk('eXIf', notes()), ...chunk('iTXt', secret), ...chunk('tIME', secret), ...chunk('iCCP', [...text('sRGB'), 0, 0, ...secret]), ...chunk('prVt', secret), ...chunk('gAMA', [0, 0, 1, 1])], secret), png(30, 20, chunk('gAMA', [0, 0, 1, 1]))],
       ['gif', gif(30, 20, [...gifNote, ...gifApp('XMP DataXMP', secret), ...gifApp('NETSCAPE2.0', [1, 0, 0]), 0x21, 0xf9, 4, 0, 1, 0, 0, 0, ...frame(30, 20), ...gifNote], secret), gif(30, 20, [...gifApp('NETSCAPE2.0', [1, 0, 0]), 0x21, 0xf9, 4, 0, 1, 0, 0, 0, ...frame(30, 20)])],
       ['jpeg', jpeg(30, 20, [...photoNotes(), ...part(0xfe, secret), ...part(0xe2, secret), ...part(0xed, secret), ...part(0xee, text('Adobe').concat([0, 100, 0, 0, 0, 0, 1], secret))], secret), jpeg(30, 20, part(0xee, text('Adobe').concat([0, 100, 0, 0, 0, 0, 1])))],
       ['jpeg', jpeg(30, 20, part(0xe0, [...text('JFIF'), 0, 1, 2, 0, 0, 1, 0, 1, 2, 1, ...secret])), jpeg(30, 20, part(0xe0, [...text('JFIF'), 0, 1, 2, 0, 0, 1, 0, 1, 0, 0]))],
@@ -107,6 +109,38 @@ describe('what goes into a set with a picture', () => {
       expect(String.fromCharCode(...result.bytes), type).toContain(String.fromCharCode(1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6));
       expect(saved(type, result.bytes).bytes, type).toEqual(result.bytes);
     }
+  });
+  it('puts back an end marker that is missing, only when every pixel is there', () => {
+    expect(saved('gif', gif(30, 20).slice(0, -1))).toMatchObject({ bytes: gif(30, 20), problems: [], leftOut: [] });
+    // Each block is two bits here, so five blocks need ten.
+    const whole = realJpeg(5, [0, 0x3f]);
+    for (const cut of [1, 2]) expect(saved('jpeg', whole.slice(0, -cut), 40, 8)).toMatchObject({ bytes: whole, problems: [], leftOut: [] });
+    const notWhole = [realJpeg(5, [0]), realJpeg(5, [0, 0xff]), realJpeg(9, [0, 0x3f])];
+    for (const bytes of notWhole) expect(saved('jpeg', bytes.slice(0, -2), 40, 8).leftOut).toHaveLength(1);
+    // With restart marks: one after every four blocks.
+    const marked = realJpeg(5, [0, 0xff, 0xd0, 0x3f], part(0xdd, [0, 4]));
+    expect(saved('jpeg', marked.slice(0, -2), 40, 8)).toMatchObject({ bytes: marked, problems: [] });
+    expect(saved('jpeg', realJpeg(5, [0], part(0xdd, [0, 4])).slice(0, -2), 40, 8).leftOut).toHaveLength(1);
+  });
+  it('names a color profile that is dropped, unless it is plain sRGB', () => {
+    const named = [{ item: 'board', part: 'picture', reason: 'Its color profile was removed, so its colors may look a little different.' }];
+    const pngWith = (name: string) => png(30, 20, chunk('iCCP', [...text(name), 0, 0, 1, 2]));
+    for (const version of [2, 4]) {
+      for (const [name, lost] of [['Display P3', true], ['sRGB IEC61966-2.1', false], ['sRGB', false], ['Linear sRGB', true], ['SECRET screen', true]] as const) {
+        const data = profile(name, version);
+        const cases = [['jpeg', jpeg(30, 20, jpegProfile(data)), jpeg(30, 20)], ['webp', webpExtended(30, 20, 0x20, riffPart('ICCP', data)), webpExtended(30, 20)], ['png', pngWith(name), png(30, 20)]] as const;
+        for (const [type, before, after] of cases) expect(saved(type, before), `${type} ${name}`).toMatchObject({ bytes: after, problems: [], leftOut: lost ? named : [] });
+      }
+    }
+    for (const damaged of [[], profile('sRGB').slice(0, 150), Array<number>(200).fill(255)]) expect(saved('jpeg', jpeg(30, 20, jpegProfile(damaged))).leftOut).toEqual(named);
+  });
+  it('reads a WebP frame with very many empty parts', () => {
+    const empty = Array.from({ length: 200_000 }, () => [0x41, 0x4c, 0x50, 0x48, 0, 0, 0, 0]).flat();
+    const lossy = webp(30, 20).slice(12);
+    const moving = webpExtended(30, 20, 2, riffPart('ANMF', [0, 0, 0, 0, 0, 0, 29, 0, 0, 19, 0, 0, 1, 0, 0, 0, ...lossy].concat(empty)));
+    const path = `data:image/webp;base64,${Buffer.from(moving).toString('base64')}`;
+    expect(readPicture(Uint8Array.from(moving))).toMatchObject({ width: 30, height: 20 });
+    expect(embeddedProblem(path, 30, 20)).toBe(path.length > EMBEDDED.chars ? 'too-long' : undefined);
   });
   it('leaves out a picture that cannot be cleaned, and says so', () => {
     const result = saved('jpeg', jpeg(30, 20, photoNotes()).slice(0, -2));
@@ -154,5 +188,23 @@ describe('pictures inside a set', () => {
     expect(problems(setWith(...many(25)))).toEqual([]);
     expect(problems(setWith(...many(26)))).toEqual(['too-many assets']);
     expect(problems({ ...setWith(...many(1)), sample: true })).toEqual(['not-same-site assets[1].path']);
+  });
+  it('loses its notes when a set made elsewhere is read, and when a set is saved', () => {
+    const noted = address('jpeg', jpeg(100, 80, [...photoNotes(), ...jpegProfile(profile('Display P3'))]));
+    const clean = address('jpeg', jpeg(100, 80));
+    const set = setWith(noted, pngAddress(100, 80));
+    const read = parse(JSON.stringify(set));
+    if (!read.ok) throw new Error(JSON.stringify(read.problems));
+    expect(read.set.assets.map(({ path }) => path)).toEqual([set.assets[0]!.path, clean, pngAddress(100, 80)]);
+    expect(read.problems.map(({ code, path, level }) => `${level} ${code} ${path}`)).toEqual(['warning color-profile-removed assets[1].path']);
+    expect(serialize(set)).toContain(clean);
+    expect(serialize(set)).not.toContain(noted);
+    expect(set.assets[1]!.path).toBe(noted);
+    expect(parse(serialize(set))).toEqual({ ok: true, set: canonicalize(set), problems: [] });
+  });
+  it('still refuses a set whose picture cannot be read', () => {
+    const read = parse(JSON.stringify(setWith(address('jpeg', jpeg(100, 80, photoNotes()).slice(0, -2)))));
+    expect(read.ok).toBe(false);
+    expect(read.problems.map(({ code, path }) => `${code} ${path}`)).toEqual(['not-same-site assets[1].path']);
   });
 });

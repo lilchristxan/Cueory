@@ -36,12 +36,13 @@ export async function embedPicture(file: Blob, { id, alt = '', credit = '' }: { 
     const picture = readPicture(bytes);
     if (!picture) return refuse(/^image\/(png|jpeg|webp|gif)$/.test(file.type) && !startsLikeText(bytes) ? 'open' : 'type');
     if (picture.width * picture.height > MAX_PIXELS) return refuse('pixels');
-    // The bytes decide the type, not the file's name. A photo and a turned drawing are redrawn; other drawings keep their pixels.
+    // The bytes decide the type, not the file's name. A photo, a turned drawing and one in other colors than sRGB are redrawn,
+    // which turns and converts them; other drawings keep their pixels.
     const raw = await readAsAddress(new Blob([bytes], { type: picture.type }));
-    const redraw = picture.type === 'image/jpeg' || picture.type === 'image/webp' || picture.turn > 1;
+    const redraw = picture.type === 'image/jpeg' || picture.type === 'image/webp' || picture.turn > 1 || picture.otherColors;
     const { src, width, height } = await fitPicture(raw, { redraw });
     // Some browsers write notes of their own into a picture they draw, so every copy is cleaned.
-    const path = cleanPicture(src);
+    const path = cleanPicture(src)?.path;
     if (path === undefined || embeddedProblem(path, width, height) !== undefined) return refuse('open');
     return { ok: true, asset: { id, kind: 'image', path, alt, width, height, credit } };
   } catch (error) {
