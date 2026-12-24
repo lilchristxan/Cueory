@@ -235,7 +235,8 @@ function validateVitals(vitals: unknown, ranges: unknown, errors: string[]): voi
     }
     if (item.flag !== undefined && !isInEnum(item.flag, VITAL_FLAGS)) {
       errors.push(`${prefix}.flag must be one of: ${VITAL_FLAGS.join(', ')}`);
-    } else if (item.flag !== undefined && isRecord(ranges) && isFiniteNumber(item.value)) {
+    } else if (item.flag !== undefined && item.secondaryValue === undefined && isRecord(ranges) && isFiniteNumber(item.value)) {
+      // A two-number vital is skipped: ranges describe only the first number, and the flag may come from the second.
       const key = String(item.vitalKey);
       const range = Object.hasOwn(ranges, key) ? ranges[key] : undefined;
       const expected = isRecord(range)

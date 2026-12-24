@@ -132,6 +132,12 @@ describe('chart model (r5)', () => {
       expect(trend!.points[0]!.flag).toBeUndefined();
     });
 
+    it('keeps a stored flag that comes from the second number of a two-number vital', () => {
+      const chart = cloneSample();
+      chart.vitals[0] = { ...chart.vitals[0]!, value: 20, secondaryValue: 99, flag: 'high' };
+      expect(validateChart(chart).errors).toEqual([]);
+    });
+
     it('rejects a stored flag that contradicts its reference range', () => {
       for (const [value, flag] of [
         [50, 'normal'],
