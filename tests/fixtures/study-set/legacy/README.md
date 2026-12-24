@@ -10,6 +10,7 @@ Each `.csv` or `.tsv` file here has a `.cueory.json` file with the same name: th
 | `*-excel.csv` | Byte order mark, Windows line ends, empty columns at the end, blank rows made of commas |
 | `*-excel-semicolon*.csv` | The same from a computer that separates cells with semicolons, so commas in the text have no quotes |
 | `*-numbers.csv` | Every cell in quotes, no line break at the end |
+| `fill-in-quoted-header*.csv` | A fill-in header in quotes, in a file separated with commas |
 | `*-sheets.csv`, `*-sheets-tabs.tsv` | Plain line ends, tabs, extra named columns |
 | `*-old-mac.csv` | Each line ends with a carriage return only |
 | `fill-in-no-header.csv` | Lines with blanks and no header row |

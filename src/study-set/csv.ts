@@ -295,7 +295,7 @@ function formatOf(header: readonly string[], fillInRows: readonly string[][]): C
   if (names.includes('kind')) return 'set';
   if (names.includes('question') && names.includes('correct') && names.filter((name) => OPTION.test(name)).length >= LIMITS.mcq.choices.min) return 'quiz';
   if (names.includes('text') && names.includes('group')) return 'pairs';
-  if (names.includes('front') && names.includes('back')) return 'flashcards';
+  if (isCardsHeader(names)) return 'flashcards';
   const first = fillInRows.find(filled)?.[0]?.trim();
   if (first === FILL_IN_HEADER || fillInRows.some((row) => hasBlank(row[0] ?? ''))) return 'fill-in';
   return null;
@@ -311,13 +311,49 @@ const delimiterOf = (text: string) => detectDelimiter(text.replace(/^[\uFEFF\r\n
 
 /**
  * The fill-in header holds a ";" itself, so it says which delimiter the file has: a spreadsheet puts quotes around it in a
- * file with semicolons. Without that header the lines are read with commas, because they can hold a ";" too.
+ * file with semicolons. Some apps put quotes around every cell, though, so when a quoted header stands alone the rows
+ * decide. Without the header the lines are read with commas, because they can hold a ";" too.
  */
 function fillInDelimiterOf(text: string): CsvDelimiter {
-  const line = text.replace(/^[\uFEFF\r\n]+/, '').split(/[\r\n]/, 1)[0]!;
+  const start = text.replace(/^[\uFEFF\r\n]+/, '');
+  const line = start.split(/[\r\n]/, 1)[0]!;
   const others: CsvDelimiter[] = line.includes('\t') ? [';', '\t'] : [';'];
-  return others.find((delimiter) => readCsv(line, { delimiter })[0]?.[0]?.trim() === FILL_IN_HEADER) ?? ',';
+  const found = others.find((delimiter) => readCsv(line, { delimiter })[0]?.[0]?.trim() === FILL_IN_HEADER) ?? ',';
+  const alone = readCsv(line, { delimiter: ',' })[0]?.[0]?.trim() === FILL_IN_HEADER;
+  return found === ';' && alone && rowsUseCommas(start.slice(line.length)) ? ',' : found;
 }
+
+/**
+ * Whether these rows can only be from a file with commas: one has a ";" outside quotes, which a file with semicolons would
+ * have put in quotes, or a comma right after a closing quote.
+ */
+function rowsUseCommas(rows: string): boolean {
+  let quoted = false;
+  let cellStart = true;
+  for (let at = 0; at < rows.length; at += 1) {
+    const char = rows[at]!;
+    if (quoted) {
+      if (char !== '"') continue;
+      if (rows[at + 1] === '"') at += 1;
+      else {
+        quoted = false;
+        if (rows[at + 1] === ',') return true;
+      }
+    } else if (char === '"' && cellStart) {
+      quoted = true;
+      cellStart = false;
+    } else if (char === ';') return true;
+    else cellStart = char === ',' || char === '\r' || char === '\n';
+  }
+  return false;
+}
+
+/**
+ * Whether these are the column names of a flashcards file, in any order and with any others. Two cells that say "back" and
+ * then "front" are a card: the older tool never wrote them in that order.
+ */
+const isCardsHeader = (names: readonly string[]): boolean =>
+  names.includes('front') && names.includes('back') && !(names[0] === 'back' && names.filter(Boolean).length === 2);
 
 /** An item before it has an id. `id` is what the file says, which may be nothing. */
 interface Draft {
@@ -647,7 +683,7 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
     const start = raw[first]!.map((cell) => cell.trim());
     const names = start.map(lower);
     // Without its header row, a flashcards or fill-in file starts with its first card or line.
-    const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : names.includes('front') && names.includes('back'));
+    const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : isCardsHeader(names));
     const ours: string[] = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: [] }[format];
     // The fill-in header is a sentence, so its column gets a name here. Other columns keep the names they have.
     const header = !headed ? ours : format === 'fill-in' ? [...ours, ...raw[first]!.slice(1)] : raw[first]!;
