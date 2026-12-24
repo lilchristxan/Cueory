@@ -29,9 +29,16 @@ function termItem(card: { id: string; front: string; back: string; blank?: strin
   };
 }
 
+/**
+ * Card numbers from here up are ignored. Counting one by one never reaches them, and counting on from a huge number in
+ * someone's file would stop working (past 2^53, adding one gives the same number again).
+ */
+const NUMBER_LIMIT = 1_000_000_000;
+const usable = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0 && value < NUMBER_LIMIT;
+
 /** One more than the highest number in a `card-N` id. */
 const nextNumber = (items: ReadonlyArray<{ id: string }>): number =>
-  items.reduce((highest, { id }) => Math.max(highest, Number(/^card-(\d+)$/.exec(id)?.[1] ?? 0) + 1), 1);
+  items.map(({ id }) => Number(/^card-(\d+)$/.exec(id)?.[1] ?? 0)).filter(usable).reduce((next, number) => Math.max(next, number + 1), 1);
 
 export function deckToSet(deck: Deck, { id, now }: NewSet): StudySet {
   const cards = deck.cards.filter((card) => !isBlank(card));
@@ -59,7 +66,7 @@ export function setToDeck(set: StudySet): DeckView {
   const saved = record(set.ext?.flashcards) ? set.ext.flashcards : {};
   // Every item counts, not only cards: a new card must not take the id of a question in the same set.
   let nextId = nextNumber(set.items);
-  if (typeof saved.nextId === 'number' && Number.isSafeInteger(saved.nextId)) nextId = Math.max(nextId, saved.nextId);
+  if (usable(saved.nextId)) nextId = Math.max(nextId, saved.nextId);
   const cards: Card[] = set.items.filter(isTerm).map(({ id, front, back }) => ({ id, front, back }));
   // The editor never shows an empty list.
   if (cards.length === 0) {

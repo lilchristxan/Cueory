@@ -84,6 +84,17 @@ describe('the flashcards builder', () => {
     expect(view.deck.cards).toHaveLength(3);
     expect(view.deck.nextId).toBe(10);
   });
+  it('keeps counting safely when a file has huge card numbers', () => {
+    const set = deckToSet(sampleDeck(), info);
+    for (const huge of ['9007199254740990', '9007199254740992', '9'.repeat(50)]) {
+      const items = [...set.items, { ...(set.items[0] as TermItem), id: `card-${huge}` }];
+      const nextId = Number(huge);
+      let { deck } = setToDeck({ ...set, items, ext: { flashcards: { nextId } } });
+      expect(deck.nextId).toBe(4);
+      for (let i = 0; i < 3; i += 1) deck = addCard(deck).deck;
+      expect(new Set(deck.cards.map((card) => card.id)).size).toBe(7);
+    }
+  });
   it('leaves out cards with nothing on them, and keeps a half-written card for the validator to name', () => {
     const deck = updateCard(newDeck(3), 'card-2', { front: 'whisk' });
     const set = deckToSet(deck, info);
