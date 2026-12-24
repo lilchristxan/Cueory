@@ -45,6 +45,13 @@ describe('chart model (r5)', () => {
       expect(isValidIsoTimestamp('2026-13-45T08:00:00Z')).toBe(false);
       expect(isValidIsoTimestamp(12345)).toBe(false);
     });
+
+    it('rejects calendar dates that do not exist', () => {
+      expect(isValidIsoTimestamp('2026-02-30T08:00:00Z')).toBe(false);
+      expect(isValidIsoTimestamp('2026-02-29T08:00:00Z')).toBe(false);
+      expect(isValidIsoTimestamp('2026-04-31T08:00:00-05:00')).toBe(false);
+      expect(isValidIsoTimestamp('2028-02-29T08:00:00Z')).toBe(true);
+    });
   });
 
   describe('validateChart and parseChart', () => {
@@ -115,7 +122,39 @@ describe('chart model (r5)', () => {
       expect(classifyVitalFlag(5, range)).toBe('low');
       expect(classifyVitalFlag(20, range)).toBe('normal');
       expect(classifyVitalFlag(35, range)).toBe('high');
-      expect(classifyVitalFlag(99)).toBe('normal');
+      expect(classifyVitalFlag(99)).toBeUndefined();
+    });
+
+    it('gives no flag to a vital that has no reference range', () => {
+      expect(classifyVitalFlag(99, { unit: 'sample-uA' })).toBeUndefined();
+      const reading = { ...SAMPLE_PATIENT_CHART.vitals[0]!, flag: undefined };
+      const trend = buildVitalTrend([reading], 'sample-vital-a');
+      expect(trend!.points[0]!.flag).toBeUndefined();
+    });
+
+    it('rejects a stored flag that contradicts its reference range', () => {
+      for (const [value, flag] of [
+        [50, 'normal'],
+        [20, 'high'],
+        [20, 'low'],
+        [20, 'critical'],
+        [5, 'high'],
+      ] as const) {
+        const chart = cloneSample();
+        chart.vitals[0] = { ...chart.vitals[0]!, value, flag };
+        expect(validateChart(chart).errors).toContain(
+          `vitals[0].flag "${flag}" contradicts referenceRanges.sample-vital-a`,
+        );
+      }
+
+      const critical = cloneSample();
+      critical.vitals[0] = { ...critical.vitals[0]!, value: 50, flag: 'critical' };
+      expect(validateChart(critical).valid).toBe(true);
+
+      const noRange = cloneSample();
+      delete noRange.referenceRanges;
+      noRange.vitals[0]!.flag = 'high';
+      expect(validateChart(noRange).valid).toBe(true);
     });
 
     it('builds chronological trend summaries even when readings are out of order', () => {
@@ -197,6 +236,32 @@ describe('chart model (r5)', () => {
       expect(snapshot.mar.map((m) => m.id)).toEqual(['mar-1']);
 
       expect(() => getChartSnapshotAt(SAMPLE_PATIENT_CHART, 'bad-time')).toThrow(/Invalid snapshot timestamp/);
+    });
+
+    it('does not reveal a later order update in a snapshot', () => {
+      const before = getChartSnapshotAt(SAMPLE_PATIENT_CHART, '2026-01-01T09:00:00Z');
+      const order = before.orders.find((o) => o.id === 'ord-3');
+      expect(order?.status).toBe('active');
+      expect(order?.updatedAt).toBeUndefined();
+
+      const after = getChartSnapshotAt(SAMPLE_PATIENT_CHART, '2026-01-01T09:30:00Z');
+      expect(after.orders.find((o) => o.id === 'ord-3')).toEqual(SAMPLE_PATIENT_CHART.orders[2]);
+      expect(SAMPLE_PATIENT_CHART.orders[2]!.status).toBe('completed');
+    });
+
+    it('shows a dose that is due but given later as not yet given', () => {
+      const chart = cloneSample();
+      chart.mar[0]!.administeredAt = '2026-01-01T10:00:00Z';
+
+      const before = getChartSnapshotAt(chart, '2026-01-01T09:00:00Z');
+      expect(before.mar.map((m) => m.id)).toEqual(['mar-1']);
+      expect(before.mar[0]!.status).toBe('scheduled');
+      expect(before.mar[0]!.administeredAt).toBeUndefined();
+      expect(before.mar[0]!.note).toBeUndefined();
+
+      const after = getChartSnapshotAt(chart, '2026-01-01T10:00:00Z');
+      expect(after.mar[0]).toEqual(chart.mar[0]);
+      expect(chart.mar[0]!.status).toBe('given');
     });
 
     it('records new vital readings and MAR administrations immutably', () => {

@@ -106,7 +106,7 @@ export interface VitalTrendPoint {
   value: number;
   secondaryValue?: number;
   unit: string;
-  flag: VitalFlag;
+  flag?: VitalFlag;
 }
 
 export interface VitalTrendSummary {
@@ -151,6 +151,9 @@ function isInEnum<T extends string>(value: unknown, allowed: readonly T[]): valu
 /** Checks that a string is a valid ISO-8601 timestamp with explicit time and zone. */
 export function isValidIsoTimestamp(value: unknown): value is string {
   if (typeof value !== 'string' || !ISO_TIMESTAMP_RE.test(value)) return false;
+  // Date.parse rolls 30 February over into March, so check the calendar day.
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number) as [number, number, number];
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return false;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed);
 }
@@ -207,7 +210,7 @@ function validateReferenceRanges(
   }
 }
 
-function validateVitals(vitals: unknown, errors: string[]): void {
+function validateVitals(vitals: unknown, ranges: unknown, errors: string[]): void {
   if (!Array.isArray(vitals)) {
     errors.push('vitals must be an array');
     return;
@@ -232,6 +235,17 @@ function validateVitals(vitals: unknown, errors: string[]): void {
     }
     if (item.flag !== undefined && !isInEnum(item.flag, VITAL_FLAGS)) {
       errors.push(`${prefix}.flag must be one of: ${VITAL_FLAGS.join(', ')}`);
+    } else if (item.flag !== undefined && isRecord(ranges) && isFiniteNumber(item.value)) {
+      const key = String(item.vitalKey);
+      const range = Object.hasOwn(ranges, key) ? ranges[key] : undefined;
+      const expected = isRecord(range)
+        ? classifyVitalFlag(item.value, range as unknown as VitalReferenceRange)
+        : undefined;
+      // Ranges carry no critical limits, so "critical" only has to be outside the range.
+      const agrees = item.flag === 'critical' ? expected !== 'normal' : expected === item.flag;
+      if (expected !== undefined && !agrees) {
+        errors.push(`${prefix}.flag "${item.flag}" contradicts referenceRanges.${key}`);
+      }
     }
     if (item.note !== undefined && typeof item.note !== 'string') {
       errors.push(`${prefix}.note must be a string`);
@@ -358,7 +372,7 @@ export function validateChart(chart: unknown): ChartValidationResult {
   }
 
   validateReferenceRanges(chart.referenceRanges, errors);
-  validateVitals(chart.vitals, errors);
+  validateVitals(chart.vitals, chart.referenceRanges, errors);
   const orderIds = validateOrders(chart.orders, errors);
   validateMar(chart.mar, orderIds, errors);
 
@@ -374,9 +388,9 @@ export function parseChart(input: unknown): PatientChart {
   return input as PatientChart;
 }
 
-/** Classifies a numeric vital value against an optional reference range. */
-export function classifyVitalFlag(value: number, range?: VitalReferenceRange): VitalFlag {
-  if (!range) return 'normal';
+/** Classifies a vital value; returns undefined (no flag) when there is no reference range. */
+export function classifyVitalFlag(value: number, range?: VitalReferenceRange): VitalFlag | undefined {
+  if (!range || (range.min === undefined && range.max === undefined)) return undefined;
   if (range.min !== undefined && value < range.min) return 'low';
   if (range.max !== undefined && value > range.max) return 'high';
   return 'normal';
@@ -530,11 +544,22 @@ export function getChartSnapshotAt(chart: PatientChart, atTimestamp: string): Ch
 
   const orders = chart.orders
     .filter((order) => parseTimestampMs(order.orderedAt) <= cutoffMs)
+    .map((order): ChartOrder => {
+      if (order.updatedAt === undefined || parseTimestampMs(order.updatedAt) <= cutoffMs) return order;
+      // The model keeps no status history: an order not yet updated reads as pending or active.
+      const { updatedAt: _later, ...earlier } = order;
+      return { ...earlier, status: order.status === 'pending' ? 'pending' : 'active' };
+    })
     .sort((a, b) => parseTimestampMs(a.orderedAt) - parseTimestampMs(b.orderedAt));
 
-  const mar = chart.mar.filter((entry) => {
-    const relevantTime = entry.administeredAt ?? entry.scheduledAt;
-    return relevantTime !== undefined && parseTimestampMs(relevantTime) <= cutoffMs;
+  const reached = (time?: string) => time !== undefined && parseTimestampMs(time) <= cutoffMs;
+  const mar = chart.mar.flatMap((entry): MarEntry[] => {
+    if (reached(entry.administeredAt)) return [entry];
+    if (!reached(entry.scheduledAt)) return [];
+    if (entry.administeredAt === undefined) return [entry];
+    // Due but recorded later: hide the later time, outcome, and note.
+    const { administeredAt: _later, note: _note, ...due } = entry;
+    return [{ ...due, status: 'scheduled' }];
   });
 
   return { atTimestamp, latestVitals, orders, mar };
