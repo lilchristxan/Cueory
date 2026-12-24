@@ -51,9 +51,9 @@ test('flashcards: a study set shows what carries over, what was filled in and wh
   await page.getByRole('button', { name: 'Import' }).click();
   await dialog(page).getByRole('tab', { name: 'File' }).click();
   await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('kitchen.cueory.json', kitchen));
-  await expect(heading(page, 'These 2 carry over')).toBeVisible();
-  await expect(heading(page, 'We filled in 2 (review them)')).toBeVisible();
-  await expect(heading(page, 'This 1 cannot become a flashcard')).toBeVisible();
+  await expect(heading(page, '2 items carry over')).toBeVisible();
+  await expect(heading(page, '2 items were filled in (review them)')).toBeVisible();
+  await expect(heading(page, '1 item cannot become a flashcard')).toBeVisible();
   await expect(dialog(page).getByText('Shopping list')).toBeVisible();
   await expect(dialog(page).getByText('Not imported: 1 hint.')).toBeVisible();
   await expect(dialog(page).getByRole('list', { name: 'Cards to import' })).toBeFocused();
@@ -107,7 +107,7 @@ test('flashcards: Export saves a study set that opens in the quiz, and an unfini
   await page.getByRole('button', { name: 'Import' }).click();
   await dialog(page).getByRole('tab', { name: 'File' }).click();
   await dialog(page).getByLabel('Choose a file to import').setInputFiles(file('flashcards.cueory.json', text));
-  await expect(heading(page, 'These 3 cannot become questions')).toBeVisible();
+  await expect(heading(page, '3 items cannot become questions')).toBeVisible();
   await expect(dialog(page).getByText('Too few different answers to make choices.')).toHaveCount(3);
   await expect(page.getByTestId('pq-import-count')).toHaveText('0 of 3 questions');
   await expect(dialog(page).getByRole('button', { name: 'Import questions' })).toHaveAttribute('aria-disabled', 'true');
@@ -134,8 +134,8 @@ test('fill-in: a set with other items opens the dialog first, and nothing is add
   await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(file('kitchen.cueory.json', kitchen));
   await expect(page.getByRole('dialog', { name: 'Import lines' })).toBeVisible();
-  await expect(heading(page, 'This 1 carries over')).toBeVisible();
-  await expect(heading(page, 'We filled in 3 (review them)')).toBeVisible();
+  await expect(heading(page, '1 item carries over')).toBeVisible();
+  await expect(heading(page, '3 items were filled in (review them)')).toBeVisible();
   await expect(dialog(page).getByText('Whisk: [[Beats eggs]]').first()).toBeVisible();
   await expect(page.locator('.fi-row')).toHaveCount(1);
   await scan(page);
@@ -368,4 +368,104 @@ test('a change to a pasted item stays with it and never reaches an item of a fil
   await expect(dialog(page).getByText('Pasted?')).toHaveCount(0);
   await dialog(page).getByRole('tab', { name: 'Paste' }).click();
   await expect(dialog(page).getByText('Changed')).toBeVisible();
+});
+
+/* ---- a slow connection: the dialog downloads while the student works ---- */
+
+async function slowDialog(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/StudySetDialog*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test('fill-in: a line typed while a file is still being read is kept, and writing carries on', async ({ page }) => {
+  await go(page, '/fill-in');
+  await expect(page.getByRole('button', { name: 'Add line' })).toBeVisible();
+  const release = await slowDialog(page);
+  await page.locator('input[type="file"]').setInputFiles(file('lines.csv', 'Stir the [[soup]].\nPeel the [[potato]].'));
+  const line = page.getByRole('textbox', { name: 'Line 1' });
+  await line.click();
+  await page.keyboard.type('Whisk the');
+  await expect(page.getByTestId('study-set-loading')).toHaveText('Opening…');
+  release();
+  await expect(page.locator('.fi-row')).toHaveCount(3);
+  await expect(line).toBeFocused();
+  await page.keyboard.type(' eggs');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-line]').filter({ hasText: 'Whisk the eggs' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Blank: soup. Edit blank' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Blank: potato. Edit blank' })).toBeVisible();
+});
+
+test('the dialog says it is opening, and waits for a student who has started typing', async ({ page }) => {
+  await openCards(page);
+  const release = await slowDialog(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const loading = page.getByTestId('study-set-loading');
+  await expect(loading).toHaveText('Opening…');
+  const front = page.locator('[data-control="front"]').first();
+  await front.click();
+  await page.keyboard.type('Whisk');
+  release();
+  const ready = loading.getByRole('button', { name: 'Open import' });
+  await expect(ready).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(front).toBeFocused();
+  await page.keyboard.type(' and bowl');
+  await expect(front).toHaveValue('Whisk and bowl');
+  await scan(page);
+  await ready.click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+});
+
+test('notebook: after Import, focus is on a control that is still there', async ({ page }) => {
+  await go(page, '/notebook?preview=1');
+  await expect(page.locator('.nb-prose')).toBeVisible();
+  const importRow = page.getByRole('button', { name: 'Import', exact: true });
+  const show = async () => {
+    if (!(await importRow.isVisible())) await page.getByRole('button', { name: /pages and search|sidebar/i }).first().click();
+    await importRow.focus();
+  };
+  const focused = () => page.evaluate(() => { const at = document.activeElement as HTMLElement; return at !== document.body && at.offsetParent !== null; });
+  await show();
+  await page.getByLabel('Import notebook file').setInputFiles(file('page.md', '# Soup\n\nStir.'));
+  await expect(page.getByRole('textbox', { name: /title/i }).first()).toHaveValue('Soup');
+  await expect.poll(focused).toBe(true);
+  await show();
+  await page.getByLabel('Import notebook file').setInputFiles(file('kitchen.cueory.json', kitchen));
+  await dialog(page).getByRole('button', { name: 'Import 1 page' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /title/i }).first()).toHaveValue('Shopping list');
+  await expect.poll(focused).toBe(true);
+});
+
+test('practice quiz: questions past the limit are named in their own list, and a long list comes in parts', async ({ page }) => {
+  await openQuiz(page);
+  const rows = Array.from({ length: 97 }, (_, i) => `Question ${i + 1}?,Yes,No,1`).join('\n');
+  const read = async (name: string, text: string) => {
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: 'File' }).click();
+    await dialog(page).getByLabel('Choose a file to import').setInputFiles(file(name, text));
+  };
+  await read('quiz.csv', `question,option 1,option 2,correct\n${rows}`);
+  await expect(dialog(page).getByRole('list', { name: 'Questions to import' }).locator('> li')).toHaveCount(50);
+  await dialog(page).getByRole('button', { name: 'Show 47 more' }).click();
+  await expect(dialog(page).getByRole('list', { name: 'Questions to import' }).locator('> li')).toHaveCount(97);
+  await dialog(page).getByRole('button', { name: 'Import 97 questions' }).click();
+  const set = JSON.parse(kitchen);
+  set.items = [...['Whisk', 'Ladle', 'Tongs', 'Peeler'].map((front, i) => ({ ...base, id: `t${i}`, kind: 'term', front, back: `Use ${i}` })), ...set.items.slice(2)];
+  await read('kitchen.cueory.json', JSON.stringify(set));
+  await expect(heading(page, '3 items were filled in (review them)')).toBeVisible();
+  await expect(heading(page, '2 questions do not fit')).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: /carr/ })).toHaveCount(0);
+  await expect(dialog(page).getByText('A quiz holds up to 100 questions.')).toHaveCount(2);
+  await dialog(page).getByRole('button', { name: 'Import 3 questions' }).click();
+  await expect(page.getByTestId('pq-live')).toHaveText('3 questions imported.');
 });

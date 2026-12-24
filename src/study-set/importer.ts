@@ -13,7 +13,7 @@ import { backupToSet } from './adapters/notebook';
 import { quizToSet } from './adapters/practice-quiz';
 import { convertSet, type Entry } from './convert';
 import { detectFormat, MAX_CSV_BYTES, readSetCsv, type CsvFormat } from './csv';
-import { readCsv } from './csv-core';
+import { readCsv, writeCsv } from './csv-core';
 import { FILE_EXTENSION, MAX_FILE_BYTES, parse } from './json';
 import { GUARDED, unguardCell } from './older/cells';
 import { previewOf, toolFor, type Mode, type NewSet, type Preview } from './tools';
@@ -165,14 +165,21 @@ function isStudySet(text: string): boolean {
   }
 }
 
+/** The readers work the separator out from the first line. In a .tsv file it is a tab even when that line has a comma. */
+function tabsToCommas(text: string): string {
+  const first = text.replace(/^[\uFEFF\r\n]+/, '').split(/\r\n|\r|\n/, 1)[0] ?? '';
+  return first.includes('\t') && first.includes(',') ? writeCsv(readCsv(text, { delimiter: '\t' }), { formulaGuard: false }) : text;
+}
+
 /** Reads a file or pasted text for `mode`. It never throws. */
 export function readSource(source: Source, mode: Mode, options: ReadOptions): Read {
-  const { text, name } = source;
+  const { name } = source;
+  const text = name !== null && /\.tsv$/i.test(name) ? tabsToCommas(source.text) : source.text;
   const info: NewSet = { id: options.id, now: options.now };
   if (text.includes('\0')) return fail('This is not a text file.');
   if (!text.replace(/^\uFEFF/, '').trim()) return fail('This file is empty.');
   const garbled = text.includes('\uFFFD') ? ['Some letters could not be read. Save the file as UTF-8, then choose it again.'] : [];
-  const read = readText(source, mode, options, info, name !== null && /\.json$/i.test(name));
+  const read = readText({ name, text }, mode, options, info, name !== null && /\.json$/i.test(name));
   if (!read.ok) return read;
   if (name !== null && read.set.items.length + read.unread.length + looseLines(read.set).length === 0) return fail(`This file has no ${toolFor(mode).words[1]}.`);
   return { ...read, notes: [...garbled, ...read.notes] };
@@ -222,6 +229,8 @@ export interface Report {
   carried: Preview[];
   filled: Filled[];
   refused: Row[];
+  /** Usable, but past the most the tool holds. */
+  full: Row[];
   tooLong: Row[];
   unread: Row[];
   notes: string[];
@@ -292,14 +301,11 @@ const withLimit = ({ reason, limit }: Pick<Entry, 'reason' | 'limit'>): string =
 
 /** `convertSet` says what its result keeps in the set. A tool shows only its own fields, so this row needs other words. */
 function reasonFor(source: StudyItem | undefined, reason: string): string {
-  return source?.kind === 'mcq' && reason.startsWith('The wrong choices and explanations are kept') ? 'A card has no wrong choices.' : reason;
+  return source?.kind === 'mcq' && reason.startsWith('The wrong choices and explanations are kept') ? 'The wrong choices were left out.' : reason;
 }
 
-/** The most lines the fill-in tool holds. */
-const MAX_LOOSE = 300;
-const FULL = `A fill-in holds up to ${MAX_LOOSE} lines.`;
-
-export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report {
+/** `room` is how many more items the tool can take. What is past it is named in `full`, never listed as something that goes in. */
+export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode, room = Infinity): Report {
   const tool = toolFor(mode);
   const source = read.set;
   const byId = new Map(source.items.map((item) => [item.id, item]));
@@ -322,10 +328,11 @@ export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report
   const fits = ({ sourceId }: Entry): boolean => !over.has(sourceId);
   const items = entries.set.items.filter((item) => !over.has(item.id) && !over.has(item.derivedFrom ?? ''));
   const filledIds = new Set(entries.defaulted.map(({ sourceId }) => sourceId));
-  // Fill-in stops at a number of lines. Those past it are listed like any other item it cannot use.
   const loose = looseLines(source);
-  const past = new Set(mode === 'fill-in' ? setToLines({ ...entries.set, items }).skipped : []);
-  const pastRows = items.filter(({ id }) => past.has(id)).map((item): Row => ({ text: previewOf(item).text, reason: FULL }));
+  const most = Math.min(room, tool.max?.items ?? Infinity);
+  // Fill-in's own view of a set stops at the most lines it holds, and takes the lines without a blank first.
+  const past = new Set(mode === 'fill-in' ? setToLines({ ...entries.set, items }).skipped : items.slice(most).map(({ id }) => id));
+  const full = (text: string): Row => ({ text, reason: tool.max?.reason ?? '' });
   const set = { ...entries.set, items: items.filter(({ id }) => !past.has(id)) };
   const carriedSet = { ...set, items: set.items.filter((item) => !filledIds.has(byId.has(item.id) ? item.id : item.derivedFrom!)) };
   const carried = tool.previews(carriedSet);
@@ -337,7 +344,11 @@ export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report
     filled: entries.defaulted.filter(fits).map(({ sourceId, reason }) => ({
       sourceId, reason: reasonFor(byId.get(sourceId), reason), items: (made.get(sourceId) ?? []).filter(({ id }) => !past.has(id)),
     })).filter(({ items: kept }) => kept.length > 0),
-    refused: [...entries.refused.map(row), ...(mode === 'fill-in' ? [...loose.slice(MAX_LOOSE).map((text) => ({ text, reason: FULL })), ...pastRows] : loose.map((text) => ({ text, reason: 'It has no blank that can be read.' })))],
+    refused: [...entries.refused.map(row), ...(mode === 'fill-in' ? [] : loose.map((text) => ({ text, reason: 'It has no blank that can be read.' })))],
+    full: [
+      ...(mode === 'fill-in' ? loose.slice(most).map(full) : []),
+      ...items.filter(({ id }) => past.has(id)).map((item) => full(previewOf(item).text)),
+    ],
     tooLong: [...entries.tooLong.map(row), ...[...over].map(([sourceId, problem]) => row({ sourceId, ...problem }))],
     unread: read.unread,
     notes: read.notes,
@@ -347,7 +358,7 @@ export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode): Report
 
 /** True when everything goes in as it was written, so there is nothing to look at first. */
 export const isClean = (report: Report): boolean =>
-  [report.filled, report.refused, report.tooLong, report.unread, report.notes, report.left].every((list) => list.length === 0);
+  [report.filled, report.refused, report.full, report.tooLong, report.unread, report.notes, report.left].every((list) => list.length === 0);
 
 // ---- the defaults a student can change ----
 

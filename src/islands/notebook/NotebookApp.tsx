@@ -21,7 +21,7 @@ import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
-import { LOAD_FAILED, loadStudySet, useStudySetDialog } from '../studyset/useStudySetDialog';
+import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -217,11 +217,17 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const importer = useStudySetDialog('notebook', {
     current: { title: 'Notebook', pages },
     courseId: current?.courseId ?? courses[0]!.id,
+    // The Import row goes with the sidebar on a small screen. This button is always there.
+    returnFocus: sidebarButton,
     // Added next to the pages that are there, and the first one opens.
     onImport: (added) => {
       setPages([...takePages(), ...added.pages]);
       const first = added.pages.find((page) => !page.trashed);
       if (first) open(first.id);
+      // Without the dialog, nothing else moves focus off a row that has just gone.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) sidebarButton.current?.focus();
+      });
     },
   });
 
@@ -343,7 +349,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
   const handleImport = async (file: File) => {
     setIoStatus(null);
-    const reader = await loadStudySet();
+    const reader = await importer.load();
     if (!reader) return setIoStatus(LOAD_FAILED);
     const opened = await reader.openFile(file, 'notebook');
     if ('error' in opened) return setIoStatus(opened.error);

@@ -38,6 +38,8 @@ export interface Preview {
 
 export interface OlderFile {
   name: string;
+  /** Ends the file name, so it never has the same name as another file of the same set. */
+  suffix: string;
   extension: string;
   mime: string;
   text: string;
@@ -59,8 +61,8 @@ export interface Tool<N> {
   untitled: string;
   /** Fields of an item this tool has no place for. */
   drops: readonly string[];
-  /** The most the tool holds. The quiz adds what fits; the others take everything or refuse the file themselves. */
-  max?: number;
+  /** The most the tool holds, and how the screen says so. */
+  max?: { items: number; reason: string };
   count(native: N): number;
   toSet(native: N, info: NewSet): { set: StudySet; pictures: number };
   /** New ids throughout, so nothing in the tool can be replaced by mistake. */
@@ -102,14 +104,14 @@ const flashcards: Tool<Deck> = {
   },
   previews: (set) => set.items.map(previewOf),
   older: (deck) => ({
-    name: 'Flashcards CSV', extension: 'csv', mime: CSV, text: BOM + flashcardsCsv(filledCards(deck)), left: deck.title.trim() ? ['the title'] : [],
+    name: 'Flashcards CSV', suffix: 'flashcards', extension: 'csv', mime: CSV, text: BOM + flashcardsCsv(filledCards(deck)), left: deck.title.trim() ? ['the title'] : [],
   }),
 };
 
 const quiz: Tool<Quiz> = {
   kind: 'mcq', words: ['question', 'questions'], title: 'questions', pasteLabel: 'Paste your questions', fileLabel: 'Choose a file to import',
   listLabel: 'Questions to import', countId: 'pq-import-count', fileTypes: TABLE_TYPES, untitled: 'practice-quiz', drops: ['choiceRationales'],
-  max: QUIZ.questions,
+  max: { items: QUIZ.questions, reason: `A quiz holds up to ${QUIZ.questions} questions.` },
   count: (value) => value.questions.filter((question) => !isBlankQuestion(question)).length,
   toSet: (value, info) => {
     const { set, picturesLeftOut } = quizToSet(value, info);
@@ -136,7 +138,7 @@ const quiz: Tool<Quiz> = {
     const pictures = value.questions.filter((question) => question.image !== '').length;
     const selectAll = value.questions.filter((question) => question.answerType === 'multiple' && question.choices.filter((choice) => choice.correct).length < 2).length;
     return {
-      name: 'Quiz CSV', extension: 'csv', mime: CSV, text: quizCsv({ ...value, questions: value.questions.filter((question) => !isBlankQuestion(question)) }),
+      name: 'Quiz CSV', suffix: 'quiz', extension: 'csv', mime: CSV, text: quizCsv({ ...value, questions: value.questions.filter((question) => !isBlankQuestion(question)) }),
       left: [
         ...(value.title.trim() ? ['the title'] : []),
         ...(pictures ? [`${pictures} ${pictures === 1 ? 'picture' : 'pictures'}`] : []),
@@ -151,6 +153,7 @@ const written = (lines: readonly Line[]): Line[] => lines.filter((line) => seria
 const fillIn: Tool<Natives['fill-in']> = {
   kind: 'cloze', words: ['line', 'lines'], title: 'lines', pasteLabel: 'Paste your lines', fileLabel: 'Study set or CSV file',
   listLabel: 'Lines to import', countId: 'fill-in-import-count', fileTypes: TABLE_TYPES, untitled: 'fill-in', drops: ['distractors'],
+  max: { items: 300, reason: 'A fill-in holds up to 300 lines.' },
   count: ({ lines }) => written(lines).length,
   toSet: (value, info) => ({ set: linesToSet(value, info), pictures: 0 }),
   fromSet: (set) => {
@@ -160,7 +163,7 @@ const fillIn: Tool<Natives['fill-in']> = {
   // Lines without a blank are not items of the set, so the rows come from the tool's own lines.
   previews: (set) => setToLines(set).lines.map((line) => ({ text: serializeLine(line) })),
   older: ({ title, lines }) => ({
-    name: 'Fill-in CSV', extension: 'csv', mime: CSV, text: BOM + fillInCsv(written(lines)), left: title.trim() ? ['the title'] : [],
+    name: 'Fill-in CSV', suffix: 'fill-in', extension: 'csv', mime: CSV, text: BOM + fillInCsv(written(lines)), left: title.trim() ? ['the title'] : [],
   }),
 };
 
@@ -179,7 +182,7 @@ const notebook: Tool<Natives['notebook']> = {
   older: ({ pages }) => {
     const trashed = pages.filter((page) => page.trashed).length;
     return {
-      name: 'Notebook backup', extension: 'json', mime: 'application/json;charset=utf-8', text: exportPagesJson(pages),
+      name: 'Notebook backup', suffix: 'backup', extension: 'json', mime: 'application/json;charset=utf-8', text: exportPagesJson(pages),
       left: [
         ...(trashed ? [`${trashed} ${trashed === 1 ? 'page' : 'pages'} in the Trash`] : []),
         ...(pages.some((page) => page.parentId !== null && !page.trashed) ? ['which pages sit under another page'] : []),

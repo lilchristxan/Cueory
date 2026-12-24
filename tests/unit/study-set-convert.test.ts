@@ -72,7 +72,7 @@ describe('study set conversion rows', () => {
   });
 
   it('term to note: refused while the notebook has no table block', () => {
-    expect(run('note', capitals[0]!).refused[0]!.reason).toContain('table');
+    expect(run('note', capitals[0]!).refused[0]!.reason).toBe('Cards cannot become notebook pages.');
   });
 
   it('mcq to term: joins several answers and keeps the rest in ext.fromMcq', () => {

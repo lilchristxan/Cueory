@@ -1,60 +1,101 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Mode } from '../../study-set/tools';
 import type { StudySetDialogProps } from './StudySetDialog';
+import '../../styles/study-set-loading.css';
 
 type Loaded = typeof import('./StudySetDialog');
 
-/** Loads the import and export dialog, with every reader, the first time it is needed. Null when it cannot be loaded. */
-export async function loadStudySet(): Promise<Loaded | null> {
-  try {
-    return await import('./StudySetDialog');
-  } catch {
-    return null;
-  }
-}
-
 export const LOAD_FAILED = 'Import and export could not open. Check your connection, then try again.';
+/** A dialog that is already here opens at once, with no word about it. */
+const QUIET_MS = 300;
 
 type Props<M extends Mode> = StudySetDialogProps<M>;
 type Opening<M extends Mode> = Pick<Props<M>, 'tab' | 'source'>;
 
 export interface StudySetHandle<M extends Mode> {
   open: (how?: Opening<M>) => void;
+  /** Loads the readers, for a file that may not need the dialog. Null when they cannot be loaded, or are loading already. */
+  load: () => Promise<Loaded | null>;
   /** Adds to what the tool holds at that moment, without the dialog. */
   add: Props<M>['onImport'];
   node: ReactNode;
 }
 
+const onControl = (el: Element | null): HTMLElement | null => (el instanceof HTMLElement && el !== document.body ? el : null);
+
 /**
- * The dialog for one tool. `tool` is read again on every render, so a file that takes a moment to load is never added to an
- * older copy of the student's work.
+ * The import and export dialog for one tool. It downloads, with every reader, the first time it is needed. `tool` is read
+ * again on every render, so a file that takes a moment to load is never added to an older copy of the student's work.
  */
 export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 'mode' | 'onClose' | keyof Opening<M>>): StudySetHandle<M> {
   const [shown, setShown] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
+  const [waiting, setWaiting] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
+  const [slow, setSlow] = useState(false);
   const latest = useRef(tool);
   latest.current = tool;
   const live = useRef(true);
   const loading = useRef(false);
+  const typed = useRef(false);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
     };
   }, []);
+
+  const load = async (): Promise<Loaded | null> => {
+    loading.current = true;
+    typed.current = false;
+    opener.current = onControl(document.activeElement);
+    const onInput = () => {
+      typed.current = true;
+    };
+    document.addEventListener('input', onInput, true);
+    const timer = window.setTimeout(() => live.current && setSlow(true), QUIET_MS);
+    try {
+      return await import('./StudySetDialog');
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+      document.removeEventListener('input', onInput, true);
+      loading.current = false;
+      if (live.current) setSlow(false);
+    }
+  };
   const open = (how: Opening<M> = {}) => {
     if (loading.current) return;
-    loading.current = true;
-    void loadStudySet().then((module) => {
-      loading.current = false;
+    // `load` may have run just before, for a file that then turned out to need the dialog.
+    const typedBefore = typed.current;
+    const from = opener.current;
+    void load().then((module) => {
       if (!live.current) return;
-      if (module) setShown({ module, how });
-      else window.alert(LOAD_FAILED);
+      if (!module) return window.alert(LOAD_FAILED);
+      if (how.source) opener.current = from;
+      // A student who started typing meanwhile keeps their place, and opens the dialog when ready.
+      if (typed.current || (how.source && typedBefore)) setWaiting({ module, how });
+      else setShown({ module, how });
     });
   };
+
   const Dialog = shown?.module.StudySetDialog;
+  const returnFocus = { get current() { return opener.current?.isConnected ? opener.current : latest.current.returnFocus?.current ?? null; } };
   return {
     open,
+    load: () => (loading.current ? Promise.resolve(null) : load()),
     add: (added) => latest.current.onImport(added),
-    node: shown && Dialog ? <Dialog {...tool} {...shown.how} mode={mode} onClose={() => setShown(null)} /> : null,
+    node: (
+      <>
+        {slow || waiting ? (
+          <div className="study-set-loading" role="status" data-testid="study-set-loading">
+            {waiting ? (
+              <button type="button" onClick={() => { setShown(waiting); setWaiting(null); }}>Open {waiting.how.tab === 'export' ? 'export' : 'import'}</button>
+            ) : 'Opening…'}
+          </div>
+        ) : null}
+        {shown && Dialog ? <Dialog {...tool} {...shown.how} mode={mode} returnFocus={returnFocus} onClose={() => setShown(null)} /> : null}
+      </>
+    ),
   };
 }

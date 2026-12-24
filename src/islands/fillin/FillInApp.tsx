@@ -11,7 +11,7 @@ import { readNativeSelection, textWords } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { fillInStore } from './store';
 import { TopBar } from './TopBar';
-import { LOAD_FAILED, loadStudySet, useStudySetDialog } from '../studyset/useStudySetDialog';
+import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 import { fillInCsv } from '../../study-set/older/fill-in';
 
@@ -120,10 +120,15 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   /**
    * Adds lines after the ones that are there. The whole import goes in or none of it: a line or a set over the limit is refused,
-   * with the reason returned, rather than cut off with writing lost.
+   * with the reason returned, rather than cut off with writing lost. A line the student is writing at that moment stays open and
+   * keeps its place, because a file can take a while to load.
    */
   const addLines = (added: { title: string; lines: Line[] }): string | undefined => {
-    const result = appendImport(lines, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    const writing = draft.current.trim() !== '' || document.activeElement?.closest('[data-fi-root] .fi-line-input');
+    const open = writing ? lines.find((line) => line.id === editingId) : undefined;
+    // It has no text of its own until it commits, so it needs some here to be counted and kept.
+    const held = lines.map((line) => (line === open ? { ...line, segs: [{ kind: 'text' as const, text: 'open' }] } : line));
+    const result = appendImport(held, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE });
     if (!result.ok) {
       return result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
@@ -131,9 +136,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
         ? `The set already has ${MAX_LINES} lines, the most a set can hold.`
         : `That file has ${added.lines.length} lines, but the set only has room for ${result.room} more.`;
     }
-    setLines(result.lines);
+    setLines(result.lines.map((line) => (line.id === open?.id ? open : line)));
     if (!title.trim()) setTitle(added.title);
-    setEditingId(null);
+    if (!open) setEditingId(null);
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
     return undefined;
   };
@@ -306,7 +311,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const importFile = async (chosen: File | undefined) => {
     if (!chosen || editorHeld()) return;
     setError('');
-    const reader = await loadStudySet();
+    const reader = await importer.load();
     if (!reader) return setError(LOAD_FAILED);
     const opened = await reader.openFile(chosen, 'fill-in');
     if ('error' in opened) return setError(opened.error);
