@@ -4,7 +4,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
 
 /**
  * Makes a container behave like a modal dialog: focus moves in when it opens, Tab stays inside, Escape closes it, and focus
- * goes back to what opened it. The page behind is set inert so a screen reader or a stray click cannot reach it.
+ * goes back to what opened it. The page behind is set inert so a screen reader or a stray click cannot reach it. Keys are
+ * heard on the whole document, because a click on the dimmed page or on plain text in the dialog leaves focus on neither.
  */
 export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLElement | null) {
   const box = useRef<HTMLDivElement>(null);
@@ -32,17 +33,18 @@ export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLE
       if (!items.length) return;
       const firstItem = items[0]!;
       const lastItem = items[items.length - 1]!;
-      if (event.shiftKey && document.activeElement === firstItem) {
+      const outside = !node.contains(document.activeElement);
+      if (event.shiftKey && (outside || document.activeElement === firstItem)) {
         event.preventDefault();
         lastItem.focus();
-      } else if (!event.shiftKey && document.activeElement === lastItem) {
+      } else if (!event.shiftKey && (outside || document.activeElement === lastItem)) {
         event.preventDefault();
         firstItem.focus();
       }
     };
-    node.addEventListener('keydown', keydown);
+    document.addEventListener('keydown', keydown);
     return () => {
-      node.removeEventListener('keydown', keydown);
+      document.removeEventListener('keydown', keydown);
       behind.forEach((child) => child.removeAttribute('inert'));
       if (opener && document.contains(opener)) opener.focus();
     };

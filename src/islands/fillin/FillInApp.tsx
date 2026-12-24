@@ -61,6 +61,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
   const draft = useRef('');
@@ -117,6 +118,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [lines]);
+
+  // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
+  useEffect(() => {
+    if (error) errorBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   const signedIn = access === 'signedIn' || access === 'preview';
   const studyLines = useMemo(() => practiceLines(lines), [lines]);
@@ -278,12 +284,15 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   const importFile = async (chosen: File | undefined) => {
     if (!chosen || editorHeld()) return;
+    // Cleared before the file is read, so the same message a second time is read out again.
     setError('');
-    if (chosen.size > MAX_FILE) {
+    setMessage('');
+    const contents = await (chosen.size > MAX_FILE ? null : chosen.text());
+    if (contents === null) {
       setError('That file is too large.');
       return;
     }
-    const imported = fromCsv(await chosen.text());
+    const imported = fromCsv(contents);
     if (!imported.length) {
       setError('That file has no lines.');
       return;
@@ -402,7 +411,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <label className="fi-label" htmlFor="fi-title">Title</label>
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
-          {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          {error ? <p ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
           {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
@@ -525,6 +525,86 @@ test('CSV: a file with a line over the line limit is refused whole', async ({ pa
   await importCsv(page, ['Short first line', 'a'.repeat(500)].join('\n'));
   await expect(page.locator('.fi-error')).toHaveCount(0);
   await expect(page.getByText('Short first line', { exact: true })).toHaveCount(1);
+});
+
+/** No accessibility violations, no sideways scroll, and every control in `box` is at least 44 by 44 px and on the screen. */
+async function checkBox(page: Page, box: Locator) {
+  const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const bad = await box.locator('button, input').evaluateAll((all) => all.map((each) => {
+    const r = (each.closest('label') ?? each).getBoundingClientRect();
+    const fits = r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
+    return r.width >= 44 && r.height >= 44 && fits ? '' : `${each.getAttribute('aria-label') ?? each.textContent}: ${r.width} x ${r.height}`;
+  }).filter(Boolean));
+  expect(bad).toEqual([]);
+}
+
+test('CSV: import by keyboard from far down a long set brings its error into view, and says it again the second time', async ({ page }) => {
+  page.on('filechooser', () => undefined); // on from the start, so the first one is not missed
+  await open(page);
+  await importCsv(page, Array.from({ length: 40 }, (_, i) => `Line of soup ${i + 1}`).join('\n'));
+  await expect(page.locator('.fi-app p[role="status"]')).toHaveText('40 lines added');
+  await page.locator('.fi-row').last().scrollIntoViewIfNeeded();
+  const more = page.getByRole('button', { name: 'More options' });
+  const choose = async (contents: string) => {
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Print' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('menuitem', { name: 'Import CSV' })).toBeFocused();
+    const chooser = page.waitForEvent('filechooser');
+    await page.keyboard.press('Enter');
+    await (await chooser).setFiles({ name: 'set.csv', mimeType: 'text/csv', buffer: Buffer.from(contents) });
+  };
+  const tooLarge = 'a'.repeat(524289);
+  await choose(tooLarge);
+  const alert = page.getByRole('alert');
+  await expect(alert).toHaveText('That file is too large.');
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeFocused();
+  await expect(page.locator('.fi-app p[role="status"]')).toHaveText('');
+  // A screen reader reads an alert when it appears, so the same mistake twice has to make a new one.
+  await alert.evaluate((el) => el.setAttribute('data-first', ''));
+  await choose(tooLarge);
+  await expect(page.locator('.fi-error:not([data-first])')).toHaveText('That file is too large.');
+  await more.click();
+  await checkBox(page, page.getByRole('menu'));
+});
+
+test('print dialog: by keyboard alone, and Escape and Tab still work after a click on plain text or the dimmed page', async ({ page }) => {
+  await open(page);
+  await importCsv(page, blanked);
+  await expect(chip(page, 'Whisk')).toBeVisible();
+  const more = page.getByRole('button', { name: 'More options' });
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  const show = async () => {
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('group', { name: 'Pages to print' })).toBeFocused();
+  };
+  await show();
+  await checkBox(page, dialog);
+  // Every stop shows its outline, and Tab goes round inside the dialog.
+  for (const stop of [dialog.getByRole('button', { name: 'Close' }), ...(await dialog.getByRole('checkbox').all()), dialog.getByRole('button', { name: 'Print' }), dialog.getByRole('group', { name: 'Pages to print' })]) {
+    await page.keyboard.press('Tab');
+    await expect(stop).toBeFocused();
+    await expect(stop).toHaveCSS('outline-style', 'solid');
+  }
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+
+  await show();
+  await dialog.getByRole('heading', { name: 'Print' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(more).toBeFocused();
+
+  await show();
+  await page.mouse.click(4, 4); // the dimmed page
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Print' })).toBeFocused();
 });
 
 test('signed out: Sign in to save, no Save, and nothing is stored on the device', async ({ page }) => {
