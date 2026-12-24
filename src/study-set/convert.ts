@@ -57,7 +57,9 @@ type Outcome = (
 ) & { steps?: StepReport[] };
 
 interface Context {
-  items: readonly StudyItem[];
+  /** Every other answer a card's, or a fill-in's, wrong choices can come from. Built once, the first time a rule asks. */
+  backs: () => Pool;
+  words: () => Pool;
   rounding: RoundingSettings;
 }
 
@@ -105,6 +107,49 @@ function distinct(values: readonly string[], taken: readonly string[]): string[]
     return true;
   });
 }
+
+/** Texts that read differently from each other, each with the form it is compared in. */
+interface Pool {
+  /** The forms of all of them, whatever their length. */
+  all: ReadonlySet<string>;
+  /** Those short enough to be a choice. */
+  fitting: ReadonlyArray<{ key: string; text: string }>;
+}
+
+/** Where two texts read the same, the first one that fits stands for both. */
+function poolOf(texts: Iterable<string>): Pool {
+  const all = new Set<string>();
+  const fitting = new Map<string, string>();
+  for (const text of texts) {
+    if (!text.trim()) continue;
+    const key = normalize(text);
+    all.add(key);
+    if (text.length <= LIMITS.mcq.choiceText.max && !fitting.has(key)) fitting.set(key, text);
+  }
+  return { all, fitting: [...fitting].map(([key, text]) => ({ key, text })) };
+}
+
+/**
+ * Up to `count` texts of the pool in random order, none that reads like one in `not`. It shuffles only as far as it has
+ * to and never copies the pool, so its cost does not grow with the size of the set.
+ */
+function draw({ fitting }: Pool, count: number, not: readonly string[], random: Random): string[] {
+  const skip = new Set(not.map(normalize));
+  const moved = new Map<number, number>();
+  const out: string[] = [];
+  for (let i = 0; i < fitting.length && out.length < count; i += 1) {
+    const j = i + Math.floor(random() * (fitting.length - i));
+    const picked = fitting[moved.get(j) ?? j]!;
+    moved.set(j, moved.get(i) ?? i);
+    if (!skip.has(picked.key)) out.push(picked.text);
+  }
+  return out;
+}
+
+const once = <T>(make: () => T): (() => T) => {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+};
 
 /** A question with `right` and `wrong` as its choices, in the order given. No rationale unless one is passed. */
 function question(
@@ -164,17 +209,17 @@ function oneBlank(before: string, word: string, after: string): string | undefin
 
 const UNWRITABLE_BLANK = 'Its text uses brackets or a bar, so the blank cannot be written.';
 
-const termToMcq: Rule = (item, { items }) => {
+const termToMcq: Rule = (item, { backs }) => {
   const card = item as TermItem;
   const max = LIMITS.mcq.choiceText.max;
-  const others = items.filter((other): other is TermItem => other.kind === 'term' && other !== item).map((other) => other.back);
-  const random = seeded(card.id);
-  const candidates = distinct(shuffled(others, random), [card.back]);
-  if (candidates.length < 3) return refuse('Too few different answers to make choices.');
+  const pool = backs();
+  // The card's own answer is in the pool too.
+  if (pool.all.size - 1 < 3) return refuse('Too few different answers to make choices.');
   if (card.back.length > max) return tooLong('The answer is too long to be a choice.', max);
-  const fitting = candidates.filter((text) => text.length <= max);
-  if (fitting.length < 3) return tooLong('The other answers are too long to be choices.', max);
-  const texts = shuffled([card.back, ...fitting.slice(0, 3)], random);
+  const random = seeded(card.id);
+  const wrong = draw(pool, 3, [card.back], random);
+  if (wrong.length < 3) return tooLong('The other answers are too long to be choices.', max);
+  const texts = shuffled([card.back, ...wrong], random);
   return made('defaulted', 'We picked the wrong choices from your other cards.', [
     question(card, card.front, texts, texts.indexOf(card.back), card.image),
   ]);
@@ -237,21 +282,15 @@ const clozeToTerm: Rule = (item) => {
   })));
 };
 
-const clozeToMcq: Rule = (item, { items }) => {
+const clozeToMcq: Rule = (item, { words }) => {
   const cloze = item as ClozeItem;
   const blanks = blanksOf(cloze.text);
   if (!blanks || blanks.length !== 1) return refuse('Only a fill-in with exactly one blank can become a question.');
   const { word, alts } = blanks[0]!;
-  const max = LIMITS.mcq.choiceText.max;
   const random = seeded(cloze.id);
   // Another accepted answer is never offered as a wrong one.
   const wrong = distinct(cloze.distractors, [word, ...alts]);
-  if (wrong.length < 2) {
-    const others = items.flatMap((other) =>
-      other.kind === 'cloze' && other !== item ? (blanksOf((other as ClozeItem).text) ?? []).map((blank) => blank.word) : []);
-    const padding = distinct(shuffled(others, random), [word, ...alts, ...wrong]).filter((text) => text.length <= max);
-    wrong.push(...padding.slice(0, 2 - wrong.length));
-  }
+  if (wrong.length < 2) wrong.push(...draw(words(), 2 - wrong.length, [word, ...alts, ...wrong], random));
   if (wrong.length < 2) return refuse('Too few different answers to make choices.');
   const texts = shuffled([word, ...wrong], random);
   return made('defaulted', 'We made the choices from the answer and the wrong words. Check them.', [
@@ -398,11 +437,21 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
     return outcome;
   };
 
-  const cards = target === 'sort' ? set.items.filter((item): item is TermItem => item.kind === 'term') : [];
+  /** A card with only one side written is left out of everything, so it is named itself and never spoils a whole sort. */
+  const isHalf = (item: StudyItem): boolean => item.kind === 'term' && (!(item as TermItem).front.trim() || !(item as TermItem).back.trim());
+  const context: Context = {
+    backs: once(() => poolOf(set.items.flatMap((item) => (item.kind === 'term' && !isHalf(item) ? [(item as TermItem).back] : [])))),
+    words: once(() => poolOf(set.items.flatMap((item) => (item.kind === 'cloze' ? (blanksOf((item as ClozeItem).text) ?? []).map((blank) => blank.word) : [])))),
+    rounding: opts.rounding ?? DEFAULT_ROUNDING,
+  };
+
+  const cards = target === 'sort' ? set.items.filter((item): item is TermItem => item.kind === 'term' && !isHalf(item)) : [];
   const sorted = cards.length ? add(termsToSort(cards), cards[0]!.id) : undefined;
 
   for (const item of set.items) {
-    if (item.kind === target) {
+    if (isHalf(item)) {
+      report(item.id, refuse('One side is empty.'));
+    } else if (item.kind === target) {
       const limit = overLimit(item);
       if (limit !== undefined) report(item.id, tooLong('It is over a limit.', limit));
       else {
@@ -413,7 +462,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
       report(item.id, sorted);
     } else {
       const rule = RULES[`${item.kind as ItemKind}>${target}`];
-      report(item.id, rule ? add(rule(item, { items: set.items, rounding: opts.rounding ?? DEFAULT_ROUNDING }), item.id) : refuse(noRule(item.kind, target)));
+      report(item.id, rule ? add(rule(item, context), item.id) : refuse(noRule(item.kind, target)));
     }
   }
 

@@ -17,10 +17,6 @@ import type {
 export const FORMAT = 'cueory-study-set';
 export const VERSION = 1;
 
-/**
- * The built-page guard (tests/unit/built-answer-keys.test.ts, T16) refuses any `rationale` written out as a constant,
- * because it cannot tell a length limit from a real explanation. So that one limit is made, not written out.
- */
 const range = (min: number, max: number) => ({ min, max });
 
 export const LIMITS = {
@@ -41,6 +37,7 @@ export const LIMITS = {
     stem: { min: 1, max: 1000 },
     choices: { min: 2, max: 8 },
     choiceText: { min: 1, max: 300 },
+    // Not written out: the built-site check reads a literal field called "rationale" as answer data.
     rationale: range(0, 1000),
     choiceRationale: { min: 0, max: 600 },
   },
