@@ -12,6 +12,7 @@
     background: var(--play-page);
     color: var(--play-ink);
     font-family: var(--font-body);
+    font-size: var(--play-body-size);
     line-height: 1.5;
   }
 
@@ -313,15 +314,14 @@
     display: block;
     flex: none;
     inline-size: var(--play-icon-size-phone);
-    block-size: var(--play-icon-size-phone);
     max-width: 72%;
+    aspect-ratio: 1;
     object-fit: contain;
   }
 
   @variant mathphone {
     .play-hub-pip {
       inline-size: var(--play-icon-size);
-      block-size: var(--play-icon-size);
     }
   }
 
@@ -341,7 +341,6 @@
 
   .play-hub-pip-suture {
     inline-size: var(--play-icon-piccline-phone);
-    block-size: var(--play-icon-piccline-phone);
     filter: var(--play-icon-shadow-piccline);
   }
 
@@ -480,6 +479,12 @@
     transform: translateY(var(--play-btn-lift));
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .play-card-play {
+      transition: none;
+    }
+  }
+
   .play-card-print {
     display: inline-flex;
     align-items: center;
@@ -515,28 +520,29 @@
       min-block-size: var(--play-hub-stats-reserve);
     }
   }
+}
 
+/* Unlayered so --play-stats-top (2rem) and --play-stats-heading (1.375rem) beat GameStatsPanel's utility classes (mt-16, text-2xl). */
+.play-hub-stats section {
+  margin-top: var(--play-stats-top);
+  padding: var(--play-stats-pad-phone);
+  background: var(--play-glass-bg);
+  border: var(--border-hairline) solid var(--play-glass-border);
+  backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+  -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
+  box-shadow: inset 0 var(--border-hairline) 0 var(--play-glass-highlight), var(--play-glass-shadow);
+  border-radius: var(--play-glass-radius);
+}
+
+@variant mathphone {
   .play-hub-stats section {
-    margin-top: var(--play-stats-top);
-    padding: var(--play-stats-pad-phone);
-    background: var(--play-glass-bg);
-    border: var(--border-hairline) solid var(--play-glass-border);
-    backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
-    -webkit-backdrop-filter: blur(var(--play-glass-blur)) saturate(1.5);
-    box-shadow: inset 0 var(--border-hairline) 0 var(--play-glass-highlight), var(--play-glass-shadow);
-    border-radius: var(--play-glass-radius);
+    padding: var(--play-stats-pad);
   }
+}
 
-  @variant mathphone {
-    .play-hub-stats section {
-      padding: var(--play-stats-pad);
-    }
-  }
-
-  .play-hub-stats section h2 {
-    font-family: var(--font-display);
-    font-size: var(--play-stats-heading);
-    font-weight: 500;
-    color: var(--play-ink);
-  }
+.play-hub-stats section h2 {
+  font-family: var(--font-display);
+  font-size: var(--play-stats-heading);
+  font-weight: 500;
+  color: var(--play-ink);
 }
