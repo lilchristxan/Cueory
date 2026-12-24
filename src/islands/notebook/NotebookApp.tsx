@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
+import { claimEscape } from '../escapeoverlay';
 import { focusIfLost, useLostDialogKeys } from './focus';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
@@ -507,7 +508,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           tabIndex={docked ? undefined : -1}
           hidden={!sidebarShown}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !docked) {
+            if (!docked && claimEscape(event)) {
               setSidebarOpen(false);
               return;
             }

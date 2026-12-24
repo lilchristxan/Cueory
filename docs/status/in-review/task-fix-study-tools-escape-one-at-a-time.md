@@ -1,0 +1,1 @@
+status: Task fix/study-tools-escape-one-at-a-time: share escapeoverlay guard across flashcards, notebook sheet and drawer, Label it, fill-in, and DiagramEditor Escape lines so Escape closes one layer at a time.

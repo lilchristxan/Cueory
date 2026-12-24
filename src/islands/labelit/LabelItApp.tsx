@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { claimEscape } from '../escapeoverlay';
 import { watchMedia } from '../notebook/floating';
 import { parseSet, type LabelSet } from '../labelit';
 import type { Picture } from './Canvas';
@@ -127,7 +128,7 @@ function Board({ set, signInHref }: BoardProps) {
   };
 
   const onSettingsKey = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape' && settings) {
+    if (settings && claimEscape(event)) {
       setSettings(false);
       settingsButton.current?.focus();
     }
