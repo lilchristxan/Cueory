@@ -3,7 +3,7 @@ import {
   canCheck, choiceMarks, currentQuestion, currentResult, MARKS, next, pick, recordResult,
   retryMissed, startQuestions, summary, type Checker, type ChoiceId, type Question,
 } from './questions';
-import QuestionBoard, { boardCard } from './QuestionBoard';
+import QuestionShell, { boardCard } from './question-shell/QuestionShell';
 import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, toggleCrossOut, pickShortcut, type CrossedOut } from './crossout';
 import { questionSpeech } from './readaloud';
@@ -17,24 +17,25 @@ import {
 type OnCurrent = (questionId: string | undefined) => void;
 /** `onFinish` hears, once, whether each question was answered right when the set is finished (the unit pre-test uses it). */
 type OnFinish = (correct: Record<string, boolean>) => void;
-type Props = { questions: Question[]; onCurrent?: OnCurrent; onFinish?: OnFinish; hideRetry?: boolean } & (
+type Props = { questions: Question[]; onCurrent?: OnCurrent; onFinish?: OnFinish; hideRetry?: boolean; surface?: 'questions' | 'unit-pretest' } & (
   { check: Checker; remote?: undefined } |
   { remote: RemoteQuestions; check?: never }
 );
 interface SessionProps {
   questions: Question[]; check: Checker; events?: QuestionEvents | undefined; onCurrent?: OnCurrent | undefined;
   onFinish?: OnFinish | undefined; hideRetry?: boolean | undefined;
+  surface?: 'questions' | 'unit-pretest';
 }
 const button = 'min-h-11 rounded-pill bg-button px-5 py-2.5 text-on-button hover:bg-button-hover';
 
 /** A new set gets a fresh session, including when props change while a check is pending. */
 export default function QuestionsPlayer(props: Props) {
-  if (props.remote !== undefined) return <RemotePlayer questions={props.questions} remote={props.remote} onCurrent={props.onCurrent} onFinish={props.onFinish} hideRetry={props.hideRetry} />;
-  return <Session key={JSON.stringify(props.questions)} questions={props.questions} check={props.check} onCurrent={props.onCurrent} onFinish={props.onFinish} hideRetry={props.hideRetry} />;
+  if (props.remote !== undefined) return <RemotePlayer questions={props.questions} remote={props.remote} onCurrent={props.onCurrent} onFinish={props.onFinish} hideRetry={props.hideRetry} surface={props.surface} />;
+  return <Session key={JSON.stringify(props.questions)} questions={props.questions} check={props.check} onCurrent={props.onCurrent} onFinish={props.onFinish} hideRetry={props.hideRetry} surface={props.surface} />;
 }
 
 /** Keep remote stable for a session; replace it on account or transport changes to discard prior feedback. */
-function RemotePlayer({ questions, remote, onCurrent, onFinish, hideRetry }: { questions: Question[]; remote: RemoteQuestions; onCurrent?: OnCurrent; onFinish?: OnFinish | undefined; hideRetry?: boolean | undefined }) {
+function RemotePlayer({ questions, remote, onCurrent, onFinish, hideRetry, surface }: { questions: Question[]; remote: RemoteQuestions; onCurrent?: OnCurrent; onFinish?: OnFinish | undefined; hideRetry?: boolean | undefined; surface?: 'questions' | 'unit-pretest' }) {
   const [source, setSource] = useState({ remote, revision: 0 });
   if (source.remote !== remote) setSource({ remote, revision: source.revision + 1 });
   const contentKey = JSON.stringify([questions, remote.versions]);
@@ -50,7 +51,7 @@ function RemotePlayer({ questions, remote, onCurrent, onFinish, hideRetry }: { q
     return <p>A free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">Sign in</a></p>;
   }
   if (!prepared) return <p role="alert">These questions did not load correctly. Please reload the page.</p>;
-  return <Session key={`${source.revision}:${contentKey}`} questions={questions} check={prepared} events={events} onCurrent={onCurrent} onFinish={onFinish} hideRetry={hideRetry} />;
+  return <Session key={`${source.revision}:${contentKey}`} questions={questions} check={prepared} events={events} onCurrent={onCurrent} onFinish={onFinish} hideRetry={hideRetry} surface={surface} />;
 }
 
 /** Task 147: study events go through the page's one Supabase client. Accounts off means it is null: nothing is sent. */
@@ -79,7 +80,7 @@ function useStudyRecorder(remote: RemoteQuestions): StudyRecorder | undefined {
   return signedIn ? recorder : undefined;
 }
 
-function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: SessionProps) {
+function Session({ questions, check, events, onCurrent, onFinish, hideRetry, surface = 'questions' }: SessionProps) {
   const [state, setState] = useState(() => startQuestions(questions));
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState('');
@@ -170,7 +171,7 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
   const message = error || (answer ? answer.correct ? 'Right.' : 'Not quite.' : '');
 
   return (
-    <QuestionBoard>
+    <QuestionShell layout="page" surface={surface} questionKey={`${focusStep}:${state.index}:${question?.id ?? 'finished'}`}>
     <div className={`text-ink ${boardCard}`} data-question-scope data-testid="question-surface" data-note-busy={question && !answer ? '' : undefined}>
       {question && (
         <>
@@ -230,6 +231,6 @@ function Session({ questions, check, events, onCurrent, onFinish, hideRetry }: S
       )}
       <p className="sr-only" aria-live="polite" aria-atomic="true">{message}</p>
     </div>
-    </QuestionBoard>
+    </QuestionShell>
   );
 }

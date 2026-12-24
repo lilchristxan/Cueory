@@ -25,6 +25,7 @@ for (const { name, route, box } of surfaces) {
       });
       await page.goto(route);
       await expect(page.getByTestId('board-paper')).toBeAttached();
+      if (name === 'questions') await expect(page.getByTestId('board-root')).toHaveAttribute('data-surface', 'questions');
       await expect(page.getByTestId('read-aloud')).toBeVisible();
       await expect(page.locator(box)).toHaveScreenshot(`${name}-${theme}.png`);
     });

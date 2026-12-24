@@ -89,6 +89,6 @@ describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
     const palettes = files.filter((f) => /className="mb-palette"/.test(read(`src/islands/${f}`)));
     expect(palettes).toEqual(['BoardToolbar.tsx']);
     const users = files.filter((f) => /<BoardLayers\b/.test(read(`src/islands/${f}`))).sort();
-    expect(users).toEqual(['BoardShell.tsx', 'QuestionBoardLayers.tsx']);
+    expect(users).toEqual(['BoardShell.tsx', 'question-shell/PageBoardLayers.tsx']);
   });
 });

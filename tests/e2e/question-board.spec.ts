@@ -360,7 +360,7 @@ test('if the board cannot load, the question still works', async ({ page }) => {
       localStorage.setItem('cueory-signup-popup-seen', String(Date.now()));
     } catch { /* optional storage */ }
   });
-  await page.route(/QuestionBoardLayers[^/]*\.js$/, (r) => r.abort());
+  await page.route(/PageBoardLayers[^/]*\.js$/, (r) => r.abort());
   await page.goto(learnRoute);
   await expect(page.getByTestId('learn-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
