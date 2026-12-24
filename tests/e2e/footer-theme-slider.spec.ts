@@ -16,7 +16,13 @@ async function openFooter(page: Page, path = '/privacy') {
   await expect(picker(page)).toBeVisible();
 }
 
-const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => true));
+const settled = (page: Page) => page.evaluate(() => Promise.all(
+  document.getAnimations().map((animation) =>
+    animation.finished.catch((error: { name?: unknown } | null) => {
+      if (error?.name !== 'AbortError') throw error;
+    }),
+  ),
+).then(() => true));
 
 test('the footer theme choice is one slider of three segments, each at least 44 px, with the old names kept', async ({ page }) => {
   await openFooter(page);
