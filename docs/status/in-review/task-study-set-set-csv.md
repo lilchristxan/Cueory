@@ -1,0 +1,1 @@
+status: Study set as CSV (task-study-set/set-csv, plan P6): new `src/study-set/csv.ts` writes and reads the set CSV of section 3.4 (cards, questions and fill-in lines), reads the three older CSV files by their header, writes a set in those three shapes, and lists exactly what a CSV leaves out by reading the file back and comparing it with the set. Nothing on the site uses it yet.
