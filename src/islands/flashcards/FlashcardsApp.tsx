@@ -38,12 +38,15 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [deck, setDeck] = useState<Deck>(() => newDeck());
   const [menuOpen, setMenuOpen] = useState(false);
   const [live, setLive] = useAnnounce();
+  const [problem, setProblem] = useState('');
+  const [problemCount, setProblemCount] = useState(0);
   const importer = useStudySetDialog('flashcards', {
     current: deck,
     // Added after the cards that are there. The title comes along only when this set has none.
     onImport: (added) => {
       const next = appendCards(deck, added.cards);
       setDeck(deck.title.trim() ? next : { ...next, title: added.title });
+      setProblem('');
       const count = added.cards.length;
       setLive(`${count} ${count === 1 ? 'card' : 'cards'} imported.`);
     },
@@ -120,24 +123,43 @@ export default function FlashcardsApp({ signInHref }: Props) {
     }
   };
 
+  const warnEmpty = () => {
+    setProblem('Add a card first.');
+    setProblemCount((n) => n + 1);
+  };
+
+  const updateDeck = useCallback((next: Deck) => {
+    setDeck(next);
+    setProblem('');
+  }, []);
+
   const exportCsv = () => {
     closeMenu(true);
+    if (!canUse) return warnEmpty();
     void saveCsv(fileName(deck.title), () => (cards.some(({ front, back }) => needsGuard(front) || needsGuard(back)) ? importer.older() : `\uFEFF${cardsToCsv(cards)}`));
   };
 
   const print = () => {
     closeMenu(true);
-    if (canUse) window.print();
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
+    window.print();
   };
 
   const openStudyAs = () => {
-    if (!canUse) return;
     closeMenu(true);
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
     studyAs.open();
   };
 
   const startNew = () => {
     studyAs.forget();
+    setProblem('');
     setDeck(newDeck());
     setView('edit');
   };
@@ -145,12 +167,17 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const leaveEdit = () => {
     if (hasContent(deck) && !window.confirm('Discard this set? It has not been saved.')) return;
     studyAs.forget();
+    setProblem('');
     setDeck(newDeck());
     setView('cards');
   };
 
   const study = () => {
-    if (canUse) setView('study');
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
+    setView('study');
   };
 
   if (access === 'checking') return <div className="fc-app" data-phone={phone ? '' : undefined} aria-busy="true" />;
@@ -233,7 +260,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
           {menuOpen && view === 'edit' ? (
             <div ref={menu} className="fc-menu" role="menu" aria-label="More actions" onKeyDown={menuKeys}>
               <div className="fc-menu-title" aria-hidden="true">Export</div>
-              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && void exportCsv()}>
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => void exportCsv()}>
                 <Icon name="file" />
                 CSV
               </button>
@@ -267,7 +294,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
               </div>
             </div>
           ) : null}
-          {view === 'edit' ? <Editor deck={deck} onChange={setDeck} onImport={() => importer.open()} phone={phone} /> : null}
+          {view === 'edit' && problem ? <p key={problemCount} className="fc-error" role="alert" data-testid="flashcards-problem">{problem}</p> : null}
+          {view === 'edit' ? <Editor deck={deck} onChange={updateDeck} onImport={() => importer.open()} phone={phone} /> : null}
           {view === 'study' ? <Study cards={cards} /> : null}
         </div>
         {view === 'edit' && phone ? (

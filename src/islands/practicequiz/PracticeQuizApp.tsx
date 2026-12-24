@@ -90,6 +90,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [dialog, setDialog] = useState<DialogName>(null);
   const [menu, setMenu] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [problemCount, setProblemCount] = useState(0);
+  const problemBox = useRef<HTMLParagraphElement>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
@@ -129,6 +131,10 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [quiz]);
 
+  useEffect(() => {
+    if (problem) problemBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [problem, problemCount]);
+
   const setQuiz = useCallback((update: (quiz: Quiz) => Quiz) => {
     setQuizState(update);
     setProblem(null);
@@ -160,6 +166,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     const first = used.problems[0];
     if (first) {
       setProblem(first);
+      setProblemCount((n) => n + 1);
       setView('build');
       const question = quiz.questions[first.question]!;
       setFocusRequest({ questionId: question.id, field: first.field });
@@ -167,6 +174,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     }
     if (used.quiz.questions.length === 0) {
       setProblem({ question: 0, field: 'text', message: 'Add a question first.' });
+      setProblemCount((n) => n + 1);
       setView('build');
       const first = quiz.questions[0];
       if (first) setFocusRequest({ questionId: first.id, field: 'text' });
@@ -320,7 +328,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
         ) : (
           <>
             <h1 className="sr-only">Practice quiz</h1>
-            {problem ? <p className="pq-error pq-problem" role="alert" data-testid="pq-problem">{problem.message}</p> : null}
+            {problem ? <p key={problemCount} ref={problemBox} className="pq-error pq-problem" role="alert" data-testid="pq-problem">{problem.message}</p> : null}
             <Builder
               quiz={quiz}
               onQuiz={setQuiz}
