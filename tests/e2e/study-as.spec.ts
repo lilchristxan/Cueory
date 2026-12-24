@@ -219,7 +219,7 @@ test('if the switcher cannot load, the set stays and a message says so', async (
   const said = new Promise<string>((resolve) => page.once('dialog', (box) => { resolve(box.message()); void box.accept(); }));
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Study this set as…' }).click();
-  expect(await said).toContain('could not be opened');
+  expect(await said).toContain('could not open');
   await expect(page.locator('[data-card-id]').first().locator('[data-control="front"]')).toHaveValue('apple');
 });
 
@@ -431,4 +431,66 @@ test('the real break note shows over the dialog, closes with its own button, and
   await page.keyboard.press('Escape');
   await expect(line).toHaveCount(0);
   await expect(dialog(page)).toBeVisible();
+});
+
+for (const [what, files] of [['its code', '**/StudyAs.*.js'], ['its styles', '**/study-as.*.css']] as const) {
+  test(`while ${what} is slow, the switcher says it is opening and never opens over a student who is typing`, async ({ page }) => {
+    await makeCards(page, capitals);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(files, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Study this set as…' }).click();
+    const loading = page.getByTestId('study-as-loading');
+    await expect(loading).toHaveText('Opening…');
+    const front = page.locator('[data-control="front"]').first();
+    await front.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' is');
+    release();
+    const ready = loading.getByRole('button', { name: 'Open study options' });
+    await expect(ready).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(front).toBeFocused();
+    await page.keyboard.type(' home to');
+    await expect(front).toHaveValue('France is home to');
+    await axe(page);
+
+    // It opens on the set as it is by then, not as it was when the menu was used.
+    await ready.click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(loading).toHaveCount(0);
+    await pick(page, 'Fill-in');
+    await expect(dialog(page).getByText('France is home to: [[Paris]]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  });
+}
+
+test('a waiting "Open study options" goes away when the switcher is opened another way', async ({ page }) => {
+  await makeCards(page, capitals);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/StudyAs.*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const wait = async () => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Study this set as…' }).click();
+    await page.locator('[data-control="front"]').first().click();
+    await page.keyboard.type('x');
+  };
+  await wait();
+  release();
+  const loading = page.getByTestId('study-as-loading');
+  await expect(loading.getByRole('button', { name: 'Open study options' })).toBeVisible();
+  await openSwitcher(page);
+  await expect(loading).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
 });
