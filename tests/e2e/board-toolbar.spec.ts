@@ -35,7 +35,12 @@ async function freeSpot(page: Page): Promise<{ x: number; y: number }> {
   });
 }
 
+/** Both ends must be inside the window: past its edge Chromium keeps reporting the pointer's place, but Firefox does not. */
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  const { width, height } = page.viewportSize()!;
+  for (const p of [from, to]) {
+    if (p.x < 0 || p.y < 0 || p.x >= width || p.y >= height) throw new Error(`The drag leaves the window at ${p.x}, ${p.y}.`);
+  }
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
@@ -165,10 +170,10 @@ test('select: drag a dashed box, move what is inside, resize it, duplicate it, d
   await expect(frame).toBeVisible();
   await expect(frame).toBeFocused();
   expect(await frame.evaluate((el) => document.querySelectorAll('.bt-h').length)).toBe(8);
-  // Move by dragging inside the box.
-  await drag(page, { x: at.x + 40, y: at.y + 25 }, { x: at.x + 100, y: at.y + 65 });
+  // Move by dragging inside the box: to the left, so the resize below has room to end inside the window.
+  await drag(page, { x: at.x + 40, y: at.y + 25 }, { x: at.x - 20, y: at.y + 65 });
   const moved = (await strokes(page).first().boundingBox())!;
-  expect(Math.round(moved.x - before.x)).toBe(60);
+  expect(Math.round(moved.x - before.x)).toBe(-60);
   expect(Math.round(moved.y - before.y)).toBe(40);
   // Resize by the bottom right handle: the mark grows.
   const h = (await page.locator('.bt-h[data-h="se"]').boundingBox())!;
