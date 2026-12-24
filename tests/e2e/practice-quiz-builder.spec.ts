@@ -629,7 +629,7 @@ test('a picture can be added to a question and removed', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Image for question 1' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add image to question' })).toBeFocused();
   await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
-  await expect(page.getByRole('alert')).toContainText('Use a PNG, JPEG, WebP or GIF picture.');
+  await expect(page.getByRole('alert')).toContainText('Choose a PNG, JPEG, WebP or GIF picture.');
 });
 
 test('no horizontal scroll, and the layout follows the window', async ({ page }, info) => {

@@ -260,7 +260,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
       const { embedPicture } = await import('../../study-set/embed-picture');
       const result = await embedPicture(picked, { id: `img-${question.id}`, alt: '' });
       if (!result.ok) {
-        setImageError(result.problem === 'type' ? 'Use a PNG, JPEG, WebP or GIF picture.' : result.message);
+        setImageError(result.message);
         return;
       }
       setImageError('');
@@ -273,7 +273,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
         asset: result.asset,
       }));
     } catch {
-      setImageError('That picture could not be read.');
+      setImageError('That picture could not be opened.');
     }
   };
 

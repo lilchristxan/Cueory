@@ -214,8 +214,8 @@ test.describe('organizer editor', () => {
     await shape(page, 'Rounded box: Boil the water').click({ force: true });
     const sheet = page.getByRole('dialog', { name: 'Shape actions' });
     await expect(sheet).toBeVisible();
-    for (const name of ['Colour', 'Duplicate', 'Delete', 'Bring forward']) await expect(sheet.getByRole('button', { name })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Colour' }).click();
+    for (const name of ['Color', 'Duplicate', 'Delete', 'Bring forward']) await expect(sheet.getByRole('button', { name })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Color' }).click();
     await expect(sheet.getByRole('button', { name: 'Walnut' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Sand' }).click();
     await expect(shape(page, 'Rounded box: Boil the water')).toHaveAttribute('data-swatch', 'sand');
