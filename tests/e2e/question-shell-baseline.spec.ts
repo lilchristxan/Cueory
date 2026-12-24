@@ -32,7 +32,9 @@ for (const { name, route, box } of surfaces) {
 }
 
 for (const [theme, colorScheme] of [['light', 'light'], ['evening', 'dark']] as const) {
-  test(`page action row keeps its layout in ${theme}`, async ({ page }) => {
+  test(`page action row keeps its layout in ${theme}`, async ({ page, browserName }) => {
+    // The whole-question pictures above already hold this row in every browser; this close-up proves the move changed nothing.
+    test.skip(browserName !== 'chromium', 'the questions pictures cover this row in WebKit and Firefox');
     await page.emulateMedia({ colorScheme });
     await page.addInitScript(() => {
       Object.defineProperty(window, 'speechSynthesis', {
