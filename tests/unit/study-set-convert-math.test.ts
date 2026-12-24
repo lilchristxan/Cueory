@@ -117,6 +117,27 @@ describe('math rows', () => {
     expect(tenths[1]!.text).toMatch(/Rounding: nearest tenth\. Drip rate = \[\[31\.3\]\]/);
   });
 
+  it('pump to cloze: the written givens lead to the stored answers, also with a fraction of an hour', () => {
+    const cases: Array<[Obj, string]> = [
+      [{ volume: 1000, hours: 1 / 3 }, 'Time: 20 minutes.'], [{ volume: 1000, hours: 1 + 1 / 3 }, 'Time: 80 minutes.'],
+      [{ volume: 100, hours: 0.5 }, 'Time: 0.5 hours.'], [{ volume: 1000, hours: 0.33337 }, 'Time: 0.33337 hours.'],
+      [{ volume: 1234.56789, hours: 0.1 }, 'Volume: 1,234.56789 mL.'], [{ hours: 1, dropFactor: 10.00049 }, 'Tubing: 10.00049 drops per mL.'],
+    ];
+    for (const [fields, given] of cases) for (const settings of [DEFAULT_ROUNDING, TENTHS]) {
+      const items = itemsOf(convertMath(math('pump', (item) => { Object.assign(item, fields); }), 'cloze', settings)) as unknown as ClozeItem[];
+      expect(items[1]!.text).toContain(given);
+      const read = (pattern: RegExp) => Number(pattern.exec(items[1]!.text)![1]!.replace(/,/g, ''));
+      const time = /Time: ([\d.,]+) (hour|minute)/.exec(items[1]!.text)!;
+      const written = {
+        ...(mathPractice.problems.pump as PumpProblem), volume: read(/Volume: ([\d.,]+) mL/), dropFactor: read(/Tubing: ([\d.,]+) drops/),
+        hours: Number(time[1]) / (time[2] === 'minute' ? 60 : 1),
+      };
+      const [rate, gtt] = items.map((item) => /\[\[([^|\]]*)/.exec(item.text)![1]!);
+      expect(checkPump(written, { rate: rate!, gtt: gtt! }, settings)).toBe('right');
+    }
+    expect(convertMath(math('pump', (item) => { item.volume = 1e-7; }), 'cloze').list).toBe('refused');
+  });
+
   it('measure-it to term: the order, the label and the syringe size, then the volume', () => {
     const outcome = convertMath(math('measure-it'), 'term');
     expect(outcome.list).toBe('defaulted');
