@@ -599,6 +599,27 @@ test('the keyboard shortcuts button opens a dialog that Escape closes', async ({
   await expect(button).toBeFocused();
 });
 
+test('while taking a quiz, number keys and Enter never answer the question behind an open dialog', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'The shortcuts button is on wider screens.');
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  // Clicking plain text in the dialog leaves the focus on the page itself.
+  await dialog.getByRole('heading', { name: 'Keyboard shortcuts' }).click();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+  // With the dialog closed the keys work again.
+  await page.locator('.pq-take-question').focus();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
+});
+
 test('a picture can be added to a question and removed', async ({ page }) => {
   await open(page);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', 'base64');
@@ -712,6 +733,8 @@ test('the print dialog keeps Tab inside and closes with Escape, also after a cli
  * hour) and the break ideas it opens keep their own keys, and one Escape closes one thing.
  */
 async function expectNoteKeepsItsKeys(page: Page, dialog: Locator) {
+  // The import dialog downloads the first time, and takes focus when it opens.
+  await expect(dialog).toBeVisible();
   await page.evaluate(() => {
     const note = document.createElement('div');
     note.dataset.gloveNote = '';

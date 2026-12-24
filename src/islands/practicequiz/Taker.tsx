@@ -74,6 +74,8 @@ export function Taker({ quiz, onEdit, editLabel = 'Edit quiz', onPrint, onPhase 
     if (done || !question) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      // A click on a dialog's plain text leaves the focus on the page, so the key would answer the question behind it.
+      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
       if (event.ctrlKey || event.metaKey || event.altKey || target?.closest('[role="dialog"], input[type="text"], textarea')) return;
       if (/^[1-9]$/.test(event.key)) {
         const choice = question.choices[Number(event.key) - 1];
