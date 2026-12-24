@@ -1,0 +1,89 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-kitchen-01",
+  "title": "Kitchen, words",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [
+    "tools",
+    "food"
+  ],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "c-1",
+      "kind": "term",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [
+        "tools",
+        "eggs"
+      ],
+      "sourceIds": [],
+      "front": "whisk",
+      "back": "adds air, slowly",
+      "ext": {
+        "csv": {
+          "shelf": "top"
+        }
+      }
+    },
+    {
+      "id": "q-1",
+      "kind": "mcq",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "stem": "Which beats eggs?",
+      "answerType": "single",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Whisk"
+        },
+        {
+          "id": "b",
+          "text": "Ladle"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "rationale": "",
+      "choiceRationales": {
+        "b": "It serves soup."
+      }
+    },
+    {
+      "id": "f-1",
+      "kind": "cloze",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "Light the [[lamp]].",
+      "distractors": [
+        "jug",
+        "fork"
+      ]
+    }
+  ]
+}

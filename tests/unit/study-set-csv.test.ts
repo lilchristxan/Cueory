@@ -587,3 +587,9 @@ it('does not check the rows far past a full set', () => {
   expect(skipped[0]).toMatchObject({ row: 2, reason: expect.stringContaining('"front"') });
   expect(skipped.at(-1)!.reason).toBe(`A set can hold at most ${MAX_ITEMS} items.`);
 });
+
+it('a flashcards file without a header keeps a first card that looks a little like one', () => {
+  const { set } = read('Back,Front\njug,pours', { as: 'flashcards' });
+  expect((set.items as TermItem[]).map(({ front, back }) => [front, back])).toEqual([['Back', 'Front'], ['jug', 'pours']]);
+  expect((read('id,back,front\n1,pours,jug').set.items as TermItem[]).map(({ front, back }) => [front, back])).toEqual([['jug', 'pours']]);
+});

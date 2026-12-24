@@ -147,3 +147,11 @@ describe('study-set csv core: spreadsheet formula guard', () => {
     expect(back).toEqual(rows);
   });
 });
+
+describe('a delimiter inside quotes in the header', () => {
+  it('does not decide what the file is separated with', () => {
+    expect(detectDelimiter('Front;Back;"Notes, sources"\r\n')).toBe(';');
+    expect(detectDelimiter('"one, two"\tthree')).toBe('\t');
+    expect(detectDelimiter('"one; two",three')).toBe(',');
+  });
+});
