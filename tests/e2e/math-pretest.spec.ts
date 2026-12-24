@@ -44,17 +44,32 @@ const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentEl
 /** What one question showed while the walk below passed it. */
 interface Seen { activity: string; ownSkip: number; testSkip: number; order: number; chart: number; label: number; find: string; onHand: boolean; art: number; oldLabel: number; sideways: boolean }
 
+/** The item id of each question, in the order the page asks them: read from the props the page hands its island. */
+async function itemsAsked(page: Page): Promise<string[]> {
+  const props = JSON.parse((await page.locator('astro-island[component-url*="MathPretest"]').getAttribute('props'))!) as Record<string, unknown>;
+  // Astro writes every value as [type, value]: 0 is a plain value or an object, 1 is a list.
+  const read = (pair: unknown): unknown => {
+    const [type, value] = pair as [number, unknown];
+    if (type === 1) return (value as unknown[]).map(read);
+    if (type !== 0) throw new Error(`the page's props hold a value of type ${type}`);
+    return value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, read(inner)])) : value;
+  };
+  return (read(props.questions) as { item: string }[]).map((question) => question.item);
+}
+
 /**
- * Goes through the whole pre-test. The first question of each activity is `first`'s, with real taps and full checks. The
- * test asks up to 20 questions a module, but its samples hold one item per activity, so every later question is a repeat
- * of one already checked: those are passed inside the page, pressing the same buttons, because a tap from outside costs
+ * Goes through the whole pre-test. The first time each item is asked is `first`'s, with real taps and full checks. The
+ * test asks up to 20 questions a module, but its samples hold only a few items, so most later questions repeat one
+ * already checked: those are passed inside the page, pressing the same buttons, because a tap from outside costs
  * Safari's engine seconds and 32 of them outlast a test. What each question showed comes back, one entry per question.
  */
 async function walk(page: Page, total: number, first: (n: number, activity: string) => Promise<void>, right: Record<string, number> = {}): Promise<Seen[]> {
   const seen: Seen[] = [];
+  const items = await itemsAsked(page);
+  expect(items).toHaveLength(total);
   const known: string[] = [];
   while (seen.length < total) {
-    const passed = await page.evaluate(async ({ from, total: last, known: repeats, right: answers }) => {
+    const passed = await page.evaluate(async ({ from, total: last, items: asked, known: repeats, right: answers }) => {
       const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
       const all = (selector: string) => document.querySelectorAll(selector).length;
       const ownSkip = () => [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim().toLowerCase() === "don't know?");
@@ -82,7 +97,7 @@ async function walk(page: Page, total: number, first: (n: number, activity: stri
           art: all('img.mb-art'), oldLabel: all('.mb-label'),
           sideways: document.documentElement.scrollWidth > window.innerWidth || document.body.scrollWidth > window.innerWidth,
         });
-        if (!repeats.includes(activity)) return out;
+        if (!repeats.includes(asked[n - 1]!)) return out;
         if (activity in answers) {
           press(find<HTMLButtonElement>(`choice-${answers[activity]! + 1}`), 'the answer');
           await until('the check button never woke', () => { const b = find<HTMLButtonElement>('primary-action'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; });
@@ -90,12 +105,12 @@ async function walk(page: Page, total: number, first: (n: number, activity: stri
         } else press(ownSkip()[0] ?? find<HTMLButtonElement>('pretest-skip'), 'the skip button');
       }
       return out;
-    }, { from: seen.length + 1, total, known, right });
+    }, { from: seen.length + 1, total, items, known, right });
     seen.push(...passed);
-    const { activity } = passed.at(-1)!;
-    if (!known.includes(activity)) {
-      await first(seen.length, activity);
-      known.push(activity);
+    const item = items[seen.length - 1]!;
+    if (!known.includes(item)) {
+      await first(seen.length, passed.at(-1)!.activity);
+      known.push(item);
     }
   }
   await expect(page.getByTestId('pretest-results')).toBeVisible();
@@ -168,7 +183,7 @@ test.describe('the order on a chart, with the drug label', () => {
       }
       await skipIt(page, n, total);
     });
-    // The same on every question, not only the first of its kind.
+    // The same on every question, not only the first time an item is asked.
     for (const [at, q] of seen.entries()) {
       const ordered = !noOrder.includes(q.activity);
       const pump = q.activity === 'pump';
