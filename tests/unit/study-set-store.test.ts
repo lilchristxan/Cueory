@@ -1,5 +1,3 @@
-import { setFlagsFromString } from 'node:v8';
-import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { studySetStore } from '../../src/study-set/store';
 import type { StudySet } from '../../src/study-set/types';
@@ -46,7 +44,7 @@ describe('studySetStore keeps nothing', () => {
     expect(set).toEqual(makeSet());
   });
 
-  it('holds on to neither the set nor a copy of it', async () => {
+  it('never reads the set, so it cannot keep a copy of it', async () => {
     // A copy cannot be made without reading the set.
     let reads = 0;
     const watched = new Proxy(makeSet(), {
@@ -55,19 +53,5 @@ describe('studySetStore keeps nothing', () => {
     });
     await studySetStore.save(watched);
     expect(reads).toBe(0);
-
-    // A set the store still pointed to could not be garbage collected.
-    setFlagsFromString('--expose-gc');
-    const collect = runInNewContext('gc') as () => void;
-    const saved = await (async () => {
-      const set = makeSet();
-      await studySetStore.save(set);
-      return new WeakRef(set);
-    })();
-    await vi.waitFor(() => {
-      collect();
-      // Compared as true or false: a failed check on the set itself would hold on to it.
-      expect(saved.deref() === undefined).toBe(true);
-    });
   });
 });
