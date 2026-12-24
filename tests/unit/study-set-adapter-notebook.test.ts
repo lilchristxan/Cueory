@@ -40,6 +40,26 @@ describe('notebook backups', () => {
     expect(setToBackup(viaFile(set)).backup).toEqual(backup);
     expect(validate(set).map((problem) => `${problem.code} ${problem.path}`)).toEqual(['bad-value items[0].doc']);
   });
+  it.each(['javascript:void(0)', ' Java\nScript:alert(1)', 'data:image/png;base64,AA', 'blob:https://example.org/1', 'vbscript:x', 7])('keeps the words of a link to %j and drops the link', (href) => {
+    const linked = (address: unknown) => ({ type: 'text', text: 'Read this', marks: [{ type: 'bold' }, { type: 'link', attrs: { href: address } }] });
+    const only = { type: 'text', text: 'alone', marks: [{ type: 'link', attrs: { href } }] };
+    const doc = (...content: object[]) => ({ type: 'doc', content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content }] }] }] });
+    const pages = [page('a', 'fundamentals', { doc: doc(linked(href), linked('https://example.org/'), only) as NotebookPage['doc'] })];
+    const before = structuredClone(pages);
+    const kept = doc({ type: 'text', text: 'Read this', marks: [{ type: 'bold' }] }, linked('https://example.org/'), { type: 'text', text: 'alone' });
+    for (const set of [pagesToSet(pages, info), backupToSet(written(pages), info)]) {
+      expect((set.items[0] as NoteItem).doc).toStrictEqual(kept);
+      expect(validate(set)).toEqual([]);
+    }
+    expect(pages).toStrictEqual(before);
+  });
+  it('converts a page nested far too deep without failing, and the validator refuses it', () => {
+    let doc: object = { type: 'paragraph' };
+    for (let n = 0; n < 20_000; n++) doc = { type: 'blockquote', content: [doc] };
+    const set = pagesToSet([page('a', 'fundamentals', { doc: { type: 'doc', content: [doc] } }), page('b', 'fundamentals')], info);
+    expect(set.items).toHaveLength(2);
+    expect(validate(set).map((problem) => problem.path)).toEqual(['items[0].doc']);
+  });
   it('makes one note for each page, in order, with new ids and no parent', () => {
     const set = backupToSet(backups[1]![1], info);
     expect(set.items.map((item) => [item.id, (item as NoteItem).courseId, (item as NoteItem).trashed, 'parentId' in item])).toEqual([

@@ -284,7 +284,7 @@ function patientText(patient: PatientBand): string {
 }
 
 function syringeText(spec: SyringeSpec): string {
-  return `${spec.longName}, marked every ${labelNumber(spec.step)} ${spec.unit}`;
+  return `${spec.longName}, marked every ${labelNumber(spec.step)} ${spec.step === 1 ? spec.unit.replace(/s$/, '') : spec.unit}`;
 }
 
 function orderText({ order }: CaseItem): string {
