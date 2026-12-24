@@ -24,16 +24,16 @@ const knownCourse = (id: string): string => (courses.some((course) => course.id 
 /** Addresses that could run code or hold a page of their own, as the validator lists them. Browsers skip spaces and control characters. */
 const unsafeLink = (href: unknown): boolean => href !== undefined && href !== null
   && (typeof href !== 'string' || /^(javascript|vbscript|data|blob|filesystem):/i.test(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, '')));
-/** The same document, with the words of such a link kept and the link taken off. The editor already shows them without an address. */
-function safeLinks<T>(node: T): T {
-  if (!record(node)) return node;
+/** The same document, with the words of such a link kept and the link taken off. The editor already shows them without an address. Deeper than a set file may go, it is left as it is, for the validator to refuse. */
+function safeLinks<T>(node: T, depth = 0): T {
+  if (!record(node) || depth > 200) return node;
   const safe: Record<string, unknown> = { ...node };
   if (Array.isArray(node.marks)) {
     const marks = node.marks.filter((mark) => !(record(mark) && mark.type === 'link' && record(mark.attrs) && unsafeLink(mark.attrs.href)));
     if (marks.length === 0 && node.marks.length > 0) delete safe.marks;
     else safe.marks = marks;
   }
-  if (Array.isArray(node.content)) safe.content = node.content.map(safeLinks);
+  if (Array.isArray(node.content)) safe.content = node.content.map((child) => safeLinks(child, depth + 1));
   return safe as T;
 }
 

@@ -53,6 +53,13 @@ describe('notebook backups', () => {
     }
     expect(pages).toStrictEqual(before);
   });
+  it('converts a page nested far too deep without failing, and the validator refuses it', () => {
+    let doc: object = { type: 'paragraph' };
+    for (let n = 0; n < 20_000; n++) doc = { type: 'blockquote', content: [doc] };
+    const set = pagesToSet([page('a', 'fundamentals', { doc: { type: 'doc', content: [doc] } }), page('b', 'fundamentals')], info);
+    expect(set.items).toHaveLength(2);
+    expect(validate(set).map((problem) => problem.path)).toEqual(['items[0].doc']);
+  });
   it('makes one note for each page, in order, with new ids and no parent', () => {
     const set = backupToSet(backups[1]![1], info);
     expect(set.items.map((item) => [item.id, (item as NoteItem).courseId, (item as NoteItem).trashed, 'parentId' in item])).toEqual([
