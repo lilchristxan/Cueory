@@ -324,7 +324,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
   const hintMessage = parts && state.hinted ? `Starts with ${Array.from(parts.answer.trim())[0]?.toLowerCase() ?? ''}.` : '';
   const resultMessage = state.result === 'right'
     ? state.hinted ? "Right. You'll see this one again because you used a hint." : 'Right.'
-    : state.result === 'close' ? 'almost. check the spelling.'
+    : state.result === 'close' ? 'Almost. Check the spelling.'
       : state.result === 'wrong' && parts ? `The word was ${parts.answer}.` : '';
   const message = resultMessage || hintMessage;
   const previous = items.flatMap((_, position) =>
@@ -357,7 +357,7 @@ function Session({ items: suppliedItems, page = FILL_IN_PAGE }: Props) {
             <div className="mt-6">
               <div className="flex items-center justify-between">
                 {inputMode === 'dropdown' ? (
-                  <span id={`${id}-label`} className="block text-sm font-medium">the missing word</span>
+                  <span id={`${id}-label`} className="block text-sm font-medium">The missing word</span>
                 ) : (
                   <label htmlFor={`${id}-answer`} className="block text-sm font-medium">The missing word</label>
                 )}

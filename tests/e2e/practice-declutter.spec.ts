@@ -118,7 +118,7 @@ for (const screen of screens) {
       expect(bg).not.toBe('rgba(0, 0, 0, 0)');
       // One row of 44 px buttons, and the popover is closed.
       const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, w: r.width, h: r.height, label: el.getAttribute('aria-label') }; }));
-      expect(buttons.length).toBeGreaterThanOrEqual(7);
+      expect(buttons.length).toBeGreaterThanOrEqual(4); // the drawing tools button, paper, undo, More tools
       expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top)), 'the dock is a single row').toBeLessThanOrEqual(1);
       for (const b of buttons) { expect(b.w, b.label ?? '').toBeGreaterThanOrEqual(43.5); expect(b.h, b.label ?? '').toBeGreaterThanOrEqual(43.5); }
       expect(buttons.map((b) => b.label)).toContain('More tools');
@@ -228,8 +228,8 @@ for (const route of mathRoutes) {
         await expect(page.locator('header.mb-top .mb-logo')).toBeVisible();
       } else {
         await expect(more).toBeHidden();
-        for (const label of ['hide the tools for a clean board', 'calculator', 'close practice']) {
-          await expect(page.locator('header.mb-top').getByRole(label === 'close practice' ? 'link' : 'button', { name: label })).toBeVisible();
+        for (const label of ['hide the tools for a clean board', 'calculator', 'Close practice']) {
+          await expect(page.locator('header.mb-top').getByRole(label === 'Close practice' ? 'link' : 'button', { name: label })).toBeVisible();
         }
         const tops = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('header.mb-top a, header.mb-top button'))
           .filter((el) => el.getClientRects().length > 0).map((el) => Math.round(el.getBoundingClientRect().top)));

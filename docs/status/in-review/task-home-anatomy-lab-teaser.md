@@ -1,1 +1,0 @@
-status: in review: home page gets "the anatomy lab" section under the vial platter (skeleton turning while its bones spread apart, with a slider that moves by itself until touched); built only where the lab drafts are (staging and previews), left out of the live build until the lab opens.

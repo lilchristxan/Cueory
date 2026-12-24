@@ -23,7 +23,7 @@ Example: `src/islands/SudokuGame.tsx` draws the Sudoku interface. `src/islands/s
 | Older sample pages | `src/pages/learn/study-skills/label-it.astro`, `src/pages/learn/study-skills/questions.astro`, `src/pages/learn/questions.astro`, `src/pages/learn/video-sample.astro` | Keep the older study-skills examples and other sample learning pages available under their existing routes. |
 | Daily games | `src/pages/play.astro` | Hosts four playable sample games on the same page. |
 | Additional games | `src/pages/play/stat.astro`, `src/pages/play/hello-cards.astro` | Provide separate pages for stat and hello cards, subject to their sample and release rules. |
-| Progress and breaks | `src/pages/progress.astro`, `src/pages/breaks.astro` | Show study progress and breaks. |
+| Profile and breaks | `src/pages/profile.astro`, `src/pages/breaks.astro` | Show study profile and breaks. |
 | Account and admin pages | `src/pages/start.astro`, `src/pages/signin.astro`, `src/pages/signup.astro`, `src/pages/account.astro`, `src/pages/admin/flags.astro` | Host onboarding and account-facing screens. Their sign-in and permission rules belong to separately controlled code. |
 | Preview-only pages | `src/pages/preview/` | Hold development previews, not regular public navigation. |
 | Sitemap | `src/pages/sitemap.xml.ts`, `src/config/routes.ts` | List eligible public page addresses for search engines. The build adds eligible lesson routes. |

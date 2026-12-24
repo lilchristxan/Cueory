@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { Menu, type MenuItem } from './Menu';
-import { courses, childrenOf, searchPages, topPagesOf, untitled, type NotebookPage } from './pages';
+import { courses, childrenOf, findPage, searchPages, topPagesOf, untitled, type NotebookPage } from './pages';
+import { foldLabel, isOpen, pageKey, sectionKey, toggleFold, unfold, type Folded } from './sidebarfold';
 
 interface Props {
   pages: NotebookPage[];
@@ -9,7 +10,6 @@ interface Props {
   trashOpen: boolean;
   onOpen: (id: string) => void;
   onNewPage: () => void;
-  onAddChild: (parentId: string) => void;
   onOpenTrash: () => void;
   onImport: (file: File) => void;
   onExportAll: () => void;
@@ -18,8 +18,8 @@ interface Props {
 }
 
 /** Courses as sections, one level of child pages under a page, Search and New page above, Trash below. */
-export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddChild, onOpenTrash, onImport, onExportAll, ioStatus, rowMenu }: Props) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpenTrash, onImport, onExportAll, ioStatus, rowMenu }: Props) {
+  const [folded, setFolded] = useState<Folded>(new Set());
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -27,25 +27,30 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddC
   const fileInput = useRef<HTMLInputElement | null>(null);
   const results = searchPages(pages, query);
 
-  const toggle = (id: string) =>
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggle = (key: string) => setFolded((previous) => toggleFold(previous, key));
+
+  // A page that is open or just made inside a folded parent or notebook must be visible.
+  // Keyed on the open page's place, not on `pages`, so typing in a page never reopens a section the student folded.
+  const openPage = currentId ? findPage(pages, currentId) : undefined;
+  const openPlace = openPage && !openPage.trashed ? `${openPage.id}\u0000${openPage.courseId}\u0000${openPage.parentId ?? ''}` : '';
+  useEffect(() => {
+    if (!openPlace) return;
+    const [, courseId, parentId] = openPlace.split('\u0000');
+    setFolded((previous) => unfold(previous, [sectionKey(courseId), ...(parentId ? [pageKey(parentId)] : [])]));
+  }, [openPlace]);
 
   const row = (page: NotebookPage, child: boolean) => {
     const kids = child ? [] : childrenOf(pages, page.id);
     const current = page.id === currentId && !trashOpen;
-    const closed = collapsed.has(page.id);
+    const closed = !isOpen(folded, pageKey(page.id));
+    const name = page.title || untitled;
     return (
       <li key={page.id} className="nb-row-item">
         <div className="nb-row" data-current={current ? '' : undefined} data-child={child ? '' : undefined}>
           {current ? <span className="nb-marker" aria-hidden="true" /> : null}
           {kids.length > 0 ? (
-            <button type="button" className="nb-row-icon" aria-label={closed ? 'Expand' : 'Collapse'} aria-expanded={!closed} onClick={() => toggle(page.id)}>
-              <Icon name={closed ? 'right' : 'down'} size={18} />
+            <button type="button" className="nb-row-icon" aria-label={foldLabel(!closed, name)} aria-expanded={!closed} onClick={() => toggle(pageKey(page.id))}>
+              <Icon name={closed ? 'plus' : 'minus'} size={18} />
             </button>
           ) : (
             <span className="nb-row-icon" aria-hidden="true"><Icon name="page" size={18} /></span>
@@ -54,11 +59,6 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddC
             {page.title || untitled}
           </button>
           <span className="nb-row-actions">
-            {!child ? (
-              <button type="button" className="nb-icon-button" aria-label={`Add a page inside ${page.title || untitled}`} onClick={() => onAddChild(page.id)}>
-                <Icon name="plus" />
-              </button>
-            ) : null}
             <button
               type="button"
               className="nb-icon-button"
@@ -146,8 +146,13 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onAddC
       ) : (
         courses.map((course) => (
           <div key={course.id} className="nb-section" role="group" aria-label={course.name}>
-            <div className="nb-section-title" aria-hidden="true">{course.name}</div>
-            <ul className="nb-rows">{topPagesOf(pages, course.id).map((page) => row(page, false))}</ul>
+            <div className="nb-section-title">
+              <button type="button" className="nb-row-icon" aria-label={foldLabel(isOpen(folded, sectionKey(course.id)), course.name)} aria-expanded={isOpen(folded, sectionKey(course.id))} onClick={() => toggle(sectionKey(course.id))}>
+                <Icon name={isOpen(folded, sectionKey(course.id)) ? 'minus' : 'plus'} size={18} />
+              </button>
+              <span aria-hidden="true">{course.name}</span>
+            </div>
+            {isOpen(folded, sectionKey(course.id)) ? <ul className="nb-rows">{topPagesOf(pages, course.id).map((page) => row(page, false))}</ul> : null}
           </div>
         ))
       )}
