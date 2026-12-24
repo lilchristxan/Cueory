@@ -270,6 +270,9 @@ export function boardToSet(board: LabelBoard, { id, now }: NewSet): SavedBoard {
     ...(Object.keys(kept).length > 0 ? { ext: { labelIt: kept } } : {}),
   };
   const asset = assetOf('picture', picture);
+  if (/^\s*data:/i.test(picture.src) && cleanPicture(picture.src)?.otherColors) {
+    leftOut.push({ item: board.id, part: 'picture', reason: 'Its color profile was removed, so its colors may look a little different.' });
+  }
   if (asset.path === NO_PICTURE) leftOut.push({ item: board.id, part: 'picture', reason: 'The picture is damaged or incomplete.' });
   const set: StudySet = {
     format: 'cueory-study-set', version: 1, id, title: asTitle ? header : UNTITLED, description: '', language: 'en',
@@ -285,7 +288,7 @@ const NO_PICTURE = 'data:image/png;base64,';
 
 /** A student's own picture goes in clean: Label it keeps a small one as it was chosen, camera notes and all. */
 function assetOf(id: string, { src, alt, width, height, credit }: LabelImage): Asset {
-  return { id, kind: 'image', path: /^\s*data:/i.test(src) ? cleanPicture(src) ?? NO_PICTURE : src, alt, width, height, credit };
+  return { id, kind: 'image', path: /^\s*data:/i.test(src) ? cleanPicture(src)?.path ?? NO_PICTURE : src, alt, width, height, credit };
 }
 
 /** Hands out ids that are not in `taken`, keeping an id as it is whenever it is free. A new one is at most `max` long. */
