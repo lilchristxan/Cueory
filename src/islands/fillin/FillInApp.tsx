@@ -62,6 +62,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
   const draft = useRef('');
@@ -125,11 +126,9 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
    * keeps its place, because a file can take a while to load.
    */
   const addLines = (added: { title: string; lines: Line[] }): string | undefined => {
-    const writing = draft.current.trim() !== '' || document.activeElement?.closest('[data-fi-root] .fi-line-input');
-    const open = writing ? lines.find((line) => line.id === editingId) : undefined;
-    // It has no text of its own until it commits, so it needs some here to be counted and kept.
-    const held = lines.map((line) => (line === open ? { ...line, segs: [{ kind: 'text' as const, text: 'open' }] } : line));
-    const result = appendImport(held, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    const writing = Boolean(draft.current.trim() || document.activeElement?.matches('.fi-line-input'));
+    const openId = writing ? editingId : null;
+    const result = appendImport(lines, added.lines, { maxLines: MAX_LINES, maxLine: MAX_LINE }, openId);
     if (!result.ok) {
       return result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
@@ -137,14 +136,19 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
         ? `The set already has ${MAX_LINES} lines, the most a set can hold.`
         : `That file has ${added.lines.length} lines, but the set only has room for ${result.room} more.`;
     }
-    setLines(result.lines.map((line) => (line.id === open?.id ? open : line)));
+    setLines(result.lines);
     if (!title.trim()) setTitle(added.title);
-    if (!open) setEditingId(null);
+    if (!openId) setEditingId(null);
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
     return undefined;
   };
 
   const importer = useStudySetDialog('fill-in', { current: { title, lines }, onImport: addLines });
+
+  // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
+  useEffect(() => {
+    if (error) errorBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   const signedIn = access === 'signedIn' || access === 'preview';
   const studyLines = useMemo(() => practiceLines(lines), [lines]);
@@ -209,6 +213,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     document.querySelector<HTMLTextAreaElement>('[data-fi-root] .fi-line-input')?.focus();
     return true;
   };
+
+  /** The editor as it is now, for an import that waited for its file to be read. */
+  const latest = useRef({ editorHeld });
+  latest.current = { editorHeld };
 
   const startEdit = (id: string) => {
     if (id !== editingId && editorHeld()) return;
@@ -314,14 +322,18 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
   const importFile = async (chosen: File | undefined) => {
     if (!chosen || editorHeld()) return;
+    // Cleared before the file is read, so the same message a second time is read out again.
     setError('');
+    setMessage('');
     const reader = await importer.load();
     if (!reader) return setError(LOAD_FAILED);
     const opened = await reader.openFile(chosen, 'fill-in');
     if ('error' in opened) return setError(opened.error);
+    if (latest.current.editorHeld()) return;
     if (!opened.source.text.replace(/^\uFEFF/, '').trim()) return setError('That file has no lines.');
-    const clean = reader.readClean(opened.source, 'fill-in');
-    if (clean) setError(importer.add(clean) || '');
+    const checked = reader.checkFile(opened.source, 'fill-in');
+    if ('error' in checked) setError(checked.error);
+    else if ('ready' in checked) setError(importer.add(checked.ready) || '');
     else importer.open({ source: opened.source });
   };
 
@@ -344,7 +356,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
         { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: () => void download() },
         { id: 'export-set', label: 'Export study set', icon: <Icon name="download" />, onSelect: () => { if (!editorHeld()) importer.open({ tab: 'export' }); } },
-        { id: 'import', label: 'Import', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
+        { id: 'import', label: 'Import CSV or study set', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
       ]}
     />
   );
@@ -367,7 +379,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       {printOpen ? <PrintDialog title={title} lines={lines.filter(hasText)} onClose={() => setPrintOpen(false)} returnFocus={printReturn} /> : null}
       {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       {importer.node}
-      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import file" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
+      <input ref={file} className="fi-file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain" tabIndex={-1} aria-label="Import CSV file or study set" onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
       <p className="sr-only" role="status">{message}</p>
     </>
   );
@@ -426,7 +438,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <label className="fi-label" htmlFor="fi-title">Title</label>
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
-          {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          {error ? <p ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
           {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}

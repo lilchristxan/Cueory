@@ -55,19 +55,22 @@ export async function openFile(file: File, mode: Mode): Promise<{ source: Source
   try {
     return { source: { name: file.name, text: await file.text() } };
   } catch {
-    return { error: 'This file could not be read.' };
+    return { error: 'That file could not be read.' };
   }
 }
 
 /** The text of the tool's older file. */
 export const olderText = <M extends Mode>(mode: M, native: Natives[M]): string => toolFor(mode).older(native).text;
 
-/** A file whose every line goes in as it was written. Null when there is something to look at first, in the dialog. */
-export function readClean<M extends Mode>(source: Source, mode: M, courseId?: string): Natives[M] | null {
+/**
+ * What to do with a chosen file outside the dialog: `ready` goes in just as it is written, `error` is the one reason it cannot,
+ * and `review` means there is something to look at first, in the dialog.
+ */
+export function checkFile<M extends Mode>(source: Source, mode: M, courseId?: string): { ready: Natives[M] } | { error: string } | { review: true } {
   const read = readSource(source, mode, { ...newInfo(), ...(courseId ? { courseId } : {}) });
-  if (!read.ok) return null;
+  if (!read.ok) return read.errors.length === 1 ? { error: read.errors[0]! } : { review: true };
   const report = reportFor(read, mode);
-  return isClean(report) && report.carried.length > 0 ? toolFor(mode).fromSet(report.set) : null;
+  return isClean(report) && report.carried.length > 0 ? { ready: toolFor(mode).fromSet(report.set) } : { review: true };
 }
 
 /** True below the phone breakpoint, which is read from tokens.css so the two cannot drift apart. */
@@ -184,6 +187,8 @@ export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 
   close.current = onClose;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // The break note, and the break ideas it opens, can be on top. They have their own keys.
+      if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();

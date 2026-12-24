@@ -14,7 +14,7 @@ type Opening<M extends Mode> = Pick<Props<M>, 'tab' | 'source'>;
 
 export interface StudySetHandle<M extends Mode> {
   open: (how?: Opening<M>) => void;
-  /** Loads the readers, for a file that may not need the dialog. Null when they cannot be loaded, or are loading already. */
+  /** Loads the readers, for a file that may not need the dialog. Null when they cannot be loaded. */
   load: () => Promise<Loaded | null>;
   /** The older CSV with a guard on its cells. Null, with a message, when the writers cannot be loaded. */
   older: () => Promise<string | null>;
@@ -36,7 +36,8 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
   const latest = useRef(tool);
   latest.current = tool;
   const live = useRef(true);
-  const loading = useRef(false);
+  const loading = useRef<Promise<Loaded | null> | null>(null);
+  const opening = useRef(false);
   const typed = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -46,8 +47,7 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
     };
   }, []);
 
-  const load = async (): Promise<Loaded | null> => {
-    loading.current = true;
+  const start = async (): Promise<Loaded | null> => {
     typed.current = false;
     opener.current = onControl(document.activeElement);
     const onInput = () => {
@@ -62,16 +62,20 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
     } finally {
       window.clearTimeout(timer);
       document.removeEventListener('input', onInput, true);
-      loading.current = false;
+      loading.current = null;
       if (live.current) setSlow(false);
     }
   };
+  /** One download at a time: a second file waits for the same one. */
+  const load = () => (loading.current ??= start());
   const open = (how: Opening<M> = {}) => {
-    if (loading.current) return;
+    if (opening.current) return;
+    opening.current = true;
     // `load` may have run just before, for a file that then turned out to need the dialog.
     const typedBefore = typed.current;
     const from = opener.current;
     void load().then((module) => {
+      opening.current = false;
       if (!live.current) return;
       if (!module) return window.alert(LOAD_FAILED);
       if (how.source) opener.current = from;
@@ -85,9 +89,8 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
   const returnFocus = { get current() { return opener.current?.isConnected ? opener.current : latest.current.returnFocus?.current ?? null; } };
   return {
     open,
-    load: () => (loading.current ? Promise.resolve(null) : load()),
+    load,
     older: async () => {
-      if (loading.current) return null;
       const module = await load();
       if (!module && live.current) window.alert(LOAD_FAILED);
       return module && module.olderText(mode, latest.current.current);
