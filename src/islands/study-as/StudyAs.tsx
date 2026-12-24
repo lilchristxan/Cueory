@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
+import { CrashGuard } from '../studyset/CrashGuard';
 import { ItemForm } from './ItemForm';
 import { draftIn, forgetStale, keepEdit, resolveKept } from './kept';
 import { modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
@@ -69,7 +70,12 @@ function Preview({ item }: { item: StudyItem }) {
  * "Study this set as...": pick a tool, see what carries over, what we filled in and what stays behind, then study. It
  * works on a copy in memory. Nothing goes in the address, to a server or into the browser's storage.
  */
-export default function StudyAs({ source, phone, kept, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
+export default function StudyAs(props: StudyAsProps) {
+  const { phone, returnFocus, onCrash, onRetry, onClose } = props;
+  return <CrashGuard phone={phone} returnFocus={returnFocus} onCrash={onCrash} onRetry={onRetry} onClose={onClose}><Switcher {...props} /></CrashGuard>;
+}
+
+function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
   const [opened] = useState(() => openSource(source, newSetId(), new Date().toISOString()));
   const modes = useMemo(() => modesFor(source.tool), [source]);
   const [picked, setPicked] = useState<ModeId>(() => kept.picked ?? (modes.find((mode) => planFor(opened, mode.id).set.items.length > 0) ?? modes[0]!).id);

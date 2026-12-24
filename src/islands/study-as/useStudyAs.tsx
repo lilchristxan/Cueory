@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import type { Kept } from './kept';
 import type { Source } from './plan';
-import ErrorBoundary from '../ErrorBoundary';
-import { CrashNote } from '../studyset/CrashNote';
 import '../../styles/study-set-loading.css';
 
 export interface StudyAsProps {
@@ -14,6 +12,10 @@ export interface StudyAsProps {
   returnFocus: RefObject<HTMLElement | null>;
   onStudying: () => void;
   onClose: () => void;
+  /** The switcher failed and is off the page: the builder shows again. */
+  onCrash: () => void;
+  /** Hands over the set as it is now. False when the builder cannot yet. */
+  onRetry: () => boolean;
   onFail: () => void;
 }
 
@@ -36,7 +38,6 @@ type Opened = ComponentType<StudyAsProps>;
 export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | null>, editing: boolean, source: () => Source | null): { open: () => void; forget: () => void; studying: boolean; screen: ReactNode } {
   const [shown, setShown] = useState<{ source: Source; Screen: Opened } | null>(null);
   const [waiting, setWaiting] = useState<Opened | null>(null);
-  const [crashed, setCrashed] = useState<Opened | null>(null);
   const [slow, setSlow] = useState(false);
   const [studying, setStudying] = useState(false);
   const loading = useRef(false);
@@ -58,7 +59,7 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
   useEffect(() => {
     if (editing) return;
     setWaiting(null);
-    setCrashed(null);
+    setShown(null);
   }, [editing]);
 
   const close = useCallback(() => {
@@ -76,26 +77,26 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
   /** Failures since the switcher last closed by itself. */
   const failures = useRef(0);
   const crash = () => {
+    setStudying(false);
     failures.current += 1;
-    // Twice in a row: what the student changed in the switcher may be the cause. The set itself is never touched.
+    // Twice in a row: a change made in the switcher may be the cause. The student's set itself is never touched.
     if (failures.current > 1) kept.current = { edits: new Map(), drafts: new Map() };
-    if (shown) setCrashed(() => shown.Screen);
-    close();
   };
 
-  const show = (Screen: Opened) => {
+  const show = (Screen: Opened): boolean => {
     const now = latest.current();
-    if (!now) return;
+    if (!now) return false;
     setWaiting(null);
-    setCrashed(null);
     setShown({ source: now, Screen });
+    return true;
   };
 
   const open = async () => {
     if (loading.current) return;
     loading.current = true;
     setWaiting(null);
-    setCrashed(null);
+    // One that failed can still be here, with its message.
+    setShown(null);
     let typed = false;
     const onInput = () => {
       typed = true;
@@ -125,7 +126,7 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
   const forget = useCallback(() => {
     kept.current = { edits: new Map(), drafts: new Map() };
     setWaiting(null);
-    setCrashed(null);
+    setShown(null);
   }, []);
 
   const screen = (
@@ -135,11 +136,8 @@ export function useStudyAs(phone: boolean, returnFocus: RefObject<HTMLElement | 
           {waiting ? <button type="button" onClick={() => show(waiting)}>Open study options</button> : 'Opening…'}
         </div>
       ) : null}
-      {editing && crashed ? <CrashNote phone={phone} onRetry={() => show(crashed)} onClose={() => { setCrashed(null); returnFocus.current?.focus(); }} /> : null}
       {shown ? (
-        <ErrorBoundary fallback={null} onError={crash}>
-          <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onClose={() => { failures.current = 0; close(); }} onFail={fail} />
-        </ErrorBoundary>
+        <shown.Screen source={shown.source} phone={phone} kept={kept.current} returnFocus={returnFocus} onStudying={() => setStudying(true)} onCrash={crash} onRetry={() => show(shown.Screen)} onClose={() => { failures.current = 0; close(); }} onFail={fail} />
       ) : null}
     </>
   );

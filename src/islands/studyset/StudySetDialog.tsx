@@ -8,6 +8,7 @@ import {
 } from '../../study-set/importer';
 import { previewOf, toolFor, type Mode, type Natives, type Preview } from '../../study-set/tools';
 import type { StudyItem, StudySet } from '../../study-set/types';
+import { CrashGuard } from './CrashGuard';
 import '../../styles/study-set.css';
 
 export type Tab = 'paste' | 'file' | 'export';
@@ -89,7 +90,11 @@ function usePhone(): boolean {
 }
 
 /** Import and export for flashcards, the practice quiz, fill-in and the notebook. Files never leave the browser. */
-export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 'paste', source: chosen, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M>) {
+export function StudySetDialog<M extends Mode>(props: StudySetDialogProps<M>) {
+  return <CrashGuard returnFocus={props.returnFocus} onClose={props.onClose}><Contents {...props} /></CrashGuard>;
+}
+
+function Contents<M extends Mode>({ mode, current, tab: firstTab = 'paste', source: chosen, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M>) {
   const tool = toolFor(mode);
   const id = useId();
   const phone = usePhone();
