@@ -254,6 +254,10 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'case').now = '8:45 PM'; }, 'bad-time', 'items[8].now');
     expectOnly((set) => { item(set, 'case').now = '2460'; }, 'bad-time', 'items[8].now');
   });
+  it('not-https: an address no browser can open', () => {
+    for (const url of ['https://[', 'https://?', 'https://#', 'https://a b']) expectOnly((set) => { set.sources[0].url = url; }, 'not-https', 'sources[0].url');
+    expect(codes((set) => { set.sources[0].url = 'https://example.org/a b?c=é'; })).toEqual([]);
+  });
   it('not-https', () => {
     expectOnly((set) => { set.sources[0].url = 'http://example.org'; }, 'not-https', 'sources[0].url');
   });

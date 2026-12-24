@@ -283,7 +283,7 @@ export function validate(set: unknown): Problem[] {
     c.uniqueId(source, 'id', at, sourceIds);
     c.str(source, 'title', at);
     const url = c.str(source, 'url', at);
-    if (url !== undefined && !/^https:\/\/[^/\s]/.test(url)) c.add(join(at, 'url'), 'not-https', '"url" must start with https://.');
+    if (url !== undefined && !(/^https:\/\/[^/\s]/.test(url) && URL.canParse(url))) c.add(join(at, 'url'), 'not-https', '"url" must be a web address that starts with https://.');
     c.str(source, 'license', at);
   });
 
