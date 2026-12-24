@@ -258,6 +258,15 @@ describe('study set: every problem code', () => {
     for (const url of ['https://[', 'https://?', 'https://#', 'https://a b']) expectOnly((set) => { set.sources[0].url = url; }, 'not-https', 'sources[0].url');
     expect(codes((set) => { set.sources[0].url = 'https://example.org/a b?c=é'; })).toEqual([]);
   });
+  it('checks an address in a browser that has no URL.canParse', () => {
+    const canParse = Object.getOwnPropertyDescriptor(URL, 'canParse')!;
+    try {
+      Object.defineProperty(URL, 'canParse', { value: undefined, configurable: true });
+      expect(codes((set) => { set.sources[0].url = 'https://example.org/bees'; })).toEqual([]);
+    } finally {
+      Object.defineProperty(URL, 'canParse', canParse);
+    }
+  });
   it('not-https', () => {
     expectOnly((set) => { set.sources[0].url = 'http://example.org'; }, 'not-https', 'sources[0].url');
   });
