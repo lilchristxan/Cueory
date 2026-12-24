@@ -124,7 +124,7 @@ test.describe('the order on a chart, with the drug label', () => {
     await expect(page.getByTestId('step-empty')).toBeVisible();
     await page.getByTestId('tray-strength').click();
     await expect(page.getByTestId('step-cancel')).toContainText('cancels');
-    await expect(page.getByTestId('tray-strength')).toContainText('placed');
+    await expect(page.getByTestId('tray-strength')).toContainText('Placed');
     // The question sits in its own shaded rectangle with the chart, the label and the Find line inside it.
     const order = page.getByTestId('pretest-order');
     await expect(order).toHaveClass(/mb-order/);
