@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
@@ -286,6 +286,87 @@ test('Markdown export keeps its object URL live after the download starts', asyn
   }).__notebookBlobUrls);
   expect(urls?.created).toHaveLength(1);
   expect(urls?.revoked).not.toContain(urls?.created[0]);
+});
+
+/** No accessibility violations, no sideways scroll, and every button in `box` is at least 44 by 44 px and on the screen. */
+async function checkBox(page: Page, box: Locator) {
+  const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const bad = await box.locator('button').evaluateAll((all) => all.map((each) => {
+    const r = each.getBoundingClientRect();
+    const fits = r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
+    return r.width >= 44 && r.height >= 44 && fits ? '' : `${each.getAttribute('aria-label') ?? each.textContent}: ${r.width} x ${r.height}`;
+  }).filter(Boolean));
+  expect(bad).toEqual([]);
+}
+
+test('import and export by keyboard: the pages drawer, a file it cannot read, a page added, and every menu gives focus back', async ({ page }, info) => {
+  page.on('filechooser', () => undefined); // on from the start, so the first one is not missed
+  await openEditor(page);
+  const side = page.getByRole('navigation', { name: 'Pages', exact: true });
+  const opener = page.getByRole('button', { name: sizeOf(info) === 'phone' ? 'Pages and search' : /^(Expand|Collapse) sidebar$/ });
+  const button = (name: string) => side.getByRole('button', { name, exact: true });
+  const isDrawer = sizeOf(info) !== 'desktop';
+  const show = async () => {
+    if (await side.isVisible()) return;
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(button('Search')).toBeFocused();
+  };
+  await show();
+  if (isDrawer) {
+    // The dimmed page behind the drawer is out of reach: Tab goes round inside it, and Escape gives focus back.
+    await page.keyboard.press('Shift+Tab');
+    await expect(button('Trash')).toBeFocused();
+    await expect(page.locator('.nb-content')).toHaveAttribute('inert');
+    await page.keyboard.press('Tab');
+    await expect(button('Search')).toBeFocused();
+    await side.getByText('Med-surg I', { exact: true }).click(); // plain text: nothing there takes focus itself
+    await page.keyboard.press('Escape');
+    await expect(side).toBeHidden();
+    await expect(page.locator('.nb-content')).not.toHaveAttribute('inert');
+    await expect(opener).toBeFocused();
+    await show();
+  }
+
+  const choose = async (name: string, contents: string) => {
+    await button('Import').focus();
+    const chooser = page.waitForEvent('filechooser');
+    await page.keyboard.press('Enter');
+    await (await chooser).setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(contents) });
+  };
+  await choose('soup.json', '{');
+  const error = side.getByRole('alert');
+  await expect(error).toHaveText('This JSON file could not be read.');
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(button('Import')).toBeFocused();
+  await expect(button('Import')).toHaveAccessibleDescription('This JSON file could not be read.');
+  await expect(button('Import')).toHaveCSS('outline-style', 'solid');
+  // The hidden file box is not a stop of its own: one press reaches the button above it.
+  await page.keyboard.press('Shift+Tab');
+  await expect(side.getByLabel('Import notebook file')).not.toBeFocused();
+  await checkBox(page, side);
+
+  await choose('soup.md', '# Soup\n\nStir it.');
+  await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Soup');
+  await expect(page.locator('.nb-app > [role="status"]')).toHaveText('1 page added');
+  await expect(isDrawer ? opener : button('Import')).toBeFocused();
+
+  const exportFrom = async (menuButton: Locator, item: string, file: string) => {
+    await menuButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+    await checkBox(page, page.getByRole('menu'));
+    await page.getByRole('menuitem', { name: item }).focus();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(file);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(menuButton).toBeFocused();
+  };
+  await exportFrom(page.getByRole('button', { name: 'Page menu' }), 'Export JSON', 'soup.json');
+  await show();
+  await exportFrom(button('Page options for Soup'), 'Export Markdown', 'soup.md');
 });
 
 test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {

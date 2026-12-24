@@ -10,14 +10,26 @@ interface Props {
 
 /**
  * Shown once per outage when notes cannot be saved. A small dialog over a dimmed page: focus stays inside it, Escape is
- * "Keep editing", and focus goes back to where it was (the page being written) when it closes.
+ * "Keep editing", and focus goes back to where it was (the page being written) when it closes. A click on the dimmed page or
+ * on the dialog's text leaves focus nowhere, so those two keys are also heard on the document until focus is back inside.
  */
 export function SaveFailedDialog({ reason, onDownload, onKeepEditing }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const keep = useRef(onKeepEditing);
+  keep.current = onKeepEditing;
   useEffect(() => {
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.current?.querySelector<HTMLElement>('button')?.focus();
+    const lost = (event: KeyboardEvent) => {
+      if (root.current?.contains(document.activeElement)) return;
+      if (event.key === 'Escape') keep.current();
+      if (event.key !== 'Tab') return;
+      event.preventDefault();
+      [...(root.current?.querySelectorAll<HTMLElement>('button') ?? [])].at(event.shiftKey ? -1 : 0)?.focus();
+    };
+    document.addEventListener('keydown', lost);
     return () => {
+      document.removeEventListener('keydown', lost);
       if (before && before.isConnected) before.focus();
     };
   }, []);

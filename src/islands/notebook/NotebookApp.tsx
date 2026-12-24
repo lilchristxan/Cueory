@@ -102,9 +102,12 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const [pageMenu, setPageMenu] = useState(false);
   const [rev, setRev] = useState(0);
   const [ioStatus, setIoStatus] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
   const titleRef = useRef<HTMLInputElement | null>(null);
   const pageMenuButton = useRef<HTMLButtonElement>(null);
   const sidebarButton = useRef<HTMLButtonElement>(null);
+  const sidebarBox = useRef<HTMLElement>(null);
+  const drawerWasOpen = useRef(false);
   const focusTitle = useRef(false);
   const docTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
@@ -190,6 +193,22 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [pages, autosave]);
+
+  // Below 64rem the pages (with Import and Export all) are a drawer over a dimmed page. Focus moves into it when it opens, and
+  // back to its button when it closes, unless something else has taken it by then. This runs
+  // before the title takes focus below, because an inert title cannot.
+  const drawer = !docked && sidebarOpen;
+  useEffect(() => {
+    if (drawer === drawerWasOpen.current) return;
+    drawerWasOpen.current = drawer;
+    sidebarBox.current?.nextElementSibling?.toggleAttribute('inert', drawer); // the page being written, dimmed behind the drawer
+    if (drawer) {
+      sidebarBox.current?.querySelector<HTMLElement>('button')?.focus();
+      return;
+    }
+    const active = document.activeElement;
+    if (!active || active === document.body || sidebarBox.current?.contains(active)) sidebarButton.current?.focus();
+  }, [drawer]);
 
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
@@ -330,13 +349,16 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
 
   const handleImport = async (file: File) => {
     setIoStatus(null);
+    setMessage('');
     try {
       const text = await file.text();
       const targetCourseId = current?.courseId ?? courses[0]!.id;
       let nextPages = takePages();
       let firstImportedId: string | null = null;
+      let count = 1;
       if (/\.json$/i.test(file.name)) {
         const imported = importNotebookJson(text, targetCourseId);
+        count = imported.length;
         for (const item of imported) {
           const added = addPage(nextPages, item);
           nextPages = added.pages;
@@ -350,6 +372,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       }
       setPages(nextPages);
       if (firstImportedId) open(firstImportedId);
+      setMessage(`${count} ${count === 1 ? 'page' : 'pages'} added`);
     } catch (error) {
       setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
     }
@@ -400,7 +423,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ignore={pageMenuButton}
           onClose={(reason) => {
             setPageMenu(false);
-            if (reason === 'escape') pageMenuButton.current?.focus();
+            if (reason === 'escape' || reason === 'select') pageMenuButton.current?.focus();
           }}
         />
       </div>
@@ -413,7 +436,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   ) : null;
 
   const header = phone ? (
-    <header className="nb-bar" data-study-bar>
+    <header className="nb-bar" data-study-bar inert={drawer}>
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
       <Logo />
       <span className="nb-spacer" />
@@ -426,7 +449,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       {pageMenuNode}
     </header>
   ) : (
-    <header className="nb-bar" data-study-bar={compact ? undefined : ''}>
+    <header className="nb-bar" data-study-bar={compact ? undefined : ''} inert={drawer}>
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="sidebar" />
       </button>
@@ -459,6 +482,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   return (
     <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
       {header}
+      <p className="sr-only" role="status">{message}</p>
       {clip ? (
         <ClipPicker
           clip={clip.clip}
@@ -474,13 +498,22 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       <div className="nb-body">
         {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
         <aside
+          ref={sidebarBox}
           className="nb-sidebar"
+          tabIndex={docked ? undefined : -1}
           hidden={!sidebarShown}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && !docked) {
               setSidebarOpen(false);
-              sidebarButton.current?.focus();
+              return;
             }
+            if (event.key !== 'Tab' || docked) return;
+            // The page behind the drawer is dimmed and inert, so Tab goes round inside the drawer.
+            const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('button, input:not([tabindex="-1"])')];
+            const last = event.shiftKey ? stops[0] : stops.at(-1);
+            if (document.activeElement !== last && !(event.shiftKey && document.activeElement === event.currentTarget)) return;
+            event.preventDefault();
+            (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
           }}
         >
           {sidebar}

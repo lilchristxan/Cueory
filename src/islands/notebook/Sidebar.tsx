@@ -81,7 +81,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
                 ignore={menuButton}
                 onClose={(reason) => {
                   setMenuFor(null);
-                  if (reason === 'escape') menuButton.current?.focus();
+                  if (reason === 'escape' || reason === 'select') menuButton.current?.focus();
                 }}
               />
             </div>
@@ -163,6 +163,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
           type="file"
           accept=".md,.markdown,.txt,.json"
           className="sr-only"
+          tabIndex={-1}
           aria-label="Import notebook file"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -170,7 +171,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
             if (file) onImport(file);
           }}
         />
-        <button type="button" className="nb-row nb-row-button" onClick={() => fileInput.current?.click()}>
+        <button type="button" className="nb-row nb-row-button" aria-describedby={ioStatus ? 'nb-import-error' : undefined} onClick={() => fileInput.current?.click()}>
           <span className="nb-row-icon" aria-hidden="true"><Icon name="plus" size={18} /></span>
           <span className="nb-row-label">Import</span>
         </button>
@@ -178,7 +179,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
           <span className="nb-row-icon" aria-hidden="true"><Icon name="page" size={18} /></span>
           <span className="nb-row-label">Export all</span>
         </button>
-        {ioStatus ? <p className="nb-side-empty" role="status">{ioStatus}</p> : null}
+        {ioStatus ? <p id="nb-import-error" className="nb-side-empty" role="alert">{ioStatus}</p> : null}
         <button type="button" className="nb-row nb-row-button" aria-pressed={trashOpen} data-current={trashOpen ? '' : undefined} onClick={onOpenTrash}>
           {trashOpen ? <span className="nb-marker" aria-hidden="true" /> : null}
           <span className="nb-row-icon" aria-hidden="true"><Icon name="trash" size={18} /></span>
