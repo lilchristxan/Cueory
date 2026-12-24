@@ -3,7 +3,7 @@ import { answer, currentCard, sessionHistories, startSession, summaryInWords, ty
 import type { Review } from './review';
 import { IconButton, QuestionActions } from './QuestionParts';
 import QuestionBoard from './QuestionBoard';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 import type { ReviewSync, SyncOutcome } from './reviewsync';
 
 interface Props {

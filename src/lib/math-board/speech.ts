@@ -4,7 +4,8 @@
  * synthesis object as an argument so tests can pass a stand-in; with none (older browsers) it reports "unsupported".
  */
 
-import { browserAudioDeps, createAudioRoute, type AudioDeps } from '../audio-route';
+import { browserAudioDeps, type AudioDeps } from '../audio-route';
+import { createSpeechPlayer } from '../read-aloud';
 
 export interface SpeechLike {
   speak(u: unknown): void;
@@ -43,37 +44,42 @@ export function readScript(parts: { text: string; choices?: readonly string[] })
 
 export type { AudioDeps, AudioSessionLike, SilentClip } from '../audio-route';
 
+type MathUtterance = {
+  voice?: VoiceLike;
+  lang?: string;
+  rate?: number;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+};
+
 export class ReadAloud {
-  playing = false;
-  /** Keeps the utterance referenced until it ends: WebKit can drop one that is garbage-collected mid-speech. */
-  private current: unknown = null;
-  private listeners = new Set<() => void>();
+  private readonly player: ReturnType<typeof createSpeechPlayer<VoiceLike, MathUtterance>>;
+
   constructor(
     private readonly synth: SpeechLike | null,
-    private readonly makeUtterance: ((text: string) => { voice?: unknown; lang?: string; rate?: number; onend: (() => void) | null; onerror: (() => void) | null }) | null,
+    private readonly makeUtterance: ((text: string) => MathUtterance) | null,
     audio: AudioDeps = {},
   ) {
-    this.route = createAudioRoute(audio);
+    this.player = createSpeechPlayer<VoiceLike, MathUtterance>({
+      synthesis: synth,
+      makeUtterance,
+      selectVoice(voices) {
+        const voice = bestVoice(voices);
+        if (voices.length > 0 && !voice) return null;
+        return { voice, lang: voice?.lang ?? 'en-US' };
+      },
+      rate: 0.95,
+      audio,
+    });
   }
-  private readonly route: ReturnType<typeof createAudioRoute>;
 
-  get supported(): boolean {
-    return !!this.synth && !!this.makeUtterance;
-  }
-  subscribe(fn: () => void): () => void {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  }
-  private set(p: boolean) {
-    if (this.playing === p) return;
-    this.playing = p;
-    this.listeners.forEach((f) => f());
-  }
-  /**
-   * True when a tap can be heard: the browser can speak and either the voice list has not loaded yet (iOS Safari reports
-   * it empty until later; the utterance then uses the system voice for its language) or it holds an on-device English voice.
-   * False only when the list is loaded and has no on-device English voice, so the button is hidden rather than dead.
-   */
+  private get current() { return this.player.current; }
+  get playing(): boolean { return this.player.isPlaying(); }
+  get supported(): boolean { return !!this.synth && !!this.makeUtterance; }
+
+  subscribe(fn: () => void): () => void { return this.player.subscribe(fn); }
+
+  /** An empty list can fill in after load. A loaded list needs an on-device English voice. */
   get canRead(): boolean {
     if (!this.synth || !this.makeUtterance) return false;
     try {
@@ -81,44 +87,9 @@ export class ReadAloud {
       return voices.length === 0 || bestVoice(voices) !== undefined;
     } catch { return true; }
   }
-  /** Calls `fn` when the browser's voice list changes. Returns the unsubscribe. */
-  watchVoices(fn: () => void): () => void {
-    const synth = this.synth;
-    synth?.addEventListener?.('voiceschanged', fn);
-    return () => synth?.removeEventListener?.('voiceschanged', fn);
-  }
-  /**
-   * Starts reading, or stops when it is already reading (a second tap). Must run synchronously inside the tap handler:
-   * on iOS, speech started after an await or timer is not allowed.
-   */
-  toggle(text: string): void {
-    if (!this.synth || !this.makeUtterance) return;
-    if (this.playing) { this.stop(); return; }
-    const voices = this.synth.getVoices();
-    const voice = bestVoice(voices);
-    // A loaded list with no on-device English voice: say nothing rather than let the browser pick (possibly a remote) one.
-    // An empty list is just "not loaded yet" (iOS): speak with the language alone and the device chooses its own voice.
-    if (voices.length > 0 && !voice) return;
-    // Only clear the queue when something is in it: cancel() straight before speak() can swallow the new utterance in WebKit.
-    if (this.synth.speaking || this.synth.pending) this.synth.cancel();
-    const u = this.makeUtterance(text);
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang ?? 'en-US';
-    u.rate = 0.95;
-    const done = () => { if (this.current === u) { this.current = null; this.route.release(); this.set(false); } };
-    u.onend = done;
-    u.onerror = done;
-    this.current = u;
-    this.route.claim();
-    this.set(true);
-    try { this.synth.speak(u); } catch { done(); }
-  }
-  stop(): void {
-    this.current = null;
-    this.route.release();
-    try { this.synth?.cancel(); } catch { /* nothing to stop */ }
-    this.set(false);
-  }
+
+  toggle(text: string): void { this.player.toggle(text); }
+  stop(): void { this.player.stop(); }
 }
 
 /** The browser's own synthesis, or a controller that reports "unsupported". */

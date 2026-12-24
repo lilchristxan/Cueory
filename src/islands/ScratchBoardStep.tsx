@@ -29,8 +29,9 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const rounding = useRounding();
   const [placed, setPlaced] = useState<string | null>(worked ? p.rightFactor : null);
   const answerRef = useRef<HTMLInputElement>(null);
+  const unitRef = useRef<HTMLSelectElement>(null);
   const initialAnswer = worked ? formatRounded(p.result, rounding.settings[p.roundUnit]).replace(/\.0+$/, '') : '';
-  const [unit, setUnit] = useState(worked ? p.unit : '');
+  const initialUnit = worked ? p.unit : '';
   const [verdict, setVerdict] = useState<StepVerdict>(worked ? 'right' : 'idle');
   const [methods, setMethods] = useState(false);
   const [round, setRound] = useState(0); // a new question: the writing area starts empty
@@ -41,17 +42,17 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
   const edit = (fn: () => void) => { fn(); setVerdict('idle'); };
   const record = useRecordAnswer(nav, 'step-builder', p.id);
   const check = () => {
-    // Read the field directly so text entered before hydration counts too.
-    const result = checkStep(p, { placedId: placed, typed: answerRef.current?.value ?? '', unit }, rounding.settings);
+    // Read both fields directly so text or a unit picked before hydration counts too.
+    const result = checkStep(p, { placedId: placed, typed: answerRef.current?.value ?? '', unit: unitRef.current?.value ?? '' }, rounding.settings);
     setVerdict(result);
     // Only a marked answer is evidence: a number-format prompt ('format') is not wrong, so it is not saved.
     if (result === 'right' || result === 'wrong') record(result === 'right');
   };
   const next = () => {
     if (answerRef.current) answerRef.current.value = '';
+    if (unitRef.current) unitRef.current.value = '';
     setRound((n) => n + 1);
     setPlaced(null);
-    setUnit('');
     setVerdict('idle');
   };
   const done = verdict === 'right';
@@ -98,7 +99,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (done) next(); else check(); } }}
           data-testid="step-answer"
         />
-        <select className="mb-unitsel" aria-label="Unit" value={unit} onChange={(e) => edit(() => setUnit(e.target.value))} data-testid="step-unit">
+        <select ref={unitRef} className="mb-unitsel" aria-label="Unit" defaultValue={initialUnit} onChange={() => setVerdict('idle')} data-testid="step-unit">
           <option value="">Unit</option>
           {p.units.map((u) => (<option key={u} value={u}>{u}</option>))}
         </select>
