@@ -173,6 +173,12 @@ describe('study set: limits', () => {
 });
 
 describe('study set: limit edge cases', () => {
+  it('holds 2,000 items of any kinds, and has too many one over', () => {
+    const fill = (n: number) => (set: Obj) => { while (set.items.length < n) set.items.push({ id: `more-${set.items.length}`, kind: 'later' }); };
+    expect(codes(fill(1999))).toEqual([]);
+    expect(codes(fill(2000))).toEqual([]);
+    expectOnly(fill(2001), 'too-many', 'items');
+  });
   it('counts whitespace-only text as too short', () => {
     expectOnly((set) => { set.title = '   '; }, 'too-short', 'title');
   });
@@ -395,12 +401,13 @@ describe('study set: every problem code', () => {
   });
 });
 
+/** The set with its math item replaced by the sample problem of `activity`, answers moved into `solution{}`. */
+const withActivity = (activity: string) => (set: Obj) => {
+  const { rest, solution } = split((mathPractice.problems as Obj)[activity], MATH_ANSWER_FIELDS);
+  set.items[7] = structuredClone({ ...common(rest.id, 'math'), ...rest, kind: 'math', solution });
+};
+
 describe('study set: math activity fields', () => {
-  /** The set with its math item replaced by the sample problem of `activity`, answers moved into `solution{}`. */
-  const withActivity = (activity: string) => (set: Obj) => {
-    const { rest, solution } = split((mathPractice.problems as Obj)[activity], MATH_ANSWER_FIELDS);
-    set.items[7] = structuredClone({ ...common(rest.id, 'math'), ...rest, kind: 'math', solution });
-  };
   const required: Record<string, string[]> = {
     'step-builder': ['label', 'given', 'tray', 'unit', 'units', 'roundUnit', 'methods'],
     'measure-it': ['label', 'alert', 'startV', 'setup', 'idle'],
@@ -444,6 +451,29 @@ describe('study set: math activity fields', () => {
     expectOnly((set) => { item(set, 'math').crossed = [item(set, 'math').choices.length]; }, 'out-of-range', 'items[7].crossed[0]');
     expectOnly((set) => { item(set, 'math').crossed = [0.5]; }, 'wrong-type', 'items[7].crossed[0]');
     expectOnly((set) => { item(set, 'math').trail = 3; }, 'wrong-type', 'items[7].trail');
+  });
+});
+
+describe('study set: the chart and drug label of a math problem', () => {
+  const { patient, order, now } = (mathPractice.problems.pump as Obj).chart as Obj;
+  const withChart = (change: (math: Obj) => void) => (set: Obj) => {
+    withActivity('pump')(set);
+    set.items[7].chart = structuredClone({ patient, order, now });
+    set.items[7].drugLabel = structuredClone(item(set, 'case').labels[0]);
+    change(set.items[7]);
+  };
+  it('may be there or not', () => {
+    expect(codes(withChart(() => {}))).toEqual([]);
+    expect(codes(withChart((math) => { delete math.chart; delete math.drugLabel; }))).toEqual([]);
+  });
+  it('are checked like those of a case', () => {
+    expectOnly(withChart((math) => { math.chart = 'nobody'; }), 'wrong-type', 'items[7].chart');
+    expectOnly(withChart((math) => { delete math.chart.patient; }), 'required', 'items[7].chart.patient');
+    expectOnly(withChart((math) => { math.chart.patient.allergies = [1]; }), 'wrong-type', 'items[7].chart.patient.allergies[0]');
+    expectOnly(withChart((math) => { math.chart.order.dose.unit = 'cups'; }), 'bad-value', 'items[7].chart.order.dose.unit');
+    expectOnly(withChart((math) => { math.chart.now = '9 am'; }), 'bad-time', 'items[7].chart.now');
+    expectOnly(withChart((math) => { math.drugLabel = []; }), 'wrong-type', 'items[7].drugLabel');
+    expectOnly(withChart((math) => { math.drugLabel.marks = ['shiny']; }), 'bad-value', 'items[7].drugLabel.marks[0]');
   });
 });
 

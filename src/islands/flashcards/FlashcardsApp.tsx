@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { watchMedia } from '../notebook/floating';
+import { useAnnounce } from '../studyset/useAnnounce';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 import { needsGuard } from '../../study-set/older/cells';
@@ -35,8 +36,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [view, setView] = useState<View>('cards');
   const [deck, setDeck] = useState<Deck>(() => newDeck());
   const [menuOpen, setMenuOpen] = useState(false);
-  // The turn makes the words a new element each time, so the same count twice is announced twice.
-  const [live, setLive] = useState({ turn: 0, text: '' });
+  const [live, setLive] = useAnnounce();
   const importer = useStudySetDialog('flashcards', {
     current: deck,
     // Added after the cards that are there. The title comes along only when this set has none.
@@ -44,7 +44,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
       const next = appendCards(deck, added.cards);
       setDeck(deck.title.trim() ? next : { ...next, title: added.title });
       const count = added.cards.length;
-      setLive(({ turn }) => ({ turn: turn + 1, text: `${count} ${count === 1 ? 'card' : 'cards'} imported.` }));
+      setLive(`${count} ${count === 1 ? 'card' : 'cards'} imported.`);
     },
   });
   const [keysOpen, setKeysOpen] = useState(false);
@@ -285,7 +285,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
             {saveButton}
           </div>
         ) : null}
-        <p className="sr-only" role="status" data-testid="flashcards-live"><span key={live.turn}>{live.text}</span></p>
+        <p className="sr-only" role="status" data-testid="flashcards-live">{live}</p>
         {importer.node}
         {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       </div>

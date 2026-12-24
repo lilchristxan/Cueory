@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
 import { markPanelsSeen } from './clock';
 import { expectAccessible } from './expect-accessible';
 import { sizeOf } from './projects';
@@ -281,23 +282,59 @@ for (const { tool, open, label, problems, good, found, add, live, done } of [
   });
 }
 
-test('flashcards: the same import twice is announced twice', async ({ page }) => {
-  await openCards(page);
-  const words = page.getByTestId('flashcards-live');
-  const add = async () => {
-    await page.getByRole('button', { name: 'Import', exact: true }).click();
-    await dialog(page).getByRole('textbox', { name: 'Paste your cards' }).fill('One,First\nTwo,Second');
-    await dialog(page).getByRole('button', { name: 'Import 2 cards' }).click();
-    await expect(words).toHaveText('2 cards imported.');
-  };
-  await add();
-  await words.evaluate((el) => {
-    // A screen reader speaks when the region changes, so the second import must change it even with the same words.
-    new MutationObserver(() => { el.setAttribute('data-changed', ''); }).observe(el, { childList: true, characterData: true, subtree: true });
+for (const { tool, open, live, words, add } of [
+  {
+    tool: 'flashcards', open: openCards, live: '[data-testid="flashcards-live"]', words: '2 cards imported.',
+    add: async (page: Page) => {
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await dialog(page).getByRole('textbox', { name: 'Paste your cards' }).fill('One,First\nTwo,Second');
+    },
+  },
+  {
+    tool: 'practice quiz', open: openQuiz, live: '[data-testid="pq-live"]', words: '1 question imported.',
+    add: async (page: Page) => {
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await dialog(page).getByRole('textbox', { name: 'Paste your questions' }).fill('Which tool flips food?\n*Spatula\nZester');
+    },
+  },
+  {
+    tool: 'fill-in', open: (page: Page) => go(page, '/fill-in'), live: '.fi-app p[role="status"]', words: '1 line added',
+    add: async (page: Page) => {
+      await page.getByRole('button', { name: 'More options' }).click();
+      await page.getByRole('menuitem', { name: 'Export study set' }).click();
+      await dialog(page).getByRole('tab', { name: 'Paste' }).click();
+      await dialog(page).getByRole('textbox', { name: 'Paste your lines' }).fill('Stir the [[soup]].');
+    },
+  },
+  {
+    tool: 'notebook', open: (page: Page) => go(page, '/notebook?preview=1'), live: '.nb-app > [role="status"]', words: '1 page added',
+    add: async (page: Page) => {
+      const row = page.getByRole('button', { name: 'Export all' });
+      if (!(await row.isVisible())) await page.getByRole('button', { name: /pages and search|sidebar/i }).first().click();
+      await row.click();
+      await dialog(page).getByRole('tab', { name: 'Paste' }).click();
+      await dialog(page).getByRole('textbox', { name: 'Paste your page' }).fill('# Soup');
+    },
+  },
+]) {
+  test(`${tool}: the same import twice is announced twice`, async ({ page }) => {
+    await open(page);
+    const region = page.locator(live);
+    const once = async () => {
+      await add(page);
+      await dialog(page).getByRole('button', { name: /^Import \d/ }).click();
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(region).toHaveText(words);
+    };
+    await once();
+    await region.evaluate((el) => {
+      // A screen reader speaks when the region changes, so the second import must change it even with the same words.
+      new MutationObserver(() => { el.setAttribute('data-changed', ''); }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    await once();
+    await expect(region).toHaveAttribute('data-changed', '');
   });
-  await add();
-  await expect(words).toHaveAttribute('data-changed', '');
-});
+}
 
 test('a file that is refused after a good one leaves nothing to import, and pasted text is kept', async ({ page }) => {
   await openCards(page);
@@ -528,4 +565,60 @@ test('the dialog leaves the keys of a break note, and of the break ideas over it
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toHaveCount(0);
   await expect(noteClose).toBeVisible();
+});
+
+test('the last part of a long list moves focus to its first new row', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await dialog(page).getByRole('textbox', { name: 'Paste your cards' }).fill(Array.from({ length: 110 }, (_, i) => `Front ${i + 1},Back`).join('\n'));
+  await dialog(page).getByRole('button', { name: 'Show 50 more' }).press('Enter');
+  await expect(dialog(page).getByRole('button', { name: 'Show 10 more' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const rows = dialog(page).getByRole('list', { name: 'Cards to import' }).locator('> li');
+  await expect(rows).toHaveCount(110);
+  await expect(rows.nth(100)).toBeFocused();
+  await expect(rows.nth(100)).toContainText('Front 101');
+});
+
+test('a waiting "Open import" goes away when the dialog is opened another way', async ({ page }) => {
+  await openCards(page);
+  const release = await slowDialog(page);
+  const opener = page.getByRole('button', { name: 'Import', exact: true });
+  await opener.click();
+  await page.locator('[data-control="front"]').first().click();
+  await page.keyboard.type('Whisk');
+  release();
+  const waiting = page.getByRole('button', { name: 'Open import' });
+  await expect(waiting).toBeVisible();
+  await opener.click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.getByTestId('study-set-loading')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(waiting).toHaveCount(0);
+});
+
+test('the real break note shows over the dialog, closes with its own button, and leaves the dialog as it was', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-24T12:00:00Z') });
+  await openCards(page);
+  await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, VISIT_STORAGE_KEY);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const paste = dialog(page).getByRole('textbox', { name: 'Paste your cards' });
+  await paste.fill('One,First');
+  // The note waits while a text box has focus.
+  await dialog(page).getByRole('tab', { name: 'Paste' }).focus();
+  await page.clock.fastForward(31 * 60_000);
+  const note = page.getByTestId('glove-note');
+  await expect(async () => {
+    await page.clock.runFor(1_000);
+    await expect(note).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 20_000 });
+  // The dim covers the dialog too, so nothing in it can be pressed by mistake.
+  expect(await dialog(page).evaluate((el) => { const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.left + 8, box.top + 8)); })).toBe(false);
+  await note.getByRole('button', { name: 'close glove note' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(dialog(page)).toBeVisible();
+  await expect(paste).toHaveValue('One,First');
+  await dialog(page).getByRole('button', { name: 'Import 1 card' }).click();
+  await expect(dialog(page)).toHaveCount(0);
 });

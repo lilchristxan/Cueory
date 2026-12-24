@@ -13,6 +13,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 import { fillInStore } from './store';
 import { TopBar } from './TopBar';
 import { useStudyAs } from '../study-as/useStudyAs';
+import { useAnnounce } from '../studyset/useAnnounce';
 import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 import { needsGuard } from '../../study-set/older/cells';
@@ -61,7 +62,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [printReturn, setPrintReturn] = useState<HTMLElement | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useAnnounce();
   const [error, setError] = useState('');
   const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');

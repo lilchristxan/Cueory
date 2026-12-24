@@ -323,7 +323,7 @@ export function validate(set: unknown): Problem[] {
     c.str(asset, 'credit', at);
   });
 
-  const items = c.list(set, 'items', '') ?? [];
+  const items = c.list(set, 'items', '', LIMITS.set.items) ?? [];
   // First pass: what items exist, so references between items (derivedFrom, parentId) resolve in any order.
   const itemIds = new Set<string>();
   const notes = new Map<string, Obj>();
@@ -534,12 +534,65 @@ function checkFactor(c: Checker, obj: Obj, key: string, at: string): void {
   for (const part of ['n', 'd']) c.textFields(factor, part, join(at, key), ['value', 'unit']);
 }
 
+/** The 24-hour time at which a case or a chart is read. */
+function checkNow(c: Checker, item: Obj, at: string): void {
+  const now = c.str(item, 'now', at);
+  if (now !== undefined && !CLOCK.test(now)) c.add(join(at, 'now'), 'bad-time', '"now" must be a 24-hour time such as 2045.');
+}
+
+/** The `order` of a case or a chart (`CaseOrder` in `lib/medkit/types.ts`). */
+function checkOrder(c: Checker, item: Obj, at: string): void {
+  const order = c.textFields(item, 'order', at, ['drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber']);
+  if (!order) return;
+  const where = join(at, 'order');
+  c.amount(order, 'dose', where, DOSE_UNITS);
+  const scheduled = c.str(order, 'scheduled', where);
+  if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
+  const site = c.str(order, 'site', where, undefined, true);
+  if (site !== undefined && !SITE_IDS.includes(site)) {
+    c.add(join(where, 'site'), 'unsupported-id', `"${site}" is not a body site this version knows.`, 'warning');
+  }
+}
+
+/** A patient (`PatientBand`), its id aside. */
+function checkPatient(c: Checker, patient: Obj, at: string): void {
+  for (const key of ['name', 'dob', 'mrn']) c.str(patient, key, at);
+  c.texts(patient, 'allergies', at);
+  c.str(patient, 'room', at, undefined, true);
+}
+
+/** A drug label (`DrugLabelData`), its id aside. */
+function checkDrugLabel(c: Checker, label: Obj, at: string): void {
+  for (const key of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'maker']) c.str(label, key, at);
+  for (const key of ['strengthNote', 'storage']) c.str(label, key, at, undefined, true);
+  c.oneOfEach(label, 'marks', at, LABEL_MARKS);
+  c.oneOf(label, 'band', at, LABEL_BANDS);
+  c.oneOf(label, 'container', at, CONTAINER_KINDS);
+  c.amount(label, 'amount', at, DOSE_UNITS);
+  c.amount(label, 'per', at, PER_UNITS);
+}
+
+/** The optional chart and drug label that the math pre-test draws. */
+function checkChart(c: Checker, item: Obj, at: string): void {
+  const chart = c.obj(item, 'chart', at, true);
+  if (chart) {
+    const where = join(at, 'chart');
+    const patient = c.obj(chart, 'patient', where);
+    if (patient) { c.str(patient, 'id', join(where, 'patient')); checkPatient(c, patient, join(where, 'patient')); }
+    checkOrder(c, chart, where);
+    checkNow(c, chart, where);
+  }
+  const label = c.obj(item, 'drugLabel', at, true);
+  if (label) { c.str(label, 'id', join(at, 'drugLabel')); checkDrugLabel(c, label, join(at, 'drugLabel')); }
+}
+
 /** The common fields, then the chosen activity's own fields (answers aside: those live in `solution{}`). */
 function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void {
   const activity = c.oneOf(item, 'activity', at, ACTIVITY_IDS);
   c.records(item, 'order', at, (row, where) => { c.str(row, 'k', where); c.str(row, 'v', where); c.bool(row, 'bold', where, true); });
   c.str(item, 'kicker', at);
   c.str(item, 'trail', at, undefined, true);
+  checkChart(c, item, at);
   const progress = c.obj(item, 'progress', at, true);
   if (progress) {
     const where = join(at, 'progress');
@@ -599,37 +652,18 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
   if (context.sample !== true) c.add(at, 'sample-only', 'A case can only be in a sample set.');
   c.str(item, 'title', at, { min: 1, max: Number.POSITIVE_INFINITY });
   c.oneOf(item, 'caseKind', at, CASE_KINDS);
-  const now = c.str(item, 'now', at);
-  if (now !== undefined && !CLOCK.test(now)) c.add(join(at, 'now'), 'bad-time', '"now" must be a 24-hour time such as 2045.');
-  const order = c.textFields(item, 'order', at, ['drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber']);
-  if (order) {
-    const where = join(at, 'order');
-    c.amount(order, 'dose', where, DOSE_UNITS);
-    const scheduled = c.str(order, 'scheduled', where);
-    if (scheduled !== undefined && !CLOCK.test(scheduled)) c.add(join(where, 'scheduled'), 'bad-time', '"scheduled" must be a 24-hour time such as 2100.');
-    const site = c.str(order, 'site', where, undefined, true);
-    if (site !== undefined && !SITE_IDS.includes(site)) {
-      c.add(join(where, 'site'), 'unsupported-id', `"${site}" is not a body site this version knows.`, 'warning');
-    }
-  }
+  checkNow(c, item, at);
+  checkOrder(c, item, at);
 
   const patientIds = new Set<string>();
   c.records(item, 'patients', at, (patient, where) => {
     c.uniqueId(patient, 'id', where, patientIds);
-    for (const key of ['name', 'dob', 'mrn']) c.str(patient, key, where);
-    c.texts(patient, 'allergies', where);
-    c.str(patient, 'room', where, undefined, true);
+    checkPatient(c, patient, where);
   });
   const labelIds = new Set<string>();
   c.records(item, 'labels', at, (label, where) => {
     c.uniqueId(label, 'id', where, labelIds);
-    for (const key of ['generic', 'form', 'strength', 'route', 'contents', 'ndc', 'lot', 'exp', 'maker']) c.str(label, key, where);
-    for (const key of ['strengthNote', 'storage']) c.str(label, key, where, undefined, true);
-    c.oneOfEach(label, 'marks', where, LABEL_MARKS);
-    c.oneOf(label, 'band', where, LABEL_BANDS);
-    c.oneOf(label, 'container', where, CONTAINER_KINDS);
-    c.amount(label, 'amount', where, DOSE_UNITS);
-    c.amount(label, 'per', where, PER_UNITS);
+    checkDrugLabel(c, label, where);
   });
   const rightIds = new Set<string>();
   c.records(item, 'rights', at, (right, where) => { c.uniqueId(right, 'id', where, rightIds); c.str(right, 'name', where); });

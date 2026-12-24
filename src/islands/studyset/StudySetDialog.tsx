@@ -369,12 +369,23 @@ const PART = 50;
 /** The start of a long list, and a button for the next part of it. */
 function Parts<T>({ items, list }: { items: readonly T[]; list: (shown: readonly T[]) => ReactNode }) {
   const [shown, setShown] = useState(PART);
+  const box = useRef<HTMLDivElement>(null);
   const rest = items.length - shown;
+  // The last part takes the button away with it, so focus goes on to the first row that is new.
+  useEffect(() => {
+    if (shown === PART || rest > 0) return;
+    const row = box.current?.querySelectorAll<HTMLElement>(':scope > .ss-list > li')[shown - PART];
+    if (!row) return;
+    row.tabIndex = -1;
+    row.focus();
+    // Only when a part is added, never when the list itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
   return (
-    <>
+    <div ref={box}>
       {list(items.slice(0, shown))}
       {rest > 0 ? <button type="button" className="ss-link-button" onClick={() => setShown(shown + PART)}>Show {Math.min(rest, PART)} more</button> : null}
-    </>
+    </div>
   );
 }
 

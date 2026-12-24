@@ -243,7 +243,7 @@ describe('study set JSON: files that cannot be read', () => {
     for (const number of ['1e999', '-1e999']) expect(codes(text({ ext: { later: 0 } }).replace('"later":0', `"later":${number}`))).toEqual(['not-json']);
   });
   it('writes a very large set without spaces, so it can be opened again', () => {
-    const items = Array.from({ length: 45_000 }, (_, index) => ({ ...term(), id: `t${index}` }));
+    const items = Array.from({ length: 2000 }, (_, index) => ({ ...term(), id: `t${index}`, tags: Array.from({ length: 500 }, () => 'x') }));
     const file = JSON.stringify(setOf(items));
     expect(codes(file)).toEqual(['ok']);
     expect(JSON.stringify(setOf(items), null, 2).length).toBeGreaterThan(MAX_FILE_BYTES);

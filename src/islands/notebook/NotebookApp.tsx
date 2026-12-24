@@ -22,6 +22,7 @@ import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
+import { useAnnounce } from '../studyset/useAnnounce';
 import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 
@@ -106,7 +107,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const [pageMenu, setPageMenu] = useState(false);
   const [rev, setRev] = useState(0);
   const [ioStatus, setIoStatus] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useAnnounce();
   const titleRef = useRef<HTMLInputElement | null>(null);
   const pageMenuButton = useRef<HTMLButtonElement>(null);
   const sidebarButton = useRef<HTMLButtonElement>(null);
