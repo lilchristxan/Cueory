@@ -355,6 +355,32 @@ test('Take quiz on an unfinished question says what is missing and moves to it',
   await expect(page.getByText('Question 1 of 1')).toBeVisible();
 });
 
+test('an imported select-all question with one correct choice shows checkboxes and is scored as select-all', async ({ page }) => {
+  const time = '2026-12-18T17:00:00Z';
+  const set = {
+    format: 'cueory-study-set', version: 1, id: 'set-select-all', title: 'Neutral quiz', description: '', language: 'en', created: time, updated: time,
+    author: { name: '', origin: 'user' }, sample: false, scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [],
+    items: [{
+      id: 'q1', kind: 'mcq', status: 'draft', tags: [], sourceIds: [], created: time, updated: time, stem: 'Pick every fruit', answerType: 'multiple',
+      choices: [{ id: 'a', text: 'apple' }, { id: 'b', text: 'red' }], answer: ['a'], rationale: '', choiceRationales: {},
+    }],
+  };
+  await open(page);
+  await page.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('tab', { name: 'File' }).click();
+  await page.getByLabel('Choose a file to import').setInputFiles({ name: 'quiz.cueory.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(set)) });
+  await page.getByRole('button', { name: 'Import 1 question' }).click();
+  await page.getByRole('button', { name: 'Take quiz' }).click();
+  const choices = page.getByTestId('pq-options');
+  await expect(choices.getByRole('checkbox')).toHaveCount(2);
+  await expect(choices.getByRole('radio')).toHaveCount(0);
+  // Both ticked is one too many: only the exact choice is right.
+  await choices.getByRole('checkbox', { name: /apple/ }).check();
+  await choices.getByRole('checkbox', { name: /red/ }).check();
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByTestId('pq-feedback')).toContainText('Not quite. 1 of 1 correct.');
+});
+
 test('CSV: export has the documented columns and imports back, quotes and commas included', async ({ page }) => {
   await open(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Quiz, "with" quotes');

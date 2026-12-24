@@ -1,0 +1,666 @@
+/**
+ * The study set as CSV, for spreadsheet users (docs/proposals/one-study-app.md, sections 3.4 and 3.6). It carries `term`,
+ * `mcq` and `cloze` items; every other kind needs the JSON file. The three older files (flashcards, practice quiz and
+ * fill-in) are read by their header, and a set can be written in their shapes.
+ *
+ * Nothing is lost quietly. Reading reports every row it cannot use and everything it had to change, and `exportCsv`
+ * works out what a file leaves out by reading that file back and comparing it with the set.
+ */
+import { CSV_HEADER as FILL_IN_HEADER } from '../islands/fillin/csv';
+import { parseLine, serializeLine } from '../islands/fillin/model';
+import { detectDelimiter, readCsv, unguardFormula, writeCsv } from './csv-core';
+import {
+  CHOICE_IDS, FORMAT, ITEM_ID_PATTERN, LIMITS, VERSION,
+  type ChoiceId, type ClozeItem, type Ext, type ItemStatus, type McqItem, type SortItem, type StudyItem, type StudySet,
+  type TermItem,
+} from './types';
+import { validate } from './validate';
+
+/** The largest CSV file that is read, and the most items in a set (section 3.7). */
+export const MAX_CSV_BYTES = 2 * 1024 * 1024;
+export const MAX_ITEMS = 2000;
+
+/** The shapes a set can be written in. */
+export type CsvShape = 'set' | 'flashcards' | 'quiz' | 'fill-in';
+/** What can be read: those, and a sheet of `text, group` pairs. */
+export type CsvFormat = CsvShape | 'pairs';
+
+type PlainItem = TermItem | McqItem | ClozeItem;
+type PlainKind = PlainItem['kind'];
+/** The filled cells of one row, by column name. */
+type Cells = Map<string, string>;
+
+const NUMBERS = CHOICE_IDS.map((_, index) => index + 1);
+const COMMON_COLUMNS = ['kind', 'id', 'hint', 'tags', 'module', 'objective', 'sources', 'status'];
+const KIND_COLUMNS: Record<PlainKind, readonly string[]> = {
+  term: ['front', 'back', 'blank'],
+  mcq: ['stem', 'answer_type', ...NUMBERS.map((n) => `choice_${n}`), 'answer', 'rationale', ...NUMBERS.map((n) => `rationale_${n}`)],
+  cloze: ['text', 'distractors'],
+};
+/** Every column that is always written, in the order of section 3.4. */
+const COLUMNS = [
+  'kind', 'id', ...KIND_COLUMNS.term, ...KIND_COLUMNS.mcq, ...KIND_COLUMNS.cloze, 'tags', 'module', 'objective', 'sources', 'status',
+];
+/** `group` is only ever read, and `hint` is written only when an item has one. */
+const KNOWN_COLUMNS = new Set([...COLUMNS, 'group', 'hint']);
+
+const isPlain = (item: StudyItem): item is PlainItem => Object.hasOwn(KIND_COLUMNS, item.kind);
+const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// ---- cells ----
+
+// The shared guard cannot tell its own apostrophe from one that was already in front of "=", so such text gets one more.
+const protect = (value: string): string => (/^'+[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+const restore = (value: string): string => (/^''+[=+\-@\t\r]/.test(value) ? value.slice(1) : unguardFormula(value));
+const write = (rows: string[][]): string => writeCsv(rows.map((row) => row.map(protect)), { finalLineBreak: true });
+
+/**
+ * The older tools wrote flashcards and fill-in files without the guard, so an apostrophe there is the student's own. A
+ * file written here says that it is guarded in its header, in a way the older readers accept: capital letters in the
+ * flashcards and quiz headers, and a second header cell for fill-in.
+ */
+const GUARDED_HEADERS = { flashcards: 'Front', quiz: 'Question', 'fill-in': "An apostrophe before = + - or @ is not part of the line" } as const;
+
+/** How to read the cells of an older file with this header row. */
+function legacyDecoder(format: keyof typeof GUARDED_HEADERS, header: readonly string[]): (cell: string) => string {
+  if (header.some((cell) => cell.trim() === GUARDED_HEADERS[format])) return restore;
+  // The quiz tool always had the shared guard, but not the extra apostrophe.
+  return format === 'quiz' ? unguardFormula : (cell) => cell;
+}
+
+/** A list in one cell, separated by ";". A ";" or "\" inside an entry gets a "\" in front. */
+const joinList = (list: readonly string[]): string => list.map((entry) => entry.replace(/[\\;]/g, '\\$&')).join(';');
+
+function splitList(cell: string): string[] {
+  const list = [''];
+  for (const [part] of cell.matchAll(/\\[\\;]|[^]/g)) {
+    if (part === ';') list.push('');
+    else list[list.length - 1] += part.length === 2 && part.startsWith('\\') ? part[1]! : part;
+  }
+  return list.map((entry) => entry.trim()).filter(Boolean);
+}
+
+/** Choice numbers from "1;3" or "A, C", in the order they are written, and the parts that are neither. */
+function choiceNumbers(cell: string): { numbers: number[]; unread: string[] } {
+  const numbers: number[] = [];
+  const unread: string[] = [];
+  for (const token of cell.split(/[;,|\s]+/).filter(Boolean)) {
+    const number = /^\d+$/.test(token) ? Number(token) : /^[a-z]$/i.test(token) ? token.toLowerCase().charCodeAt(0) - 96 : 0;
+    if (number < 1) unread.push(token);
+    else if (!numbers.includes(number)) numbers.push(number);
+  }
+  return { numbers, unread };
+}
+
+// ---- set-level rows ----
+
+/** The `kind=set` rows: how each key is written, and how it goes back into a set (undefined when it cannot be read). */
+const SET_KEYS: ReadonlyArray<{ key: string; get(set: StudySet): string; put(set: StudySet, value: string): StudySet | undefined }> = [
+  { key: 'title', get: (set) => set.title, put: (set, title) => ({ ...set, title }) },
+  { key: 'description', get: (set) => set.description, put: (set, description) => ({ ...set, description }) },
+  { key: 'language', get: (set) => set.language, put: (set, language) => ({ ...set, language }) },
+  { key: 'id', get: (set) => set.id, put: (set, id) => ({ ...set, id }) },
+  { key: 'created', get: (set) => set.created, put: (set, created) => ({ ...set, created }) },
+  { key: 'updated', get: (set) => set.updated, put: (set, updated) => ({ ...set, updated }) },
+  { key: 'author', get: (set) => set.author.name, put: (set, name) => ({ ...set, author: { ...set.author, name } }) },
+  {
+    key: 'origin', get: (set) => (set.author.origin === 'user' ? '' : set.author.origin),
+    put: (set, origin) => ({ ...set, author: { ...set.author, origin: origin as StudySet['author']['origin'] } }),
+  },
+  {
+    key: 'sample', get: (set) => (set.sample ? 'true' : ''),
+    put: (set, value) => (/^(true|false)$/i.test(value) ? { ...set, sample: value.toLowerCase() === 'true' } : undefined),
+  },
+  { key: 'course', get: (set) => set.scope.course, put: (set, course) => ({ ...set, scope: { ...set.scope, course } }) },
+  { key: 'module', get: (set) => set.scope.module, put: (set, module) => ({ ...set, scope: { ...set.scope, module } }) },
+  {
+    key: 'objectives', get: (set) => joinList(set.scope.objectives),
+    put: (set, value) => ({ ...set, scope: { ...set.scope, objectives: splitList(value) } }),
+  },
+  { key: 'tags', get: (set) => joinList(set.tags), put: (set, value) => ({ ...set, tags: splitList(value) }) },
+];
+
+/** Cells of columns this format does not know, kept in `ext.csv` so the next export writes them back. */
+function keptCells(ext: Ext | undefined): Array<[string, string]> {
+  return record(ext?.csv) ? Object.entries(ext.csv).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '') : [];
+}
+const keptSources = (ext: Ext | undefined): string[] =>
+  Array.isArray(ext?.csvSources) ? ext.csvSources.filter((id): id is string => typeof id === 'string') : [];
+
+// ---- writing ----
+
+/** The choice letters when they rise from `a` (gaps allowed), so each keeps its own column. Otherwise choices go in order. */
+function choiceColumns(item: McqItem): Map<string, number> {
+  const numbers = item.choices.map((choice) => CHOICE_IDS.indexOf(choice.id) + 1);
+  const rising = numbers.every((number, index) => number > (numbers[index - 1] ?? 0));
+  return new Map(item.choices.map((choice, index) => [choice.id, rising ? numbers[index]! : index + 1]));
+}
+
+function itemCells(item: PlainItem): Cells {
+  const cells: Cells = new Map();
+  const own = [...COMMON_COLUMNS, ...KIND_COLUMNS[item.kind]];
+  for (const [name, value] of keptCells(item.ext)) if (!own.includes(columnName(name))) cells.set(columnName(name), value);
+  cells.set('kind', item.kind).set('id', item.id).set('status', item.status).set('hint', item.hint ?? '')
+    .set('tags', joinList(item.tags)).set('module', item.scope?.module ?? '').set('objective', joinList(item.scope?.objectives ?? []))
+    .set('sources', joinList([...item.sourceIds, ...keptSources(item.ext)]));
+  if (item.kind === 'term') cells.set('front', item.front).set('back', item.back).set('blank', item.blank ?? '');
+  else if (item.kind === 'cloze') cells.set('text', item.text).set('distractors', joinList(item.distractors));
+  else {
+    const columns = choiceColumns(item);
+    cells.set('stem', item.stem).set('answer_type', item.answerType).set('rationale', item.rationale);
+    cells.set('answer', item.answer.flatMap((id) => columns.get(id) ?? []).join(';'));
+    for (const choice of item.choices) {
+      const number = columns.get(choice.id)!;
+      if (number > CHOICE_IDS.length) continue;
+      cells.set(`choice_${number}`, choice.text).set(`rationale_${number}`, item.choiceRationales[choice.id] ?? '');
+    }
+  }
+  return cells;
+}
+
+interface Written {
+  csv: string;
+  /** The row of each item that was written, counting the header as 1, by its place in `set.items`. */
+  rows: Map<number, number>;
+}
+
+function writeSet(set: StudySet): Written {
+  const always = ['title', 'language', 'id', 'created', 'updated'];
+  const setCells = SET_KEYS.map(({ key, get }): [string, string] => [key, get(set)]).filter(([key, value]) => value !== '' || always.includes(key));
+  const extra = keptCells(set.ext).filter(([key]) => !SET_KEYS.some((known) => known.key === key.toLowerCase()));
+  const setRows = [...setCells, ...extra].map(([key, value]): Cells => new Map([['kind', 'set'], ['front', key], ['back', value]]));
+
+  const rows = new Map<number, number>();
+  const body = [...setRows];
+  set.items.forEach((item, index) => {
+    if (!isPlain(item)) return;
+    body.push(itemCells(item));
+    rows.set(index, body.length + 1);
+  });
+  const more = new Set(body.flatMap((cells) => [...cells].filter(([name, value]) => value !== '' && !COLUMNS.includes(name)).map(([name]) => name)));
+  const header = [...COLUMNS, ...more];
+  return { csv: write([header, ...body.map((cells) => header.map((name) => cells.get(name) ?? ''))]), rows };
+}
+
+function writeLegacy(set: StudySet, shape: Exclude<CsvShape, 'set'>): Written {
+  const width = Math.max(LIMITS.mcq.choices.min, ...set.items.filter(isPlain).map((item) => (item.kind === 'mcq' ? item.choices.length : 0)));
+  const options = Array.from({ length: width }, (_, index) => index);
+  const header = {
+    flashcards: [GUARDED_HEADERS.flashcards, 'Back'],
+    quiz: [GUARDED_HEADERS.quiz, ...options.map((index) => `Option ${index + 1}`), 'Correct', 'Explanation'],
+    'fill-in': [FILL_IN_HEADER, GUARDED_HEADERS['fill-in']],
+  }[shape];
+  const rows = new Map<number, number>();
+  const body: string[][] = [];
+  set.items.forEach((item, index) => {
+    if (!isPlain(item)) return;
+    if (shape === 'flashcards' && item.kind === 'term') body.push([item.front, item.back]);
+    else if (shape === 'fill-in' && item.kind === 'cloze') body.push([item.text]);
+    else if (shape === 'quiz' && item.kind === 'mcq') {
+      const numbers = item.answer.map((id) => item.choices.findIndex((choice) => choice.id === id) + 1).filter((number) => number > 0);
+      body.push([item.stem, ...options.map((at) => item.choices[at]?.text ?? ''), numbers.join(';'), item.rationale]);
+    } else return;
+    rows.set(index, body.length + 1);
+  });
+  return { csv: write([header, ...body]), rows };
+}
+
+// ---- reading ----
+
+export interface ReadSetCsvOptions {
+  /** The id a set gets when the file has none. */
+  id: string;
+  /** ISO 8601 UTC time, for a file without dates. */
+  now: string;
+  /** The title a set gets when the file has none. */
+  title?: string;
+  /** Read the file as this format instead of working it out. Needed for a flashcards file without its header row. */
+  as?: CsvFormat;
+  /** `term` turns `text, group` pairs into cards even when they fit an organizer sort. */
+  pairsAs?: 'sort' | 'term';
+}
+
+export interface SkippedRow {
+  /** The row in the file, counting the first one as 1. */
+  row: number;
+  reason: string;
+  /** What the row holds, so it can be shown and copied. */
+  cells: string[];
+}
+
+export interface CsvNote {
+  row: number;
+  message: string;
+}
+
+export type CsvRead =
+  | {
+    ok: true;
+    format: CsvFormat;
+    /** Always passes `validate`. */
+    set: StudySet;
+    /** The file row of each item in `set.items`. */
+    rows: number[];
+    /** Rows that could not become an item. */
+    skipped: SkippedRow[];
+    /** Rows that were used but not exactly as written. */
+    notes: CsvNote[];
+  }
+  | { ok: false; error: string };
+
+const lower = (cell: string): string => cell.trim().toLowerCase();
+const filled = (row: readonly string[]): boolean => row.some((cell) => cell.trim() !== '');
+const OPTION = /^(?:option|choice)\s*(\d+)$/;
+
+/** A column's name: ours when it is one of ours in any spelling ("Choice 1"), otherwise as it is written. */
+function columnName(name: string): string {
+  const known = name.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return KNOWN_COLUMNS.has(known) ? known : name.trim();
+}
+
+function quizColumnName(name: string): string {
+  const known = lower(name);
+  const option = OPTION.exec(known);
+  if (option) return `option ${Number(option[1])}`;
+  return ['question', 'correct', 'explanation'].includes(known) ? known : name.trim();
+}
+
+function formatOf(header: readonly string[], commaRows: readonly string[][]): CsvFormat | null {
+  const names = header.map(lower);
+  while (names.at(-1) === '') names.pop();
+  if (names.length === 2 && names[0] === 'front' && names[1] === 'back') return 'flashcards';
+  // No older file ever had a `kind` column, so with one, a column that happens to be called "question" is just a column.
+  if (names.includes('kind')) return 'set';
+  if (names.includes('question') && names.includes('correct') && names.filter((name) => OPTION.test(name)).length >= LIMITS.mcq.choices.min) return 'quiz';
+  if (names.includes('text') && names.includes('group')) return 'pairs';
+  const first = commaRows.find(filled)?.[0]?.trim();
+  if (first === FILL_IN_HEADER || commaRows.some((row) => /\[\[[^\]]*\]\]/.test(row[0] ?? ''))) return 'fill-in';
+  return null;
+}
+
+/** Which kind of file this is, judged by its header row. Null when it is none of them. */
+export function detectFormat(text: string): CsvFormat | null {
+  return formatOf(readCsv(text, { delimiter: delimiterOf(text) }).find(filled) ?? [], readCsv(text, { delimiter: ',' }));
+}
+
+/** Judged by the first line that is not empty. */
+const delimiterOf = (text: string) => detectDelimiter(text.replace(/^[\uFEFF\r\n]+/, ''));
+
+/** An item before it has an id. `id` is what the file says, which may be nothing. */
+interface Draft {
+  row: number;
+  id: string;
+  item: Record<string, unknown> & { kind: string };
+}
+
+interface Reading {
+  options: ReadSetCsvOptions;
+  notes: CsvNote[];
+  skipped: SkippedRow[];
+  drafts: Draft[];
+}
+
+type Row = { row: number; cells: Cells; raw: string[] };
+
+/** The filled cells of each row by column name. A column with no name, or a name used twice, gets one of its own. */
+function named(rows: readonly string[][], headerAt: number, nameOf: (name: string) => string, decode: (cell: string) => string): Row[] {
+  const taken = new Set<string>();
+  const nameFor = (raw: string, index: number): string => {
+    const base = nameOf(raw) || `column ${index + 1}`;
+    let name = base;
+    for (let n = 2; taken.has(name); n += 1) name = `${base} (${n})`;
+    taken.add(name);
+    return name;
+  };
+  const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
+  const names = Array.from({ length: width }, (_, index) => nameFor(decode(rows[headerAt]?.[index] ?? ''), index));
+  return rows.flatMap((raw, index) => {
+    if (index <= headerAt || !filled(raw)) return [];
+    const cells = raw.map((cell, column): [string, string] => [names[column]!, decode(cell)]);
+    return [{ row: index + 1, raw, cells: new Map(cells.filter(([, value]) => value !== '')) }];
+  });
+}
+
+/** `ext` for the cells an item has no field for. */
+function extFor(cells: Cells, used: readonly string[], sources: readonly string[] = []): { ext?: Ext } {
+  const left = [...cells].filter(([name]) => !used.includes(name));
+  if (left.length === 0 && sources.length === 0) return {};
+  return { ext: { ...(left.length > 0 ? { csv: Object.fromEntries(left) } : {}), ...(sources.length > 0 ? { csvSources: [...sources] } : {}) } };
+}
+
+function readAnswer(reading: Reading, row: number, cell: string): number[] {
+  const { numbers, unread } = choiceNumbers(cell);
+  if (unread.length > 0) reading.notes.push({ row, message: `"${unread.join(' ')}" in the answer is not a choice number or letter, so it was left out.` });
+  return numbers;
+}
+
+function plainFields(reading: Reading, kind: PlainKind, { row, cells }: Row): Record<string, unknown> {
+  const cell = (name: string): string => cells.get(name) ?? '';
+  if (kind === 'term') return { front: cell('front'), back: cell('back'), ...(cells.has('blank') ? { blank: cell('blank') } : {}) };
+  if (kind === 'cloze') return { text: cell('text'), distractors: splitList(cell('distractors')) };
+  const answer = readAnswer(reading, row, cell('answer')).map((number) => CHOICE_IDS[number - 1] ?? String(number));
+  const type = lower(cell('answer_type'));
+  return {
+    stem: cell('stem'),
+    answerType: type === '' ? (answer.length > 1 ? 'multiple' : 'single') : type === 'sata' ? 'multiple' : type,
+    choices: NUMBERS.filter((n) => cells.has(`choice_${n}`)).map((n) => ({ id: CHOICE_IDS[n - 1]!, text: cell(`choice_${n}`) })),
+    answer,
+    rationale: cell('rationale'),
+    choiceRationales: Object.fromEntries(NUMBERS.filter((n) => cells.has(`rationale_${n}`)).map((n) => [CHOICE_IDS[n - 1]!, cell(`rationale_${n}`)])),
+  };
+}
+
+function plainDraft(reading: Reading, kind: PlainKind, line: Row): Draft {
+  const { row, cells } = line;
+  const module = (cells.get('module') ?? '').trim();
+  const objectives = splitList(cells.get('objective') ?? '');
+  // A CSV has source ids but not the sources, and an id that points to nothing makes a set invalid. They wait in `ext`.
+  const sources = splitList(cells.get('sources') ?? '');
+  if (sources.length > 0) reading.notes.push({ row, message: `A CSV has no source details, so the source ids "${sources.join(', ')}" are kept as extra details.` });
+  return {
+    row,
+    id: (cells.get('id') ?? '').trim(),
+    item: {
+      kind,
+      status: lower(cells.get('status') ?? '') || 'draft',
+      tags: splitList(cells.get('tags') ?? ''),
+      ...(module || objectives.length > 0 ? { scope: { ...(module ? { module } : {}), ...(objectives.length > 0 ? { objectives } : {}) } } : {}),
+      ...(cells.has('hint') ? { hint: cells.get('hint') } : {}),
+      ...plainFields(reading, kind, line),
+      ...extFor(cells, [...COMMON_COLUMNS, ...KIND_COLUMNS[kind]], sources),
+    },
+  };
+}
+
+/** Rows of `text, group`: one organizer sort when they fit one, otherwise a card for each row. */
+function readPairs(reading: Reading, lines: readonly Row[]): void {
+  const pairs = lines.filter((line) => {
+    const complete = Boolean(line.cells.get('text')?.trim() && line.cells.get('group')?.trim());
+    if (!complete) reading.skipped.push({ row: line.row, reason: 'This row needs both a text and a group.', cells: line.raw });
+    return complete;
+  });
+  if (pairs.length === 0) return;
+  const names = [...new Set(pairs.map(({ cells }) => cells.get('group')!.trim()))];
+  const { groups, entries } = LIMITS.sort;
+  const fits = names.length >= groups.min && names.length <= groups.max && pairs.length >= entries.min && pairs.length <= entries.max;
+  const { row } = pairs[0]!;
+  if (!fits || reading.options.pairsAs === 'term') {
+    if (!fits && reading.options.pairsAs !== 'term') {
+      reading.notes.push({ row, message: `These ${pairs.length} rows became cards, because an organizer sort needs ${groups.min} to ${groups.max} groups and ${entries.min} to ${entries.max} entries.` });
+    }
+    for (const line of pairs) {
+      const { text, group, ...rest } = Object.fromEntries(line.cells) as Record<string, string>;
+      // The rows of one sort share its id, so it cannot be the id of every card.
+      if (pairs.length > 1) delete rest.id;
+      reading.drafts.push(plainDraft(reading, 'term', { ...line, cells: new Map(Object.entries({ ...rest, front: text!, back: group! })) }));
+    }
+    return;
+  }
+  for (const { row: at, cells } of pairs) {
+    const unused = [...cells.keys()].filter((name) => !['kind', 'id', 'text', 'group'].includes(name));
+    if (unused.length > 0) reading.notes.push({ row: at, message: `An organizer sort has no place for these cells, so they were left out: ${unused.map((name) => `${name} "${cells.get(name)}"`).join(', ')}.` });
+  }
+  const item: Pick<SortItem, 'kind' | 'groups' | 'entries'> & Record<string, unknown> = {
+    kind: 'sort', status: 'draft', tags: [],
+    groups: names.map((name, index) => ({ id: `group-${index + 1}`, name })),
+    entries: pairs.map(({ cells }, index) => ({ id: `entry-${index + 1}`, text: cells.get('text')!, group: `group-${names.indexOf(cells.get('group')!.trim()) + 1}` })),
+  };
+  reading.drafts.push({ row, id: (pairs[0]!.cells.get('id') ?? '').trim(), item });
+}
+
+function blankSet({ id, now, title }: ReadSetCsvOptions): StudySet {
+  return {
+    format: FORMAT, version: VERSION, id, title: title?.trim() ? title : 'New set', description: '', language: 'en', created: now, updated: now,
+    author: { name: '', origin: 'user' }, sample: false, scope: { course: '', module: '', objectives: [] }, tags: [], sources: [],
+    assets: [], items: [],
+  };
+}
+
+const errorsIn = (set: StudySet) => validate(set).filter((problem) => problem.level === 'error');
+
+function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: Set<string>): StudySet {
+  const key = (cells.get('front') ?? '').trim();
+  const value = cells.get('back') ?? '';
+  const note = (message: string) => { reading.notes.push({ row, message }); return set; };
+  const unused = [...cells].filter(([name]) => !['kind', 'front', 'back'].includes(name));
+  if (unused.length > 0) note(`A set row only uses "front" and "back", so these cells were left out: ${unused.map(([name, text]) => `${name} "${text}"`).join(', ')}.`);
+  if (key === '') return note(`This set row has no name in "front", so "${value}" was left out.`);
+  const known = SET_KEYS.find((entry) => entry.key === key.toLowerCase());
+  const name = known?.key ?? key;
+  if (seen.has(name)) return note(`The set already has "${name}", so "${value}" was left out.`);
+  seen.add(name);
+  if (!known) {
+    if (value === '') return set;
+    const csv = Object.fromEntries([...keptCells(set.ext), [key, value]]);
+    return { ...set, ext: { csv } };
+  }
+  if (value === '' && known.get(set) === '') return set;
+  const next = known.put(set, value);
+  const problem = next ? errorsIn(next)[0]?.message : 'It must be true or false.';
+  return next && problem === undefined ? next : note(`The set's ${name} "${value}" was not used. ${problem}`);
+}
+
+function readSetRows(reading: Reading, start: StudySet, lines: readonly Row[]): StudySet {
+  let set = start;
+  const seen = new Set<string>();
+  const sorts = new Map<string, Row[]>();
+  for (const line of lines) {
+    const kind = lower(line.cells.get('kind') ?? '');
+    if (kind === 'set') set = readSetRow(reading, set, line, seen);
+    else if (kind === 'term' || kind === 'mcq' || kind === 'cloze') reading.drafts.push(plainDraft(reading, kind, line));
+    else if (kind === 'sort') {
+      const id = (line.cells.get('id') ?? '').trim();
+      const lines = sorts.get(id);
+      if (lines) lines.push(line);
+      else sorts.set(id, [line]);
+    } else {
+      const reason = kind === '' ? 'This row has no kind (term, mcq or cloze).' : `"${kind}" cannot be read from a CSV. Use term, mcq or cloze.`;
+      reading.skipped.push({ row: line.row, reason, cells: line.raw });
+    }
+  }
+  for (const rows of sorts.values()) readPairs(reading, rows);
+  reading.drafts.sort((a, b) => a.row - b.row);
+  return set;
+}
+
+const oneLine = (value: string): string => value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+
+/** The older files, read by the same rules as the tools that wrote them. */
+function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-in', line: Row): void {
+  const { row, cells } = line;
+  const cell = (name: string): string => cells.get(name) ?? '';
+  const add = (item: Draft['item'], used: string[]) =>
+    reading.drafts.push({ row, id: '', item: { status: 'draft', tags: [], ...item, ...extFor(cells, used) } });
+  if (format === 'flashcards') return void add({ kind: 'term', front: oneLine(cell('front')), back: oneLine(cell('back')) }, ['front', 'back']);
+  if (format === 'fill-in') return void add({ kind: 'cloze', text: serializeLine(parseLine(cell('text'), '')), distractors: [] }, ['text']);
+
+  const options = [...cells].flatMap(([name, text]) => {
+    const number = /^option (\d+)$/.exec(name)?.[1];
+    return number ? [{ number: Number(number), text }] : [];
+  }).sort((a, b) => a.number - b.number);
+  const skip = (reason: string) => void reading.skipped.push({ row, reason, cells: line.raw });
+  if (options.length > CHOICE_IDS.length) return skip(`This question has more than ${CHOICE_IDS.length} choices.`);
+  const wanted = readAnswer(reading, row, cell('correct'));
+  if (wanted.length === 0) return skip('This question has no correct answer.');
+  const places = wanted.map((number) => options.findIndex((option) => option.number === number));
+  if (places.includes(-1)) return skip('A correct answer points to a blank choice.');
+  const idAt = (index: number): ChoiceId => CHOICE_IDS[index]!;
+  add({
+    kind: 'mcq', stem: cell('question'), answerType: wanted.length > 1 ? 'multiple' : 'single',
+    choices: options.map(({ text }, index) => ({ id: idAt(index), text })), answer: places.map(idAt),
+    rationale: cell('explanation'), choiceRationales: {},
+  }, ['question', 'correct', 'explanation', ...options.map(({ number }) => `option ${number}`)]);
+}
+
+/** Gives every draft its id, then moves the ones the validator refuses to `skipped`. */
+function finish(reading: Reading, set: StudySet, raw: readonly string[][]): { set: StudySet; rows: number[] } {
+  const { notes, skipped } = reading;
+  const usable = (id: string): boolean => ITEM_ID_PATTERN.test(id) && id.length <= LIMITS.item.id.max;
+  const reserved = new Set(reading.drafts.map((draft) => draft.id));
+  const used = new Set<string>();
+  const drafts = reading.drafts.map((draft) => {
+    let { id } = draft;
+    if (!usable(id) || used.has(id)) {
+      const base = `row-${draft.row}`;
+      id = base;
+      for (let n = 2; used.has(id) || reserved.has(id); n += 1) id = `${base}-${n}`;
+      if (draft.id !== '') notes.push({ row: draft.row, message: `The id "${draft.id}" is ${used.has(draft.id) ? 'used by an earlier row' : 'not a valid id'}, so this item got the id "${id}".` });
+    }
+    used.add(id);
+    const item = { ...draft.item, id, status: draft.item.status as ItemStatus, sourceIds: [], created: set.created, updated: set.updated };
+    return { row: draft.row, item: item as unknown as StudyItem };
+  });
+  const reasons = new Map<number, string[]>();
+  for (const { path, message } of errorsIn({ ...set, items: drafts.map(({ item }) => item) })) {
+    const index = Number(/^items\[(\d+)\]/.exec(path)?.[1] ?? -1);
+    reasons.set(index, [...(reasons.get(index) ?? []), message]);
+  }
+  const kept = drafts.filter(({ row }, index) => {
+    const reason = reasons.get(index);
+    if (reason) skipped.push({ row, reason: reason.join(' '), cells: raw[row - 1]! });
+    return !reason;
+  });
+  for (const { row } of kept.splice(MAX_ITEMS)) skipped.push({ row, reason: `A set can hold at most ${MAX_ITEMS} items.`, cells: raw[row - 1]! });
+  skipped.sort((a, b) => a.row - b.row);
+  notes.sort((a, b) => a.row - b.row);
+  return { set: { ...set, items: kept.map(({ item }) => item) }, rows: kept.map(({ row }) => row) };
+}
+
+/** Reads the study-set CSV, or one of the older files, into a valid set. It never throws. */
+export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
+  // A character is at most three bytes in UTF-8, so most files need no exact count.
+  if (text.length * 3 > MAX_CSV_BYTES && new TextEncoder().encode(text).length > MAX_CSV_BYTES) return { ok: false, error: 'This file is larger than 2 MB.' };
+  const format = options.as ?? detectFormat(text);
+  // A fill-in line can hold a ";" and its own header does, so that file is always read with commas.
+  const raw = readCsv(text, { delimiter: format === 'fill-in' ? ',' : delimiterOf(text) });
+  const first = raw.findIndex(filled);
+  if (first < 0) return { ok: false, error: 'This file is empty.' };
+  if (!format) return { ok: false, error: 'The first row must name the columns, with a "kind" column for a study set.' };
+
+  const reading: Reading = { options, notes: [], skipped: [], drafts: [] };
+  let set = blankSet(options);
+  if (format === 'set' || format === 'pairs') {
+    const lines = named(raw, first, columnName, restore);
+    if (format === 'set') set = readSetRows(reading, set, lines);
+    else readPairs(reading, lines);
+  } else {
+    const start = raw[first]!.map((cell) => cell.trim());
+    // Without its header row, a flashcards or fill-in file starts with its first card or line.
+    const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : lower(start[0]!) === 'front' && lower(start[1] ?? '') === 'back');
+    const fixed = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: undefined }[format];
+    const rows = fixed ? [fixed, ...raw] : raw;
+    const decode = legacyDecoder(format, headed ? start : []);
+    const lines = named(rows, fixed ? 0 : first, fixed ? (name) => name : quizColumnName, (cell) => decode(cell.trim()));
+    for (const line of lines) {
+      const row = fixed ? line.row - 1 : line.row;
+      if (!(fixed && headed && row === first + 1)) readLegacyRow(reading, format, { ...line, row });
+    }
+  }
+  return { ok: true, format, ...finish(reading, set, raw), skipped: reading.skipped, notes: reading.notes };
+}
+
+// ---- what an export leaves out ----
+
+export interface NotExported {
+  /** Items the file does not hold (`kind`), and items it holds but that cannot be read back because they break a rule. */
+  items: Array<{ id: string; kind: string; why: 'kind' | 'unreadable' }>;
+  /** Fields of the items in the file that are missing or different when it is read. */
+  fields: Array<{ id: string; field: string }>;
+  /** Fields of the set itself that are missing or different when it is read. */
+  setFields: string[];
+  /** The same in plain words with counts, for the screen. Empty when nothing is left out. */
+  lines: string[];
+}
+
+export interface CsvExport {
+  csv: string;
+  notExported: NotExported;
+}
+
+function same(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((entry, index) => same(entry, b[index]));
+  if (record(a) && record(b)) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((key) => same(a[key], b[key]));
+  }
+  return Object.is(a, b);
+}
+
+/** The fields of `before` that `after` does not have in the same form. In `ext` only what was there before counts. */
+function lostFields(before: object, after: object): string[] {
+  const read = after as Record<string, unknown>;
+  return Object.entries(before).filter(([field, value]) => {
+    if (value === undefined || field === 'items') return false;
+    if (field !== 'ext' || !record(value)) return !same(value, read[field]);
+    const ext = record(read.ext) ? read.ext : {};
+    return Object.keys(value).some((key) => !same(value[key], ext[key]));
+  }).map(([field]) => field);
+}
+
+const KIND_WORDS: Record<string, [string, string]> = {
+  term: ['card', 'cards'], mcq: ['question', 'questions'], cloze: ['fill-in line', 'fill-in lines'],
+  sort: ['organizer sort', 'organizer sorts'], occlusion: ['label it picture', 'label it pictures'], diagram: ['diagram', 'diagrams'],
+  math: ['math problem', 'math problems'], case: ['case study', 'case studies'], note: ['note', 'notes'],
+};
+const FIELD_WORDS: Record<string, [string, string]> = {
+  id: ['item id', 'item ids'], status: ['status', 'statuses'], tags: ['tag list', 'tag lists'], hint: ['hint', 'hints'],
+  scope: ['module or objective setting', 'module or objective settings'], sourceIds: ['source link', 'source links'],
+  created: ['creation date', 'creation dates'], updated: ['change date', 'change dates'],
+  derivedFrom: ['conversion link', 'conversion links'], ext: ['set of extra details', 'sets of extra details'],
+  image: ['picture link', 'picture links'], front: ['card front', 'card fronts'], back: ['card back', 'card backs'],
+  blank: ['blank word', 'blank words'], stem: ['question text', 'question texts'],
+  answerType: ['select-all setting', 'select-all settings'], choices: ['choice list', 'choice lists'], answer: ['answer', 'answers'],
+  rationale: ['explanation', 'explanations'], choiceRationales: ['set of choice explanations', 'sets of choice explanations'],
+  text: ['fill-in line', 'fill-in lines'], distractors: ['list of wrong answers', 'lists of wrong answers'],
+};
+const SET_FIELD_WORDS: Record<string, string> = {
+  id: 'id', created: 'creation date', updated: 'change date', scope: 'course, module and objectives', sample: 'sample label', ext: 'extra details',
+};
+
+const count = (n: number, words: [string, string]): string => `${n} ${words[n === 1 ? 0 : 1]}`;
+const listed = (parts: string[]): string => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
+
+function tally(values: string[], words: Record<string, [string, string]>, other: (value: string) => [string, string]): string[] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].map(([value, n]) => count(n, Object.hasOwn(words, value) ? words[value]! : other(value)));
+}
+
+function inWords(set: StudySet, { items, fields, setFields }: Omit<NotExported, 'lines'>): string[] {
+  const kinds = (why: 'kind' | 'unreadable') => tally(items.filter((item) => item.why === why).map((item) => item.kind), KIND_WORDS, (kind) => [`"${kind}" item`, `"${kind}" items`]);
+  const verb = (why: 'kind' | 'unreadable', one: string, many: string) => (items.filter((item) => item.why === why).length === 1 ? one : many);
+  const parts = [
+    ...(setFields.includes('assets') ? [count(set.assets.length, ['picture', 'pictures'])] : []),
+    ...(setFields.includes('sources') ? [count(set.sources.length, ['source', 'sources'])] : []),
+    ...tally(fields.map(({ field }) => field), FIELD_WORDS, (field) => [`"${field}" field`, `"${field}" fields`]),
+    ...setFields.filter((field) => field !== 'assets' && field !== 'sources').map((field) => `the set's ${Object.hasOwn(SET_FIELD_WORDS, field) ? SET_FIELD_WORDS[field] : field}`),
+  ];
+  const left = kinds('kind');
+  const unreadable = kinds('unreadable');
+  return [
+    ...(left.length > 0 ? [`${listed(left)} ${verb('kind', 'needs', 'need')} the JSON file.`] : []),
+    ...(unreadable.length > 0 ? [`${listed(unreadable)} cannot be read back from this file, because ${verb('unreadable', 'it is', 'they are')} unfinished or over a limit.`] : []),
+    ...(parts.length > 0 ? [`Not exported: ${parts.join(', ')}.`] : []),
+  ];
+}
+
+/**
+ * The set as CSV, and everything that file leaves out. The list comes from reading the file back with `readSetCsv`, so it
+ * is what really happens and not a second set of rules.
+ */
+export function exportCsv(set: StudySet, shape: CsvShape = 'set'): CsvExport {
+  const { csv, rows } = shape === 'set' ? writeSet(set) : writeLegacy(set, shape);
+  const read = readSetCsv(csv, { id: 'set-from-csv', now: '1970-01-01T00:00:00Z' });
+  const byRow = new Map(read.ok ? read.rows.map((row, index) => [row, read.set.items[index]!]) : []);
+  const items: NotExported['items'] = [];
+  const fields: NotExported['fields'] = [];
+  set.items.forEach((item, index) => {
+    const row = rows.get(index);
+    const back = row === undefined ? undefined : byRow.get(row);
+    if (back) fields.push(...lostFields(item, back).map((field) => ({ id: item.id, field })));
+    else items.push({ id: item.id, kind: item.kind, why: row === undefined ? 'kind' : 'unreadable' });
+  });
+  const found = { items, fields, setFields: lostFields(set, read.ok ? read.set : {}) };
+  const lines = read.ok ? inWords(set, found) : [`This CSV cannot be opened again. ${read.error} Use the JSON file.`];
+  return { csv, notExported: { ...found, lines } };
+}

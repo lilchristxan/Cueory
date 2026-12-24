@@ -142,7 +142,7 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 export function planFor({ set, left, pictures }: Opened, id: ModeId): Plan {
   const mode = MODES.find((each) => each.id === id)!;
   const labels = new Map(set.items.map((item) => [item.id, labelOf(item)]));
-  // A card with one side written stays out first, so it is named itself and never spoils a sort made from all the cards.
+  // `convertSet` refuses these itself. Taken out here too, so a half-written card never reaches a study screen.
   const half = new Set(set.items.filter((item) => item.kind === 'term' && [item.front, item.back].some((side) => !String(side).trim())).map((item) => item.id));
   const result = convertSet({ ...set, items: set.items.filter((item) => !half.has(item.id)) }, mode.kind);
   const lists = Object.fromEntries((['converted', 'defaulted', 'refused', 'tooLong'] as const).map((name) =>

@@ -161,7 +161,7 @@ export function Sidebar({ pages, currentId, trashOpen, onOpen, onNewPage, onOpen
         <input
           ref={fileInput}
           type="file"
-          accept=".md,.markdown,.txt,.json"
+          accept=".md,.markdown,.txt,.json,.csv,.tsv"
           className="sr-only"
           aria-label="Import notebook file"
           onChange={(event) => {

@@ -1,0 +1,193 @@
+/**
+ * What the import and export dialog needs to know about each tool that uses it (docs/proposals/one-study-app.md, plan P9):
+ * its words, the kind of item it works with, and how its own data becomes a study set and comes back.
+ */
+import { newId as newLineId, serializeLine, type Line } from '../islands/fillin/model';
+import { filledCards, type Deck } from '../islands/flashcards/deck';
+import { exportPagesJson } from '../islands/notebook/io';
+import { newId as newPageId, type NotebookPage } from '../islands/notebook/pages';
+import { isBlankQuestion, LIMITS as QUIZ, newId as newQuizId, type Quiz } from '../islands/practicequiz/quiz';
+import { linesToSet, setToLines } from './adapters/fill-in';
+import { deckToSet, setToDeck } from './adapters/flashcards';
+import { pagesToSet, setToPages } from './adapters/notebook';
+import { quizToSet, setToQuiz } from './adapters/practice-quiz';
+import { fillInCsv } from './older/fill-in';
+import { flashcardsCsv } from './older/flashcards';
+import { quizCsv } from './older/quiz';
+import type { ClozeItem, ItemKind, McqItem, NoteItem, StudyItem, StudySet, TermItem } from './types';
+
+export interface Natives {
+  flashcards: Deck;
+  quiz: Quiz;
+  'fill-in': { title: string; lines: Line[] };
+  notebook: { title: string; pages: NotebookPage[] };
+}
+export type Mode = keyof Natives;
+
+export interface NewSet {
+  id: string;
+  now: string;
+}
+
+/** One row of the preview. */
+export interface Preview {
+  text: string;
+  detail?: string;
+  choices?: Array<{ text: string; correct: boolean }>;
+}
+
+export interface OlderFile {
+  name: string;
+  extension: string;
+  mime: string;
+  text: string;
+  /** What this file has no place for. */
+  left: string[];
+}
+
+export interface Tool<N> {
+  kind: ItemKind;
+  /** One and many: "card", "cards". */
+  words: readonly [string, string];
+  title: string;
+  pasteLabel: string;
+  fileLabel: string;
+  listLabel: string;
+  countId: string;
+  fileTypes: readonly string[];
+  /** The file name when there is no title. */
+  untitled: string;
+  /** Fields of an item this tool has no place for. */
+  drops: readonly string[];
+  /** The most the tool holds. The quiz adds what fits; the others take everything or refuse the file themselves. */
+  max?: number;
+  count(native: N): number;
+  toSet(native: N, info: NewSet): { set: StudySet; pictures: number };
+  /** New ids throughout, so nothing in the tool can be replaced by mistake. */
+  fromSet(set: StudySet): N;
+  /** What is over one of the tool's own limits. */
+  tooLong?(item: StudyItem): { reason: string; limit: number } | undefined;
+  previews(set: StudySet): Preview[];
+  older(native: N): OlderFile;
+}
+
+/** The titles the adapters and the CSV reader give a set without one. They are never taken over as a title. */
+const PLACEHOLDERS: readonly string[] = ['New set', 'New quiz', 'New fill-in'];
+export const realTitle = (title: string): string => (PLACEHOLDERS.includes(title.trim()) ? '' : title);
+
+const CSV = 'text/csv;charset=utf-8';
+const BOM = '\uFEFF';
+const TABLE_TYPES = ['.cueory.json', '.csv', '.tsv', '.txt'] as const;
+
+export function previewOf(item: StudyItem): Preview {
+  if (item.kind === 'term') return { text: (item as TermItem).front, detail: (item as TermItem).back };
+  if (item.kind === 'cloze') return { text: (item as ClozeItem).text };
+  if (item.kind === 'note') return { text: (item as NoteItem).title };
+  if (item.kind === 'mcq') {
+    const { stem, choices, answer } = item as McqItem;
+    return { text: stem, choices: choices.map(({ id, text }) => ({ text, correct: answer.includes(id) })) };
+  }
+  const title = (item as Record<string, unknown>).title;
+  return { text: typeof title === 'string' && title ? title : item.id };
+}
+
+const flashcards: Tool<Deck> = {
+  kind: 'term', words: ['card', 'cards'], title: 'cards', pasteLabel: 'Paste your cards', fileLabel: 'Study set or CSV file',
+  listLabel: 'Cards to import', countId: 'flashcards-import-count', fileTypes: TABLE_TYPES, untitled: 'flashcards', drops: ['blank', 'image'],
+  count: (deck) => filledCards(deck).length,
+  toSet: (deck, info) => ({ set: deckToSet(deck, info), pictures: 0 }),
+  fromSet: (set) => {
+    const { deck } = setToDeck(set);
+    return { ...deck, title: realTitle(deck.title), cards: filledCards(deck) };
+  },
+  previews: (set) => set.items.map(previewOf),
+  older: (deck) => ({
+    name: 'Flashcards CSV', extension: 'csv', mime: CSV, text: BOM + flashcardsCsv(filledCards(deck)), left: deck.title.trim() ? ['the title'] : [],
+  }),
+};
+
+const quiz: Tool<Quiz> = {
+  kind: 'mcq', words: ['question', 'questions'], title: 'questions', pasteLabel: 'Paste your questions', fileLabel: 'Choose a file to import',
+  listLabel: 'Questions to import', countId: 'pq-import-count', fileTypes: TABLE_TYPES, untitled: 'practice-quiz', drops: ['choiceRationales'],
+  max: QUIZ.questions,
+  count: (value) => value.questions.filter((question) => !isBlankQuestion(question)).length,
+  toSet: (value, info) => {
+    const { set, picturesLeftOut } = quizToSet(value, info);
+    return { set, pictures: picturesLeftOut.length };
+  },
+  fromSet: (set) => {
+    const { quiz: { title, questions } } = setToQuiz(set);
+    return {
+      title: realTitle(title),
+      questions: questions.map((question) => ({
+        ...question, id: newQuizId('q'), choices: question.choices.map((choice) => ({ ...choice, id: newQuizId('c') })),
+      })),
+    };
+  },
+  tooLong: (item) => {
+    const { stem, choices, rationale } = item as McqItem;
+    if (stem.length > QUIZ.question) return { reason: 'The question is too long.', limit: QUIZ.question };
+    if (choices.some(({ text }) => text.length > QUIZ.choice)) return { reason: 'A choice is too long.', limit: QUIZ.choice };
+    if (rationale.length > QUIZ.explanation) return { reason: 'The explanation is too long.', limit: QUIZ.explanation };
+    return undefined;
+  },
+  previews: (set) => set.items.map(previewOf),
+  older: (value) => {
+    const pictures = value.questions.filter((question) => question.image !== '').length;
+    const selectAll = value.questions.filter((question) => question.answerType === 'multiple' && question.choices.filter((choice) => choice.correct).length < 2).length;
+    return {
+      name: 'Quiz CSV', extension: 'csv', mime: CSV, text: quizCsv({ ...value, questions: value.questions.filter((question) => !isBlankQuestion(question)) }),
+      left: [
+        ...(value.title.trim() ? ['the title'] : []),
+        ...(pictures ? [`${pictures} ${pictures === 1 ? 'picture' : 'pictures'}`] : []),
+        ...(selectAll ? [`${selectAll} select-all ${selectAll === 1 ? 'setting' : 'settings'}`] : []),
+      ],
+    };
+  },
+};
+
+const written = (lines: readonly Line[]): Line[] => lines.filter((line) => serializeLine(line).trim() !== '');
+
+const fillIn: Tool<Natives['fill-in']> = {
+  kind: 'cloze', words: ['line', 'lines'], title: 'lines', pasteLabel: 'Paste your lines', fileLabel: 'Study set or CSV file',
+  listLabel: 'Lines to import', countId: 'fill-in-import-count', fileTypes: TABLE_TYPES, untitled: 'fill-in', drops: ['distractors'],
+  count: ({ lines }) => written(lines).length,
+  toSet: (value, info) => ({ set: linesToSet(value, info), pictures: 0 }),
+  fromSet: (set) => {
+    const { title, lines } = setToLines(set);
+    return { title: realTitle(title), lines: lines.map((line) => ({ ...line, id: newLineId() })) };
+  },
+  // Lines without a blank are not items of the set, so the rows come from the tool's own lines.
+  previews: (set) => setToLines(set).lines.map((line) => ({ text: serializeLine(line) })),
+  older: ({ title, lines }) => ({
+    name: 'Fill-in CSV', extension: 'csv', mime: CSV, text: BOM + fillInCsv(written(lines)), left: title.trim() ? ['the title'] : [],
+  }),
+};
+
+const notebook: Tool<Natives['notebook']> = {
+  kind: 'note', words: ['page', 'pages'], title: 'pages', pasteLabel: 'Paste your page', fileLabel: 'Notebook file to import',
+  listLabel: 'Pages to import', countId: 'notebook-import-count', fileTypes: ['.cueory.json', '.json', '.md', '.markdown', '.txt', '.csv', '.tsv'],
+  untitled: 'notebook', drops: ['provenance', 'trashedAt'],
+  count: ({ pages }) => pages.length,
+  toSet: ({ title, pages }, info) => ({ set: pagesToSet(pages, { ...info, title }), pictures: 0 }),
+  fromSet: (set) => {
+    const { pages } = setToPages(set);
+    const ids = new Map(pages.map((page) => [page.id, newPageId()]));
+    return { title: set.title, pages: pages.map((page) => ({ ...page, id: ids.get(page.id)!, parentId: page.parentId === null ? null : ids.get(page.parentId) ?? null })) };
+  },
+  previews: (set) => set.items.map(previewOf),
+  older: ({ pages }) => {
+    const trashed = pages.filter((page) => page.trashed).length;
+    return {
+      name: 'Notebook backup', extension: 'json', mime: 'application/json;charset=utf-8', text: exportPagesJson(pages),
+      left: [
+        ...(trashed ? [`${trashed} ${trashed === 1 ? 'page' : 'pages'} in the Trash`] : []),
+        ...(pages.some((page) => page.parentId !== null && !page.trashed) ? ['which pages sit under another page'] : []),
+      ],
+    };
+  },
+};
+
+const TOOLS: { [M in Mode]: Tool<Natives[M]> } = { flashcards, quiz, 'fill-in': fillIn, notebook };
+
+export const toolFor = <M extends Mode>(mode: M): Tool<Natives[M]> => TOOLS[mode];

@@ -1,0 +1,458 @@
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { csvTemplate } from '../practicequiz/csv';
+import { Icon } from '../practicequiz/icons';
+import { exportFiles, type ExportFile } from '../../study-set/exporter';
+import {
+  editFields, isClean, problemWith, readSource, reportFor, sizeProblem, typeProblem, type Filled, type Report, type Row, type Source,
+} from '../../study-set/importer';
+import { previewOf, toolFor, type Mode, type Natives, type Preview } from '../../study-set/tools';
+import type { StudyItem, StudySet } from '../../study-set/types';
+import '../../styles/study-set.css';
+
+export type Tab = 'paste' | 'file' | 'export';
+
+export interface StudySetDialogProps<M extends Mode> {
+  mode: M;
+  /** What the tool holds now: what is exported, and how much room is left. */
+  current: Natives[M];
+  tab?: Tab;
+  /** A file that was already chosen. */
+  source?: Source;
+  /** The notebook a page without a course goes to. */
+  courseId?: string;
+  /** Adds the items to what is there. A returned message keeps the dialog open and is shown in it. */
+  onImport: (added: Natives[M]) => string | void;
+  onClose: () => void;
+  /** Where focus goes when the control that opened the dialog is gone. */
+  returnFocus?: { readonly current: HTMLElement | null };
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const TABS: ReadonlyArray<[Tab, string]> = [['paste', 'Paste'], ['file', 'File'], ['export', 'Export']];
+const SHOWN = 20;
+
+const newInfo = () => ({
+  id: `set-${typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`}`,
+  now: new Date().toISOString(),
+});
+
+function saveFile(filename: string, text: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The text of a chosen file, or why it is not read. */
+export async function openFile(file: File, mode: Mode): Promise<{ source: Source } | { error: string }> {
+  const problem = typeProblem(file.name, mode) ?? sizeProblem(file.name, file.size);
+  if (problem) return { error: problem };
+  try {
+    return { source: { name: file.name, text: await file.text() } };
+  } catch {
+    return { error: 'This file could not be read.' };
+  }
+}
+
+/** A file whose every line goes in as it was written. Null when there is something to look at first, in the dialog. */
+export function readClean<M extends Mode>(source: Source, mode: M, courseId?: string): Natives[M] | null {
+  const read = readSource(source, mode, { ...newInfo(), ...(courseId ? { courseId } : {}) });
+  if (!read.ok) return null;
+  const report = reportFor(read, mode);
+  return isClean(report) && report.carried.length > 0 ? toolFor(mode).fromSet(report.set) : null;
+}
+
+/** True below the phone breakpoint, which is read from tokens.css so the two cannot drift apart. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mathphone').trim();
+    if (!breakpoint) return;
+    const query = window.matchMedia(`(width < ${breakpoint})`);
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  return phone;
+}
+
+/** Import and export for flashcards, the practice quiz, fill-in and the notebook. Files never leave the browser. */
+export function StudySetDialog<M extends Mode>({ mode, current, tab: firstTab = 'paste', source: chosen, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M>) {
+  const tool = toolFor(mode);
+  const id = useId();
+  const phone = usePhone();
+  const box = useRef<HTMLDivElement>(null);
+  const opener = useRef(document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+  const input = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const report = useRef<HTMLDivElement>(null);
+  const [info] = useState(newInfo);
+  const [tab, setTab] = useState<Tab>(chosen ? 'file' : firstTab);
+  const [source, setSource] = useState<Source>(chosen ?? { name: null, text: '' });
+  const [fileError, setFileError] = useState('');
+  const [addError, setAddError] = useState('');
+  const [over, setOver] = useState(false);
+  const [edits, setEdits] = useState<ReadonlyMap<string, StudyItem>>(new Map());
+
+  const [one, many] = tool.words;
+  const words = (n: number) => `${n} ${n === 1 ? one : many}`;
+  const read = useMemo(
+    () => (source.name === null && !source.text.trim() ? null : readSource(source, mode, { ...info, ...(courseId ? { courseId } : {}) })),
+    [source, mode, info, courseId],
+  );
+  const found = useMemo(() => (read?.ok ? reportFor(read, mode) : null), [read, mode]);
+  const set = useMemo<StudySet | null>(() => found && { ...found.set, items: found.set.items.map((item) => edits.get(item.id) ?? item) }, [found, edits]);
+  const problems = useMemo(
+    () => new Map(set ? [...edits].flatMap(([itemId, item]) => {
+      const problem = problemWith(item, set, mode);
+      return problem ? [[itemId, problem] as const] : [];
+    }) : []),
+    [edits, set, mode],
+  );
+  const ready = found ? found.carried.length + found.filled.reduce((sum, { items }) => sum + items.length, 0) : 0;
+  const room = tool.max === undefined ? Infinity : Math.max(0, tool.max - tool.count(current));
+  const count = Math.min(ready, room);
+  const canImport = count > 0 && problems.size === 0;
+  const errors = fileError ? [fileError] : read && !read.ok ? read.errors : [];
+  const loaded = source.name !== null && found !== null;
+
+  useEffect(() => {
+    const first = box.current?.querySelector<HTMLElement>('.ss-body textarea, .ss-body [data-list], .ss-body button');
+    (first ?? box.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'))?.focus();
+    const from = opener.current;
+    return () => (from?.isConnected ? from : returnFocus?.current)?.focus();
+    // Focus moves in once, when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Choosing a file replaces the drop zone and its focused button with the report, and "Choose another file" swaps them back.
+  const move = useRef<'report' | 'choose' | null>(null);
+  useEffect(() => {
+    if (move.current === 'choose') chooseButton.current?.focus();
+    else if (move.current === 'report' && tab === 'file') (report.current?.querySelector<HTMLElement>('[data-list]') ?? report.current)?.focus();
+    move.current = null;
+  }, [source, tab]);
+
+  const take = (next: Source) => {
+    setSource(next);
+    setEdits(new Map());
+    setFileError('');
+    setAddError('');
+  };
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    const opened = await openFile(file, mode);
+    if ('error' in opened) {
+      take({ name: null, text: '' });
+      setFileError(opened.error);
+      return;
+    }
+    move.current = 'report';
+    take(opened.source);
+  };
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+    setOver(false);
+    void choose(event.dataTransfer.files[0]);
+  };
+
+  const add = () => {
+    if (!set || !canImport) return;
+    const problem = onImport(tool.fromSet(set));
+    if (problem) setAddError(problem);
+    else onClose();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // The page behind has keys of its own.
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    const first = stops[0];
+    const last = stops.at(-1);
+    const at = document.activeElement;
+    if (event.shiftKey && (at === first || at === box.current)) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && at === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
+  const onTabKey = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = TABS[(TABS.findIndex(([name]) => name === tab) + step + TABS.length) % TABS.length]![0];
+    setTab(next);
+    document.getElementById(`${id}-tab-${next}`)?.focus();
+  };
+
+  const countText = mode === 'quiz' && found ? `${ready} of ${ready + notAdded(found)} ${many}` : words(ready);
+  const errorList = errors.length || addError ? (
+    <div className="ss-errors" role="alert">
+      {[...errors, ...(addError ? [addError] : [])].slice(0, SHOWN).map((message, i) => <p key={i}>{message}</p>)}
+      {errors.length > SHOWN ? <p>{errors.length - SHOWN} more problems.</p> : null}
+    </div>
+  ) : null;
+  const result = found ? (
+    <div ref={report} className="ss-report" tabIndex={-1}>
+      <p className="ss-count" data-testid={tool.countId}>{countText}</p>
+      <ReportView
+        report={found}
+        mode={mode}
+        listLabel={tool.listLabel}
+        full={ready > room ? `A quiz holds up to ${tool.max} questions, so the last ${ready - room} will not be added.` : ''}
+        edits={edits}
+        problems={problems}
+        onEdit={(item) => setEdits((previous) => new Map(previous).set(item.id, item))}
+      />
+    </div>
+  ) : null;
+
+  return createPortal(
+    <div className="ss-scrim" data-phone={phone ? '' : undefined}>
+      <div ref={box} className="ss-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} data-testid="study-set-dialog" onKeyDown={onKeyDown}>
+        <div className="ss-head">
+          <h2 id={`${id}-title`} className="ss-title">{tab === 'export' ? 'Export' : 'Import'} {tool.title}</h2>
+          <button type="button" className="ss-icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+        </div>
+        <div className="ss-tabs" role="tablist" aria-label="Import or export">
+          {TABS.map(([name, label]) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              id={`${id}-tab-${name}`}
+              className="ss-tab"
+              aria-selected={tab === name}
+              aria-controls={`${id}-panel`}
+              tabIndex={tab === name ? 0 : -1}
+              onClick={() => setTab(name)}
+              onKeyDown={onTabKey}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="ss-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+          {tab === 'paste' ? (
+            <div className="ss-columns" data-one={result ? undefined : ''}>
+              <div>
+                <label htmlFor={`${id}-paste`} className="ss-label">{tool.pasteLabel}</label>
+                <textarea id={`${id}-paste`} className="ss-input ss-paste" value={source.text} spellCheck={false} onChange={(event) => take({ name: null, text: event.target.value })} />
+                {errorList}
+              </div>
+              {result}
+            </div>
+          ) : null}
+          {tab === 'file' ? (
+            <div className="ss-file">
+              {loaded ? (
+                <>
+                  <p className="ss-file-name"><Icon name="file" />{source.name}</p>
+                  {errorList}
+                  {result}
+                  <button type="button" className="ss-link-button" onClick={() => { move.current = 'choose'; take({ name: null, text: '' }); }}>Choose another file</button>
+                </>
+              ) : (
+                <>
+                  <div className="ss-drop" data-over={over ? '' : undefined} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
+                    <span className="ss-drop-icon"><Icon name="upload" size={36} /></span>
+                    <p className="ss-drop-title">{phone ? 'Choose a file' : 'Drop a file here'}</p>
+                    <div className="ss-drop-actions">
+                      <button ref={chooseButton} type="button" className="ss-button" onClick={() => input.current?.click()}><Icon name="file" />Choose file</button>
+                      {mode === 'quiz' ? (
+                        <button type="button" className="ss-link-button" onClick={() => saveFile('practice-quiz-template.csv', csvTemplate(), 'text/csv;charset=utf-8')}>
+                          <Icon name="download" size={18} />Download template
+                        </button>
+                      ) : null}
+                    </div>
+                    <ul className="ss-types">{tool.fileTypes.map((type) => <li key={type}>{type}</li>)}</ul>
+                  </div>
+                  {errorList}
+                </>
+              )}
+              <input
+                ref={input}
+                type="file"
+                className="ss-file-input"
+                accept={[...tool.fileTypes.map((type) => (type === '.cueory.json' ? '.json' : type)), 'application/json', 'text/csv', 'text/plain'].join(',')}
+                tabIndex={-1}
+                aria-label={tool.fileLabel}
+                onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ''; }}
+              />
+            </div>
+          ) : null}
+          {tab === 'export' ? <ExportView files={exportFiles(mode, current, info)} /> : null}
+        </div>
+        <div className="ss-foot">
+          <button type="button" className="ss-button" onClick={onClose}>{tab === 'export' ? 'Done' : 'Cancel'}</button>
+          {tab === 'export' ? null : (
+            <button type="button" className="ss-button" data-primary aria-disabled={canImport ? undefined : true} onClick={add}>
+              Import {count === 0 ? many : words(count)}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const notAdded = (report: Report): number => report.refused.length + report.tooLong.length + report.unread.length;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="ss-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function PreviewText({ preview }: { preview: Preview }) {
+  return (
+    <>
+      <p className="ss-item-text">{preview.text}</p>
+      {preview.detail ? <p className="ss-item-detail">{preview.detail}</p> : null}
+      {preview.choices ? (
+        <ul className="ss-choices">
+          {preview.choices.map((choice, i) => (
+            <li key={i} data-correct={choice.correct ? '' : undefined}>
+              <span><span className="sr-only">{String.fromCharCode(65 + i)}: </span>{choice.text}</span>
+              {choice.correct ? <span className="ss-correct"><Icon name="check" size={16} />Correct</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
+function Rows({ rows }: { rows: Row[] }) {
+  return (
+    <ul className="ss-list">
+      {rows.map((row, i) => (
+        <li key={i}>
+          {row.text ? <p className="ss-item-text">{row.text}</p> : null}
+          <p className="ss-reason"><Icon name="close" size={16} />{row.reason}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const PLURAL: Record<Mode, readonly [string, string]> = {
+  flashcards: ['a flashcard', 'flashcards'], quiz: ['a question', 'questions'], 'fill-in': ['a fill-in line', 'fill-in lines'], notebook: ['a page', 'pages'],
+};
+
+interface ReportViewProps {
+  report: Report;
+  mode: Mode;
+  listLabel: string;
+  full: string;
+  edits: ReadonlyMap<string, StudyItem>;
+  problems: ReadonlyMap<string, string>;
+  onEdit: (item: StudyItem) => void;
+}
+
+/** What carries over, what was filled in, and what cannot, with every item listed (section 3.5). */
+function ReportView({ report, mode, listLabel, full, edits, problems, onEdit }: ReportViewProps) {
+  const { carried, filled, refused, tooLong, unread, notes, left } = report;
+  const [single, plural] = PLURAL[mode];
+  return (
+    <>
+      {full ? <p className="ss-note">{full}</p> : null}
+      {notes.length ? <ul className="ss-notes">{notes.map((note, i) => <li key={i} className="ss-note">{note}</li>)}</ul> : null}
+      {left.length ? <p className="ss-note">Not imported: {left.join(', ')}.</p> : null}
+      {carried.length ? (
+        <Section title={carried.length === 1 ? 'This 1 carries over' : `These ${carried.length} carry over`}>
+          <ol className="ss-list" aria-label={listLabel} data-list tabIndex={0}>
+            {carried.map((preview, i) => <li key={i}><PreviewText preview={preview} /></li>)}
+          </ol>
+        </Section>
+      ) : null}
+      {filled.length ? (
+        <Section title={filled.length === 1 ? 'We filled in 1 (review it)' : `We filled in ${filled.length} (review them)`}>
+          <ol className="ss-list" aria-label="Filled in" data-list tabIndex={0}>
+            {filled.map((entry) => <FilledEntry key={entry.sourceId} entry={entry} edits={edits} problems={problems} onEdit={onEdit} />)}
+          </ol>
+        </Section>
+      ) : null}
+      {refused.length ? (
+        <Section title={refused.length === 1 ? `This 1 cannot become ${single}` : `These ${refused.length} cannot become ${plural}`}><Rows rows={refused} /></Section>
+      ) : null}
+      {tooLong.length ? <Section title={tooLong.length === 1 ? 'This 1 is too long' : `These ${tooLong.length} are too long`}><Rows rows={tooLong} /></Section> : null}
+      {unread.length ? <Section title={unread.length === 1 ? 'This 1 could not be read' : `These ${unread.length} could not be read`}><Rows rows={unread} /></Section> : null}
+    </>
+  );
+}
+
+function FilledEntry({ entry, edits, problems, onEdit }: { entry: Filled } & Pick<ReportViewProps, 'edits' | 'problems' | 'onEdit'>) {
+  return (
+    <li>
+      {entry.items.map((original) => <FilledItem key={original.id} item={edits.get(original.id) ?? original} problem={problems.get(original.id)} onEdit={onEdit} />)}
+      <p className="ss-reason">{entry.reason}</p>
+    </li>
+  );
+}
+
+function FilledItem({ item, problem, onEdit }: { item: StudyItem; problem: string | undefined; onEdit: (item: StudyItem) => void }) {
+  const [editing, setEditing] = useState(false);
+  const id = useId();
+  const preview = previewOf(item);
+  return (
+    <div className="ss-filled">
+      <div>
+        {editing ? editFields(item).map((field, i) => (
+          <div key={i} className="ss-field">
+            <label htmlFor={`${id}-${i}`} className="ss-label">{field.label}</label>
+            <textarea id={`${id}-${i}`} className="ss-input" rows={2} value={field.value} aria-describedby={problem ? `${id}-problem` : undefined} onChange={(event) => onEdit(field.set(event.target.value))} />
+          </div>
+        )) : <PreviewText preview={preview} />}
+        {problem ? <p id={`${id}-problem`} className="ss-reason" role="alert"><Icon name="close" size={16} />{problem}</p> : null}
+      </div>
+      <button type="button" className="ss-link-button" aria-label={`${editing ? 'Done' : 'Edit'}: ${preview.text}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+        {editing ? 'Done' : 'Edit'}
+      </button>
+    </div>
+  );
+}
+
+/** Every file that can be saved, the complete one first, each with what it leaves out. */
+function ExportView({ files }: { files: ExportFile[] }) {
+  return (
+    <ul className="ss-exports">
+      {files.map((file) => (
+        <li key={file.id}>
+          <div>
+            <h3>{file.name}</h3>
+            {(file.blocked.length ? file.blocked : file.left).slice(0, SHOWN).map((line, i) => <p key={i} className="ss-note">{line}</p>)}
+            {file.blocked.length > SHOWN ? <p className="ss-note">{file.blocked.length - SHOWN} more problems.</p> : null}
+          </div>
+          <button
+            type="button"
+            className="ss-button"
+            data-primary={file.id === 'json' ? '' : undefined}
+            aria-disabled={file.blocked.length ? true : undefined}
+            onClick={() => file.blocked.length === 0 && saveFile(file.filename, file.text, file.mime)}
+          >
+            <Icon name="download" />{file.id === 'json' ? 'Save as JSON' : `Save ${file.name}`}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

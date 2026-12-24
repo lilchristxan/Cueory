@@ -4,7 +4,7 @@ import { watchMedia } from './floating';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
 import { backupForDownload, injectedStore } from './autosave';
-import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
+import { exportPageMarkdown, exportPagesJson, safeFilename } from './io';
 import { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
 import { insertClip, type Clip } from './clips';
@@ -21,6 +21,7 @@ import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
+import { LOAD_FAILED, loadStudySet, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -213,6 +214,17 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if (!docked) setSidebarOpen(false);
   };
 
+  const importer = useStudySetDialog('notebook', {
+    current: { title: 'Notebook', pages },
+    courseId: current?.courseId ?? courses[0]!.id,
+    // Added next to the pages that are there, and the first one opens.
+    onImport: (added) => {
+      setPages([...takePages(), ...added.pages]);
+      const first = added.pages.find((page) => !page.trashed);
+      if (first) open(first.id);
+    },
+  });
+
   const create = (input: { courseId: string; parentId?: string | null }) => {
     const made = addPage(takePages(), input);
     setPages(made.pages);
@@ -328,37 +340,21 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     );
   }
 
+  /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
   const handleImport = async (file: File) => {
     setIoStatus(null);
-    try {
-      const text = await file.text();
-      const targetCourseId = current?.courseId ?? courses[0]!.id;
-      let nextPages = takePages();
-      let firstImportedId: string | null = null;
-      if (/\.json$/i.test(file.name)) {
-        const imported = importNotebookJson(text, targetCourseId);
-        for (const item of imported) {
-          const added = addPage(nextPages, item);
-          nextPages = added.pages;
-          firstImportedId ??= added.page.id;
-        }
-      } else {
-        const parsed = importMarkdown(text, file.name);
-        const added = addPage(nextPages, { courseId: targetCourseId, title: parsed.title, doc: parsed.doc });
-        nextPages = added.pages;
-        firstImportedId = added.page.id;
-      }
-      setPages(nextPages);
-      if (firstImportedId) open(firstImportedId);
-    } catch (error) {
-      setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
-    }
+    const reader = await loadStudySet();
+    if (!reader) return setIoStatus(LOAD_FAILED);
+    const opened = await reader.openFile(file, 'notebook');
+    if ('error' in opened) return setIoStatus(opened.error);
+    const clean = reader.readClean(opened.source, 'notebook', current?.courseId ?? courses[0]!.id);
+    if (clean) importer.add(clean);
+    else importer.open({ source: opened.source });
   };
 
   const handleExportAll = () => {
     flush();
-    const all = takePages();
-    downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
+    importer.open({ tab: 'export' });
   };
 
   const handleDownloadCopy = () => {
@@ -506,6 +502,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ) : null}
         </div>
       </div>
+      {importer.node}
       {saveState.notice ? <SaveFailedDialog reason={saveState.notice} onDownload={handleDownloadCopy} onKeepEditing={() => autosave?.dismiss()} /> : null}
     </div>
   );

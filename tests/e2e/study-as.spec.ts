@@ -45,6 +45,24 @@ async function pick(page: Page, mode: string) {
   await dialog(page).getByRole('radio', { name: mode, exact: true }).check();
 }
 
+test('each builder’s menu has its export entries and Study this set as', async ({ page }) => {
+  page.on('dialog', (box) => void box.accept());
+  const items = page.getByRole('menuitem');
+  await makeCards(page, fruit);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(items).toHaveText(['CSV', 'Print', 'Study this set as…']);
+  await page.goto('/fill-in');
+  await settled(page);
+  const more = page.getByRole('button', { name: 'More options' });
+  await more.click();
+  await expect(items).toHaveText(['Print', 'Export CSV', 'Export study set', 'Import']);
+  await page.keyboard.press('Escape');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('The sky is [[blue]].\r\n') });
+  await expect(page.locator('[data-line]')).toContainText('blue');
+  await more.click();
+  await expect(items).toHaveText(['Print', 'Export CSV', 'Export study set', 'Import', 'Study this set as…']);
+});
+
 test('cards open in every other tool, and the cards are as they were', async ({ page }) => {
   test.slow();
   await makeCards(page, fruit);

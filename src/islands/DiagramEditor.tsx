@@ -11,7 +11,6 @@ import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
 import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
 import type { SessionState } from './supabaseclient';
-import { downloadPng } from './diagramdownload';
 import type { Template } from './diagramtemplates';
 import { TemplateChooser } from './DiagramTemplates.tsx';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
@@ -211,7 +210,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
   };
   const exportPng = async () => {
     say('Exporting.');
-    const ok = await downloadPng(histRef.current.present, title, rootRef.current!).catch(() => false);
+    // The picture code loads on the first export, so the page itself stays small.
+    const ok = await import('./diagramdownload').then(({ downloadPng }) => downloadPng(histRef.current.present, title, rootRef.current!)).catch(() => false);
     say(ok ? 'Exported as a PNG.' : 'The picture could not be made.');
   };
 

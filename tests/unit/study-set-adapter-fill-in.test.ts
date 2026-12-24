@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseItems, sentenceParts } from '../../src/islands/fillin';
 import { fromCsv, toCsv } from '../../src/islands/fillin/csv';
-import { addAlt, parseLine, type Line } from '../../src/islands/fillin/model';
+import { addAlt, applyEdit, parseLine, type Line } from '../../src/islands/fillin/model';
 import {
   fillInFileToSet, linesToSet, setToFillInFile, setToFillInItems, setToLines, type FillInFile,
 } from '../../src/study-set/adapters/fill-in';
@@ -15,6 +15,7 @@ const viaFile = (set: StudySet): StudySet => JSON.parse(JSON.stringify(set)) as 
 const lines = (...raw: string[]): Line[] => raw.map((text, i) => parseLine(text, `fi-${i + 1}`));
 const cloze = (id: string, text: string, distractors: string[] = []): ClozeItem =>
   ({ id, kind: 'cloze', status: 'draft', tags: [], sourceIds: [], created: now, updated: now, text, distractors });
+const sampleCloze = (...args: Parameters<typeof cloze>): ClozeItem => ({ ...cloze(...args), status: 'sample' });
 const card: TermItem = { id: 'card-1', kind: 'term', status: 'draft', tags: [], sourceIds: [], created: now, updated: now, front: 'whisk', back: 'adds air' };
 const setOf = (...items: StudySet['items']): StudySet => ({ ...linesToSet({ title: 'Mixed', lines: [] }, info), items });
 
@@ -48,10 +49,37 @@ describe('lesson fill-in files', () => {
     expect(set.items.map((item) => item.id)).toEqual(['ok']);
     expect(validate(set)).toEqual([]);
   });
+  it('names an item with more wrong choices than a study set holds', () => {
+    const distractors = Array.from({ length: 9 }, (_, i) => `word ${i}`);
+    const { set, leftOut } = fillInFileToSet({ ...files[0]![1], items: [{ id: 'nine', sentence: 'A [[pear]].', distractors }, { id: 'eight', sentence: 'A [[pear]].', distractors: distractors.slice(1) }] }, now);
+    expect(leftOut).toEqual(['nine']);
+    expect(validate(set)).toEqual([]);
+  });
   it('is null for a set that did not come from a file, or is no longer a sample', () => {
     const { set } = fillInFileToSet(files[0]![1], now);
     expect(setToFillInFile({ ...set, sample: false })).toBeNull();
     for (const ext of [undefined, {}, { fillInFile: 3 }, { fillInFile: { id: 'x' } }]) expect(setToFillInFile({ ...set, ext })).toBeNull();
+  });
+});
+
+describe('writing a fill-in file after edits', () => {
+  it('leaves out, by name, what the file may not hold, though the board can play it', () => {
+    const { set } = fillInFileToSet(files[0]![1], now);
+    const before = set.items.map(({ id }) => id);
+    set.items.unshift(sampleCloze('long', `[[pear]] ${'x'.repeat(400)}`), sampleCloze('Capital.1', 'A [[pear]].'), cloze('draft', 'A [[pear]].'), { ...cloze('live', 'A [[pear]].'), status: 'published' });
+    expect(validate(set)).toEqual([]);
+    expect(setToFillInItems(set).skipped).toEqual([]);
+    const written = setToFillInFile(set)!;
+    expect(written.skipped).toEqual(['long', 'Capital.1', 'draft', 'live']);
+    expect(written.file.items.map(({ id }) => id)).toEqual(before);
+  });
+  it('holds at most 30 items and at least one', () => {
+    const { set } = fillInFileToSet(files[0]![1], now);
+    const many = Array.from({ length: 32 }, (_, i) => sampleCloze(`item-${i}`, 'A [[pear]].'));
+    const written = setToFillInFile({ ...set, items: many })!;
+    expect(written.file.items).toHaveLength(30);
+    expect(written.skipped).toEqual(['item-30', 'item-31']);
+    expect(setToFillInFile({ ...set, items: [] })).toBeNull();
   });
 });
 
@@ -66,7 +94,7 @@ describe('the lesson board', () => {
     expect(skipped).toEqual(['two', 'alts', 'stray', 'card-1']);
     expect(parseItems(items)).toEqual(items);
     expect(sentenceParts(items[0]!.sentence).answer).toBe('pear');
-    const fromFile = setToFillInFile({ ...set, sample: true, ext: { fillInFile: { id: 'a', lesson: 'b' } } })!;
+    const fromFile = setToFillInFile({ ...set, items: set.items.map((item) => ({ ...item, status: 'sample' as const })), sample: true, ext: { fillInFile: { id: 'a', lesson: 'b' } } })!;
     expect(fromFile).toEqual({ file: { id: 'a', lesson: 'b', status: 'sample', items }, skipped });
   });
 });
@@ -103,6 +131,12 @@ describe('the fill-in builder', () => {
     expect(validate(set)).toEqual([]);
     expect(setToLines(viaFile(set)).lines).toStrictEqual(all);
   });
+  it('keeps a line whose blanks a study set would count differently', () => {
+    const all = lines('Press [[enter]] or [[a]b]].', 'Press [[enter]].');
+    const set = linesToSet({ title: 'Baking', lines: all }, info);
+    expect(set.items.map((item) => item.id)).toEqual([all[1]!.id]);
+    expect(setToLines(viaFile(set))).toMatchObject({ lines: all, changed: [] });
+  });
   it('leaves out empty lines', () => {
     const set = linesToSet({ title: 'Baking', lines: [{ id: 'fi-9', segs: [] }, ...sample(), parseLine('   ', 'fi-8')] }, info);
     expect(set.items).toHaveLength(2);
@@ -123,6 +157,28 @@ describe('the fill-in builder', () => {
     const set = setOf(cloze('spaces', 'Use [[red  blue]].'), cloze('rows', 'One\n[[two]]'), cloze('twice', 'A [[pear|pear]].'), cloze('same', 'Two  spaces in [[text]] stay.'));
     expect(validate(set)).toEqual([]);
     expect(setToLines(set).changed).toEqual(['spaces', 'rows', 'twice']);
+  });
+  it('names the items whose blanks the builder finds in other places', () => {
+    const set = setOf(cloze('two', 'Press [[enter]] or [[a]b]].'), cloze('none', 'x [[[[]] y'), cloze('same', 'Press [[enter]].'));
+    expect(validate(set)).toEqual([]);
+    expect(setToLines(set).changed).toEqual(['two', 'none']);
+  });
+  it('opens no more lines than the builder holds, and names the rest', () => {
+    const set = setOf(...Array.from({ length: 301 }, (_, i) => cloze(`c-${i}`, 'A [[pear]].')));
+    expect(validate(set)).toEqual([]);
+    const { lines: open, skipped } = setToLines(set);
+    expect(skipped).toEqual(['c-300']);
+    expect(applyEdit(open, 'c-0', 'A [[plum]].', { maxLines: 300, maxLine: 500, next: false }).ok).toBe(true);
+    const heading = { at: 0, id: 'top', segs: [{ kind: 'text', text: 'Fruit' }] };
+    const withHeading = setToLines({ ...set, ext: { fillIn: { otherLines: [heading] } } });
+    expect(withHeading.lines).toHaveLength(300);
+    expect(withHeading.skipped).toEqual(['c-299', 'c-300']);
+  });
+  it('names the saved extra lines past the 300 it holds', () => {
+    const otherLines = Array.from({ length: 301 }, (_, at) => ({ at, id: `h-${at}`, segs: [{ kind: 'text', text: 'Fruit' }] }));
+    const view = setToLines({ ...setOf(cloze('one', 'A [[pear]].')), ext: { fillIn: { otherLines } } });
+    expect(view.lines).toHaveLength(300);
+    expect(view.skipped).toEqual(['one', 'h-300']);
   });
   it('names the items it cannot use, and ignores damaged extra lines', () => {
     const set: StudySet = { ...setOf(card, cloze('one', 'A [[pear]].')), ext: { fillIn: { title: 3, otherLines: [null, { at: 0 }, { at: 0, id: 'x', segs: [{ kind: 'text' }] }, { at: -4, id: 'y', segs: [{ kind: 'text', text: 'First' }] }] } } };
