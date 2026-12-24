@@ -686,6 +686,8 @@ test('the print dialog keeps Tab inside and closes with Escape, also after a cli
  * hour) and the break ideas it opens keep their own keys, and one Escape closes one thing.
  */
 async function expectNoteKeepsItsKeys(page: Page, dialog: Locator) {
+  // The import dialog downloads the first time, and takes focus when it opens.
+  await expect(dialog).toBeVisible();
   await page.evaluate(() => {
     const note = document.createElement('div');
     note.dataset.gloveNote = '';
