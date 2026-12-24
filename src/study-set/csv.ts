@@ -54,6 +54,20 @@ const protect = (value: string): string => (/^'+[=+\-@\t\r]/.test(value) ? `'${v
 const restore = (value: string): string => (/^''+[=+\-@\t\r]/.test(value) ? value.slice(1) : unguardFormula(value));
 const write = (rows: string[][]): string => writeCsv(rows.map((row) => row.map(protect)), { finalLineBreak: true });
 
+/**
+ * The older tools wrote flashcards and fill-in files without the guard, so an apostrophe there is the student's own. A
+ * file written here says that it is guarded in its header, in a way the older readers accept: capital letters in the
+ * flashcards and quiz headers, and a second header cell for fill-in.
+ */
+const GUARDED_HEADERS = { flashcards: 'Front', quiz: 'Question', 'fill-in': "An apostrophe before = + - or @ is not part of the line" } as const;
+
+/** How to read the cells of an older file with this header row. */
+function legacyDecoder(format: keyof typeof GUARDED_HEADERS, header: readonly string[]): (cell: string) => string {
+  if (header.some((cell) => cell.trim() === GUARDED_HEADERS[format])) return restore;
+  // The quiz tool always had the shared guard, but not the extra apostrophe.
+  return format === 'quiz' ? unguardFormula : (cell) => cell;
+}
+
 /** A list in one cell, separated by ";". A ";" or "\" inside an entry gets a "\" in front. */
 const joinList = (list: readonly string[]): string => list.map((entry) => entry.replace(/[\\;]/g, '\\$&')).join(';');
 
@@ -172,9 +186,9 @@ function writeLegacy(set: StudySet, shape: Exclude<CsvShape, 'set'>): Written {
   const width = Math.max(LIMITS.mcq.choices.min, ...set.items.filter(isPlain).map((item) => (item.kind === 'mcq' ? item.choices.length : 0)));
   const options = Array.from({ length: width }, (_, index) => index);
   const header = {
-    flashcards: ['front', 'back'],
-    quiz: ['question', ...options.map((index) => `option ${index + 1}`), 'correct', 'explanation'],
-    'fill-in': [FILL_IN_HEADER],
+    flashcards: [GUARDED_HEADERS.flashcards, 'Back'],
+    quiz: [GUARDED_HEADERS.quiz, ...options.map((index) => `Option ${index + 1}`), 'Correct', 'Explanation'],
+    'fill-in': [FILL_IN_HEADER, GUARDED_HEADERS['fill-in']],
   }[shape];
   const rows = new Map<number, number>();
   const body: string[][] = [];
@@ -289,7 +303,7 @@ interface Reading {
 type Row = { row: number; cells: Cells; raw: string[] };
 
 /** The filled cells of each row by column name. A column with no name, or a name used twice, gets one of its own. */
-function named(rows: readonly string[][], headerAt: number, nameOf: (name: string) => string, trim: boolean): Row[] {
+function named(rows: readonly string[][], headerAt: number, nameOf: (name: string) => string, decode: (cell: string) => string): Row[] {
   const taken = new Set<string>();
   const nameFor = (raw: string, index: number): string => {
     const base = nameOf(raw) || `column ${index + 1}`;
@@ -299,10 +313,10 @@ function named(rows: readonly string[][], headerAt: number, nameOf: (name: strin
     return name;
   };
   const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
-  const names = Array.from({ length: width }, (_, index) => nameFor(restore(rows[headerAt]?.[index] ?? ''), index));
+  const names = Array.from({ length: width }, (_, index) => nameFor(decode(rows[headerAt]?.[index] ?? ''), index));
   return rows.flatMap((raw, index) => {
     if (index <= headerAt || !filled(raw)) return [];
-    const cells = raw.map((cell, column): [string, string] => [names[column]!, restore(trim ? cell.trim() : cell)]);
+    const cells = raw.map((cell, column): [string, string] => [names[column]!, decode(cell)]);
     return [{ row: index + 1, raw, cells: new Map(cells.filter(([, value]) => value !== '')) }];
   });
 }
@@ -517,16 +531,16 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
   // A character is at most three bytes in UTF-8, so most files need no exact count.
   if (text.length * 3 > MAX_CSV_BYTES && new TextEncoder().encode(text).length > MAX_CSV_BYTES) return { ok: false, error: 'This file is larger than 2 MB.' };
   const format = options.as ?? detectFormat(text);
-  if (!text.replace(/^\uFEFF/, '').trim()) return { ok: false, error: 'This file is empty.' };
-  if (!format) return { ok: false, error: 'The first row must name the columns, with a "kind" column for a study set.' };
-
   // A fill-in line can hold a ";" and its own header does, so that file is always read with commas.
   const raw = readCsv(text, { delimiter: format === 'fill-in' ? ',' : delimiterOf(text) });
   const first = raw.findIndex(filled);
+  if (first < 0) return { ok: false, error: 'This file is empty.' };
+  if (!format) return { ok: false, error: 'The first row must name the columns, with a "kind" column for a study set.' };
+
   const reading: Reading = { options, notes: [], skipped: [], drafts: [] };
   let set = blankSet(options);
   if (format === 'set' || format === 'pairs') {
-    const lines = named(raw, first, columnName, false);
+    const lines = named(raw, first, columnName, restore);
     if (format === 'set') set = readSetRows(reading, set, lines);
     else readPairs(reading, lines);
   } else {
@@ -535,7 +549,8 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
     const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : lower(start[0]!) === 'front' && lower(start[1] ?? '') === 'back');
     const fixed = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: undefined }[format];
     const rows = fixed ? [fixed, ...raw] : raw;
-    const lines = named(rows, fixed ? 0 : first, fixed ? (name) => name : quizColumnName, true);
+    const decode = legacyDecoder(format, headed ? start : []);
+    const lines = named(rows, fixed ? 0 : first, fixed ? (name) => name : quizColumnName, (cell) => decode(cell.trim()));
     for (const line of lines) {
       const row = fixed ? line.row - 1 : line.row;
       if (!(fixed && headed && row === first + 1)) readLegacyRow(reading, format, { ...line, row });
