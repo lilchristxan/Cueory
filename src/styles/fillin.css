@@ -34,9 +34,10 @@
   border-bottom: var(--fi-px-1) solid var(--color-line);
 }
 .fi-app[data-phone] .fi-bar { padding: 0 var(--fi-rem-500); }
-.fi-logo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; min-width: var(--fi-tap); min-height: var(--fi-tap); transform: translate(-50%, -50%); }
+.fi-logo { position: var(--builder-logo-pos, absolute); left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; flex: none; min-width: var(--fi-tap); min-height: var(--fi-tap); transform: var(--builder-logo-transform, translate(-50%, -50%)); }
 .fi-logo .logo { display: block; width: var(--fi-logo-emblem); }
-.fi-crumbs { display: flex; align-items: center; gap: var(--fi-rem-500); min-width: 0; max-width: calc(50% - var(--fi-logo-emblem)); overflow: hidden; font-size: var(--fi-rem-938); color: var(--color-ink-soft); white-space: nowrap; }
+.fi-crumbs { display: flex; align-items: center; gap: var(--fi-rem-500); min-width: 0; max-width: var(--builder-crumbs-max, calc(50% - var(--fi-logo-emblem))); overflow: hidden; font-size: var(--fi-rem-938); color: var(--color-ink-soft); white-space: nowrap; }
+.fi-app[data-phone] { --builder-logo-pos: absolute; --builder-logo-transform: translate(-50%, -50%); --builder-crumbs-max: calc(50% - var(--fi-logo-emblem)); }
 .fi-crumb-now { overflow: hidden; text-overflow: ellipsis; color: var(--color-ink); font-weight: 700; }
 .fi-app[data-phone] .fi-crumbs-all { display: none; }
 .fi-app[data-phone] .fi-print-trigger { width: var(--fi-tap); padding: 0; border: 0; }

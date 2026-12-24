@@ -4186,3 +4186,12 @@
   --profile-blob-opacity-a: 0.42;
   --profile-blob-opacity-b: 0.38;
 }
+
+/* Builder topbar: flow the logo inline between phone (<640px) and tablet (768px) so it never overlaps right-side actions */
+@media (max-width: 47.99rem) {
+  :root {
+    --builder-logo-pos: static;
+    --builder-logo-transform: none;
+    --builder-crumbs-max: none;
+  }
+}

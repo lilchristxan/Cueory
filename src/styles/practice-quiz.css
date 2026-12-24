@@ -36,9 +36,10 @@
   border-bottom: var(--pq-px-1) solid var(--color-line);
 }
 .pq-app[data-phone] .pq-bar { padding: 0 var(--pq-rem-500); }
-.pq-logo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; min-width: var(--pq-tap); min-height: var(--pq-tap); transform: translate(-50%, -50%); border-radius: var(--pq-radius); }
+.pq-logo { position: var(--builder-logo-pos, absolute); left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; flex: none; min-width: var(--pq-tap); min-height: var(--pq-tap); transform: var(--builder-logo-transform, translate(-50%, -50%)); border-radius: var(--pq-radius); }
 .pq-logo .logo { display: block; width: var(--pq-logo); }
-.pq-crumbs { display: flex; align-items: center; gap: var(--pq-rem-500); min-width: 0; max-width: calc(50% - var(--pq-logo)); overflow: hidden; font-size: var(--pq-crumb-size); color: var(--color-ink-soft); white-space: nowrap; }
+.pq-crumbs { display: flex; align-items: center; gap: var(--pq-rem-500); min-width: 0; max-width: var(--builder-crumbs-max, calc(50% - var(--pq-logo))); overflow: hidden; font-size: var(--pq-crumb-size); color: var(--color-ink-soft); white-space: nowrap; }
+.pq-app[data-phone] { --builder-logo-pos: absolute; --builder-logo-transform: translate(-50%, -50%); --builder-crumbs-max: calc(50% - var(--pq-logo)); }
 .pq-crumb-now { overflow: hidden; text-overflow: ellipsis; color: var(--color-ink); font-weight: 700; }
 
 .pq-icon-button {
