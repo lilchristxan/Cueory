@@ -3574,6 +3574,22 @@
   --dg-target-shadow: 0 0 0 0.25rem var(--dg-copper), 0 0 1.625rem 0.375rem rgb(217 151 106 / 0.45);
 }
 
+/* The open "more" menu of the cards, practice quiz and fill-in builders. It hangs from the window's edge while the builders'
+   960 px column is centred, so on a wide window its left edge would cut a button in the column down to a sliver too small to
+   tap. There the width settles to the nearest step of the column's 44 px buttons, 318 to 362 px: a button at the edge is
+   covered, or 26 px of it show. The start is where that edge first falls 26 px into a button, from the window's centre. */
+:root {
+  --builder-menu-width: 21.25rem;     /* 340 px */
+  --builder-menu-least: 19.875rem;    /* 318 px */
+  --builder-menu-step: 2.75rem;       /* 44 px */
+  --builder-menu-start: 40.4375rem;   /* 647 px: 313 px from the centre, the 16 px beside the menu, and its least width */
+}
+@media (width >= 72rem) {
+  @supports (width: mod(1px, 1px)) {
+    :root { --builder-menu-width: calc(var(--builder-menu-least) + mod(50vw - var(--builder-menu-start), var(--builder-menu-step))); }
+  }
+}
+
 /* The fill-in builder (/fill-in, Christian's approved boards 2026-12-05). Sizes copy the boards; colours are the existing tokens. */
 :root {
   --fi-phone-max: 39.99rem;           /* the phone layout's widest screen; the page reads it so the breakpoint lives only here */
@@ -3586,7 +3602,7 @@
   --fi-stage-width: 49.5rem;          /* 792 px: the practice card, 760 px of it inside the side padding */
   --fi-logo-emblem: 2.25rem;          /* 36 px: the emblem in the top bar */
   --fi-popover-width: 20rem;          /* 320 px */
-  --fi-menu-width: 11rem;
+  --fi-menu-width: var(--builder-menu-width);
   --fi-hover: color-mix(in srgb, var(--color-ink) 10%, transparent);
   --fi-shadow: 0 1.125rem 2.75rem rgb(0 0 0 / 0.5);
   --fi-scrim: rgb(0 0 0 / 0.6);
@@ -3660,7 +3676,7 @@
   --pq-dialog-width: 30rem;           /* 480 px */
   --pq-dialog-wide: 65rem;            /* 1040 px: the import dialog */
   --pq-dialog-tall: 50.25rem;         /* 804 px */
-  --pq-menu-width: 21.25rem;          /* 340 px */
+  --pq-menu-width: var(--builder-menu-width);
   --pq-head-height: 4.5rem;           /* 72 px: dialog heading */
   --pq-tabs-height: 3.25rem;          /* 52 px */
   --pq-foot-height: 5.25rem;          /* 84 px */
@@ -3843,7 +3859,7 @@
   --fc-round: 3.5rem;               /* 56 px: the small study buttons */
   --fc-flip-width: 5.5rem;          /* 88 px */
   --fc-flip-height: 4rem;           /* 64 px */
-  --fc-menu-width: 21.25rem;        /* 340 px */
+  --fc-menu-width: var(--builder-menu-width);
   --fc-menu-row: 3rem;              /* 48 px */
   --fc-dialog-head: 4.5rem;         /* 72 px: a dialog's title row */
   --fc-dialog-width: 40rem;         /* the import and shortcuts dialogs */

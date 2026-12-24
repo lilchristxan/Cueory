@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { hasStoredSession, PROFILE_AUTH_STORAGE_KEY, PROFILE_SIGNIN_NEXT, redirectIfSignedOut } from '../../src/scripts/profileredirect';
+import { parkModuleScripts } from '../../src/scripts/profilescripts';
 
 describe('hasStoredSession', () => {
   it('accepts a Supabase session JSON with access_token', () => {
@@ -54,5 +55,24 @@ describe('redirectIfSignedOut', () => {
       },
     });
     expect(replaceSignedIn).not.toHaveBeenCalled();
+  });
+});
+
+describe('parked script files', () => {
+  it('leaves no script file for a browser to read ahead and fetch, and keeps inline scripts as they were', () => {
+    const html = '<script type="module">a()</script><script type="module" src="/_astro/a.js"></script><script src="/register-sw.js" defer></script>';
+    expect(parkModuleScripts(html)).toBe(
+      '<script type="module">a()</script><template data-module-src="/_astro/a.js"></template><script src="/register-sw.js" defer></script>',
+    );
+  });
+
+  it('stops the build when a script file is written another way', () => {
+    expect(() => parkModuleScripts('<script defer src="/_astro/a.js"></script>')).toThrow(/profile/);
+  });
+
+  it('is applied to the built page', () => {
+    const html = readFileSync(new URL('../../dist/profile.html', import.meta.url), 'utf8');
+    expect(html).toContain('data-module-src="/_astro/');
+    expect(html).not.toMatch(/<script\b[^>]*\ssrc="\/_astro\//);
   });
 });
