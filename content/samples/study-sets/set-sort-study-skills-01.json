@@ -1,0 +1,96 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-sort-study-skills-01",
+  "title": "Sample: sort the foods",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "cueory-sample"
+  },
+  "sample": true,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "study-skills-01",
+      "kind": "sort",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "groups": [
+        {
+          "id": "fruit",
+          "name": "fruit"
+        },
+        {
+          "id": "vegetable",
+          "name": "vegetable"
+        },
+        {
+          "id": "grain",
+          "name": "grain"
+        }
+      ],
+      "entries": [
+        {
+          "id": "apple",
+          "text": "apple",
+          "group": "fruit"
+        },
+        {
+          "id": "pear",
+          "text": "pear",
+          "group": "fruit"
+        },
+        {
+          "id": "plum",
+          "text": "plum",
+          "group": "fruit"
+        },
+        {
+          "id": "carrot",
+          "text": "carrot",
+          "group": "vegetable"
+        },
+        {
+          "id": "spinach",
+          "text": "spinach",
+          "group": "vegetable"
+        },
+        {
+          "id": "onion",
+          "text": "onion",
+          "group": "vegetable"
+        },
+        {
+          "id": "rice",
+          "text": "rice",
+          "group": "grain"
+        },
+        {
+          "id": "oats",
+          "text": "oats",
+          "group": "grain"
+        }
+      ]
+    }
+  ],
+  "ext": {
+    "organizerFile": {
+      "id": "study-skills-01",
+      "lesson": "study-skills-01"
+    }
+  }
+}

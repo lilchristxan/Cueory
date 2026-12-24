@@ -1,0 +1,699 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-sample-math-practice",
+  "title": "Sample, held for nurse review",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "cueory-sample"
+  },
+  "sample": true,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "sample-step-1",
+      "kind": "math",
+      "activity": "step-builder",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "order": [
+        {
+          "k": "Order",
+          "v": "Drug X 500 mg by mouth every 8 hours"
+        },
+        {
+          "k": "On hand",
+          "v": "250 mg per 5 mL"
+        },
+        {
+          "bold": true,
+          "k": "Find",
+          "v": "How many mL do you give?"
+        }
+      ],
+      "solution": {
+        "feedRight": "<strong>10 mL is right.</strong> and it makes sense: the order is twice the strength on hand, so you give twice 5 mL. no rounding needed.",
+        "feedWrong": "<strong>not yet.</strong> the unit you want goes on top and the unit you are cancelling goes on the bottom. then check the number against the order.",
+        "result": 10,
+        "rightFactor": "strength",
+        "scratch": {
+          "circle": 2,
+          "lines": [
+            {
+              "c": 0,
+              "t": "500 ÷ 250 = 2"
+            },
+            {
+              "c": 0,
+              "t": "2 × 5 mL"
+            },
+            {
+              "c": 0,
+              "t": "= 10 mL"
+            }
+          ]
+        }
+      },
+      "given": {
+        "d": {
+          "unit": "",
+          "value": "1"
+        },
+        "n": {
+          "unit": "mg",
+          "value": "500"
+        }
+      },
+      "kicker": "Practice · step builder",
+      "label": {
+        "name": "Drug X",
+        "note": "100 mL bottle",
+        "strength": "250 mg / 5 mL",
+        "sub": "Sample oral suspension",
+        "tag": "Sample label"
+      },
+      "methods": [
+        {
+          "name": "Dimensional analysis",
+          "line": "500 mg × 5 mL ⁄ 250 mg = 10 mL"
+        },
+        {
+          "name": "Desired over have",
+          "line": "(500 mg ÷ 250 mg) × 5 mL = 10 mL"
+        },
+        {
+          "name": "Ratio & proportion",
+          "line": "250 mg : 5 mL = 500 mg : x, so x = 10 mL"
+        }
+      ],
+      "progress": {
+        "n": 4,
+        "total": 10,
+        "word": "question"
+      },
+      "roundUnit": "oral",
+      "tray": [
+        {
+          "id": "strength",
+          "factor": {
+            "d": {
+              "unit": "mg",
+              "value": "250"
+            },
+            "n": {
+              "unit": "mL",
+              "value": "5"
+            }
+          }
+        },
+        {
+          "id": "flipped",
+          "factor": {
+            "d": {
+              "unit": "mL",
+              "value": "5"
+            },
+            "n": {
+              "unit": "mg",
+              "value": "250"
+            }
+          }
+        },
+        {
+          "id": "grams",
+          "factor": {
+            "d": {
+              "unit": "mg",
+              "value": "1000"
+            },
+            "n": {
+              "unit": "g",
+              "value": "1"
+            }
+          }
+        },
+        {
+          "id": "hours",
+          "factor": {
+            "d": {
+              "unit": "",
+              "value": "1"
+            },
+            "n": {
+              "unit": "hours",
+              "value": "every 8"
+            }
+          }
+        }
+      ],
+      "unit": "mL",
+      "units": [
+        "mL",
+        "mg",
+        "tablets"
+      ]
+    },
+    {
+      "id": "sample-syringe-1",
+      "kind": "math",
+      "activity": "measure-it",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "order": [
+        {
+          "k": "Order",
+          "v": "Drug Y 5,000 units subcut every 12 hours"
+        },
+        {
+          "k": "On hand",
+          "v": "10,000 units per mL"
+        },
+        {
+          "bold": true,
+          "k": "Find",
+          "v": "Draw up the dose"
+        }
+      ],
+      "solution": {
+        "feedRight": "<strong>0.5 mL, right.</strong> 5,000 units is half of 10,000 units, so half of 1 mL.",
+        "scratch": {
+          "circle": 2,
+          "lines": [
+            {
+              "c": 0,
+              "t": "5,000 ÷ 10,000"
+            },
+            {
+              "c": 0,
+              "t": "= 0.5"
+            },
+            {
+              "c": 0,
+              "t": "0.5 mL"
+            }
+          ]
+        },
+        "target": 50
+      },
+      "alert": "Sample drug: second check",
+      "idle": "Set the plunger to the dose, then check.",
+      "kicker": "Practice · measure it",
+      "label": {
+        "name": "Drug Y",
+        "strength": "10,000 units / mL",
+        "sub": "Sample injection",
+        "tag": "Sample label"
+      },
+      "setup": "Setup: 5,000 units × 1 mL ⁄ 10,000 units",
+      "startV": 30,
+      "trail": "Injections · module 6 preview"
+    },
+    {
+      "id": "sample-pump-1",
+      "kind": "math",
+      "activity": "pump",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "order": [
+        {
+          "bold": true,
+          "k": "Order",
+          "v": "Infuse Solution Z 1,000 mL IV over 8 hours"
+        }
+      ],
+      "solution": {
+        "feedRight": "<strong>both are right.</strong> 125 mL/hr on the pump and 31 drops a minute by gravity.",
+        "scratch": {
+          "circle": 3,
+          "lines": [
+            {
+              "c": 0,
+              "t": "1000 ÷ 8 = 125"
+            },
+            {
+              "c": 0,
+              "t": "125 × 15 ÷ 60"
+            },
+            {
+              "c": 0,
+              "t": "= 31.25"
+            },
+            {
+              "c": 0,
+              "t": "31 gtt/min"
+            }
+          ]
+        }
+      },
+      "dropFactor": 15,
+      "hours": 8,
+      "kicker": "Practice · program the pump",
+      "notes": {
+        "bedside": "At the bedside: that is about 8 drops every 15 seconds.",
+        "checkLine": "Check: 125 mL/hr × 8 hr = 1,000 mL",
+        "drop": "You can't give part of a drop, so round to a whole number.",
+        "gravity": "Tubing: 15 drops per mL",
+        "gttLine": "125 mL/hr × 15 gtt/mL ÷ 60 min = 31.25 → 31 gtt/min",
+        "mathLine": "1,000 mL ÷ 8 hr = 125 mL/hr",
+        "pump": "Set mL/hr and volume"
+      },
+      "trail": "IV fluids · module 8 preview",
+      "volume": 1000
+    },
+    {
+      "id": "sample-safe-1",
+      "kind": "math",
+      "activity": "is-this-safe",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "patient": {
+        "name": "Mr. R · room 412",
+        "cells": [
+          {
+            "k": "Age",
+            "v": "72"
+          },
+          {
+            "k": "Weight",
+            "v": "176 lb"
+          },
+          {
+            "k": "Allergies",
+            "v": "None known"
+          },
+          {
+            "k": "Reason for stay",
+            "v": "Sample reason for stay"
+          }
+        ],
+        "tag": "Sample patient"
+      },
+      "order": [],
+      "steps": [
+        {
+          "m": "176 lb ÷ 2.2 = 80 kg",
+          "t": "Weight in kg"
+        },
+        {
+          "m": "80 kg × 1 mg/kg = 80 mg",
+          "t": "The dose this patient should get"
+        },
+        {
+          "m": "Ordered 120 mg, expected 80 mg\nthat is 1.5 mg/kg per dose",
+          "t": "Compare with the order"
+        }
+      ],
+      "solution": {
+        "rightIndex": 2,
+        "scratch": {
+          "circle": 3,
+          "lines": [
+            {
+              "c": 0,
+              "t": "176 ÷ 2.2 = 80 kg"
+            },
+            {
+              "c": 0,
+              "t": "80 × 1 = 80 mg"
+            },
+            {
+              "c": 1,
+              "t": "120 ≠ 80 ?"
+            },
+            {
+              "c": 0,
+              "t": "Call first"
+            }
+          ]
+        },
+        "why": [
+          "The order does not match the sample reference dose for this weight (120 mg ordered, 80 mg expected).",
+          "In this sample the answer is to hold it and ask the prescriber to clarify. Sample wording, not clinical guidance."
+        ]
+      },
+      "kicker": "Is this safe?",
+      "mar": {
+        "dose": "120 mg",
+        "due": "On the MAR · due 0900",
+        "freq": "every 12 hours",
+        "med": "Drug W",
+        "route": "subcut",
+        "slots": [
+          {
+            "due": true,
+            "t": "0900"
+          },
+          {
+            "due": false,
+            "t": "2100"
+          }
+        ]
+      },
+      "mathNote": "The math is quick. The safe decision is the point.",
+      "options": [
+        "Give 120 mg as ordered",
+        "Give 80 mg, the dose you worked out",
+        "Hold it and call the prescriber to clarify",
+        "Give it, then tell the charge nurse"
+      ],
+      "progress": {
+        "n": 2,
+        "total": 6,
+        "word": "case"
+      },
+      "reference": "For this practice set: the sample reference dose is ",
+      "referenceStrong": "1 mg/kg per dose"
+    },
+    {
+      "id": "sample-quiz-1",
+      "kind": "math",
+      "activity": "quiz",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "choices": [
+        "1 tablet",
+        "2 tablets",
+        "3 tablets",
+        "5 tablets"
+      ],
+      "order": [
+        {
+          "k": "Order",
+          "v": "Drug V 15 mg by mouth daily"
+        },
+        {
+          "k": "On hand",
+          "v": "5 mg tablets"
+        },
+        {
+          "bold": true,
+          "k": "Find",
+          "v": "How many tablets do you give?"
+        }
+      ],
+      "solution": {
+        "feedRight": "<strong>3 tablets is right.</strong> 15 mg ÷ 5 mg per tablet = 3 tablets.",
+        "feedWrong": "<strong>not yet.</strong> divide the dose ordered by the strength of one tablet.",
+        "rightIndex": 2,
+        "scratch": {
+          "circle": 1,
+          "lines": [
+            {
+              "c": 0,
+              "t": "15 ÷ 5 = 3"
+            },
+            {
+              "c": 0,
+              "t": "3 tabs"
+            }
+          ]
+        }
+      },
+      "art": {
+        "name": "Tablet",
+        "note": "5 mg each"
+      },
+      "crossed": [
+        3
+      ],
+      "kicker": "Module quiz · oral meds",
+      "progress": {
+        "n": 3,
+        "total": 10,
+        "word": "question"
+      }
+    }
+  ],
+  "ext": {
+    "mathPractice": {
+      "id": "sample-math-practice",
+      "status": "sample",
+      "activities": {
+        "is-this-safe": {
+          "name": "Is this safe?"
+        },
+        "measure-it": {
+          "name": "Measure it"
+        },
+        "pump": {
+          "name": "Program the pump"
+        },
+        "quiz": {
+          "name": "Quiz"
+        },
+        "step-builder": {
+          "name": "Step builder"
+        }
+      },
+      "label": "Sample, held for nurse review",
+      "modules": [
+        {
+          "name": "Math Refresh",
+          "number": "01",
+          "slug": "math-refresh"
+        },
+        {
+          "name": "Units & Conversions",
+          "number": "02",
+          "slug": "units-conversions"
+        },
+        {
+          "name": "Intake & Output",
+          "number": "03",
+          "slug": "intake-output"
+        },
+        {
+          "name": "Orders & Labels",
+          "number": "04",
+          "slug": "orders-labels"
+        },
+        {
+          "name": "Oral Meds",
+          "number": "05",
+          "slug": "oral-meds"
+        },
+        {
+          "name": "Injections & Syringes",
+          "number": "06",
+          "slug": "injections-syringes"
+        },
+        {
+          "name": "Weight-Based Dosing",
+          "number": "07",
+          "slug": "weight-based-dosing"
+        },
+        {
+          "name": "IV Fluids & Infusions",
+          "number": "08",
+          "slug": "iv-fluids-infusions"
+        },
+        {
+          "name": "Piggybacks & IV Push",
+          "number": "09",
+          "slug": "piggybacks-iv-push"
+        },
+        {
+          "name": "Critical-Care Drips",
+          "number": "10",
+          "slug": "critical-care-drips"
+        }
+      ],
+      "pages": [
+        {
+          "activity": "step-builder",
+          "module": "math-refresh"
+        },
+        {
+          "activity": "measure-it",
+          "module": "math-refresh"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "math-refresh"
+        },
+        {
+          "activity": "quiz",
+          "module": "math-refresh"
+        },
+        {
+          "activity": "step-builder",
+          "module": "units-conversions"
+        },
+        {
+          "activity": "measure-it",
+          "module": "units-conversions"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "units-conversions"
+        },
+        {
+          "activity": "quiz",
+          "module": "units-conversions"
+        },
+        {
+          "activity": "step-builder",
+          "module": "intake-output"
+        },
+        {
+          "activity": "measure-it",
+          "module": "intake-output"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "intake-output"
+        },
+        {
+          "activity": "quiz",
+          "module": "intake-output"
+        },
+        {
+          "activity": "step-builder",
+          "module": "orders-labels"
+        },
+        {
+          "activity": "measure-it",
+          "module": "orders-labels"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "orders-labels"
+        },
+        {
+          "activity": "quiz",
+          "module": "orders-labels"
+        },
+        {
+          "activity": "step-builder",
+          "module": "oral-meds"
+        },
+        {
+          "activity": "measure-it",
+          "module": "oral-meds"
+        },
+        {
+          "activity": "pump",
+          "module": "oral-meds"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "oral-meds"
+        },
+        {
+          "activity": "quiz",
+          "module": "oral-meds"
+        },
+        {
+          "activity": "step-builder",
+          "module": "injections-syringes"
+        },
+        {
+          "activity": "measure-it",
+          "module": "injections-syringes"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "injections-syringes"
+        },
+        {
+          "activity": "quiz",
+          "module": "injections-syringes"
+        },
+        {
+          "activity": "step-builder",
+          "module": "weight-based-dosing"
+        },
+        {
+          "activity": "measure-it",
+          "module": "weight-based-dosing"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "weight-based-dosing"
+        },
+        {
+          "activity": "quiz",
+          "module": "weight-based-dosing"
+        },
+        {
+          "activity": "step-builder",
+          "module": "iv-fluids-infusions"
+        },
+        {
+          "activity": "measure-it",
+          "module": "iv-fluids-infusions"
+        },
+        {
+          "activity": "pump",
+          "module": "iv-fluids-infusions"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "iv-fluids-infusions"
+        },
+        {
+          "activity": "quiz",
+          "module": "iv-fluids-infusions"
+        },
+        {
+          "activity": "step-builder",
+          "module": "piggybacks-iv-push"
+        },
+        {
+          "activity": "measure-it",
+          "module": "piggybacks-iv-push"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "piggybacks-iv-push"
+        },
+        {
+          "activity": "quiz",
+          "module": "piggybacks-iv-push"
+        },
+        {
+          "activity": "step-builder",
+          "module": "critical-care-drips"
+        },
+        {
+          "activity": "measure-it",
+          "module": "critical-care-drips"
+        },
+        {
+          "activity": "is-this-safe",
+          "module": "critical-care-drips"
+        },
+        {
+          "activity": "quiz",
+          "module": "critical-care-drips"
+        }
+      ]
+    }
+  }
+}

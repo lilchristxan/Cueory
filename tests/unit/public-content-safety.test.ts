@@ -93,6 +93,14 @@ const publicFiles: Record<string, PublicFile> = {
   'samples/math-course/course.json': { kind: 'sample', sha256: '28345529b431e47a03a800a4ab5c747c984a573f16195ac337ce3c54f6ed8760' },
   // Math case studies: made-up drugs, patients and orders (samplamide, practisol and the like), held for nurse review.
   'samples/math-cases.json': { kind: 'sample', sha256: '0dfe164635e03921fee589d3094d4de20e08dca926fb1942e6757c509c58a6b5' },
+  // Sample study sets (2026-12-24): the samples in this list in the study-set format, written by
+  // scripts/build-sample-sets.mjs. No new text; tests/unit/sample-sets.test.ts checks each one against its source.
+  'samples/study-sets/set-cards-study-skills-01.json': { kind: 'sample', sha256: '9a2499cafae3cd154172386bdd07a30f62e77ec76f70da1de7ec065c8a587318' },
+  'samples/study-sets/set-fill-in-study-skills-01.json': { kind: 'sample', sha256: '042097ad2df529f2cdc29b946a25fc312f0addf4a6e9bd27d59008e06c7fe621' },
+  'samples/study-sets/set-questions-study-skills-01.json': { kind: 'sample', sha256: 'd97a70b1f658b7052206b91bb9085720255e16fa430dda9f65e1659b70cd8a86' },
+  'samples/study-sets/set-sample-math-cases.json': { kind: 'sample', sha256: 'ef6438989d8f2dfa05e8c15ac6b93310c0c4e1ea79d1f5afed3a1a0ec576b43f' },
+  'samples/study-sets/set-sample-math-practice.json': { kind: 'sample', sha256: '737f4d9ed60c2d658030da3c1db75b58286c34e4b8fc162836c9fffb0000ce46' },
+  'samples/study-sets/set-sort-study-skills-01.json': { kind: 'sample', sha256: '2e1a835e5b6c64760504eddce69a5b7efd5e44a47499332429663a12c44266fd' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
