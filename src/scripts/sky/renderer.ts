@@ -44,6 +44,10 @@ export function isSoftwareRenderer(gl: WebGLRenderingContext): boolean {
 
 /** The longest a full-size frame may take, in milliseconds. Well above a 30 fps frame, so only a struggling device stops. */
 export const SLOW_FRAME_MS = 100;
+/** Past this no second try is needed: a page that is only busy does not look this slow. */
+const FAR_TOO_SLOW_MS = 4 * SLOW_FRAME_MS;
+/** The sky is timed again when it has to draw this many times the pixels it was last timed for. */
+const LARGE_GROWTH = 1.5;
 
 /** True when the browser hides the real graphics chip: WebKit answers "Apple GPU" on every machine, software ones too. */
 export function hidesRenderer(gl: WebGLRenderingContext): boolean {
@@ -57,7 +61,8 @@ export function hidesRenderer(gl: WebGLRenderingContext): boolean {
 
 /**
  * Times a quarter-size frame and scales it up. Reading one pixel back makes the browser finish the drawing first. The
- * faster of two tries counts, so a page that is only busy loading is not mistaken for a slow device.
+ * faster of two tries counts, so a page that is only busy loading is not mistaken for a slow device; a first try far over
+ * the limit settles it, so a very slow device is not held up twice.
  */
 export function drawsTooSlowly(gl: WebGLRenderingContext, draw: (width: number, height: number) => void, width: number, height: number, now = () => performance.now()): boolean {
   if (width <= 0 || height <= 0) return false;
@@ -71,7 +76,9 @@ export function drawsTooSlowly(gl: WebGLRenderingContext, draw: (width: number, 
   };
   // The first draw also finishes compiling the shader, so it is one pixel and not timed.
   once(1, 1);
-  return once(w, h) * 4 > SLOW_FRAME_MS && once(w, h) * 4 > SLOW_FRAME_MS;
+  const first = once(w, h) * 4;
+  if (first <= SLOW_FRAME_MS) return false;
+  return first > FAR_TOO_SLOW_MS || once(w, h) * 4 > SLOW_FRAME_MS;
 }
 
 function compile(gl: WebGLRenderingContext, kind: number, source: string): WebGLShader | null {
@@ -200,19 +207,30 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
     context.drawArrays(context.TRIANGLES, 0, 3);
   }
 
-  if (hidesRenderer(context)) {
+  const mustTime = hidesRenderer(context);
+  /** How many pixels the last timing was for; 0 until the canvas has been timed. */
+  let timedPixels = 0;
+  /**
+   * False when a browser that hides its chip draws too slowly here. A page opened in a background tab has no size yet, so
+   * it is timed on its first visible frame; a window that has grown a lot since is timed again.
+   */
+  function fastEnough(): boolean {
+    const pixels = Math.max(0, viewportWidth) * Math.max(0, viewportHeight);
+    if (!mustTime || pixels === 0 || (timedPixels > 0 && pixels < timedPixels * LARGE_GROWTH)) return true;
+    timedPixels = pixels;
     const slow = drawsTooSlowly(context, (width, height) => {
       context.viewport(0, 0, width, height);
       draw(width, height);
     }, viewportWidth, viewportHeight);
-    if (slow) {
-      active = false;
-      observer?.disconnect();
-      context.deleteBuffer(buffer);
-      context.deleteProgram(program);
-      return null;
-    }
-    if (viewportWidth > 0 && viewportHeight > 0) context.viewport(0, 0, viewportWidth, viewportHeight);
+    context.viewport(0, 0, viewportWidth, viewportHeight);
+    return !slow;
+  }
+  if (!fastEnough()) {
+    active = false;
+    observer?.disconnect();
+    context.deleteBuffer(buffer);
+    context.deleteProgram(program);
+    return null;
   }
 
   function schedule() {
@@ -232,6 +250,10 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       lastDraw = now;
       // DPR can change when moving a window to another display.
       resize();
+      if (!fastEnough()) {
+        fallback();
+        return;
+      }
       if (viewportWidth > 0 && viewportHeight > 0) draw(viewportWidth, viewportHeight);
     }
     schedule();

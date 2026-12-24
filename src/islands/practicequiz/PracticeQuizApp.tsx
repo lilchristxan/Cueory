@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useAnnounce } from '../studyset/useAnnounce';
+import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
+import { hasOwnApostrophe } from '../../study-set/older/cells';
 import { Builder, type FocusRequest } from './Builder';
 import { quizToCsv } from './csv';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
-import { ImportDialog } from './ImportDialog';
 import { MoreMenu } from './MoreMenu';
 import { PrintSheet, defaultPrintOptions, type PrintOptions } from './PrintSheet';
-import { blankQuiz, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
+import { blankQuiz, isBlankQuestion, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Quiz } from './quiz';
 import { quizStore } from './quizstore';
 import { Taker } from './Taker';
+import { useStudyAs } from '../study-as/useStudyAs';
 
 interface Props {
   /** Where the Sign in to save link goes. */
@@ -21,7 +24,7 @@ interface Props {
 
 type Access = 'signedOut' | 'signedIn';
 type View = 'build' | 'take';
-type DialogName = 'import' | 'print' | 'shortcuts' | null;
+type DialogName = 'print' | 'shortcuts' | null;
 
 /** The cueory emblem at the top middle (the same brand v1.0 files and .logo classes as Wordmark.astro; never retyped). */
 function Logo() {
@@ -100,8 +103,9 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
-  const [live, setLive] = useState('');
+  const [live, setLive] = useAnnounce();
   const moreButton = useRef<HTMLButtonElement>(null);
+  const studyAs = useStudyAs(phone, moreButton, view === 'build', () => ({ tool: 'quiz', quiz }));
   const printFromMenu = useRef(false);
   const moreReturn = { get current() { return printFromMenu.current ? moreButton.current : null; } };
   const importButton = useRef<HTMLButtonElement>(null);
@@ -139,6 +143,19 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setQuizState(update);
     setProblem(null);
   }, []);
+
+  const importQuestions = (added: Quiz) => {
+    const merged = mergeImported(quiz, added.questions);
+    setQuiz(() => (quiz.title.trim() ? merged.quiz : { ...merged.quiz, title: added.title }));
+    const { left } = merged;
+    const noun = (count: number) => (count === 1 ? 'question' : 'questions');
+    setLive(
+      `${merged.added.length} ${noun(merged.added.length)} imported.` +
+        (left > 0 ? ` ${left} ${noun(left)} not imported: a quiz holds up to ${LIMITS.questions} questions.` : ''),
+    );
+  };
+
+  const importer = useStudySetDialog('quiz', { current: quiz, onImport: importQuestions, returnFocus: moreButton }, view === 'build');
 
   const used = useMemo(() => ready(quiz), [quiz]);
   const sheetQuiz = useMemo(() => {
@@ -182,10 +199,20 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setView('take');
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     setMenu(false);
     if (!check()) return;
-    download(`${slug(quiz.title)}.csv`, quizToCsv(used.quiz));
+    // This file has no place for a picture or a one-answer select-all question, so the dialog says so first.
+    if (used.quiz.questions.some((question) => question.image !== '' || question.answerType)) {
+      moreButton.current?.focus();
+      importer.open({ tab: 'export' });
+      return;
+    }
+    // `quizToCsv` guards its own cells, and only misses an apostrophe that is part of the text.
+    const marked = used.quiz.questions.some(({ text, explanation, choices }) => [text, explanation, ...choices.map((choice) => choice.text)].some(hasOwnApostrophe));
+    const csv = marked ? await importer.older() : quizToCsv(used.quiz);
+    if (csv === null) return;
+    download(`${slug(quiz.title)}.csv`, csv);
     // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
     moreButton.current?.focus();
   };
@@ -197,24 +224,18 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setDialog('print');
   };
 
+  const openStudyAs = () => {
+    setMenu(false);
+    moreButton.current?.focus();
+    studyAs.open();
+  };
+
   const print = () => {
     flushSync(() => {
       setPrintOrder(options.shuffle ? shuffled(used.quiz.questions.map((question) => question.id)) : null);
       setDialog(null);
     });
     window.print();
-  };
-
-  const importQuestions = (questions: Question[]) => {
-    const merged = mergeImported(quiz, questions);
-    setQuiz(() => merged.quiz);
-    const { added, left } = merged;
-    setDialog(null);
-    const noun = (count: number) => (count === 1 ? 'question' : 'questions');
-    setLive(
-      `${added.length} ${noun(added.length)} imported.` +
-        (left > 0 ? ` ${left} ${noun(left)} not imported: a quiz holds up to ${LIMITS.questions} questions.` : ''),
-    );
   };
 
   const requestFocused = useCallback(() => setFocusRequest(null), []);
@@ -237,8 +258,9 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   );
 
   const menuItems = [
-    { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: exportCsv },
+    { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: () => void exportCsv() },
     { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: openPrint, separatorBefore: true },
+    ...(quiz.questions.every(isBlankQuestion) ? [] : [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="retake" />, onSelect: openStudyAs, separatorBefore: true }]),
   ];
 
   const shortcutsButton = (
@@ -251,7 +273,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const crumb = taking ? quiz.title.trim() || 'New quiz' : 'New quiz';
 
   return (
-    <div className="pq-app" data-phone={phone ? '' : undefined} data-view={view}>
+    <>
+    <div className="pq-app" hidden={studyAs.studying} data-phone={phone ? '' : undefined} data-view={view}>
       <header className="pq-bar" data-study-bar>
         {taking ? (
           <button type="button" className="pq-icon-button" aria-label="Back to editing" onClick={edit}><Icon name="left" /></button>
@@ -314,7 +337,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
               quiz={quiz}
               onQuiz={setQuiz}
               onAnnounce={setLive}
-              onImport={() => setDialog('import')}
+              onImport={() => importer.open()}
               importRef={importButton}
               problem={problem}
               focusRequest={focusRequest}
@@ -330,7 +353,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
 
       <PrintSheet quiz={sheetQuiz} options={options} />
 
-      {dialog === 'import' ? <ImportDialog onClose={() => setDialog(null)} onImport={importQuestions} /> : null}
+      {importer.node}
       {dialog === 'shortcuts' ? (
         <Dialog title="Keyboard shortcuts" onClose={() => setDialog(null)}>
           <dl className="pq-shortcuts">
@@ -375,6 +398,8 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
         </Dialog>
       ) : null}
     </div>
+    {studyAs.screen}
+    </>
   );
 }
 

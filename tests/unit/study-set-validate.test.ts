@@ -6,6 +6,9 @@ import questions from '../../content/questions/study-skills-01.json';
 import mathCases from '../../content/samples/math-cases.json';
 import mathPractice from '../../content/samples/math-practice.json';
 import { CASE_STEP_ANSWER_FIELDS, LIMITS, MATH_ANSWER_FIELDS } from '../../src/study-set/types';
+import type { ActivityId, Problem as MathProblem } from '../../src/lib/math-board/problems';
+import { problemsToSet, withoutWorking } from '../../src/study-set/adapters/math';
+import { parse } from '../../src/study-set/json';
 import { validate, type Problem, type ProblemCode } from '../../src/study-set/validate';
 
 type Obj = Record<string, any>;
@@ -173,6 +176,12 @@ describe('study set: limits', () => {
 });
 
 describe('study set: limit edge cases', () => {
+  it('holds 2,000 items of any kinds, and has too many one over', () => {
+    const fill = (n: number) => (set: Obj) => { while (set.items.length < n) set.items.push({ id: `more-${set.items.length}`, kind: 'later' }); };
+    expect(codes(fill(1999))).toEqual([]);
+    expect(codes(fill(2000))).toEqual([]);
+    expectOnly(fill(2001), 'too-many', 'items');
+  });
   it('counts whitespace-only text as too short', () => {
     expectOnly((set) => { set.title = '   '; }, 'too-short', 'title');
   });
@@ -248,11 +257,28 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'diagram').links[0].id = 's1'; }, 'duplicate-id', 'items[6].links[0].id');
     expectOnly((set) => { item(set, 'sort').entries[1].id = 'apple'; }, 'duplicate-id', 'items[5].entries[1].id');
   });
+  it('bad-time: a day that does not exist', () => {
+    for (const day of ['2026-02-31', '2026-02-29', '2026-04-31']) expectOnly((set) => { set.created = `${day}T00:00:00Z`; }, 'bad-time', 'created');
+    expect(codes((set) => { set.created = '2028-02-29T23:59:59.999Z'; })).toEqual([]);
+  });
   it('bad-time', () => {
     expectOnly((set) => { set.created = '18 Dec 2026'; }, 'bad-time', 'created');
     expectOnly((set) => { item(set, 'term').updated = '2026-13-40T99:00:00Z'; }, 'bad-time', 'items[0].updated');
     expectOnly((set) => { item(set, 'case').now = '8:45 PM'; }, 'bad-time', 'items[8].now');
     expectOnly((set) => { item(set, 'case').now = '2460'; }, 'bad-time', 'items[8].now');
+  });
+  it('not-https: an address no browser can open', () => {
+    for (const url of ['https://[', 'https://?', 'https://#', 'https://a b']) expectOnly((set) => { set.sources[0].url = url; }, 'not-https', 'sources[0].url');
+    expect(codes((set) => { set.sources[0].url = 'https://example.org/a b?c=é'; })).toEqual([]);
+  });
+  it('checks an address in a browser that has no URL.canParse', () => {
+    const canParse = Object.getOwnPropertyDescriptor(URL, 'canParse')!;
+    try {
+      Object.defineProperty(URL, 'canParse', { value: undefined, configurable: true });
+      expect(codes((set) => { set.sources[0].url = 'https://example.org/bees'; })).toEqual([]);
+    } finally {
+      Object.defineProperty(URL, 'canParse', canParse);
+    }
   });
   it('not-https', () => {
     expectOnly((set) => { set.sources[0].url = 'http://example.org'; }, 'not-https', 'sources[0].url');
@@ -320,6 +346,12 @@ describe('study set: every problem code', () => {
   });
   it('blank-not-in-back', () => expectOnly((set) => { item(set, 'term').blank = 'wax'; }, 'blank-not-in-back', 'items[0].blank'));
   it('no-blank', () => expectOnly((set) => { item(set, 'cloze').text = 'Bees make honey from flowers.'; }, 'no-blank', 'items[3].text'));
+  it('refuses a huge cloze without searching it for blanks', () => {
+    // The search takes time that grows with the square of the length: about 4 seconds for this one.
+    const start = performance.now();
+    expectOnly((set) => { item(set, 'cloze').text = '['.repeat(60_000); }, 'too-long', 'items[3].text');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
   it('empty-blank', () => {
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[]] from flowers.'; }, 'empty-blank', 'items[3].text');
     expectOnly((set) => { item(set, 'cloze').text = 'Bees make [[honey| ]] from flowers.'; }, 'empty-blank', 'items[3].text');
@@ -338,15 +370,15 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { delete item(set, 'note', 1).trashed; }, 'trashed-at-without-trash', 'items[10].trashedAt');
   });
   it('solution-not-allowed', () => {
-    const withoutCase = (set: Obj) => { set.sample = false; set.items.splice(8, 1); };
+    const withoutCase = (set: Obj) => { set.sample = false; set.items.splice(8, 1); item(set, 'math').crossed = []; };
     expect(codes(withoutCase)).toEqual(['solution-not-allowed items[7].solution']);
     expect(codes((set) => { withoutCase(set); delete item(set, 'math').solution; })).toEqual([]);
   });
   it('sample-only: a case is never in a non-sample set, with or without a solution', () => {
-    expect(codes((set) => { set.sample = false; })).toEqual([
+    expect(codes((set) => { set.sample = false; item(set, 'math').crossed = []; })).toEqual([
       'solution-not-allowed items[7].solution', 'sample-only items[8]', 'solution-not-allowed items[8].solution',
     ]);
-    expectOnly((set) => { set.sample = false; delete item(set, 'math').solution; delete item(set, 'case').solution; }, 'sample-only', 'items[8]');
+    expectOnly((set) => { set.sample = false; item(set, 'math').crossed = []; delete item(set, 'math').solution; delete item(set, 'case').solution; }, 'sample-only', 'items[8]');
   });
   it('answer-outside-solution', () => {
     for (const field of MATH_ANSWER_FIELDS) {
@@ -372,12 +404,13 @@ describe('study set: every problem code', () => {
   });
 });
 
+/** The set with its math item replaced by the sample problem of `activity`, answers moved into `solution{}`. */
+const withActivity = (activity: string) => (set: Obj) => {
+  const { rest, solution } = split((mathPractice.problems as Obj)[activity], MATH_ANSWER_FIELDS);
+  set.items[7] = structuredClone({ ...common(rest.id, 'math'), ...rest, kind: 'math', solution });
+};
+
 describe('study set: math activity fields', () => {
-  /** The set with its math item replaced by the sample problem of `activity`, answers moved into `solution{}`. */
-  const withActivity = (activity: string) => (set: Obj) => {
-    const { rest, solution } = split((mathPractice.problems as Obj)[activity], MATH_ANSWER_FIELDS);
-    set.items[7] = structuredClone({ ...common(rest.id, 'math'), ...rest, kind: 'math', solution });
-  };
   const required: Record<string, string[]> = {
     'step-builder': ['label', 'given', 'tray', 'unit', 'units', 'roundUnit', 'methods'],
     'measure-it': ['label', 'alert', 'startV', 'setup', 'idle'],
@@ -393,6 +426,14 @@ describe('study set: math activity fields', () => {
       }
     });
   }
+  it('measure-it: the dose, targetV, is an answer and belongs in solution{}', () => {
+    const { targetV } = mathPractice.problems['measure-it'];
+    const set = validSet();
+    withActivity('measure-it')(set);
+    expect(set.items[7].solution.targetV).toBe(targetV);
+    expect(set.items[7].targetV).toBeUndefined();
+    expectOnly((s) => { withActivity('measure-it')(s); s.items[7].targetV = targetV; }, 'answer-outside-solution', 'items[7].targetV');
+  });
   it('rejects a quiz with only the common fields', () => {
     expect(codes((set) => { set.items[7] = { ...common('quiz-bare', 'math'), activity: 'quiz', order: [], kicker: '' }; })).toEqual([
       'required items[7].art', 'required items[7].choices', 'required items[7].crossed',
@@ -413,6 +454,114 @@ describe('study set: math activity fields', () => {
     expectOnly((set) => { item(set, 'math').crossed = [item(set, 'math').choices.length]; }, 'out-of-range', 'items[7].crossed[0]');
     expectOnly((set) => { item(set, 'math').crossed = [0.5]; }, 'wrong-type', 'items[7].crossed[0]');
     expectOnly((set) => { item(set, 'math').trail = 3; }, 'wrong-type', 'items[7].trail');
+  });
+});
+
+describe('study set: answers hidden deeper in a math problem or a case', () => {
+  const HIDDEN = [...MATH_ANSWER_FIELDS, 'solution'];
+  /** Every object inside `value`, with its path from the item. */
+  const inside = (value: unknown, path: Array<string | number> = []): Array<Array<string | number>> =>
+    (typeof value !== 'object' || value === null ? [] : [...(Array.isArray(value) ? [] : [path]), ...Object.entries(value).flatMap(([key, entry]) => (path.length === 0 && key === 'solution' ? [] : inside(entry, [...path, Array.isArray(value) ? Number(key) : key])))]);
+  const written = (index: number, path: Array<string | number>): string => path.reduce<string>((text, key) => (typeof key === 'number' ? `${text}[${key}]` : `${text}.${key}`), `items[${index}]`);
+  const put = (index: number, path: Array<string | number>, field: string) => (set: Obj) => { path.reduce<any>((value, key) => value[key], set.items[index])[field] = 1; };
+  const fill = (activity: string) => (set: Obj) => {
+    withActivity(activity)(set);
+    const { patient, order, now } = (mathPractice.problems.pump as Obj).chart as Obj;
+    Object.assign(set.items[7], structuredClone({ chart: { patient, order, now }, drugLabel: item(set, 'case').labels[0] }));
+  };
+
+  it('are refused in every part of every kind of problem, in a sample set and in any other', () => {
+    for (const activity of Object.keys(mathPractice.problems)) {
+      const set = validSet();
+      fill(activity)(set);
+      const paths = inside(set.items[7]);
+      for (const part of ['chart', 'chart.order', 'chart.patient', 'drugLabel', ...(activity === 'pump' ? ['notes'] : [])]) expect(paths.map((path) => path.join('.'))).toContain(part);
+      for (const path of paths) {
+        for (const field of HIDDEN.filter((name) => path.length > 0 || name !== 'solution')) {
+          expectOnly((s) => { fill(activity)(s); put(7, path, field)(s); }, 'answer-outside-solution', `${written(7, path)}.${field}`);
+        }
+      }
+      expect(codes((s) => { fill(activity)(s); s.sample = false; s.items.splice(8, 1); delete s.items[7].solution; s.items[7] = withoutWorking(activity as ActivityId, s.items[7]); put(7, ['chart'], 'rightIndex')(s); })).toEqual(['answer-outside-solution items[7].chart.rightIndex']);
+    }
+  });
+  it('are refused in every part of a case', () => {
+    for (const path of inside(item(validSet(), 'case'))) {
+      for (const field of [...new Set([...HIDDEN, ...CASE_STEP_ANSWER_FIELDS])].filter((name) => path.length > 0 || name !== 'solution')) {
+        expectOnly(put(8, path, field), 'answer-outside-solution', `${written(8, path)}.${field}`);
+      }
+    }
+  });
+  it('are found in fields this version does not know, once each, and nothing inside the solution counts', () => {
+    expectOnly((set) => { item(set, 'math').later = [{ deep: { why: { why: 'x' } } }]; }, 'answer-outside-solution', 'items[7].later[0].deep.why');
+    expectOnly((set) => { item(set, 'math').ext = { notes: { result: 4 } }; }, 'answer-outside-solution', 'items[7].ext.notes.result');
+    expect(codes((set) => { item(set, 'math').solution.more = { result: 4, solution: {} }; })).toEqual([]);
+  });
+  it('are found a hundred thousand levels down, and there are no answer fields in other kinds', () => {
+    let deep: Obj = { result: 4 };
+    for (let level = 0; level < 100_000; level += 1) deep = level % 2 ? { a: deep } : { a: [deep] };
+    const set = validSet();
+    item(set, 'math').later = deep;
+    const found = validate(set);
+    expect(found.map((problem) => problem.code)).toEqual(['answer-outside-solution']);
+    expect(found[0]!.path.endsWith('.result')).toBe(true);
+    expect(codes((s) => { item(s, 'term').ext = { result: 4, solution: {} }; })).toEqual([]);
+  });
+});
+
+describe('study set: the working of a math problem', () => {
+  const WORKING: Record<string, string[]> = {
+    'step-builder': ['methods'], pump: ['notes.drop', 'notes.bedside', 'notes.checkLine', 'notes.mathLine', 'notes.gttLine'],
+    'is-this-safe': ['steps'], quiz: ['crossed'], 'measure-it': ['setup'],
+  };
+  const problems = Object.values(mathPractice.problems) as unknown as MathProblem[];
+  const written = (activity: string): Obj => structuredClone(problemsToSet(problems.filter((problem) => problem.activity === activity), { id: 'set-not-sample', title: 'Mine', now: T, sample: false })) as unknown as Obj;
+  const at = (root: Obj, path: string): any => path.split('.').reduce<any>((value, key) => value[key], root);
+
+  it.each(Object.entries(WORKING))('%s: is refused in a set that is not a sample, field by field, and may stay in a sample', (activity, fields) => {
+    expect(validate(written(activity))).toEqual([]);
+    const source = (mathPractice.problems as Obj)[activity];
+    for (const field of fields) {
+      const set = written(activity);
+      const keys = field.split('.');
+      const holder = keys.length > 1 ? at(set.items[0], keys.slice(0, -1).join('.')) : set.items[0];
+      const filled = at(source, field);
+      holder[keys.at(-1)!] = filled.length > 0 ? filled : [0];
+      expect(validate(set).map(({ code, path }) => `${code} ${path}`), field).toEqual([`solution-not-allowed items[0].${field}`]);
+      expect(parse(JSON.stringify(set)).ok).toBe(false);
+      expect(validate({ ...set, sample: true })).toEqual([]);
+    }
+  });
+});
+
+describe('study set: answer names in another spelling', () => {
+  it('are refused too', () => {
+    for (const name of ['RIGHTINDEX', 'right_index', 'right-index', 'Right Index', 'correctIndex', 'correct_index', 'answers', 'Answer', 'Solution', 'feed right']) {
+      expectOnly((set) => { item(set, 'math').ext = { [name]: 1 }; }, 'answer-outside-solution', `items[7].ext.${name}`);
+      expectOnly((set) => { item(set, 'case').steps[0][name] = 1; }, 'answer-outside-solution', `items[8].steps[0].${name}`);
+    }
+  });
+});
+
+describe('study set: the chart and drug label of a math problem', () => {
+  const { patient, order, now } = (mathPractice.problems.pump as Obj).chart as Obj;
+  const withChart = (change: (math: Obj) => void) => (set: Obj) => {
+    withActivity('pump')(set);
+    set.items[7].chart = structuredClone({ patient, order, now });
+    set.items[7].drugLabel = structuredClone(item(set, 'case').labels[0]);
+    change(set.items[7]);
+  };
+  it('may be there or not', () => {
+    expect(codes(withChart(() => {}))).toEqual([]);
+    expect(codes(withChart((math) => { delete math.chart; delete math.drugLabel; }))).toEqual([]);
+  });
+  it('are checked like those of a case', () => {
+    expectOnly(withChart((math) => { math.chart = 'nobody'; }), 'wrong-type', 'items[7].chart');
+    expectOnly(withChart((math) => { delete math.chart.patient; }), 'required', 'items[7].chart.patient');
+    expectOnly(withChart((math) => { math.chart.patient.allergies = [1]; }), 'wrong-type', 'items[7].chart.patient.allergies[0]');
+    expectOnly(withChart((math) => { math.chart.order.dose.unit = 'cups'; }), 'bad-value', 'items[7].chart.order.dose.unit');
+    expectOnly(withChart((math) => { math.chart.now = '9 am'; }), 'bad-time', 'items[7].chart.now');
+    expectOnly(withChart((math) => { math.drugLabel = []; }), 'wrong-type', 'items[7].drugLabel');
+    expectOnly(withChart((math) => { math.drugLabel.marks = ['shiny']; }), 'bad-value', 'items[7].drugLabel.marks[0]');
   });
 });
 
@@ -509,6 +658,13 @@ describe('study set: note documents', () => {
     }
   });
   it('rejects a picture with no path', () => expectOnly(doc([{ type: 'image' }]), 'not-same-site', 'items[9].doc.content[0].attrs.src'));
+  it('rejects a link that could run code, and keeps ordinary and unusual ones', () => {
+    const link = (href: unknown) => doc([{ type: 'paragraph', content: [{ type: 'text', text: 'Bees', marks: [{ type: 'link', attrs: { href } }] }] }]);
+    for (const href of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,x', 'blob:https://example.org/1', 'filesystem:x', 5, ['javascript:alert(1)'], {}]) {
+      expectOnly(link(href), 'bad-value', 'items[9].doc.content[0].content[0].marks[0].attrs.href');
+    }
+    for (const href of ['https://example.org', '/learn', '#top', 'mailto:a@example.org', 'tel:555', 'file:///C:/syllabus.pdf', 'obsidian://open', 'example.org:8080/a', 'Chapter 3: notes', 'HTTP://example.org', 'learn/javascript:notes', '', null]) expect(codes(link(href)), String(href)).toEqual([]);
+  });
   it('finds pictures inside other nodes', () => {
     expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleSummary' }, { type: 'toggleBody', content: [{ type: 'image', attrs: { src: 'https://example.org/a.png' } }] }] }]), 'not-same-site', 'items[9].doc.content[0].content[1].content[0].attrs.src');
   });

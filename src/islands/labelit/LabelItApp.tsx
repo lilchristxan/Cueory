@@ -3,11 +3,10 @@ import { watchMedia } from '../notebook/floating';
 import { parseSet, type LabelSet } from '../labelit';
 import type { Picture } from './Canvas';
 import { Editor, ModeChoice } from './Editor';
+import { MAX_PICTURE_BYTES, PICTURE_TYPES, fitPicture, readAsAddress } from './fitpicture';
 import { Icon } from './icons';
 import { Review } from './Review';
 import {
-  MAX_PICTURE_CHARS,
-  capPictureSize,
   cardWords,
   cardsOf,
   createHistory,
@@ -26,9 +25,6 @@ import {
 const LESSON = '/learn/study-skills';
 /** The built-in picture's header until the student writes their own. */
 const BUILT_IN_HEADER = 'House';
-const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-/** The largest own picture, in bytes. It is read into this tab's memory only. */
-const MAX_PICTURE_BYTES = 10_000_000;
 
 /** The built-in picture's four boxes become four rectangles, in shares of the picture. */
 export function seedShapes(set: LabelSet): Shape[] {
@@ -66,55 +62,9 @@ function Logo() {
   );
 }
 
-function readPicture(file: File): Promise<Picture> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('read'));
-    reader.onload = () => {
-      const raw = String(reader.result);
-      const image = new Image();
-      image.onerror = () => reject(new Error('open'));
-      image.onload = () => {
-        const size = capPictureSize(image.naturalWidth, image.naturalHeight);
-        if (size.width === 0 || size.height === 0) {
-          reject(new Error('open'));
-          return;
-        }
-        if (size.width === image.naturalWidth && size.height === image.naturalHeight && raw.length <= MAX_PICTURE_CHARS) {
-          resolve({ src: raw, alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
-          return;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = size.width;
-        canvas.height = size.height;
-        const context = canvas.getContext('2d');
-        if (!context) {
-          if (raw.length > MAX_PICTURE_CHARS) {
-            reject(new Error('size'));
-            return;
-          }
-          resolve({ src: raw, alt: 'Your picture', width: image.naturalWidth, height: image.naturalHeight });
-          return;
-        }
-        // Lay see-through pictures on white paper (--picture-paper) before keeping as JPEG in tab memory only.
-        const paper = getComputedStyle(document.documentElement).getPropertyValue('--picture-paper').trim();
-        if (paper) {
-          context.fillStyle = paper;
-          context.fillRect(0, 0, size.width, size.height);
-        }
-        context.drawImage(image, 0, 0, size.width, size.height);
-        // Without the paper token a JPEG would turn see-through parts black, so keep PNG then.
-        const scaled = paper ? canvas.toDataURL('image/jpeg', 0.85) : canvas.toDataURL('image/png');
-        if (scaled.length > MAX_PICTURE_CHARS) {
-          reject(new Error('size'));
-          return;
-        }
-        resolve({ src: scaled, alt: 'Your picture', width: size.width, height: size.height });
-      };
-      image.src = raw;
-    };
-    reader.readAsDataURL(file);
-  });
+async function readPicture(file: File): Promise<Picture> {
+  const { src, width, height } = await fitPicture(await readAsAddress(file));
+  return { src, alt: 'Your picture', width, height };
 }
 
 interface BoardProps {

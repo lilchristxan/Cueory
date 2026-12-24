@@ -1,0 +1,139 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-questions-study-skills-01",
+  "title": "study-skills-01",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "cueory-sample"
+  },
+  "sample": true,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "fruit",
+      "kind": "mcq",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "stem": "Which of these is a fruit?",
+      "answerType": "single",
+      "choices": [
+        {
+          "id": "a",
+          "text": "an apple"
+        },
+        {
+          "id": "b",
+          "text": "a carrot"
+        },
+        {
+          "id": "c",
+          "text": "a slice of bread"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "rationale": "",
+      "choiceRationales": {
+        "a": "Apples are fruit.",
+        "b": "Carrots are vegetables.",
+        "c": "Bread is baked from flour, so it isn't a fruit."
+      }
+    },
+    {
+      "id": "weekdays",
+      "kind": "mcq",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "stem": "Which of these are days of the week?",
+      "answerType": "multiple",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Monday"
+        },
+        {
+          "id": "b",
+          "text": "March"
+        },
+        {
+          "id": "c",
+          "text": "Friday"
+        },
+        {
+          "id": "d",
+          "text": "Summer"
+        }
+      ],
+      "answer": [
+        "a",
+        "c"
+      ],
+      "rationale": "",
+      "choiceRationales": {
+        "a": "Monday is a day of the week.",
+        "b": "March is a month.",
+        "c": "Friday is a day of the week.",
+        "d": "Summer is a season."
+      }
+    },
+    {
+      "id": "hour",
+      "kind": "mcq",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "stem": "How many minutes are in one hour?",
+      "answerType": "single",
+      "choices": [
+        {
+          "id": "a",
+          "text": "30"
+        },
+        {
+          "id": "b",
+          "text": "60"
+        },
+        {
+          "id": "c",
+          "text": "100"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "rationale": "",
+      "choiceRationales": {
+        "a": "30 minutes is half an hour.",
+        "b": "One hour is 60 minutes.",
+        "c": "100 minutes is more than an hour and a half."
+      }
+    }
+  ],
+  "ext": {
+    "questionFile": {
+      "id": "study-skills-01",
+      "lesson": "study-skills-01"
+    }
+  }
+}

@@ -228,12 +228,12 @@ describe('renderer lifecycle', () => {
       let clock = 0;
       const left = [...costs];
       vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      const readPixels = vi.fn(() => { clock += left.shift() ?? 0; });
       Object.assign(f.gl, {
         RGBA: 9, UNSIGNED_BYTE: 10,
-        getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'Apple GPU',
-        readPixels: vi.fn(() => { clock += left.shift() ?? 0; }),
+        getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'Apple GPU', readPixels,
       });
-      return f;
+      return { ...f, readPixels };
     };
     afterEach(() => vi.restoreAllMocks());
 
@@ -246,8 +246,67 @@ describe('renderer lifecycle', () => {
       expect(f.onFallback).not.toHaveBeenCalled();
     });
 
+    it('does not draw a second test frame when the first is far over the limit', () => {
+      const f = hidden([400, 200, 3]);
+      expect(f.start()).toBeNull();
+      expect(f.readPixels).toHaveBeenCalledTimes(2);
+    });
+
+    it('times a page opened in a background tab on its first visible frame, and falls back when it is slow', () => {
+      const f = hidden([400, 40, 40]);
+      f.document.hidden = true;
+      const stop = f.start();
+      expect(stop).not.toBeNull();
+      expect(f.readPixels).not.toHaveBeenCalled();
+      f.document.hidden = false;
+      f.document.dispatchEvent(new Event('visibilitychange'));
+      f.tick(0);
+      expect(f.readPixels).toHaveBeenCalledTimes(3);
+      expect(f.onFallback).toHaveBeenCalledOnce();
+      expect(f.callbacks.size).toBe(0);
+      expect(f.gl.uniform2f).not.toHaveBeenCalledWith('R', 780, 1688);
+      stop?.();
+      expect(f.disconnect).toHaveBeenCalledOnce();
+    });
+
+    it('runs the sky in a background tab that turns out fast, timing it once', () => {
+      const f = hidden([400, 3]);
+      f.document.hidden = true;
+      const stop = f.start();
+      f.document.hidden = false;
+      f.document.dispatchEvent(new Event('visibilitychange'));
+      for (const time of [0, 34, 68]) f.tick(time);
+      expect(f.readPixels).toHaveBeenCalledTimes(2);
+      expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+      expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 780, 1688);
+      expect(f.onFallback).not.toHaveBeenCalled();
+      stop?.();
+    });
+
+    it('times again once after the window grows a lot, and not for a small change', () => {
+      for (const [costs, falls] of [[[400, 3, 400, 3], false], [[400, 3, 400, 200], true]] as const) {
+        const f = hidden([...costs]);
+        const stop = f.start();
+        f.tick(0);
+        f.canvas.getBoundingClientRect.mockReturnValue({ width: 420, height: 900 });
+        f.invalidateSize();
+        f.tick(34);
+        expect(f.readPixels).toHaveBeenCalledTimes(2);
+        f.canvas.getBoundingClientRect.mockReturnValue({ width: 1440, height: 900 });
+        f.invalidateSize();
+        f.tick(68);
+        f.tick(102);
+        expect(f.readPixels).toHaveBeenCalledTimes(4);
+        expect(f.onFallback).toHaveBeenCalledTimes(falls ? 1 : 0);
+        expect(f.callbacks.size).toBe(falls ? 0 : 1);
+        if (!falls) expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 2880, 1800);
+        stop?.();
+        vi.restoreAllMocks();
+      }
+    });
+
     it('starts at full size when frames are fast, or only one try was slow', () => {
-      for (const costs of [[400, 3], [400, 200, 3]]) {
+      for (const costs of [[400, 3], [400, 40, 3]]) {
         const f = hidden(costs);
         const stop = f.start();
         expect(stop).not.toBeNull();
