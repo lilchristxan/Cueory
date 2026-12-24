@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { saveCsv } from '../studyset/saveCsv';
 import { useAnnounce } from '../studyset/useAnnounce';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
@@ -71,17 +72,6 @@ function usePhone(): boolean {
 }
 
 const slug = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'practice-quiz';
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 const SHORTCUTS: [string, string][] = [
   ['Alt + Up or Down', 'Move the question you are in'],
@@ -210,9 +200,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     }
     // `quizToCsv` guards its own cells, and only misses an apostrophe that is part of the text.
     const marked = used.quiz.questions.some(({ text, explanation, choices }) => [text, explanation, ...choices.map((choice) => choice.text)].some(hasOwnApostrophe));
-    const csv = marked ? await importer.older() : quizToCsv(used.quiz);
-    if (csv === null) return;
-    download(`${slug(quiz.title)}.csv`, csv);
+    await saveCsv(`${slug(quiz.title)}.csv`, () => (marked ? importer.older() : quizToCsv(used.quiz)));
     // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
     moreButton.current?.focus();
   };

@@ -288,3 +288,59 @@ for (const [name, tool] of Object.entries(TOOLS)) {
     });
   });
 }
+
+for (const { name, item, menu } of [
+  { name: 'cards', item: 'CSV', menu: 'More actions' },
+  { name: 'practice quiz', item: 'CSV', menu: 'More actions' },
+  { name: 'fill-in', item: 'Export CSV', menu: 'More options' },
+]) {
+  test(`${name}: ${item} in the menu says when the file cannot be saved`, async ({ page }) => {
+    const tool = TOOLS[name]!;
+    const logged: string[] = [];
+    page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+    await markPanelsSeen(page);
+    await page.goto(tool.path);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+    await tool.write(page);
+    await page.evaluate(() => {
+      const real = URL.createObjectURL;
+      URL.createObjectURL = () => { URL.createObjectURL = real; throw new Error('forced by the test'); };
+    });
+    const said: string[] = [];
+    page.once('dialog', (box) => { said.push(box.message()); void box.accept(); });
+    const save = async () => {
+      await page.getByRole('button', { name: menu }).click();
+      await page.getByRole('menuitem', { name: item, exact: true }).click();
+    };
+    await save();
+    await expect.poll(() => said).toEqual(['The file could not be saved. Try again.']);
+    await expect.poll(() => logged.filter((text) => text.includes('forced by the test')).length).toBe(1);
+    await expect(page.getByRole('button', { name: menu })).toBeFocused();
+    await tool.kept(page);
+    const [saved] = await Promise.all([page.waitForEvent('download'), save()]);
+    expect(saved.suggestedFilename()).toMatch(/\.csv$/);
+  });
+}
+
+test('the open menu of each builder leaves no sliver of a button beside or under it', async ({ page }) => {
+  await markPanelsSeen(page);
+  // Leaving a builder with unsaved work asks first.
+  page.on('dialog', (box) => void box.accept());
+  const width = page.viewportSize()!.width;
+  // The menus sit over the first line, card or question from the phone's size up to where the column ends beside them.
+  const widths = width === 820 ? [768, 820, 912, 1024, 1180] : [width];
+  for (const name of ['cards', 'practice quiz', 'fill-in']) {
+    const tool = TOOLS[name]!;
+    await page.goto(tool.path);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+    await tool.write(page);
+    for (const each of widths) {
+      await page.setViewportSize({ width: each, height: page.viewportSize()!.height });
+      await page.getByRole('button', { name: tool.menu! }).click();
+      await expect(page.getByRole('menuitem', { name: 'Study this set as…' })).toBeVisible();
+      const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+      expect(result.violations.map((v) => `${name} at ${each}: ${v.id} ${v.nodes.map((node) => node.target.join(' ')).join(' | ')}`)).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  }
+});
