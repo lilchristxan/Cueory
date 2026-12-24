@@ -45,6 +45,11 @@ const join = (path: string, key: string | number): string =>
   typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key;
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+/** A time that exists: `Date` reads 31 February as 3 March, so the day must come back the same. */
+const isTime = (value: string): boolean => {
+  const time = TIME.test(value) ? new Date(value) : undefined;
+  return time !== undefined && !Number.isNaN(time.getTime()) && time.toISOString().startsWith(value.slice(0, 10));
+};
 const CLOCK = /^([01]\d|2[0-3])[0-5]\d$/;
 const BLANK = /\[\[([^\]]*)\]\]/g;
 const COURSE_IDS: readonly string[] = courses.map((course) => course.id);
@@ -203,7 +208,7 @@ class Checker {
 
   time(obj: Obj, key: string, path: string, optional = false): void {
     const value = this.str(obj, key, path, undefined, optional);
-    if (value !== undefined && !(TIME.test(value) && !Number.isNaN(Date.parse(value)))) {
+    if (value !== undefined && !isTime(value)) {
       this.add(join(path, key), 'bad-time', `"${key}" must be a UTC time such as 2026-12-18T17:00:00Z.`);
     }
   }

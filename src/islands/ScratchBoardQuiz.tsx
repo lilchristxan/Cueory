@@ -9,6 +9,7 @@ import ChoiceList from './ScratchBoardChoices';
 import { Art, Feedback, OrderCard, Rich } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
+import PretestOrder from './PretestOrder';
 
 /** Digits and Enter act only while focus is inside the question (`[data-question-scope]`), never from a board tool. */
 export function useChoiceKeys(count: number, setState: (fn: (s: ChoiceState) => ChoiceState) => void) {
@@ -47,7 +48,7 @@ export default function ScratchBoardQuiz({ problem: p, nav }: ActivityProps<Quiz
       speech={speech}
       primary={submitted ? { label: 'Try again', icon: 'arrow', onClick: () => setS(startChoices(p.crossed)) } : { label: 'Submit my answer (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
-      <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />
+      {nav.pretest && p.chart ? <PretestOrder chart={p.chart} label={p.drugLabel} rows={p.order} /> : <OrderCard rows={p.order} side={<div className="mb-tabside"><Art name="tablet" h={52} /><span className="mb-mono mb-tabnote">{p.art.note}</span></div>} />}
       <div className="mb-mt-16">
         <ChoiceList choices={p.choices} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="Answer choices" />
       </div>

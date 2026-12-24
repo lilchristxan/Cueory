@@ -1,0 +1,1 @@
+status: Practice quiz and study sets (plan P4b): `src/study-set/adapters/practice-quiz.ts` turns a practice quiz into a study set and back, and remembers when a one-answer question is select-all. No screen uses it yet.
