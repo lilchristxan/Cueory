@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const MODULE_FILE = /<script type="module" src="(\/_astro\/[^"]+)"><\/script>/g;
 
 export function parkModuleScripts(html: string): string {
-  const parked = html.replace(MODULE_FILE, '<script type="text/plain" data-module-src="$1"></script>');
+  const parked = html.replace(MODULE_FILE, '<template data-module-src="$1"></template>');
   if (/<script\b[^>]*\ssrc="\/_astro\//.test(parked)) {
     throw new Error('/profile: a script file is written in a way parkModuleScripts does not know');
   }
@@ -18,7 +18,7 @@ export function parkModuleScripts(html: string): string {
 
 export function profileScriptsIntegration() {
   return {
-    name: 'cueory-profile-scripts',
+    name: 'profile-scripts',
     hooks: {
       'astro:build:done': ({ dir }: { dir: URL }) => {
         const file = fileURLToPath(new URL('profile.html', dir));

@@ -59,7 +59,7 @@ test.describe('/profile signed-out redirect', () => {
     await expect
       .poll(() => page.evaluate(() => [...document.querySelectorAll('script[type="module"][src]')].map((script) => script.getAttribute('src'))))
       .toEqual(parked);
-    await expect(page.locator('script[data-module-src]')).toHaveCount(0);
+    await expect(page.locator('template[data-module-src]')).toHaveCount(0);
     const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname));
     for (const file of parked) expect(loaded).toContain(file);
   });

@@ -5,8 +5,8 @@
  * ProfilePage.tsx keeps its own async session check as the backstop for expired sessions.
  *
  * Safari and Firefox read ahead and fetch every `<script src>` they find in the HTML, even while this file is sending
- * the visitor away. So the build parks the page's script files (src/scripts/profilescripts.ts writes `data-module-src`
- * in place of `src`), and only a visitor with a stored session gets them, through startParkedScripts below.
+ * the visitor away. So the build parks the page's script files (src/scripts/profilescripts.ts writes a `<template
+ * data-module-src>` in place of each), and only a visitor with a stored session gets them, through startParkedScripts below.
  */
 export const PROFILE_AUTH_STORAGE_KEY = 'cueory-auth';
 export const PROFILE_SIGNIN_NEXT = '/signin?next=%2Fprofile';
@@ -43,7 +43,7 @@ export function redirectIfSignedOut(
 export function startParkedScripts(doc: Document | undefined): void {
   if (!doc) return;
   const start = () => {
-    for (const parked of doc.querySelectorAll<HTMLScriptElement>('script[data-module-src]')) {
+    for (const parked of doc.querySelectorAll<HTMLTemplateElement>('template[data-module-src]')) {
       const script = doc.createElement('script');
       script.type = 'module';
       script.async = false;

@@ -62,7 +62,7 @@ describe('parked script files', () => {
   it('leaves no script file for a browser to read ahead and fetch, and keeps inline scripts as they were', () => {
     const html = '<script type="module">a()</script><script type="module" src="/_astro/a.js"></script><script src="/register-sw.js" defer></script>';
     expect(parkModuleScripts(html)).toBe(
-      '<script type="module">a()</script><script type="text/plain" data-module-src="/_astro/a.js"></script><script src="/register-sw.js" defer></script>',
+      '<script type="module">a()</script><template data-module-src="/_astro/a.js"></template><script src="/register-sw.js" defer></script>',
     );
   });
 
