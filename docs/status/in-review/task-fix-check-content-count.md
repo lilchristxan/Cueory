@@ -1,0 +1,1 @@
+status: check-content count is 84 now that both the seven-rights math cases (#1572) and the practice-quiz template sample (#1480) are on staging; each PR pinned 83 on its own branch (#fix). The test now counts the .json and .csv files in content/ itself, so the next content file (#1599) needs no test edit.

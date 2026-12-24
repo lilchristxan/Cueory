@@ -85,16 +85,19 @@ const publicFiles: Record<string, PublicFile> = {
   'games/triage/sample-07.json': { kind: 'sample', sha256: 'f8a943ea37ae9494ba3bf1815c0158d7ed6dbf18a9011697c47040cc8215fbb5' },
   'label-it/study-skills-01.json': { kind: 'sample', sha256: '380109a1c13c28116d9f0cc58a2bbf42a1c8279d93500f84d6c0183eaa6b59f9' },
   'lessons/study-skills-01.json': { kind: 'placeholder', sha256: '9eff10936cdd78a2686350bc9e364c7eaab818d2d4da12c1c90afb3e1057bc03' },
-  'organizer/study-skills-01.json': { kind: 'sample', sha256: 'fc9c698f5fa9461d52a5ad7cde7183aa00d50a9153197b83d86114916bf7823d' },
+  'organizer/study-skills-01.json': { kind: 'sample', sha256: 'ed3b40af0748275c18d7213608584c7ff8b0631d6ee41a962b63913ca0f1e94c' },
   'questions/study-skills-01.json': { kind: 'sample', sha256: 'cdb586ab4efc4fc1ef2b6e69f2c3e92b09e7f8aad797c3ae6361260d2f7618d0' },
   // Lane 5 sheet templates: made-up everyday sample rows (the crossword and word path rows reuse public samples).
   // Math course question pages: made-up sample problems, held for nurse review.
-  'samples/math-practice.json': { kind: 'sample', sha256: '1fefedd48d62d36dfc04b37855bed2760f9ec60eb3e605691208d97ee2e1c2ee' },
-  'samples/math-course/course.json': { kind: 'sample', sha256: '17d86dce2de829a704d258aac424a08f43ba3792670d52bd4e90478260720125' },
+  'samples/math-practice.json': { kind: 'sample', sha256: '3944f0a92c6012499299411ab306018e2ed1a584747af53f6f31026e36d90ccc' },
+  'samples/math-course/course.json': { kind: 'sample', sha256: '28345529b431e47a03a800a4ab5c747c984a573f16195ac337ce3c54f6ed8760' },
+  // Math case studies: made-up drugs, patients and orders (samplamide, practisol and the like), held for nurse review.
+  'samples/math-cases.json': { kind: 'sample', sha256: '0dfe164635e03921fee589d3094d4de20e08dca926fb1942e6757c509c58a6b5' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
   'samples/templates/lesson-board.json': { kind: 'sample', sha256: '6941891e167effea10e04ddcbf5194277917e7717f5294d9cf5be1383aed016e' },
   'samples/templates/pillo.csv': { kind: 'sample', sha256: '9dc222f7565cab3fe61db7e2641e246d2aed26d4d10b3b215c9058b9b436d832' },
+  'samples/templates/practice-quiz.csv': { kind: 'sample', sha256: '90016af7ea583c271cb01e1275f8af104580d8e788934371f1a1e9eb0cf26b7e' },
   'samples/templates/word-path.csv': { kind: 'sample', sha256: 'b88754a0fbd4b4ffba1fe95bfdc2a9104a213031af3a72d6a08acc5e4a307fa8' },
   'videos/study-skills-01.json': { kind: 'empty-video-placeholder', sha256: '81ea27e6b2ef303ee616d2f5a59ed78a71bc8b09c9b93599628bc659ee2a4893' },
   'visuals/anatomy-digestive.json': { kind: 'visual-source-metadata', sha256: 'c9d7b0661f72c54847e6b09dd41a2f603015b7e134388d5285e6e90b16e412bb' },

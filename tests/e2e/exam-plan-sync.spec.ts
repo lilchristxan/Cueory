@@ -193,7 +193,7 @@ test.describe('exam date, signed in', () => {
     await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, '', [
       { course: 'med-surg-1', exam_date: SERVER_DATE },
     ]);
-    await expect(page.getByText('your setup answers')).toBeVisible();
+    await expect(page.getByText('Your setup answers')).toBeVisible();
     await expect(page.getByRole('button', { name: 'forget my progress on this device' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'download my progress' })).toHaveCount(0);
   });
@@ -421,7 +421,7 @@ for (const [name, query] of [['signed out', '&signed-out'], ['accounts off', '&a
     expect(await deviceAnswers(page)).toEqual({ course: 'med-surg-1', examDate: NEW_DATE, done: true });
 
     await open(page, 'progress', { course: 'med-surg-1', examDate: DEVICE_DATE, done: true }, query);
-    await expect(page.getByText('your setup answers')).toBeVisible();
+    await expect(page.getByText('Your setup answers')).toBeVisible();
     expect(await calls(page)).toEqual([]);
   });
 }

@@ -1,0 +1,24 @@
+---
+/**
+ * The fill-in builder (Christian's approved boards, 2026-12-05): write lines, select the words to blank, practise them, and
+ * print a worksheet with an answer key. Nothing is saved, so a visitor without an account can build, practise, export and
+ * print, and the one save button is "Sign in to save". The builder loads only here, never on another page.
+ */
+import Layout from '../layouts/Layout.astro';
+import FillInApp from '../islands/fillin/FillInApp';
+import { accountHref, accountsOpen } from '../config/site';
+import { accountsBuildEnv, accountsGateOpen } from '../config/accountsgate';
+import { draftsAllowed } from '../islands/anatomylab';
+import { draftBuildEnv } from '../lessons/draftgate';
+import '../styles/fillin.css';
+
+const accountsOn = accountsGateOpen(accountsOpen, accountsBuildEnv(process.env));
+const signInHref = accountsOn ? '/signin?next=%2Ffill-in' : accountHref;
+// Staging, previews and test builds only: ?preview=1 shows the signed-in buttons without an account.
+const previewAllowed = draftsAllowed(draftBuildEnv(process.env));
+---
+
+<Layout title="Fill-in" description="Write your own lines, blank the words you want to learn, practise them and print a worksheet." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
+  <FillInApp client:only="react" signInHref={signInHref} previewAllowed={previewAllowed} />
+  <noscript><p class="mx-auto max-w-page px-gutter py-section">The fill-in builder needs JavaScript.</p></noscript>
+</Layout>

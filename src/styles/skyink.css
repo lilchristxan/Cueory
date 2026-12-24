@@ -32,8 +32,41 @@
   background-color: var(--sky-ink-backplate);
   border-radius: var(--radius-md);
   inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
+  padding-inline: var(--spacing);
   box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
+/* D-pending: the course library has one block of words directly on the sky (the
+   heading and its link). It gets the same backing; the cards stay on solid
+   surface panels. Centered like the home headings (D-212). */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .courses-intro {
+  background-color: var(--sky-ink-backplate);
+  border-radius: var(--radius-md);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: var(--spacing) calc(var(--spacing) * 2);
+  box-shadow: 0 0 0 var(--spacing) var(--sky-ink-backplate);
+}
+
+/* The one-word heading never splits inside the word: at the smallest width
+   with large text it steps down to the next size token instead (the link
+   below it wraps by whole words). */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .courses-intro h1 {
+  font-size: clamp(var(--text-xl), 12vw, var(--text-2xl));
+  line-height: var(--text-2xl--line-height);
+}
+
+/* The "still building" strip sits at the very top of the sky. Its normal fade
+   (60% surface to transparent) leaves the small text about 3.3:1 over a day
+   sky, so on sky pages it takes the same 90% backing as the other words. */
+:root:is([data-sky-ink], :has(> body[data-living-sky])) .building-strip {
+  background-color: var(--sky-ink-backplate);
+  background-image: none;
 }
 
 :root:is([data-sky-ink], :has(> body[data-living-sky])) :is(.home-brand, .social-mark, [data-site-footer]) {
@@ -58,8 +91,8 @@
 @media (forced-colors: none) {
   :root:is([data-sky-ink], :has(> body[data-living-sky]))
     :is(.home-brand, .corner-button, [data-menu-search], [data-account-toggle],
-      .stage-tip, .copper-button, .explore-tile, .social-mark, .platter-vial,
-      .gs-nav, .games-dot, .games-stage-action, .gcard):focus-visible {
+      .stage-tip, .explore-tile, .social-mark, .platter-vial,
+      .gs-nav, .games-dot, .gcard):focus-visible {
     outline: var(--focus-width) solid var(--color-ink);
     outline-offset: var(--focus-offset);
     box-shadow: 0 0 0 var(--focus-offset) var(--color-page);
@@ -129,5 +162,23 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   :root:is([data-sky-ink], :has(> body[data-living-sky])) [data-reveal="shown"] {
     transition: translate var(--sky-ink-reveal-duration) ease-out;
+  }
+}
+
+/* Both wordmark images are in the page, and the day one shows until the sky ink is known. At night that would fetch
+   the day image and then hide it. While scripts run and the ink is not set yet (a few milliseconds, until the early
+   sky step), neither image renders, so only the matching one is ever fetched; the box keeps the artwork's shape so
+   nothing moves. Without scripts the theme rule shows one image as before. */
+@media (scripting: enabled) {
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo img {
+    display: none;
+  }
+
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo[data-logo="full"] {
+    aspect-ratio: 960 / 303;
+  }
+
+  :root:has(> body[data-living-sky]):not([data-sky-ink]) .logo[data-logo="emblem"] {
+    aspect-ratio: 384 / 428;
   }
 }

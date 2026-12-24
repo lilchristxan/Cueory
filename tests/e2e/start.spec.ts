@@ -199,7 +199,7 @@ test.describe('hardware keyboard', () => {
     await tabTo(page, firstCourse);
     await visibleKeyboardFocus(firstCourse);
     await page.keyboard.press('ArrowDown');
-    const nextCourse = page.getByRole('radio', { name: 'med-surg i', exact: true });
+    const nextCourse = page.getByRole('radio', { name: 'Med-surg I', exact: true });
     await expect(nextCourse).toBeChecked();
     await expect(nextCourse).toBeFocused();
     await visibleKeyboardFocus(nextCourse);

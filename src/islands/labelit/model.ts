@@ -339,3 +339,15 @@ export function zoomBy(zoom: number, direction: 1 | -1): number {
   const index = clamp((at < 0 ? ZOOM_STEPS.length - 1 : at) + direction, 0, ZOOM_STEPS.length - 1);
   return ZOOM_STEPS[index]!;
 }
+
+/** A student's own picture is scaled down so its longer side is at most this many pixels. */
+export const MAX_PICTURE_SIDE = 1280;
+/** A picture's data URL may be at most this long (about 1.5 MB of image data). */
+export const MAX_PICTURE_CHARS = 2_000_000;
+
+/** The size to draw an uploaded picture at so its longer side is at most `max` pixels. Never enlarges small pictures. */
+export function capPictureSize(width: number, height: number, max = MAX_PICTURE_SIDE): { width: number; height: number } {
+  if (!(width > 0) || !(height > 0)) return { width: 0, height: 0 };
+  const scale = Math.min(1, max / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}

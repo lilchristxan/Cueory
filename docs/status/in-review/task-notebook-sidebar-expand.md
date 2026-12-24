@@ -1,0 +1,1 @@
+status: the notebook sidebar's notebooks and parent pages now fold with a "-" (open) and "+" (closed) button, kept for the session only; "Add page inside" moved into the row's options menu so "+" only ever means expand (#task-notebook-sidebar-expand).

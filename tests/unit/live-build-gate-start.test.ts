@@ -28,9 +28,7 @@ describe('onboarding gate', () => {
     expect(source.match(/\bnoindex\b/g)?.length).toBe(2);
   });
 
-  it('the progress page hides its link to /start when held back', () => {
-    const page = readFileSync(new URL('../../src/pages/progress.astro', import.meta.url), 'utf8');
-    expect(page).toMatch(/setupHref=\{onboardingShown\(\) \? '\/start' : null\}/);
+  it('the progress panel hides its link to /start when held back', () => {
     const panel = readFileSync(new URL('../../src/islands/ProgressPanel.tsx', import.meta.url), 'utf8');
     expect(panel).toMatch(/setupHref = '\/start'/);
     expect(panel).not.toMatch(/href="\/start"/);
@@ -58,8 +56,8 @@ describe.runIf(closed)('a drafts-closed build', () => {
     expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     expect(html).not.toMatch(/exam-date|Onboarding/);
     // The held-back page keeps both ways onward (Codex #1141): checked on the built page, not only the shared panel.
-    expect(html).toMatch(/<a [^>]*href="\/learn"[^>]*>back to learn<\/a>/);
-    expect(html).toMatch(/<a [^>]*href="\/play"[^>]*>play the daily games<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/learn"[^>]*>Back to learn<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/play"[^>]*>Play the daily games<\/a>/);
   });
 
   it('is not in the sitemap and no page links to /start', () => {

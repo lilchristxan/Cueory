@@ -62,7 +62,7 @@ export const BODYPARTS3D_LICENSE_URL = 'https://creativecommons.org/licenses/by/
 /** The publisher describes the underlying reference geometry as an adult human male. */
 export const BODYPARTS3D_REFERENCE_NOTE = "Male's Anatomy (BodyParts3D reference model, adult human male)";
 export const BODYPARTS3D_REFERENCE_URL = 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html';
-export const FIXTURE_CREDIT = 'test shapes made in code for automated tests: not anatomy, not from BodyParts3D';
+export const FIXTURE_CREDIT = 'Test shapes made in code for automated tests: not anatomy, not from BodyParts3D';
 
 export function creditFor(system: Pick<AnatomySystem, 'fixture'>): string {
   return system.fixture ? FIXTURE_CREDIT : BODYPARTS3D_CREDIT;
@@ -74,8 +74,8 @@ export function creditFor(system: Pick<AnatomySystem, 'fixture'>): string {
  */
 export function releaseNoteFor(system: Pick<AnatomySystem, 'status' | 'model' | 'fixture'>): string {
   return system.status === 'draft' && !system.fixture
-    ? `draft model, built from ${system.model.release}`
-    : `model release: ${system.model.release}`;
+    ? `Draft model, built from ${system.model.release}`
+    : `Model release: ${system.model.release}`;
 }
 
 /**
@@ -135,8 +135,8 @@ export function pickedStructure(
  */
 export function anatomyFailureMessage(kind: 'layer' | 'picture', _cause: unknown): string {
   return kind === 'layer'
-    ? 'please try this layer again. if it still fails, choose another body system.'
-    : 'could not save the picture. please try again.';
+    ? 'Please try this layer again. If it still fails, choose another body system.'
+    : 'Could not save the picture. Please try again.';
 }
 
 /** Where a structure's name comes from, shown on its name card. */
@@ -694,7 +694,7 @@ export function layoutLabels(anchors: readonly LabelAnchor[], options: LayoutOpt
  * "no room to label: lower lobe of right lung." Empty when every label fits.
  */
 export function leftOutNote(names: readonly string[]): string {
-  return names.length === 0 ? '' : `no room to label: ${names.join('; ')}.`;
+  return names.length === 0 ? '' : `No room to label: ${names.join('; ')}.`;
 }
 
 /** What a label marked "(behind)" says, on screen and on pictures. */
@@ -850,9 +850,9 @@ export function findVisibleAnchors(
 export type ExportSize = 'phone' | 'wide' | 'square';
 
 export const EXPORT_SIZES: Readonly<Record<ExportSize, { width: number; height: number; label: string }>> = {
-  phone: { width: 1080, height: 1920, label: 'phone 1080×1920' },
-  wide: { width: 1920, height: 1080, label: 'wide 1920×1080' },
-  square: { width: 1080, height: 1080, label: 'square 1080×1080' },
+  phone: { width: 1080, height: 1920, label: 'Phone 1080×1920' },
+  wide: { width: 1920, height: 1080, label: 'Wide 1920×1080' },
+  square: { width: 1080, height: 1080, label: 'Square 1080×1080' },
 };
 
 /** "Right Kidney (organ)" → "right-kidney-organ". At most 60 characters, never empty unless the name has no letters. */
@@ -1077,7 +1077,7 @@ export function isLabMode(value: unknown): value is LabMode {
 
 /** The words on the mode switch: the mode is named, never shown by color alone. */
 export function modeLabel(mode: LabMode): string {
-  return mode === 'hide' ? 'hide: tap hides' : 'navigate: tap selects';
+  return mode === 'hide' ? 'Hide: tap hides' : 'Navigate: tap selects';
 }
 
 /** What a tap on a structure does: in a quiz round it always answers, whatever the mode. */

@@ -258,12 +258,12 @@ describe('pure published-question display states', () => {
   };
 
   it('has a clear loading state before a request finishes', () => {
-    expect(describePublishedQuestions(undefined)).toEqual({ status: 'loading', message: 'loading questions…' });
+    expect(describePublishedQuestions(undefined)).toEqual({ status: 'loading', message: 'Loading questions…' });
   });
 
   it('keeps the accounts-off message without asking for questions', () => {
     expect(describePublishedQuestions({ view: 'off' }))
-      .toEqual({ status: 'off', message: 'real questions open soon.' });
+      .toEqual({ status: 'off', message: 'Real questions open soon.' });
   });
 
   it('keeps the safe return path when signed out', () => {
@@ -273,13 +273,13 @@ describe('pure published-question display states', () => {
 
   it('calls an unpublished or missing concept empty, not failed', () => {
     expect(describePublishedQuestions({ view: 'not-found' }))
-      .toEqual({ status: 'empty', message: 'questions for this lesson are coming soon.' });
+      .toEqual({ status: 'empty', message: 'Questions for this lesson are coming soon.' });
   });
 
   it('uses a fixed, private-detail-free message when loading fails', () => {
     const failed = { view: 'failed', message: 'sample private server detail' } as unknown as QuestionsView;
     expect(describePublishedQuestions(failed))
-      .toEqual({ status: 'failed', message: "couldn't load questions. please try again." });
+      .toEqual({ status: 'failed', message: "Couldn't load questions. Please try again." });
     expect(JSON.stringify(describePublishedQuestions(failed))).not.toContain('sample private server detail');
   });
 

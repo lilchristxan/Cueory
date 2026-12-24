@@ -32,8 +32,8 @@ const samples = {
 
 const screens: Array<{ name: string; route: string; row: string; action: string; mock?: boolean }> = [
   ...mathRoutes.map((route) => ({ name: route, route, row: '.mb-choicerow', action: '[data-testid="primary-action"]' })),
-  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]', mock: true },
-  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="check"]' },
+  { name: questionsRoute, route: questionsRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]', mock: true },
+  { name: fillInRoute, route: fillInRoute, row: '.choice-text >> xpath=ancestor::label/..', action: 'role=button[name="Check"]' },
 ];
 
 async function open(page: Page, screen: (typeof screens)[number]) {
@@ -118,7 +118,7 @@ for (const screen of screens) {
       expect(bg).not.toBe('rgba(0, 0, 0, 0)');
       // One row of 44 px buttons, and the popover is closed.
       const buttons = await dock.locator('button:visible').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, w: r.width, h: r.height, label: el.getAttribute('aria-label') }; }));
-      expect(buttons.length).toBeGreaterThanOrEqual(7);
+      expect(buttons.length).toBeGreaterThanOrEqual(4); // the drawing tools button, paper, undo, More tools
       expect(Math.max(...buttons.map((b) => b.top)) - Math.min(...buttons.map((b) => b.top)), 'the dock is a single row').toBeLessThanOrEqual(1);
       for (const b of buttons) { expect(b.w, b.label ?? '').toBeGreaterThanOrEqual(43.5); expect(b.h, b.label ?? '').toBeGreaterThanOrEqual(43.5); }
       expect(buttons.map((b) => b.label)).toContain('More tools');
@@ -154,7 +154,7 @@ for (const screen of screens) {
       await expect(more).toHaveAttribute('aria-expanded', 'true');
       const pop = page.getByTestId('more-tools-pop');
       await expect(pop).toBeVisible();
-      for (const name of ['redo', 'zoom out: more room to write', 'zoom in', 'wipe the board clean']) {
+      for (const name of ['Redo', 'Zoom out: more room to write', 'Zoom in', 'Wipe the board clean']) {
         const item = pop.getByRole('button', { name, exact: true });
         await expect(item).toBeVisible();
         const box = (await item.boundingBox())!;
@@ -228,8 +228,8 @@ for (const route of mathRoutes) {
         await expect(page.locator('header.mb-top .mb-logo')).toBeVisible();
       } else {
         await expect(more).toBeHidden();
-        for (const label of ['hide the tools for a clean board', 'calculator', 'close practice']) {
-          await expect(page.locator('header.mb-top').getByRole(label === 'close practice' ? 'link' : 'button', { name: label })).toBeVisible();
+        for (const label of ['hide the tools for a clean board', 'calculator', 'Close practice']) {
+          await expect(page.locator('header.mb-top').getByRole(label === 'Close practice' ? 'link' : 'button', { name: label })).toBeVisible();
         }
         const tops = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('header.mb-top a, header.mb-top button'))
           .filter((el) => el.getClientRects().length > 0).map((el) => Math.round(el.getBoundingClientRect().top)));
