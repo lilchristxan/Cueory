@@ -26,18 +26,21 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--fi-rem-500);
+  gap: var(--builder-bar-gap, var(--fi-rem-500));
   height: var(--fi-bar-height);
   box-sizing: border-box;
-  padding: 0 var(--fi-rem-1000);
+  padding: 0 var(--builder-bar-pad-x, var(--fi-rem-1000));
   background: var(--color-surface);
   border-bottom: var(--fi-px-1) solid var(--color-line);
 }
+.fi-bar:not(:has(button[aria-label='Keyboard shortcuts'])) {
+  gap: var(--fi-rem-500);
+  padding: 0 var(--fi-rem-1000);
+}
 .fi-app[data-phone] .fi-bar { padding: 0 var(--fi-rem-500); }
-.fi-logo { position: var(--builder-logo-pos, absolute); left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; flex: none; min-width: var(--fi-tap); min-height: var(--fi-tap); transform: var(--builder-logo-transform, translate(-50%, -50%)); }
+.fi-logo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; min-width: var(--fi-tap); min-height: var(--fi-tap); transform: translate(-50%, -50%); }
 .fi-logo .logo { display: block; width: var(--fi-logo-emblem); }
-.fi-crumbs { display: flex; align-items: center; gap: var(--fi-rem-500); min-width: 0; max-width: var(--builder-crumbs-max, calc(50% - var(--fi-logo-emblem))); overflow: hidden; font-size: var(--fi-rem-938); color: var(--color-ink-soft); white-space: nowrap; }
-.fi-app[data-phone] { --builder-logo-pos: absolute; --builder-logo-transform: translate(-50%, -50%); --builder-crumbs-max: calc(50% - var(--fi-logo-emblem)); }
+.fi-crumbs { display: flex; align-items: center; gap: var(--fi-rem-500); min-width: 0; max-width: calc(50% - var(--fi-logo-emblem)); overflow: hidden; font-size: var(--fi-rem-938); color: var(--color-ink-soft); white-space: nowrap; }
 .fi-crumb-now { overflow: hidden; text-overflow: ellipsis; color: var(--color-ink); font-weight: 700; }
 .fi-app[data-phone] .fi-crumbs-all { display: none; }
 .fi-app[data-phone] .fi-print-trigger { width: var(--fi-tap); padding: 0; border: 0; }
@@ -79,6 +82,10 @@
   line-height: 1.5;
   text-decoration: none;
   white-space: nowrap;
+}
+.fi-bar:has(button[aria-label='Keyboard shortcuts']) .fi-button {
+  padding: 0 var(--builder-bar-btn-pad-x, var(--fi-rem-1000));
+  font-size: var(--builder-bar-btn-fs, var(--fi-rem-1000));
 }
 .fi-button-quiet { border: var(--fi-px-1) solid var(--color-control); background: transparent; color: var(--color-ink); }
 .fi-button-quiet:hover { background: var(--fi-hover); }

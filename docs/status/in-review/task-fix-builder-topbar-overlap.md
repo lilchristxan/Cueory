@@ -1,1 +1,1 @@
-status: in-review — flow builder topbar logo inline below 48rem (non-phone) so it never overlaps Keyboard shortcuts at 600-700px
+status: in-review — compact right-side actions in builder topbars at 640-800px so the centered logo stays clear without affecting other screens

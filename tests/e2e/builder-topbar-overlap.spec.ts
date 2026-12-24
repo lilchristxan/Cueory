@@ -30,8 +30,8 @@ const TOOLS: ToolSpec[] = [
   },
 ];
 
-const NARROW_DESKTOP_WIDTHS = [600, 640, 660, 700] as const;
-const STANDARD_WIDTHS = [390, 768, 1440] as const;
+const NARROW_DESKTOP_WIDTHS = [600, 640, 660, 700, 768] as const;
+const STANDARD_WIDTHS = [390, 820, 1440] as const;
 
 async function openTool(page: Page, tool: ToolSpec) {
   await page.goto(tool.path);
