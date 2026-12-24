@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { VISIT_STORAGE_KEY } from '../../src/scripts/glovenote';
+import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
 import { isDesktopOfEachEngine } from './projects';
 
 /**
