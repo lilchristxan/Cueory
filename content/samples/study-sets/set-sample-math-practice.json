@@ -210,7 +210,7 @@
             }
           ]
         },
-        "target": 50
+        "targetV": 50
       },
       "alert": "Sample drug: second check",
       "idle": "Set the plunger to the dose, then check.",

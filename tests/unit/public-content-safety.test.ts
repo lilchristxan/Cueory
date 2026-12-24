@@ -99,7 +99,7 @@ const publicFiles: Record<string, PublicFile> = {
   'samples/study-sets/set-fill-in-study-skills-01.json': { kind: 'sample', sha256: '042097ad2df529f2cdc29b946a25fc312f0addf4a6e9bd27d59008e06c7fe621' },
   'samples/study-sets/set-questions-study-skills-01.json': { kind: 'sample', sha256: 'd97a70b1f658b7052206b91bb9085720255e16fa430dda9f65e1659b70cd8a86' },
   'samples/study-sets/set-sample-math-cases.json': { kind: 'sample', sha256: 'ef6438989d8f2dfa05e8c15ac6b93310c0c4e1ea79d1f5afed3a1a0ec576b43f' },
-  'samples/study-sets/set-sample-math-practice.json': { kind: 'sample', sha256: '737f4d9ed60c2d658030da3c1db75b58286c34e4b8fc162836c9fffb0000ce46' },
+  'samples/study-sets/set-sample-math-practice.json': { kind: 'sample', sha256: '5be37710f00f7fad2dd7f2167dfda6bef05ac3c34961bc1c9b1994abcd50b34e' },
   'samples/study-sets/set-sort-study-skills-01.json': { kind: 'sample', sha256: '2e1a835e5b6c64760504eddce69a5b7efd5e44a47499332429663a12c44266fd' },
   'samples/templates/crossword.csv': { kind: 'sample', sha256: '21800bb12de51474d1470bcdf0782f4462cc5e57028400ba38a4908f3a3f78a3' },
   'samples/module-path/study-skills.json': { kind: 'sample', sha256: 'fc61e2f8a1549d1e7631d8fe06b1393e057a1bbd99aadf2a22341473838a5e96' },
