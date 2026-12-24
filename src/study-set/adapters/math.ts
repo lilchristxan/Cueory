@@ -5,6 +5,7 @@
  * a solution and without the worked lines that would give the answer away, and it never turns back into a problem that
  * can be checked in the browser.
  */
+import { SYRINGE_MAX } from '../../lib/math-board/syringe';
 import type { ActivityId, PracticeSamples, Problem, Scratch } from '../../lib/math-board/problems';
 import type { ItemBase, MathItem, StudyItem, StudySet } from '../types';
 
@@ -29,6 +30,10 @@ const isPlaceIn = (field: string) => (value: unknown, item: Obj): boolean =>
   Number.isInteger(value) && Array.isArray(item[field]) && (value as number) >= 0 && (value as number) < item[field].length;
 const isTile = (value: unknown, item: Obj): boolean =>
   isText(value) && Array.isArray(item.tray) && item.tray.some((tile) => record(tile) && tile.id === value);
+const isOneOf = (field: string) => (value: unknown, item: Obj): boolean => isText(value) && Array.isArray(item[field]) && item[field].includes(value);
+/** The plunger stops only on whole hundredths of a mL. */
+const isReading = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= SYRINGE_MAX;
+const isAbove0 = (value: unknown): boolean => isNumber(value) && (value as number) > 0;
 const isScratch = (value: unknown): value is Scratch =>
   record(value) && isNumber(value.circle) && Array.isArray(value.lines) && value.lines.every((line) => record(line) && isText(line.t) && (line.c === 0 || line.c === 1));
 
@@ -38,10 +43,15 @@ const isScratch = (value: unknown): value is Scratch =>
  */
 const SOLUTION: Record<ActivityId, Record<string, (value: unknown, item: Obj) => boolean>> = {
   'step-builder': { rightFactor: isTile, result: isNumber, feedRight: isText, feedWrong: isText },
-  'measure-it': { target: isNumber, feedRight: isText },
+  'measure-it': { target: isReading, feedRight: isText },
   pump: { feedRight: isText },
   'is-this-safe': { rightIndex: isPlaceIn('options'), why: isTexts },
   quiz: { rightIndex: isPlaceIn('choices'), feedRight: isText, feedWrong: isText },
+};
+/** What an activity's other fields must be for any answer to be right: a unit that is offered, and a rate that can be worked out. */
+const PLAYABLE: Partial<typeof SOLUTION> = {
+  'step-builder': { unit: isOneOf('units') },
+  pump: { volume: isAbove0, hours: isAbove0, dropFactor: isAbove0 },
 };
 const fieldOf = (name: string): string => (name === 'target' ? 'targetV' : name);
 
@@ -72,12 +82,14 @@ const ITEM_FIELDS: readonly string[] = [
   'kind', 'status', 'tags', 'scope', 'sourceIds', 'hint', 'created', 'updated', 'derivedFrom', 'ext', 'solution',
 ] satisfies Array<keyof MathItem>;
 
-/** The problem an item holds, or null when it has no complete solution to check an answer against. */
+/** The problem an item holds, or null when it is not a sample, has no complete solution, or no answer to it could be right. */
 export function itemToProblem(item: MathItem): Problem | null {
   const { solution } = item;
-  if (!record(solution) || !Object.hasOwn(SOLUTION, item.activity)) return null;
+  if (item.status !== 'sample' || !record(solution) || !Object.hasOwn(SOLUTION, item.activity)) return null;
   const answers = Object.entries(SOLUTION[item.activity]);
   if (!answers.every(([name, fits]) => fits(solution[name], item))) return null;
+  const fields = item as unknown as Obj;
+  if (!Object.entries(PLAYABLE[item.activity] ?? {}).every(([name, fits]) => fits(fields[name], fields))) return null;
   return {
     ...Object.fromEntries(Object.entries(item).filter(([key]) => !ITEM_FIELDS.includes(key))),
     ...Object.fromEntries(answers.map(([name]) => [fieldOf(name), solution[name]])),
@@ -96,7 +108,7 @@ export function problemsToSet(problems: readonly Problem[], info: NewSet): Study
 
 export interface ProblemsView {
   problems: Problem[];
-  /** Ids of the items math practice cannot play: another kind, or no complete solution. They stay in the set. */
+  /** Ids of the items math practice cannot play: another kind, not a sample, or no answer that could be right. They stay in the set. */
   skipped: string[];
 }
 
@@ -131,13 +143,12 @@ export function practiceToSet(file: PracticeSamples, now: string): StudySet {
 export function setToPractice(set: StudySet): { file: PracticeSamples; skipped: string[] } | null {
   const about = set.ext?.mathPractice;
   if (!set.sample || !record(about) || !record(about.activities)) return null;
-  // The file marks every problem as a sample, so one with another status is left out.
-  const { problems } = setToProblems({ ...set, items: set.items.filter((item) => item.status === 'sample') });
+  const { problems } = setToProblems(set);
   const found = Object.keys(about.activities).map((activity) => problems.find((problem) => problem.activity === activity));
   if (found.length === 0 || found.some((problem) => problem === undefined)) return null;
   const kept = new Set(found.map((problem) => problem!.id));
   return {
-    file: { ...about, problems: Object.fromEntries(found.map((problem) => [problem!.activity, problem!])) } as unknown as PracticeSamples,
+    file: { ...about, label: set.title, problems: Object.fromEntries(found.map((problem) => [problem!.activity, problem!])) } as unknown as PracticeSamples,
     skipped: set.items.filter((item) => !kept.has(item.id)).map((item) => item.id),
   };
 }
