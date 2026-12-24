@@ -68,15 +68,20 @@ export function setToOrganizer(set: StudySet): OrganizerView {
   return view;
 }
 
+/** The ids the `organizer` collection in src/content.config.ts allows. A study set also allows capitals and dots. */
+const FILE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 /**
  * The organizer file a set was made from, with the set's present title, groups and entries. `skipped`
- * names the items it leaves out. Null when it did not come from one, or its sort is gone or no longer fits the board.
+ * names the items it leaves out. Null when it did not come from one, or its sort is gone, is no longer a sample, or no
+ * longer fits the board or the file.
  */
 export function setToOrganizerFile(set: StudySet): { file: OrganizerFile; skipped: string[] } | null {
   const saved = set.ext?.organizerFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
   const sort = setToOrganizer(set).sorts.find((entry) => entry.id === saved.id);
-  if (!sort) return null;
+  const isSample = set.items.some((item) => item.id === saved.id && item.status === 'sample');
+  if (!sort || !isSample || ![...sort.groups, ...sort.items].every(({ id }) => FILE_ID.test(id))) return null;
   return {
     file: { id: sort.id, lesson: saved.lesson, status: 'sample', title: sort.title, groups: sort.groups, items: sort.items },
     skipped: set.items.filter((item) => item.id !== sort.id).map((item) => item.id),

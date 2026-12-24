@@ -10,6 +10,7 @@ import { Art, Feedback, IconButton, Icon, LabelBox, OrderCard, Rich } from './Sc
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordAnswer } from './mathadaptive';
+import PretestOrder from './PretestOrder';
 
 function Tile({ f, struckTop, struckBottom, placed }: { f: Factor; struckTop?: boolean; struckBottom?: boolean; placed?: boolean }) {
   const q = (v: Factor['n'], struck?: boolean) => (v.unit ? (<span>{v.value} {struck ? <s className="mb-strike">{v.unit}</s> : v.unit}</span>) : <span>{v.value}</span>);
@@ -75,7 +76,7 @@ export default function ScratchBoardStep({ problem: p, nav, worked, wide }: Acti
       primary={done ? { label: 'Next question', icon: 'arrow', onClick: next } : { label: 'Check my answer', icon: 'check', onClick: check }}
       extraActions={<IconButton icon="methods" label="Show the other two methods" variant="bare" pressed={methods} onClick={() => setMethods((v) => !v)} testId="methods" />}
     >
-      <OrderCard rows={p.order} side={side} />
+      {nav.pretest && p.chart ? <PretestOrder chart={p.chart} label={p.drugLabel} rows={p.order} /> : <OrderCard rows={p.order} side={side} />}
       <div className="mb-bench" data-oneline="true" data-testid="step-bench">
         <Tile f={p.given} struckTop={cancels} />
         <span className="mb-op" aria-hidden="true">×</span>
