@@ -33,8 +33,8 @@ export interface Mode {
 }
 
 /**
- * Matching stays hidden (config/modes.ts). Label it is not here yet: it needs a picture, no other kind can become one
- * (section 3.5), and its adapter (P7a) does not exist, so it could not open any set.
+ * Matching stays hidden (config/modes.ts). Label it is not here: it needs a picture, no other kind can become one
+ * (section 3.5), and none of these builders makes a set with one, so it could not open anything.
  */
 export const MODES: readonly Mode[] = [
   { id: 'cards', label: 'Cards', kind: 'term', one: 'card', many: 'cards' },
