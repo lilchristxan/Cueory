@@ -75,6 +75,13 @@ describe('notebook import and export', () => {
     expect(md).toContain('| A | B |\n| --- | --- |\n| 1 | 2 |');
   });
 
+  it('opens a to-do that holds a Unicode line separator', () => {
+    for (const mark of ['\u2028', '\u2029']) {
+      expect(importMarkdown(`- [x] a${mark}b`).doc.content).toEqual([
+        { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: true }, content: [{ type: 'paragraph', content: [{ type: 'text', text: `a${mark}b` }] }] }] },
+      ]);
+    }
+  });
   it('imports Markdown into a title and TipTap doc', () => {
     const imported = importMarkdown([
       '# My Imported Page',

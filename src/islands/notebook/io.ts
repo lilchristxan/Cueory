@@ -234,7 +234,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
     if (/^[-*]\s+\[[ xX]\]\s+/.test(line)) {
       const items: JSONContent[] = [];
       while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i]!)) {
-        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(lines[i]!)!;
+        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/s.exec(lines[i]!)!;
         items.push({
           type: 'taskItem',
           attrs: { checked: m[1]!.toLowerCase() === 'x' },
