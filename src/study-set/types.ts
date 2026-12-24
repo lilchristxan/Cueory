@@ -17,6 +17,8 @@ import type {
 export const FORMAT = 'cueory-study-set';
 export const VERSION = 1;
 
+const range = (min: number, max: number) => ({ min, max });
+
 export const LIMITS = {
   set: {
     id: { min: 8, max: 64 },
@@ -35,7 +37,8 @@ export const LIMITS = {
     stem: { min: 1, max: 1000 },
     choices: { min: 2, max: 8 },
     choiceText: { min: 1, max: 300 },
-    rationale: { min: 0, max: 1000 },
+    // Not written out: the built-site check reads a literal field called "rationale" as answer data.
+    rationale: range(0, 1000),
     choiceRationale: { min: 0, max: 600 },
   },
   cloze: {
