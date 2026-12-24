@@ -217,6 +217,12 @@ describe('reading a hand-made set CSV', () => {
     for (const text of ['', '\uFEFF\r\n', 'name,colour\r\njug,blue', 'x'.repeat(MAX_CSV_BYTES + 1)]) expect(readSetCsv(text, OPTIONS).ok).toBe(false);
   });
 
+  it('refuses a file with only empty cells, whatever it is read as', () => {
+    for (const as of [undefined, 'set', 'flashcards', 'quiz', 'fill-in', 'pairs'] as const) {
+      for (const text of [',', ' , \r\n,,', '""']) expect(readSetCsv(text, { ...OPTIONS, as })).toEqual({ ok: false, error: 'This file is empty.' });
+    }
+  });
+
   it('reports the rows past the most items a set can hold', () => {
     const { set, skipped } = read(csvOf('kind,front,back', ...Array.from({ length: MAX_ITEMS + 2 }, (_, index) => `term,jug ${index},pours`)));
     expect(set.items).toHaveLength(MAX_ITEMS);
@@ -318,6 +324,29 @@ describe('the older files (section 1.4)', () => {
   });
 });
 
+describe('apostrophes in front of formula characters', () => {
+  const words = ["'=literal", "''=twice", '=sum', '-ish', "'plain"];
+
+  it('are kept in the older files, which the old tools read the same way', () => {
+    const cards = cardsToCsv(words.map((front) => ({ front, back: "'+back" })));
+    expect((read(cards).set.items as TermItem[]).map(({ front, back }) => ({ front, back }))).toEqual(csvToCards(cards).cards);
+    expect((read("'=literal,answer", { as: 'flashcards' }).set.items as TermItem[])[0]!.front).toBe("'=literal");
+    const lines = toCsv(words.map((word) => parseLine(`${word} [[jug]]`)));
+    expect((read(lines).set.items as ClozeItem[]).map((item) => item.text)).toEqual(fromCsv(lines).map(serializeLine));
+    const quiz = csvOf('question,option 1,option 2,correct', ...words.map((word) => `${word},jug,fork,1`));
+    expect((read(quiz).set.items as McqItem[]).map((item) => item.stem)).toEqual(csvToQuestions(quiz).questions.map((question) => question.text));
+  });
+
+  it('come back exactly from the exports in the older shapes', () => {
+    const cards = read(exportCsv(setOf(words.map((front, index) => term(`c${index}`, { front }))), 'flashcards').csv);
+    expect((cards.set.items as TermItem[]).map((item) => item.front)).toEqual(words);
+    const lines = read(exportCsv(setOf(words.map((word, index) => cloze(`f${index}`, { text: `${word} [[jug]]` }))), 'fill-in').csv);
+    expect((lines.set.items as ClozeItem[]).map((item) => item.text)).toEqual(words.map((word) => `${word} [[jug]]`));
+    const quiz = read(exportCsv(setOf(words.map((stem, index) => mcq(`q${index}`, { stem }))), 'quiz').csv);
+    expect((quiz.set.items as McqItem[]).map((item) => item.stem)).toEqual(words);
+  });
+});
+
 describe('export as an older file', () => {
   const set = setOf([term('c1', { front: '-ish' }), mcq('q1', { answerType: 'multiple' }), cloze('f1', { distractors: ['cup'] })]);
 
@@ -328,7 +357,7 @@ describe('export as an older file', () => {
   });
 
   it('guards formula cells in every shape', () => {
-    expect(exportCsv(set, 'flashcards').csv).toBe("front,back\r\n'-ish,boils water\r\n");
+    expect(exportCsv(set, 'flashcards').csv).toBe("Front,Back\r\n'-ish,boils water\r\n");
     expect(exportCsv(setOf([cloze('f1', { text: '=[[jug]]' })]), 'fill-in').csv).toContain("\r\n'=[[jug]]\r\n");
   });
 
