@@ -42,6 +42,38 @@ export function isSoftwareRenderer(gl: WebGLRenderingContext): boolean {
   }
 }
 
+/** The longest a full-size frame may take, in milliseconds. Well above a 30 fps frame, so only a struggling device stops. */
+export const SLOW_FRAME_MS = 100;
+
+/** True when the browser hides the real graphics chip: WebKit answers "Apple GPU" on every machine, software ones too. */
+export function hidesRenderer(gl: WebGLRenderingContext): boolean {
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return info !== null && /^apple gpu$/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)).trim());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Times a quarter-size frame and scales it up. Reading one pixel back makes the browser finish the drawing first. The
+ * faster of two tries counts, so a page that is only busy loading is not mistaken for a slow device.
+ */
+export function drawsTooSlowly(gl: WebGLRenderingContext, draw: (width: number, height: number) => void, width: number, height: number, now = () => performance.now()): boolean {
+  if (width <= 0 || height <= 0) return false;
+  const [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))];
+  const pixel = new Uint8Array(4);
+  const once = (pw: number, ph: number) => {
+    const start = now();
+    draw(pw, ph);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    return now() - start;
+  };
+  // The first draw also finishes compiling the shader, so it is one pixel and not timed.
+  once(1, 1);
+  return once(w, h) * 4 > SLOW_FRAME_MS && once(w, h) * 4 > SLOW_FRAME_MS;
+}
+
 function compile(gl: WebGLRenderingContext, kind: number, source: string): WebGLShader | null {
   const shader = gl.createShader(kind);
   if (!shader) return null;
@@ -160,6 +192,29 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
   observer?.observe(canvas);
   resize();
 
+  function draw(width: number, height: number) {
+    const state = getState();
+    const values = skyUniforms(state, elapsed, lightning.update(elapsed * 1000, state.weather.storm, state.weather.rain));
+    context.uniform2f(resolution, width, height);
+    scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
+    context.drawArrays(context.TRIANGLES, 0, 3);
+  }
+
+  if (hidesRenderer(context)) {
+    const slow = drawsTooSlowly(context, (width, height) => {
+      context.viewport(0, 0, width, height);
+      draw(width, height);
+    }, viewportWidth, viewportHeight);
+    if (slow) {
+      active = false;
+      observer?.disconnect();
+      context.deleteBuffer(buffer);
+      context.deleteProgram(program);
+      return null;
+    }
+    if (viewportWidth > 0 && viewportHeight > 0) context.viewport(0, 0, viewportWidth, viewportHeight);
+  }
+
   function schedule() {
     if (active && !document.hidden && request === null) request = requestAnimationFrame(frame);
   }
@@ -177,13 +232,7 @@ export function createSkyRenderer(canvas: HTMLCanvasElement, getState: () => Sky
       lastDraw = now;
       // DPR can change when moving a window to another display.
       resize();
-      if (viewportWidth > 0 && viewportHeight > 0) {
-        const state = getState();
-        const values = skyUniforms(state, elapsed, lightning.update(elapsed * 1000, state.weather.storm, state.weather.rain));
-        context.uniform2f(resolution, viewportWidth, viewportHeight);
-        scalarNames.forEach((name, index) => context.uniform1f(uniforms[index] ?? null, values[name]));
-        context.drawArrays(context.TRIANGLES, 0, 3);
-      }
+      if (viewportWidth > 0 && viewportHeight > 0) draw(viewportWidth, viewportHeight);
     }
     schedule();
   }

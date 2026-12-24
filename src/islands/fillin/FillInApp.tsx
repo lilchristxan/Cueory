@@ -61,6 +61,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
   const draft = useRef('');
@@ -118,6 +119,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [lines]);
 
+  // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
+  useEffect(() => {
+    if (error) errorBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
+
   const signedIn = access === 'signedIn' || access === 'preview';
   const studyLines = useMemo(() => practiceLines(lines), [lines]);
   const selectedLine = sel ? lines.find((line) => line.id === sel.lineId) : undefined;
@@ -134,14 +140,18 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   /**
    * After the render that unmounted the control that had focus, puts focus on `target`, but only while focus is still lost (on
    * the page itself). A student who already moved on, such as a keyboard student who went straight to a line and is selecting
-   * words with the arrow keys, keeps their place: a late frame (a slow phone) must never pull focus away from them.
+   * words with the arrow keys, keeps their place: a late frame (a slow phone) must never pull focus away from them. Words
+   * selected by touch since then count too: they move no focus, and focusing anything else makes the browser drop them.
    */
-  const focusIfLost = (target: () => HTMLElement | null | undefined) =>
+  const focusIfLost = (target: () => HTMLElement | null | undefined) => {
+    const hadSelection = readNativeSelection() !== null;
     requestAnimationFrame(() => {
       const active = document.activeElement;
       if (active && active !== document.body && active.isConnected) return;
+      if (!hadSelection && readNativeSelection()) return;
       target()?.focus();
     });
+  };
 
   /** Focuses a line, after the render that may have unmounted the control that had focus. */
   const focusLine = (id: string) => focusIfLost(() => document.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? addButton.current);
@@ -177,6 +187,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     document.querySelector<HTMLTextAreaElement>('[data-fi-root] .fi-line-input')?.focus();
     return true;
   };
+
+  /** The lines and the editor as they are now, for an import that waited for its file to be read. */
+  const latest = useRef({ lines, editingId, editorHeld });
+  latest.current = { lines, editingId, editorHeld };
 
   const startEdit = (id: string) => {
     if (id !== editingId && editorHeld()) return;
@@ -278,18 +292,30 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
 
   const importFile = async (chosen: File | undefined) => {
     if (!chosen || editorHeld()) return;
+    // Cleared before the file is read, so the same message a second time is read out again.
     setError('');
+    setMessage('');
     if (chosen.size > MAX_FILE) {
+      await null; // so the error is drawn again, even when it is the same one
       setError('That file is too large.');
       return;
     }
-    const imported = fromCsv(await chosen.text());
+    const contents = await chosen.text().catch(() => null);
+    if (contents === null) {
+      setError('That file could not be read.');
+      return;
+    }
+    if (latest.current.editorHeld()) return;
+    const imported = fromCsv(contents);
     if (!imported.length) {
       setError('That file has no lines.');
       return;
     }
     // The whole file goes in or none of it: a line or a set over the limit is refused rather than cut off with writing lost.
-    const result = appendImport(lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    // A line being written while the file was read stays open: its text is not in `lines` yet.
+    const writing = Boolean(draft.current.trim() || document.activeElement?.matches('.fi-line-input'));
+    const openId = writing ? latest.current.editingId : null;
+    const result = appendImport(latest.current.lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE }, openId);
     if (!result.ok) {
       setError(result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`
@@ -299,7 +325,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       return;
     }
     setLines(result.lines);
-    setEditingId(null);
+    if (!openId) setEditingId(null);
     setMessage(`${result.added} ${result.added === 1 ? 'line' : 'lines'} added`);
   };
 
@@ -402,7 +428,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <label className="fi-label" htmlFor="fi-title">Title</label>
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
-          {error ? <p className="fi-error" role="alert">{error}</p> : null}
+          {error ? <p ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
           {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}

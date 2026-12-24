@@ -113,7 +113,7 @@ describe('the fill-in builder', () => {
     const before = { title: 'Baking', lines: sample() };
     const given = structuredClone(before);
     const view = setToLines(viaFile(linesToSet(given, info)));
-    expect(view).toStrictEqual({ ...before, skipped: [], withDistractors: [], changed: [] });
+    expect(view).toStrictEqual({ ...before, skipped: [], withDistractors: [], changed: [], damaged: [] });
     expect(given).toStrictEqual(before);
     expect(toCsv(view.lines)).toBe(toCsv(before.lines));
   });
@@ -146,7 +146,7 @@ describe('the fill-in builder', () => {
     const set = linesToSet({ title: ' ', lines: [] }, info);
     expect(set.title).toBe('New fill-in');
     expect(validate(set)).toEqual([]);
-    expect(setToLines(set)).toEqual({ title: ' ', lines: [], skipped: [], withDistractors: [], changed: [] });
+    expect(setToLines(set)).toEqual({ title: ' ', lines: [], skipped: [], withDistractors: [], changed: [], damaged: [] });
     expect(setToLines({ ...set, title: 'Baking' }).title).toBe('Baking');
   });
   it('does not cut a long line: the validator reports it', () => {
@@ -180,10 +180,33 @@ describe('the fill-in builder', () => {
     expect(view.lines).toHaveLength(300);
     expect(view.skipped).toEqual(['one', 'h-300']);
   });
-  it('names the items it cannot use, and ignores damaged extra lines', () => {
+  it('names the items and the damaged extra lines it cannot use', () => {
     const set: StudySet = { ...setOf(card, cloze('one', 'A [[pear]].')), ext: { fillIn: { title: 3, otherLines: [null, { at: 0 }, { at: 0, id: 'x', segs: [{ kind: 'text' }] }, { at: -4, id: 'y', segs: [{ kind: 'text', text: 'First' }] }] } } };
     const view = setToLines(set);
     expect(view.skipped).toEqual(['card-1']);
     expect(view.lines.map((line) => line.id)).toEqual(['y', 'one']);
+    expect(view.damaged).toEqual([{ place: 1, text: '' }, { place: 2, text: '' }, { place: 3, id: 'x', text: '' }]);
+  });
+  it('names a saved extra line with a damaged place, with the words it can still read', () => {
+    const set = viaFile(linesToSet({ title: 'Baking', lines: [...lines('Step one', 'Whisk the [[eggs]].'), addAlt(parseLine('Press [[enter]].', 'fi-3'), 1, 'enter]')] }, info));
+    const { otherLines } = set.ext!.fillIn as { otherLines: Array<{ at: unknown }> };
+    otherLines[0]!.at = '0';
+    otherLines[1]!.at = null;
+    expect(validate(set)).toEqual([]);
+    const view = setToLines(set);
+    expect(view.lines.map((line) => line.id)).toEqual(['fi-2']);
+    expect(view.damaged).toEqual([{ place: 1, id: 'fi-1', text: 'Step one' }, { place: 2, id: 'fi-3', text: 'Press enter.' }]);
+    expect(setToLines({ ...set, ext: { fillIn: { otherLines: { at: 0 } } } }).damaged).toEqual([{ place: 1, text: '' }]);
+  });
+  it('gives a saved extra line its own id when an item or another line has it', () => {
+    const heading = (at: number, id: string, text: string) => ({ at, id, segs: [{ kind: 'text', text }] });
+    const otherLines = [heading(0, 'one', 'Fruit'), heading(2, 'top', 'Trees'), heading(3, 'top', 'Seeds'), heading(4, 'card-1', 'Tools'), heading(5, 'line-1', 'End')];
+    const set: StudySet = { ...setOf(cloze('one', 'A [[pear]].'), card), ext: { fillIn: { otherLines } } };
+    expect(validate(set)).toEqual([]);
+    const { lines: open } = setToLines(set);
+    expect(open.map((line) => line.id)).toEqual(['line-2', 'one', 'top', 'line-3', 'line-4', 'line-1']);
+    const edited = applyEdit(open, 'line-2', 'Berries', { maxLines: 300, maxLine: 500, next: false });
+    expect(edited.ok && edited.lines.map((line) => toCsv([line]).split('\r\n')[1])).toEqual(['Berries', 'A [[pear]].', 'Trees', 'Seeds', 'Tools', 'End']);
+    expect(otherLines[0]!.id).toBe('one');
   });
 });

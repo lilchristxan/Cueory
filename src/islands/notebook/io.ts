@@ -174,7 +174,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
   let start = 0;
 
   while (start < lines.length && lines[start]!.trim() === '') start++;
-  const firstHeading = /^#\s+(.+)$/.exec(lines[start] ?? '');
+  const firstHeading = /^#\s+(.*)$/s.exec(lines[start] ?? '');
   if (firstHeading) {
     title = firstHeading[1]!.trim() || title;
     start++;
@@ -209,7 +209,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
       i++;
       continue;
     }
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const heading = /^(#{1,3})\s+(.*)$/s.exec(line);
     if (heading) {
       content.push({
         type: 'heading',
@@ -234,7 +234,7 @@ export function importMarkdown(markdown: string, fallbackTitle = untitled): { ti
     if (/^[-*]\s+\[[ xX]\]\s+/.test(line)) {
       const items: JSONContent[] = [];
       while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i]!)) {
-        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(lines[i]!)!;
+        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/s.exec(lines[i]!)!;
         items.push({
           type: 'taskItem',
           attrs: { checked: m[1]!.toLowerCase() === 'x' },
