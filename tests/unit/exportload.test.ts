@@ -21,7 +21,14 @@ const fields = {
   adaptive_block_progress: 'id,block_id,module_id,stage,wants_deeper,last_activity_at,created_at,updated_at',
   adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
   adaptive_study_days: 'id,day,created_at',
+  notebooks: 'id,kind,course_id,title,created_at,updated_at',
+  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,revision,created_at,updated_at',
+  clips: 'id,page_id,kind,text_content,image_path,source_path,source_title,created_at',
 } as const;
+/** A page with more blocks and deeper nesting than sign-in metadata may have, as a real page can. */
+const longDoc = { type: 'doc', content: Array.from({ length: 250 }, (_, n) => ({ type: 'paragraph', content: [{ type: 'text', text: `line ${n}` }] })) };
+let deepDoc: Record<string, unknown> = { type: 'text', text: 'deep' };
+for (let level = 0; level < 12; level++) deepDoc = { type: 'blockquote', content: [deepDoc] };
 const rows = {
   profiles: [{ display_name: 'Sample', created_at: when, name_change_window_start: when, name_changes_in_window: 2, user_id: 'private' }],
   attempts: [{ id: id(1), item_version_id: versionId, picked: ['a', 'c'], correct: true, created_at: when, user_id: 'private' }],
@@ -32,6 +39,19 @@ const rows = {
   adaptive_objective_progress: [{ id: id(7), objective_id: 'M05-L02-O01', block_id: 'M05-L02', right_count: 3, wrong_count: 1,
     last_correct: true, last_activity_at: when, created_at: when, updated_at: when, user_id: 'private' }],
   adaptive_study_days: [{ id: id(8), day: '2026-11-01', created_at: when, user_id: 'private' }],
+  notebooks: [{ id: id(10), kind: 'course', course_id: 'fundamentals', title: 'Fundamentals', created_at: when, updated_at: when, user_id: 'private' }],
+  pages: [
+    { id: id(11), notebook_id: id(10), parent_id: null, title: 'Vital signs', doc: longDoc, trashed_at: null, revision: 1,
+      created_at: when, updated_at: when, user_id: 'private' },
+    { id: id(12), notebook_id: id(10), parent_id: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashed_at: when, revision: 4,
+      created_at: when, updated_at: when, user_id: 'private' },
+  ],
+  clips: [
+    { id: id(13), page_id: id(11), kind: 'text', text_content: 'Heart rate', image_path: null, source_path: '/learn/study-skills/cards',
+      source_title: 'Cards', created_at: when, user_id: 'private' },
+    { id: id(14), page_id: id(11), kind: 'image', text_content: null, image_path: '/brand/v1/emblem-light-96.png', source_path: '/anatomy',
+      source_title: 'Anatomy lab', created_at: when, user_id: 'private' },
+  ],
   study_events: [
     { id: id(3), item_id: itemId, item_version_id: versionId, kind: 'marked', ms_on_item: 4200, mark: 'learning',
       at: '2026-11-01T07:59:58.5+00:00', created_at: when, user_id: 'private' },
@@ -108,7 +128,20 @@ describe('loadExport — personal data boundaries', () => {
         .map(([name, value]) => ({ name, value })),
       account,
       sessions,
+      notebooks: [{ id: id(10), kind: 'course', courseId: 'fundamentals', title: 'Fundamentals', createdAt: when, updatedAt: when }],
+      notebookPages: [
+        { id: id(11), notebookId: id(10), parentId: null, title: 'Vital signs', doc: longDoc, trashedAt: null, revision: 1, createdAt: when, updatedAt: when },
+        { id: id(12), notebookId: id(10), parentId: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashedAt: when, revision: 4,
+          createdAt: when, updatedAt: when },
+      ],
+      notebookClips: [
+        { id: id(13), pageId: id(11), kind: 'text', textContent: 'Heart rate', imagePath: null, sourcePath: '/learn/study-skills/cards',
+          sourceTitle: 'Cards', createdAt: when },
+        { id: id(14), pageId: id(11), kind: 'image', textContent: null, imagePath: '/brand/v1/emblem-light-96.png', sourcePath: '/anatomy',
+          sourceTitle: 'Anatomy lab', createdAt: when },
+      ],
     });
+    expect(rest.notebookPages?.[0]?.doc).not.toBe(longDoc);
     expect(studyEvents).toBeInstanceOf(StudyEventPages);
     expect((studyEvents as StudyEventPages).count).toBe(2);
     const text = await exportJsonBlob(result.data, when).text();
@@ -121,6 +154,8 @@ describe('loadExport — personal data boundaries', () => {
     expect(exported.signInDetails).toContainEqual({ name: 'email_verified', value: true });
     expect(exported.signInDetails).not.toContainEqual(expect.objectContaining({ name: 'custom_claims' }));
     expect(exported.sessions).toEqual([{ ...sessions[0], updatedAt: '2026-11-01T09:00:00.000Z' }]);
+    expect(exported.notebookPages).toEqual(result.data.notebookPages);
+    expect(exported.notebookClips).toEqual(result.data.notebookClips);
     expect(exported.studyEvents).toEqual([
       { itemId, itemVersionId: versionId, kind: 'marked', msOnItem: 4200, mark: 'learning',
         at: '2026-11-01T07:59:58.500Z', createdAt: when },
@@ -133,6 +168,7 @@ describe('loadExport — personal data boundaries', () => {
       'adaptive_block_progress:' + fields.adaptive_block_progress,
       'adaptive_objective_progress:' + fields.adaptive_objective_progress,
       'adaptive_study_days:' + fields.adaptive_study_days,
+      'notebooks:' + fields.notebooks, 'pages:' + fields.pages, 'clips:' + fields.clips,
       'study_events:' + fields.study_events, 'rpc:my_flags', 'rpc:my_flag_details', 'rpc:my_sessions', 'user',
     ]);
   });
@@ -147,6 +183,52 @@ describe('loadExport — personal data boundaries', () => {
     expect(await bad('adaptive_objective_progress', { right_count: -1 })).toEqual(failed);
     expect(await bad('adaptive_objective_progress', { last_correct: false, wrong_count: 0 })).toEqual(failed);
     expect(await bad('adaptive_study_days', { day: '2026-02-30' })).toEqual(failed);
+  });
+
+  it('refuses the whole export when a notebook row breaks a database rule', async () => {
+    const bad = (table: Table, patch: Record<string, unknown>) =>
+      loadExport(reader({ [table]: { data: [{ ...rows[table][0], ...patch }], error: null } }).db);
+    expect(await bad('notebooks', { kind: 'shared' })).toEqual(failed);
+    expect(await bad('notebooks', { kind: 'lab' })).toEqual(failed);
+    expect(await bad('clips', { image_path: 'https://evil.example/x.png', kind: 'image', text_content: null })).toEqual(failed);
+    expect(await bad('clips', { image_path: '/a.png' })).toEqual(failed);
+    expect(await bad('clips', { source_path: '//evil.example' })).toEqual(failed);
+  });
+
+  it('leaves out one notebook page it cannot read, names it, and still downloads everything else', async () => {
+    for (const patch of [{ doc: [1, 2] }, { notebook_id: 'not-an-id' }, { created_at: 'sometime' }]) {
+      const result = await loadExport(reader({ pages: { data: [{ ...rows.pages[0], ...patch }, rows.pages[1]], error: null } }).db);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const exported = JSON.parse(await exportJsonBlob(result.data, when).text());
+      expect(exported.notebookPages.map((entry: { id: string }) => entry.id)).toEqual([id(12)]);
+      expect(exported.dropped).toContain('notebookPages[0]');
+      expect(exported.attempts).toHaveLength(1);
+      expect(exported.notebookClips).toHaveLength(2);
+    }
+  });
+
+  it('downloads a page nested far deeper than the editor needs, in both files', async () => {
+    const levels = 20_000;
+    const text = `{"type":"doc","content":[${'{"type":"blockquote","content":['.repeat(levels)}{"type":"text","text":"deep"}${']}'.repeat(levels)}]}`;
+    expect(text.length).toBeLessThan(1_048_576);
+    const result = await loadExport(reader({ pages: { data: [{ ...rows.pages[0], doc: JSON.parse(text) }, rows.pages[1]], error: null } }).db);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const json = await exportJsonBlob(result.data, when).text();
+    expect(json).toContain(`"doc": ${text}`);
+    expect(JSON.parse(json).dropped).toEqual([]);
+    const csv = exportCsvBlobs(result.data).find((entry) => entry.fileName === 'notebookPages.csv')!;
+    expect(await csv.blob.text()).toContain(text.replace(/"/g, '""'));
+  });
+
+  it('exports empty notebooks when the database does not have the notebook tables yet', async () => {
+    const missing = { data: null, error: { code: 'PGRST205', message: 'private detail' } };
+    const result = await loadExport(reader({ notebooks: missing, pages: missing, clips: missing }).db);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([result.data.notebooks, result.data.notebookPages, result.data.notebookClips]).toEqual([[], [], []]);
+    expect(await loadExport(reader({ pages: { data: null, error: { code: '500' } } }).db)).toEqual(failed);
   });
 
   it('preserves staging name-change history and rejects invalid counters before exporting private data', async () => {
@@ -212,6 +294,7 @@ describe('loadExport — personal data boundaries', () => {
       data: {
         profile: {}, account, signInDetails: expectedSignInDetails,
         attempts: [], examPlans: [], reviewRows: [], adaptiveBlocks: [], adaptiveObjectives: [], adaptiveDays: [], reports: [], sessions: [],
+        notebooks: [], notebookPages: [], notebookClips: [],
         studyEvents: expect.any(StudyEventPages),
       },
     });

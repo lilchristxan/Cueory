@@ -7,7 +7,8 @@
  *
  * The caller adds browser-only progress, game stats and onboarding, and may
  * add the signed-in email from Auth. profiles does not store an email address.
- * No partial export is returned when any read or row shape fails.
+ * No partial export is returned when any read or row shape fails, except that one notebook page that can't be read is
+ * left out and named in the file.
  *
  * The sign-in record (Task 309) comes from Supabase Auth's auth.getUser(), which
  * asks Auth for the signed-in student only: user_metadata, the sign-in methods,
@@ -19,12 +20,17 @@
  * study_events has no cap: it is read page by page and each checked page is
  * written straight into StudyEventPages, so a long history never sits in memory
  * as one array of rows. Download the result with exportJsonBlob / exportCsvBlobs.
+ *
+ * notebooks, pages and clips (supabase/migrations/20261218090000_notebooks_pages_clips.sql) are the student's own
+ * Notebook: every notebook, every page with its full text (the editor's JSON) and every saved clip with where it came
+ * from. A database that does not have those tables yet (a page newer than its database) exports them as empty.
  */
 import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
-import { jsonCopy, StudyEventPages, type ExportData, type JsonObject } from './exportdata';
+import { docCopy, jsonCopy, StudyEventPages, type ExportData, type JsonObject } from './exportdata';
 
 export type ExportTable = 'profiles' | 'attempts' | 'exam_plans' | 'review_state' | 'study_events'
-  | 'adaptive_block_progress' | 'adaptive_objective_progress' | 'adaptive_study_days';
+  | 'adaptive_block_progress' | 'adaptive_objective_progress' | 'adaptive_study_days'
+  | 'notebooks' | 'pages' | 'clips';
 
 interface ReadResult {
   data: unknown;
@@ -45,6 +51,12 @@ export interface ExportReader {
 
 /** PostgREST's "no function with that name" (PGRST202) and Postgres's undefined_function (42883): a page newer than its database. */
 const MISSING_FUNCTION = 'missing function';
+/** PostgREST's "no table with that name" (PGRST205) and Postgres's undefined_table (42P01): the same, for a table. */
+const MISSING_TABLE = 'missing table';
+function isMissingTable(error: unknown): boolean {
+  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+  return code === 'PGRST205' || code === '42P01';
+}
 function isMissingFunction(error: unknown): boolean {
   if (error === MISSING_FUNCTION) return true;
   const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
@@ -69,6 +81,9 @@ const LIMITS = {
   adaptive_block_progress: 500,
   adaptive_objective_progress: 3_000,
   adaptive_study_days: 3_700,
+  notebooks: 50,
+  pages: 2_000,
+  clips: 20_000,
   my_flags: 10_000,
   my_flag_details: 10_000,
   my_sessions: 10_000,
@@ -85,6 +100,9 @@ const COLUMNS = {
   adaptive_block_progress: 'id,block_id,module_id,stage,wants_deeper,last_activity_at,created_at,updated_at',
   adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
   adaptive_study_days: 'id,day,created_at',
+  notebooks: 'id,kind,course_id,title,created_at,updated_at',
+  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,revision,created_at,updated_at',
+  clips: 'id,page_id,kind,text_content,image_path,source_path,source_title,created_at',
 } as const;
 
 function row(value: unknown): Record<string, unknown> {
@@ -305,11 +323,81 @@ function entries<T>(data: unknown, map: (value: Record<string, unknown>) => T): 
   return mapped;
 }
 
-async function fetchRows(reader: ExportReader, table: WholeTable): Promise<unknown> {
+async function fetchRows(reader: ExportReader, table: WholeTable, missingIsEmpty = false): Promise<unknown> {
   const reply = await reader.select(table, COLUMNS[table]);
+  if (missingIsEmpty && reply && (reply.error === MISSING_TABLE || isMissingTable(reply.error))) return [];
   if (!reply || reply.error != null || !Array.isArray(reply.data)) throw new Error('export read failed');
   if (reply.data.length > LIMITS[table]) throw new Error('export is too large');
   return reply.data;
+}
+
+/** The notebook tables' own rules (20261218090000_notebooks_pages_clips.sql). */
+const SITE_PATH = /^\/[A-Za-z0-9._~/%:@!$&'()*+,;=-]*$/;
+function sitePath(value: string | null, max: number): string | null {
+  if (value !== null && (value.length < 1 || value.length > max || !SITE_PATH.test(value) || value.startsWith('//'))) {
+    throw new Error('invalid notebook path');
+  }
+  return value;
+}
+function sized(value: string, min: number, max: number): string {
+  if ([...value].length < min || [...value].length > max) throw new Error('invalid notebook text');
+  return value;
+}
+
+function notebook(r: Record<string, unknown>) {
+  const kind = text(r, 'kind');
+  const courseId = nullableText(r, 'course_id');
+  if (!['course', 'lab', 'custom'].includes(kind) || (kind === 'course') !== (courseId !== null) ||
+      (courseId !== null && (courseId.length > 80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(courseId)))) {
+    throw new Error('invalid notebook');
+  }
+  return {
+    id: uuid(r, 'id'), kind, courseId, title: sized(text(r, 'title'), 1, 200),
+    createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
+  };
+}
+
+type NotebookPageRow = NonNullable<ExportData['notebookPages']>[number];
+
+/** One page that breaks a rule goes on as it was read: exportdata.ts leaves it out and names it in `dropped`. */
+function notebookPageOrRaw(r: Record<string, unknown>): NotebookPageRow {
+  try {
+    return notebookPage(r);
+  } catch {
+    const raw = (name: string) => Object.getOwnPropertyDescriptor(r, name)?.value as unknown;
+    return {
+      id: raw('id'), notebookId: raw('notebook_id'), parentId: raw('parent_id'), title: raw('title'), doc: raw('doc'),
+      trashedAt: raw('trashed_at'), revision: raw('revision'), createdAt: raw('created_at'), updatedAt: raw('updated_at'),
+    } as NotebookPageRow;
+  }
+}
+
+function notebookPage(r: Record<string, unknown>): NotebookPageRow {
+  const doc = field(r, 'doc');
+  row(doc);
+  const copy = docCopy(doc);
+  if (copy === undefined) throw new Error('invalid notebook page');
+  return {
+    id: uuid(r, 'id'), notebookId: uuid(r, 'notebook_id'), parentId: optionalUuid(r, 'parent_id'),
+    title: sized(text(r, 'title'), 0, 200), doc: copy as JsonObject,
+    trashedAt: field(r, 'trashed_at') === null ? null : timestamp(r, 'trashed_at'),
+    revision: count(r, 'revision'), createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
+  };
+}
+
+function notebookClip(r: Record<string, unknown>) {
+  const kind = text(r, 'kind');
+  const textContent = nullableText(r, 'text_content');
+  const imagePath = sitePath(nullableText(r, 'image_path'), 500);
+  if (!(kind === 'text' && textContent !== null && imagePath === null) && !(kind === 'image' && imagePath !== null && textContent === null)) {
+    throw new Error('invalid notebook clip');
+  }
+  return {
+    id: uuid(r, 'id'), pageId: uuid(r, 'page_id'), kind,
+    textContent: textContent === null ? null : sized(textContent, 1, 5000), imagePath,
+    sourcePath: sitePath(text(r, 'source_path'), 200)!, sourceTitle: sized(text(r, 'source_title'), 1, 200),
+    createdAt: timestamp(r, 'created_at'),
+  };
 }
 
 /** Draft 4 ids (scripts/check-curriculum.mjs): a lesson block 'M05-L02', an objective 'M05-L02-O01', a module 'M05'. */
@@ -411,6 +499,9 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
     const adaptiveDays = entries(await fetchRows(reader, 'adaptive_study_days'), (r) => ({
       day: calendarDay(r, 'day'), createdAt: timestamp(r, 'created_at'),
     }));
+    const notebooks = entries(await fetchRows(reader, 'notebooks', true), notebook);
+    const notebookPages = entries(await fetchRows(reader, 'pages', true), notebookPageOrRaw);
+    const notebookClips = entries(await fetchRows(reader, 'clips', true), notebookClip);
     // Each page is checked strictly (one bad row refuses the export) and written out before the next is read.
     const studyEvents = new StudyEventPages();
     for await (const page of reader.selectPages('study_events', COLUMNS.study_events)) {
@@ -478,6 +569,7 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
         profile: profiles[0] ?? {}, signInDetails, account: ownAccount,
         attempts, examPlans, reviewRows, reports, sessions, studyEvents,
         adaptiveBlocks, adaptiveObjectives, adaptiveDays,
+        notebooks, notebookPages, notebookClips,
       },
     };
   } catch {
@@ -509,6 +601,9 @@ const CURSOR_COLUMN: Record<ExportTable | ExportRpc, string | null> = {
   adaptive_block_progress: 'id',
   adaptive_objective_progress: 'id',
   adaptive_study_days: 'id',
+  notebooks: 'id',
+  pages: 'id',
+  clips: 'id',
   my_flags: 'id',
   my_flag_details: 'id',
   my_sessions: 'id',
@@ -531,7 +626,10 @@ async function* pages(makeQuery: () => SupabaseQuery, which: ExportTable | Expor
     if (key !== null && cursor !== null) query = query.gt(key, cursor);
     const reply = await query.range(0, PAGE_SIZE - 1);
     if (!reply || reply.error != null || !Array.isArray(reply.data)) {
-      yield { data: null, error: isMissingFunction(reply?.error) ? MISSING_FUNCTION : 'read failed' };
+      yield {
+        data: null,
+        error: isMissingFunction(reply?.error) ? MISSING_FUNCTION : isMissingTable(reply?.error) ? MISSING_TABLE : 'read failed',
+      };
       return;
     }
     if (key !== null) {

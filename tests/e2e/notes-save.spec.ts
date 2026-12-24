@@ -120,3 +120,27 @@ test('nothing is written to storage by saving a clip', async ({ page }) => {
   await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
   expect(await keys()).toEqual(before);
 });
+
+test('signed in: the page and the clip are kept with the account', async ({ page }) => {
+  const calls = await openFixture(page, { signedIn: true });
+  await page.waitForTimeout(500);
+  await selectParagraph(page);
+  await page.locator('#para').click({ button: 'right' });
+  await menu(page).getByRole('menuitem', { name: 'Save to notes' }).click();
+  await panel(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
+  // Autosave keeps the page, with the clip on it, and the clip's record follows the page's first save.
+  const withClip = () => calls.find((call) => call.fn === 'save_page' && JSON.stringify(call.args.doc).includes('Heart rate is measured in beats per minute.'));
+  await expect.poll(() => Boolean(withClip()) && calls.some((call) => call.fn === 'save_clip')).toBe(true);
+  const saved = withClip()!;
+  expect(saved.args).toMatchObject({ notebook_kind: 'course', course_id: 'fundamentals', parent_id: null, trashed: false });
+  expect(saved.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const clipAt = calls.findIndex((call) => call.fn === 'save_clip');
+  const clip = calls[clipAt]!;
+  expect(calls.slice(0, clipAt).some((call) => call.fn === 'save_page' && call.args.id === saved.args.id)).toBe(true);
+  expect(clip.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(clip.args).toEqual({
+    id: clip.args.id, page_id: saved.args.id, kind: 'text', text_content: 'Heart rate is measured in beats per minute.', image_path: null,
+    source_path: '/__notes-fixture', source_title: 'notes fixture',
+  });
+});
