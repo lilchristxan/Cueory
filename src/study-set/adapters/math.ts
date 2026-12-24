@@ -131,7 +131,8 @@ export function practiceToSet(file: PracticeSamples, now: string): StudySet {
 export function setToPractice(set: StudySet): { file: PracticeSamples; skipped: string[] } | null {
   const about = set.ext?.mathPractice;
   if (!set.sample || !record(about) || !record(about.activities)) return null;
-  const { problems } = setToProblems(set);
+  // The file marks every problem as a sample, so one with another status is left out.
+  const { problems } = setToProblems({ ...set, items: set.items.filter((item) => item.status === 'sample') });
   const found = Object.keys(about.activities).map((activity) => problems.find((problem) => problem.activity === activity));
   if (found.length === 0 || found.some((problem) => problem === undefined)) return null;
   const kept = new Set(found.map((problem) => problem!.id));

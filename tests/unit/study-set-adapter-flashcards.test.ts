@@ -27,8 +27,9 @@ describe('lesson card files', () => {
     expect(setToCardFile(viaFile(set))).toStrictEqual({ file, skipped: [] });
   });
   it.each(files)('%s opens in the flashcards builder', (_, file) => {
-    const { deck, skipped } = setToDeck(cardFileToSet(file, now));
+    const { deck, skipped, withExtras } = setToDeck(cardFileToSet(file, now));
     expect(skipped).toEqual([]);
+    expect(withExtras).toEqual(file.cards.filter((card) => card.blank !== undefined).map((card) => card.id));
     expect(deck.cards).toStrictEqual(file.cards.map(({ id, front, back }) => ({ id, front, back })));
   });
   it('marks only placeholder and sample files as samples, and keeps the exact status', () => {
@@ -67,6 +68,25 @@ describe('writing a card file after edits', () => {
     expect(written.skipped).toEqual([item.id]);
     expect(written.file.cards).toHaveLength(set.items.length - 1);
   });
+  it('leaves out, by name, a card with another status or a picture, which the file cannot say', () => {
+    const file = files.find(([, one]) => one.cards.length > 1)![1];
+    const set = cardFileToSet({ ...file, status: 'published' }, now);
+    const [first, second] = set.items as TermItem[];
+    set.assets.push({ id: 'pic', kind: 'image', path: '/learn/kitchen/whisk.svg', alt: 'A whisk', width: 10, height: 10, credit: '' });
+    second!.image = 'pic';
+    set.items.push({ ...structuredClone(first!), id: 'new', status: 'draft' });
+    expect(validate(set)).toEqual([]);
+    expect(setToDeck(set).withExtras).toContain(second!.id);
+    const written = setToCardFile(set)!;
+    expect(written.skipped).toEqual([second!.id, 'new']);
+    expect(written.file.cards.map(({ id }) => id)).toEqual(file.cards.map(({ id }) => id).filter((id) => id !== second!.id));
+  });
+  it('gives a file in a folder a valid set id', () => {
+    const file = { ...files[0]![1], id: 'm05/l02' };
+    const set = cardFileToSet(file, now);
+    expect(validate(set)).toEqual([]);
+    expect(setToCardFile(set)!.file).toStrictEqual(file);
+  });
   it('is null when no card fits, because a file needs at least one', () => {
     expect(setToCardFile({ ...cardFileToSet(files[0]![1], now), items: [] })).toBeNull();
   });
@@ -83,7 +103,7 @@ describe('the flashcards builder', () => {
   it('comes back exactly, spaces, line breaks and repeated cards included', () => {
     const deck = sampleDeck();
     const before = structuredClone(deck);
-    expect(setToDeck(viaFile(deckToSet(deck, info)))).toStrictEqual({ deck, skipped: [] });
+    expect(setToDeck(viaFile(deckToSet(deck, info)))).toStrictEqual({ deck, skipped: [], withExtras: [] });
     expect(deck).toStrictEqual(before);
   });
   it('never gives a new card the id of a deleted one', () => {
@@ -102,7 +122,7 @@ describe('the flashcards builder', () => {
     };
     const view = setToDeck({ ...set, items: [...set.items, question] });
     expect(view.skipped).toEqual(['card-9']);
-    const fromFile = { ...set, items: [...set.items, question], ext: { cardFile: { id: 'a', lesson: 'b', status: 'sample' } } };
+    const fromFile = { ...set, items: [...set.items, question], ext: { cardFile: { id: 'a', lesson: 'b', status: 'draft' } } };
     expect(setToCardFile(fromFile)!.skipped).toEqual(['card-9']);
     expect(view.deck.cards).toHaveLength(3);
     expect(view.deck.nextId).toBe(10);
@@ -149,7 +169,7 @@ describe('the flashcards builder', () => {
   it('opens an empty set with one blank card', () => {
     const set = deckToSet(newDeck(), info);
     expect(set.items).toEqual([]);
-    expect(setToDeck(set)).toEqual({ deck: { title: '', cards: [{ id: 'card-4', front: '', back: '' }], nextId: 5 }, skipped: [] });
+    expect(setToDeck(set)).toEqual({ deck: { title: '', cards: [{ id: 'card-4', front: '', back: '' }], nextId: 5 }, skipped: [], withExtras: [] });
   });
   it('does not cut text that is too long: the validator reports it', () => {
     const set = deckToSet(addCard(sampleDeck(), 'x'.repeat(601), 'y').deck, info);

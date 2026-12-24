@@ -6,7 +6,7 @@
  * Nothing is cut or repaired here. What one side cannot hold is named in the result, never dropped in silence.
  */
 import type { FillInItem } from '../../islands/fillin';
-import { parseLine, serializeLine, serializeSegs, type Line, type Seg } from '../../islands/fillin/model';
+import { parseLine, serializeSegs, type Line, type Seg } from '../../islands/fillin/model';
 import type { ClozeItem, ItemStatus, StudyItem, StudySet } from '../types';
 
 export interface NewSet {
@@ -21,6 +21,12 @@ const UNTITLED = 'New fill-in';
 
 const isCloze = (item: StudyItem): item is ClozeItem => item.kind === 'cloze';
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The most lines the builder holds (`MAX_LINES` in FillInApp.tsx). */
+const MAX_LINES = 300;
+
+/** The most wrong choices a `cloze` item holds (`LIMITS.cloze.distractors` in ../types). */
+const MAX_DISTRACTORS = 8;
 
 /** The accepted answers of each `[[word|other]]` blank, read as the study-set format reads them. */
 const blanksIn = (text: string): string[][] => [...text.matchAll(/\[\[([^\]]*)\]\]/g)].map((match) => match[1]!.split('|'));
@@ -80,12 +86,22 @@ const isOtherLine = (value: unknown): value is OtherLine =>
   record(value) && Number.isInteger(value.at) && typeof value.id === 'string' && Array.isArray(value.segs) && value.segs.every(isSeg);
 
 export interface FillInView extends FillInSet {
-  /** Ids of the items fill-in cannot use. They stay in the set. */
+  /** Ids of the items fill-in cannot use: another kind, or past the 300 lines it holds. They stay in the set. */
   skipped: string[];
   /** Ids of items with wrong choices for a dropdown, which the builder has no place for. They stay in the set. */
   withDistractors: string[];
-  /** Ids of items whose text the builder writes differently: a line is one row, and an answer has no double spaces. */
+  /**
+   * Ids of items the builder reads or writes differently: a line is one row, an answer has no double spaces, and extra
+   * brackets can start or end a blank in another place.
+   */
   changed: string[];
+}
+
+/** True when the builder finds the same blanks and would write the same text. */
+function readsTheSame({ id, text }: ClozeItem): boolean {
+  const { segs } = parseLine(text, id);
+  const blanks = segs.flatMap((seg) => (seg.kind === 'blank' ? [[seg.word, ...seg.alts]] : []));
+  return serializeSegs(segs) === text && JSON.stringify(blanks) === JSON.stringify(blanksIn(text));
 }
 
 /**
@@ -94,17 +110,18 @@ export interface FillInView extends FillInSet {
  */
 export function setToLines(set: StudySet): FillInView {
   const saved = record(set.ext?.fillIn) ? set.ext.fillIn : {};
-  const clozes = set.items.filter(isCloze);
+  const others = Array.isArray(saved.otherLines) ? saved.otherLines.filter(isOtherLine).slice(0, MAX_LINES) : [];
+  const clozes = set.items.filter(isCloze).slice(0, MAX_LINES - others.length);
+  const shown = new Set(clozes.map((item) => item.id));
   const lines = clozes.map((item) => parseLine(item.text, item.id));
-  const others = Array.isArray(saved.otherLines) ? saved.otherLines.filter(isOtherLine) : [];
   // In order of place, so each one lands where it stood.
   for (const { at, id, segs } of [...others].sort((a, b) => a.at - b.at)) lines.splice(Math.max(0, at), 0, { id, segs: structuredClone(segs) });
   return {
     title: set.title === UNTITLED && typeof saved.title === 'string' ? saved.title : set.title,
     lines,
-    skipped: set.items.filter((item) => !isCloze(item)).map((item) => item.id),
+    skipped: set.items.filter((item) => !shown.has(item.id)).map((item) => item.id),
     withDistractors: clozes.filter((item) => item.distractors.length > 0).map((item) => item.id),
-    changed: clozes.filter((item) => serializeLine(parseLine(item.text, item.id)) !== item.text).map((item) => item.id),
+    changed: clozes.filter((item) => !readsTheSame(item)).map((item) => item.id),
   };
 }
 
@@ -120,13 +137,13 @@ export interface FillInFile {
 
 export interface FillInFileExport {
   set: StudySet;
-  /** Ids of items whose answer holds a "|" or "]", which mean something else in a study set. */
+  /** Ids of items whose answer holds a "|" or "]", which mean something else in a study set, or with over 8 wrong choices. */
   leftOut: string[];
 }
 
 export function fillInFileToSet(file: FillInFile, now: string): FillInFileExport {
   // The board reads everything between the brackets as one answer. A study set must read the same single answer.
-  const fits = ({ sentence }: FillInItem): boolean => isClozeText(sentence) && blanksIn(sentence).every((words) => words.length === 1);
+  const fits = ({ sentence, distractors = [] }: FillInItem): boolean => distractors.length <= MAX_DISTRACTORS && isClozeText(sentence) && blanksIn(sentence).every((words) => words.length === 1);
   return {
     set: {
       format: 'cueory-study-set', version: 1, id: `set-fill-in-${file.id}`, title: file.id, description: '', language: 'en',
@@ -163,13 +180,15 @@ export function setToFillInItems(set: StudySet): FillInItems {
 const FILE = { items: 30, sentence: 400, id: /^[a-z0-9]+(-[a-z0-9]+)*$/ } as const;
 
 /**
- * The fill-in file a set was made from, with the set's present items, and the ids of those a file cannot hold. Null when
+ * The fill-in file a set was made from, with the set's present items, and the ids of those a file cannot hold. The
+ * file marks everything in it as a sample, so an item with another status is one of those. Null when
  * the set did not come from one, or no item fits.
  */
 export function setToFillInFile(set: StudySet): { file: FillInFile; skipped: string[] } | null {
   const saved = set.ext?.fillInFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
-  const items = setToFillInItems(set).items.filter(({ id, sentence }) => FILE.id.test(id) && sentence.length <= FILE.sentence).slice(0, FILE.items);
+  const samples = { ...set, items: set.items.filter((item) => item.status === 'sample') };
+  const items = setToFillInItems(samples).items.filter(({ id, sentence }) => FILE.id.test(id) && sentence.length <= FILE.sentence).slice(0, FILE.items);
   if (items.length === 0) return null;
   const kept = new Set(items.map(({ id }) => id));
   return {

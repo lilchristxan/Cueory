@@ -164,7 +164,8 @@ export function setToCaseFile(set: StudySet): { file: CaseSamples; skipped: stri
   const kept: PlayableCase[] = [];
   const agrees = <T extends { id: string }>(shared: Map<string, T>, own: T[]) =>
     own.every((one) => !shared.has(one.id) || sameText(shared.get(one.id)) === sameText(one));
-  for (const one of setToCases(set).cases) {
+  // The file marks every case as a sample, so one with another status is left out.
+  for (const one of setToCases({ ...set, items: set.items.filter((item) => item.status === 'sample') }).cases) {
     const own = one.study.steps.flatMap((step) => (step.kind === 'pick-time' ? step.clocks.map(({ id }) => id) : []));
     const fits = agrees(labels, one.labels) && agrees(patients, one.patients) && !own.some((id) => clocks.has(id))
       && (kept.length === 0 || sameText(kept[0]!.rights) === sameText(one.rights));
