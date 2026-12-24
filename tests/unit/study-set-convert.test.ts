@@ -111,6 +111,15 @@ describe('study set conversion rows', () => {
     expect(made(result).map((i) => [i.front, i.back])).toEqual([['apple', 'fruit'], ['red', 'colour'], ['pear', 'fruit'], ['blue', 'colour']]);
   });
 
+  it('never gives a new item the id of any source item, so derivedFrom always means the original', () => {
+    const result = run('term', sort('s1'), sort('s1-to-term'));
+    const ids = made(result).map((i) => i.id);
+    expect(ids).toHaveLength(8);
+    expect(new Set(ids).size).toBe(8);
+    expect(ids).not.toContain('s1-to-term');
+    expect(made(result).map((i) => i.derivedFrom)).toEqual([...Array(4).fill('s1'), ...Array(4).fill('s1-to-term')]);
+  });
+
   it('sort to mcq: one question per entry, the groups as choices', () => {
     const result = run('mcq', sort('s1'));
     expect(counts(result)).toEqual([1, 0, 0, 0]);

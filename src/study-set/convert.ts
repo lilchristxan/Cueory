@@ -361,8 +361,8 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
   const now = opts.now ?? set.updated;
   const out: StudyItem[] = [];
   const result: Omit<ConvertResult, 'set'> = { converted: [], defaulted: [], refused: [], tooLong: [] };
-  // Copied items keep their ids, so new ids must avoid them.
-  const taken = new Set(set.items.filter((item) => item.kind === target).map((item) => item.id));
+  // New ids avoid every source id, not only the copied ones: otherwise `derivedFrom` could point at a new item.
+  const taken = new Set(set.items.map((item) => item.id));
 
   const report = (sourceId: string, outcome: Outcome) => {
     const entry: Entry = { sourceId, reason: outcome.reason };
