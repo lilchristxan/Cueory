@@ -45,6 +45,14 @@ function moveAtPointer(base: Diagram, gesture: Extract<Gesture, { type: 'move' }
   return moveShape(base, id, snap(orig.x + dx) - orig.x, snap(orig.y + dy) - orig.y);
 }
 
+/** The diagram with the shape resized to `point`, or null when that leaves its size as it was: a click on a handle is not a change to undo. */
+export function resizeAtPointer(base: Diagram, gesture: Extract<Gesture, { type: 'resize' }>, point: Point): Diagram | null {
+  const { id, orig, handle, start } = gesture;
+  const next = resizeShape(base, id, orig, handle, snap(point.x - start.x), snap(point.y - start.y));
+  const shape = shapeById(next, id);
+  return shape && shape.w === orig.w && shape.h === orig.h ? null : next;
+}
+
 const NUDGE_FORMAT_W = 336;
 const NUDGE_FORMAT_H = 60;
 const FORMAT_GAP = 16;
@@ -403,7 +411,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       g.moved = true;
       setDraft(next);
     } else if (g.type === 'resize') {
-      setDraft(resizeShape(base, g.id, g.orig, g.handle, snap(w.x - g.start.x), snap(w.y - g.start.y)));
+      setDraft(resizeAtPointer(base, g, w));
     } else if (g.type === 'connect') {
       if (!g.moved && Math.hypot(...[w.x - centre(shapeById(base, g.from)!).x, w.y - centre(shapeById(base, g.from)!).y]) * v.zoom < DRAG_SLOP * 4) return;
       g.moved = true;
@@ -425,7 +433,9 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       const view = viewRef.current;
       const next = g.type === 'move' && e.type === 'pointerup'
         ? moveAtPointer(histRef.current.present, g, toWorld(local(e), view), view.zoom)
-        : draft;
+        : g.type === 'resize' && e.type === 'pointerup'
+          ? resizeAtPointer(histRef.current.present, g, toWorld(local(e), view))
+          : draft;
       if (next) apply(() => next);
       setDraft(null);
       // A second tap on a shape that was already selected starts editing its text: the touch way to double-click.
