@@ -90,7 +90,7 @@ test('cards open in every other tool, and the cards are as they were', async ({ 
 
   await openSwitcher(page);
   await pick(page, 'Organizer');
-  await expect(dialog(page).getByText('We filled in 4. Review them.')).toBeVisible();
+  await expect(dialog(page).getByText('We made 1 organizer from 4. Review it.')).toBeVisible();
   await start(page).click();
   const board = page.getByTestId('organizer');
   await expect(board.getByRole('button', { name: '1. fruit' })).toBeVisible();
@@ -261,4 +261,108 @@ test('a fill-in opens as cards, and a line with no blank is listed', async ({ pa
   await page.getByRole('button', { name: 'Back to editing' }).click();
   await expect(page.getByRole('button', { name: 'More options' })).toBeFocused();
   await expect(page.getByText('A heading')).toBeVisible();
+});
+
+test('two cards that ask the same never mark each other’s answer wrong', async ({ page }) => {
+  await makeCards(page, [['A fruit', 'apple'], ['A fruit', 'pear'], ['a  fruit.', 'plum'], ['A colour', 'red'], ['A colour', 'blue'], ['A city', 'Lima']]);
+  await openSwitcher(page);
+  await pick(page, 'Practice quiz');
+  await start(page).click();
+  const quiz = page.getByTestId('study-as-quiz');
+  for (const right of ['apple', 'pear', 'plum']) {
+    await expect(quiz.getByRole('heading', { level: 1 })).toHaveText(/a\s+fruit/i);
+    const texts = await quiz.locator('.pq-option-text').allTextContents();
+    expect(texts.filter((text) => ['apple', 'pear', 'plum'].includes(text))).toEqual([right]);
+    await quiz.getByRole('radio', { name: new RegExp(right) }).check();
+    await quiz.getByRole('button', { name: 'Check' }).click();
+    await expect(page.getByTestId('pq-feedback')).toContainText('Correct.');
+    await quiz.getByRole('button', { name: 'Next question' }).click();
+  }
+});
+
+test('answers that read the same make one organizer group', async ({ page }) => {
+  await makeCards(page, [['apple', 'Fruit'], ['red', 'colour'], ['pear', 'fruit'], ['blue', 'colour']]);
+  await openSwitcher(page);
+  await pick(page, 'Organizer');
+  await expect(dialog(page).getByRole('heading', { name: 'We made 1 organizer from 4. Review it.' })).toBeVisible();
+  await start(page).click();
+  const board = page.getByTestId('organizer');
+  await expect(board.getByRole('button', { name: /^\d\. (fruit|colour)$/i })).toHaveText(['1. Fruit', '2. colour']);
+});
+
+test('changes are kept: Escape closes the form first, another tool keeps a draft, and studying keeps what was saved', async ({ page }) => {
+  await makeCards(page, capitals);
+  await openSwitcher(page);
+  await pick(page, 'Fill-in');
+  const edits = dialog(page).getByRole('button', { name: 'Edit what we filled in' });
+  const line = dialog(page).getByRole('textbox', { name: /^Line/ });
+
+  await edits.first().click();
+  await page.keyboard.press('Escape');
+  await expect(line).toHaveCount(0);
+  await expect(dialog(page)).toBeVisible();
+  await expect(edits.first()).toBeFocused();
+
+  await edits.first().click();
+  await line.fill('Capital of France: [[Paris]]');
+  await start(page).click();
+  await expect(dialog(page).getByRole('alert')).toHaveText('Finish or cancel this edit first.');
+  await expect(line).toBeFocused();
+  await axe(page);
+  await pick(page, 'Learn');
+  await expect(line).toHaveCount(0);
+  await pick(page, 'Fill-in');
+  await expect(line).toHaveValue('Capital of France: [[Paris]]');
+
+  // Closing the dialog keeps the draft too.
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await openSwitcher(page);
+  await expect(line).toHaveValue('Capital of France: [[Paris]]');
+  await dialog(page).getByRole('button', { name: 'Done' }).click();
+
+  await start(page).click();
+  await expect(page.getByTestId('study-as-fill-in')).toContainText('Capital of France');
+  await page.getByRole('button', { name: 'Back to editing' }).click();
+  await openSwitcher(page);
+  await expect(dialog(page).getByText('Capital of France: [[Paris]]')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The card itself changed, so the old change is not put on it, and the dialog says so.
+  await page.locator('[data-card-id]').first().locator('[data-control="front"]').fill('Paris is in');
+  await openSwitcher(page);
+  await expect(dialog(page).getByText('Paris is in: [[Paris]]')).toBeVisible();
+  await expect(dialog(page).getByText('1 earlier change was left out because the set changed.')).toBeVisible();
+});
+
+test('Learn accepts every answer the fill-in accepts', async ({ page }) => {
+  await page.goto('/fill-in');
+  await settled(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('Grass is [[green|verdant]].\r\n') });
+  await expect(page.locator('[data-line]')).toContainText('green');
+  await openSwitcher(page, 'More options');
+  await expect(dialog(page).getByRole('radio')).toHaveCount(3);
+  await expect(dialog(page).getByRole('radio', { name: 'Organizer' })).toHaveCount(0);
+  await pick(page, 'Learn');
+  await start(page).click();
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Next card' }).click();
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('verdant');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('learn-feedback')).toContainText('Correct.');
+});
+
+test('printing from Learn on the quiz page prints the card, not a blank sheet', async ({ page }) => {
+  await page.goto('/practice-quiz');
+  await settled(page);
+  await page.getByRole('textbox', { name: /^Question/ }).first().fill('Which one is a fruit?');
+  const choices = page.getByRole('textbox', { name: /choice/i });
+  await choices.nth(0).fill('apple');
+  await choices.nth(1).fill('red');
+  await page.getByRole('checkbox').first().click();
+  await openSwitcher(page);
+  await pick(page, 'Learn');
+  await start(page).click();
+  await expect(page.getByTestId('learn-prompt')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('learn-prompt')).toBeVisible();
 });

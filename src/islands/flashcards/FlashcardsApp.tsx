@@ -147,6 +147,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   };
 
   const startNew = () => {
+    studyAs.forget();
     setDeck(newDeck());
     setView('edit');
   };

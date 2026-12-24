@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type ComponentType } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
 import { ItemForm } from './ItemForm';
-import { MODES, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Row, type View } from './plan';
+import { applyChange, keepEdit, resolveKept } from './kept';
+import { modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
 import { addSheets, BASE_SHEETS, VIEW_SHEETS } from './sheets';
 import { FAILED, type StudyAsProps } from './useStudyAs';
 import type { ScreenProps } from './views/Frame';
@@ -58,13 +59,23 @@ function Preview({ item }: { item: StudyItem }) {
  * "Study this set as...": pick a tool, see what carries over, what we filled in and what stays behind, then study. It
  * works on a copy in memory. Nothing goes in the address, to a server or into the browser's storage.
  */
-export default function StudyAs({ source, phone, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
+export default function StudyAs({ source, phone, kept, returnFocus, onStudying, onClose, onFail }: StudyAsProps) {
   const [opened] = useState(() => openSource(source, newSetId(), new Date().toISOString()));
-  const modes = useMemo(() => MODES.filter((mode) => mode.id !== source.tool), [source]);
-  const [picked, setPicked] = useState<ModeId>(() => (modes.find((mode) => planFor(opened, mode.id).set.items.length > 0) ?? modes[0]!).id);
+  const modes = useMemo(() => modesFor(source.tool), [source]);
+  const [picked, setPicked] = useState<ModeId>(() => kept.picked ?? (modes.find((mode) => planFor(opened, mode.id).set.items.length > 0) ?? modes[0]!).id);
   const plan: Plan = useMemo(() => planFor(opened, picked), [opened, picked]);
-  const [edits, setEdits] = useState<ReadonlyMap<string, StudyItem>>(() => new Map());
-  const [editing, setEditing] = useState<string | null>(null);
+  // `kept` belongs to the builder and outlives this dialog, so a change to it asks for a new drawing itself.
+  const [version, changed] = useReducer((n: number) => n + 1, 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { edits, lost: lostEdits } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
+  const change = kept.drafts.get(picked);
+  const open = change && plan.review.find((row) => row.item.id === change.was.id);
+  const draft = change && open && applyChange(change, open);
+  const lost = lostEdits + (open && !draft ? 1 : 0);
+  const editing = draft ? open.item.id : null;
+  const [held, hold] = useReducer((n: number) => n + 1, 0);
+  /** The form just opened by its Edit button, which is the one that takes focus. */
+  const justOpened = useRef<string | null>(null);
   const [styled, setStyled] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,7 +102,8 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
 
   const usable = plan.set.items.length > 0;
   const start = async () => {
-    if (!usable || busy || editing) return;
+    if (!usable || busy) return;
+    if (editing !== null) return hold();
     setBusy(true);
     setError('');
     try {
@@ -111,13 +123,29 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
 
   const { mode, converted, defaulted, refused, tooLong, review, notes, total } = plan;
   const stay = (count: number) => (count === 1 ? 'stays in your set' : 'stay in your set');
+  const startEdit = (row: Review) => {
+    if (editing !== null) return hold();
+    justOpened.current = row.item.id;
+    kept.drafts.set(picked, { source: row.source, was: row.item, now: edits.get(row.item.id) ?? row.item });
+    changed();
+  };
   const finishEdit = (id: string) => {
-    setEditing(null);
+    kept.drafts.delete(picked);
+    justOpened.current = null;
+    changed();
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-sa-edit="${CSS.escape(id)}"]`)?.focus());
   };
 
+  /** Escape closes the open form first, wherever focus is in the dialog, and the dialog only after that. */
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || editing === null || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finishEdit(editing);
+  };
+
   return (
-    <div className="pq-app sa-host" data-phone={phone ? '' : undefined}>
+    <div className="pq-app sa-host" data-phone={phone ? '' : undefined} onKeyDownCapture={escape}>
       <Dialog
         title="Study this set as"
         returnFocus={returnFocus}
@@ -134,7 +162,7 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
           <div className="pq-options" role="radiogroup" aria-label="Study as">
             {modes.map(({ id, label }) => (
               <label key={id} className="pq-option sa-option" data-kind="dot" data-picked={id === picked ? '' : undefined}>
-                <input className="pq-option-input" type="radio" name="study-as" checked={id === picked} onChange={() => { setPicked(id); setEditing(null); setError(''); }} />
+                <input className="pq-option-input" type="radio" name="study-as" checked={id === picked} onChange={() => { setPicked(id); kept.picked = id; justOpened.current = null; setError(''); }} />
                 <span className="pq-mark" aria-hidden="true"><span className="pq-dot" /></span>
                 <span className="pq-option-text">{label}</span>
               </label>
@@ -144,23 +172,30 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
           <p className="sa-summary" role="status" data-testid="study-as-summary">
             {converted.length + defaulted.length} of {total} ready for {mode.label}
           </p>
-          <Rows title={`${refused.length} cannot become ${mode.become} and ${stay(refused.length)}`} rows={refused} />
+          <Rows title={`${refused.length} cannot become ${mode.many} and ${stay(refused.length)}`} rows={refused} />
           <Rows title={`${tooLong.length} ${tooLong.length === 1 ? 'is' : 'are'} too long and ${stay(tooLong.length)}`} rows={tooLong} />
           {review.length ? (
             <section className="sa-part">
-              <h3 className="sa-heading">We filled in {defaulted.length}. Review {defaulted.length === 1 ? 'it' : 'them'}.</h3>
+              <h3 className="sa-heading">{review.length === defaulted.length ? `We filled in ${review.length}.` : `We made ${review.length} ${review.length === 1 ? mode.one : mode.many} from ${defaulted.length}.`} Review {review.length === 1 ? 'it' : 'them'}.</h3>
               <ul className="sa-list">
-                {review.map(({ item, reason }) => {
+                {review.map((row) => {
+                  const { item, reason } = row;
                   const now = edits.get(item.id) ?? item;
                   return (
                     <li key={item.id} className="sa-row">
                       {editing === item.id ? (
                         <ItemForm
-                          item={now}
+                          draft={draft!}
                           mode={picked}
+                          held={held}
+                          focusOnOpen={justOpened.current === item.id}
+                          onDraft={(next) => {
+                            kept.drafts.set(picked, { source: row.source, was: item, now: next });
+                            changed();
+                          }}
                           onCancel={() => finishEdit(item.id)}
-                          onDone={(changed) => {
-                            setEdits(new Map(edits).set(item.id, changed));
+                          onDone={(next) => {
+                            keepEdit(kept, row, next);
                             finishEdit(item.id);
                           }}
                         />
@@ -168,7 +203,7 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
                         <>
                           <Preview item={now} />
                           <span className="sa-reason">{reason}</span>
-                          <button type="button" className="pq-button pq-button-quiet pq-button-compact sa-edit" data-sa-edit={item.id} aria-disabled={editing !== null || undefined} onClick={() => { if (editing === null) setEditing(item.id); }}>
+                          <button type="button" className="pq-button pq-button-quiet pq-button-compact sa-edit" data-sa-edit={item.id} aria-disabled={editing !== null || undefined} onClick={() => startEdit(row)}>
                             Edit<span className="sr-only"> what we filled in</span>
                           </button>
                         </>
@@ -179,6 +214,7 @@ export default function StudyAs({ source, phone, returnFocus, onStudying, onClos
               </ul>
             </section>
           ) : null}
+          {lost ? <p className="sa-note" role="status">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
           {notes.map((note) => <p key={note} className="sa-note">{note}</p>)}
           <Rows title={`${converted.length} ${converted.length === 1 ? 'carries' : 'carry'} over`} rows={converted.map((row) => ({ ...row, reason: '' }))} />
         </div>

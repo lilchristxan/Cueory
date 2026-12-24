@@ -1,10 +1,16 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { faultOf, type ModeId } from './plan';
 
 interface Props {
-  item: StudyItem;
+  /** The words in the form. They are held outside it, so an open form outlives a change of tool. */
+  draft: StudyItem;
   mode: ModeId;
+  /** Counts the tries to study while the form is open. */
+  held: number;
+  /** False when the form was open before, and the student is somewhere else in the dialog. */
+  focusOnOpen: boolean;
+  onDraft: (item: StudyItem) => void;
   onDone: (item: StudyItem) => void;
   onCancel: () => void;
 }
@@ -44,17 +50,23 @@ function fieldsOf(item: StudyItem): Field[] {
 }
 
 /** Changes one item we filled in. Only the copy that is about to be studied changes, never the student's own set. */
-export function ItemForm({ item, mode, onDone, onCancel }: Props) {
+export function ItemForm({ draft, mode, held, focusOnOpen, onDraft, onDone, onCancel }: Props) {
   const id = useId();
-  const [draft, setDraft] = useState(item);
   const [problem, setProblem] = useState('');
   const form = useRef<HTMLFormElement>(null);
+  const focusFirst = () => form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
+  const heldBefore = useRef(held);
+  useEffect(() => {
+    if (held === heldBefore.current) return;
+    setProblem('Finish or cancel this edit first.');
+    focusFirst();
+  }, [held]);
   const save = (event: FormEvent) => {
     event.preventDefault();
     const fault = faultOf(draft, mode);
     if (!fault) return onDone(draft);
     setProblem(fault.limit === undefined ? fault.reason : `${fault.reason} Limit: ${fault.limit}.`);
-    form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
+    focusFirst();
   };
   const describe = problem ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } as const : {};
   return (
@@ -62,13 +74,13 @@ export function ItemForm({ item, mode, onDone, onCancel }: Props) {
       {fieldsOf(draft).map((field, i) => (
         <div key={i} className="pq-field">
           <label className="pq-label" htmlFor={`${id}-${i}`}>{field.label}</label>
-          <textarea id={`${id}-${i}`} className="pq-input sa-text" rows={2} value={field.value} autoFocus={i === 0} {...describe} onChange={(event) => setDraft(field.put(draft, event.target.value))} />
+          <textarea id={`${id}-${i}`} className="pq-input sa-text" rows={2} value={field.value} autoFocus={focusOnOpen && i === 0} {...describe} onChange={(event) => onDraft(field.put(draft, event.target.value))} />
         </div>
       ))}
       {draft.kind === 'sort' ? (draft as SortItem).entries.map((entry, i) => (
         <div key={entry.id} className="pq-field">
           <label className="pq-label" htmlFor={`${id}-e${i}`}>{entry.text}</label>
-          <select id={`${id}-e${i}`} className="pq-input sa-select" value={entry.group} onChange={(event) => setDraft({ ...draft, entries: swap((draft as SortItem).entries, i, { group: event.target.value }) })}>
+          <select id={`${id}-e${i}`} className="pq-input sa-select" value={entry.group} onChange={(event) => onDraft({ ...draft, entries: swap((draft as SortItem).entries, i, { group: event.target.value }) })}>
             {(draft as SortItem).groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
           </select>
         </div>

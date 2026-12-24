@@ -5,7 +5,7 @@
  * Nothing is dropped in silence: every card, question or line of the set is in exactly one list of the plan, and a
  * thing the tool cannot show is named in `notes`.
  */
-import { convertSet } from '../../study-set/convert';
+import { acceptedAnswers, convertSet } from '../../study-set/convert';
 import { linesToSet, setToLines, type FillInSet } from '../../study-set/adapters/fill-in';
 import { deckToSet, setToDeck } from '../../study-set/adapters/flashcards';
 import { setToOrganizer } from '../../study-set/adapters/organizer';
@@ -23,8 +23,11 @@ export interface Mode {
   id: ModeId;
   label: string;
   kind: ItemKind;
-  /** What the set's parts become, after "cannot become". */
-  become: string;
+  /** What it opens, one and many. */
+  one: string;
+  many: string;
+  /** The builders whose sets some rule can turn into this (section 3.5). Every builder's when left out. */
+  from?: ReadonlyArray<Source['tool']>;
   /** The most items the tool opens at once, and how it says so. */
   cap?: { max: number; reason: string };
 }
@@ -34,11 +37,11 @@ export interface Mode {
  * (section 3.5), and its adapter (P7a) does not exist, so it could not open any set.
  */
 export const MODES: readonly Mode[] = [
-  { id: 'cards', label: 'Cards', kind: 'term', become: 'cards' },
-  { id: 'learn', label: 'Learn', kind: 'term', become: 'cards' },
-  { id: 'quiz', label: 'Practice quiz', kind: 'mcq', become: 'questions', cap: { max: QUIZ_LIMITS.questions, reason: `A quiz holds up to ${QUIZ_LIMITS.questions} questions.` } },
-  { id: 'fill-in', label: 'Fill-in', kind: 'cloze', become: 'fill-ins', cap: { max: 300, reason: 'A fill-in holds up to 300 lines.' } },
-  { id: 'organizer', label: 'Organizer', kind: 'sort', become: 'an organizer', cap: { max: 1, reason: 'The organizer opens one sort at a time.' } },
+  { id: 'cards', label: 'Cards', kind: 'term', one: 'card', many: 'cards' },
+  { id: 'learn', label: 'Learn', kind: 'term', one: 'card', many: 'cards' },
+  { id: 'quiz', label: 'Practice quiz', kind: 'mcq', one: 'question', many: 'questions', cap: { max: QUIZ_LIMITS.questions, reason: `A quiz holds up to ${QUIZ_LIMITS.questions} questions.` } },
+  { id: 'fill-in', label: 'Fill-in', kind: 'cloze', one: 'fill-in', many: 'fill-ins', cap: { max: 300, reason: 'A fill-in holds up to 300 lines.' } },
+  { id: 'organizer', label: 'Organizer', kind: 'sort', one: 'organizer', many: 'organizers', from: ['cards'], cap: { max: 1, reason: 'The organizer opens one sort at a time.' } },
 ];
 
 /** What a builder has on screen. */
@@ -46,6 +49,9 @@ export type Source =
   | { tool: 'cards'; deck: Deck }
   | { tool: 'quiz'; quiz: Quiz }
   | { tool: 'fill-in'; fillIn: FillInSet };
+
+/** The tools to offer in a builder: not its own, which has its own button there, and none that could never open the set. */
+export const modesFor = (tool: Source['tool']): Mode[] => MODES.filter(({ id, from }) => id !== tool && (!from || from.includes(tool)));
 
 export interface Row {
   sourceId: string;
@@ -123,6 +129,14 @@ export function faultOf(item: StudyItem, mode: ModeId): Fault | undefined {
   return over && { reason: 'Part of it is too long.', limit: over[1] };
 }
 
+/** An item we filled in, for the student to check and change. */
+export interface Review {
+  item: StudyItem;
+  reason: string;
+  /** The words of the student's own it was made from, to tell later whether they have changed. */
+  source: string;
+}
+
 export interface Plan {
   mode: Mode;
   /** Only the items this tool opens. A copy: the student's own set is not in it. */
@@ -132,8 +146,8 @@ export interface Plan {
   defaulted: Row[];
   refused: Row[];
   tooLong: Row[];
-  /** The items behind `defaulted`, with why, for the student to check and change. */
-  review: Array<{ item: StudyItem; reason: string }>;
+  /** The items behind `defaulted`. */
+  review: Review[];
   notes: string[];
 }
 
@@ -178,6 +192,8 @@ export function planFor({ set, left, pictures }: Opened, id: ModeId): Plan {
   lists.refused.push(...left);
 
   const reasons = new Map(lists.defaulted.map((row) => [row.sourceId, row.reason]));
+  const byId = new Map(set.items.map((item) => [item.id, item]));
+  const wordsOf = (ids: readonly string[]): string => JSON.stringify(ids.map((each) => ({ ...byId.get(each), created: '', updated: '' })));
   const planned: StudySet = { ...result.set, items };
   const shown = pictures + (id === 'quiz' ? 0 : set.items.filter((item) => 'image' in item && item.image !== undefined).length);
   const notes = [
@@ -188,7 +204,7 @@ export function planFor({ set, left, pictures }: Opened, id: ModeId): Plan {
     mode, set: planned, total: set.items.length + left.length, ...lists, notes,
     review: items.flatMap((item) => {
       const reason = reasons.get(sourcesOf(item)[0]!);
-      return reason === undefined ? [] : [{ item, reason }];
+      return reason === undefined ? [] : [{ item, reason, source: wordsOf(sourcesOf(item)) }];
     }),
   };
 }
@@ -227,8 +243,9 @@ export function viewOf(set: StudySet, mode: ModeId): View {
     case 'learn': return {
       mode, title,
       cards: set.items.map((item) => {
-        const { front, back, blank } = item as TermItem;
-        return blank === undefined || !normalize(blank) ? { front, back } : { front, back, blank };
+        const { front, back, blank, ext } = item as TermItem;
+        const accept = acceptedAnswers(back, ext);
+        return { front, back, ...(blank === undefined || !normalize(blank) ? {} : { blank }), ...(accept ? { accept } : {}) };
       }),
     };
     case 'quiz': return { mode, title, quiz: setToQuiz(set).quiz };

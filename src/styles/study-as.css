@@ -23,3 +23,8 @@
 .sa-crumb-set { overflow: hidden; text-overflow: ellipsis; }
 .pq-app.sa-view[data-flow] { height: auto; min-height: 100dvh; overflow: visible; }
 .sa-view .fc-app.sa-fill { flex: 1; height: auto; min-height: 0; }
+
+/* Printing prints what is being studied, and none of the bar. On the cards page the page's own print sheet does it. */
+@media print {
+  body:not(:has(.fc-print)) .pq-app.sa-view > :not(.pq-bar) { display: block !important; }
+}

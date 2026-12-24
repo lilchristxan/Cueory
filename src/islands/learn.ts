@@ -18,6 +18,8 @@ export interface LearnCard {
   back: string;
   /** Words from the back that fill-in leaves out for the student to type. */
   blank?: string;
+  /** Other whole answers that count as right when typed, for a back that lists several. */
+  accept?: readonly string[];
 }
 
 export type Step = 'see' | 'choose' | 'type' | 'fill';
@@ -110,7 +112,7 @@ export function stepOf(state: LearnState, cards: readonly LearnCard[]): Step | n
 
 /** The card's own answer and up to three other answers from the deck that read differently, in random order. */
 export function pickChoices(cards: readonly LearnCard[], index: number, random: Random = Math.random): number[] {
-  const seen = new Set([normalize(cards[index]!.back)]);
+  const seen = new Set([cards[index]!.back, ...(cards[index]!.accept ?? [])].map(normalize));
   const others = order(
     cards.map((_, i) => i).filter((i) => i !== index),
     true,
@@ -164,8 +166,8 @@ export function submit(state: LearnState, cards: readonly LearnCard[], typed: st
   const step = stepOf(state, cards);
   if (index === undefined || (step !== 'type' && step !== 'fill') || state.result || normalize(typed) === '') return state;
   const card = cards[index]!;
-  const expected = step === 'fill' ? card.blank! : card.back;
-  return { ...state, result: { correct: normalize(typed) === normalize(expected), given: typed, overruled: false } };
+  const expected = step === 'fill' ? [card.blank!] : [card.back, ...(card.accept ?? [])];
+  return { ...state, result: { correct: expected.some((answer) => normalize(typed) === normalize(answer)), given: typed, overruled: false } };
 }
 
 /** "I was right": after a typed answer was marked wrong, the student counts it as right (a typo, say). */
