@@ -114,10 +114,10 @@ type Obj = Record<string, unknown>;
 
 describe('math practice', () => {
   const samples = mathPractice as unknown as PracticeSamples;
-  /** Not words: ids, and the values and units the engine compares with each other. */
-  const FIXED = ['id', 'activity', 'given', 'tray', 'rightFactor', 'unit', 'units', 'roundUnit'];
-  /** The units, and the sample handwriting, are copied into the file as they are. */
-  const AS_IS = [...FIXED, 'scratch'];
+  /** Not words: ids, the values and units the engine compares with each other, and the times and fixed words of a chart and a drug label. */
+  const FIXED = ['id', 'activity', 'given', 'tray', 'rightFactor', 'unit', 'units', 'roundUnit', 'now', 'scheduled', 'marks', 'band', 'container'];
+  /** The units, the sample handwriting, and the chart and drug label are copied into the file as they are, letter for letter. */
+  const AS_IS = [...FIXED, 'scratch', 'chart', 'drugLabel'];
 
   function reworded(make: Maker, value: unknown): unknown {
     if (typeof value === 'string') return make.chance(0.05) ? '' : make.chance(0.3) ? value : make.text({ min: 1, max: 120 });

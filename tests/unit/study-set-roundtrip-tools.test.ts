@@ -230,7 +230,7 @@ describe('fill-in', () => {
         return { id, segs: after };
       });
       merged += changed.length;
-      expect(setToLines(throughFile(set, long))).toStrictEqual({ title: titleAfter(before.title), lines, skipped: [], withDistractors: [], changed });
+      expect(setToLines(throughFile(set, long))).toStrictEqual({ title: titleAfter(before.title), lines, skipped: [], withDistractors: [], changed, damaged: [] });
     });
     expect(merged).toBeGreaterThan(0);
     expect(Math.max(...sizes.map(({ length }) => length))).toBeGreaterThanOrEqual(LIMITS.cloze.text.max);
