@@ -11,6 +11,7 @@ import { connectSrc } from './src/islands/supabasecsp.ts';
 import { supabaseBuildCheck } from './src/islands/supabasebuildcheck.ts';
 import { loadEnv } from 'vite';
 import { pruneDraftModelsIntegration } from './src/visuals/prunedrafts.ts';
+import { profileScriptsIntegration } from './src/scripts/profilescripts.ts';
 import { cspHeaderIntegration } from './src/security/cspheader.ts';
 
 /** The deploy's commit (Cloudflare or GitHub), else git, else 'unknown'. Letters, digits and dashes only. */
@@ -45,7 +46,7 @@ export default defineConfig({
 
   // Bad account settings stop the build before a wrong value can be bundled into the public site (Task 161).
   // cspHeaderIntegration runs last: it copies the pages' finished CSP into dist/_headers (issue #746).
-  integrations: [supabaseBuildCheck(publicEnv), react(), pruneDraftModelsIntegration(), cspHeaderIntegration()],
+  integrations: [supabaseBuildCheck(publicEnv), react(), pruneDraftModelsIntegration(), profileScriptsIntegration(), cspHeaderIntegration()],
 
   build: {
     // Keep CSS in files so the content security policy can stay strict.

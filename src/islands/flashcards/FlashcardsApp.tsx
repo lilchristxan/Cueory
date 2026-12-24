@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { watchMedia } from '../notebook/floating';
+import { saveCsv } from '../studyset/saveCsv';
 import { useAnnounce } from '../studyset/useAnnounce';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
@@ -119,20 +120,9 @@ export default function FlashcardsApp({ signInHref }: Props) {
     }
   };
 
-  const exportCsv = async () => {
+  const exportCsv = () => {
     closeMenu(true);
-    const guarded = cards.some(({ front, back }) => needsGuard(front) || needsGuard(back));
-    const text = guarded ? await importer.older() : `\uFEFF${cardsToCsv(cards)}`;
-    if (text === null) return;
-    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName(deck.title);
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveCsv(fileName(deck.title), () => (cards.some(({ front, back }) => needsGuard(front) || needsGuard(back)) ? importer.older() : `\uFEFF${cardsToCsv(cards)}`));
   };
 
   const print = () => {

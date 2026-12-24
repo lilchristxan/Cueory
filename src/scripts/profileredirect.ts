@@ -3,6 +3,10 @@
  * /profile-redirect.js (external file, no inline script, so the CSP is untouched). If no stored Supabase session
  * exists in localStorage under `cueory-auth`, it replaces the location before body or island chunks start fetching.
  * ProfilePage.tsx keeps its own async session check as the backstop for expired sessions.
+ *
+ * Safari and Firefox read ahead and fetch every `<script src>` they find in the HTML, even while this file is sending
+ * the visitor away. So the build parks the page's script files (src/scripts/profilescripts.ts writes a `<template
+ * data-module-src>` in place of each), and only a visitor with a stored session gets them, through startParkedScripts below.
  */
 export const PROFILE_AUTH_STORAGE_KEY = 'cueory-auth';
 export const PROFILE_SIGNIN_NEXT = '/signin?next=%2Fprofile';
@@ -33,4 +37,20 @@ export function redirectIfSignedOut(
   if (hasStoredSession(raw)) return false;
   location.replace(PROFILE_SIGNIN_NEXT);
   return true;
+}
+
+/** Puts each parked script file back as a real module script, in page order, once the whole page has been read. */
+export function startParkedScripts(doc: Document | undefined): void {
+  if (!doc) return;
+  const start = () => {
+    for (const parked of doc.querySelectorAll<HTMLTemplateElement>('template[data-module-src]')) {
+      const script = doc.createElement('script');
+      script.type = 'module';
+      script.async = false;
+      script.src = parked.dataset.moduleSrc ?? '';
+      parked.replaceWith(script);
+    }
+  };
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 }
