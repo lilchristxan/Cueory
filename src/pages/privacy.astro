@@ -62,6 +62,13 @@ const kept = (key: (typeof listed)[number]) => (key.storage === 'session' ? ' (t
       stays finished that day. It holds one day only and starts over the next day. It is never sent to Cueory.
     </p>
     <p>
+      vialo, sudoku and crossword also save the board you are playing today on this device: the words you guessed in
+      vialo; the numbers, cues, marks, time and wrong entries for each sudoku level; and the letters, revealed or checked
+      squares, help used and time for each crossword size. That lets a reload bring the board back, and a finished game
+      stays finished that day. Each save is used on the day it was made only: the next day the board starts over, and your
+      first move replaces the old save. None of it is sent to Cueory.
+    </p>
+    <p>
       Opening <a href="/play">Daily Games</a> or a pillo, crossword, sudoku or word path page deletes general results
       and sudoku solve times older than 400 days. When your browser blocks storage, it cannot keep your results.
     </p>
