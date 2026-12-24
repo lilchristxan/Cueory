@@ -182,12 +182,13 @@ const tooLarge = (text: string): boolean =>
 
 /**
  * The set as file text. The same set always gives the same text, whatever order its keys were added in. A set that would
- * be too large to open again with its line breaks and spaces is written without them.
+ * be too large to open again with its line breaks and spaces is written without them. A set can still be too large or too
+ * deeply nested for a file: before saying it is saved, check that `parse` opens the text.
  */
 export function serialize(set: StudySet): string {
   const canonical = canonicalize(set);
   const text = `${JSON.stringify(canonical, null, 2)}\n`;
-  return tooLarge(text) ? `${JSON.stringify(canonical)}\n` : text;
+  return tooLarge(text) ? JSON.stringify(canonical) : text;
 }
 
 /** Turns a file of version `n` into version `n + 1`. A pure function: it returns a new object. */
@@ -220,6 +221,7 @@ const refuse = (code: ParseProblem['code'], message: string, path = ''): ParseRe
 
 /** Far deeper than any real set, and shallow enough that every reader and `structuredClone` can walk it. */
 const MAX_DEPTH = 200;
+const TOO_DEEP = 'This file is damaged or too deeply nested to read.';
 
 /** What is wrong with the data anywhere in it, known field or not. It uses no recursion, so depth cannot make it fail. */
 function look(data: Obj): { tooDeep: boolean; tooLargeNumber: boolean } {
@@ -247,7 +249,7 @@ export function parse(source: string): ParseResult {
   }
   if (!record(data)) return refuse('not-object', 'A study set must be a JSON object.');
   const { tooDeep, tooLargeNumber } = look(data);
-  if (tooDeep) return refuse('not-json', 'This file is damaged or too deeply nested to read.');
+  if (tooDeep) return refuse('not-json', TOO_DEEP);
   if (data.format !== FORMAT) return refuse('wrong-format', `This is not a Cueory study set ("format" must be "${FORMAT}").`, 'format');
   const { version } = data;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
@@ -258,12 +260,14 @@ export function parse(source: string): ParseResult {
   }
   try {
     const set = canonicalObject(migrate(data));
+    // An unknown field moves one level down, into `ext`: what opens here must open again after a save.
+    if (look(set).tooDeep) return refuse('not-json', TOO_DEEP);
     const problems = validate(set);
     if (problems.some((problem) => problem.level === 'error')) return { ok: false, problems };
     // Said last, because the validator names the field when it knows it.
     if (tooLargeNumber) return refuse('not-json', 'This file has a number that is too large to keep.');
     return { ok: true, set: set as unknown as StudySet, problems };
   } catch {
-    return refuse('not-json', 'This file is damaged or too deeply nested to read.');
+    return refuse('not-json', TOO_DEEP);
   }
 }
