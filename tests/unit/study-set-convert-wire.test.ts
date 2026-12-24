@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import mathCases from '../../content/samples/math-cases.json';
 import mathPractice from '../../content/samples/math-practice.json';
 import { ACTIVITY_IDS } from '../../src/lib/math-board/problems';
+import { plainText } from '../../src/lib/math-board/rich';
 import { DEFAULT_ROUNDING } from '../../src/lib/math-board/rounding';
+import type { CaseSamples } from '../../src/lib/medkit/types';
+import { casesToSet } from '../../src/study-set/adapters/cases';
 import { convertSet, type ConvertResult } from '../../src/study-set/convert';
 import {
   CASE_STEP_ANSWER_FIELDS, ITEM_KINDS, MATH_ANSWER_FIELDS, type ItemKind, type StudyItem, type StudySet,
@@ -121,6 +124,27 @@ describe('case rows through convertSet', () => {
     const { list, entry } = only(run('term', source));
     expect(list).toBe('tooLong');
     expect(entry).toMatchObject({ limit: 600, steps: [{ list: 'tooLong', limit: 600 }] });
+  });
+});
+
+describe('cases read by the real case adapter', () => {
+  it('all 42 questions made from the sample cases keep their explanations, for the right choice and the wrong ones', () => {
+    const file = mathCases as unknown as CaseSamples;
+    const set = casesToSet(file, T);
+    const steps = new Map(file.cases.flatMap((study) => study.steps.map((step) => [step.id, step] as const)));
+    const words = (text: string) => plainText(text).trim();
+    const questions = convertSet(set, 'mcq', { now: NOW }).set.items as Obj[];
+    expect(questions).toHaveLength(42);
+    for (const item of questions) {
+      const step = steps.get(item.ext.fromCase.step)!;
+      expect(words(step.feedRight)).toMatch(/\S/);
+      expect(item.rationale, step.id).toBe(words(step.feedRight));
+      const wrong = item.choices.map((choice: Obj) => choice.id).filter((id: string) => id !== item.answer[0]);
+      expect(item.choiceRationales, step.id).toEqual(Object.fromEntries(wrong.map((id: string) => [id, words(step.feedWrong)])));
+    }
+    const cards = convertSet(set, 'term', { now: NOW }).set.items as Obj[];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.ext.fromCase.feedRight).toBe(words(steps.get(card.ext.fromCase.step)!.feedRight));
   });
 });
 
