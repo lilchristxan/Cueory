@@ -487,6 +487,52 @@ test('focus: the Trash confirmation still hears Escape and Tab after a click on 
   await expect(page.getByRole('heading', { name: 'Trash' })).toBeFocused();
 });
 
+/**
+ * With the dialog called `title` open and focus lost by a click on its title: the break note (a stand-in for the real one, which waits half an
+ * hour) and the break ideas it opens keep their own keys, and one Escape closes one thing.
+ */
+async function expectNoteKeepsItsKeys(page: Page, title: string) {
+  const dialog = page.getByRole('dialog', { name: title });
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    const ideas = document.createElement('dialog');
+    ideas.id = 'ideas';
+    ideas.innerHTML = '<button type="button">ideas close</button><button type="button">ideas next</button>';
+    document.body.append(note, ideas);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) note.remove();
+    });
+  });
+  const noteClose = page.getByRole('button', { name: 'note close' });
+  await noteClose.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await dialog.getByText(title).click();
+  await page.evaluate(() => (document.querySelector('#ideas') as HTMLDialogElement).showModal());
+  await expect(page.getByRole('button', { name: 'ideas close' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'ideas next' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ideas')).not.toHaveAttribute('open');
+  await expect(dialog).toBeVisible();
+  await dialog.getByText(title).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(noteClose).toBeVisible();
+}
+
+test('focus: the Trash confirmation leaves the keys of a break note on top of it alone', async ({ page }, info) => {
+  const { button, options, press, pick, add } = await pagesByKeyboard(page, info);
+  await add('Soup');
+  await pick(options('Soup'), 'Delete');
+  await press(button('Trash'));
+  await page.getByRole('checkbox', { name: 'Select Soup' }).check();
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  await expectNoteKeepsItsKeys(page, 'Delete 1 page forever?');
+});
+
 test('search focus does not return from the editor after the sidebar rerenders', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'the simultaneous sidebar and editor need a docked layout');
   // The portrait tablet uses a drawer that intentionally blocks editor clicks.

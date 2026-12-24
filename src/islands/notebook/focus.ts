@@ -22,13 +22,20 @@ export function useLostDialogKeys(open: boolean, dialog: RefObject<HTMLElement |
   useEffect(() => {
     if (!open) return;
     const lost = (event: KeyboardEvent) => {
+      // The break note, and the break ideas it opens, can be on top. They have their own keys.
+      if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
       if (!dialog.current || dialog.current.contains(document.activeElement)) return;
-      if (event.key === 'Escape') escape.current();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation(); // one Escape closes one thing
+        escape.current();
+        return;
+      }
       if (event.key !== 'Tab') return;
       event.preventDefault();
       [...dialog.current.querySelectorAll<HTMLElement>('button')].at(event.shiftKey ? -1 : 0)?.focus();
     };
-    document.addEventListener('keydown', lost);
-    return () => document.removeEventListener('keydown', lost);
+    document.addEventListener('keydown', lost, true);
+    return () => document.removeEventListener('keydown', lost, true);
   }, [open, dialog]);
 }
