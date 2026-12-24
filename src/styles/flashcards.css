@@ -26,16 +26,12 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--builder-bar-gap, var(--nb-rem-500));
+  gap: var(--nb-rem-500);
   height: var(--nb-bar-height);
   box-sizing: border-box;
-  padding: 0 var(--builder-bar-pad-x, var(--nb-rem-1000));
+  padding: 0 var(--nb-rem-1000);
   background: var(--color-surface);
   border-bottom: var(--nb-px-1) solid var(--color-line);
-}
-.fc-bar:not(:has(button[aria-label='Keyboard shortcuts'])) {
-  gap: var(--nb-rem-500);
-  padding: 0 var(--nb-rem-1000);
 }
 .fc-app[data-phone] .fc-bar { padding: 0 var(--nb-rem-500); }
 .fc-spacer { flex: 1; }
@@ -89,9 +85,10 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.fc-bar:has(button[aria-label='Keyboard shortcuts']) .fc-button {
-  padding: 0 var(--builder-bar-btn-pad-x, var(--nb-rem-1125));
-  font-size: var(--builder-bar-btn-fs, var(--nb-rem-1000));
+/* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
+@media (40rem <= width <= 50rem) {
+  .fc-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+  .fc-bar:has(button[aria-label='Keyboard shortcuts']) .fc-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
 }
 .fc-button:hover:not([aria-disabled='true']) { background: var(--color-copper-glow); }
 .fc-button[data-quiet] { padding: 0 var(--nb-rem-1000); border-color: var(--color-control); background: transparent; color: var(--color-ink); }

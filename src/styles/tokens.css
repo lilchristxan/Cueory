@@ -4187,12 +4187,10 @@
   --profile-blob-opacity-b: 0.38;
 }
 
-/* Builder topbar: compact right-side actions at 640-800px so they clear the centered logo */
-@media (40rem <= width <= 50rem) {
-  :root {
-    --builder-bar-pad-x: 0.5rem;
-    --builder-bar-gap: 0.25rem;
-    --builder-bar-btn-pad-x: 0.5rem;
-    --builder-bar-btn-fs: 0.875rem;
-  }
+/* The three builders' top bar on an upright tablet (40 to 50rem). */
+:root {
+  --builder-bar-pad-x: 0.5rem;
+  --builder-bar-gap: 0.25rem;
+  --builder-bar-btn-pad-x: 0.5rem;
+  --builder-bar-btn-fs: 0.875rem;
 }

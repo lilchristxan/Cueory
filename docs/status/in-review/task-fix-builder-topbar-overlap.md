@@ -1,1 +1,1 @@
-status: in-review — compact right-side actions in builder topbars at 640-800px so the centered logo stays clear without affecting other screens
+status: Builder top bars at 640 to 800 px are tighter, so the buttons no longer cover the centered logo; other sizes and screens are unchanged.

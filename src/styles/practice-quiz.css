@@ -28,16 +28,12 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--builder-bar-gap, var(--pq-rem-500));
+  gap: var(--pq-rem-500);
   height: var(--pq-bar-height);
   box-sizing: border-box;
-  padding: 0 var(--builder-bar-pad-x, var(--pq-rem-1000));
+  padding: 0 var(--pq-rem-1000);
   background: var(--color-surface);
   border-bottom: var(--pq-px-1) solid var(--color-line);
-}
-.pq-bar:not(:has(button[aria-label='Keyboard shortcuts'])) {
-  gap: var(--pq-rem-500);
-  padding: 0 var(--pq-rem-1000);
 }
 .pq-app[data-phone] .pq-bar { padding: 0 var(--pq-rem-500); }
 .pq-logo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center; min-width: var(--pq-tap); min-height: var(--pq-tap); transform: translate(-50%, -50%); border-radius: var(--pq-radius); }
@@ -84,9 +80,10 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.pq-bar:has(button[aria-label='Keyboard shortcuts']) .pq-button {
-  padding: 0 var(--builder-bar-btn-pad-x, var(--pq-rem-1125));
-  font-size: var(--builder-bar-btn-fs, var(--pq-rem-1000));
+/* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
+@media (40rem <= width <= 50rem) {
+  .pq-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+  .pq-bar:has(button[aria-label='Keyboard shortcuts']) .pq-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
 }
 .pq-button-primary { background: var(--color-copper); color: var(--cueory-copper-ink); }
 .pq-button-primary:hover:not([aria-disabled='true']) { background: var(--color-copper-glow); }
