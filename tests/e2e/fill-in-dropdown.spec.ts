@@ -80,7 +80,7 @@ test('a resumed free-text typo cannot be checked as a hidden dropdown answer', a
   const typed = board.getByRole('textbox', { name: 'the missing word' });
   await typed.fill('hnoey');
   await typed.press('Enter');
-  await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+  await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null'));
   expect(saved.answers['item-0']).toEqual(['n:hnoey']);

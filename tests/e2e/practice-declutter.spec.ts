@@ -228,8 +228,8 @@ for (const route of mathRoutes) {
         await expect(page.locator('header.mb-top .mb-logo')).toBeVisible();
       } else {
         await expect(more).toBeHidden();
-        for (const label of ['hide the tools for a clean board', 'calculator', 'close practice']) {
-          await expect(page.locator('header.mb-top').getByRole(label === 'close practice' ? 'link' : 'button', { name: label })).toBeVisible();
+        for (const label of ['hide the tools for a clean board', 'calculator', 'Close practice']) {
+          await expect(page.locator('header.mb-top').getByRole(label === 'Close practice' ? 'link' : 'button', { name: label })).toBeVisible();
         }
         const tops = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('header.mb-top a, header.mb-top button'))
           .filter((el) => el.getClientRects().length > 0).map((el) => Math.round(el.getBoundingClientRect().top)));
