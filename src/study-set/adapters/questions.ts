@@ -49,7 +49,10 @@ export function questionFileToSet(file: QuestionFile, now: string): StudySet {
 
 export interface SampleQuestions {
   items: SampleItem[];
-  /** Ids of the items left out: another kind, not a sample, or past what the destination holds. They stay in the set. */
+  /**
+   * Ids of the items left out: another kind, not a sample, with a picture (neither place shows one),
+   * or past what the destination holds. They stay in the set.
+   */
   skipped: string[];
   /** Ids of questions with one overall explanation, which a sample question has no place for. It stays in the set. */
   overallNotes: string[];
@@ -57,7 +60,7 @@ export interface SampleQuestions {
 
 /** One item as a sample question, or null when the player's own checker would refuse it. */
 function sampleQuestion(item: StudyItem): SampleItem | null {
-  if (!isMcq(item) || item.status !== 'sample' || !item.choices.every((choice) => PLAYER_CHOICES.includes(choice.id))) return null;
+  if (!isMcq(item) || item.status !== 'sample' || item.image !== undefined || !item.choices.every((choice) => PLAYER_CHOICES.includes(choice.id))) return null;
   const question: SampleItem = {
     id: item.id, status: 'sample', type: item.answerType === 'multiple' ? 'sata' : 'single', stem: item.stem,
     choices: item.choices.map(({ id, text }) => ({ id: id as ChoiceId, text })), key: [...item.answer] as ChoiceId[],

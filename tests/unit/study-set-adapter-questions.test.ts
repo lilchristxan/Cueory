@@ -74,6 +74,15 @@ describe('sets with more than the player shows', () => {
     expect('a' in view.items[0]!.rationales).toBe(false);
     expect(() => sampleChecker(view.items)).not.toThrow();
   });
+  it('names a question with a picture, which neither the player nor a file can show', () => {
+    const set = sampleSet();
+    const item = mcq(set, 'single');
+    set.assets.push({ id: 'pic', kind: 'image', path: '/learn/kitchen/whisk.svg', alt: 'A whisk', width: 10, height: 10, credit: '' });
+    item.image = 'pic';
+    expect(validate(set)).toEqual([]);
+    expect(setToSampleQuestions(set).skipped).toEqual([item.id]);
+    expect(setToQuestionFile(set)!.skipped).toEqual([item.id]);
+  });
   it('gives the player no more than it opens at once, and a file no more than it may hold', () => {
     const set = sampleSet();
     const first = mcq(set, 'single');

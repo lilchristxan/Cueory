@@ -28,6 +28,7 @@ describe('organizer files', () => {
   });
   it('is null for a set that did not come from a file, is no longer a sample, or lost its sort', () => {
     const set = sampleSet();
+    for (const status of ['draft', 'published'] as const) expect(setToOrganizerFile({ ...set, items: [{ ...sortOf(set), status }] })).toBeNull();
     expect(setToOrganizerFile({ ...set, sample: false })).toBeNull();
     expect(setToOrganizerFile({ ...set, items: [card] })).toBeNull();
     for (const ext of [undefined, {}, { organizerFile: null }, { organizerFile: { id: 'x' } }]) expect(setToOrganizerFile({ ...set, ext })).toBeNull();
