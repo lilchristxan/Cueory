@@ -22,7 +22,9 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
       return;
     }
     try {
-      setText(await file.text());
+      const read = await file.text();
+      setText(read);
+      if (csvToCards(read).cards.length === 0) setFileError('That file has no cards.');
     } catch {
       setFileError('That file could not be read.');
     }
@@ -71,13 +73,13 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           ) : (
             <>
               <label className="fc-label" htmlFor="fc-file">CSV file</label>
-              <input id="fc-file" className="fc-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(event) => void readFile(event.target.files?.[0])} />
-              {fileError ? <p className="fc-error" role="alert">{fileError}</p> : null}
+              <input id="fc-file" className="fc-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? 'fc-file-error' : undefined} onChange={(event) => void readFile(event.target.files?.[0])} />
+              {fileError ? <p id="fc-file-error" className="fc-error" role="alert">{fileError}</p> : null}
             </>
           )}
           <div className="fc-preview">
             <span>Preview</span>
-            <span data-testid="flashcards-import-count">{cardsWord(parsed.cards.length)}</span>
+            <span role="status" data-testid="flashcards-import-count">{cardsWord(parsed.cards.length)}</span>
           </div>
         </div>
         <div className="fc-dialog-foot">
