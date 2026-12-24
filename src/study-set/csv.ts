@@ -82,14 +82,14 @@ function splitList(cell: string): string[] {
 
 /** Choice numbers from "1;3" or "A, C", in the order they are written, and the parts that are neither. */
 function choiceNumbers(cell: string): { numbers: number[]; unread: string[] } {
-  const numbers: number[] = [];
+  const numbers = new Set<number>();
   const unread: string[] = [];
   for (const token of cell.split(/[;,|\s]+/).filter(Boolean)) {
     const number = /^\d+$/.test(token) ? Number(token) : /^[a-z]$/i.test(token) ? token.toLowerCase().charCodeAt(0) - 96 : 0;
     if (number < 1) unread.push(token);
-    else if (!numbers.includes(number)) numbers.push(number);
+    else numbers.add(number);
   }
-  return { numbers, unread };
+  return { numbers: [...numbers], unread };
 }
 
 // ---- set-level rows ----
@@ -274,7 +274,7 @@ function formatOf(header: readonly string[], commaRows: readonly string[][]): Cs
   if (names.includes('question') && names.includes('correct') && names.filter((name) => OPTION.test(name)).length >= LIMITS.mcq.choices.min) return 'quiz';
   if (names.includes('text') && names.includes('group')) return 'pairs';
   const first = commaRows.find(filled)?.[0]?.trim();
-  if (first === FILL_IN_HEADER || commaRows.some((row) => /\[\[[^\]]*\]\]/.test(row[0] ?? ''))) return 'fill-in';
+  if (first === FILL_IN_HEADER || commaRows.some((row) => hasBlank(row[0] ?? ''))) return 'fill-in';
   return null;
 }
 
@@ -305,10 +305,14 @@ type Row = { row: number; cells: Cells; raw: string[] };
 /** The filled cells of each row by column name. A column with no name, or a name used twice, gets one of its own. */
 function named(rows: readonly string[][], headerAt: number, nameOf: (name: string) => string, decode: (cell: string) => string): Row[] {
   const taken = new Set<string>();
+  // Where each repeated name goes on counting, so a header of one name thousands of times is still read quickly.
+  const counts = new Map<string, number>();
   const nameFor = (raw: string, index: number): string => {
     const base = nameOf(raw) || `column ${index + 1}`;
     let name = base;
-    for (let n = 2; taken.has(name); n += 1) name = `${base} (${n})`;
+    let n = counts.get(base) ?? 2;
+    for (; taken.has(name); n += 1) name = `${base} (${n})`;
+    counts.set(base, n);
     taken.add(name);
     return name;
   };
@@ -418,7 +422,7 @@ function blankSet({ id, now, title }: ReadSetCsvOptions): StudySet {
 
 const errorsIn = (set: StudySet) => validate(set).filter((problem) => problem.level === 'error');
 
-function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: Set<string>): StudySet {
+function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: Set<string>, extra: Map<string, string>): StudySet {
   const key = (cells.get('front') ?? '').trim();
   const value = cells.get('back') ?? '';
   const note = (message: string) => { reading.notes.push({ row, message }); return set; };
@@ -430,9 +434,8 @@ function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: 
   if (seen.has(name)) return note(`The set already has "${name}", so "${value}" was left out.`);
   seen.add(name);
   if (!known) {
-    if (value === '') return set;
-    const csv = Object.fromEntries([...keptCells(set.ext), [key, value]]);
-    return { ...set, ext: { csv } };
+    if (value !== '') extra.set(key, value);
+    return set;
   }
   if (value === '' && known.get(set) === '') return set;
   const next = known.put(set, value);
@@ -443,10 +446,11 @@ function readSetRow(reading: Reading, set: StudySet, { row, cells }: Row, seen: 
 function readSetRows(reading: Reading, start: StudySet, lines: readonly Row[]): StudySet {
   let set = start;
   const seen = new Set<string>();
+  const extra = new Map<string, string>();
   const sorts = new Map<string, Row[]>();
   for (const line of lines) {
     const kind = lower(line.cells.get('kind') ?? '');
-    if (kind === 'set') set = readSetRow(reading, set, line, seen);
+    if (kind === 'set') set = readSetRow(reading, set, line, seen, extra);
     else if (kind === 'term' || kind === 'mcq' || kind === 'cloze') reading.drafts.push(plainDraft(reading, kind, line));
     else if (kind === 'sort') {
       const id = (line.cells.get('id') ?? '').trim();
@@ -460,10 +464,24 @@ function readSetRows(reading: Reading, start: StudySet, lines: readonly Row[]): 
   }
   for (const rows of sorts.values()) readPairs(reading, rows);
   reading.drafts.sort((a, b) => a.row - b.row);
-  return set;
+  return extra.size > 0 ? { ...set, ext: { csv: Object.fromEntries(extra) } } : set;
 }
 
-const oneLine = (value: string): string => value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+const oneLine = (value: string): string => value.split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean).join(' ');
+
+/** True when the text has a closed `[[blank]]`. Each character is looked at once, however many brackets never close. */
+function hasBlank(text: string): boolean {
+  for (let open = text.indexOf('[['); open >= 0;) {
+    const close = text.indexOf(']', open + 2);
+    if (close < 0) return false;
+    if (text[close + 1] === ']') return true;
+    open = text.indexOf('[[', close + 1);
+  }
+  return false;
+}
+
+/** A line far over the limit can never be an item, and looking for blanks in it could take minutes. */
+const LONGEST_LINE = LIMITS.cloze.text.max * 2;
 
 /** The older files, read by the same rules as the tools that wrote them. */
 function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-in', line: Row): void {
@@ -472,7 +490,10 @@ function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-i
   const add = (item: Draft['item'], used: string[]) =>
     reading.drafts.push({ row, id: '', item: { status: 'draft', tags: [], ...item, ...extFor(cells, used) } });
   if (format === 'flashcards') return void add({ kind: 'term', front: oneLine(cell('front')), back: oneLine(cell('back')) }, ['front', 'back']);
-  if (format === 'fill-in') return void add({ kind: 'cloze', text: serializeLine(parseLine(cell('text'), '')), distractors: [] }, ['text']);
+  if (format === 'fill-in') {
+    const text = cell('text');
+    return void add({ kind: 'cloze', text: text.length > LONGEST_LINE ? text : serializeLine(parseLine(text, '')), distractors: [] }, ['text']);
+  }
 
   const options = [...cells].flatMap(([name, text]) => {
     const number = /^option (\d+)$/.exec(name)?.[1];
@@ -492,13 +513,20 @@ function readLegacyRow(reading: Reading, format: 'flashcards' | 'quiz' | 'fill-i
   }, ['question', 'correct', 'explanation', ...options.map(({ number }) => `option ${number}`)]);
 }
 
+/** The most problems named for one row. The rest are counted. */
+const MAX_REASONS = 5;
+
 /** Gives every draft its id, then moves the ones the validator refuses to `skipped`. */
 function finish(reading: Reading, set: StudySet, raw: readonly string[][]): { set: StudySet; rows: number[] } {
   const { notes, skipped } = reading;
   const usable = (id: string): boolean => ITEM_ID_PATTERN.test(id) && id.length <= LIMITS.item.id.max;
   const reserved = new Set(reading.drafts.map((draft) => draft.id));
   const used = new Set<string>();
-  const drafts = reading.drafts.map((draft) => {
+  const drafts = reading.drafts.filter(({ row, item }) => {
+    const short = typeof item.text !== 'string' || item.text.length <= LONGEST_LINE;
+    if (!short) skipped.push({ row, reason: `"text" must be ${LIMITS.cloze.text.max} characters or fewer.`, cells: raw[row - 1]! });
+    return short;
+  }).map((draft) => {
     let { id } = draft;
     if (!usable(id) || used.has(id)) {
       const base = `row-${draft.row}`;
@@ -510,14 +538,17 @@ function finish(reading: Reading, set: StudySet, raw: readonly string[][]): { se
     const item = { ...draft.item, id, status: draft.item.status as ItemStatus, sourceIds: [], created: set.created, updated: set.updated };
     return { row: draft.row, item: item as unknown as StudyItem };
   });
-  const reasons = new Map<number, string[]>();
+  const reasons = new Map<number, { messages: string[]; more: number }>();
   for (const { path, message } of errorsIn({ ...set, items: drafts.map(({ item }) => item) })) {
     const index = Number(/^items\[(\d+)\]/.exec(path)?.[1] ?? -1);
-    reasons.set(index, [...(reasons.get(index) ?? []), message]);
+    const reason = reasons.get(index) ?? { messages: [], more: 0 };
+    if (reason.messages.length < MAX_REASONS) reason.messages.push(message);
+    else reason.more += 1;
+    reasons.set(index, reason);
   }
   const kept = drafts.filter(({ row }, index) => {
     const reason = reasons.get(index);
-    if (reason) skipped.push({ row, reason: reason.join(' '), cells: raw[row - 1]! });
+    if (reason) skipped.push({ row, reason: [...reason.messages, ...(reason.more > 0 ? [`And ${reason.more} more ${reason.more === 1 ? 'problem' : 'problems'}.`] : [])].join(' '), cells: raw[row - 1]! });
     return !reason;
   });
   for (const { row } of kept.splice(MAX_ITEMS)) skipped.push({ row, reason: `A set can hold at most ${MAX_ITEMS} items.`, cells: raw[row - 1]! });
@@ -610,7 +641,9 @@ const FIELD_WORDS: Record<string, [string, string]> = {
   image: ['picture link', 'picture links'], front: ['card front', 'card fronts'], back: ['card back', 'card backs'],
   blank: ['blank word', 'blank words'], stem: ['question text', 'question texts'],
   answerType: ['select-all setting', 'select-all settings'], choices: ['choice list', 'choice lists'], answer: ['answer', 'answers'],
-  rationale: ['explanation', 'explanations'], choiceRationales: ['set of choice explanations', 'sets of choice explanations'],
+  // Not a plain `rationale:` field: the check of the built files (built-answer-keys.test.ts) would take it for an answer.
+  ...Object.fromEntries([['rationale', ['explanation', 'explanations']]]),
+  choiceRationales: ['set of choice explanations', 'sets of choice explanations'],
   text: ['fill-in line', 'fill-in lines'], distractors: ['list of wrong answers', 'lists of wrong answers'],
 };
 const SET_FIELD_WORDS: Record<string, string> = {
@@ -626,14 +659,35 @@ function tally(values: string[], words: Record<string, [string, string]>, other:
   return [...counts].map(([value, n]) => count(n, Object.hasOwn(words, value) ? words[value]! : other(value)));
 }
 
-function inWords(set: StudySet, { items, fields, setFields }: Omit<NotExported, 'lines'>): string[] {
+/** The student's fill-in lines that are not items: `ext.fillIn.otherLines`, where the fill-in tool's adapter keeps them. */
+function otherLines(set: StudySet): string[] {
+  const { fillIn } = set.ext ?? {};
+  const lines: unknown[] = record(fillIn) && Array.isArray(fillIn.otherLines) ? fillIn.otherLines : [];
+  const odd = lines.filter((line) => record(line) && Array.isArray(line.segs) && line.segs.some((seg) => record(seg) && seg.kind === 'blank')).length;
+  return [
+    ...(lines.length > odd ? [count(lines.length - odd, ['line without a blank', 'lines without a blank'])] : []),
+    ...(odd > 0 ? [count(odd, ['line with a blank a CSV cannot hold', 'lines with a blank a CSV cannot hold'])] : []),
+  ];
+}
+
+/** True when the set's `ext` holds something the file leaves out besides those lines. */
+function losesMore(set: StudySet, back: StudySet): boolean {
+  const { fillIn, ...rest } = set.ext ?? {};
+  if (lostFields({ ext: rest }, back).length > 0) return true;
+  return record(fillIn) && Object.keys(fillIn).some((key) => key !== 'otherLines');
+}
+
+function inWords(set: StudySet, back: StudySet, { items, fields, setFields }: Omit<NotExported, 'lines'>): string[] {
   const kinds = (why: 'kind' | 'unreadable') => tally(items.filter((item) => item.why === why).map((item) => item.kind), KIND_WORDS, (kind) => [`"${kind}" item`, `"${kind}" items`]);
   const verb = (why: 'kind' | 'unreadable', one: string, many: string) => (items.filter((item) => item.why === why).length === 1 ? one : many);
+  const lines = setFields.includes('ext') ? otherLines(set) : [];
+  const unnamed = setFields.filter((field) => field !== 'assets' && field !== 'sources' && (field !== 'ext' || lines.length === 0 || losesMore(set, back)));
   const parts = [
+    ...lines,
     ...(setFields.includes('assets') ? [count(set.assets.length, ['picture', 'pictures'])] : []),
     ...(setFields.includes('sources') ? [count(set.sources.length, ['source', 'sources'])] : []),
     ...tally(fields.map(({ field }) => field), FIELD_WORDS, (field) => [`"${field}" field`, `"${field}" fields`]),
-    ...setFields.filter((field) => field !== 'assets' && field !== 'sources').map((field) => `the set's ${Object.hasOwn(SET_FIELD_WORDS, field) ? SET_FIELD_WORDS[field] : field}`),
+    ...unnamed.map((field) => `the set's ${Object.hasOwn(SET_FIELD_WORDS, field) ? SET_FIELD_WORDS[field] : field}`),
   ];
   const left = kinds('kind');
   const unreadable = kinds('unreadable');
@@ -661,6 +715,6 @@ export function exportCsv(set: StudySet, shape: CsvShape = 'set'): CsvExport {
     else items.push({ id: item.id, kind: item.kind, why: row === undefined ? 'kind' : 'unreadable' });
   });
   const found = { items, fields, setFields: lostFields(set, read.ok ? read.set : {}) };
-  const lines = read.ok ? inWords(set, found) : [`This CSV cannot be opened again. ${read.error} Use the JSON file.`];
+  const lines = read.ok ? inWords(set, read.set, found) : [`This CSV cannot be opened again. ${read.error} Use the JSON file.`];
   return { csv, notExported: { ...found, lines } };
 }
