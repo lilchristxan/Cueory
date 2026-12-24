@@ -164,6 +164,6 @@ describe('a set with every math and case sample', () => {
 
   it('nothing becomes a math or case item', () => {
     const card = { ...common('t1', 'term'), front: 'apple', back: 'fruit' };
-    for (const target of ['math', 'case'] as const) expect(only(run(target, card)).entry.reason).toBe('This kind of item cannot become that kind.');
+    for (const target of ['math', 'case'] as const) expect(only(run(target, card)).entry.reason).toBe(`Cards cannot become ${target === 'math' ? 'math problems' : 'case studies'}.`);
   });
 });

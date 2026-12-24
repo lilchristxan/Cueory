@@ -1,13 +1,14 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { watchMedia } from './floating';
+import { focusIfLost, useLostDialogKeys } from './focus';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
 import { backupForDownload, injectedStore } from './autosave';
-import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from './io';
-import { ClipPicker } from './ClipPicker';
+import { exportPageMarkdown, exportPagesJson, safeFilename } from './io';
+import type { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
-import { insertClip, type Clip } from './clips';
+import type { Clip, insertClip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import { notebookStore } from './notebookstore';
 import {
@@ -21,6 +22,8 @@ import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
 } from './trashselect';
+import { useAnnounce } from '../studyset/useAnnounce';
+import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
 
 interface Props {
@@ -32,6 +35,8 @@ interface Props {
   compact?: boolean;
   /** A clip waiting to be saved (from the right-click menu or the selection button). */
   clip?: { clip: Clip; path: string } | null;
+  /** What saves a clip. Only the side panel does, so it brings this along and the notebook page does not load it. */
+  clipTools?: { ClipPicker: typeof ClipPicker; insertClip: typeof insertClip };
   /** Called once the clip is saved or the picker is cancelled. */
   onClipDone?: () => void;
 }
@@ -91,7 +96,7 @@ function downloadText(filename: string, text: string, mime: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, onClipDone }: Props) {
+export default function NotebookApp({ signInHref, previewAllowed, compact = false, clip = null, clipTools, onClipDone }: Props) {
   const [access, setAccess] = useState<Access>('checking');
   const [phone, setPhone] = useState(false);
   const [docked, setDocked] = useState(!compact);
@@ -102,9 +107,12 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const [pageMenu, setPageMenu] = useState(false);
   const [rev, setRev] = useState(0);
   const [ioStatus, setIoStatus] = useState<string | null>(null);
+  const [message, setMessage] = useAnnounce();
   const titleRef = useRef<HTMLInputElement | null>(null);
   const pageMenuButton = useRef<HTMLButtonElement>(null);
   const sidebarButton = useRef<HTMLButtonElement>(null);
+  const sidebarBox = useRef<HTMLElement>(null);
+  const drawerWasOpen = useRef(false);
   const focusTitle = useRef(false);
   const docTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
@@ -191,6 +199,22 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     return () => window.removeEventListener('beforeunload', warn);
   }, [pages, autosave]);
 
+  // Below 64rem the pages (with Import and Export all) are a drawer over a dimmed page. Focus moves into it when it opens, and
+  // back to its button when it closes, unless something else has taken it by then. This runs
+  // before the title takes focus below, because an inert title cannot.
+  const drawer = !docked && sidebarOpen;
+  useEffect(() => {
+    if (drawer === drawerWasOpen.current) return;
+    drawerWasOpen.current = drawer;
+    sidebarBox.current?.nextElementSibling?.toggleAttribute('inert', drawer); // the page being written, dimmed behind the drawer
+    if (drawer) {
+      sidebarBox.current?.querySelector<HTMLElement>('button')?.focus();
+      return;
+    }
+    const active = document.activeElement;
+    if (!active || active === document.body || sidebarBox.current?.contains(active)) sidebarButton.current?.focus();
+  }, [drawer]);
+
   useEffect(() => {
     if (focusTitle.current && titleRef.current) {
       focusTitle.current = false;
@@ -212,6 +236,20 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     setCurrentId(id);
     if (!docked) setSidebarOpen(false);
   };
+
+  const importer = useStudySetDialog('notebook', {
+    current: { title: 'Notebook', pages },
+    courseId: current?.courseId ?? courses[0]!.id,
+    // The Import row goes with the sidebar on a small screen. This button is always there.
+    returnFocus: sidebarButton,
+    // Added next to the pages that are there, and the first one opens.
+    onImport: (added) => {
+      setPages([...takePages(), ...added.pages]);
+      const first = added.pages.find((page) => !page.trashed);
+      if (first) open(first.id);
+      setMessage(`${added.pages.length} ${added.pages.length === 1 ? 'page' : 'pages'} added`);
+    },
+  });
 
   const create = (input: { courseId: string; parentId?: string | null }) => {
     const made = addPage(takePages(), input);
@@ -296,8 +334,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   ];
 
   const saveClip = (destination: Destination) => {
-    if (!clip) return;
-    const made = insertClip(takePages(), destination, clip.clip);
+    if (!clip || !clipTools) return;
+    const made = clipTools.insertClip(takePages(), destination, clip.clip);
     setPages(made.pages);
     setTrashOpen(false);
     setCurrentId(made.page.id);
@@ -328,37 +366,23 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     );
   }
 
+  /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
   const handleImport = async (file: File) => {
     setIoStatus(null);
-    try {
-      const text = await file.text();
-      const targetCourseId = current?.courseId ?? courses[0]!.id;
-      let nextPages = takePages();
-      let firstImportedId: string | null = null;
-      if (/\.json$/i.test(file.name)) {
-        const imported = importNotebookJson(text, targetCourseId);
-        for (const item of imported) {
-          const added = addPage(nextPages, item);
-          nextPages = added.pages;
-          firstImportedId ??= added.page.id;
-        }
-      } else {
-        const parsed = importMarkdown(text, file.name);
-        const added = addPage(nextPages, { courseId: targetCourseId, title: parsed.title, doc: parsed.doc });
-        nextPages = added.pages;
-        firstImportedId = added.page.id;
-      }
-      setPages(nextPages);
-      if (firstImportedId) open(firstImportedId);
-    } catch (error) {
-      setIoStatus(error instanceof Error ? error.message : 'Could not import that file.');
-    }
+    setMessage('');
+    const reader = await importer.load();
+    if (!reader) return setIoStatus(LOAD_FAILED);
+    const opened = await reader.openFile(file, 'notebook');
+    if ('error' in opened) return setIoStatus(opened.error);
+    const checked = reader.checkFile(opened.source, 'notebook', current?.courseId ?? courses[0]!.id);
+    if ('error' in checked) setIoStatus(checked.error);
+    else if ('ready' in checked) importer.add(checked.ready);
+    else importer.open({ source: opened.source });
   };
 
   const handleExportAll = () => {
     flush();
-    const all = takePages();
-    downloadText('cueory-notebook.json', exportPagesJson(all), 'application/json;charset=utf-8');
+    importer.open({ tab: 'export' });
   };
 
   const handleDownloadCopy = () => {
@@ -400,7 +424,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ignore={pageMenuButton}
           onClose={(reason) => {
             setPageMenu(false);
-            if (reason === 'escape') pageMenuButton.current?.focus();
+            if (reason === 'escape' || reason === 'select') pageMenuButton.current?.focus();
           }}
         />
       </div>
@@ -413,7 +437,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   ) : null;
 
   const header = phone ? (
-    <header className="nb-bar" data-study-bar>
+    <header className="nb-bar" data-study-bar inert={drawer}>
       <a className="nb-icon-button" href="/learn" aria-label="Back to study"><Icon name="left" /></a>
       <Logo />
       <span className="nb-spacer" />
@@ -426,7 +450,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       {pageMenuNode}
     </header>
   ) : (
-    <header className="nb-bar" data-study-bar={compact ? undefined : ''}>
+    <header className="nb-bar" data-study-bar={compact ? undefined : ''} inert={drawer}>
       <button ref={sidebarButton} type="button" className="nb-icon-button" aria-label={sidebarShown ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarShown} onClick={() => setSidebarOpen(!sidebarOpen)}>
         <Icon name="sidebar" />
       </button>
@@ -459,8 +483,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   return (
     <div className="nb-app" data-phone={phone ? '' : undefined} data-docked={docked ? '' : undefined} data-sidebar={sidebarShown ? 'open' : 'closed'}>
       {header}
-      {clip ? (
-        <ClipPicker
+      <p className="sr-only" role="status">{message}</p>
+      {clip && clipTools ? (
+        <clipTools.ClipPicker
           clip={clip.clip}
           path={clip.path}
           pages={pages.filter((page) => !page.trashed)}
@@ -474,13 +499,22 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
       <div className="nb-body">
         {!docked && sidebarShown ? <div className="nb-scrim" aria-hidden="true" onClick={(event) => { if (event.target === event.currentTarget) setSidebarOpen(false); }} /> : null}
         <aside
+          ref={sidebarBox}
           className="nb-sidebar"
+          tabIndex={docked ? undefined : -1}
           hidden={!sidebarShown}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && !docked) {
               setSidebarOpen(false);
-              sidebarButton.current?.focus();
+              return;
             }
+            if (event.key !== 'Tab' || docked) return;
+            // The page behind the drawer is dimmed and inert, so Tab goes round inside the drawer.
+            const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('button, input:not([tabindex="-1"])')];
+            const last = event.shiftKey ? stops[0] : stops.at(-1);
+            if (document.activeElement !== last && !(event.shiftKey && document.activeElement === event.currentTarget)) return;
+            event.preventDefault();
+            (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
           }}
         >
           {sidebar}
@@ -506,6 +540,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ) : null}
         </div>
       </div>
+      {importer.node}
       {saveState.notice ? <SaveFailedDialog reason={saveState.notice} onDownload={handleDownloadCopy} onKeepEditing={() => autosave?.dismiss()} /> : null}
     </div>
   );
@@ -545,6 +580,7 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
   const targets = targetIds(live, pages);
   const dialog = useRef<HTMLDivElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (confirming) dialog.current?.querySelector<HTMLElement>('button')?.focus();
   }, [confirming]);
@@ -552,12 +588,15 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
     setConfirming(false);
     deleteButton.current?.focus();
   };
+  useLostDialogKeys(confirming, dialog, close);
+  /** Restore and Delete turn off when the Trash is empty, so focus goes to the heading then. */
+  const keepPlace = () => focusIfLost(() => (deleteButton.current?.disabled ? heading.current : deleteButton.current));
   return (
     <div className="nb-column">
-      <TrashTitle className="nb-trash-title">Trash</TrashTitle>
+      <TrashTitle ref={heading} tabIndex={-1} className="nb-trash-title">Trash</TrashTitle>
       {empty ? <p className="nb-trash-empty">Trash is empty</p> : null}
       <div className="nb-trash-actions">
-        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); }}>
+        <button type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => { onRestore(targets); setSelected(new Set()); keepPlace(); }}>
           {actionLabel('Restore', live, pages)}
         </button>
         <button ref={deleteButton} type="button" className="nb-button nb-button-quiet" disabled={empty} onClick={() => setConfirming(true)}>
@@ -619,7 +658,7 @@ function TrashList({ pages, onRestore, onDelete }: { pages: NotebookPage[]; onRe
             <p className="nb-dialog-title">{confirmTitle(targets.length)}</p>
             <div className="nb-dialog-actions">
               <button type="button" className="nb-button nb-button-quiet" onClick={close}>Cancel</button>
-              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); }}>Delete</button>
+              <button type="button" className="nb-button" onClick={() => { onDelete(targets); setSelected(new Set()); setConfirming(false); keepPlace(); }}>Delete</button>
             </div>
           </div>
         </>

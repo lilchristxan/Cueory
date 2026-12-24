@@ -557,17 +557,17 @@ test('CSV: import by keyboard from far down a long set brings its error into vie
     await page.keyboard.press('Enter');
     await (await chooser).setFiles({ name: 'set.csv', mimeType: 'text/csv', buffer: Buffer.from(contents) });
   };
-  const tooLarge = 'a'.repeat(524289);
+  const tooLarge = 'a'.repeat(2 * 1024 * 1024 + 1);
   await choose(tooLarge);
   const alert = page.getByRole('alert');
-  await expect(alert).toHaveText('That file is too large.');
+  await expect(alert).toHaveText('This file is larger than 2 MB.');
   await expect(alert).toBeInViewport({ ratio: 1 });
   await expect(more).toBeFocused();
   await expect(page.locator('.fi-app p[role="status"]')).toHaveText('');
   // A screen reader reads an alert when it appears, so the same mistake twice has to make a new one.
   await alert.evaluate((el) => el.setAttribute('data-first', ''));
   await choose(tooLarge);
-  await expect(page.locator('.fi-error:not([data-first])')).toHaveText('That file is too large.');
+  await expect(page.locator('.fi-error:not([data-first])')).toHaveText('This file is larger than 2 MB.');
   await more.click();
   await checkBox(page, page.getByRole('menu'));
 });

@@ -269,9 +269,6 @@ const termToCloze: Rule = (item) => {
     : made('defaulted', 'We made the whole answer the blank. Check it.', [out]);
 };
 
-/** The table block of section 3.5 does not exist in the notebook's document schema (`islands/notebook/extensions.ts`). */
-const termToNote: Rule = () => refuse('The notebook has no table block yet, so cards cannot become a note.');
-
 const mcqToTerm: Rule = (item) => {
   const mcq = item as McqItem;
   const back = mcq.choices.filter((choice) => mcq.answer.includes(choice.id)).map((choice) => choice.text).join('; ');
@@ -352,7 +349,6 @@ const caseTo = (target: MathTarget): Rule => (item) => convertCase(item as CaseI
 const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'term>mcq': termToMcq,
   'term>cloze': termToCloze,
-  'term>note': termToNote,
   'mcq>term': mcqToTerm,
   'mcq>cloze': mcqToCloze,
   'cloze>term': clozeToTerm,
@@ -367,12 +363,20 @@ const RULES: Partial<Record<`${ItemKind}>${ItemKind}`, Rule>> = {
   'case>term': caseTo('term'),
 };
 
-/** Why a pairing with no rule is refused. */
+const KIND_NAMES: Record<ItemKind, string> = {
+  term: 'cards', mcq: 'questions', cloze: 'fill-in lines', occlusion: 'Label it pictures', sort: 'organizer sorts', diagram: 'diagrams',
+  math: 'math problems', case: 'case studies', note: 'notebook pages',
+};
+
+/**
+ * Why a pairing with no rule is refused. Cards to a page waits for a table block, which the notebook's document schema
+ * (`islands/notebook/extensions.ts`) does not have (section 3.5).
+ */
 function noRule(source: string, target: ItemKind): string {
   if (source === 'occlusion' && target === 'term') return 'Label it sets stay in Label it.';
-  if (source === 'diagram' && target === 'term') return 'Cards from a diagram are made by choosing its linked shapes yourself.';
-  if (source === 'note' && target === 'term') return 'Cards from a note are made by selecting its text yourself.';
-  return 'This kind of item cannot become that kind.';
+  if (!Object.hasOwn(KIND_NAMES, source)) return 'Cueory cannot use this kind of item here.';
+  const name = KIND_NAMES[source as ItemKind];
+  return `${name[0]!.toUpperCase()}${name.slice(1)} cannot become ${KIND_NAMES[target]}.`;
 }
 
 /** The first limit of its own kind that `item` breaks. */

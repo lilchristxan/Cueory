@@ -189,16 +189,6 @@
 .fc-dialog-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 0 var(--nb-rem-1000) 0 var(--nb-rem-1500); height: var(--fc-dialog-head); border-bottom: var(--nb-px-1) solid var(--color-line); }
 .fc-dialog-head h2 { margin: 0; font-size: var(--fc-dialog-title); line-height: var(--fc-dialog-line); }
 .fc-dialog-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--nb-rem-1500); }
-.fc-dialog-foot { display: flex; justify-content: flex-end; gap: var(--nb-rem-750); flex: none; padding: var(--nb-rem-1000) var(--nb-rem-1500); border-top: var(--nb-px-1) solid var(--color-line); }
-.fc-tabs { display: flex; gap: var(--nb-rem-500); flex: none; height: var(--fc-tabs-height); padding: 0 var(--nb-rem-1500); border-bottom: var(--nb-px-1) solid var(--color-line); }
-.fc-tab { display: flex; align-items: center; height: var(--fc-tabs-height); padding: 0 var(--nb-rem-1000); border: 0; border-bottom: var(--nb-px-3) solid transparent; background: transparent; color: var(--color-ink-soft); font-size: var(--nb-rem-1000); }
-.fc-tab[aria-selected='true'] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 700; }
-.fc-paste { display: block; width: 100%; height: var(--fc-dialog-box); box-sizing: border-box; resize: none; padding: var(--nb-rem-750) var(--nb-rem-875); border: var(--nb-px-1) solid var(--color-control); border-radius: var(--nb-radius); background: var(--study-page); color: var(--color-ink); font-size: var(--nb-rem-1000); line-height: 1.75; }
-.fc-preview { display: flex; justify-content: space-between; margin-top: var(--nb-rem-750); color: var(--color-ink-soft); font-size: var(--nb-small-size); line-height: var(--fc-label-line); }
-/* The padding makes the tap area 44 px tall; the margin and the outline take it back, so nothing moves or looks different. */
-.fc-file-input { display: block; width: calc(100% + 2 * var(--nb-rem-625)); box-sizing: border-box; margin: calc(-1 * var(--nb-rem-625)); padding: var(--nb-rem-625); color: var(--color-ink); }
-.fc-app .fc-file-input:focus-visible { border-radius: calc(var(--radius-sm) + var(--nb-rem-625)); outline-offset: calc(var(--nb-px-2) - var(--nb-rem-625)); }
-.fc-error { margin: var(--nb-rem-750) 0 0; padding-left: var(--nb-rem-750); border-left: var(--nb-px-3) solid var(--color-copper); }
 .fc-keys { display: grid; grid-template-columns: auto 1fr; gap: var(--nb-rem-500) var(--nb-rem-1500); margin: 0; }
 .fc-keys dt { font-weight: 700; }
 .fc-keys dd { margin: 0; color: var(--color-ink-soft); }
