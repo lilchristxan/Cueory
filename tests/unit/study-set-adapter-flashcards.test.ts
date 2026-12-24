@@ -84,16 +84,27 @@ describe('the flashcards builder', () => {
     expect(view.deck.cards).toHaveLength(3);
     expect(view.deck.nextId).toBe(10);
   });
-  it('keeps counting safely when a file has huge card numbers', () => {
+  it.each([
+    ['at 2^53', ['9007199254740992'], 4],
+    ['just below 2^53', ['9007199254740990', '9007199254740991'], 4],
+    ['too long to be a number', ['9'.repeat(50)], 4],
+    ['in a row at a round number', ['999999999', '1000000000'], 1_000_000_001],
+    ['with too little room between them', ['9007199254000000', '9007199254740990'], 4],
+    ['far apart', ['5000000', '9007199254740990'], 5_000_001],
+  ])('never repeats an id when a file has huge card numbers: %s', (_, huge, expected) => {
     const set = deckToSet(sampleDeck(), info);
-    for (const huge of ['9007199254740990', '9007199254740992', '9'.repeat(50)]) {
-      const items = [...set.items, { ...(set.items[0] as TermItem), id: `card-${huge}` }];
-      const nextId = Number(huge);
-      let { deck } = setToDeck({ ...set, items, ext: { flashcards: { nextId } } });
-      expect(deck.nextId).toBe(4);
-      for (let i = 0; i < 3; i += 1) deck = addCard(deck).deck;
-      expect(new Set(deck.cards.map((card) => card.id)).size).toBe(7);
+    const items = [...set.items, ...huge.map((number) => ({ ...(set.items[0] as TermItem), id: `card-${number}` }))];
+    let { deck } = setToDeck({ ...set, items });
+    expect(deck.nextId).toBe(expected);
+    for (let i = 0; i < 5; i += 1) deck = addCard(deck).deck;
+    expect(new Set(deck.cards.map((card) => card.id)).size).toBe(items.length + 5);
+  });
+  it('ignores a saved number that cannot be counted on from', () => {
+    const set = deckToSet(sampleDeck(), info);
+    for (const nextId of [Number.MAX_SAFE_INTEGER, 1e300, -5, 2.5, '9', null]) {
+      expect(setToDeck({ ...set, ext: { flashcards: { nextId } } }).deck.nextId).toBe(4);
     }
+    expect(setToDeck({ ...set, ext: { flashcards: { nextId: 12 } } }).deck.nextId).toBe(12);
   });
   it('leaves out cards with nothing on them, and keeps a half-written card for the validator to name', () => {
     const deck = updateCard(newDeck(3), 'card-2', { front: 'whisk' });

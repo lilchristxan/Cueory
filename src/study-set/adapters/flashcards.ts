@@ -29,16 +29,24 @@ function termItem(card: { id: string; front: string; back: string; blank?: strin
   };
 }
 
-/**
- * Card numbers from here up are ignored. Counting one by one never reaches them, and counting on from a huge number in
- * someone's file would stop working (past 2^53, adding one gives the same number again).
- */
-const NUMBER_LIMIT = 1_000_000_000;
-const usable = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0 && value < NUMBER_LIMIT;
+/** How many free numbers in a row a deck needs ahead of it: far more cards than anyone adds in one sitting. */
+const ROOM = 1_000_000;
 
-/** One more than the highest number in a `card-N` id. */
-const nextNumber = (items: ReadonlyArray<{ id: string }>): number =>
-  items.map(({ id }) => Number(/^card-(\d+)$/.exec(id)?.[1] ?? 0)).filter(usable).reduce((next, number) => Math.max(next, number + 1), 1);
+/**
+ * The number for the next new card: one more than the highest number in a `card-N` id or in `saved`. When that leaves
+ * no room to count on (a file can hold an id near 2^53, where adding one stops working), the next lower number with
+ * enough free numbers after it is used instead, so a new card never gets an id that is already in the set.
+ */
+function nextNumber(items: ReadonlyArray<{ id: string }>, saved = 1): number {
+  const used = [...items.map(({ id }) => Number(/^card-(\d+)$/.exec(id)?.[1] ?? 0)), saved - 1, 0]
+    .filter((number) => Number.isSafeInteger(number) && number >= 0).sort((a, b) => b - a);
+  let above = Number.MAX_SAFE_INTEGER;
+  for (const number of used) {
+    if (above - number > ROOM) return number + 1;
+    above = number;
+  }
+  return 1;
+}
 
 export function deckToSet(deck: Deck, { id, now }: NewSet): StudySet {
   const cards = deck.cards.filter((card) => !isBlank(card));
@@ -65,8 +73,7 @@ export interface DeckView {
 export function setToDeck(set: StudySet): DeckView {
   const saved = record(set.ext?.flashcards) ? set.ext.flashcards : {};
   // Every item counts, not only cards: a new card must not take the id of a question in the same set.
-  let nextId = nextNumber(set.items);
-  if (usable(saved.nextId)) nextId = Math.max(nextId, saved.nextId);
+  let nextId = nextNumber(set.items, typeof saved.nextId === 'number' ? saved.nextId : undefined);
   const cards: Card[] = set.items.filter(isTerm).map(({ id, front, back }) => ({ id, front, back }));
   // The editor never shows an empty list.
   if (cards.length === 0) {
