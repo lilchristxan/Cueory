@@ -36,6 +36,15 @@ type Gesture =
   | { type: 'connect'; from: string; moved: boolean };
 
 const DRAG_SLOP = 4;
+
+function moveAtPointer(base: Diagram, gesture: Extract<Gesture, { type: 'move' }>, point: Point, zoom: number): Diagram | null {
+  const dx = point.x - gesture.start.x;
+  const dy = point.y - gesture.start.y;
+  if (!gesture.moved && Math.hypot(dx, dy) * zoom < DRAG_SLOP) return null;
+  const { orig, id } = gesture;
+  return moveShape(base, id, snap(orig.x + dx) - orig.x, snap(orig.y + dy) - orig.y);
+}
+
 const NUDGE_FORMAT_W = 336;
 const NUDGE_FORMAT_H = 60;
 const FORMAT_GAP = 16;
@@ -389,10 +398,10 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     } else if (g.type === 'pan') {
       setView({ ...g.view, x: g.view.x + p.x - g.startX, y: g.view.y + p.y - g.startY });
     } else if (g.type === 'move') {
-      const dx = w.x - g.start.x, dy = w.y - g.start.y;
-      if (!g.moved && Math.hypot(dx, dy) * v.zoom < DRAG_SLOP) return;
+      const next = moveAtPointer(base, g, w, v.zoom);
+      if (!next) return;
       g.moved = true;
-      setDraft(moveShape(base, g.id, snap(g.orig.x + dx) - g.orig.x, snap(g.orig.y + dy) - g.orig.y));
+      setDraft(next);
     } else if (g.type === 'resize') {
       setDraft(resizeShape(base, g.id, g.orig, g.handle, snap(w.x - g.start.x), snap(w.y - g.start.y)));
     } else if (g.type === 'connect') {
@@ -412,10 +421,15 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     if (g.type === 'pinch') { if (pointers.current.size < 2) gesture.current = null; return; }
     gesture.current = null;
     if (g.type === 'move' || g.type === 'resize') {
-      if (draft) { const next = draft; apply(() => next); }
+      // A browser may deliver pointerup before the last preview has rendered.
+      const view = viewRef.current;
+      const next = g.type === 'move' && e.type === 'pointerup'
+        ? moveAtPointer(histRef.current.present, g, toWorld(local(e), view), view.zoom)
+        : draft;
+      if (next) apply(() => next);
       setDraft(null);
       // A second tap on a shape that was already selected starts editing its text: the touch way to double-click.
-      if (g.type === 'move' && !g.moved && g.wasSelected && e.pointerType === 'touch' && e.type === 'pointerup') {
+      if (g.type === 'move' && !next && !g.moved && g.wasSelected && e.pointerType === 'touch' && e.type === 'pointerup') {
         startEdit(g.id, g.cell);
       }
     } else if (g.type === 'connect') {
