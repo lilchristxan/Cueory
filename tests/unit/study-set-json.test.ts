@@ -221,6 +221,24 @@ describe('study set JSON: files that cannot be read', () => {
     expect(codes(nested(100))).toEqual(['ok']);
     for (const depth of [250, 2000, 5000]) expect(codes(nested(depth)), `${depth}`).toEqual(['not-json']);
   });
+  it('opens only what it can open again after a save', () => {
+    const opened: number[] = [];
+    for (let depth = 190; depth <= 202; depth += 1) {
+      const result = parse(text({ later: 0 }).replace('"later":0', `"later":${'{"a":'.repeat(depth)}1${'}'.repeat(depth)}`));
+      if (!result.ok) continue;
+      opened.push(depth);
+      expect(codes(serialize(result.set)), `${depth}`).toEqual(['ok']);
+    }
+    expect(opened).toContain(190);
+    expect(opened).not.toContain(202);
+  });
+  it('opens a file of exactly 8 MB again after a save', () => {
+    const items = Array.from({ length: 2000 }, (_, index) => ({ ...term(), id: `t${index}` }));
+    const room = MAX_FILE_BYTES - JSON.stringify(canonicalize(setOf(items, { ext: { later: '' } }) as unknown as StudySet)).length;
+    const file = serialize(setOf(items, { ext: { later: 'x'.repeat(room) } }) as unknown as StudySet);
+    expect(new TextEncoder().encode(file)).toHaveLength(MAX_FILE_BYTES);
+    expect(codes(file)).toEqual(['ok']);
+  });
   it('refuses a number too large to write again', () => {
     for (const number of ['1e999', '-1e999']) expect(codes(text({ ext: { later: 0 } }).replace('"later":0', `"later":${number}`))).toEqual(['not-json']);
   });
