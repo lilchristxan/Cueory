@@ -28,6 +28,8 @@ const many = (n: number, make: (i: number) => Obj) => Array.from({ length: n }, 
 const ROWS: Record<string, (i: number) => Obj> = {
   term: (i) => term(`c${i}`, `word ${i}`, `meaning number ${i}`),
   cloze: (i) => cloze(`z${i}`, `Item ${i} is [[answer ${i}]].`),
+  'term, half with one prompt': (i) => term(`c${i}`, i % 2 ? 'A thing' : `word ${i}`, `meaning number ${i}`),
+  'cloze, half with one sentence': (i) => cloze(`z${i}`, `Item ${i % 2 ? 'x' : i} is [[answer ${i}]].`),
 };
 
 describe('converting a big set to questions', () => {
@@ -60,6 +62,69 @@ describe('converting a big set to questions', () => {
     const cards = [term('t1', 'a', 'Paris'), term('t2', 'b', long), term('t3', 'c', 'Lima'), term('t4', 'd', 'Oslo'), term('t5', 'e', 'Rome')];
     const result = convertSet(setOf(cards), 'mcq');
     expect((result.set.items[0] as Obj).choices.map((c: Obj) => c.text).sort()).toEqual(['Lima', 'Oslo', 'Paris', 'Rome']);
+  });
+});
+
+describe('a wrong choice is never another right answer', () => {
+  const textsOf = (items: Obj[], id: string) => {
+    const made = (convertSet(setOf(items), 'mcq').set.items as Obj[]).find((item) => item.derivedFrom === id);
+    return made?.choices.map((choice: Obj) => choice.text) as string[] | undefined;
+  };
+
+  it('cards: the answers of every card that asks the same are left out', () => {
+    const cards = [
+      term('t1', 'A fruit', 'apple'), term('t2', 'A fruit', 'pear'), term('t3', 'a  fruit.', 'plum'),
+      term('t4', 'A colour', 'red'), term('t5', 'A colour', 'blue'), term('t6', 'A city', 'Lima'),
+    ];
+    for (const [id, right] of [['t1', 'apple'], ['t2', 'pear'], ['t3', 'plum']] as const) {
+      expect(textsOf(cards, id)!.sort()).toEqual(['Lima', right, 'blue', 'red'].sort());
+    }
+  });
+
+  it('cards: too few choices left is refused with the usual reason', () => {
+    const cards = [
+      term('t1', 'A fruit', 'apple'), term('t2', 'A fruit', 'pear'), term('t3', 'a  fruit.', 'plum'),
+      term('t4', 'A colour', 'red'), term('t5', 'A colour', 'blue'),
+    ];
+    const refused = convertSet(setOf(cards), 'mcq').refused;
+    expect(refused.map(({ sourceId }) => sourceId)).toEqual(['t1', 't2', 't3']);
+    for (const { reason } of refused) expect(reason).toBe('Too few different answers to make choices.');
+  });
+
+  it('fill-ins: the answers and accepted alternatives of the same sentence are left out, padding and own wrong words alike', () => {
+    const lines = [
+      cloze('z1', 'A [[apple]] is a fruit.', ['Pear', 'brick']), cloze('z2', 'a [[pear|quince]] is a fruit'),
+      cloze('z3', 'A [[plum]] is a [[fruit]].'), cloze('z4', 'The sky is [[blue]].'), cloze('z5', 'Say [[quince]].'),
+    ];
+    expect(textsOf(lines, 'z1')).toHaveLength(3);
+    for (const id of ['z1', 'z2']) for (const text of textsOf(lines, id)!) {
+      expect(['Pear', 'plum', 'quince', id === 'z1' ? 'pear' : 'apple']).not.toContain(text);
+    }
+  });
+
+  it('fill-ins: the same words with the blank in another place are another question', () => {
+    const lines = [cloze('z1', '[[Paris]] beats Lima'), cloze('z2', 'beats Lima [[Oslo]]'), cloze('z3', 'Go to [[Rome]]')];
+    expect(textsOf(lines, 'z1')!.sort()).toEqual(['Oslo', 'Paris', 'Rome']);
+  });
+
+  it('fill-ins: too few choices left is refused with the usual reason', () => {
+    const lines = [cloze('z1', 'A [[apple]] is a fruit.'), cloze('z2', 'A [[pear]] is a fruit.'), cloze('z3', 'The sky is [[blue]].')];
+    const { refused } = convertSet(setOf(lines), 'mcq');
+    expect(refused.filter(({ sourceId }) => sourceId !== 'z3').map(({ reason }) => reason)).toEqual(Array(2).fill('Too few different answers to make choices.'));
+  });
+});
+
+describe('a sort made from cards', () => {
+  it('puts answers that read the same in one group, with the first spelling', () => {
+    const cards = [term('t1', 'apple', 'Fruit'), term('t2', 'red', 'colour'), term('t3', 'pear', 'fruit '), term('t4', 'blue', 'Colour.')];
+    const sort = convertSet(setOf(cards), 'sort').set.items[0] as Obj;
+    expect(sort.groups).toEqual([{ id: 'g1', name: 'Fruit' }, { id: 'g2', name: 'colour' }]);
+    expect(sort.entries.map((entry: Obj) => entry.group)).toEqual(['g1', 'g2', 'g1', 'g2']);
+  });
+
+  it('is refused when every answer reads the same', () => {
+    const cards = ['Fruit', 'fruit', 'fruit.', ' FRUIT'].map((back, i) => term(`t${i}`, `word ${i}`, back));
+    expect(convertSet(setOf(cards), 'sort').refused).toHaveLength(4);
   });
 });
 
