@@ -2,9 +2,9 @@
  * The study-set file (`.cueory.json`): canonical writing, tolerant reading and version migrations
  * (docs/proposals/one-study-app.md, sections 3.2 and 3.6). `parse(serialize(set))` gives back `canonicalize(set)`.
  *
- * Canonical means: a fixed key order, NFC text, LF line ends, lists in file order and ids as they were. Nothing is
- * dropped. A field this version does not know moves into the nearest `ext` (the item's or the set's), and an item of an
- * unknown kind stays exactly as it was.
+ * Canonical means: a fixed key order, NFC and LF in the text people read, lists in file order and ids as they were.
+ * Nothing is dropped. A field of the set or of an item that this version does not know moves into its `ext`. An unknown
+ * field deeper inside, and an item of an unknown kind, stay exactly where and as they were.
  */
 import { FORMAT, ITEM_KINDS, VERSION, type ItemKind, type StudySet } from './types';
 import { validate, type Problem, type ProblemCode } from './validate';
@@ -49,10 +49,52 @@ const KIND_FIELDS: Record<ItemKind, readonly string[] | null> = {
   note: ['title', 'doc', 'courseId', 'parentId', 'trashed', 'trashedAt', 'provenance'],
 };
 
+/** Which fields hold text people read. Every other string (an id, an address, a unit, an unknown field) is copied as it is. */
+type TextMap = 'text' | readonly [TextMap] | { readonly [field: string]: TextMap };
+const texts = (...fields: string[]): Record<string, TextMap> => Object.fromEntries(fields.map((field) => [field, 'text']));
+const ROWS: TextMap = [texts('k', 'v')];
+/** A notebook document: the text of every node, at any depth. */
+const DOC: Record<string, TextMap> = texts('text');
+DOC.content = [DOC];
+
+const SET_TEXT: TextMap = {
+  ...texts('title', 'description'), author: texts('name'), scope: { objectives: ['text'] }, tags: ['text'],
+  sources: [texts('title', 'license')], assets: [texts('alt', 'credit')],
+};
+const ITEM_TEXT = { ...texts('hint'), tags: ['text'], scope: { objectives: ['text'] } } as const satisfies TextMap;
+const KIND_TEXT: Record<ItemKind, { readonly [field: string]: TextMap }> = {
+  term: texts('front', 'back', 'blank'),
+  // "*" stands for every key: these are keyed by choice id.
+  mcq: { ...texts('stem', 'rationale'), choices: [texts('text')], choiceRationales: { '*': 'text' } },
+  cloze: { ...texts('text'), distractors: ['text'] },
+  occlusion: { masks: [texts('answer')], texts: [texts('text')] },
+  sort: { groups: [texts('name')], entries: [texts('text')] },
+  diagram: { shapes: [{ ...texts('text'), cells: ['text'] }] },
+  // Units and factor values are left alone: the engine compares them with each other.
+  math: {
+    ...texts('kicker', 'trail', 'alert', 'setup', 'idle', 'reference', 'referenceStrong', 'mathNote'),
+    order: ROWS, progress: texts('word'), label: texts('tag', 'name', 'sub', 'strength', 'note'), methods: [texts('name', 'line')],
+    notes: texts('pump', 'gravity', 'drop', 'bedside', 'checkLine', 'mathLine', 'gttLine'),
+    patient: { ...texts('name', 'tag'), cells: ROWS }, mar: { ...texts('due', 'med', 'dose', 'route', 'freq'), slots: [texts('t')] },
+    steps: [texts('t', 'm')], options: ['text'], art: texts('name', 'note'), choices: ['text'],
+    solution: { ...texts('feedRight', 'feedWrong'), why: ['text'] },
+  },
+  case: {
+    ...texts('title'), order: texts('drug', 'doseText', 'route', 'frequency', 'indication', 'prescriber'),
+    patients: [{ ...texts('name', 'room'), allergies: ['text'] }],
+    labels: [texts('generic', 'form', 'strength', 'strengthNote', 'route', 'contents', 'storage', 'maker')], rights: [texts('name')],
+    steps: [{ ...texts('title', 'prompt', 'feedRight', 'feedWrong', 'holdText', 'splitRefused', 'moment'), options: [texts('text')] }],
+  },
+  note: { ...texts('title'), doc: DOC, provenance: texts('title') },
+};
+
 const isKnownKind = (kind: unknown): kind is ItemKind => (ITEM_KINDS as readonly unknown[]).includes(kind);
-const cleanText = (value: string): string => value.replace(/\r\n?/g, '\n').normalize('NFC');
-/** Addresses, not prose: another spelling of the same letters can be another file. */
-const ADDRESS_KEYS: ReadonlySet<string> = new Set(['path', 'url', 'src', 'href']);
+
+/** LF line ends and NFC letters. A few letters get longer in NFC: those stay, so text never grows past its limit. */
+function cleanText(value: string): string {
+  const cleaned = value.replace(/\r\n?/g, '\n').normalize('NFC');
+  return cleaned.length > value.length ? value : cleaned;
+}
 
 function byKey(a: string, b: string): number {
   const rankA = KEY_RANK.get(a) ?? KEY_ORDER.length;
@@ -61,30 +103,26 @@ function byKey(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** The map for one field, or undefined when its strings are not text. */
+function fieldMap(map: TextMap | undefined, field: string): TextMap | undefined {
+  if (typeof map !== 'object' || Array.isArray(map)) return undefined;
+  const fields = map as { readonly [field: string]: TextMap };
+  return Object.hasOwn(fields, field) ? fields[field] : fields['*'];
+}
+
 /**
- * A copy with sorted keys and without `undefined`, with every string passed through `text`. `Object.fromEntries` defines
+ * A copy with sorted keys and without `undefined`, with the text named in `map` cleaned. `Object.fromEntries` defines
  * each key as the object's own, so a file with a "__proto__" key cannot change a prototype.
  */
-function copy(value: unknown, text: (value: string) => string, key = ''): unknown {
-  if (typeof value === 'string') return ADDRESS_KEYS.has(key) ? value : text(value);
+function copy(value: unknown, map?: TextMap): unknown {
+  if (typeof value === 'string') return map === 'text' ? cleanText(value) : value;
   // JSON has no negative zero.
   if (value === 0) return 0;
-  if (Array.isArray(value)) return value.map((entry) => copy(entry, text, key));
+  if (Array.isArray(value)) return value.map((entry) => copy(entry, Array.isArray(map) ? map[0] : undefined));
   if (!record(value)) return value;
   return Object.fromEntries(
-    Object.keys(value).filter((name) => value[name] !== undefined).sort(byKey).map((name) => [name, copy(value[name], text, name)]),
+    Object.keys(value).filter((name) => value[name] !== undefined).sort(byKey).map((name) => [name, copy(value[name], fieldMap(map, name))]),
   );
-}
-const asIs = (value: string): string => value;
-
-/** Ids that cleaning would change. They, and every reference to them, are left alone so two ids can never become one. */
-function unusualIds(value: unknown, found = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) for (const entry of value) unusualIds(entry, found);
-  else if (record(value)) {
-    if (typeof value.id === 'string' && cleanText(value.id) !== value.id) found.add(value.id);
-    for (const key of Object.keys(value)) unusualIds(value[key], found);
-  }
-  return found;
 }
 
 /**
@@ -104,28 +142,32 @@ function adoptUnknown(obj: Obj, known: readonly string[]): Obj {
   return Object.fromEntries([...kept, ['ext', Object.fromEntries(ext)]]);
 }
 
-function withExtLast(obj: Obj, text: (value: string) => string): Obj {
+function withExtLast(obj: Obj, map?: TextMap): Obj {
   const { ext, ...rest } = obj;
-  const out = copy(rest, text) as Obj;
-  return ext === undefined ? out : { ...out, ext: copy(ext, asIs) };
+  const out = copy(rest, map) as Obj;
+  return ext === undefined ? out : { ...out, ext: copy(ext) };
 }
 
-function canonicalItem(item: unknown, text: (value: string) => string): unknown {
-  if (!record(item)) return copy(item, asIs);
-  if (!isKnownKind(item.kind)) return withExtLast(item, asIs);
+/** Cleaning can join the end of `blank` to an accent that follows it in `back`. Then both stay as they were written. */
+function blankIsLost(item: Obj): boolean {
+  const { back, blank } = item;
+  return typeof back === 'string' && typeof blank === 'string' && back.includes(blank) && !cleanText(back).includes(cleanText(blank));
+}
+
+function canonicalItem(item: unknown): unknown {
+  if (!record(item)) return copy(item);
+  if (!isKnownKind(item.kind)) return withExtLast(item);
   const own = KIND_FIELDS[item.kind];
-  return withExtLast(own ? adoptUnknown(item, [...ITEM_FIELDS, ...own]) : item, text);
+  const map = item.kind === 'term' && blankIsLost(item) ? texts('front') : KIND_TEXT[item.kind];
+  return withExtLast(own ? adoptUnknown(item, [...ITEM_FIELDS, ...own]) : item, { ...ITEM_TEXT, ...map });
 }
 
 /** Works on anything that looks like a set, so a damaged file still reaches the validator. */
 function canonicalObject(set: Obj): Obj {
-  const adopted = adoptUnknown(set, SET_FIELDS);
-  const ids = unusualIds(adopted);
-  const text = (value: string): string => (ids.has(value) ? value : cleanText(value));
-  const { items, ext, ...rest } = adopted;
-  const out = copy(rest, text) as Obj;
-  if (items !== undefined) out.items = Array.isArray(items) ? items.map((item) => canonicalItem(item, text)) : copy(items, asIs);
-  if (ext !== undefined) out.ext = copy(ext, asIs);
+  const { items, ext, ...rest } = adoptUnknown(set, SET_FIELDS);
+  const out = copy(rest, SET_TEXT) as Obj;
+  if (items !== undefined) out.items = Array.isArray(items) ? items.map(canonicalItem) : copy(items);
+  if (ext !== undefined) out.ext = copy(ext);
   return out;
 }
 

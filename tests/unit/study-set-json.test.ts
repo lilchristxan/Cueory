@@ -130,6 +130,32 @@ describe('study set JSON: canonical form', () => {
     };
     expect(read(serialize(setOf([item]))).items[0]).toStrictEqual(item);
   });
+  it('leaves an unknown field inside a known record exactly as it was', () => {
+    const later = { label: 'cafe\u0301\r\nbar', text: 'cafe\u0301' };
+    const source = { id: 's1', title: 'cafe\u0301', url: 'https://example.org/', license: '', later };
+    const item = { ...base('one', 'mcq'), stem: 'Pick', answerType: 'single', choices: [{ id: 'a', text: 'cafe\u0301', later }, { id: 'b', text: 'y' }], answer: ['a'], rationale: '', choiceRationales: { a: 'cafe\u0301' }, scope: { later } };
+    const back = read(serialize(setOf([item], { sources: [source], scope: { course: '', module: '', objectives: [], later } })));
+    expect(back.sources[0]).toStrictEqual({ ...source, title: 'caf\u00e9' });
+    expect((back.scope as Obj).later).toStrictEqual(later);
+    expect(back.items[0]).toMatchObject({ scope: { later }, choiceRationales: { a: 'caf\u00e9' }, choices: [{ text: 'caf\u00e9', later }, {}] });
+  });
+  it('cleans the text inside a notebook document at any depth, and nothing else in it', () => {
+    const doc = { type: 'doc', content: [{ type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'cafe\u0301', marks: [{ type: 'link', attrs: { href: '/cafe\u0301/' } }] }] }] }] };
+    const back = read(serialize(setOf([{ ...base('one', 'note'), title: 'x', doc, courseId: 'fundamentals' }]))).items[0] as Obj;
+    const text = back.doc.content[0].content[0].content[0];
+    expect([text.text, text.marks[0].attrs.href]).toEqual(['caf\u00e9', '/cafe\u0301/']);
+  });
+  it('keeps a blank that ends just before an accent, so the card can still be read', () => {
+    const card = { ...term(), back: 'cafe\u0301', blank: 'cafe' };
+    const back = read(serialize(setOf([card]))).items[0];
+    expect(back).toStrictEqual(card);
+    expect(read(serialize(setOf([{ ...card, blank: 'cafe\u0301' }]))).items[0]).toMatchObject({ back: 'caf\u00e9', blank: 'caf\u00e9' });
+  });
+  it('never makes text longer, so a full-length title still fits', () => {
+    // U+0958 is two characters in NFC.
+    const title = '\u0958'.repeat(120);
+    expect(read(serialize(setOf([term()], { title }))).title).toBe(title);
+  });
   it('drops undefined and writes negative zero as zero', () => {
     const back = read(serialize(setOf([{ ...term(), hint: undefined, ext: { n: -0 } }]))).items[0] as Obj;
     expect('hint' in back).toBe(false);
