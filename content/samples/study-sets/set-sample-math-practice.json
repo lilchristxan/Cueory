@@ -68,6 +68,56 @@
           ]
         }
       },
+      "chart": {
+        "now": "0745",
+        "patient": {
+          "id": "pt-sample-a",
+          "name": "SAMPLE, Patient A.",
+          "allergies": [],
+          "dob": "01/01/1970",
+          "mrn": "00000000",
+          "room": "000"
+        },
+        "order": {
+          "dose": {
+            "unit": "mg",
+            "value": 500
+          },
+          "doseText": "500 mg",
+          "drug": "Drug X",
+          "frequency": "every 8 hours",
+          "indication": "Sample indication",
+          "prescriber": "Dr. L. Sample",
+          "route": "by mouth",
+          "scheduled": "0800"
+        }
+      },
+      "drugLabel": {
+        "id": "sample-drug-x-250",
+        "amount": {
+          "unit": "mg",
+          "value": 250
+        },
+        "band": "teal",
+        "container": "bottle",
+        "contents": "100 mL bottle",
+        "exp": "06/2081",
+        "form": "for Oral Suspension",
+        "generic": "Drug X",
+        "lot": "SP1201A",
+        "maker": "Northgate Practice Labs",
+        "marks": [
+          "rx-only"
+        ],
+        "ndc": "0000-1201-01",
+        "per": {
+          "unit": "mL",
+          "value": 5
+        },
+        "route": "For oral use",
+        "storage": "Sample storage text.",
+        "strength": "250 mg/5 mL"
+      },
       "given": {
         "d": {
           "unit": "",
@@ -265,6 +315,30 @@
           ]
         }
       },
+      "chart": {
+        "now": "0745",
+        "patient": {
+          "id": "pt-sample-a",
+          "name": "SAMPLE, Patient A.",
+          "allergies": [],
+          "dob": "01/01/1970",
+          "mrn": "00000000",
+          "room": "000"
+        },
+        "order": {
+          "dose": {
+            "unit": "mL",
+            "value": 1000
+          },
+          "doseText": "1,000 mL",
+          "drug": "Solution Z",
+          "frequency": "over 8 hours",
+          "indication": "Sample indication",
+          "prescriber": "Dr. L. Sample",
+          "route": "IV",
+          "scheduled": "0800"
+        }
+      },
       "dropFactor": 15,
       "hours": 8,
       "kicker": "Practice · program the pump",
@@ -439,9 +513,59 @@
         "name": "Tablet",
         "note": "5 mg each"
       },
+      "chart": {
+        "now": "0845",
+        "patient": {
+          "id": "pt-sample-a",
+          "name": "SAMPLE, Patient A.",
+          "allergies": [],
+          "dob": "01/01/1970",
+          "mrn": "00000000",
+          "room": "000"
+        },
+        "order": {
+          "dose": {
+            "unit": "mg",
+            "value": 15
+          },
+          "doseText": "15 mg",
+          "drug": "Drug V",
+          "frequency": "daily",
+          "indication": "Sample indication",
+          "prescriber": "Dr. L. Sample",
+          "route": "by mouth",
+          "scheduled": "0900"
+        }
+      },
       "crossed": [
         3
       ],
+      "drugLabel": {
+        "id": "sample-drug-v-5",
+        "amount": {
+          "unit": "mg",
+          "value": 5
+        },
+        "band": "blue",
+        "container": "bottle",
+        "contents": "100 tablets",
+        "exp": "06/2081",
+        "form": "Tablets",
+        "generic": "Drug V",
+        "lot": "SP1202A",
+        "maker": "Northgate Practice Labs",
+        "marks": [
+          "rx-only"
+        ],
+        "ndc": "0000-1202-01",
+        "per": {
+          "unit": "tablet",
+          "value": 1
+        },
+        "route": "For oral use",
+        "storage": "Sample storage text.",
+        "strength": "5 mg"
+      },
       "kicker": "Module quiz · oral meds",
       "progress": {
         "n": 3,
