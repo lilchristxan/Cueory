@@ -26,11 +26,11 @@ describe('lesson fill-in files', () => {
     expect(validate(set)).toEqual([]);
     expect(set.sample).toBe(true);
     expect(set.items.map((item) => [item.id, item.kind, item.status, (item as ClozeItem).text])).toEqual(file.items.map((item) => [item.id, 'cloze', 'sample', item.sentence]));
-    expect(setToFillInFile(viaFile(set))).toStrictEqual(file);
+    expect(setToFillInFile(viaFile(set))).toStrictEqual({ file, skipped: [] });
   });
   it.each(files)('%s opens in the builder', (_, file) => {
     const view = setToLines(fillInFileToSet(file, now).set);
-    expect(view).toMatchObject({ skipped: [], withDistractors: [] });
+    expect(view).toMatchObject({ skipped: [], withDistractors: [], changed: [] });
     expect(view.lines).toEqual(file.items.map((item) => parseLine(item.sentence, item.id)));
   });
   it('keeps the wrong choices of a dropdown', () => {
@@ -38,7 +38,7 @@ describe('lesson fill-in files', () => {
     const { set } = fillInFileToSet(file, now);
     expect((set.items[0] as ClozeItem).distractors).toEqual(['wax', 'milk']);
     expect(validate(set)).toEqual([]);
-    expect(setToFillInFile(viaFile(set))).toStrictEqual(file);
+    expect(setToFillInFile(viaFile(set))).toStrictEqual({ file, skipped: [] });
     expect(setToLines(set).withDistractors).toEqual(['honey']);
   });
   it('names an answer that would mean something else in a study set', () => {
@@ -66,6 +66,8 @@ describe('the lesson board', () => {
     expect(skipped).toEqual(['two', 'alts', 'stray', 'card-1']);
     expect(parseItems(items)).toEqual(items);
     expect(sentenceParts(items[0]!.sentence).answer).toBe('pear');
+    const fromFile = setToFillInFile({ ...set, sample: true, ext: { fillInFile: { id: 'a', lesson: 'b' } } })!;
+    expect(fromFile).toEqual({ file: { id: 'a', lesson: 'b', status: 'sample', items }, skipped });
   });
 });
 
@@ -83,7 +85,7 @@ describe('the fill-in builder', () => {
     const before = { title: 'Baking', lines: sample() };
     const given = structuredClone(before);
     const view = setToLines(viaFile(linesToSet(given, info)));
-    expect(view).toStrictEqual({ ...before, skipped: [], withDistractors: [] });
+    expect(view).toStrictEqual({ ...before, skipped: [], withDistractors: [], changed: [] });
     expect(given).toStrictEqual(before);
     expect(toCsv(view.lines)).toBe(toCsv(before.lines));
   });
@@ -110,12 +112,17 @@ describe('the fill-in builder', () => {
     const set = linesToSet({ title: ' ', lines: [] }, info);
     expect(set.title).toBe('New fill-in');
     expect(validate(set)).toEqual([]);
-    expect(setToLines(set)).toEqual({ title: ' ', lines: [], skipped: [], withDistractors: [] });
+    expect(setToLines(set)).toEqual({ title: ' ', lines: [], skipped: [], withDistractors: [], changed: [] });
     expect(setToLines({ ...set, title: 'Baking' }).title).toBe('Baking');
   });
   it('does not cut a long line: the validator reports it', () => {
     const set = linesToSet({ title: 'Baking', lines: lines(`[[a]] ${'x'.repeat(500)}`) }, info);
     expect(validate(set).map((problem) => problem.code)).toEqual(['too-long']);
+  });
+  it('names the items whose text the builder would write differently', () => {
+    const set = setOf(cloze('spaces', 'Use [[red  blue]].'), cloze('rows', 'One\n[[two]]'), cloze('twice', 'A [[pear|pear]].'), cloze('same', 'Two  spaces in [[text]] stay.'));
+    expect(validate(set)).toEqual([]);
+    expect(setToLines(set).changed).toEqual(['spaces', 'rows', 'twice']);
   });
   it('names the items it cannot use, and ignores damaged extra lines', () => {
     const set: StudySet = { ...setOf(card, cloze('one', 'A [[pear]].')), ext: { fillIn: { title: 3, otherLines: [null, { at: 0 }, { at: 0, id: 'x', segs: [{ kind: 'text' }] }, { at: -4, id: 'y', segs: [{ kind: 'text', text: 'First' }] }] } } };

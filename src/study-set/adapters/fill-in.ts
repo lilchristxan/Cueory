@@ -6,7 +6,7 @@
  * Nothing is cut or repaired here. What one side cannot hold is named in the result, never dropped in silence.
  */
 import type { FillInItem } from '../../islands/fillin';
-import { parseLine, serializeSegs, type Line, type Seg } from '../../islands/fillin/model';
+import { parseLine, serializeLine, serializeSegs, type Line, type Seg } from '../../islands/fillin/model';
 import type { ClozeItem, ItemStatus, StudyItem, StudySet } from '../types';
 
 export interface NewSet {
@@ -84,6 +84,8 @@ export interface FillInView extends FillInSet {
   skipped: string[];
   /** Ids of items with wrong choices for a dropdown, which the builder has no place for. They stay in the set. */
   withDistractors: string[];
+  /** Ids of items whose text the builder writes differently: a line is one row, and an answer has no double spaces. */
+  changed: string[];
 }
 
 /**
@@ -102,6 +104,7 @@ export function setToLines(set: StudySet): FillInView {
     lines,
     skipped: set.items.filter((item) => !isCloze(item)).map((item) => item.id),
     withDistractors: clozes.filter((item) => item.distractors.length > 0).map((item) => item.id),
+    changed: clozes.filter((item) => serializeLine(parseLine(item.text, item.id)) !== item.text).map((item) => item.id),
   };
 }
 
@@ -156,9 +159,10 @@ export function setToFillInItems(set: StudySet): FillInItems {
   return { items, skipped };
 }
 
-/** The fill-in file a set was made from, with the set's present items. Null when the set did not come from one. */
-export function setToFillInFile(set: StudySet): FillInFile | null {
+/** The fill-in file a set was made from, with the set's present items, and the ids it leaves out. Null when the set did not come from one. */
+export function setToFillInFile(set: StudySet): { file: FillInFile; skipped: string[] } | null {
   const saved = set.ext?.fillInFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
-  return { id: saved.id, lesson: saved.lesson, status: 'sample', items: setToFillInItems(set).items };
+  const { items, skipped } = setToFillInItems(set);
+  return { file: { id: saved.id, lesson: saved.lesson, status: 'sample', items }, skipped };
 }
