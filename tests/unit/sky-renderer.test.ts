@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assembleFragmentShader, fragmentShader, vertexShader } from '../../src/scripts/sky/glsl/index';
-import { backingSize, isSoftwareRenderer, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
+import { backingSize, drawsTooSlowly, hidesRenderer, isSoftwareRenderer, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
 import { screenX, screenY, type SkyState } from '../../src/scripts/sky/types';
 
 const state: SkyState = {
@@ -219,6 +219,53 @@ describe('renderer lifecycle', () => {
     expect(isSoftwareRenderer(gl('llvmpipe (LLVM 15.0.7, 256 bits)'))).toBe(true);
     expect(isSoftwareRenderer(gl('ANGLE (Apple, Apple M2, OpenGL 4.1)'))).toBe(false);
     expect(isSoftwareRenderer(gl(null))).toBe(false);
+  });
+
+  describe('a browser that hides its graphics chip (WebKit says "Apple GPU" everywhere)', () => {
+    /** The fixture's GL, reporting "Apple GPU" and taking `ms` for each quarter-size frame. */
+    const hidden = (costs: number[]) => {
+      const f = fixture();
+      let clock = 0;
+      const left = [...costs];
+      vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      Object.assign(f.gl, {
+        RGBA: 9, UNSIGNED_BYTE: 10,
+        getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'Apple GPU',
+        readPixels: vi.fn(() => { clock += left.shift() ?? 0; }),
+      });
+      return f;
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('keeps the still sky when frames are slow, leaving nothing running', () => {
+      const f = hidden([400, 200, 200]);
+      expect(f.start()).toBeNull();
+      expect(f.callbacks.size).toBe(0);
+      expect(f.disconnect).toHaveBeenCalledOnce();
+      expect(f.gl.deleteProgram).toHaveBeenCalledOnce();
+      expect(f.onFallback).not.toHaveBeenCalled();
+    });
+
+    it('starts at full size when frames are fast, or only one try was slow', () => {
+      for (const costs of [[400, 3], [400, 200, 3]]) {
+        const f = hidden(costs);
+        const stop = f.start();
+        expect(stop).not.toBeNull();
+        expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+        f.tick(0);
+        expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 780, 1688);
+        stop?.();
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('never times a browser that names its chip, or an empty canvas', () => {
+      const named = { getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'ANGLE (Apple, Apple M2, OpenGL 4.1)' };
+      expect(hidesRenderer(named as unknown as WebGLRenderingContext)).toBe(false);
+      const draw = vi.fn();
+      expect(drawsTooSlowly({} as WebGLRenderingContext, draw, 0, 800)).toBe(false);
+      expect(draw).not.toHaveBeenCalled();
+    });
   });
 
   it('falls back if WebGL is unavailable or shader compilation/linking fails', () => {
