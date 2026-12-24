@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Mode } from '../../study-set/tools';
 import type { StudySetDialogProps } from './StudySetDialog';
+import ErrorBoundary from '../ErrorBoundary';
+import { CrashNote } from './CrashNote';
 import '../../styles/study-set-loading.css';
 
 type Loaded = typeof import('./StudySetDialog');
@@ -32,6 +34,8 @@ const onControl = (el: Element | null): HTMLElement | null => (el instanceof HTM
 export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 'mode' | 'onClose' | keyof Opening<M>>): StudySetHandle<M> {
   const [shown, setShown] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
   const [waiting, setWaiting] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
+  /** How the dialog was opened when it failed, to open it that way again. */
+  const [crashed, setCrashed] = useState<{ module: Loaded; how: Opening<M> } | null>(null);
   const [slow, setSlow] = useState(false);
   const latest = useRef(tool);
   latest.current = tool;
@@ -72,6 +76,7 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
     if (opening.current) return;
     opening.current = true;
     setWaiting(null);
+    setCrashed(null);
     // `load` may have run just before, for a file that then turned out to need the dialog.
     const typedBefore = typed.current;
     const from = opener.current;
@@ -88,6 +93,14 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
 
   const Dialog = shown?.module.StudySetDialog;
   const returnFocus = { get current() { return opener.current?.isConnected ? opener.current : latest.current.returnFocus?.current ?? null; } };
+  /** The dialog is off the page by now. Its own clean-up gives focus back, unless it failed before it was drawn. */
+  const crash = () => {
+    setCrashed(shown);
+    setShown(null);
+    requestAnimationFrame(() => {
+      if (live.current && !onControl(document.activeElement)) returnFocus.current?.focus();
+    });
+  };
   return {
     open,
     load,
@@ -106,7 +119,12 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
             ) : 'Opening…'}
           </div>
         ) : null}
-        {shown && Dialog ? <Dialog {...tool} {...shown.how} mode={mode} returnFocus={returnFocus} onClose={() => setShown(null)} /> : null}
+        {crashed ? <CrashNote onRetry={() => { setShown(crashed); setCrashed(null); }} onClose={() => { setCrashed(null); returnFocus.current?.focus(); }} /> : null}
+        {shown && Dialog ? (
+          <ErrorBoundary fallback={null} onError={crash}>
+            <Dialog {...tool} {...shown.how} mode={mode} returnFocus={returnFocus} onClose={() => setShown(null)} />
+          </ErrorBoundary>
+        ) : null}
       </>
     ),
   };
