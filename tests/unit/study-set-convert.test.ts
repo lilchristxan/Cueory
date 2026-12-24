@@ -242,3 +242,23 @@ describe('study set conversion properties', () => {
     }
   }, 60_000);
 });
+
+describe('the 2,000 items a set can hold', () => {
+  it('a conversion that makes more stops at the limit and names what had no room, whole items only', () => {
+    // Three blanks each: 666 lines make 1,998 cards, and the next line does not fit.
+    const lines = Array.from({ length: 700 }, (_, i) => cloze(`line-${i}`, 'A [[pear]], a [[plum]] and a [[fig]].'));
+    const result = run('term', ...lines, term('last', 'Sky', 'blue'));
+    expect(made(result)).toHaveLength(1999);
+    expect(errors(result.set)).toEqual([]);
+    expect(result.refused.map((entry) => entry.sourceId)).toEqual(lines.slice(666).map((line) => line.id));
+    expect(result.refused[0]!.reason).toBe('The new set is full: it can hold at most 2000 items.');
+    expect(result.converted.at(-1)!.sourceId).toBe('last');
+  });
+  it('an item that is already the right kind is named too when there is no room', () => {
+    const lines = Array.from({ length: 500 }, (_, i) => cloze(`line-${i}`, 'A [[pear]], a [[plum]], a [[fig]] and a [[lime]].'));
+    const result = run('term', ...lines, term('last', 'Sky', 'blue'));
+    expect(made(result)).toHaveLength(2000);
+    expect(result.refused.map((entry) => entry.sourceId)).toEqual(['last']);
+    expect(errors(result.set)).toEqual([]);
+  });
+});
