@@ -6,7 +6,7 @@ import { RECORDED_ACTIVITIES } from '../../src/math/adaptive-items';
 import { courseUnits } from '../../src/math/course-units';
 import { courseMastery, upNext } from '../../src/math/mastery';
 import {
-  isPretestActivity, isSampleItem, nextGap, OWN_DONT_KNOW, pretestKicker, usedSampleItems, PRETEST_MAX, pretestActivity, pretestEvents, pretestResult, samplePretest, savePretest, skillStatus,
+  isPretestActivity, isSampleItem, moduleScore, nextGap, OWN_DONT_KNOW, pretestKicker, usedSampleItems, PRETEST_PASS, PRETEST_PER_MODULE, pretestActivity, pretestEvents, pretestResult, samplePretest, savePretest, skillStatus,
   type PretestAnswer, type PretestUnit,
 } from '../../src/math/pretest';
 import { pretestItems, pretestQuestions } from '../../src/math/pretest-build';
@@ -20,6 +20,7 @@ const unit = (id: string, lesson: string, activities: string[]): PretestUnit => 
   skills: activities.map((activity) => ({ activity, label: activity, href: `/learn/math/${id}/practice/${activity}` })),
 });
 const ITEMS = { quiz: 'sample-quiz-1', 'step-builder': 'sample-step-1', 'is-this-safe': 'sample-safe-1', pump: 'sample-pump-1' };
+const LISTS = Object.fromEntries(Object.entries(ITEMS).map(([activity, item]) => [activity, [item]]));
 const real = courseUnits(course.modules as never, samples as never, PRACTICE_LESSON, RECORDED_ACTIVITIES, course.tiles.map((tile) => tile.activity ?? ''));
 
 const memoryStorage = (): KeyValueStorage & { data: Record<string, string> } => {
@@ -36,48 +37,71 @@ const practice = (lesson: string, activity: string, correct: boolean, at: number
 
 describe('samplePretest', () => {
   const units = [unit('oral-meds', 'mm2-l01', ['step-builder', 'pump', 'quiz']), unit('iv', 'mm3-l01', ['quiz', 'is-this-safe'])];
+  /** `n` made-up items for each skill, named so every one is its own item. */
+  const many = (n: number) => Object.fromEntries(['step-builder', 'pump', 'quiz', 'is-this-safe'].map((activity) => [activity, Array.from({ length: n }, (_, i) => `${activity}-${i + 1}`)]));
 
-  it('asks one question per unit first, each unit starting at a different skill, in course order', () => {
-    const picks = samplePretest(units, ITEMS, 2);
-    expect(picks.map((p) => [p.module, p.activity])).toEqual([['oral-meds', 'step-builder'], ['iv', 'is-this-safe']]);
+  it('asks 20 per module, 18 of them right to pass, and says so in the constants', () => {
+    expect(PRETEST_PER_MODULE).toBe(20);
+    expect(PRETEST_PASS).toBe(18);
+    expect(PRETEST_PASS / PRETEST_PER_MODULE).toBe(0.9);
   });
 
-  it('adds a second round of skills up to the limit and never repeats a skill', () => {
-    const picks = samplePretest(units, ITEMS, 4);
-    expect(picks).toHaveLength(4);
-    expect(new Set(picks.map((p) => `${p.module}|${p.activity}`)).size).toBe(4);
-    const all = samplePretest(units, ITEMS, 99);
-    expect(all).toHaveLength(5);
-    expect(all.map((p) => p.unit)).toEqual([0, 0, 0, 1, 1]);
+  it('asks every item a module has when it has fewer than 20, never repeating or padding, in course order', () => {
+    const picks = samplePretest(units, LISTS);
+    expect(picks.map((p) => [p.module, p.activity])).toEqual([
+      ['oral-meds', 'step-builder'], ['oral-meds', 'pump'], ['oral-meds', 'quiz'],
+      ['iv', 'is-this-safe'], ['iv', 'quiz'],
+    ]);
+    for (const module of ['oral-meds', 'iv']) {
+      const items = picks.filter((p) => p.module === module).map((p) => p.item);
+      expect(new Set(items).size).toBe(items.length);
+    }
+  });
+
+  it('starts each unit at a different skill so the kinds of question are mixed', () => {
+    const two = [unit('a', 'l-a', ['quiz', 'step-builder']), unit('b', 'l-b', ['quiz', 'step-builder'])];
+    expect(samplePretest(two, LISTS).map((p) => [p.module, p.activity])).toEqual([['a', 'quiz'], ['a', 'step-builder'], ['b', 'step-builder'], ['b', 'quiz']]);
+  });
+
+  it('takes one item of each skill in turn, then the next, and stops at exactly 20 per module', () => {
+    const picks = samplePretest(units, many(12));
+    expect(picks.filter((p) => p.module === 'oral-meds')).toHaveLength(20);
+    expect(picks.filter((p) => p.module === 'iv')).toHaveLength(20);
+    const oral = picks.filter((p) => p.module === 'oral-meds');
+    // Three skills, seven rounds: every skill is asked about evenly (7, 7, 6).
+    const perSkill = [0, 1, 2].map((skill) => oral.filter((p) => p.skill === skill).length).sort();
+    expect(perSkill).toEqual([6, 7, 7]);
+    expect(new Set(oral.map((p) => p.item)).size).toBe(20);
+    // Course order, a module at a time.
+    expect(picks.map((p) => p.unit)).toEqual([...picks.map((p) => p.unit)].sort());
   });
 
   it('is the same every time and carries the existing item id of each skill', () => {
-    expect(samplePretest(units, ITEMS)).toEqual(samplePretest(units, ITEMS));
-    for (const pick of samplePretest(units, ITEMS)) expect(pick.item).toBe(ITEMS[pick.activity as keyof typeof ITEMS]);
+    expect(samplePretest(units, LISTS)).toEqual(samplePretest(units, LISTS));
+    for (const pick of samplePretest(units, LISTS)) expect(pick.item).toBe(ITEMS[pick.activity as keyof typeof ITEMS]);
   });
 
   it('leaves out a skill with no item, and a unit with no testable skill, instead of inventing one', () => {
-    const picks = samplePretest([unit('a', 'l-a', ['quiz', 'step-builder']), unit('b', 'l-b', ['pump'])], { quiz: 'q-1' }, 99);
+    const picks = samplePretest([unit('a', 'l-a', ['quiz', 'step-builder']), unit('b', 'l-b', ['pump'])], { quiz: ['q-1'] });
     expect(picks.map((p) => [p.module, p.activity])).toEqual([['a', 'quiz']]);
     expect(samplePretest(units, {})).toEqual([]);
-    expect(samplePretest([], ITEMS)).toEqual([]);
+    expect(samplePretest([], LISTS)).toEqual([]);
   });
 
-  it('never asks more than the limit, and the default limit is 12', () => {
-    expect(PRETEST_MAX).toBe(12);
-    expect(samplePretest(units, ITEMS, 0)).toEqual([]);
-    expect(samplePretest(real, pretestItems()).length).toBeLessThanOrEqual(PRETEST_MAX);
+  it('never asks a module more than the limit', () => {
+    expect(samplePretest(units, many(30), 0)).toEqual([]);
+    expect(samplePretest(units, many(30), 5).filter((p) => p.module === 'iv')).toHaveLength(5);
   });
 
-  it("covers every unit of today's sample course with the sample items", () => {
+  it("covers every unit of today's sample course with the sample items, none of which reaches 20", () => {
     const picks = pretestQuestions(real);
     expect(real).toHaveLength(10);
     expect(new Set(picks.map((p) => p.module)).size).toBe(10);
-    expect(picks).toHaveLength(12);
     // Today there is one sample item per practice activity, so it is those ids that are asked, and no others.
-    const ids = new Set(Object.values(pretestItems()));
+    const ids = new Set(Object.values(pretestItems()).flat());
     for (const pick of picks) expect(ids.has(pick.item)).toBe(true);
     for (const pick of picks) expect(RECORDED_ACTIVITIES).toContain(pick.activity);
+    for (const module of new Set(picks.map((p) => p.module))) expect(picks.filter((p) => p.module === module).length).toBeLessThan(PRETEST_PER_MODULE);
   });
 });
 
@@ -165,16 +189,17 @@ describe('pretestResult and nextGap', () => {
     { question: { unit: 1, skill: 1, module: 'oral-meds', activity: 'step-builder', item: 'sample-step-1' }, correct: false },
   ], NOW);
 
-  it('lists every skill of every unit with its status and counts them', () => {
+  it('lists every skill of every unit with its status and counts them, with no module passed or skippable', () => {
     const result = pretestResult(units, record(events));
     expect(result.taken).toBe(true);
-    expect([result.known, result.gaps]).toEqual([1, 2]);
+    expect([result.passed, result.gaps, result.untested, result.short]).toEqual([0, 2, 1, 2]);
     expect(result.units.map((u) => u.skills.map((s) => s.status))).toEqual([['known', 'not-tested'], ['gap', 'gap']]);
+    expect(result.units.map((u) => [u.score.asked, u.score.right, u.score.passed])).toEqual([[1, 1, false], [2, 0, false]]);
   });
 
-  it('is not taken, with nothing known or gap, before any pre-test', () => {
+  it('is not taken, with nothing passed or gap, before any pre-test', () => {
     const result = pretestResult(units, emptyAdaptive());
-    expect(result).toMatchObject({ taken: false, known: 0, gaps: 0 });
+    expect(result).toMatchObject({ taken: false, passed: 0, gaps: 0, short: 0 });
     expect(nextGap(units, emptyAdaptive())).toBeNull();
   });
 
@@ -191,13 +216,73 @@ describe('pretestResult and nextGap', () => {
   });
 });
 
+describe('moduleScore: 18 of 20 completes a module, and only with a full set of questions', () => {
+  const u = unit('oral-meds', 'mm2-l01', ['quiz']);
+  /** A run of `total` questions of one module, `right` of them right, every one its own item. */
+  const run = (total: number, right: number, at: Date = NOW, lesson = u) => pretestEvents(
+    Array.from({ length: total }, (_, i) => ({ question: { unit: 0, skill: 0, module: lesson.id, activity: 'quiz', item: `item-${i + 1}` }, correct: i < right })), at);
+
+  it('passes at 18 of 20 and at 20 of 20, and fails at 17 of 20', () => {
+    expect(moduleScore(record(run(20, 18)), 'mm2-l01', NOW.getTime())).toEqual({ asked: 20, right: 18, full: true, passed: true });
+    expect(moduleScore(record(run(20, 20)), 'mm2-l01', NOW.getTime())).toMatchObject({ right: 20, passed: true });
+    expect(moduleScore(record(run(20, 17)), 'mm2-l01', NOW.getTime())).toEqual({ asked: 20, right: 17, full: true, passed: false });
+    expect(moduleScore(record(run(20, 0)), 'mm2-l01', NOW.getTime())).toMatchObject({ right: 0, passed: false });
+  });
+
+  it('never passes a module that has fewer than 20 questions, even with every one right', () => {
+    expect(moduleScore(record(run(19, 19)), 'mm2-l01', NOW.getTime())).toEqual({ asked: 19, right: 19, full: false, passed: false });
+    expect(moduleScore(record(run(4, 4)), 'mm2-l01', NOW.getTime())).toMatchObject({ full: false, passed: false });
+    expect(moduleScore(emptyAdaptive(), 'mm2-l01', NOW.getTime())).toEqual({ asked: 0, right: 0, full: false, passed: false });
+  });
+
+  it('counts a skipped question as wrong, so 18 right with 2 skipped still passes and 17 with 3 skipped does not', () => {
+    const skipped = (right: number) => pretestEvents(Array.from({ length: 20 }, (_, i) => ({ question: { unit: 0, skill: 0, module: u.id, activity: 'quiz', item: `item-${i + 1}` }, correct: i < right })), NOW);
+    expect(moduleScore(record(skipped(18)), 'mm2-l01', NOW.getTime()).passed).toBe(true);
+    expect(moduleScore(record(skipped(17)), 'mm2-l01', NOW.getTime()).passed).toBe(false);
+  });
+
+  it('reads the newest answer of each item, so a retake replaces the last result', () => {
+    const later = new Date(NOW.getTime() + 86_400_000);
+    const both = record([...run(20, 10), ...run(20, 20, later)]);
+    expect(moduleScore(both, 'mm2-l01', later.getTime())).toMatchObject({ asked: 20, right: 20, passed: true });
+    const worse = record([...run(20, 20), ...run(20, 10, later)]);
+    expect(moduleScore(worse, 'mm2-l01', later.getTime())).toMatchObject({ asked: 20, right: 10, passed: false });
+  });
+
+  it('reads one module at a time and ignores practice answers and other courses', () => {
+    const rec = record([...run(20, 20), practice('mm3-l01', 'quiz', true, NOW.getTime())]);
+    expect(moduleScore(rec, 'mm3-l01', NOW.getTime()).asked).toBe(0);
+    expect(moduleScore(record(run(20, 20).map((e) => ({ ...e, course: 'med-surg' }))), 'mm2-l01', NOW.getTime()).asked).toBe(0);
+    expect(moduleScore(record([practice('mm2-l01', 'quiz', true, NOW.getTime())]), 'mm2-l01', NOW.getTime()).asked).toBe(0);
+  });
+
+  it('ignores answers dated more than 5 minutes ahead', () => {
+    const ahead = run(20, 20).map((e) => ({ ...e, at: NOW.getTime() + 6 * 60_000 }));
+    expect(moduleScore(record(ahead), 'mm2-l01', NOW.getTime()).asked).toBe(0);
+  });
+
+  it('marks a passed module in the result, and sends nextGap past it', () => {
+    const units2 = [unit('oral-meds', 'mm2-l01', ['quiz', 'step-builder']), unit('math-refresh', 'mm1-l02', ['quiz'])];
+    const passed = run(20, 19, NOW).map((e, i) => (i === 19 ? e : { ...e, activity: i % 2 ? 'pretest-step-builder' : 'pretest-quiz' }));
+    const gapInIv = pretestEvents([{ question: { unit: 1, skill: 0, module: 'math-refresh', activity: 'quiz', item: 'sample-quiz-1' }, correct: false }], new Date(NOW.getTime() + 1));
+    const rec = record([...passed, ...gapInIv]);
+    const result = pretestResult(units2, rec, NOW.getTime() + 60_000);
+    expect(result.units.map((entry) => entry.score.passed)).toEqual([true, false]);
+    expect(result.passed).toBe(1);
+    // The one wrong answer sits in the passed module, so it is not counted as a gap to work on; the other module's gap is.
+    expect(result.gaps).toBe(1);
+    expect(nextGap(units2, rec, NOW.getTime() + 60_000)).toEqual({ unit: 1, skill: 0, mode: 'start' });
+  });
+});
+
 describe('a pre-test never changes what practice measures', () => {
   const units = real;
   const answers: PretestAnswer[] = pretestQuestions(real).map((question) => ({ question, correct: true }));
   const rec = record(pretestEvents(answers, NOW));
 
   it('leaves every mastery level, the course percent and Up next exactly as with no answers', () => {
-    expect(rec.events.length).toBe(12);
+    expect(rec.events.length).toBe(answers.length);
+    expect(rec.events.length).toBeGreaterThan(10);
     const after = courseMastery(units, rec);
     const before = courseMastery(units, emptyAdaptive());
     expect(after).toEqual(before);
