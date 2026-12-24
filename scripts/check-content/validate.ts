@@ -18,6 +18,7 @@ import { BLOCK_COLUMNS, OBJECTIVE_COLUMNS, parseCurriculumV4, parseV4Directory }
 import { modulePathSchema } from '../../src/lessons/module-path.ts';
 import { loadModulePaths } from '../../src/lessons/module-sources.ts';
 import { ACTIVITY_IDS, type PracticeSamples } from '../../src/lib/math-board/problems.ts';
+import { validateSamples as validateMathCases } from '../../src/lib/medkit/casestudy.ts';
 import { TECHNIQUES, THINKING_LEVELS } from '../../src/islands/adaptive-learning/module-tags.ts';
 import {
   checkBatch, FACT_COLUMNS, ITEM_COLUMNS, KEY_COLUMNS, linkProblem, REVIEWER_COLUMNS, SOURCE_COLUMNS, type BatchInput,
@@ -198,7 +199,8 @@ type JsonKind =
   | 'anatomyFunction'
   | 'anatomySynonyms'
   | 'lessonBoard'
-  | 'mathPractice';
+  | 'mathPractice'
+  | 'mathCases';
 
 function detectJsonByFolder(file: string): JsonKind | undefined {
   const parts = resolve(file).split(sep).slice(0, -1).reverse();
@@ -222,6 +224,7 @@ function detectJsonByShape(data: Record<string, unknown>, file: string): JsonKin
   if ('files' in data && ('sourceUrl' in data || 'licence' in data || 'creditAdapted' in data || 'folder' in data)) return 'images';
   if ('modules' in data && ('scorecard' in data || 'worksheet' in data || 'modulePages' in data)) return { kind: 'collection', name: 'mathCourse' };
   if ('modules' in data && 'problems' in data && 'activities' in data) return 'mathPractice';
+  if ('cases' in data && 'rights' in data && 'labels' in data && 'patients' in data) return 'mathCases';
   if ('sentences' in data || ('course' in data && 'order' in data)) return { kind: 'collection', name: 'lessons' };
   if ('cards' in data) return { kind: 'collection', name: 'cards' };
   if ('oddOne' in data) return { kind: 'collection', name: 'triage' };
@@ -253,6 +256,7 @@ function detectJsonByName(stem: string): JsonKind | undefined {
     [/module[-_]?path/, 'modulePath'],
     [/math[-_]?course/, { kind: 'collection', name: 'mathCourse' }],
     [/math[-_]?practice/, 'mathPractice'],
+    [/math[-_]?cases/, 'mathCases'],
     [/fill[-_]?in/, { kind: 'collection', name: 'fill-in' }],
     [/label[-_]?it/, { kind: 'collection', name: 'label-it' }],
     [/hello[-_]?cards/, { kind: 'collection', name: 'hello-cards' }],
@@ -537,6 +541,12 @@ async function validateJson(file: string, shown: string, knownKind?: JsonKind): 
   if (resolved === 'mathPractice') {
     if (!isRecord(data)) return { data, problems: [`${shown}: math practice file must be a JSON object.`] };
     return { data, problems: checkMathPracticeJson(data, shown) };
+  }
+  if (resolved === 'mathCases') {
+    // Math case studies (content/samples/math-cases.json): made-up sample orders, held for nurse review. The page
+    // builder runs the same check, so a file that passes here builds.
+    try { validateMathCases(data); return { data, problems: [] }; }
+    catch (error) { return { data, problems: [`${shown}: ${error instanceof Error ? error.message : 'invalid math case studies'}`] }; }
   }
   return { data, problems: [] };
 }
@@ -1050,6 +1060,24 @@ async function validatePuzzleCsv(
   return [...new Set(problems)];
 }
 
+/** A practice quiz sheet: every row needs a question, at least two options, and "correct" option numbers that exist. */
+function validatePracticeQuizCsv(shown: string, table: ParsedCsvTable): string[] {
+  const optionCols = table.header.filter((name) => /^option \d+$/.test(name));
+  const problems: string[] = [];
+  if (optionCols.length < 2) problems.push(`${shown} row 1: add at least two option columns ("option 1", "option 2").`);
+  if (!table.rows.length) problems.push(`${shown} row 1: the spreadsheet has no question rows under the header row.`);
+  if (problems.length) return problems;
+  for (const row of table.rows) {
+    const filled = optionCols.filter((name) => (row.values[name] ?? '').trim() !== '').map((name) => Number(name.slice(7)));
+    if (!(row.values.question ?? '').trim()) problems.push(`${shown} row ${row.line}: the question column is empty.`);
+    if (filled.length < 2) problems.push(`${shown} row ${row.line}: needs at least two filled option columns.`);
+    const wanted = (row.values.correct ?? '').split(/[;,|\s]+/).filter(Boolean);
+    if (!wanted.length) problems.push(`${shown} row ${row.line}: the correct column needs at least one option number such as 1 or 1;3.`);
+    else if (wanted.some((token) => !filled.includes(Number(token)))) problems.push(`${shown} row ${row.line}: the correct column names an option number that is empty or missing.`);
+  }
+  return problems;
+}
+
 async function validateCsv(file: string, shown: string): Promise<string[]> {
   const text = readFileSync(file, 'utf8');
   const firstCheck = parseTable(text, shown, true);
@@ -1109,6 +1137,11 @@ async function validateCsv(file: string, shown: string): Promise<string[]> {
   }
   if (stem.includes('word-path') || stem.includes('wordpath') || header.includes('cells')) {
     return validatePuzzleCsv(file, shown, text, 'word path');
+  }
+
+  // 2b. Practice quiz sheets (question, option 1..n, correct, explanation): the format the practice quiz builder imports
+  if (header.includes('question') && header.includes('option 1') && header.includes('correct')) {
+    return validatePracticeQuizCsv(shown, firstCheck);
   }
 
   // 3. Batch CSV files

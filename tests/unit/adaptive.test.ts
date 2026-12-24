@@ -25,7 +25,7 @@ describe('adaptive question selection', () => {
     ];
     expect(nextQuestion(questions, attempts, 0)).toEqual({
       id: 'color-1b',
-      why: "more on 'colors', which you missed last time, at level 1.",
+      why: "More on 'colors', which you missed last time, at level 1.",
     });
   });
 
@@ -45,7 +45,7 @@ describe('adaptive question selection', () => {
     ];
     expect(nextQuestion(questions, attempts, 0)).toEqual({
       id: 'shape-1b',
-      why: "more on 'shapes', which has the fewest tries, at level 1.",
+      why: "More on 'shapes', which has the fewest tries, at level 1.",
     });
   });
 

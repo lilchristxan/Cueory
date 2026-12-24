@@ -37,11 +37,11 @@ export default function ChoiceList({ choices, state, rightIndex, onPick, onStrik
             >
               <Keycap n={i + 1} />
               <span className="mb-choice-text">{struck ? <span className="sr-only">crossed out: </span> : null}{textOf(c)}</span>
-              {mark === 'right' ? <span className="mb-choice-tail" data-tone="good"><Icon name="check" size={18} sw={2.4} />right</span> : null}
-              {mark === 'wrong' ? <span className="mb-choice-tail" data-tone="bad"><Icon name="close" size={18} sw={2.4} />not this one</span> : null}
-              {right && v === 'wrong' ? <span className="mb-choice-tail" data-tone="good"><Icon name="check" size={18} sw={2.4} />right call</span> : null}
+              {mark === 'right' ? <span className="mb-choice-tail" data-tone="good"><Icon name="check" size={18} sw={2.4} />Right</span> : null}
+              {mark === 'wrong' ? <span className="mb-choice-tail" data-tone="bad"><Icon name="close" size={18} sw={2.4} />Not this one</span> : null}
+              {right && v === 'wrong' ? <span className="mb-choice-tail" data-tone="good"><Icon name="check" size={18} sw={2.4} />Right call</span> : null}
             </button>
-            <IconButton icon="strike" label={`cross out choice ${i + 1}`} variant="bare" isize={18} pressed={struck} onClick={() => onStrike(i)} testId={`strike-${i + 1}`} />
+            <IconButton icon="strike" label={`Cross out choice ${i + 1}`} variant="bare" isize={18} pressed={struck} onClick={() => onStrike(i)} testId={`strike-${i + 1}`} />
           </li>
         );
       })}
