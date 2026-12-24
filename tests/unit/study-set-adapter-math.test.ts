@@ -22,7 +22,7 @@ describe('the sample math problems', () => {
     expect(set.sample).toBe(true);
     expect(mathItems(set).map((item) => [item.id, item.activity, item.status])).toEqual(problems.map((problem) => [problem.id, problem.activity, 'sample']));
     expect(new Set(mathItems(set).map((item) => item.activity))).toEqual(new Set(ACTIVITY_IDS));
-    expect(setToPractice(viaFile(set))).toStrictEqual(file);
+    expect(setToPractice(viaFile(set))).toStrictEqual({ file, skipped: [] });
   });
   it.each(each)('%s: every answer is in the solution, and nowhere else on the item', (_, problem) => {
     const item = problemToItem(problem, { now, sample: true });
@@ -96,8 +96,9 @@ describe('damaged and mixed sets', () => {
   it('names the items it cannot use', () => {
     const set = sampleSet();
     const card: TermItem = { id: 'card-1', kind: 'term', status: 'sample', tags: [], sourceIds: [], created: now, updated: now, front: 'whisk', back: 'adds air' };
-    set.items.push(card);
+    set.items.push(card, { ...set.items[4]!, id: 'second-quiz' });
     expect(setToProblems(set).skipped).toEqual(['card-1']);
+    expect(setToPractice(set)).toEqual({ file, skipped: ['card-1', 'second-quiz'] });
     set.items.shift();
     expect(setToPractice(set)).toBeNull();
     expect(setToPractice({ ...set, ext: {} })).toBeNull();

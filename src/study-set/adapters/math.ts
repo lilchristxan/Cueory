@@ -124,12 +124,19 @@ export function practiceToSet(file: PracticeSamples, now: string): StudySet {
   };
 }
 
-/** The sample file a set was made from, with the set's present problems. Null when it did not come from one or a problem is missing. */
-export function setToPractice(set: StudySet): PracticeSamples | null {
+/**
+ * The sample file a set was made from, with the set's present problems. The file holds one problem for
+ * each activity; `skipped` names every other item. Null when it did not come from one, or an activity has no problem.
+ */
+export function setToPractice(set: StudySet): { file: PracticeSamples; skipped: string[] } | null {
   const about = set.ext?.mathPractice;
   if (!set.sample || !record(about) || !record(about.activities)) return null;
   const { problems } = setToProblems(set);
   const found = Object.keys(about.activities).map((activity) => problems.find((problem) => problem.activity === activity));
   if (found.length === 0 || found.some((problem) => problem === undefined)) return null;
-  return { ...about, problems: Object.fromEntries(found.map((problem) => [problem!.activity, problem!])) } as unknown as PracticeSamples;
+  const kept = new Set(found.map((problem) => problem!.id));
+  return {
+    file: { ...about, problems: Object.fromEntries(found.map((problem) => [problem!.activity, problem!])) } as unknown as PracticeSamples,
+    skipped: set.items.filter((item) => !kept.has(item.id)).map((item) => item.id),
+  };
 }
