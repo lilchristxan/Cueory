@@ -154,10 +154,12 @@
 /* the menu */
 .fi-more { position: relative; }
 .fi-menu { position: absolute; right: 0; top: calc(100% + var(--fi-rem-250)); z-index: 60; display: flex; flex-direction: column; min-width: var(--fi-menu-width); padding: var(--fi-rem-250); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius-lg); background: var(--color-surface); box-shadow: var(--fi-shadow); }
-/* Below 74rem (the 62rem column and a menu's width beside it) the menu lies over the first line. It is a few pixels taller
+/* Where the window is too narrow for a menu beside the column, the menu lies over the first line. It is a few pixels taller
    and wider there, to reach past the buttons under it, which would otherwise show as slivers too small to tap. */
-@media (width < 74rem) {
-  .fi-app:not([data-phone]) .fi-menu { row-gap: var(--fi-px-2); min-width: calc(var(--fi-menu-width) + var(--fi-rem-250)); }
+.fi-app:not([data-phone]) .fi-menu {
+  --fi-menu-over: clamp(0 * var(--fi-px-1), 100 * (var(--fi-body-width) + var(--fi-menu-width) + var(--fi-rem-1000) - 100vw), var(--fi-px-2));
+  row-gap: var(--fi-menu-over);
+  min-width: calc(var(--fi-menu-width) + 2 * var(--fi-menu-over));
 }
 .fi-menu-item { display: flex; align-items: center; gap: var(--fi-rem-750); height: var(--fi-tap); padding: 0 var(--fi-rem-750); border: 0; border-radius: var(--fi-radius); background: transparent; color: var(--color-ink); font-size: var(--fi-rem-1000); text-align: left; }
 .fi-menu-item:hover { background: var(--fi-hover); }

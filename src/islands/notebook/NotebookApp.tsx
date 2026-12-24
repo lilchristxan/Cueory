@@ -244,8 +244,9 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     returnFocus: sidebarButton,
     // Added next to the pages that are there, and the first one opens.
     onImport: (added) => {
-      setPages([...takePages(), ...added.pages]);
+      // Found before anything is added, so a failure adds nothing.
       const first = added.pages.find((page) => !page.trashed);
+      setPages([...takePages(), ...added.pages]);
       if (first) open(first.id);
       setMessage(`${added.pages.length} ${added.pages.length === 1 ? 'page' : 'pages'} added`);
     },
@@ -376,8 +377,10 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     if ('error' in opened) return setIoStatus(opened.error);
     const checked = reader.checkFile(opened.source, 'notebook', current?.courseId ?? courses[0]!.id);
     if ('error' in checked) setIoStatus(checked.error);
-    else if ('ready' in checked) importer.add(checked.ready);
-    else importer.open({ source: opened.source });
+    else if ('ready' in checked) {
+      const problem = importer.add(checked.ready);
+      if (problem) setIoStatus(problem);
+    } else importer.open({ source: opened.source });
   };
 
   const handleExportAll = () => {
