@@ -47,7 +47,7 @@ export const site = {
   contactEmail: 'hello@cueory.app',
 
   /** Student-facing status of nursing-content review (Task 520). */
-  contentNotice: 'some lessons are samples or placeholders. content may not have citations or licensed-nurse review',
+  contentNotice: 'Some lessons are samples or placeholders. Content may not have citations or licensed-nurse review.',
 } as const;
 
 /**
@@ -172,7 +172,7 @@ export const menuLinks = [
   { href: '/#ways-to-study', label: 'ways to study' },
   { href: '/learn/study-skills', label: 'lessons' },
   { href: '/play', label: 'daily games' },
-  { href: '/progress', label: 'my progress', note: 'saved on this device' },
+  { href: '/profile', label: 'my progress', note: 'saved on this device' },
   { href: '/support', label: 'support cueory' },
 ] as const;
 

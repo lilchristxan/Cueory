@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { applyChoice, browserStorage, readChoice, saveChoice, type ThemeChoice } from '../scripts/theme';
 
 const CHOICES: readonly { value: ThemeChoice; label: string }[] = [
-  { value: 'light', label: 'light' },
-  { value: 'dark', label: 'dark' },
-  { value: 'device', label: 'device' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'device', label: 'Device' },
 ];
 
 /**
@@ -51,7 +51,7 @@ export default function StudySettings() {
       <button
         ref={button}
         type="button"
-        aria-label="settings"
+        aria-label="Settings"
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
         data-testid="study-settings"
@@ -63,7 +63,7 @@ export default function StudySettings() {
         </svg>
       </button>
       {open && (
-        <div role="group" aria-label="theme" className="absolute end-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-page p-2 shadow-card">
+        <div role="group" aria-label="Theme" className="absolute end-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-page p-2 shadow-card">
           <p className="px-3 pb-1 text-sm text-ink-soft">Theme</p>
           {CHOICES.map((row) => (
             <button

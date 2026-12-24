@@ -123,7 +123,7 @@ test('the play pages are never kept, because today\'s puzzles are inside them', 
 test('it keeps only pages and built files from this site, never a query string or a private page', async ({ page }) => {
   await visitLesson(page);
   await page.evaluate(async () => {
-    for (const path of ['/learn/study-skills?token=abc', '/learn/study-skills?x=1', '/progress', '/start', '/admin']) {
+    for (const path of ['/learn/study-skills?token=abc', '/learn/study-skills?x=1', '/profile', '/start', '/admin']) {
       await fetch(path).catch(() => undefined);
     }
   });

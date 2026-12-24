@@ -67,8 +67,8 @@ test('crossword completion adds the mark to its finished card, not the clues', a
   await expect(board.locator('.crossword-print-clues').getByTestId('result-brand-mark')).toHaveCount(0);
 });
 
-test('the progress page carries no brand mark', async ({ page }) => {
-  await page.goto('/progress');
-  await expect(page.getByRole('heading', { name: 'your progress on this device' })).toBeVisible();
+test('the start page carries no brand mark', async ({ page }) => {
+  await page.goto('/start');
+  await expect(page.getByRole('heading', { name: 'get started' })).toBeVisible();
   await expect(mark(page)).toHaveCount(0);
 });

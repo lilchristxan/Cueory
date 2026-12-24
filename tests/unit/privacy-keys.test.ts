@@ -158,6 +158,8 @@ const NOT_STORAGE: readonly { match: RegExp; why: string }[] = [
   { match: /^cueory-(resume-heading|resume-summary|guest-import-heading)$/, why: 'element ids for aria-labelledby' },
   { match: /^cueory-csp-header$/, why: 'name of the build plugin that writes the security header' },
   { match: /^cueory-export-1$/, why: 'format name written inside the data download' },
+  { match: /^cueory-study-set$/, why: 'format name written inside study set files' },
+  { match: /^cueory-sample$/, why: "author name on Cueory's sample study sets" },
   { match: /^cueory-data-(\$\{|<date>-)/, why: 'file name of the account data download (and its README text)' },
   { match: /^cueory-progress-\$\{.*\.json$/, why: 'file name of the progress download' },
   { match: /^cueory-notebook\.json$/, why: 'file name of the Notebook export download' },

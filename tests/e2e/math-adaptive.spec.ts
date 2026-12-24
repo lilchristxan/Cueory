@@ -41,7 +41,7 @@ test('answering a practice question updates next for you, on the unit page', asy
   await page.getByTestId(`choice-${wrong + 1}`).focus();
   await page.keyboard.press(`Digit${wrong + 1}`);
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('choice-' + (wrong + 1))).toContainText('not this one');
+  await expect(page.getByTestId('choice-' + (wrong + 1))).toContainText('Not this one');
   await expect.poll(async () => (await stored(page))?.events?.length).toBe(1);
   const record = await stored(page);
   expect(record.version).toBe(1);

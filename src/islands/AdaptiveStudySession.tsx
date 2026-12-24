@@ -189,7 +189,7 @@ function AdaptiveStudySessionBody({
             <IconButton primary icon="thumb-up" label="I knew it" onClick={() => answer(true)} />
           </>
         ) : (
-          <IconButton primary icon="eye" label="show answer" onClick={() => setRevealed(true)} />
+          <IconButton primary icon="eye" label="Show answer" onClick={() => setRevealed(true)} />
         )}
       </QuestionActions>
     </section></QuestionBoard>

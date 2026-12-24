@@ -26,6 +26,10 @@ describe('cardKeyAction', () => {
     expect(cardKeyAction(basic('2'))).toBe('learning');
   });
 
+  it('? → help (the shortcuts list)', () => {
+    expect(cardKeyAction(basic('?'))).toBe('help');
+  });
+
   it('s → star', () => {
     expect(cardKeyAction(basic('s'))).toBe('star');
   });

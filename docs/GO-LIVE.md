@@ -138,12 +138,15 @@ Use exactly the steps of SETUP Part L, with three changes:
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
 
-**Migration history note (for Claude, nothing for you to do):** the SQL Editor doesn't record runs in Supabase's
-migration history (`supabase_migrations.schema_migrations`), so the command-line tool would think nothing has run.
-Before anyone uses the command-line tool on `cueory-staging` or `cueory-prod`, every file run by hand there is
-marked as run, without running it again: `supabase migration repair <version> … --status applied --linked`, for
-example `supabase migration repair 20261101060000 20261101060100 --status applied --linked`. It only updates the
-history table; it doesn't apply or undo any SQL. [SB migrations] [SB repair]
+**Migration history (for Claude; founder sign-off required before any CLI migration action or SQL Editor run):** the hosted history
+table (`supabase_migrations.schema_migrations`) must list exactly the version numbers of the files in
+`supabase/migrations/`, or `supabase db push` would try to run files again and `migration repair` could misstate
+history. The SQL Editor records nothing there, and connected Supabase tools record runs under their own timestamp
+versions rather than the repository file versions. `docs/ACCOUNTS-OPENING.md` recorded 20 migrations applied on
+`cueory-staging` and `cueory-prod` paused as of 28 November 2026; current hosted history against all 26 repository
+files is (unverified) from the repository alone. Before any `db push`, `migration repair`, or manual SQL Editor run
+on either project, compare the live history, the live schema and the 26 files version by version, and get
+Christian's approval for the plan. A `migration repair` changes history, not the schema. [SB migrations] [SB repair]
 
 ### 1.6 Sign-in settings on cueory-prod (25 minutes)
 
@@ -182,8 +185,10 @@ This is SETUP Part O, step 1. The settings, briefly:
 9. In Google Cloud, open **Branding**. Under the app domain, add `https://cueory.app` (home page),
    `https://cueory.app/privacy` (privacy policy) and `https://cueory.app/terms` (terms), and add `cueory.app` under
    **Authorized domains**. Save. [Google branding]
-   Google says live apps need all three links, and the home page must be on a verified domain you own. Wait until
-   the terms text is on the site (audit blocker 5). If Google asks you to verify that you own cueory.app, stop and
+   Google says live apps need all three links, and the home page must be on a verified domain you own. Final
+   accounts-closed `/terms`, `/disclaimer` and `/privacy` pages (adopted 17 November 2026) are on `staging`; before
+   opening accounts, `/privacy` and `/terms` still need Christian's approved accounts wording (see
+   `docs/ACCOUNTS-OPENING.md`). If Google asks you to verify that you own cueory.app, stop and
    tell Claude: it may need a DNS record.
 10. Open **Data Access** and check only `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` are
     listed. Other scopes bring Google's review. [SB Google]
@@ -208,8 +213,9 @@ key that starts with `sb_publishable_`, never a secret key. [SB API keys]
 3. With **Previews Base** chosen, add `PUBLIC_SUPABASE_URL` = the **cueory-staging** address.
 4. Add `PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the **cueory-staging** publishable key. Save.
 5. Switch to **Production**.
-   You should see **no** Supabase settings there yet. Leave it empty until launch day (step 2.2): any release
-   merged after the live values go in turns accounts on for the live site.
+   You should see **no** Supabase settings there yet. Leave it empty until launch day (step 2.2): accounts stay closed
+   on the live site while `accountsOpen` in `src/config/site.ts` is `false`, and open only after both the live
+   values are present and an approved pull request sets `accountsOpen` to `true` (`docs/ACCOUNTS-OPENING.md`, step 11).
 6. Cloudflare's docs say an existing preview keeps its own copy of the base settings; new values reach only previews
    made afterwards. [CF Builds API] So check staging: open the staging preview (1.2, step 4) after its next build and
    go to `/signin`.
@@ -267,7 +273,7 @@ For that future account launch, do these in order. After each step, check the li
    - **Sign in with Google** works with your business Gmail and returns you to cueory.app, showing your initials;
    - `/account` opens with your name, **download my data** gives a file, and **sign out** works;
    - the flag button on a lesson page sends (implemented in merged PR #237);
-   - `/privacy` describes the behavior actually released. **Unmet release gate:** `/terms` and `/disclaimer` are not ready until Christian supplies and approves the final text and it is implemented and verified; placeholder pages or hidden links do not satisfy this gate.
+   - `/privacy`, `/terms` and `/disclaimer` match the behavior actually released: final accounts-closed pages (adopted 17 November 2026) are on `staging` and guarded by `scripts/check-legal-release.mjs`, and before opening accounts (`accountsOpen = true`) Christian must approve updated accounts wording for `/privacy` and `/terms` (`docs/ACCOUNTS-OPENING.md`, step 6).
 7. **Check the lock is still on staging.** Open the staging preview address in a new private window.
    You should see the Cloudflare sign-in page.
 8. **Check the data landed in cueory-prod.** In Supabase **cueory-prod**, open the **SQL Editor**, click **New
@@ -325,7 +331,7 @@ These need your call. None costs money unless you choose a paid option.
 
 ## Sources (original review: 2 November 2026)
 
-These dates refer to the original external-source review, not the repository inventory check of 17 November 2026. The inventory refresh did not reverify dashboard instructions or external-source content.
+These dates refer to the original external-source review, not the repository inventory check of 6 December 2026. The inventory refresh did not reverify dashboard instructions or external-source content.
 
 [GitHub 2FA]: https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication
 [CF 2FA]: https://developers.cloudflare.com/changelog/post/2025-10-30-email-2FA/
