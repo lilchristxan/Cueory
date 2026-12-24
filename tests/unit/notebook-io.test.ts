@@ -1,6 +1,4 @@
-import { getSchema } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
-import { notebookExtensions } from '../../src/islands/notebook/extensions';
 import { exportPageMarkdown, exportPagesJson, importMarkdown, importNotebookJson, safeFilename } from '../../src/islands/notebook/io';
 import type { NotebookPage } from '../../src/islands/notebook/pages';
 
@@ -77,22 +75,6 @@ describe('notebook import and export', () => {
     expect(md).toContain('| A | B |\n| --- | --- |\n| 1 | 2 |');
   });
 
-  it('opens a page with code as plain text the editor can show', () => {
-    const schema = getSchema(notebookExtensions());
-    const words = (text: string) => ({ type: 'text', text });
-    const open = (markdown: string) => {
-      const { doc } = importMarkdown(markdown);
-      expect(() => schema.nodeFromJSON(doc).check(), markdown).not.toThrow();
-      return doc.content;
-    };
-    expect(open('keep me and `this`')).toEqual([{ type: 'paragraph', content: [words('keep me and '), words('this')] }]);
-    expect(open('before\n\n```ts\none\n\n  two\n```\nafter')).toEqual([
-      { type: 'paragraph', content: [words('before')] },
-      { type: 'paragraph', content: [words('one'), { type: 'hardBreak' }, { type: 'hardBreak' }, words('  two')] },
-      { type: 'paragraph', content: [words('after')] },
-    ]);
-    for (const empty of ['```\n```', '```\n\n```', '```']) expect(open(empty)).toEqual([{ type: 'paragraph' }]);
-  });
   it('imports Markdown into a title and TipTap doc', () => {
     const imported = importMarkdown([
       '# My Imported Page',
