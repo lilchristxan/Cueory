@@ -3,8 +3,9 @@ import { getSupabase } from '../supabaseclient';
 import { isNetworkError } from './autosave';
 import { fitsOnPage } from './docsize';
 import { startLoadRetry, type LoadRetryOptions } from './loadretry';
+import { copyTitle, type Conflict } from './accountpages';
 import { cleanText, type Clip } from './clips';
-import { courseName, courses, LAB_COURSE_ID, newId, type NotebookPage } from './pages';
+import { courseName, courses, LAB_COURSE_ID, newId, untitled, type NotebookPage } from './pages';
 
 /**
  * The one place the notebook keeps pages (docs/proposals/notebook-clips.md, approved 2026-12-18).
@@ -20,6 +21,10 @@ import { courseName, courses, LAB_COURSE_ID, newId, type NotebookPage } from './
  * database's own error text reaches the page. Saves of one page run one after another, in the order they were asked
  * for, and a save identical to the last one that worked is not sent again.
  *
+ * Every save names the revision it was made from (the one last read or saved here). When the account's page has moved on
+ * since, the database refuses it (NB409): the store reads the account's version, hands it to `onConflict` so the notebook
+ * keeps both, and the save fails with 'conflict', which autosave does not try again.
+ *
  * RPC: https://supabase.com/docs/reference/javascript/rpc. Reads: https://supabase.com/docs/reference/javascript/select
  */
 export interface NotebookStore {
@@ -32,14 +37,16 @@ export interface NotebookStore {
 }
 
 /** Why a save failed, in words a student can act on. */
-export type NotebookSaveReason = 'offline' | 'signedOut' | 'full' | 'refused' | 'accountChanged';
+export type NotebookSaveReason = 'offline' | 'signedOut' | 'full' | 'refused' | 'accountChanged' | 'conflict';
 
 export class NotebookSaveError extends Error {
-  constructor(readonly reason: NotebookSaveReason) {
+  /** `refused` is true when the save was certainly not written; otherwise its answer may only have been lost. */
+  constructor(readonly reason: NotebookSaveReason, readonly refused = false) {
     super(
       reason === 'signedOut' ? 'Sign in again to save your notes.'
         : reason === 'full' ? 'Your notebook is full. Delete pages you no longer need, then try again.'
         : reason === 'refused' ? "This page couldn't be saved."
+        : reason === 'conflict' ? 'This page was changed somewhere else.'
         : reason === 'accountChanged' ? "You're signed in to a different account now. Reload the page to open its notebook."
         : "Your notes couldn't be saved. Check your connection and try again.",
     );
@@ -53,6 +60,7 @@ interface Reply {
 }
 
 interface NotebookQuery {
+  in(column: string, values: string[]): PromiseLike<Reply>;
   order(column: string, options: { ascending: boolean }): NotebookQuery;
   gt(column: string, value: string): NotebookQuery;
   range(from: number, to: number): PromiseLike<Reply>;
@@ -78,6 +86,8 @@ const SITE_PATH = /^\/[A-Za-z0-9._~/%:@!$&'()*+,;=-]*$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
 const READ_PAGE = 500;
+const NOTEBOOK_COLUMNS = 'id,kind,course_id';
+const PAGE_COLUMNS = 'id,notebook_id,parent_id,title,doc,trashed_at,created_at,revision';
 const EMPTY_DOC: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 function plainObject(value: unknown): value is Record<string, unknown> {
@@ -96,10 +106,21 @@ function reasonFor(error: unknown): NotebookSaveReason {
   const code = plainObject(error) && typeof error.code === 'string' ? error.code : '';
   if (code === '28000' || code === '42501' || code === 'PGRST301' || code === 'PGRST303') return 'signedOut';
   if (code === '54000') return 'full';
+  if (code === 'NB409') return 'conflict';
   if (code === '22023' || code === '23514' || code === '23503' || code === '22P02') return 'refused';
   // No answer from the server at all is the connection; any other answer (a server error) is not.
   const message = plainObject(error) && typeof error.message === 'string' ? error.message : '';
   return !message || isNetworkError(error) ? 'offline' : 'refused';
+}
+
+/** Did save_page itself refuse this save? Any other failure (a lost answer, a gateway, a timeout) may hide a save that worked. */
+function wasRefused(error: unknown): boolean {
+  return plainObject(error) && ['54000', 'NB409', '22023', '23514', '23503', '22P02'].includes(String(error.code));
+}
+
+function revisionOf(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) throw new Error('invalid notebook revision');
+  return value;
 }
 
 /** The notebook a page's course id names: a course notebook, or the anatomy lab's. */
@@ -215,6 +236,8 @@ export interface StoreProblems {
   accountChanged: boolean;
   /** Pages deleted for good that the account still holds, while deleting them keeps failing. */
   deletes: 'offline' | 'error' | null;
+  /** The last page whose newer version in the account was kept, with this tab's version saved as a copy. */
+  conflict: { title: string; copy: string; deleted: boolean } | null;
 }
 
 export interface NotebookStoreOptions {
@@ -237,6 +260,8 @@ export type AccountNotebookStore = NotebookStore & {
   deletePages(ids: readonly string[]): Promise<void>;
   /** True while a write (a page, a clip or a delete) is still on its way or waiting to be tried again. */
   hasPending(): boolean;
+  /** Called when a save is refused because the account's page is newer, before that save fails. It must keep both versions. */
+  onConflict(listener: (conflict: Conflict) => void): void;
   /** Calls `listener` now and whenever StoreProblems change. Returns the function that stops it. */
   onProblems(listener: (problems: StoreProblems) => void): () => void;
 };
@@ -251,15 +276,22 @@ export function createNotebookStore({ getClient, origin = () => window.location.
   /** Ids of the owner's pages deleted for good that the account may still hold. */
   const pendingDeletes = new Set<string>();
   let deleteRun: Promise<void> | null = null;
-  let problems: StoreProblems = { accountChanged: false, deletes: null };
+  let problems: StoreProblems = { accountChanged: false, deletes: null, conflict: null };
   const problemListeners = new Set<(problems: StoreProblems) => void>();
   const setProblems = (patch: Partial<StoreProblems>) => {
     const next = { ...problems, ...patch };
-    if (next.accountChanged === problems.accountChanged && next.deletes === problems.deletes) return;
+    if (next.accountChanged === problems.accountChanged && next.deletes === problems.deletes && next.conflict === problems.conflict) return;
     problems = next;
     problemListeners.forEach((listener) => listener(problems));
   };
   const lastSent = new Map<string, string>();
+  /** The account's revision of each page, as last read or saved here. */
+  const revisions = new Map<string, number>();
+  /** Saves whose answer was lost: they may be written, so each is sent again before anything newer. */
+  const unanswered = new Map<string, { body: string; args: Record<string, unknown> }>();
+  /** How many conflicts each page has had: a save asked for before one never goes out after it. */
+  const conflicts = new Map<string, number>();
+  let conflictListener: ((conflict: Conflict) => void) | null = null;
   const queues = new Map<string, Promise<void>>();
   /** Clips waiting for their page's first save (autosave saves the page a moment later). */
   const waitingClips = new Map<string, Record<string, unknown>[]>();
@@ -307,14 +339,68 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     return next;
   }
 
-  async function call(client: NotebookClient, fn: 'save_page' | 'save_clip', args: Record<string, unknown>): Promise<void> {
+  async function call(client: NotebookClient, fn: 'save_page' | 'save_clip', args: Record<string, unknown>): Promise<unknown> {
     let reply: Reply;
     try {
       reply = await client.rpc(fn, args);
     } catch {
       throw new NotebookSaveError('offline');
     }
+    if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error), wasRefused(reply?.error));
+    return reply.data;
+  }
+
+  /** Sends one version of a page from the revision known here, and keeps the revision it became. */
+  async function sendPage(client: NotebookClient, key: string, body: string, args: Record<string, unknown>): Promise<void> {
+    try {
+      const saved = await call(client, 'save_page', { ...args, base_revision: revisions.get(key) ?? null });
+      revisions.set(key, revisionOf(saved));
+    } catch (error) {
+      if (error instanceof NotebookSaveError && error.refused) unanswered.delete(key);
+      else unanswered.set(key, { body, args });
+      throw error instanceof NotebookSaveError ? error : new NotebookSaveError('refused');
+    }
+    unanswered.delete(key);
+    lastSent.set(key, body);
+  }
+
+  /** Reads the account's version of a refused page and hands both versions to the notebook. */
+  async function resolveConflict(who: { client: NotebookClient; userId: string }, key: string, page: NotebookPage): Promise<void> {
+    if (!conflictListener) return;
+    const id = page.id.toLowerCase();
+    const parentId = page.parentId?.toLowerCase() ?? null;
+    let reply: Reply;
+    try {
+      reply = await who.client.from('pages').select(PAGE_COLUMNS).in('id', parentId ? [id, parentId] : [id]);
+    } catch {
+      throw new NotebookSaveError('offline');
+    }
     if (!reply || reply.error != null) throw new NotebookSaveError(reasonFor(reply?.error));
+    const rows = (Array.isArray(reply.data) ? reply.data : []).filter(plainObject);
+    const row = rows.find((entry) => entry.id === id);
+    let account: NotebookPage | null = null;
+    if (row) {
+      const read = pagesFromRows(await readAll(who.client, 'notebooks', NOTEBOOK_COLUMNS, NOTEBOOK_LIMITS.notebooks), [row])[0];
+      if (!read) throw new NotebookSaveError('refused');
+      // A parent this tab has never read can't be shown here, so the page shows at the top level, as pagesFromRows does.
+      const parent = typeof row.parent_id === 'string' && revisions.has(`${who.userId}:${row.parent_id}`) ? row.parent_id : null;
+      account = { ...read, parentId: parent };
+      revisions.set(key, revisionOf(row.revision));
+      lastSent.set(key, JSON.stringify(savePageArgs(account)));
+    } else {
+      revisions.delete(key);
+      lastSent.delete(key);
+    }
+    conflicts.set(key, (conflicts.get(key) ?? 0) + 1);
+    const copyId = newId();
+    // Clips still waiting are in this tab's version, so their records follow the copy.
+    const clips = waitingClips.get(key);
+    if (clips) {
+      waitingClips.delete(key);
+      waitingClips.set(`${who.userId}:${copyId}`, clips.map((clip) => ({ ...clip, page_id: copyId })));
+    }
+    conflictListener({ id: page.id, copyId, account, parentId: rows.some((entry) => entry.id === parentId) ? page.parentId : null });
+    setProblems({ conflict: { title: page.title.trim() || untitled, copy: copyTitle(page.title), deleted: !account } });
   }
 
   /** One try at deleting every waiting page, after every save still on its way. */
@@ -336,6 +422,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       for (const value of chunk) {
         pendingDeletes.delete(value);
         lastSent.delete(`${who.userId}:${value}`);
+        revisions.delete(`${who.userId}:${value}`);
       }
     }
   }
@@ -407,11 +494,22 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       if (!args) throw new NotebookSaveError('refused');
       const key = `${who.userId}:${args.id as string}`;
       const body = JSON.stringify(args);
+      const before = conflicts.get(key);
       return queue(key, async () => {
         if (deleted.has(key)) return;
-        if (lastSent.get(key) !== body) {
-          await call(who.client, 'save_page', args);
-          lastSent.set(key, body);
+        if (conflicts.get(key) !== before) throw new NotebookSaveError('conflict');
+        try {
+          const lost = unanswered.get(key);
+          if (lost && lost.body !== body) {
+            await sendPage(who.client, key, lost.body, lost.args).catch((error: unknown) => {
+              // Refused for what it held, so it was never written: the newer version goes on by itself.
+              if (!(error instanceof NotebookSaveError && error.refused) || error.reason === 'conflict') throw error;
+            });
+          }
+          if (unanswered.has(key) || lastSent.get(key) !== body) await sendPage(who.client, key, body, args);
+        } catch (error) {
+          if (error instanceof NotebookSaveError && error.reason === 'conflict') await resolveConflict(who, key, page);
+          throw error;
         }
         // The page is there now, so the clips saved onto it can say where they came from. A clip that fails stays waiting
         // and is tried again on its own (runPending); the page itself is saved either way.
@@ -425,12 +523,16 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       const who = await signedIn();
       if (!who) return [];
       try {
-        const notebookRows = await readAll(who.client, 'notebooks', 'id,kind,course_id', NOTEBOOK_LIMITS.notebooks);
-        const pageRows = await readAll(who.client, 'pages', 'id,notebook_id,parent_id,title,doc,trashed_at,created_at', NOTEBOOK_LIMITS.pages);
+        const notebookRows = await readAll(who.client, 'notebooks', NOTEBOOK_COLUMNS, NOTEBOOK_LIMITS.notebooks);
+        const pageRows = await readAll(who.client, 'pages', PAGE_COLUMNS, NOTEBOOK_LIMITS.pages);
+        const read = new Map(pageRows.map((row) => [text(row, 'id'), revisionOf(row.revision)]));
         const pages = pagesFromRows(notebookRows, pageRows);
         for (const page of pages) {
           const args = savePageArgs(page);
-          if (args) lastSent.set(`${who.userId}:${args.id as string}`, JSON.stringify(args));
+          const key = `${who.userId}:${page.id}`;
+          if (args) lastSent.set(key, JSON.stringify(args));
+          revisions.set(key, read.get(page.id)!);
+          unanswered.delete(key);
         }
         owner = who.userId;
         setProblems({ accountChanged: false });
@@ -476,6 +578,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       return pendingDeletes.size > 0 || queues.size > 0 || [...waitingClips.values()].some((clips) => clips.length > 0);
     },
 
+    onConflict(listener) {
+      conflictListener = listener;
+    },
+
     onProblems(listener) {
       problemListeners.add(listener);
       listener(problems);
@@ -486,6 +592,10 @@ export function createNotebookStore({ getClient, origin = () => window.location.
   };
 }
 
-export const notebookStore: AccountNotebookStore = createNotebookStore({
-  getClient: async () => (await getSupabase()) as unknown as NotebookClient | null,
-});
+/**
+ * A store for one open notebook. Each has its own, never a shared one: the revision a save is made from is the one that
+ * notebook read, so a side panel and a notebook open together never write over each other.
+ */
+export function openNotebookStore(): AccountNotebookStore {
+  return createNotebookStore({ getClient: async () => (await getSupabase()) as unknown as NotebookClient | null });
+}

@@ -1,11 +1,13 @@
 import '../../styles/notebook-autosave.css';
 import { useEffect, useRef } from 'react';
 import type { OutageReason } from './autosave';
+import { backupForDownload } from './backup';
 import { useLostDialogKeys } from './focus';
 
 interface Props {
   reason: OutageReason;
-  onDownload: () => void;
+  /** Given what makes the backup file, which downloads with this pop-up. */
+  onDownload: (backup: typeof backupForDownload) => void;
   onKeepEditing: () => void;
 }
 
@@ -55,7 +57,7 @@ export function SaveFailedDialog({ reason, onDownload, onKeepEditing }: Props) {
         <h2 id="nb-save-failed-title" className="nb-save-dialog-title">Couldn't save your notes</h2>
         <p id="nb-save-failed-reason" className="nb-save-dialog-reason">{reason === 'offline' ? "You're offline." : 'Something went wrong.'}</p>
         <div className="nb-save-dialog-actions">
-          <button type="button" className="nb-button" onClick={onDownload}>Download a copy</button>
+          <button type="button" className="nb-button" onClick={() => onDownload(backupForDownload)}>Download a copy</button>
           <button type="button" className="nb-button nb-button-quiet" onClick={onKeepEditing}>Keep editing</button>
         </div>
       </div>

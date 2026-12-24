@@ -65,6 +65,8 @@ create table public.pages (
     constraint pages_doc_size check (octet_length(doc::text) <= 1048576),
   -- When the page went to the Trash; null while it is not there.
   trashed_at timestamptz,
+  -- Counts the page's changes. Set by pages_guard only, so save_page can refuse a save made from an older copy.
+  revision integer not null default 1 constraint pages_revision_positive check (revision > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint pages_not_own_parent check (parent_id is distinct from id),
@@ -167,6 +169,17 @@ begin
       raise exception 'a page keeps its owner' using errcode = '23514';
     end if;
     new.updated_at := now();
+    -- A child page that only followed its parent to another notebook has not changed for the student.
+    new.revision := old.revision + case
+      when new.title is distinct from old.title
+        or new.doc is distinct from old.doc
+        or new.parent_id is distinct from old.parent_id
+        or (new.trashed_at is null) <> (old.trashed_at is null)
+        or (new.parent_id is null and new.notebook_id <> old.notebook_id) then 1
+      else 0
+    end;
+  else
+    new.revision := 1;
   end if;
 
   -- One level of child pages, as the editor enforces: the parent is a top-level page in the same notebook, and a page
@@ -189,7 +202,7 @@ begin
 
   if tg_op = 'INSERT' or new.doc is distinct from old.doc then
     perform pg_advisory_xact_lock(hashtextextended('pages:' || new.user_id::text, 0));
-    -- An insert that is really a save of a page the student already has (save_page's upsert) is not a new page.
+    -- An insert under an id that is already there (save_page's "do nothing") is not a new page.
     if tg_op = 'INSERT'
        and not exists (select 1 from public.pages p where p.id = new.id)
        and (select count(*) from public.pages p where p.user_id = new.user_id) >= 2000 then
@@ -321,9 +334,13 @@ create policy "students delete their own clips"
 
 -- ---------------------------------------------------------------- save_page
 
--- Saves one page for the signed-in student: adds it the first time, changes it after. The course or lab notebook it
--- names is made on first use, with the title the page passes. A child page always lives in its parent's notebook, and
--- moving a top-level page to another notebook takes its child pages with it, so the two can never disagree.
+-- Saves one page for the signed-in student: adds it the first time, changes it after, and answers with its revision. The
+-- course or lab notebook it names is made on first use, with the title the page passes. A child page always lives in its
+-- parent's notebook, and moving a top-level page to another notebook takes its child pages with it, so the two can never
+-- disagree.
+-- base_revision is the revision the browser last read or saved (null for a page it has never saved). If the stored page
+-- has moved on, or is gone, the save is refused with NB409 and changes nothing, so an old tab never writes over newer
+-- notes. A save identical to what is stored is already saved: sending it again after a lost answer is not a conflict.
 -- security invoker with an empty search_path and schema-qualified names: row-level security decides every row it reads
 -- or writes, exactly as if the student wrote them directly (the proposal's recommended route).
 create function public.save_page(
@@ -334,9 +351,10 @@ create function public.save_page(
   parent_id uuid,
   title text,
   doc jsonb,
-  trashed boolean
+  trashed boolean,
+  base_revision integer default null
 )
-returns void
+returns integer
 language plpgsql
 security invoker
 set search_path = ''
@@ -346,7 +364,8 @@ as $$
 declare
   uid uuid := (select auth.uid());
   nb uuid;
-  parent_nb uuid;
+  stored public.pages;
+  new_revision integer;
 begin
   if uid is null then
     raise exception 'sign in to save your notes' using errcode = '28000';
@@ -359,62 +378,95 @@ begin
     raise exception 'that notebook was not found' using errcode = '22023';
   end if;
 
+  -- One save at a time per student: the same lock, taken before any row, as pages_guard's.
+  perform pg_advisory_xact_lock(hashtextextended('pages:' || uid::text, 0));
+  -- Row-level security shows only the student's own pages, so another student's page is simply not found.
+  select p.* into stored from public.pages p where p.id = save_page.id and p.user_id = uid for update;
+  if stored.id is null and save_page.base_revision is not null then
+    raise exception 'this page was changed somewhere else' using errcode = 'NB409';
+  end if;
+
   if save_page.parent_id is not null then
-    -- Row-level security shows only the student's own pages, so another student's page is simply not found.
-    select p.notebook_id into parent_nb from public.pages p where p.id = save_page.parent_id;
-    if parent_nb is null then
-      raise exception 'that page was not found' using errcode = '22023';
-    end if;
-    nb := parent_nb;
+    select p.notebook_id into nb from public.pages p where p.id = save_page.parent_id;
   else
     select n.id into nb from public.notebooks n
       where n.user_id = uid and n.kind = save_page.notebook_kind
         and n.course_id is not distinct from save_page.course_id;
-    if nb is null then
-      if save_page.notebook_kind = 'course' then
-        insert into public.notebooks (user_id, kind, course_id, title)
-          values (uid, 'course', save_page.course_id, save_page.notebook_title)
-          on conflict (user_id, course_id) where kind = 'course' do nothing
-          returning notebooks.id into nb;
-      else
-        insert into public.notebooks (user_id, kind, course_id, title)
-          values (uid, 'lab', null, save_page.notebook_title)
-          on conflict (user_id) where kind = 'lab' do nothing
-          returning notebooks.id into nb;
-      end if;
-      if nb is null then
-        -- Made by another save a moment ago.
-        select n.id into nb from public.notebooks n
-          where n.user_id = uid and n.kind = save_page.notebook_kind
-            and n.course_id is not distinct from save_page.course_id;
-      end if;
+  end if;
+
+  if stored.id is not null then
+    if stored.notebook_id is not distinct from nb
+       and stored.parent_id is not distinct from save_page.parent_id
+       and stored.title = save_page.title
+       and stored.doc = save_page.doc
+       and (stored.trashed_at is not null) = save_page.trashed then
+      return stored.revision;
+    end if;
+    if stored.revision is distinct from save_page.base_revision then
+      raise exception 'this page was changed somewhere else' using errcode = 'NB409';
     end if;
   end if;
 
-  insert into public.pages as p (id, user_id, notebook_id, parent_id, title, doc, trashed_at)
-    values (save_page.id, uid, nb, save_page.parent_id, save_page.title, save_page.doc,
-            case when save_page.trashed then now() end)
-    on conflict on constraint pages_pkey do update
-      set notebook_id = excluded.notebook_id,
-          parent_id = excluded.parent_id,
-          title = excluded.title,
-          doc = excluded.doc,
-          -- The first time it went to the Trash is kept while it stays there.
-          trashed_at = case when excluded.trashed_at is null then null else coalesce(p.trashed_at, excluded.trashed_at) end;
+  if nb is null then
+    if save_page.parent_id is not null then
+      raise exception 'that page was not found' using errcode = '22023';
+    end if;
+    if save_page.notebook_kind = 'course' then
+      insert into public.notebooks (user_id, kind, course_id, title)
+        values (uid, 'course', save_page.course_id, save_page.notebook_title)
+        on conflict (user_id, course_id) where kind = 'course' do nothing
+        returning notebooks.id into nb;
+    else
+      insert into public.notebooks (user_id, kind, course_id, title)
+        values (uid, 'lab', null, save_page.notebook_title)
+        on conflict (user_id) where kind = 'lab' do nothing
+        returning notebooks.id into nb;
+    end if;
+    if nb is null then
+      -- Made by another save a moment ago.
+      select n.id into nb from public.notebooks n
+        where n.user_id = uid and n.kind = save_page.notebook_kind
+          and n.course_id is not distinct from save_page.course_id;
+    end if;
+  end if;
+
+  if stored.id is null then
+    insert into public.pages (id, user_id, notebook_id, parent_id, title, doc, trashed_at)
+      values (save_page.id, uid, nb, save_page.parent_id, save_page.title, save_page.doc,
+              case when save_page.trashed then now() end)
+      on conflict on constraint pages_pkey do nothing
+      returning pages.revision into new_revision;
+    if new_revision is null then
+      -- The id is another student's page.
+      raise exception 'that page could not be saved' using errcode = '42501';
+    end if;
+    return new_revision;
+  end if;
+
+  update public.pages p
+    set notebook_id = nb,
+        parent_id = save_page.parent_id,
+        title = save_page.title,
+        doc = save_page.doc,
+        -- The first time it went to the Trash is kept while it stays there.
+        trashed_at = case when save_page.trashed then coalesce(p.trashed_at, now()) end
+    where p.id = save_page.id and p.user_id = uid
+    returning p.revision into new_revision;
 
   -- A top-level page that moved notebook brings its child pages along.
   if save_page.parent_id is null then
     update public.pages c set notebook_id = nb
       where c.parent_id = save_page.id and c.user_id = uid and c.notebook_id <> nb;
   end if;
+  return new_revision;
 end;
 $$;
 
-comment on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean) is
+comment on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer) is
   'Saves one notebook page for the signed-in student (docs/proposals/notebook-clips.md). security invoker: row-level security applies.';
 
-revoke execute on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean) from public, anon, authenticated;
-grant execute on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean) to authenticated;
+revoke execute on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer) from public, anon, authenticated;
+grant execute on function public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer) to authenticated;
 
 -- ---------------------------------------------------------------- save_clip
 

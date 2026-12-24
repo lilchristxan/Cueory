@@ -22,7 +22,7 @@ const fields = {
   adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
   adaptive_study_days: 'id,day,created_at',
   notebooks: 'id,kind,course_id,title,created_at,updated_at',
-  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,created_at,updated_at',
+  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,revision,created_at,updated_at',
   clips: 'id,page_id,kind,text_content,image_path,source_path,source_title,created_at',
 } as const;
 /** A page with more blocks and deeper nesting than sign-in metadata may have, as a real page can. */
@@ -41,9 +41,9 @@ const rows = {
   adaptive_study_days: [{ id: id(8), day: '2026-11-01', created_at: when, user_id: 'private' }],
   notebooks: [{ id: id(10), kind: 'course', course_id: 'fundamentals', title: 'Fundamentals', created_at: when, updated_at: when, user_id: 'private' }],
   pages: [
-    { id: id(11), notebook_id: id(10), parent_id: null, title: 'Vital signs', doc: longDoc, trashed_at: null,
+    { id: id(11), notebook_id: id(10), parent_id: null, title: 'Vital signs', doc: longDoc, trashed_at: null, revision: 1,
       created_at: when, updated_at: when, user_id: 'private' },
-    { id: id(12), notebook_id: id(10), parent_id: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashed_at: when,
+    { id: id(12), notebook_id: id(10), parent_id: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashed_at: when, revision: 4,
       created_at: when, updated_at: when, user_id: 'private' },
   ],
   clips: [
@@ -130,8 +130,8 @@ describe('loadExport — personal data boundaries', () => {
       sessions,
       notebooks: [{ id: id(10), kind: 'course', courseId: 'fundamentals', title: 'Fundamentals', createdAt: when, updatedAt: when }],
       notebookPages: [
-        { id: id(11), notebookId: id(10), parentId: null, title: 'Vital signs', doc: longDoc, trashedAt: null, createdAt: when, updatedAt: when },
-        { id: id(12), notebookId: id(10), parentId: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashedAt: when,
+        { id: id(11), notebookId: id(10), parentId: null, title: 'Vital signs', doc: longDoc, trashedAt: null, revision: 1, createdAt: when, updatedAt: when },
+        { id: id(12), notebookId: id(10), parentId: id(11), title: '', doc: { type: 'doc', content: [deepDoc] }, trashedAt: when, revision: 4,
           createdAt: when, updatedAt: when },
       ],
       notebookClips: [
@@ -190,11 +190,36 @@ describe('loadExport — personal data boundaries', () => {
       loadExport(reader({ [table]: { data: [{ ...rows[table][0], ...patch }], error: null } }).db);
     expect(await bad('notebooks', { kind: 'shared' })).toEqual(failed);
     expect(await bad('notebooks', { kind: 'lab' })).toEqual(failed);
-    expect(await bad('pages', { doc: [1, 2] })).toEqual(failed);
-    expect(await bad('pages', { notebook_id: 'not-an-id' })).toEqual(failed);
     expect(await bad('clips', { image_path: 'https://evil.example/x.png', kind: 'image', text_content: null })).toEqual(failed);
     expect(await bad('clips', { image_path: '/a.png' })).toEqual(failed);
     expect(await bad('clips', { source_path: '//evil.example' })).toEqual(failed);
+  });
+
+  it('leaves out one notebook page it cannot read, names it, and still downloads everything else', async () => {
+    for (const patch of [{ doc: [1, 2] }, { notebook_id: 'not-an-id' }, { created_at: 'sometime' }]) {
+      const result = await loadExport(reader({ pages: { data: [{ ...rows.pages[0], ...patch }, rows.pages[1]], error: null } }).db);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const exported = JSON.parse(await exportJsonBlob(result.data, when).text());
+      expect(exported.notebookPages.map((entry: { id: string }) => entry.id)).toEqual([id(12)]);
+      expect(exported.dropped).toContain('notebookPages[0]');
+      expect(exported.attempts).toHaveLength(1);
+      expect(exported.notebookClips).toHaveLength(2);
+    }
+  });
+
+  it('downloads a page nested far deeper than the editor needs, in both files', async () => {
+    const levels = 20_000;
+    const text = `{"type":"doc","content":[${'{"type":"blockquote","content":['.repeat(levels)}{"type":"text","text":"deep"}${']}'.repeat(levels)}]}`;
+    expect(text.length).toBeLessThan(1_048_576);
+    const result = await loadExport(reader({ pages: { data: [{ ...rows.pages[0], doc: JSON.parse(text) }, rows.pages[1]], error: null } }).db);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const json = await exportJsonBlob(result.data, when).text();
+    expect(json).toContain(`"doc": ${text}`);
+    expect(JSON.parse(json).dropped).toEqual([]);
+    const csv = exportCsvBlobs(result.data).find((entry) => entry.fileName === 'notebookPages.csv')!;
+    expect(await csv.blob.text()).toContain(text.replace(/"/g, '""'));
   });
 
   it('exports empty notebooks when the database does not have the notebook tables yet', async () => {

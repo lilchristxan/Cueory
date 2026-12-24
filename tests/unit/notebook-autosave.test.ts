@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUTOSAVE_DEBOUNCE_MS,
-  backupForDownload,
   createAutosave,
-  injectedStore,
   isNetworkError,
   type AutosaveStore,
 } from '../../src/islands/notebook/autosave';
+import { backupForDownload } from '../../src/islands/notebook/backup';
+import { injectedStore } from '../../src/islands/notebook/teststore';
 import { importNotebookJson } from '../../src/islands/notebook/io';
 import type { NotebookPage } from '../../src/islands/notebook/pages';
 
@@ -47,6 +47,18 @@ describe('notebook autosave', () => {
   afterEach(() => vi.useRealTimers());
 
   const make = (store: AutosaveStore) => createAutosave({ store, isOnline: () => online });
+
+  it('lets go of a page whose newer version was kept, even with more typed since, and tells nobody it failed', async () => {
+    const { store, calls, control } = fakeStore();
+    control.failWith = { reason: 'conflict' };
+    const autosave = make(store);
+    autosave.change(page('a', 'mine'));
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    autosave.change(page('a', 'mine too'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls).toEqual(['a']);
+    expect(autosave.snapshot()).toEqual({ status: 'saved', notice: null, unsavedIds: [] });
+  });
 
   it('does nothing while the store keeps nothing yet', async () => {
     const { store, calls } = fakeStore();

@@ -1,10 +1,12 @@
 import type { JSONContent } from '@tiptap/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { watchMedia } from './floating';
 import { focusIfLost, useLostDialogKeys } from './focus';
 import FullscreenButton from '../FullscreenButton';
 import { Icon } from './icons';
-import { backupForDownload, injectedStore } from './autosave';
+import type { createAutosave } from './autosave';
+import type { backupForDownload } from './backup';
 import { exportPageMarkdown, exportPagesJson, safeFilename } from './io';
 import type { ClipPicker } from './ClipPicker';
 import type { Destination } from './clipdestination';
@@ -12,12 +14,13 @@ import type { Clip, insertClip } from './clips';
 import { Menu, type MenuItem } from './Menu';
 import type { AccountNotebookStore } from './notebookstore';
 import {
-  addPage, courses, courseName, duplicatePage, findPage, hasContent, mergeStored, movePage, withoutDeleted, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
+  addPage, courses, courseName, duplicatePage, findPage, hasContent, movePage, newId, nextAfterTrash, renamePage, setDoc, trail, trashPage, trashed, untitled,
   type NotebookPage,
 } from './pages';
 import { SaveStatus } from './SaveStatus';
 import { Sidebar } from './Sidebar';
-import { startLoadRetry, type LoadState } from './loadretry';
+import type { LoadState } from './loadretry';
+import { injectedStore } from './teststore';
 import { useAutosave } from './useAutosave';
 import {
   actionLabel, confirmTitle, deleteMany, pruneSelection, restoreMany, selectState, targetIds, toggleAll, toggleOne, withChildren, type SelectState,
@@ -122,8 +125,10 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const pending = useRef<{ id: string; doc: JSONContent } | null>(null);
   // Signed in: whether the account's pages have been read (or the read failed).
   const [stored, setStored] = useState(false);
-  // The account store (notebookstore.ts) downloads only for a signed-in student, so the notebook's first load stays small.
+  // The account notebook (accountnotebook.ts) downloads only for a signed-in student, so the notebook's first load stays small.
   const [account, setAccount] = useState<AccountNotebookStore | null>(null);
+  // Autosave (autosave.ts) comes with it.
+  const [createSaver, setCreateSaver] = useState<typeof createAutosave | null>(null);
   // Clips saved while that download is still on its way, recorded as soon as it arrives.
   const earlyClips = useRef<Array<{ page: NotebookPage; clip: Clip }>>([]);
   // Pages deleted for good in this tab. The ones deleted before the store arrived are deleted as soon as it does, before
@@ -131,13 +136,18 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const deletedForGood = useRef(new Set<string>());
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const earlyDeletes = useRef<string[]>([]);
+  // The open editor's key by page, where it is not the page's id: text that goes on under a new id keeps its editor.
+  const editorKeys = useRef(new Map<string, string>());
   const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
 
   // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
   // while the account store's persists is false, and then none of this shows. It turns true once the account's pages are read.
   const testStore = useMemo(() => injectedStore(previewAllowed), [previewAllowed]);
   const savingStore = access === 'signedIn' ? (stored && account?.persists ? account : null) : access === 'preview' ? testStore : null;
-  const { autosave, snapshot: saveState } = useAutosave(savingStore);
+  const { autosave, snapshot: saveState } = useAutosave(savingStore, createSaver);
+  useEffect(() => {
+    if (access === 'preview' && testStore) import('./autosave').then((module) => setCreateSaver(() => module.createAutosave)).catch(() => undefined);
+  }, [access, testStore]);
   useEffect(() => {
     if (autosave) loadSaveFailedDialog().catch(() => undefined);
   }, [autosave]);
@@ -175,43 +185,55 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     };
   }, [previewAllowed, compact]);
 
-  // Signed in: the pages kept with the account replace the blank page the tab opened with. A read that fails is shown and
-  // tried again (loadretry.ts); saving starts only once a read has worked.
+  // Signed in: the pages kept with the account replace the blank page the tab opened with (accountnotebook.ts). Saving
+  // starts only once a read has worked, and a download that fails is shown and tried again.
   useEffect(() => {
     if (access !== 'signedIn') return;
-    return startLoadRetry({
-      load: async () => {
-        // The account notices come with the store, while the connection works, so they can show when it doesn't.
-        const [{ notebookStore }] = await Promise.all([import('./notebookstore'), import('./AccountNotices')]);
-        setAccount(notebookStore);
-        for (const early of earlyClips.current.splice(0)) notebookStore.saveClip(early.page, early.clip).catch(() => undefined);
-        // Pages deleted for good before the store arrived are deleted first; if that fails, the read waits for the retry.
-        const early = earlyDeletes.current.splice(0);
-        if (early.length) {
-          try {
-            await notebookStore.deletePages(early);
-          } catch (error) {
-            earlyDeletes.current.unshift(...early);
-            throw error;
-          }
-        }
-        return notebookStore.loadPages();
-      },
-      onLoaded: (read) => {
-        const kept = withoutDeleted(read, deletedForGood.current);
-        // The pages just read are already saved: autosave only sends them again once they change.
-        for (const page of kept) seen.current.set(page.id, page);
-        if (kept.length) {
-          // Text typed in the last moments goes into the pages first, so the page being written on is kept, and stays open.
-          flushRef.current();
-          setPages((previous) => mergeStored(previous, kept));
-          const shown = shownId.current;
-          setCurrentId((id) => id ?? shown);
-        }
-        setStored(true);
-      },
-      onState: setLoadState,
-    });
+    let live = true;
+    let stop = () => {};
+    const start = () => {
+      import('./accountnotebook').then(({ openAccountNotebook }) => {
+        if (!live) return;
+        stop = openAccountNotebook({
+          earlyClips: earlyClips.current,
+          earlyDeletes: earlyDeletes.current,
+          deleted: deletedForGood.current,
+          onStore: (store, create) => {
+            setAccount(store);
+            setCreateSaver(() => create);
+          },
+          onState: setLoadState,
+          adopt: (saved, change, moved) => {
+            // Pages from the account are already saved: autosave only sends them again once they change.
+            for (const page of saved) seen.current.set(page.id, page);
+            // Text typed in the last moments goes into the pages first, and all of it is drawn at once, so no key press
+            // lands between the old list and the new one.
+            const shown = shownId.current;
+            if (moved) {
+              const keys = editorKeys.current;
+              keys.set(moved.copyId, keys.get(moved.id) ?? moved.id);
+              keys.set(moved.id, newId());
+            }
+            flushSync(() => {
+              flushRef.current();
+              setPages(change);
+              setCurrentId((id) => (moved && shown === moved.id ? moved.copyId : id ?? shown));
+            });
+          },
+          onReady: () => setStored(true),
+        });
+      }, () => {
+        if (!live) return;
+        setLoadState({ status: 'failed', reason: 'offline' });
+        const timer = window.setTimeout(start, 3000);
+        stop = () => window.clearTimeout(timer);
+      });
+    };
+    start();
+    return () => {
+      live = false;
+      stop();
+    };
   }, [access]);
 
   const current = findPage(pages, currentId) && !findPage(pages, currentId)!.trashed ? findPage(pages, currentId)! : pages.find((page) => !page.trashed) ?? null;
@@ -455,10 +477,10 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
     importer.open({ tab: 'export' });
   };
 
-  const handleDownloadCopy = () => {
+  const handleDownloadCopy = (backup: typeof backupForDownload) => {
     const waiting = pending.current?.id;
     const all = takePages();
-    const { text, filename } = backupForDownload(all, waiting ? [...saveState.unsavedIds, waiting] : saveState.unsavedIds);
+    const { text, filename } = backup(all, waiting ? [...saveState.unsavedIds, waiting] : saveState.unsavedIds);
     downloadText(filename, text, 'application/json;charset=utf-8');
     autosave?.dismiss();
   };
@@ -621,7 +643,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
           ) : current ? (
             <Suspense fallback={null}>
               <NotebookEditor
-                key={`${current.id}-${rev}`}
+                key={`${editorKeys.current.get(current.id) ?? current.id}-${rev}`}
                 page={current}
                 phone={phone}
                 titleRef={titleRef}

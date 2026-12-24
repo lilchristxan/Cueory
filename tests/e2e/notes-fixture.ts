@@ -50,7 +50,7 @@ export async function openFixture(
   options: {
     signedIn: boolean;
     notebook?: { notebooks?: unknown[]; pages?: unknown[] };
-    /** Holds the account store's download (notebookstore.ts) until this settles. */
+    /** Holds the account notebook's download (accountnotebook.ts) until this settles. */
     holdStore?: Promise<void>;
     /** The pages read still holds the rows deleted a moment before, as a read that raced the delete would. */
     staleDeletes?: boolean;
@@ -58,6 +58,8 @@ export async function openFixture(
     failReads?: number;
     /** Holds the reads of the pages until this settles. */
     holdReads?: Promise<void>;
+    /** Another tab saved this title and text into a kept page after this one read it: the next save from here is refused. */
+    changedElsewhere?: { id: string; title: string; doc: unknown };
     /** How many deletes fail (a server error) before they work. */
     failDeletes?: number;
   },
@@ -83,7 +85,15 @@ export async function openFixture(
       }
     }
     if (url.pathname.includes('/rpc/')) {
-      calls.push({ fn: name, args: route.request().postDataJSON() as Record<string, unknown> });
+      const args = route.request().postDataJSON() as Record<string, unknown>;
+      calls.push({ fn: name, args });
+      if (name === 'save_page') {
+        const base = (args.base_revision as number | null) ?? 0;
+        if (options.changedElsewhere?.id === args.id && base < 2) {
+          return route.fulfill({ status: 400, contentType: 'application/json', body: '{"code":"NB409","message":"this page was changed somewhere else"}' });
+        }
+        return route.fulfill({ contentType: 'application/json', body: String(base + 1) });
+      }
       return route.fulfill({ contentType: 'application/json', body: name === 'save_clip' ? JSON.stringify(uuid(77)) : 'null' });
     }
     let rows = (name === 'notebooks' ? options.notebook?.notebooks : name === 'pages' ? options.notebook?.pages : undefined) ?? [];
@@ -98,11 +108,18 @@ export async function openFixture(
         }))];
       }
     }
-    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(url.searchParams.has('id') ? [] : rows) });
+    if (name === 'pages') rows = rows.map((row) => ({ revision: 1, ...(row as object) }));
+    const wanted = url.searchParams.get('id');
+    if (wanted?.startsWith('in.')) {
+      const other = options.changedElsewhere;
+      rows = (rows as Array<{ id: string }>).filter((row) => wanted.includes(row.id)).map((row) => (row.id === other?.id ? { ...row, ...other, revision: 2 } : row));
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) });
+    }
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(wanted ? [] : rows) });
   });
   await page.route('**/__notes/*', async (route) => {
     const name = route.request().url().split('/').pop()!;
-    if (options.holdStore && name.startsWith('notebookstore')) await options.holdStore;
+    if (options.holdStore && name.startsWith('accountnotebook')) await options.holdStore;
     const file = files[name];
     return file ? route.fulfill({ contentType: file.type, body: file.text }) : route.fulfill({ status: 404, body: '' });
   });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createNotebookStore, NotebookSaveError, pagesFromRows, saveClipArgs, savePageArgs, type NotebookClient,
 } from '../../src/islands/notebook/notebookstore';
-import { LAB_COURSE_ID, mergeStored, newId, withoutDeleted, type NotebookPage } from '../../src/islands/notebook/pages';
+import { copyTitle, keepBoth, mergeStored, withoutDeleted, type Conflict } from '../../src/islands/notebook/accountpages';
+import { LAB_COURSE_ID, newId, type NotebookPage } from '../../src/islands/notebook/pages';
 import { isNetworkError } from '../../src/islands/notebook/autosave';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -29,7 +30,9 @@ function fakeClient(options: {
     auth: { getSession: async () => ({ data: { session: userId ? { user: { id: userId } } : null }, error: null }) },
     rpc: async (fn, args) => {
       calls.push({ fn, args });
-      return options.rpc ? options.rpc(fn, args) : { data: null, error: null };
+      const reply = options.rpc ? await options.rpc(fn, args) : { data: null, error: null };
+      // save_page answers with the page's revision.
+      return fn === 'save_page' && reply.error === null && reply.data === null ? { data: ((args.base_revision as number | null) ?? 0) + 1, error: null } : reply;
     },
     from: (table) => ({
       delete: () => ({
@@ -42,11 +45,15 @@ function fakeClient(options: {
         let after: string | null = null;
         const query = {
           order: () => query,
+          in: async (_column: string, values: string[]) => {
+            const rows = ((options.tables ?? {})[table] ?? []) as Array<{ id: string }>;
+            return { data: rows.filter((row) => values.includes(row.id)).map((row) => ({ revision: 1, ...row })), error: null };
+          },
           gt: (_column: string, value: string) => { after = value; return query; },
           range: async (from: number, to: number) => {
             const rows = ((options.tables ?? {})[table] ?? []) as Array<{ id: string }>;
             const sorted = [...rows].sort((a, b) => (a.id < b.id ? -1 : 1)).filter((row) => after === null || row.id > after);
-            return { data: sorted.slice(from, to + 1), error: null };
+            return { data: sorted.slice(from, to + 1).map((row) => ({ revision: 1, ...row })), error: null };
           },
         };
         return query;
@@ -447,5 +454,162 @@ describe('the store', () => {
     expect(fake.calls.map((call) => call.fn)).toEqual(['delete:pages', 'delete:pages']);
     expect(fake.calls[1]!.args.id).toEqual([id(1)]);
     expect(seen).toEqual([null, 'offline', null]);
+  });
+});
+
+/** A made-up database with save_page's own rules (20261218090000_notebooks_pages_clips.sql), shared by several tabs. */
+function accountWith(rows: Array<{ id: string; title: string; text: string; revision: number; parent_id?: string | null }>) {
+  const docOf = (value: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }] });
+  const notebooks = [{ id: id(10), kind: 'course', course_id: 'fundamentals' }];
+  const pages = rows.map((row) => ({
+    id: row.id, notebook_id: id(10), parent_id: row.parent_id ?? null, title: row.title, doc: docOf(row.text) as unknown,
+    trashed_at: null as string | null, created_at: when, revision: row.revision,
+  }));
+  let lose = 0;
+  const open = async () => {
+    const fake = fakeClient({ tables: { notebooks, pages }, rpc: (fn, args) => {
+      if (fn !== 'save_page') return { data: null, error: null };
+      const row = pages.find((entry) => entry.id === args.id);
+      const conflict = { data: null, error: { code: 'NB409', message: 'private detail' } };
+      let revision = 1;
+      if (!row) {
+        if (args.base_revision !== null) return conflict;
+        pages.push({ id: args.id as string, notebook_id: id(10), parent_id: args.parent_id as string | null, title: args.title as string,
+          doc: args.doc, trashed_at: args.trashed ? when : null, created_at: when, revision });
+      } else if (JSON.stringify([row.title, row.doc, row.parent_id, row.trashed_at !== null]) === JSON.stringify([args.title, args.doc, args.parent_id, args.trashed])) {
+        revision = row.revision;
+      } else {
+        if (args.base_revision !== row.revision) return conflict;
+        revision = row.revision + 1;
+        Object.assign(row, { title: args.title, doc: args.doc, parent_id: args.parent_id, trashed_at: args.trashed ? when : null, revision });
+      }
+      if (lose > 0) {
+        lose -= 1;
+        return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+      }
+      return { data: revision, error: null };
+    } });
+    const store = storeFor(fake.client);
+    const seen: Conflict[] = [];
+    store.onConflict((conflict) => seen.push(conflict));
+    let list = await store.loadPages();
+    return { store, seen, calls: fake.calls, get list() { return list; }, set list(next) { list = next; } };
+  };
+  return { open, pages, docOf, loseNext: (count: number) => { lose = count; } };
+}
+const textIn = (doc: unknown) => /"text":"([^"]*)"/.exec(JSON.stringify(doc))?.[1];
+const reasonOf = (promise: Promise<unknown>) => promise.then(() => 'saved', (error: NotebookSaveError) => error.reason);
+
+describe('a page changed in two places', () => {
+  it('chains the revision through saves asked for one after another', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'a', revision: 4 }]);
+    const tab = await account.open();
+    await Promise.all(['b', 'c', 'd'].map((value) => tab.store.savePage({ ...tab.list[0]!, doc: account.docOf(value) })));
+    expect(tab.calls.map((call) => call.args.base_revision)).toEqual([4, 5, 6]);
+    expect(account.pages).toHaveLength(1);
+    expect(textIn(account.pages[0]!.doc)).toBe('d');
+  });
+
+  it('never writes an old tab over newer notes: both versions are kept, and the student is told', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'old', revision: 1 }]);
+    const [first, second] = [await account.open(), await account.open()];
+    await first.store.savePage({ ...first.list[0]!, doc: account.docOf('newer') });
+    const mine = { ...second.list[0]!, doc: account.docOf('mine') };
+    const problems: unknown[] = [];
+    second.store.onProblems((next) => problems.push(next.conflict));
+    // A save already waiting behind the refused one is not sent from the account's new revision.
+    expect(await Promise.all([reasonOf(second.store.savePage(mine)), reasonOf(second.store.savePage({ ...mine, doc: account.docOf('mine too') }))])).toEqual(['conflict', 'conflict']);
+    expect(textIn(account.pages[0]!.doc)).toBe('newer');
+    expect(second.seen).toHaveLength(1);
+    expect(problems).toEqual([null, { title: 'Pulse', copy: 'Pulse (copy)', deleted: false }]);
+
+    const both = keepBoth([{ ...mine, doc: account.docOf('mine too') }, page({ id: id(9) })], second.seen[0]!);
+    expect(both.map((entry) => [entry.title, textIn(entry.doc)])).toEqual([['Pulse', 'newer'], ['Pulse (copy)', 'mine too'], ['Vital signs', 'pulse']]);
+    await second.store.savePage(both[1]!);
+    // The account's version is not sent again, and the next change to it goes on from its revision.
+    await second.store.savePage(both[0]!);
+    await second.store.savePage({ ...both[0]!, title: 'Pulse rate' });
+    expect(account.pages.map((entry) => [entry.title, textIn(entry.doc), entry.revision])).toEqual([['Pulse rate', 'newer', 3], ['Pulse (copy)', 'mine too', 1]]);
+  });
+
+  it('keeps apart a side panel and a notebook open in the same tab', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'old', revision: 1 }]);
+    const [panel, notebook] = [await account.open(), await account.open()];
+    await panel.store.savePage({ ...panel.list[0]!, doc: account.docOf('from the panel') });
+    await panel.store.savePage({ ...panel.list[0]!, doc: account.docOf('from the panel again') });
+    expect(await reasonOf(notebook.store.savePage({ ...notebook.list[0]!, doc: account.docOf('from the notebook') }))).toBe('conflict');
+    expect(textIn(account.pages[0]!.doc)).toBe('from the panel again');
+  });
+
+  it('is not a conflict when only the answer to its own save was lost, even with more typed since', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'a', revision: 1 }]);
+    const tab = await account.open();
+    account.loseNext(1);
+    expect(await reasonOf(tab.store.savePage({ ...tab.list[0]!, doc: account.docOf('b') }))).toBe('offline');
+    expect(await reasonOf(tab.store.savePage({ ...tab.list[0]!, doc: account.docOf('b') }))).toBe('saved');
+    account.loseNext(1);
+    expect(await reasonOf(tab.store.savePage({ ...tab.list[0]!, doc: account.docOf('bc') }))).toBe('offline');
+    expect(await reasonOf(tab.store.savePage({ ...tab.list[0]!, doc: account.docOf('bcd') }))).toBe('saved');
+    expect(tab.seen).toEqual([]);
+    expect(account.pages.map((entry) => [textIn(entry.doc), entry.revision])).toEqual([['bcd', 4]]);
+  });
+
+  it('goes on with the newer text when the save before it was refused for what it held', async () => {
+    const replies: Reply[] = [{ data: null, error: { message: 'Failed to fetch' } }, { data: null, error: { code: '23514', message: 'x' } }, { data: 1, error: null }];
+    const fake = fakeClient({ rpc: () => replies.shift()! });
+    const store = storeFor(fake.client);
+    await reasonOf(store.savePage(page({ title: 'one' })));
+    expect(await reasonOf(store.savePage(page({ title: 'two' })))).toBe('saved');
+    expect(fake.calls.map((call) => call.args.title)).toEqual(['one', 'one', 'two']);
+  });
+
+  it('keeps this tab\'s text as a copy when the page was deleted somewhere else, with the pages under it', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'a', revision: 1 }, { id: id(2), title: 'Under', text: 'u', revision: 1, parent_id: id(1) }]);
+    const tab = await account.open();
+    account.pages.splice(0);
+    expect(await reasonOf(tab.store.savePage({ ...tab.list[0]!, doc: account.docOf('mine') }))).toBe('conflict');
+    expect(account.pages).toEqual([]);
+    const conflict = tab.seen[0]!;
+    expect(conflict.account).toBeNull();
+    const next = keepBoth(tab.list, conflict);
+    expect(next.map((entry) => [entry.id, entry.title, entry.parentId])).toEqual([[conflict.copyId, 'Pulse (copy)', null], [id(2), 'Under', conflict.copyId]]);
+  });
+
+  it('puts the copy of a child page under the same parent', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'a', revision: 1 }, { id: id(2), title: 'Under', text: 'u', revision: 1, parent_id: id(1) }]);
+    const [first, second] = [await account.open(), await account.open()];
+    const child = (list: NotebookPage[]) => list.find((entry) => entry.id === id(2))!;
+    await first.store.savePage({ ...child(first.list), title: 'Under it' });
+    await reasonOf(second.store.savePage({ ...child(second.list), title: 'Below' }));
+    expect(keepBoth(second.list, second.seen[0]!).map((entry) => [entry.title, entry.parentId])).toEqual([['Pulse', null], ['Under it', id(1)], ['Under (copy)', id(1)]]);
+  });
+
+  it('tries again when the account\'s version could not be read, without losing anything', async () => {
+    const account = accountWith([{ id: id(1), title: 'Pulse', text: 'a', revision: 1 }]);
+    const fake = fakeClient({ rpc: () => ({ data: null, error: { code: 'NB409', message: 'x' } }) });
+    const broken: NotebookClient = { ...fake.client, from: () => { throw new Error('offline'); } };
+    const store = storeFor(broken);
+    const seen: Conflict[] = [];
+    store.onConflict((conflict) => seen.push(conflict));
+    expect(await reasonOf(store.savePage(page({ doc: account.docOf('mine') })))).toBe('offline');
+    expect(seen).toEqual([]);
+  });
+
+  it('moves the record of a clip still waiting onto the copy', async () => {
+    const replies: Record<string, Reply> = { save_page: { data: null, error: { code: 'NB409', message: 'x' } } };
+    const fake = fakeClient({ rpc: (fn) => replies[fn] ?? { data: null, error: null } });
+    const store = storeFor(fake.client);
+    let copyId = '';
+    store.onConflict((conflict) => { copyId = conflict.copyId; });
+    await store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' });
+    await reasonOf(store.savePage(page()));
+    delete replies.save_page;
+    await store.savePage(page({ id: copyId }));
+    expect(fake.calls.at(-1)).toMatchObject({ fn: 'save_clip', args: { page_id: copyId, text_content: 'pulse' } });
+  });
+
+  it('names a copy within the title limit', () => {
+    expect(copyTitle(' ')).toBe('Untitled (copy)');
+    expect(copyTitle('x'.repeat(120))).toBe(`${'x'.repeat(113)} (copy)`);
   });
 });

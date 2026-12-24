@@ -1,10 +1,10 @@
 -- Notebooks, pages and saved clips (20261218090000_notebooks_pages_clips.sql): each student reads and writes only their
 -- own; signed-out visitors get nothing; save_page and save_clip check what they are given; one level of child pages;
--- the size and row caps hold; deleting an account removes everything. Run by `supabase test db` on a throwaway local
+-- a save from an older copy of a page is refused; the size and row caps hold; deleting an account removes everything. Run by `supabase test db` on a throwaway local
 -- database; the students and rows below exist only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(93);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-000000000001', 'one@example.com', now()),
@@ -43,16 +43,16 @@ select results_eq(
   $$ values (3) $$, 'all three keep the opt-in two-factor rule'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)', 'execute')
-    and not has_function_privilege('anon', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)', 'execute')
+  has_function_privilege('authenticated', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer)', 'execute')
+    and not has_function_privilege('anon', 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer)', 'execute')
     and has_function_privilege('authenticated', 'public.save_clip(uuid, uuid, text, text, text, text, text)', 'execute')
     and not has_function_privilege('anon', 'public.save_clip(uuid, uuid, text, text, text, text, text)', 'execute'),
   'signed-in students can run save_page and save_clip and signed-out visitors cannot'
 );
 select ok(
-  not (select prosecdef from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)'::regprocedure)
+  not (select prosecdef from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer)'::regprocedure)
     and not (select prosecdef from pg_proc where oid = 'public.save_clip(uuid, uuid, text, text, text, text, text)'::regprocedure)
-    and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean)'::regprocedure)
+    and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_page(uuid, text, text, text, uuid, text, jsonb, boolean, integer)'::regprocedure)
     and (select proconfig @> array['search_path=""'] from pg_proc where oid = 'public.save_clip(uuid, uuid, text, text, text, text, text)'::regprocedure),
   'save_page and save_clip are security invoker with an empty search_path, so row-level security decides every row'
 );
@@ -102,7 +102,7 @@ select results_eq(
 );
 select lives_ok(
   $$ select public.save_page('00000000-0000-4000-8000-0000000000a1', 'course', 'fundamentals', 'Fundamentals', null, 'Vital signs 2',
-                             '{"type": "doc", "content": [{"type": "heading"}]}', false) $$,
+                             '{"type": "doc", "content": [{"type": "heading"}]}', false, 1) $$,
   'saving it again changes it'
 );
 select results_eq(
@@ -125,7 +125,7 @@ select lives_ok(
 );
 select throws_ok(
   $$ select public.save_page('00000000-0000-4000-8000-0000000000a1', 'course', 'fundamentals', 'Fundamentals',
-                             '00000000-0000-4000-8000-0000000000a3', 'Vital signs 2', '{"type": "doc"}', false) $$,
+                             '00000000-0000-4000-8000-0000000000a3', 'Vital signs 2', '{"type": "doc"}', false, 2) $$,
   '23514', 'a page can only go one level under another', 'a page that has child pages cannot go under another page'
 );
 select throws_ok(
@@ -136,7 +136,7 @@ select throws_ok(
 -- Moving the top-level page to Med-surg I takes its child page along, and the child page follows its parent even if it
 -- names another notebook.
 select lives_ok(
-  $$ select public.save_page('00000000-0000-4000-8000-0000000000a1', 'course', 'med-surg-1', 'Med-surg I', null, 'Vital signs 2', '{"type": "doc"}', false) $$,
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a1', 'course', 'med-surg-1', 'Med-surg I', null, 'Vital signs 2', '{"type": "doc"}', false, 2) $$,
   'a page moves to another course notebook'
 );
 select results_eq(
@@ -178,15 +178,73 @@ select throws_ok(
 
 -- The Trash.
 select lives_ok(
-  $$ select public.save_page('00000000-0000-4000-8000-0000000000a3', 'course', 'fundamentals', 'Fundamentals', null, 'Other', '{"type": "doc"}', true) $$,
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a3', 'course', 'fundamentals', 'Fundamentals', null, 'Other', '{"type": "doc"}', true, 1) $$,
   'a page goes to the Trash'
 );
 select isnt_empty($$ select 1 from public.pages where id = '00000000-0000-4000-8000-0000000000a3' and trashed_at is not null $$, 'it is marked as in the Trash');
 select lives_ok(
-  $$ select public.save_page('00000000-0000-4000-8000-0000000000a3', 'course', 'fundamentals', 'Fundamentals', null, 'Other', '{"type": "doc"}', false) $$,
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a3', 'course', 'fundamentals', 'Fundamentals', null, 'Other', '{"type": "doc"}', false, 2) $$,
   'and comes back'
 );
 select isnt_empty($$ select 1 from public.pages where id = '00000000-0000-4000-8000-0000000000a3' and trashed_at is null $$, 'it is out of the Trash');
+
+-- ---- A save from an older copy never writes over a newer one. Page a8 is at revision 1, then 2.
+select results_eq(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"type": "doc", "n": 1}', false, null) $$,
+  $$ values (1) $$, 'a new page is at revision 1'
+);
+select results_eq(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"type": "doc", "n": 2}', false, 1) $$,
+  $$ values (2) $$, 'a save from the stored revision answers with the next one'
+);
+select results_eq(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"n": 2, "type": "doc"}', false, 1) $$,
+  $$ values (2) $$, 'the same save sent again after a lost answer is already saved, not a conflict'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"type": "doc", "n": 3}', false, 1) $$,
+  'NB409', 'this page was changed somewhere else', 'different text from an older revision is refused'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Renamed', '{"type": "doc", "n": 2}', false, 1) $$,
+  'NB409', null, 'so is a different title'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"type": "doc", "n": 2}', true, 1) $$,
+  'NB409', null, 'or sending it to the Trash'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'nursing-math', 'Nursing math', null, 'Pulse', '{"type": "doc", "n": 2}', false, 1) $$,
+  'NB409', null, 'or moving it to another notebook'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a8', 'course', 'fundamentals', 'Fundamentals', null, 'Pulse', '{"type": "doc", "n": 3}', false) $$,
+  'NB409', null, 'a save that names no revision cannot replace a page that is there'
+);
+select throws_ok(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a9', 'course', 'fundamentals', 'Fundamentals', null, 'Gone', '{"type": "doc"}', false, 3) $$,
+  'NB409', null, 'a page deleted somewhere else does not come back under its id'
+);
+select results_eq(
+  $$ select p.title, p.doc ->> 'n', p.trashed_at is null, p.revision, (select count(*)::int from public.notebooks where course_id = 'nursing-math')
+     from public.pages p where p.id = '00000000-0000-4000-8000-0000000000a8' $$,
+  $$ values ('Pulse', '2', true, 2, 0) $$, 'the refused saves changed nothing'
+);
+select throws_ok(
+  $$ update public.pages set revision = 9 where id = '00000000-0000-4000-8000-0000000000a8' $$,
+  '42501', null, 'a student cannot set a revision'
+);
+select results_eq(
+  $$ with changed as (update public.pages set title = 'Pulse rate' where id = '00000000-0000-4000-8000-0000000000a8' returning revision) select revision from changed $$,
+  $$ values (3) $$, 'any other change to a page moves its revision on too'
+);
+-- A page under a1 followed it to Med-surg I above. That move is its parent's, so its own next save is not refused.
+select results_eq(
+  $$ select public.save_page('00000000-0000-4000-8000-0000000000a2', 'course', 'med-surg-1', 'Med-surg I',
+                             '00000000-0000-4000-8000-0000000000a1', 'Blood pressure 2', '{"type": "doc"}', false, 1) $$,
+  $$ values (2) $$, 'a page moved along with its parent keeps its revision'
+);
+delete from public.pages where id = '00000000-0000-4000-8000-0000000000a8';
 
 -- Sizes and shapes.
 select throws_ok(
@@ -368,7 +426,7 @@ select throws_ok(
   '54000', 'no more than 2000 pages', 'the 2,001st page is refused'
 );
 select lives_ok(
-  $$ select public.save_page(p.id, 'course', 'fundamentals', 'Fundamentals', null, 'changed', '{"type": "doc", "content": []}', false)
+  $$ select public.save_page(p.id, 'course', 'fundamentals', 'Fundamentals', null, 'changed', '{"type": "doc", "content": []}', false, 1)
      from (select id from public.pages limit 1) p $$,
   'a page the student already has can still be changed at the cap'
 );

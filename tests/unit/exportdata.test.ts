@@ -923,7 +923,7 @@ describe('notebook sections', () => {
   const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Heart rate, "beats" per minute' }] }] };
   const data = {
     notebooks: [{ id: nb, kind: 'lab', courseId: null, title: 'Saved from anatomy lab', createdAt: when, updatedAt: when }],
-    notebookPages: [{ id: pg, notebookId: nb, parentId: null, title: 'Heart', doc, trashedAt: null, createdAt: when, updatedAt: when }],
+    notebookPages: [{ id: pg, notebookId: nb, parentId: null, title: 'Heart', doc, trashedAt: null, revision: 1, createdAt: when, updatedAt: when }],
     notebookClips: [
       { id: '00000000-0000-4000-8000-0000000000a2', pageId: pg, kind: 'image', textContent: null, imagePath: '/a.png',
         sourcePath: '/anatomy', sourceTitle: 'Anatomy lab', createdAt: when },
@@ -940,10 +940,18 @@ describe('notebook sections', () => {
     expect(exported.dropped).toEqual(['notebookClips[1]', 'notebookClips[1].imagePath']);
   });
 
+  it('refuses a page whose text refers to itself, and keeps the rest', () => {
+    const loop: Record<string, unknown> = { type: 'doc' };
+    loop.content = [loop];
+    const exported = JSON.parse(exportJson({ ...data, notebookPages: [{ ...data.notebookPages[0], doc: loop }, data.notebookPages[0]] }, when));
+    expect(exported.notebookPages).toEqual(data.notebookPages);
+    expect(exported.dropped).toContain('notebookPages[0].doc');
+  });
+
   it('writes a page\'s text as one JSON cell', () => {
     const pages = exportCsv(data).find(entry => entry.fileName === 'notebookPages.csv')!;
     const rows = parseRows(pages.text);
-    expect(rows[0]).toEqual(['id', 'notebookId', 'parentId', 'title', 'doc', 'trashedAt', 'createdAt', 'updatedAt']);
+    expect(rows[0]).toEqual(['id', 'notebookId', 'parentId', 'title', 'doc', 'trashedAt', 'revision', 'createdAt', 'updatedAt']);
     expect(JSON.parse(rows[1]![4]!)).toEqual(doc);
   });
 });

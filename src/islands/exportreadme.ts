@@ -23,7 +23,7 @@ export const SPREADSHEET_FILES: Readonly<Record<string, string>> = {
   'reports.csv': 'the "flag or comment" reports you sent: the page, the question if there was one, the reason, your comment and when.',
   'sessions.csv': 'where you are signed in: when each sign-in started and was last used, the browser, and the ip address.',
   'notebooks.csv': 'your notebooks saved in your account: one for each course and one for things saved from the anatomy lab.',
-  'notebookPages.csv': 'every notebook page saved in your account: its notebook, the page it sits under, its title, everything written on it (as json), and whether it is in the trash.',
+  'notebookPages.csv': 'every notebook page saved in your account: its notebook, the page it sits under, its title, everything written on it (as json), whether it is in the trash, and its version number.',
   'notebookClips.csv': 'each piece of text or picture you saved into your notebook, the page it went on, and the study page it came from.',
   'studyEvents.csv': 'your study activity, one line per action on a question: what you did, how long you spent on it and when.',
   'dropped.csv': 'the names of any saved fields that couldn’t be read and were left out of this download. usually empty.',
