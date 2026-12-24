@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { addCard, deleteCard, newDeck, setTitle, updateCard, type Deck } from '../../src/islands/flashcards/deck';
+import { cardFileToSet, deckToSet, setToCardFile, setToDeck, type CardFile } from '../../src/study-set/adapters/flashcards';
+import type { McqItem, StudySet, TermItem } from '../../src/study-set/types';
+import { validate } from '../../src/study-set/validate';
+
+const now = '2026-12-18T17:00:00Z';
+const info = { id: 'set-flashcards-test', now };
+const files = Object.entries(import.meta.glob<CardFile>('../../content/cards/**/*.json', { eager: true, import: 'default' }));
+const viaFile = (set: StudySet): StudySet => JSON.parse(JSON.stringify(set)) as StudySet;
+
+function sampleDeck(): Deck {
+  let deck = setTitle(newDeck(2), 'Kitchen words');
+  deck = updateCard(deck, 'card-1', { front: 'whisk', back: 'adds air' });
+  deck = updateCard(deck, 'card-2', { front: ' ladle ', back: 'line one\nline two' });
+  return addCard(deck, 'whisk', 'adds air').deck;
+}
+
+describe('lesson card files', () => {
+  it('finds the samples', () => expect(files.length).toBeGreaterThan(0));
+  it.each(files)('%s becomes a valid set and comes back unchanged', (_, file) => {
+    const set = cardFileToSet(file, now);
+    expect(validate(set)).toEqual([]);
+    expect(set.title).toBe(file.title);
+    expect(set.items.map((item) => item.id)).toEqual(file.cards.map((card) => card.id));
+    set.items.forEach((item, index) => expect(item).toMatchObject({ kind: 'term', ...file.cards[index]! }));
+    expect(setToCardFile(viaFile(set))).toStrictEqual(file);
+  });
+  it.each(files)('%s opens in the flashcards builder', (_, file) => {
+    const { deck, skipped } = setToDeck(cardFileToSet(file, now));
+    expect(skipped).toEqual([]);
+    expect(deck.cards).toStrictEqual(file.cards.map(({ id, front, back }) => ({ id, front, back })));
+  });
+  it('marks only placeholder and sample files as samples, and keeps the exact status', () => {
+    const file = files[0]![1];
+    const seen = (['placeholder', 'sample', 'draft', 'in_review', 'published'] as const).map((status) => {
+      const set = cardFileToSet({ ...file, status }, now);
+      expect(validate(set)).toEqual([]);
+      expect(setToCardFile(set)!.status).toBe(status);
+      return [set.items[0]!.status, set.sample, set.author.origin];
+    });
+    expect(seen).toEqual([
+      ['sample', true, 'cueory-sample'], ['sample', true, 'cueory-sample'],
+      ['draft', false, 'user'], ['draft', false, 'user'], ['published', false, 'user'],
+    ]);
+  });
+  it('is null for a set that did not come from a card file', () => {
+    const set = deckToSet(sampleDeck(), info);
+    expect(setToCardFile(set)).toBeNull();
+    for (const cardFile of [3, null, {}, { id: 'a', lesson: 'b', status: 'toString' }]) expect(setToCardFile({ ...set, ext: { cardFile } })).toBeNull();
+  });
+});
+
+describe('the flashcards builder', () => {
+  it('writes this exact card item', () => {
+    const set = deckToSet(sampleDeck(), info);
+    expect(set.items[0]).toStrictEqual({
+      id: 'card-1', kind: 'term', status: 'draft', tags: [], sourceIds: [], created: now, updated: now, front: 'whisk', back: 'adds air',
+    });
+    expect(validate(set)).toEqual([]);
+  });
+  it('comes back exactly, spaces, line breaks and repeated cards included', () => {
+    const deck = sampleDeck();
+    const before = structuredClone(deck);
+    expect(setToDeck(viaFile(deckToSet(deck, info)))).toStrictEqual({ deck, skipped: [] });
+    expect(deck).toStrictEqual(before);
+  });
+  it('never gives a new card the id of a deleted one', () => {
+    const deck = deleteCard(sampleDeck(), 'card-3');
+    const back = setToDeck(viaFile(deckToSet(deck, info))).deck;
+    expect(back.nextId).toBe(4);
+    expect(addCard(back).card.id).toBe('card-4');
+  });
+  it('never gives a new card an id that any item in the set has, even without a saved number', () => {
+    const set = deckToSet(sampleDeck(), info);
+    // An ordinary deck is a plain set.
+    expect('ext' in set).toBe(false);
+    const question: McqItem = {
+      ...(set.items[0] as TermItem), id: 'card-9', kind: 'mcq', stem: 'Which is a fruit?', answerType: 'single',
+      choices: [{ id: 'a', text: 'apple' }, { id: 'b', text: 'chair' }], answer: ['a'], rationale: '', choiceRationales: {},
+    };
+    const view = setToDeck({ ...set, items: [...set.items, question] });
+    expect(view.skipped).toEqual(['card-9']);
+    expect(view.deck.cards).toHaveLength(3);
+    expect(view.deck.nextId).toBe(10);
+  });
+  it('leaves out cards with nothing on them, and keeps a half-written card for the validator to name', () => {
+    const deck = updateCard(newDeck(3), 'card-2', { front: 'whisk' });
+    const set = deckToSet(deck, info);
+    expect(set.items.map((item) => item.id)).toEqual(['card-2']);
+    expect(validate(set).map((problem) => `${problem.code} ${problem.path}`)).toEqual(['too-short items[0].back']);
+    expect(setToDeck(set).deck.cards).toEqual([{ id: 'card-2', front: 'whisk', back: '' }]);
+  });
+  it('gives a deck without a title a set title, and takes it off again', () => {
+    for (const title of ['', '  ']) {
+      const set = deckToSet(setTitle(sampleDeck(), title), info);
+      expect(set.title).toBe('New set');
+      expect(validate(set)).toEqual([]);
+      expect(setToDeck(set).deck.title).toBe(title);
+      expect(setToDeck({ ...set, title: 'Tools' }).deck.title).toBe('Tools');
+    }
+    expect(setToDeck(deckToSet(setTitle(sampleDeck(), 'New set'), info)).deck.title).toBe('New set');
+  });
+  it('opens an empty set with one blank card', () => {
+    const set = deckToSet(newDeck(), info);
+    expect(set.items).toEqual([]);
+    expect(setToDeck(set)).toEqual({ deck: { title: '', cards: [{ id: 'card-4', front: '', back: '' }], nextId: 5 }, skipped: [] });
+  });
+  it('does not cut text that is too long: the validator reports it', () => {
+    const set = deckToSet(addCard(sampleDeck(), 'x'.repeat(601), 'y').deck, info);
+    expect((set.items[3] as TermItem).front).toHaveLength(601);
+    expect(validate(set).map((problem) => problem.code)).toEqual(['too-long']);
+  });
+});
