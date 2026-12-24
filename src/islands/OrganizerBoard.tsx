@@ -193,8 +193,8 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
       >
         {item.text}
         {right && <span className="mt-1 block text-sm">✓ right</span>}
-        {picked === id && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
-        {returned && <span className="mt-1 block text-sm">back in the tray to try again</span>}
+        {picked === id && <span className="mt-1 block text-sm text-ink-soft">Selected</span>}
+        {returned && <span className="mt-1 block text-sm">Back in the tray to try again</span>}
       </button>
     </li>;
   });

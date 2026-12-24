@@ -32,7 +32,7 @@ const { crumbs = [], backHref = courseHome, backLabel = 'Back to the course', ho
     <div class="mc-top-left">
       {home ? <SiteMenu quiet /> : <MathIconButton icon="back" label={backLabel} href={backHref} variant="bare" />}
       {crumbs.length > 0 && (
-        <nav class="mc-crumbs" aria-label="breadcrumb">
+        <nav class="mc-crumbs" aria-label="Breadcrumb">
           <ol>
             {crumbs.map((crumb, index) => (
               <li>

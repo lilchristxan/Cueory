@@ -110,7 +110,7 @@ test('an almost-correct attempt is saved as a student submission and can be retr
   const field = board.getByRole('textbox', { name: 'the missing word' });
   await field.fill('pnecil');
   await field.press('Enter');
-  await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+  await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null'));
   expect(saved.answers['item-2']).toEqual(['n:pnecil']);
   await field.fill('pencil');
@@ -180,7 +180,7 @@ test('51 close tries keep one open entry, and the right answer replaces it (Code
   for (let attempt = 0; attempt < 51; attempt++) {
     await field.fill('pnecil');
     await field.press('Enter');
-    await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+    await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
   }
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null'));
   expect(saved.answers['item-2']).toEqual(['n:pnecil']);
@@ -209,14 +209,14 @@ test('close tries in a later round keep the earlier round that brought the item 
   for (let attempt = 0; attempt < 51; attempt++) {
     await field.fill('hnoey');
     await field.press('Enter');
-    await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+    await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
   }
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cueory-resume') ?? 'null'));
   expect(saved.answers['item-0']).toEqual(['n:wrong', 'n:hnoey']);
   await page.reload();
   await page.getByRole('button', { name: 'continue question 1' }).click();
   await expect(board.getByText('round 2 · item 1 of 1')).toBeVisible();
-  await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+  await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
   await board.getByRole('button', { name: 'type instead' }).click();
   await submit(page, 'honey');
   await board.getByRole('button', { name: 'next' }).click();
