@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
+import { quizCsv } from '../../study-set/older/quiz';
 import { Builder, type FocusRequest } from './Builder';
-import { quizToCsv } from './csv';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
-import { ImportDialog } from './ImportDialog';
 import { MoreMenu } from './MoreMenu';
 import { PrintSheet, defaultPrintOptions, type PrintOptions } from './PrintSheet';
-import { blankQuiz, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Question, type Quiz } from './quiz';
+import { blankQuiz, isEmptyQuiz, LIMITS, mergeImported, ready, shuffled, type Problem, type Quiz } from './quiz';
 import { quizStore } from './quizstore';
 import { Taker } from './Taker';
 
@@ -21,7 +21,7 @@ interface Props {
 
 type Access = 'signedOut' | 'signedIn';
 type View = 'build' | 'take';
-type DialogName = 'import' | 'print' | 'shortcuts' | null;
+type DialogName = 'print' | 'shortcuts' | null;
 
 /** The cueory emblem at the top middle (the same brand v1.0 files and .logo classes as Wordmark.astro; never retyped). */
 function Logo() {
@@ -140,6 +140,19 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setProblem(null);
   }, []);
 
+  const importQuestions = (added: Quiz) => {
+    const merged = mergeImported(quiz, added.questions);
+    setQuiz(() => (quiz.title.trim() ? merged.quiz : { ...merged.quiz, title: added.title }));
+    const { left } = merged;
+    const noun = (count: number) => (count === 1 ? 'question' : 'questions');
+    setLive(
+      `${merged.added.length} ${noun(merged.added.length)} imported.` +
+        (left > 0 ? ` ${left} ${noun(left)} not imported: a quiz holds up to ${LIMITS.questions} questions.` : ''),
+    );
+  };
+
+  const importer = useStudySetDialog('quiz', { current: quiz, onImport: importQuestions, returnFocus: moreButton });
+
   const used = useMemo(() => ready(quiz), [quiz]);
   const sheetQuiz = useMemo(() => {
     if (!printOrder) return used.quiz;
@@ -185,7 +198,13 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const exportCsv = () => {
     setMenu(false);
     if (!check()) return;
-    download(`${slug(quiz.title)}.csv`, quizToCsv(used.quiz));
+    // This file has no place for a picture or a one-answer select-all question, so the dialog says so first.
+    if (used.quiz.questions.some((question) => question.image !== '' || question.answerType)) {
+      moreButton.current?.focus();
+      importer.open({ tab: 'export' });
+      return;
+    }
+    download(`${slug(quiz.title)}.csv`, quizCsv(used.quiz));
     // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
     moreButton.current?.focus();
   };
@@ -203,18 +222,6 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
       setDialog(null);
     });
     window.print();
-  };
-
-  const importQuestions = (questions: Question[]) => {
-    const merged = mergeImported(quiz, questions);
-    setQuiz(() => merged.quiz);
-    const { added, left } = merged;
-    setDialog(null);
-    const noun = (count: number) => (count === 1 ? 'question' : 'questions');
-    setLive(
-      `${added.length} ${noun(added.length)} imported.` +
-        (left > 0 ? ` ${left} ${noun(left)} not imported: a quiz holds up to ${LIMITS.questions} questions.` : ''),
-    );
   };
 
   const requestFocused = useCallback(() => setFocusRequest(null), []);
@@ -314,7 +321,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
               quiz={quiz}
               onQuiz={setQuiz}
               onAnnounce={setLive}
-              onImport={() => setDialog('import')}
+              onImport={() => importer.open()}
               importRef={importButton}
               problem={problem}
               focusRequest={focusRequest}
@@ -330,7 +337,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
 
       <PrintSheet quiz={sheetQuiz} options={options} />
 
-      {dialog === 'import' ? <ImportDialog onClose={() => setDialog(null)} onImport={importQuestions} /> : null}
+      {importer.node}
       {dialog === 'shortcuts' ? (
         <Dialog title="Keyboard shortcuts" onClose={() => setDialog(null)}>
           <dl className="pq-shortcuts">
