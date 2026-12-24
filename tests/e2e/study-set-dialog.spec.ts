@@ -140,16 +140,19 @@ test('practice quiz: a picture added to a question travels in .cueory.json and c
   await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: png });
   await expect(page.locator('.pq-app img[src^="data:image/"]').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('menuitem', { name: 'Export study set' }).click();
+  await page.getByRole('button', { name: 'Import' }).click();
+  await dialog(page).getByRole('tab', { name: 'Export' }).click();
   const [saved] = await Promise.all([page.waitForEvent('download'), dialog(page).getByRole('button', { name: 'Save as JSON' }).click()]);
   const jsonText = readFileSync((await saved.path())!, 'utf8');
   expect(jsonText).toContain('data:image/');
 
+  page.on('dialog', (native) => void native.accept());
   await go(page, '/practice-quiz');
   await page.getByRole('button', { name: 'Import' }).click();
   await dialog(page).getByRole('tab', { name: 'File' }).click();
   await dialog(page).getByLabel('Choose a file to import').setInputFiles(file('quiz-with-pic.cueory.json', jsonText));
+  await dialog(page).getByRole('button', { name: 'Import 1 question' }).click();
+  await expect(dialog(page)).toHaveCount(0);
   await expect(page.locator('.pq-app img[src^="data:image/"]').first()).toBeVisible();
 });
 
