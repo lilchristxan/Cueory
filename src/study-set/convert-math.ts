@@ -190,13 +190,28 @@ function roundingText(unit: RoundUnit, settings: RoundingSettings): string {
   return `Rounding: ${row.options.find((option) => option.mode === settings[unit])!.label.toLowerCase()}`;
 }
 
+/** A given with every digit it has: the answer is worked out from the exact value, so the text must not round it. */
+function exactNumber(n: number): string {
+  const [whole, decimals] = String(n).split('.');
+  return `${Number(whole).toLocaleString('en-US')}${decimals ? `.${decimals}` : ''}`;
+}
+
+/** The pump's time: in hours, or in whole minutes when the hours have no short decimal (a third of an hour). */
+function timeText(hours: number): string {
+  const minutes = Math.round(hours * 60);
+  const [n, unit] = Number(hours.toFixed(3)) !== hours && minutes / 60 === hours ? [minutes, 'minute'] : [hours, 'hour'];
+  return `Time: ${exactNumber(n)} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 /** Two fill-ins, the pump rate and the drops per minute, each with every number it needs. */
 function pumpToCloze(item: MathItem, settings: RoundingSettings): MathOutcome {
   const p = item as unknown as PumpProblem;
   if (![p.volume, p.hours, p.dropFactor, pumpRate(p), pumpDrops(p)].every((n) => Number.isFinite(n) && n > 0)) {
     return refuse('Its volume, time and drop factor must all be more than zero.');
   }
-  const amounts = [`Volume: ${labelNumber(p.volume)} mL`, `Time: ${labelNumber(p.hours)} ${p.hours === 1 ? 'hour' : 'hours'}`];
+  // Far outside any real infusion, JavaScript writes a number with an exponent ("1e-7").
+  if ([p.volume, p.hours, p.dropFactor].some((n) => String(n).includes('e'))) return refuse('One of its numbers cannot be written out plainly.');
+  const amounts = [`Volume: ${exactNumber(p.volume)} mL`, timeText(p.hours)];
   const worked = pumpWorked(p, settings);
   const blank = (givens: string[], name: string, answer: string, unit: string, line: string): Draft<ClozeItem> => {
     // Zeros after the point do not matter to the pump screen's own check, so both ways of writing the number are right.
@@ -208,7 +223,7 @@ function pumpToCloze(item: MathItem, settings: RoundingSettings): MathOutcome {
   };
   const items = [
     blank([...amounts, roundingText('mlhr', settings)], 'Rate', rateText(p, settings), 'mL/hr', worked.mathLine),
-    blank([...amounts, `Tubing: ${labelNumber(p.dropFactor)} drops per mL`, roundingText('gtt', settings)], 'Drip rate', dropsText(p, settings), 'gtt/min', worked.gttLine),
+    blank([...amounts, `Tubing: ${exactNumber(p.dropFactor)} drops per mL`, roundingText('gtt', settings)], 'Drip rate', dropsText(p, settings), 'gtt/min', worked.gttLine),
   ];
   // An order that has square brackets of its own would add or move a blank.
   if (items.some((made) => made.text.split('[[').length !== 2 || made.text.split(']]').length !== 2)) {
