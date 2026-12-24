@@ -3,13 +3,15 @@
  * `occlusion` item and one asset. Two sources: a content file or lesson board picture (boxes in percent), and the
  * editor's board (shapes from 0 to 1).
  *
- * Pictures are kept by address only. A student's own picture is a data address, which a set cannot hold until pictures
- * can be embedded (P7c): it goes into the set as it is, and `validate` names it. Reading never throws, whatever is in the
- * set, and everything the other side cannot hold is listed in `leftOut` with a plain reason. It stays in the set.
+ * A picture is an address on this site or, for a student's own, the picture itself inside the set (`../picture.ts`). A
+ * picture this side takes from a set is one `validate` accepts too. A content file holds only pictures on this site.
+ * Reading never throws, whatever is in the set, and everything the other side cannot hold is listed in `leftOut` with a
+ * plain reason. It stays in the set.
  */
 import { LIMITS as DIAGRAM_LIMITS } from '../../islands/diagram';
 import { parseSet, type Label, type LabelImage, type LabelSet } from '../../islands/labelit';
 import { isMask, type Box, type Mode, type Point, type Shape } from '../../islands/labelit/model';
+import { EMBEDDED, cleanPicture, embeddedProblem, isEmbedded } from '../picture';
 import { LIMITS, type Asset, type ItemStatus, type Mask, type OcclusionItem, type OcclusionText, type StudySet } from '../types';
 
 export interface NewSet {
@@ -115,6 +117,13 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
   // An id two pictures share could mean either, so it means neither.
   const assets = new Map<unknown, Obj | undefined>();
   for (const asset of list(file.assets).filter(record)) assets.set(asset.id, assets.has(asset.id) ? undefined : asset);
+  // The rules of `validate`. A picture is read once, however many items share it. Everyone can see a sample, so it has none of its own.
+  const own = new Set(list(file.assets).filter((asset): asset is Obj => record(asset) && isEmbedded(asset.path)).slice(0, EMBEDDED.perSet));
+  const checked = new Map<Obj, boolean>();
+  const isKept = (asset: Obj): boolean => {
+    if (!checked.has(asset)) checked.set(asset, file.sample !== true && own.has(asset) && embeddedProblem(asset.path as string, asset.width, asset.height) === undefined);
+    return checked.get(asset)!;
+  };
   return list(file.items).flatMap((item, index): Read[] => {
     const id = nameOf(item, index);
     if (!record(item) || item.kind !== 'occlusion') {
@@ -122,9 +131,9 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
       return [];
     }
     const asset = assets.get(item.asset);
-    const size = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
-    if (!asset || !isOwnPicture(asset.path) || !size(asset.width) || !size(asset.height)) {
-      leftOut.push({ item: id, reason: 'Its picture is missing, is not on this site, or shares its id with another.' });
+    const size = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 1;
+    if (!asset || asset.kind !== 'image' || !size(asset.width) || !size(asset.height) || !(isOwnPicture(asset.path) || isKept(asset))) {
+      leftOut.push({ item: id, reason: 'Its picture is missing, cannot be used here, or shares its id with another.' });
       return [];
     }
     const words = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -145,7 +154,7 @@ function readItems(set: StudySet, leftOut: LeftOut[]): Read[] {
     }
     return [{
       id, item,
-      image: { src: asset.path, alt: words(asset.alt), width: asset.width, height: asset.height, credit: words(asset.credit) },
+      image: { src: asset.path as string, alt: words(asset.alt), width: asset.width, height: asset.height, credit: words(asset.credit) },
       masks: masks.slice(0, SHAPES_MAX), texts: texts.slice(0, room),
     }];
   });
@@ -216,7 +225,7 @@ const tidyBox = ({ x, y, w, h }: Box): Box => ({ x: tidy(x), y: tidy(y), w: tidy
 
 export interface SavedBoard {
   set: StudySet;
-  /** The masks that were saved without words they should have had, each with a reason. Every shape itself is saved. */
+  /** The masks that were saved without words they should have had, and a picture that could not be read, each with a reason. Every shape itself is saved. */
   leftOut: LeftOut[];
 }
 
@@ -260,17 +269,23 @@ export function boardToSet(board: LabelBoard, { id, now }: NewSet): SavedBoard {
     texts: texts.map((shape) => ({ id: shape.id, ...tidyBox(shape), text: shape.text ?? '' })), mode,
     ...(Object.keys(kept).length > 0 ? { ext: { labelIt: kept } } : {}),
   };
+  const asset = assetOf('picture', picture);
+  if (asset.path === NO_PICTURE) leftOut.push({ item: board.id, part: 'picture', reason: 'The picture is damaged or incomplete.' });
   const set: StudySet = {
     format: 'cueory-study-set', version: 1, id, title: asTitle ? header : UNTITLED, description: '', language: 'en',
     created: now, updated: now, author: { name: '', origin: 'user' }, sample: false,
-    scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [assetOf('picture', picture)], items: [item],
+    scope: { course: '', module: '', objectives: [] }, tags: [], sources: [], assets: [asset], items: [item],
     ...(asTitle || header === '' ? {} : { ext: { labelIt: { header } } }),
   };
   return { set, leftOut };
 }
 
+/** Stands for a picture that could not be cleaned, so what it may carry never gets into a set. `validate` names it. */
+const NO_PICTURE = 'data:image/png;base64,';
+
+/** A student's own picture goes in clean: Label it keeps a small one as it was chosen, camera notes and all. */
 function assetOf(id: string, { src, alt, width, height, credit }: LabelImage): Asset {
-  return { id, kind: 'image', path: src, alt, width, height, credit };
+  return { id, kind: 'image', path: /^\s*data:/i.test(src) ? cleanPicture(src) ?? NO_PICTURE : src, alt, width, height, credit };
 }
 
 /** Hands out ids that are not in `taken`, keeping an id as it is whenever it is free. A new one is at most `max` long. */
@@ -423,6 +438,10 @@ export function labelSetsToSet(pictures: readonly LabelSet[], { id, now }: NewSe
 /** One picture as content, or undefined when the board's own `parseSet` would refuse it. */
 function labelSetOf(one: Read, leftOut: LeftOut[]): LabelSet | undefined {
   const { id, item, image, masks, texts } = one;
+  if (!isOwnPicture(image.src)) {
+    leftOut.push({ item: id, reason: 'A content file needs a picture on this site.' });
+    return undefined;
+  }
   const parts: LeftOut[] = [];
   const leave = (part: string, reason: string) => { parts.push({ item: id, part, reason }); };
   const kept = savedOn(item);

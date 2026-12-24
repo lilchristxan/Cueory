@@ -12,6 +12,7 @@ import { courses } from '../islands/notebook/pages';
 import { ACTIVITY_IDS } from '../lib/math-board/problems';
 import { SITE_NAMES } from '../lib/medkit/sites';
 import { SYRINGE_IDS } from '../lib/medkit/specs';
+import { EMBEDDED, embeddedProblem, isEmbedded } from './picture';
 import {
   ANSWER_TYPES, AUTHOR_ORIGINS, BODY_VIEWS, CASE_KINDS, CASE_STEP_ANSWER_FIELDS, CASE_STEP_KINDS, CHOICE_IDS, CLOCK_FACES,
   CONTAINER_KINDS, DOSE_UNITS, FORMAT, ITEM_ID_PATTERN, ITEM_KINDS, ITEM_STATUSES, LABEL_BANDS, LABEL_MARKS, LIMITS,
@@ -313,15 +314,22 @@ export function validate(set: unknown): Problem[] {
   });
 
   const assetIds = new Set<string>();
+  let embedded = 0;
   c.records(set, 'assets', '', (asset, at) => {
     c.uniqueId(asset, 'id', at, assetIds);
     c.oneOf(asset, 'kind', at, ['image']);
-    c.sameSite(c.str(asset, 'path', at), join(at, 'path'));
+    const path = c.str(asset, 'path', at);
+    if (isEmbedded(path)) {
+      embedded += 1;
+      // Past the limit the set is refused anyway, so a file full of pictures is not read to its end.
+      if (embedded <= EMBEDDED.perSet) checkEmbedded(c, asset, path, at, set.sample);
+    } else c.sameSite(path, join(at, 'path'));
     c.str(asset, 'alt', at);
     c.num(asset, 'width', at, 1, Number.MAX_SAFE_INTEGER);
     c.num(asset, 'height', at, 1, Number.MAX_SAFE_INTEGER);
     c.str(asset, 'credit', at);
   });
+  if (embedded > EMBEDDED.perSet) c.add('assets', 'too-many', `A set can hold at most ${EMBEDDED.perSet} pictures of its own.`);
 
   const items = c.list(set, 'items', '', LIMITS.set.items) ?? [];
   // First pass: what items exist, so references between items (derivedFrom, parentId) resolve in any order.
@@ -341,6 +349,17 @@ export function validate(set: unknown): Problem[] {
     checkItem(c, item, at, seen, context);
   });
   return c.problems;
+}
+
+/** A picture inside the file (section 3.7). Everyone can see a sample, so its pictures must be on this site. */
+function checkEmbedded(c: Checker, asset: Obj, path: string, where: string, sample: unknown): void {
+  const problem = embeddedProblem(path, asset.width, asset.height);
+  const at = join(where, 'path');
+  if (problem === 'too-long') c.add(at, 'too-long', `A picture in the file must be ${EMBEDDED.chars} characters or fewer.`);
+  else if (problem === 'too-large') c.add(at, 'out-of-range', `A picture in the file must be at most ${EMBEDDED.side} pixels on its longer side.`);
+  else if (problem === 'wrong-size') c.add(where, 'bad-value', '"width" and "height" must be the size of the picture.');
+  else if (problem) c.add(at, 'not-same-site', 'This must be a path on this site, starting with "/", or a PNG, JPEG, WebP or GIF picture.');
+  else if (sample === true) c.add(at, 'not-same-site', 'A picture in a sample set must be a path on this site, starting with "/".');
 }
 
 function checkItem(c: Checker, item: Obj, at: string, seen: Set<string>, context: SetContext): void {
