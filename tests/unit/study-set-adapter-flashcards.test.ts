@@ -24,7 +24,7 @@ describe('lesson card files', () => {
     expect(set.title).toBe(file.title);
     expect(set.items.map((item) => item.id)).toEqual(file.cards.map((card) => card.id));
     set.items.forEach((item, index) => expect(item).toMatchObject({ kind: 'term', ...file.cards[index]! }));
-    expect(setToCardFile(viaFile(set))).toStrictEqual(file);
+    expect(setToCardFile(viaFile(set))).toStrictEqual({ file, skipped: [] });
   });
   it.each(files)('%s opens in the flashcards builder', (_, file) => {
     const { deck, skipped } = setToDeck(cardFileToSet(file, now));
@@ -36,7 +36,7 @@ describe('lesson card files', () => {
     const seen = (['placeholder', 'sample', 'draft', 'in_review', 'published'] as const).map((status) => {
       const set = cardFileToSet({ ...file, status }, now);
       expect(validate(set)).toEqual([]);
-      expect(setToCardFile(set)!.status).toBe(status);
+      expect(setToCardFile(set)!.file.status).toBe(status);
       return [set.items[0]!.status, set.sample, set.author.origin];
     });
     expect(seen).toEqual([
@@ -81,6 +81,8 @@ describe('the flashcards builder', () => {
     };
     const view = setToDeck({ ...set, items: [...set.items, question] });
     expect(view.skipped).toEqual(['card-9']);
+    const fromFile = { ...set, items: [...set.items, question], ext: { cardFile: { id: 'a', lesson: 'b', status: 'sample' } } };
+    expect(setToCardFile(fromFile)!.skipped).toEqual(['card-9']);
     expect(view.deck.cards).toHaveLength(3);
     expect(view.deck.nextId).toBe(10);
   });

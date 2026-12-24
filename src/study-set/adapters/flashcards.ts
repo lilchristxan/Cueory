@@ -111,13 +111,14 @@ export function cardFileToSet(file: CardFile, now: string): StudySet {
   };
 }
 
-/** The card file a set was made from, with the set's present title and cards. Null when the set did not come from one. */
-export function setToCardFile(set: StudySet): CardFile | null {
+/** The card file a set was made from, with the set's present title and cards, and the ids of the items it leaves out. Null when it did not come from one. */
+export function setToCardFile(set: StudySet): { file: CardFile; skipped: string[] } | null {
   const saved = set.ext?.cardFile;
   if (!record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
   if (typeof saved.status !== 'string' || !Object.hasOwn(ITEM_STATUS, saved.status)) return null;
+  const cards = set.items.filter(isTerm).map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) }));
   return {
-    id: saved.id, lesson: saved.lesson, title: set.title, status: saved.status as ContentStatus,
-    cards: set.items.filter(isTerm).map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) })),
+    file: { id: saved.id, lesson: saved.lesson, title: set.title, status: saved.status as ContentStatus, cards },
+    skipped: set.items.filter((item) => !isTerm(item)).map((item) => item.id),
   };
 }
