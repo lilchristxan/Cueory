@@ -60,7 +60,7 @@ test('each builder’s menu has its export entries and Study this set as', async
   await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('The sky is [[blue]].\r\n') });
   await expect(page.locator('[data-line]')).toContainText('blue');
   await more.click();
-  await expect(items).toHaveText(['Print', 'Export CSV', 'Export study set', 'Import CSV or study set', 'Study this set as…']);
+  await expect(items).toHaveText(['Print', 'Export CSV', 'Export study set', 'Study this set as…', 'Import CSV or study set']);
 });
 
 test('cards open in every other tool, and the cards are as they were', async ({ page }) => {

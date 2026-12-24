@@ -369,8 +369,8 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
         { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: () => void download() },
         { id: 'export-set', label: 'Export study set', icon: <Icon name="download" />, onSelect: () => { if (!editorHeld()) importer.open({ tab: 'export' }); } },
-        { id: 'import', label: 'Import CSV or study set', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
         ...(lines.some(hasText) ? [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="blank" />, onSelect: openStudyAs }] : []),
+        { id: 'import', label: 'Import CSV or study set', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
       ]}
     />
   );

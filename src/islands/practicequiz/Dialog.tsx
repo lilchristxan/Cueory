@@ -6,6 +6,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 interface DialogProps {
   title: string;
   onClose: () => void;
+  /** What Escape does, when something inside the dialog closes first. Defaults to closing the dialog. */
+  onEscape?: () => void;
   children: ReactNode;
   footer?: ReactNode;
   /** The tab row between the heading and the body (the import dialog). */
@@ -21,11 +23,11 @@ interface DialogProps {
  * A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the control that opened it. Full screen
  * on a phone (practice-quiz.css).
  */
-export function Dialog({ title, onClose, children, footer, tabs, size = 'small', initialFocus, returnFocus }: DialogProps) {
+export function Dialog({ title, onClose, onEscape, children, footer, tabs, size = 'small', initialFocus, returnFocus }: DialogProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const escape = useRef(onClose);
+  escape.current = onEscape ?? onClose;
   const opener = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function Dialog({ title, onClose, children, footer, tabs, size = 'small',
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        close.current();
+        escape.current();
         return;
       }
       if (event.key !== 'Tab') return;

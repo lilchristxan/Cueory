@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type ComponentType } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
 import { ItemForm } from './ItemForm';
@@ -136,25 +136,18 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-sa-edit="${CSS.escape(id)}"]`)?.focus());
   };
 
-  /** Escape closes the open form first, wherever focus is in the dialog, and the dialog only after that. */
-  const escape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || editing === null || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    event.stopPropagation();
-    finishEdit(editing);
-  };
-
   return (
-    <div className="pq-app sa-host" data-phone={phone ? '' : undefined} onKeyDownCapture={escape}>
+    <div className="pq-app sa-host" data-phone={phone ? '' : undefined}>
       <Dialog
         title="Study this set as"
         returnFocus={returnFocus}
         onClose={onClose}
+        onEscape={() => (editing === null ? onClose() : finishEdit(editing))}
         initialFocus="input:checked"
         footer={
           <>
             <button type="button" className="pq-button pq-button-quiet" onClick={onClose}>Cancel</button>
-            <button type="button" className="pq-button pq-button-primary" aria-disabled={!usable || busy || editing !== null || undefined} onClick={() => void start()}>Study</button>
+            <button type="button" className="pq-button pq-button-primary" aria-disabled={!usable || busy || undefined} onClick={() => void start()}>Study</button>
           </>
         }
       >
@@ -203,7 +196,7 @@ export default function StudyAs({ source, phone, kept, returnFocus, onStudying, 
                         <>
                           <Preview item={now} />
                           <span className="sa-reason">{reason}</span>
-                          <button type="button" className="pq-button pq-button-quiet pq-button-compact sa-edit" data-sa-edit={item.id} aria-disabled={editing !== null || undefined} onClick={() => startEdit(row)}>
+                          <button type="button" className="pq-button pq-button-quiet pq-button-compact sa-edit" data-sa-edit={item.id} onClick={() => startEdit(row)}>
                             Edit<span className="sr-only"> what we filled in</span>
                           </button>
                         </>
