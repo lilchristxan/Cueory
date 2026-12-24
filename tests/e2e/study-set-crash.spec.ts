@@ -288,3 +288,99 @@ for (const [name, tool] of Object.entries(TOOLS)) {
     });
   });
 }
+
+/** Fill-in and the notebook add a file that is fine as it is without opening the dialog, so a failure there is theirs to say. */
+for (const { name, input, chosen, message } of [
+  {
+    name: 'fill-in', input: 'Import CSV file', message: (page: Page) => page.locator('.fi-error'),
+    chosen: { name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('From the file [[here]].\r\n') },
+  },
+  {
+    name: 'notebook', input: 'Import notebook file', message: (page: Page) => page.locator('.nb-side [role="alert"]'),
+    chosen: { name: 'page.md', mimeType: 'text/markdown', buffer: Buffer.from('# From the file\n\nWords.') },
+  },
+]) {
+  test(`${name}: a failure while a file goes in without the dialog is said, and leaves the work and focus`, async ({ page }) => {
+    const tool = TOOLS[name]!;
+    const logged: string[] = [];
+    page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+    await markPanelsSeen(page);
+    await page.goto(tool.path);
+    await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+    await tool.write(page);
+    if (name === 'notebook' && !(await page.getByRole('button', { name: 'Export all' }).isVisible())) await page.getByRole('button', { name: 'Pages and search' }).first().click();
+    const opener = name === 'notebook' ? page.getByRole('button', { name: 'Export all' }) : page.getByRole('button', { name: 'More options' });
+    await opener.focus();
+    const file = page.getByLabel(input, { exact: true });
+
+    // While the file is read.
+    await page.evaluate(() => {
+      const size = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!;
+      Object.defineProperty(Blob.prototype, 'size', { configurable: true, get() { Object.defineProperty(Blob.prototype, 'size', size); throw new Error('forced by the test'); } });
+    });
+    await file.setInputFiles(chosen);
+    await expect(message(page)).toHaveText('That file could not be read.');
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+
+    // While what it says is worked out.
+    await break_(page, 'structuredClone');
+    await file.setInputFiles({ name: 'set.cueory.json', mimeType: 'application/json', buffer: Buffer.from(foreign) });
+    await expect(message(page)).toHaveText('That file could not be read.');
+    await mend(page);
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+
+    // While it is added: the list the tool goes through then holds what came from the file.
+    await page.evaluate(() => {
+      const list = Array.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+      for (const key of ['some', 'find']) {
+        const real = list[key]!;
+        list[key] = function broken(this: unknown[], ...args: unknown[]) {
+          const [first] = this as Array<{ segs?: unknown; courseId?: unknown } | undefined>;
+          if (first && typeof first === 'object' && (first.segs || first.courseId) && JSON.stringify(first).includes('From the file')) {
+            list[key] = real;
+            throw new Error('forced by the test');
+          }
+          return real.apply(this, args);
+        };
+      }
+    });
+    await file.setInputFiles(chosen);
+    await expect(message(page)).toHaveText('This could not be added. Try again.');
+    await tool.kept(page);
+    await expect(opener).toBeFocused();
+    await expect(page.getByText('From the file')).toHaveCount(0);
+    expect(logged.filter((text) => text.includes('forced by the test'))).toHaveLength(3);
+
+    await file.setInputFiles(chosen);
+    await expect(message(page).filter({ hasText: 'could not' })).toHaveCount(0);
+    await expect(page.getByText('From the file').or(page.locator('input[value="From the file"], textarea')).first()).toBeAttached();
+  });
+}
+
+test('an export that cannot be saved says so, and the dialog and focus stay', async ({ page }) => {
+  const tool = TOOLS.cards!;
+  const logged: string[] = [];
+  page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+  await page.goto(tool.path);
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+  await tool.write(page);
+  await tool.openImport(page);
+  await importDialog(page).getByRole('tab', { name: 'Export' }).click();
+  const save = importDialog(page).getByRole('button', { name: 'Save as JSON' });
+  await page.evaluate(() => {
+    const real = URL.createObjectURL;
+    URL.createObjectURL = () => { URL.createObjectURL = real; throw new Error('forced by the test'); };
+  });
+  const said = new Promise<string>((resolve) => page.once('dialog', (box) => { resolve(box.message()); void box.accept(); }));
+  await save.press('Enter');
+  expect(await said).toBe('The file could not be saved. Try again.');
+  await expect.poll(() => logged.filter((text) => text.includes('forced by the test')).length).toBe(1);
+  await expect(importDialog(page)).toBeVisible();
+  await expect(save).toBeFocused();
+  const [saved] = await Promise.all([page.waitForEvent('download'), save.press('Enter')]);
+  expect(saved.suggestedFilename()).toContain('.cueory.json');
+  await page.keyboard.press('Escape');
+  await tool.kept(page);
+});

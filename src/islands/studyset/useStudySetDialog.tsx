@@ -19,7 +19,7 @@ export interface StudySetHandle<M extends Mode> {
   load: () => Promise<Loaded | null>;
   /** The older CSV with a guard on its cells. Null, with a message, when the writers cannot be loaded. */
   older: () => Promise<string | null>;
-  /** Adds to what the tool holds at that moment, without the dialog. */
+  /** Adds to what the tool holds at that moment, without the dialog. Returns why not, when it did not. */
   add: Props<M>['onImport'];
   node: ReactNode;
 }
@@ -124,7 +124,14 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
       if (!module && live.current) window.alert(LOAD_FAILED);
       return module && module.olderText(mode, latest.current.current);
     },
-    add: (added) => latest.current.onImport(added),
+    add: (added) => {
+      try {
+        return latest.current.onImport(added);
+      } catch (error) {
+        console.error(error);
+        return 'This could not be added. Try again.';
+      }
+    },
     node: (
       <>
         {slow || waiting ? (

@@ -56,14 +56,16 @@ function saveFile(filename: string, text: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** The text of a chosen file, or why it is not read. */
+const UNREAD = 'That file could not be read.';
+
+/** The text of a chosen file, or why it is not read. A failure is an answer too: no error boundary sees one here. */
 export async function openFile(file: File, mode: Mode): Promise<{ source: Source } | { error: string }> {
-  const problem = typeProblem(file.name, mode) ?? sizeProblem(file.name, file.size);
-  if (problem) return { error: problem };
   try {
-    return { source: { name: file.name, text: await file.text() } };
-  } catch {
-    return { error: 'That file could not be read.' };
+    const problem = typeProblem(file.name, mode) ?? sizeProblem(file.name, file.size);
+    return problem ? { error: problem } : { source: { name: file.name, text: await file.text() } };
+  } catch (error) {
+    console.error(error);
+    return { error: UNREAD };
   }
 }
 
@@ -75,10 +77,15 @@ export const olderText = <M extends Mode>(mode: M, native: Natives[M]): string =
  * and `review` means there is something to look at first, in the dialog.
  */
 export function checkFile<M extends Mode>(source: Source, mode: M, courseId?: string): { ready: Natives[M] } | { error: string } | { review: true } {
-  const read = readSource(source, mode, { ...newInfo(), ...(courseId ? { courseId } : {}) });
-  if (!read.ok) return read.errors.length === 1 ? { error: read.errors[0]! } : { review: true };
-  const report = reportFor(read, mode);
-  return isClean(report) && report.carried.length > 0 ? { ready: toolFor(mode).fromSet(report.set) } : { review: true };
+  try {
+    const read = readSource(source, mode, { ...newInfo(), ...(courseId ? { courseId } : {}) });
+    if (!read.ok) return read.errors.length === 1 ? { error: read.errors[0]! } : { review: true };
+    const report = reportFor(read, mode);
+    return isClean(report) && report.carried.length > 0 ? { ready: toolFor(mode).fromSet(report.set) } : { review: true };
+  } catch (error) {
+    console.error(error);
+    return { error: UNREAD };
+  }
 }
 
 /** True below the phone breakpoint, which is read from tokens.css so the two cannot drift apart. */
@@ -208,13 +215,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
-    let opened: Awaited<ReturnType<typeof openFile>>;
-    try {
-      opened = await openFile(file, mode);
-    } catch (error) {
-      console.error(error);
-      opened = { error: 'That file could not be read.' };
-    }
+    const opened = await openFile(file, mode);
     move.current = 'report';
     if ('error' in opened) pick(null, opened.error);
     else pick(opened.source);
