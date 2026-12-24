@@ -454,6 +454,57 @@ describe('study set: math activity fields', () => {
   });
 });
 
+describe('study set: answers hidden deeper in a math problem or a case', () => {
+  const HIDDEN = [...MATH_ANSWER_FIELDS, 'solution'];
+  /** Every object inside `value`, with its path from the item. */
+  const inside = (value: unknown, path: Array<string | number> = []): Array<Array<string | number>> =>
+    (typeof value !== 'object' || value === null ? [] : [...(Array.isArray(value) ? [] : [path]), ...Object.entries(value).flatMap(([key, entry]) => (path.length === 0 && key === 'solution' ? [] : inside(entry, [...path, Array.isArray(value) ? Number(key) : key])))]);
+  const written = (index: number, path: Array<string | number>): string => path.reduce<string>((text, key) => (typeof key === 'number' ? `${text}[${key}]` : `${text}.${key}`), `items[${index}]`);
+  const put = (index: number, path: Array<string | number>, field: string) => (set: Obj) => { path.reduce<any>((value, key) => value[key], set.items[index])[field] = 1; };
+  const fill = (activity: string) => (set: Obj) => {
+    withActivity(activity)(set);
+    const { patient, order, now } = (mathPractice.problems.pump as Obj).chart as Obj;
+    Object.assign(set.items[7], structuredClone({ chart: { patient, order, now }, drugLabel: item(set, 'case').labels[0] }));
+  };
+
+  it('are refused in every part of every kind of problem, in a sample set and in any other', () => {
+    for (const activity of Object.keys(mathPractice.problems)) {
+      const set = validSet();
+      fill(activity)(set);
+      const paths = inside(set.items[7]);
+      for (const part of ['chart', 'chart.order', 'chart.patient', 'drugLabel', ...(activity === 'pump' ? ['notes'] : [])]) expect(paths.map((path) => path.join('.'))).toContain(part);
+      for (const path of paths) {
+        for (const field of HIDDEN.filter((name) => path.length > 0 || name !== 'solution')) {
+          expectOnly((s) => { fill(activity)(s); put(7, path, field)(s); }, 'answer-outside-solution', `${written(7, path)}.${field}`);
+        }
+      }
+      expect(codes((s) => { fill(activity)(s); s.sample = false; s.items.splice(8, 1); delete s.items[7].solution; put(7, ['chart'], 'rightIndex')(s); })).toEqual(['answer-outside-solution items[7].chart.rightIndex']);
+    }
+  });
+  it('are refused in every part of a case', () => {
+    for (const path of inside(item(validSet(), 'case'))) {
+      for (const field of [...new Set([...HIDDEN, ...CASE_STEP_ANSWER_FIELDS])].filter((name) => path.length > 0 || name !== 'solution')) {
+        expectOnly(put(8, path, field), 'answer-outside-solution', `${written(8, path)}.${field}`);
+      }
+    }
+  });
+  it('are found in fields this version does not know, once each, and nothing inside the solution counts', () => {
+    expectOnly((set) => { item(set, 'math').later = [{ deep: { why: { why: 'x' } } }]; }, 'answer-outside-solution', 'items[7].later[0].deep.why');
+    expectOnly((set) => { item(set, 'math').ext = { notes: { result: 4 } }; }, 'answer-outside-solution', 'items[7].ext.notes.result');
+    expect(codes((set) => { item(set, 'math').solution.more = { result: 4, solution: {} }; })).toEqual([]);
+  });
+  it('are found a hundred thousand levels down, and there are no answer fields in other kinds', () => {
+    let deep: Obj = { result: 4 };
+    for (let level = 0; level < 100_000; level += 1) deep = level % 2 ? { a: deep } : { a: [deep] };
+    const set = validSet();
+    item(set, 'math').later = deep;
+    const found = validate(set);
+    expect(found.map((problem) => problem.code)).toEqual(['answer-outside-solution']);
+    expect(found[0]!.path.endsWith('.result')).toBe(true);
+    expect(codes((s) => { item(s, 'term').ext = { result: 4, solution: {} }; })).toEqual([]);
+  });
+});
+
 describe('study set: the chart and drug label of a math problem', () => {
   const { patient, order, now } = (mathPractice.problems.pump as Obj).chart as Obj;
   const withChart = (change: (math: Obj) => void) => (set: Obj) => {

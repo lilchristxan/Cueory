@@ -262,15 +262,32 @@ class Checker {
     if (value !== undefined && !isSameSitePath(value)) this.add(at, 'not-same-site', 'This must be a path on this site, starting with "/".');
   }
 
-  /** Answer fields that belong in `solution{}`, and the rule that only a sample set carries a `solution{}`. */
-  solution(item: Obj, path: string, fields: readonly string[], sample: unknown): void {
-    for (const field of fields) {
-      if (item[field] !== undefined) this.add(join(path, field), 'answer-outside-solution', `"${field}" is an answer and belongs in "solution".`);
+  /**
+   * Answer fields anywhere in the item but its own `solution{}`, and the rule that only a sample set carries a `solution{}`.
+   * It keeps a list of what is left to look at instead of calling itself, so no depth of nesting can run it out of stack.
+   */
+  solution(item: Obj, path: string, sample: unknown): void {
+    const left: Array<{ value: Obj | unknown[]; at: string }> = [{ value: item, at: path }];
+    for (let next = left.pop(); next; next = left.pop()) {
+      const { value, at } = next;
+      const inside: typeof left = [];
+      for (const [key, entry] of Object.entries(value)) {
+        const own = value === item && key === 'solution';
+        if (own || entry === undefined) continue;
+        const where = join(at, Array.isArray(value) ? Number(key) : key);
+        if (!Array.isArray(value) && ANSWER_FIELDS.has(key)) this.add(where, 'answer-outside-solution', `"${key}" is an answer and belongs in "solution".`);
+        else if (Array.isArray(entry) || record(entry)) inside.push({ value: entry, at: where });
+      }
+      // The first one comes off the list first, so problems are named in the order of the file. One by one, because a list can be very long.
+      for (let index = inside.length - 1; index >= 0; index -= 1) left.push(inside[index]!);
     }
     const solution = this.obj(item, 'solution', path, true);
     if (solution && sample !== true) this.add(join(path, 'solution'), 'solution-not-allowed', 'Only a sample set may carry a solution.');
   }
 }
+
+/** Every field name that gives an answer away in a math problem or a case. A second `solution` could hold any of them. */
+const ANSWER_FIELDS: ReadonlySet<string> = new Set([...MATH_ANSWER_FIELDS, ...CASE_STEP_ANSWER_FIELDS, 'solution']);
 
 interface SetContext {
   sample: unknown;
@@ -323,7 +340,11 @@ export function validate(set: unknown): Problem[] {
     c.str(asset, 'credit', at);
   });
 
-  const items = c.list(set, 'items', '', LIMITS.set.items) ?? [];
+  const items = c.list(set, 'items', '') ?? [];
+  const most = LIMITS.set.items.max;
+  if (items.length > most) {
+    c.add('items', 'too-many', `This set has ${items.length.toLocaleString('en-US')} items. A set can hold ${most.toLocaleString('en-US')} at most, so split it into smaller sets.`);
+  }
   // First pass: what items exist, so references between items (derivedFrom, parentId) resolve in any order.
   const itemIds = new Set<string>();
   const notes = new Map<string, Obj>();
@@ -644,7 +665,7 @@ function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void
       break;
     }
   }
-  c.solution(item, at, MATH_ANSWER_FIELDS, context.sample);
+  c.solution(item, at, context.sample);
 }
 
 function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void {
@@ -677,9 +698,6 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
     c.present(step, 'right', where);
     if (step.right !== undefined) c.ref(step.right, join(where, 'right'), rightIds, 'this case\'s rights');
     c.str(step, 'prompt', where);
-    for (const field of CASE_STEP_ANSWER_FIELDS) {
-      if (step[field] !== undefined) c.add(join(where, field), 'answer-outside-solution', `"${field}" is an answer and belongs in "solution".`);
-    }
     const unsupportedSyringe = (value: unknown, path: string) => {
       if (typeof value === 'string' && !SYRINGES.includes(value)) c.add(path, 'unsupported-id', `"${value}" is not a syringe this version knows.`, 'warning');
       else if (typeof value !== 'string') c.add(path, 'wrong-type', 'A syringe id must be text.');
@@ -735,7 +753,7 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
       }
     }
   });
-  c.solution(item, at, [], context.sample);
+  c.solution(item, at, context.sample);
 }
 
 /** Every picture in a note's document must come from this site, as the notebook's clip flow requires, and no link may run code. */

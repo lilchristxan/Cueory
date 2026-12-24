@@ -289,7 +289,7 @@ describe('hostile files: very large ones', () => {
     expect(reasons(setOf(cards(2000)))).toEqual(['ok']);
     expect(reasons(setOf(lines))).toEqual(['ok']);
     for (const n of [2001, 5000]) {
-      expect(read(setOf(cards(n))).problems).toEqual([{ path: 'items', code: 'too-many', level: 'error', message: '"items" can hold at most 2000.' }]);
+      expect(read(setOf(cards(n))).problems).toEqual([{ path: 'items', code: 'too-many', level: 'error', message: `This set has ${n === 2001 ? '2,001' : '5,000'} items. A set can hold 2,000 at most, so split it into smaller sets.` }]);
     }
   });
 });
@@ -413,7 +413,10 @@ describe('hostile files: "__proto__", "constructor" and "prototype" as field nam
       const set = SAMPLES[kind]!();
       const target = at(set, path);
       if (!record(target) || path.at(-1) === 'choiceRationales') continue;
-      for (const key of PROTO_KEYS) own(target, key, PAYLOAD);
+      // A math problem or a case may not hold a second solution anywhere, under any name.
+      const { solution, ...rest } = PAYLOAD;
+      const inAnswers = path[0] === 'items' && /^(math|case)/.test(kind);
+      for (const key of PROTO_KEYS) own(target, key, inAnswers ? rest : { ...rest, solution });
       const result = read(set);
       expect(told(result), written(path)).toEqual([]);
       const kept = JSON.stringify((result as { set: StudySet }).set);
