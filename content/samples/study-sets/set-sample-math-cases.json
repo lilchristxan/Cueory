@@ -1,0 +1,2948 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-sample-math-cases",
+  "title": "sample, held for nurse review",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "cueory-sample"
+  },
+  "sample": true,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "inj-samplamide",
+      "kind": "case",
+      "title": "Samplamide under the skin",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "injections-syringes"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "injection",
+      "now": "2045",
+      "patient": "pt-rivera-ana",
+      "order": {
+        "dose": {
+          "unit": "units",
+          "value": 1750
+        },
+        "doseText": "1,750 units",
+        "drug": "samplamide",
+        "frequency": "every 12 hours",
+        "indication": "sample indication: after surgery",
+        "prescriber": "Dr. L. Sample",
+        "route": "subcut",
+        "scheduled": "2100",
+        "site": "abdomen-left"
+      },
+      "patients": [
+        {
+          "id": "pt-rivera-ana",
+          "name": "RIVERA, Ana M.",
+          "allergies": [
+            "latex"
+          ],
+          "dob": "04/12/1961",
+          "mrn": "40021873",
+          "room": "412A"
+        },
+        {
+          "id": "pt-rivera-anna",
+          "name": "RIVERA, Anna M.",
+          "allergies": [],
+          "dob": "04/21/1961",
+          "mrn": "40021878",
+          "room": "412B"
+        },
+        {
+          "id": "pt-okafor-1975",
+          "name": "OKAFOR, Daniel J.",
+          "allergies": [],
+          "dob": "09/03/1975",
+          "mrn": "51300462",
+          "room": "308"
+        }
+      ],
+      "labels": [
+        {
+          "id": "samplamide-5000",
+          "amount": {
+            "unit": "units",
+            "value": 5000
+          },
+          "band": "blue",
+          "container": "vial",
+          "contents": "1 mL single-dose vial",
+          "exp": "04/2081",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP2417A",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-1101-01",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "5,000 units/mL"
+        },
+        {
+          "id": "samplamide-5000-expired",
+          "amount": {
+            "unit": "units",
+            "value": 5000
+          },
+          "band": "blue",
+          "container": "vial",
+          "contents": "1 mL single-dose vial",
+          "exp": "06/2024",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP1102B",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-1101-02",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "5,000 units/mL"
+        },
+        {
+          "id": "demozine-100",
+          "amount": {
+            "unit": "units",
+            "value": 100
+          },
+          "band": "teal",
+          "container": "vial",
+          "contents": "10 mL multi-dose vial",
+          "exp": "10/2080",
+          "form": "Injection",
+          "generic": "demozine",
+          "lot": "DZ1000H",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "multi-dose",
+            "high-alert",
+            "refrigerate"
+          ],
+          "ndc": "0000-4401-10",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text: keep cold.",
+          "strength": "100 units/mL",
+          "strengthNote": "(1,000 units per 10 mL)"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "inj-samplamide-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "samplamide-5000-expired",
+            "samplamide-5000",
+            "demozine-100"
+          ],
+          "prompt": "Which vial matches the order for samplamide 1,750 units subcut?",
+          "right": "medication"
+        },
+        {
+          "id": "inj-samplamide-syringe",
+          "kind": "pick-syringe",
+          "title": "Pick the syringe",
+          "options": [
+            "std-3ml",
+            "tb-1ml",
+            "std-5ml"
+          ],
+          "prompt": "Which syringe measures this dose best?",
+          "right": "dose"
+        },
+        {
+          "id": "inj-samplamide-draw",
+          "kind": "draw-dose",
+          "title": "Draw up the dose",
+          "label": "samplamide-5000",
+          "prompt": "Pull the plunger back to the dose.",
+          "right": "dose",
+          "syringe": "tb-1ml"
+        },
+        {
+          "id": "inj-samplamide-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-rivera-anna",
+            "pt-okafor-1975",
+            "pt-rivera-ana"
+          ],
+          "prompt": "Which band belongs to Ana M. Rivera, born 04/12/1961?",
+          "right": "patient"
+        },
+        {
+          "id": "inj-samplamide-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "inj-samplamide-k1",
+              "face": "digital",
+              "hour24": 9,
+              "minute": 0
+            },
+            {
+              "id": "inj-samplamide-k2",
+              "face": "watch",
+              "hour24": 21,
+              "minute": 30
+            },
+            {
+              "id": "inj-samplamide-k3",
+              "face": "digital",
+              "hour24": 21,
+              "minute": 0
+            },
+            {
+              "id": "inj-samplamide-k4",
+              "face": "wall",
+              "hour24": 20,
+              "minute": 10
+            }
+          ],
+          "prompt": "The dose is due at 2100. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "inj-samplamide-site",
+          "kind": "pick-site",
+          "title": "Pick the site",
+          "prompt": "The order names the left abdomen. Tap that site on the patient.",
+          "right": "route",
+          "view": "front"
+        },
+        {
+          "id": "inj-samplamide-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "inj-samplamide-reason-c",
+              "text": "Sample indication: at bedtime"
+            },
+            {
+              "id": "inj-samplamide-reason-d",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "inj-samplamide-reason-a",
+              "text": "Sample indication: after surgery"
+            },
+            {
+              "id": "inj-samplamide-reason-b",
+              "text": "Sample indication: before a procedure"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "inj-samplamide-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "inj-samplamide-chart-b",
+              "text": "9:00: samplamide 1,750 units subcut, left abdomen."
+            },
+            {
+              "id": "inj-samplamide-chart-c",
+              "text": "2100: samplamide 1,750 units subcut, right abdomen."
+            },
+            {
+              "id": "inj-samplamide-chart-d",
+              "text": "2100: samplamide subcut, left abdomen."
+            },
+            {
+              "id": "inj-samplamide-chart-a",
+              "text": "2100: samplamide 1,750 units subcut, left abdomen."
+            }
+          ],
+          "prompt": "Which entry records this dose correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "inj-samplamide-chart": {
+          "answer": "inj-samplamide-chart-a",
+          "feedRight": "It has the drug, dose, route, site and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route, the right site and the time in 24-hour time."
+        },
+        "inj-samplamide-draw": {
+          "feedRight": "That is the dose: 1,750 units.",
+          "feedWrong": "The order says 1,750 units. This vial is 5,000 units in each mL, so draw 0.35 mL.",
+          "target": 0.35
+        },
+        "inj-samplamide-patient": {
+          "answer": "pt-rivera-ana",
+          "feedRight": "The name and the date of birth both match the chart: RIVERA, Ana M., 04/12/1961.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "inj-samplamide-reason": {
+          "answer": "inj-samplamide-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: after surgery\"."
+        },
+        "inj-samplamide-site": {
+          "answer": [
+            "abdomen-left"
+          ],
+          "feedRight": "That is the patient's left abdomen.",
+          "feedWrong": "The order says left abdomen. Left and right are the patient's own: facing the patient, their left is on your right."
+        },
+        "inj-samplamide-supply": {
+          "answer": "samplamide-5000",
+          "feedRight": "Samplamide 5,000 units in each mL: the drug on the order, in a single-dose vial.",
+          "feedWrong": "The order is for samplamide. Read the whole label, including the expiration date: one of these vials is expired, and another is a different drug."
+        },
+        "inj-samplamide-syringe": {
+          "answer": "tb-1ml",
+          "feedRight": "1,750 units ÷ 5,000 units/mL = 0.35 mL. The 1 mL syringe marks every 0.01 mL.",
+          "feedWrong": "The dose is 0.35 mL. Pick the syringe with a mark at 0.35 mL."
+        },
+        "inj-samplamide-time": {
+          "answer": "inj-samplamide-k3",
+          "feedRight": "2100 is 9:00 PM.",
+          "feedWrong": "2100 in 24-hour time is 9:00 PM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "inj-practisol",
+      "kind": "case",
+      "title": "Practisol into a muscle",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "injections-syringes"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "injection",
+      "now": "0840",
+      "patient": "pt-okafor-1957",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 70
+        },
+        "doseText": "70 mg",
+        "drug": "practisol",
+        "frequency": "once",
+        "indication": "sample indication: before a procedure",
+        "prescriber": "Dr. L. Sample",
+        "route": "IM",
+        "scheduled": "0900",
+        "site": "deltoid-right"
+      },
+      "patients": [
+        {
+          "id": "pt-okafor-1975",
+          "name": "OKAFOR, Daniel J.",
+          "allergies": [],
+          "dob": "09/03/1975",
+          "mrn": "51300462",
+          "room": "308"
+        },
+        {
+          "id": "pt-okafor-1957",
+          "name": "OKAFOR, Daniel J.",
+          "allergies": [
+            "adhesive tape"
+          ],
+          "dob": "09/03/1957",
+          "mrn": "51300426",
+          "room": "318"
+        },
+        {
+          "id": "pt-bell-jordan",
+          "name": "BELL, Jordan T.",
+          "allergies": [],
+          "dob": "12/02/1983",
+          "mrn": "84420017",
+          "room": "130"
+        }
+      ],
+      "labels": [
+        {
+          "id": "practisol-50-inj",
+          "amount": {
+            "unit": "mg",
+            "value": 50
+          },
+          "band": "green",
+          "container": "vial",
+          "contents": "2 mL single-dose vial",
+          "exp": "11/2080",
+          "form": "Injection",
+          "generic": "practisol",
+          "lot": "PR5521D",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-2201-02",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For intramuscular use",
+          "strength": "50 mg/mL",
+          "strengthNote": "(100 mg per 2 mL)"
+        },
+        {
+          "id": "practisol-25-tab",
+          "amount": {
+            "unit": "mg",
+            "value": 25
+          },
+          "band": "green",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "07/2081",
+          "form": "Tablets",
+          "generic": "practisol",
+          "lot": "PR2208T",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-2210-30",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "25 mg"
+        },
+        {
+          "id": "demozine-100",
+          "amount": {
+            "unit": "units",
+            "value": 100
+          },
+          "band": "teal",
+          "container": "vial",
+          "contents": "10 mL multi-dose vial",
+          "exp": "10/2080",
+          "form": "Injection",
+          "generic": "demozine",
+          "lot": "DZ1000H",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "multi-dose",
+            "high-alert",
+            "refrigerate"
+          ],
+          "ndc": "0000-4401-10",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text: keep cold.",
+          "strength": "100 units/mL",
+          "strengthNote": "(1,000 units per 10 mL)"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "inj-practisol-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "demozine-100",
+            "practisol-25-tab",
+            "practisol-50-inj"
+          ],
+          "prompt": "Which vial matches the order for practisol 70 mg IM?",
+          "right": "medication"
+        },
+        {
+          "id": "inj-practisol-syringe",
+          "kind": "pick-syringe",
+          "title": "Pick the syringe",
+          "options": [
+            "tb-1ml",
+            "std-3ml",
+            "std-10ml"
+          ],
+          "prompt": "Which syringe measures this dose best?",
+          "right": "dose"
+        },
+        {
+          "id": "inj-practisol-draw",
+          "kind": "draw-dose",
+          "title": "Draw up the dose",
+          "label": "practisol-50-inj",
+          "prompt": "Pull the plunger back to the dose.",
+          "right": "dose",
+          "syringe": "std-3ml"
+        },
+        {
+          "id": "inj-practisol-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-okafor-1975",
+            "pt-bell-jordan",
+            "pt-okafor-1957"
+          ],
+          "prompt": "Which band belongs to Daniel J. Okafor, born 09/03/1957?",
+          "right": "patient"
+        },
+        {
+          "id": "inj-practisol-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "inj-practisol-k1",
+              "face": "wall",
+              "hour24": 9,
+              "minute": 0
+            },
+            {
+              "id": "inj-practisol-k2",
+              "face": "digital",
+              "hour24": 9,
+              "minute": 30
+            },
+            {
+              "id": "inj-practisol-k3",
+              "face": "digital",
+              "hour24": 19,
+              "minute": 0
+            },
+            {
+              "id": "inj-practisol-k4",
+              "face": "watch",
+              "hour24": 8,
+              "minute": 0
+            }
+          ],
+          "prompt": "The dose is due at 0900. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "inj-practisol-site",
+          "kind": "pick-site",
+          "title": "Pick the site",
+          "prompt": "The order names the right deltoid. Tap that site on the patient.",
+          "right": "route",
+          "view": "front"
+        },
+        {
+          "id": "inj-practisol-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "inj-practisol-reason-c",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "inj-practisol-reason-d",
+              "text": "Sample indication: after surgery"
+            },
+            {
+              "id": "inj-practisol-reason-a",
+              "text": "Sample indication: before a procedure"
+            },
+            {
+              "id": "inj-practisol-reason-b",
+              "text": "Sample indication: at bedtime"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "inj-practisol-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "inj-practisol-chart-b",
+              "text": "9:00: practisol 70 mg IM, right deltoid."
+            },
+            {
+              "id": "inj-practisol-chart-c",
+              "text": "0900: practisol 70 mg IM, left deltoid."
+            },
+            {
+              "id": "inj-practisol-chart-d",
+              "text": "0900: practisol IM, right deltoid."
+            },
+            {
+              "id": "inj-practisol-chart-a",
+              "text": "0900: practisol 70 mg IM, right deltoid."
+            }
+          ],
+          "prompt": "Which entry records this dose correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "inj-practisol-chart": {
+          "answer": "inj-practisol-chart-a",
+          "feedRight": "It has the drug, dose, route, site and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route, the right site and the time in 24-hour time."
+        },
+        "inj-practisol-draw": {
+          "feedRight": "That is the dose: 70 mg.",
+          "feedWrong": "The order says 70 mg. This vial is 50 mg in each mL, so draw 1.4 mL.",
+          "target": 1.4
+        },
+        "inj-practisol-patient": {
+          "answer": "pt-okafor-1957",
+          "feedRight": "The name and the date of birth both match the chart: OKAFOR, Daniel J., 09/03/1957.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "inj-practisol-reason": {
+          "answer": "inj-practisol-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: before a procedure\"."
+        },
+        "inj-practisol-site": {
+          "answer": [
+            "deltoid-right"
+          ],
+          "feedRight": "That is the patient's right deltoid.",
+          "feedWrong": "The order says right deltoid. Left and right are the patient's own: facing the patient, their left is on your right."
+        },
+        "inj-practisol-supply": {
+          "answer": "practisol-50-inj",
+          "feedRight": "Practisol injection, 50 mg in each mL, for intramuscular use: it matches the order.",
+          "feedWrong": "The order is practisol 70 mg IM. Read the drug name, the form and the route on each label: the order is practisol, an injection for intramuscular use, not another drug and not tablets."
+        },
+        "inj-practisol-syringe": {
+          "answer": "std-3ml",
+          "feedRight": "70 mg ÷ 50 mg/mL = 1.4 mL. That is more than 1 mL, and the 3 mL syringe marks every 0.1 mL.",
+          "feedWrong": "The dose is 1.4 mL. The 1 mL syringe is too small, and the 10 mL syringe has coarser marks."
+        },
+        "inj-practisol-time": {
+          "answer": "inj-practisol-k1",
+          "feedRight": "0900 is 9:00 AM.",
+          "feedWrong": "0900 in 24-hour time is 9:00 AM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "inj-trainoxin",
+      "kind": "case",
+      "title": "Trainoxin into a muscle",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "injections-syringes"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "injection",
+      "now": "1240",
+      "patient": "pt-lindqvist-mara",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 184
+        },
+        "doseText": "184 mg",
+        "drug": "trainoxin",
+        "frequency": "once",
+        "indication": "sample indication: for comfort",
+        "prescriber": "Dr. L. Sample",
+        "route": "IM",
+        "scheduled": "1300",
+        "site": "vastus-lateralis-left"
+      },
+      "patients": [
+        {
+          "id": "pt-lindqvist-mara",
+          "name": "LINDQVIST, Mara E.",
+          "allergies": [
+            "eggs"
+          ],
+          "dob": "01/30/1948",
+          "mrn": "62874105",
+          "room": "220"
+        },
+        {
+          "id": "pt-lindqvist-maura",
+          "name": "LINDQVIST, Maura E.",
+          "allergies": [],
+          "dob": "10/30/1948",
+          "mrn": "62874150",
+          "room": "222"
+        },
+        {
+          "id": "pt-tanaka-0707",
+          "name": "TANAKA, Kenji R.",
+          "allergies": [],
+          "dob": "07/07/1990",
+          "mrn": "73015529",
+          "room": "505"
+        }
+      ],
+      "labels": [
+        {
+          "id": "practisol-100-inj",
+          "amount": {
+            "unit": "mg",
+            "value": 100
+          },
+          "band": "teal",
+          "container": "vial",
+          "contents": "10 mL multi-dose vial",
+          "exp": "02/2083",
+          "form": "Injection",
+          "generic": "practisol",
+          "lot": "PR7730E",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only",
+            "multi-dose"
+          ],
+          "ndc": "0000-2202-10",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For intramuscular use",
+          "strength": "100 mg/mL",
+          "strengthNote": "(1,000 mg per 10 mL)"
+        },
+        {
+          "id": "trainoxin-40-inj",
+          "amount": {
+            "unit": "mg",
+            "value": 40
+          },
+          "band": "orange",
+          "container": "vial",
+          "contents": "10 mL multi-dose vial",
+          "exp": "05/2082",
+          "form": "Injection",
+          "generic": "trainoxin",
+          "lot": "TX4401F",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only",
+            "multi-dose"
+          ],
+          "ndc": "0000-3301-10",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For intramuscular use",
+          "strength": "40 mg/mL",
+          "strengthNote": "(400 mg per 10 mL)"
+        },
+        {
+          "id": "trainoxin-30-tab",
+          "amount": {
+            "unit": "mg",
+            "value": 30
+          },
+          "band": "grey",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "08/2081",
+          "form": "Tablets",
+          "generic": "trainoxin",
+          "lot": "TX3011I",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-3310-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "30 mg"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "inj-trainoxin-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "trainoxin-40-inj",
+            "trainoxin-30-tab",
+            "practisol-100-inj"
+          ],
+          "prompt": "Which vial matches the order for trainoxin 184 mg IM?",
+          "right": "medication"
+        },
+        {
+          "id": "inj-trainoxin-syringe",
+          "kind": "pick-syringe",
+          "title": "Pick the syringe",
+          "options": [
+            "std-3ml",
+            "std-5ml",
+            "std-10ml"
+          ],
+          "prompt": "Which syringe measures this dose best?",
+          "right": "dose"
+        },
+        {
+          "id": "inj-trainoxin-draw",
+          "kind": "draw-dose",
+          "title": "Draw up the dose",
+          "label": "trainoxin-40-inj",
+          "prompt": "Pull the plunger back to the dose.",
+          "right": "dose",
+          "syringe": "std-5ml"
+        },
+        {
+          "id": "inj-trainoxin-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-lindqvist-maura",
+            "pt-tanaka-0707",
+            "pt-lindqvist-mara"
+          ],
+          "prompt": "Which band belongs to Mara E. Lindqvist, born 01/30/1948?",
+          "right": "patient"
+        },
+        {
+          "id": "inj-trainoxin-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "inj-trainoxin-k1",
+              "face": "digital",
+              "hour24": 1,
+              "minute": 0
+            },
+            {
+              "id": "inj-trainoxin-k2",
+              "face": "digital",
+              "hour24": 13,
+              "minute": 0
+            },
+            {
+              "id": "inj-trainoxin-k3",
+              "face": "wall",
+              "hour24": 3,
+              "minute": 0
+            },
+            {
+              "id": "inj-trainoxin-k4",
+              "face": "watch",
+              "hour24": 13,
+              "minute": 30
+            }
+          ],
+          "prompt": "The dose is due at 1300. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "inj-trainoxin-site",
+          "kind": "pick-site",
+          "title": "Pick the site",
+          "prompt": "The order names the left vastus lateralis. Tap that site on the patient.",
+          "right": "route",
+          "view": "front"
+        },
+        {
+          "id": "inj-trainoxin-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "inj-trainoxin-reason-c",
+              "text": "Sample indication: at bedtime"
+            },
+            {
+              "id": "inj-trainoxin-reason-d",
+              "text": "Sample indication: after surgery"
+            },
+            {
+              "id": "inj-trainoxin-reason-a",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "inj-trainoxin-reason-b",
+              "text": "Sample indication: before a procedure"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "inj-trainoxin-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "inj-trainoxin-chart-b",
+              "text": "1:00: trainoxin 184 mg IM, left vastus lateralis."
+            },
+            {
+              "id": "inj-trainoxin-chart-c",
+              "text": "1300: trainoxin 184 mg IM, right vastus lateralis."
+            },
+            {
+              "id": "inj-trainoxin-chart-d",
+              "text": "1300: trainoxin IM, left vastus lateralis."
+            },
+            {
+              "id": "inj-trainoxin-chart-a",
+              "text": "1300: trainoxin 184 mg IM, left vastus lateralis."
+            }
+          ],
+          "prompt": "Which entry records this dose correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "inj-trainoxin-chart": {
+          "answer": "inj-trainoxin-chart-a",
+          "feedRight": "It has the drug, dose, route, site and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route, the right site and the time in 24-hour time."
+        },
+        "inj-trainoxin-draw": {
+          "feedRight": "That is the dose: 184 mg.",
+          "feedWrong": "The order says 184 mg. This vial is 40 mg in each mL, so draw 4.6 mL.",
+          "target": 4.6
+        },
+        "inj-trainoxin-patient": {
+          "answer": "pt-lindqvist-mara",
+          "feedRight": "The name and the date of birth both match the chart: LINDQVIST, Mara E., 01/30/1948.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "inj-trainoxin-reason": {
+          "answer": "inj-trainoxin-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: for comfort\"."
+        },
+        "inj-trainoxin-site": {
+          "answer": [
+            "vastus-lateralis-left"
+          ],
+          "feedRight": "That is the patient's left vastus lateralis.",
+          "feedWrong": "The order says left vastus lateralis. Left and right are the patient's own: facing the patient, their left is on your right."
+        },
+        "inj-trainoxin-supply": {
+          "answer": "trainoxin-40-inj",
+          "feedRight": "Trainoxin, 40 mg in each mL: the drug and strength this case uses.",
+          "feedWrong": "The order is for trainoxin. Read the form and the drug name: the order is trainoxin as an injection for intramuscular use, not tablets and not another drug."
+        },
+        "inj-trainoxin-syringe": {
+          "answer": "std-5ml",
+          "feedRight": "184 mg ÷ 40 mg/mL = 4.6 mL. That is more than 3 mL, and the 5 mL syringe is the smallest that holds it.",
+          "feedWrong": "The dose is 4.6 mL. Pick the smallest syringe that holds it."
+        },
+        "inj-trainoxin-time": {
+          "answer": "inj-trainoxin-k2",
+          "feedRight": "1300 is 1:00 PM.",
+          "feedWrong": "1300 in 24-hour time is 1:00 PM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "inj-demozine",
+      "kind": "case",
+      "title": "Demozine in units",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "injections-syringes"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "injection",
+      "now": "0715",
+      "patient": "pt-tanaka-0717",
+      "order": {
+        "dose": {
+          "unit": "units",
+          "value": 12
+        },
+        "doseText": "12 units",
+        "drug": "demozine",
+        "frequency": "every morning",
+        "indication": "sample indication: on admission",
+        "prescriber": "Dr. L. Sample",
+        "route": "subcut",
+        "scheduled": "0730",
+        "site": "upper-arm-back-left"
+      },
+      "patients": [
+        {
+          "id": "pt-rivera-anna",
+          "name": "RIVERA, Anna M.",
+          "allergies": [],
+          "dob": "04/21/1961",
+          "mrn": "40021878",
+          "room": "412B"
+        },
+        {
+          "id": "pt-tanaka-0707",
+          "name": "TANAKA, Kenji R.",
+          "allergies": [],
+          "dob": "07/07/1990",
+          "mrn": "73015529",
+          "room": "505"
+        },
+        {
+          "id": "pt-tanaka-0717",
+          "name": "TANAKA, Kenji R.",
+          "allergies": [
+            "latex"
+          ],
+          "dob": "07/17/1990",
+          "mrn": "73015592",
+          "room": "515"
+        }
+      ],
+      "labels": [
+        {
+          "id": "samplamide-5000",
+          "amount": {
+            "unit": "units",
+            "value": 5000
+          },
+          "band": "blue",
+          "container": "vial",
+          "contents": "1 mL single-dose vial",
+          "exp": "04/2081",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP2417A",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-1101-01",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "5,000 units/mL"
+        },
+        {
+          "id": "demozine-100",
+          "amount": {
+            "unit": "units",
+            "value": 100
+          },
+          "band": "teal",
+          "container": "vial",
+          "contents": "10 mL multi-dose vial",
+          "exp": "10/2080",
+          "form": "Injection",
+          "generic": "demozine",
+          "lot": "DZ1000H",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "multi-dose",
+            "high-alert",
+            "refrigerate"
+          ],
+          "ndc": "0000-4401-10",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text: keep cold.",
+          "strength": "100 units/mL",
+          "strengthNote": "(1,000 units per 10 mL)"
+        },
+        {
+          "id": "demozine-500",
+          "amount": {
+            "unit": "units",
+            "value": 500
+          },
+          "band": "red",
+          "container": "vial",
+          "contents": "20 mL multi-dose vial",
+          "exp": "01/2081",
+          "form": "Injection",
+          "generic": "demozine",
+          "lot": "DZ5000K",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "multi-dose",
+            "high-alert",
+            "refrigerate"
+          ],
+          "ndc": "0000-4405-20",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text: keep cold.",
+          "strength": "500 units/mL",
+          "strengthNote": "(10,000 units per 20 mL)"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "inj-demozine-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "demozine-500",
+            "samplamide-5000",
+            "demozine-100"
+          ],
+          "prompt": "Which vial matches the order for demozine 12 units subcut?",
+          "right": "medication"
+        },
+        {
+          "id": "inj-demozine-syringe",
+          "kind": "pick-syringe",
+          "title": "Pick the syringe",
+          "options": [
+            "tb-1ml",
+            "insulin-100u",
+            "insulin-30u"
+          ],
+          "prompt": "Which syringe measures this dose best?",
+          "right": "dose"
+        },
+        {
+          "id": "inj-demozine-draw",
+          "kind": "draw-dose",
+          "title": "Draw up the dose",
+          "label": "demozine-100",
+          "prompt": "Pull the plunger back to the dose.",
+          "right": "dose",
+          "syringe": "insulin-30u"
+        },
+        {
+          "id": "inj-demozine-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-tanaka-0707",
+            "pt-rivera-anna",
+            "pt-tanaka-0717"
+          ],
+          "prompt": "Which band belongs to Kenji R. Tanaka, born 07/17/1990?",
+          "right": "patient"
+        },
+        {
+          "id": "inj-demozine-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "inj-demozine-k1",
+              "face": "digital",
+              "hour24": 7,
+              "minute": 30
+            },
+            {
+              "id": "inj-demozine-k2",
+              "face": "digital",
+              "hour24": 19,
+              "minute": 30
+            },
+            {
+              "id": "inj-demozine-k3",
+              "face": "wall",
+              "hour24": 7,
+              "minute": 3
+            },
+            {
+              "id": "inj-demozine-k4",
+              "face": "watch",
+              "hour24": 8,
+              "minute": 30
+            }
+          ],
+          "prompt": "The dose is due at 0730. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "inj-demozine-site",
+          "kind": "pick-site",
+          "title": "Pick the site",
+          "prompt": "The order names the back of the left upper arm. Tap that site on the patient.",
+          "right": "route",
+          "view": "back"
+        },
+        {
+          "id": "inj-demozine-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "inj-demozine-reason-c",
+              "text": "Sample indication: at bedtime"
+            },
+            {
+              "id": "inj-demozine-reason-d",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "inj-demozine-reason-a",
+              "text": "Sample indication: on admission"
+            },
+            {
+              "id": "inj-demozine-reason-b",
+              "text": "Sample indication: before a procedure"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "inj-demozine-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "inj-demozine-chart-b",
+              "text": "7:30: demozine 12 units subcut, back of the left upper arm."
+            },
+            {
+              "id": "inj-demozine-chart-c",
+              "text": "0730: demozine 12 units subcut, back of the right upper arm."
+            },
+            {
+              "id": "inj-demozine-chart-d",
+              "text": "0730: demozine subcut, back of the left upper arm."
+            },
+            {
+              "id": "inj-demozine-chart-a",
+              "text": "0730: demozine 12 units subcut, back of the left upper arm."
+            }
+          ],
+          "prompt": "Which entry records this dose correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "inj-demozine-chart": {
+          "answer": "inj-demozine-chart-a",
+          "feedRight": "It has the drug, dose, route, site and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route, the right site and the time in 24-hour time."
+        },
+        "inj-demozine-draw": {
+          "feedRight": "That is the dose: 12 units.",
+          "feedWrong": "The order says 12 units. Draw to the 12-unit mark.",
+          "target": 12
+        },
+        "inj-demozine-patient": {
+          "answer": "pt-tanaka-0717",
+          "feedRight": "The name and the date of birth both match the chart: TANAKA, Kenji R., 07/17/1990.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "inj-demozine-reason": {
+          "answer": "inj-demozine-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: on admission\"."
+        },
+        "inj-demozine-site": {
+          "answer": [
+            "upper-arm-back-left"
+          ],
+          "feedRight": "That is the patient's back of the left upper arm.",
+          "feedWrong": "The order says back of the left upper arm. Left and right are the patient's own."
+        },
+        "inj-demozine-supply": {
+          "answer": "demozine-100",
+          "feedRight": "Demozine 100 units in each mL: the drug and strength this case uses.",
+          "feedWrong": "The order is demozine 12 units. Use the 100 units/mL vial; 500 units/mL is five times stronger."
+        },
+        "inj-demozine-syringe": {
+          "answer": "insulin-30u",
+          "feedRight": "The dose is in units, so use a syringe marked in units. The 30-unit syringe marks every unit.",
+          "feedWrong": "The order is in units. Pick the smallest syringe marked in units that has a mark at 12."
+        },
+        "inj-demozine-time": {
+          "answer": "inj-demozine-k1",
+          "feedRight": "0730 is 7:30 AM.",
+          "feedWrong": "0730 in 24-hour time is 7:30 AM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "oral-exemplarin",
+      "kind": "case",
+      "title": "Exemplarin: one and a half tablets",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "oral-meds"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "oral",
+      "now": "1645",
+      "patient": "pt-bell-jordyn",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 15
+        },
+        "doseText": "15 mg",
+        "drug": "exemplarin",
+        "frequency": "daily",
+        "indication": "sample indication: on admission",
+        "prescriber": "Dr. L. Sample",
+        "route": "PO",
+        "scheduled": "1700"
+      },
+      "patients": [
+        {
+          "id": "pt-lindqvist-mara",
+          "name": "LINDQVIST, Mara E.",
+          "allergies": [
+            "eggs"
+          ],
+          "dob": "01/30/1948",
+          "mrn": "62874105",
+          "room": "220"
+        },
+        {
+          "id": "pt-bell-jordan",
+          "name": "BELL, Jordan T.",
+          "allergies": [],
+          "dob": "12/02/1983",
+          "mrn": "84420017",
+          "room": "130"
+        },
+        {
+          "id": "pt-bell-jordyn",
+          "name": "BELL, Jordyn T.",
+          "allergies": [
+            "sample allergen A"
+          ],
+          "dob": "12/02/1983",
+          "mrn": "84420071",
+          "room": "131"
+        }
+      ],
+      "labels": [
+        {
+          "id": "trainoxin-30-tab",
+          "amount": {
+            "unit": "mg",
+            "value": 30
+          },
+          "band": "grey",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "08/2081",
+          "form": "Tablets",
+          "generic": "trainoxin",
+          "lot": "TX3011I",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-3310-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "30 mg"
+        },
+        {
+          "id": "exemplarin-10",
+          "amount": {
+            "unit": "mg",
+            "value": 10
+          },
+          "band": "blue",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX1010S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5510-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "10 mg"
+        },
+        {
+          "id": "exemplarin-20",
+          "amount": {
+            "unit": "mg",
+            "value": 20
+          },
+          "band": "purple",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX2020S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5520-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "20 mg"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "oral-exemplarin-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "exemplarin-20",
+            "exemplarin-10",
+            "trainoxin-30-tab"
+          ],
+          "prompt": "Which bottle matches the order for exemplarin 15 mg PO?",
+          "right": "medication"
+        },
+        {
+          "id": "oral-exemplarin-count",
+          "kind": "count-tablets",
+          "title": "Prepare the dose",
+          "holdText": "Hold the dose and ask the pharmacy for a strength that fits.",
+          "label": "exemplarin-10",
+          "pill": {
+            "shape": "round",
+            "color": "white",
+            "imprint": "EX 10",
+            "scored": true
+          },
+          "prompt": "Put 15 mg in the medicine cup.",
+          "right": "dose",
+          "splitRefused": "This tablet has a score line, so it can be split along it.",
+          "splittable": true
+        },
+        {
+          "id": "oral-exemplarin-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-bell-jordan",
+            "pt-lindqvist-mara",
+            "pt-bell-jordyn"
+          ],
+          "prompt": "Which band belongs to Jordyn T. Bell, born 12/02/1983?",
+          "right": "patient"
+        },
+        {
+          "id": "oral-exemplarin-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "oral-exemplarin-k1",
+              "face": "digital",
+              "hour24": 5,
+              "minute": 0
+            },
+            {
+              "id": "oral-exemplarin-k2",
+              "face": "digital",
+              "hour24": 17,
+              "minute": 0
+            },
+            {
+              "id": "oral-exemplarin-k3",
+              "face": "wall",
+              "hour24": 7,
+              "minute": 0
+            },
+            {
+              "id": "oral-exemplarin-k4",
+              "face": "watch",
+              "hour24": 16,
+              "minute": 0
+            }
+          ],
+          "prompt": "The dose is due at 1700. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "oral-exemplarin-route",
+          "kind": "pick-choice",
+          "title": "Check the route",
+          "options": [
+            {
+              "id": "oral-exemplarin-route-po",
+              "text": "By mouth (PO)"
+            },
+            {
+              "id": "oral-exemplarin-route-sl",
+              "text": "Under the tongue (SL)"
+            },
+            {
+              "id": "oral-exemplarin-route-subcut",
+              "text": "Under the skin (subcut)"
+            },
+            {
+              "id": "oral-exemplarin-route-im",
+              "text": "Into a muscle (IM)"
+            }
+          ],
+          "prompt": "How is this dose given?",
+          "right": "route"
+        },
+        {
+          "id": "oral-exemplarin-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "oral-exemplarin-reason-b",
+              "text": "Sample indication: before a procedure"
+            },
+            {
+              "id": "oral-exemplarin-reason-c",
+              "text": "Sample indication: at bedtime"
+            },
+            {
+              "id": "oral-exemplarin-reason-d",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "oral-exemplarin-reason-a",
+              "text": "Sample indication: on admission"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "oral-exemplarin-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "oral-exemplarin-chart-c",
+              "text": "1700: exemplarin 10 mg (1 tablet) PO."
+            },
+            {
+              "id": "oral-exemplarin-chart-d",
+              "text": "1700: exemplarin 1½ tablets."
+            },
+            {
+              "id": "oral-exemplarin-chart-a",
+              "text": "1700: exemplarin 15 mg (1½ tablets) PO."
+            },
+            {
+              "id": "oral-exemplarin-chart-b",
+              "text": "5:00: exemplarin 15 mg (1½ tablets) PO."
+            }
+          ],
+          "prompt": "Which entry records this correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "oral-exemplarin-chart": {
+          "answer": "oral-exemplarin-chart-a",
+          "feedRight": "It has the drug, dose, route and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route and the time in 24-hour time."
+        },
+        "oral-exemplarin-count": {
+          "feedRight": "15 mg ÷ 10 mg per tablet = 1½ tablets.",
+          "feedWrong": "The order says 15 mg. Each tablet is 10 mg, so give one whole tablet and one half.",
+          "targetHalves": 3
+        },
+        "oral-exemplarin-patient": {
+          "answer": "pt-bell-jordyn",
+          "feedRight": "The name and the date of birth both match the chart: BELL, Jordyn T., 12/02/1983.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "oral-exemplarin-reason": {
+          "answer": "oral-exemplarin-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: on admission\"."
+        },
+        "oral-exemplarin-route": {
+          "answer": "oral-exemplarin-route-po",
+          "feedRight": "The order says PO: by mouth.",
+          "feedWrong": "Read the route on the order: PO means by mouth."
+        },
+        "oral-exemplarin-supply": {
+          "answer": "exemplarin-10",
+          "feedRight": "Exemplarin 10 mg tablets: 15 mg is one and a half of these.",
+          "feedWrong": "The order is exemplarin 15 mg. 20 mg tablets cannot make 15 mg; 10 mg tablets can."
+        },
+        "oral-exemplarin-time": {
+          "answer": "oral-exemplarin-k2",
+          "feedRight": "1700 is 5:00 PM.",
+          "feedWrong": "1700 in 24-hour time is 5:00 PM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "oral-practisol",
+      "kind": "case",
+      "title": "Practisol: whole tablets",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "oral-meds"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "oral",
+      "now": "0550",
+      "patient": "pt-okafor-1975",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 50
+        },
+        "doseText": "50 mg",
+        "drug": "practisol",
+        "frequency": "daily",
+        "indication": "sample indication: after surgery",
+        "prescriber": "Dr. L. Sample",
+        "route": "PO",
+        "scheduled": "0600"
+      },
+      "patients": [
+        {
+          "id": "pt-okafor-1975",
+          "name": "OKAFOR, Daniel J.",
+          "allergies": [],
+          "dob": "09/03/1975",
+          "mrn": "51300462",
+          "room": "308"
+        },
+        {
+          "id": "pt-okafor-1957",
+          "name": "OKAFOR, Daniel J.",
+          "allergies": [
+            "adhesive tape"
+          ],
+          "dob": "09/03/1957",
+          "mrn": "51300426",
+          "room": "318"
+        },
+        {
+          "id": "pt-tanaka-0717",
+          "name": "TANAKA, Kenji R.",
+          "allergies": [
+            "latex"
+          ],
+          "dob": "07/17/1990",
+          "mrn": "73015592",
+          "room": "515"
+        }
+      ],
+      "labels": [
+        {
+          "id": "practisol-50-inj",
+          "amount": {
+            "unit": "mg",
+            "value": 50
+          },
+          "band": "green",
+          "container": "vial",
+          "contents": "2 mL single-dose vial",
+          "exp": "11/2080",
+          "form": "Injection",
+          "generic": "practisol",
+          "lot": "PR5521D",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-2201-02",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For intramuscular use",
+          "strength": "50 mg/mL",
+          "strengthNote": "(100 mg per 2 mL)"
+        },
+        {
+          "id": "practisol-25-tab",
+          "amount": {
+            "unit": "mg",
+            "value": 25
+          },
+          "band": "green",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "07/2081",
+          "form": "Tablets",
+          "generic": "practisol",
+          "lot": "PR2208T",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-2210-30",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "25 mg"
+        },
+        {
+          "id": "exemplarin-20",
+          "amount": {
+            "unit": "mg",
+            "value": 20
+          },
+          "band": "purple",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX2020S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5520-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "20 mg"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "oral-practisol-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "practisol-50-inj",
+            "practisol-25-tab",
+            "exemplarin-20"
+          ],
+          "prompt": "Which bottle matches the order for practisol 50 mg PO?",
+          "right": "medication"
+        },
+        {
+          "id": "oral-practisol-count",
+          "kind": "count-tablets",
+          "title": "Prepare the dose",
+          "holdText": "Hold the dose and ask the pharmacy for a strength that fits.",
+          "label": "practisol-25-tab",
+          "pill": {
+            "shape": "oval",
+            "color": "yellow",
+            "imprint": "PR 25",
+            "scored": false
+          },
+          "prompt": "Put 50 mg in the medicine cup.",
+          "right": "dose",
+          "splitRefused": "This tablet has no score line. Give whole tablets.",
+          "splittable": false
+        },
+        {
+          "id": "oral-practisol-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-okafor-1957",
+            "pt-tanaka-0717",
+            "pt-okafor-1975"
+          ],
+          "prompt": "Which band belongs to Daniel J. Okafor, born 09/03/1975?",
+          "right": "patient"
+        },
+        {
+          "id": "oral-practisol-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "oral-practisol-k1",
+              "face": "digital",
+              "hour24": 18,
+              "minute": 0
+            },
+            {
+              "id": "oral-practisol-k2",
+              "face": "digital",
+              "hour24": 6,
+              "minute": 0
+            },
+            {
+              "id": "oral-practisol-k3",
+              "face": "wall",
+              "hour24": 6,
+              "minute": 30
+            },
+            {
+              "id": "oral-practisol-k4",
+              "face": "watch",
+              "hour24": 16,
+              "minute": 0
+            }
+          ],
+          "prompt": "The dose is due at 0600. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "oral-practisol-route",
+          "kind": "pick-choice",
+          "title": "Check the route",
+          "options": [
+            {
+              "id": "oral-practisol-route-po",
+              "text": "By mouth (PO)"
+            },
+            {
+              "id": "oral-practisol-route-sl",
+              "text": "Under the tongue (SL)"
+            },
+            {
+              "id": "oral-practisol-route-subcut",
+              "text": "Under the skin (subcut)"
+            },
+            {
+              "id": "oral-practisol-route-im",
+              "text": "Into a muscle (IM)"
+            }
+          ],
+          "prompt": "How is this dose given?",
+          "right": "route"
+        },
+        {
+          "id": "oral-practisol-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "oral-practisol-reason-b",
+              "text": "Sample indication: before a procedure"
+            },
+            {
+              "id": "oral-practisol-reason-c",
+              "text": "Sample indication: at bedtime"
+            },
+            {
+              "id": "oral-practisol-reason-d",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "oral-practisol-reason-a",
+              "text": "Sample indication: after surgery"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "oral-practisol-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "oral-practisol-chart-c",
+              "text": "0600: practisol 25 mg (1 tablet) PO."
+            },
+            {
+              "id": "oral-practisol-chart-d",
+              "text": "0600: practisol 2 tablets."
+            },
+            {
+              "id": "oral-practisol-chart-a",
+              "text": "0600: practisol 50 mg (2 tablets) PO."
+            },
+            {
+              "id": "oral-practisol-chart-b",
+              "text": "6:00: practisol 50 mg (2 tablets) PO."
+            }
+          ],
+          "prompt": "Which entry records this correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "oral-practisol-chart": {
+          "answer": "oral-practisol-chart-a",
+          "feedRight": "It has the drug, dose, route and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route and the time in 24-hour time."
+        },
+        "oral-practisol-count": {
+          "feedRight": "50 mg ÷ 25 mg per tablet = 2 tablets.",
+          "feedWrong": "The order says 50 mg. Each tablet is 25 mg, so give 2 whole tablets.",
+          "targetHalves": 4
+        },
+        "oral-practisol-patient": {
+          "answer": "pt-okafor-1975",
+          "feedRight": "The name and the date of birth both match the chart: OKAFOR, Daniel J., 09/03/1975.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "oral-practisol-reason": {
+          "answer": "oral-practisol-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: after surgery\"."
+        },
+        "oral-practisol-route": {
+          "answer": "oral-practisol-route-po",
+          "feedRight": "The order says PO: by mouth.",
+          "feedWrong": "Read the route on the order: PO means by mouth."
+        },
+        "oral-practisol-supply": {
+          "answer": "practisol-25-tab",
+          "feedRight": "Practisol 25 mg tablets for oral use: the order is PO.",
+          "feedWrong": "The order is practisol 50 mg PO. The 50 mg/mL vial is an injection; pick the tablets."
+        },
+        "oral-practisol-time": {
+          "answer": "oral-practisol-k2",
+          "feedRight": "0600 is 6:00 AM.",
+          "feedWrong": "0600 in 24-hour time is 6:00 AM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "oral-trainoxin-er",
+      "kind": "case",
+      "title": "Trainoxin extended-release: hold and ask",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "oral-meds"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "oral",
+      "now": "2140",
+      "patient": "pt-rivera-anna",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 45
+        },
+        "doseText": "45 mg",
+        "drug": "trainoxin extended-release",
+        "frequency": "daily",
+        "indication": "sample indication: at bedtime",
+        "prescriber": "Dr. L. Sample",
+        "route": "PO",
+        "scheduled": "2200"
+      },
+      "patients": [
+        {
+          "id": "pt-rivera-ana",
+          "name": "RIVERA, Ana M.",
+          "allergies": [
+            "latex"
+          ],
+          "dob": "04/12/1961",
+          "mrn": "40021873",
+          "room": "412A"
+        },
+        {
+          "id": "pt-rivera-anna",
+          "name": "RIVERA, Anna M.",
+          "allergies": [],
+          "dob": "04/21/1961",
+          "mrn": "40021878",
+          "room": "412B"
+        },
+        {
+          "id": "pt-bell-jordyn",
+          "name": "BELL, Jordyn T.",
+          "allergies": [
+            "sample allergen A"
+          ],
+          "dob": "12/02/1983",
+          "mrn": "84420071",
+          "room": "131"
+        }
+      ],
+      "labels": [
+        {
+          "id": "trainoxin-30-er",
+          "amount": {
+            "unit": "mg",
+            "value": 30
+          },
+          "band": "orange",
+          "container": "bottle",
+          "contents": "30 tablets",
+          "exp": "03/2082",
+          "form": "Extended-Release Tablets",
+          "generic": "trainoxin",
+          "lot": "TX3030R",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only",
+            "extended-release",
+            "do-not-crush"
+          ],
+          "ndc": "0000-3320-30",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "30 mg"
+        },
+        {
+          "id": "trainoxin-30-tab",
+          "amount": {
+            "unit": "mg",
+            "value": 30
+          },
+          "band": "grey",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "08/2081",
+          "form": "Tablets",
+          "generic": "trainoxin",
+          "lot": "TX3011I",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-3310-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "30 mg"
+        },
+        {
+          "id": "exemplarin-10",
+          "amount": {
+            "unit": "mg",
+            "value": 10
+          },
+          "band": "blue",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX1010S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5510-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "10 mg"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "oral-trainoxin-er-supply",
+          "kind": "pick-supply",
+          "title": "Pick the medication",
+          "options": [
+            "trainoxin-30-tab",
+            "trainoxin-30-er",
+            "exemplarin-10"
+          ],
+          "prompt": "Which bottle matches the order for trainoxin extended-release 45 mg PO?",
+          "right": "medication"
+        },
+        {
+          "id": "oral-trainoxin-er-count",
+          "kind": "count-tablets",
+          "title": "Prepare the dose",
+          "holdText": "Hold the dose and ask the pharmacy for a strength that fits.",
+          "label": "trainoxin-30-er",
+          "pill": {
+            "shape": "oval",
+            "color": "orange",
+            "imprint": "TX ER",
+            "scored": false
+          },
+          "prompt": "Put 45 mg in the medicine cup.",
+          "right": "dose",
+          "splitRefused": "This tablet is extended-release and has no score line. It must not be split.",
+          "splittable": false
+        },
+        {
+          "id": "oral-trainoxin-er-patient",
+          "kind": "pick-patient",
+          "title": "Pick the patient",
+          "options": [
+            "pt-rivera-ana",
+            "pt-bell-jordyn",
+            "pt-rivera-anna"
+          ],
+          "prompt": "Which band belongs to Anna M. Rivera, born 04/21/1961?",
+          "right": "patient"
+        },
+        {
+          "id": "oral-trainoxin-er-time",
+          "kind": "pick-time",
+          "title": "Pick the time",
+          "clocks": [
+            {
+              "id": "oral-trainoxin-k1",
+              "face": "digital",
+              "hour24": 22,
+              "minute": 0
+            },
+            {
+              "id": "oral-trainoxin-k2",
+              "face": "digital",
+              "hour24": 10,
+              "minute": 0
+            },
+            {
+              "id": "oral-trainoxin-k3",
+              "face": "wall",
+              "hour24": 2,
+              "minute": 0
+            },
+            {
+              "id": "oral-trainoxin-k4",
+              "face": "watch",
+              "hour24": 21,
+              "minute": 0
+            }
+          ],
+          "prompt": "The dose is due at 2200. Which clock shows that time?",
+          "right": "time"
+        },
+        {
+          "id": "oral-trainoxin-er-route",
+          "kind": "pick-choice",
+          "title": "Check the route",
+          "options": [
+            {
+              "id": "oral-trainoxin-er-route-po",
+              "text": "By mouth (PO)"
+            },
+            {
+              "id": "oral-trainoxin-er-route-sl",
+              "text": "Under the tongue (SL)"
+            },
+            {
+              "id": "oral-trainoxin-er-route-subcut",
+              "text": "Under the skin (subcut)"
+            },
+            {
+              "id": "oral-trainoxin-er-route-im",
+              "text": "Into a muscle (IM)"
+            }
+          ],
+          "prompt": "How is this dose given?",
+          "right": "route"
+        },
+        {
+          "id": "oral-trainoxin-er-reason",
+          "kind": "pick-choice",
+          "title": "Check the reason",
+          "options": [
+            {
+              "id": "oral-trainoxin-er-reason-b",
+              "text": "Sample indication: before a procedure"
+            },
+            {
+              "id": "oral-trainoxin-er-reason-c",
+              "text": "Sample indication: for comfort"
+            },
+            {
+              "id": "oral-trainoxin-er-reason-d",
+              "text": "Sample indication: after surgery"
+            },
+            {
+              "id": "oral-trainoxin-er-reason-a",
+              "text": "Sample indication: at bedtime"
+            }
+          ],
+          "prompt": "Why is this dose ordered?",
+          "right": "reason"
+        },
+        {
+          "id": "oral-trainoxin-er-chart",
+          "kind": "pick-choice",
+          "title": "Chart the dose",
+          "options": [
+            {
+              "id": "oral-trainoxin-er-chart-c",
+              "text": "10:00: trainoxin extended-release 45 mg PO held; pharmacy asked."
+            },
+            {
+              "id": "oral-trainoxin-er-chart-d",
+              "text": "2200: trainoxin extended-release 30 mg (1 tablet) PO given."
+            },
+            {
+              "id": "oral-trainoxin-er-chart-a",
+              "text": "2200: trainoxin extended-release 45 mg PO held; pharmacy asked for a strength that fits."
+            },
+            {
+              "id": "oral-trainoxin-er-chart-b",
+              "text": "2200: trainoxin extended-release 45 mg (1½ tablets) PO given."
+            }
+          ],
+          "prompt": "Which entry records this correctly?",
+          "right": "documentation"
+        }
+      ],
+      "solution": {
+        "oral-trainoxin-er-chart": {
+          "answer": "oral-trainoxin-er-chart-a",
+          "feedRight": "It has the drug, dose, route and the time in 24-hour time.",
+          "feedWrong": "Look for the entry with the drug, the dose, the route and the time in 24-hour time."
+        },
+        "oral-trainoxin-er-count": {
+          "feedRight": "45 mg would need 1½ of these tablets, and they must not be split. Hold the dose and ask the pharmacy.",
+          "feedWrong": "45 mg ÷ 30 mg per tablet = 1½ tablets, but this tablet is extended-release with no score line. Hold the dose and ask.",
+          "targetHalves": null
+        },
+        "oral-trainoxin-er-patient": {
+          "answer": "pt-rivera-anna",
+          "feedRight": "The name and the date of birth both match the chart: RIVERA, Anna M., 04/21/1961.",
+          "feedWrong": "Compare both identifiers with the chart: the full name and the date of birth. A matching name alone is not enough."
+        },
+        "oral-trainoxin-er-reason": {
+          "answer": "oral-trainoxin-er-reason-a",
+          "feedRight": "That is the indication written on the order.",
+          "feedWrong": "Read the indication on the order: \"sample indication: at bedtime\"."
+        },
+        "oral-trainoxin-er-route": {
+          "answer": "oral-trainoxin-er-route-po",
+          "feedRight": "The order says PO: by mouth.",
+          "feedWrong": "Read the route on the order: PO means by mouth."
+        },
+        "oral-trainoxin-er-supply": {
+          "answer": "trainoxin-30-er",
+          "feedRight": "Trainoxin extended-release tablets: the order is for the extended-release form.",
+          "feedWrong": "The order says extended-release. The plain trainoxin tablets are a different form."
+        },
+        "oral-trainoxin-er-time": {
+          "answer": "oral-trainoxin-k1",
+          "feedRight": "2200 is 10:00 PM.",
+          "feedWrong": "2200 in 24-hour time is 10:00 PM. Check the hour and whether it is morning or evening."
+        }
+      }
+    },
+    {
+      "id": "checks-exemplarin",
+      "kind": "case",
+      "title": "Three checks: exemplarin",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "orders-labels"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "three-checks",
+      "now": "0845",
+      "patient": "pt-lindqvist-maura",
+      "order": {
+        "dose": {
+          "unit": "mg",
+          "value": 10
+        },
+        "doseText": "10 mg",
+        "drug": "exemplarin",
+        "frequency": "daily",
+        "indication": "sample indication: on admission",
+        "prescriber": "Dr. L. Sample",
+        "route": "PO",
+        "scheduled": "0900"
+      },
+      "patients": [
+        {
+          "id": "pt-lindqvist-maura",
+          "name": "LINDQVIST, Maura E.",
+          "allergies": [],
+          "dob": "10/30/1948",
+          "mrn": "62874150",
+          "room": "222"
+        }
+      ],
+      "labels": [
+        {
+          "id": "exemplarin-10",
+          "amount": {
+            "unit": "mg",
+            "value": 10
+          },
+          "band": "blue",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX1010S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5510-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "10 mg"
+        },
+        {
+          "id": "exemplarin-20",
+          "amount": {
+            "unit": "mg",
+            "value": 20
+          },
+          "band": "purple",
+          "container": "bottle",
+          "contents": "100 tablets",
+          "exp": "06/2082",
+          "form": "Tablets",
+          "generic": "exemplarin",
+          "lot": "EX2020S",
+          "maker": "Harbor Sample Co.",
+          "marks": [
+            "rx-only"
+          ],
+          "ndc": "0000-5520-01",
+          "per": {
+            "unit": "tablet",
+            "value": 1
+          },
+          "route": "For oral use",
+          "strength": "20 mg"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "checks-exemplarin-check1",
+          "kind": "check-label",
+          "title": "Check 1 of 3",
+          "check": 1,
+          "label": "exemplarin-10",
+          "moment": "Taking it from the drawer",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        },
+        {
+          "id": "checks-exemplarin-check2",
+          "kind": "check-label",
+          "title": "Check 2 of 3",
+          "check": 2,
+          "label": "exemplarin-20",
+          "moment": "Preparing the dose",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        },
+        {
+          "id": "checks-exemplarin-check3",
+          "kind": "check-label",
+          "title": "Check 3 of 3",
+          "check": 3,
+          "label": "exemplarin-10",
+          "moment": "At the bedside",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        }
+      ],
+      "solution": {
+        "checks-exemplarin-check1": {
+          "feedRight": "Exemplarin 10 mg tablets for oral use, not expired: it matches.",
+          "feedWrong": "Look again: the drug, strength, form, route and expiry all match the order.",
+          "mismatch": null
+        },
+        "checks-exemplarin-check2": {
+          "feedRight": "Right: the order says 10 mg and this label says 20 mg.",
+          "feedWrong": "Compare the strength: the order says 10 mg; this label says 20 mg.",
+          "mismatch": "strength"
+        },
+        "checks-exemplarin-check3": {
+          "feedRight": "Exemplarin 10 mg again: it matches the order.",
+          "feedWrong": "Look again: every part of this label matches the order.",
+          "mismatch": null
+        }
+      }
+    },
+    {
+      "id": "checks-samplamide",
+      "kind": "case",
+      "title": "Three checks: samplamide",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "scope": {
+        "module": "orders-labels"
+      },
+      "tags": [],
+      "sourceIds": [],
+      "caseKind": "three-checks",
+      "now": "1745",
+      "patient": "pt-bell-jordan",
+      "order": {
+        "dose": {
+          "unit": "units",
+          "value": 2500
+        },
+        "doseText": "2,500 units",
+        "drug": "samplamide",
+        "frequency": "every 12 hours",
+        "indication": "sample indication: after surgery",
+        "prescriber": "Dr. L. Sample",
+        "route": "subcut",
+        "scheduled": "1800"
+      },
+      "patients": [
+        {
+          "id": "pt-bell-jordan",
+          "name": "BELL, Jordan T.",
+          "allergies": [],
+          "dob": "12/02/1983",
+          "mrn": "84420017",
+          "room": "130"
+        }
+      ],
+      "labels": [
+        {
+          "id": "samplamide-5000",
+          "amount": {
+            "unit": "units",
+            "value": 5000
+          },
+          "band": "blue",
+          "container": "vial",
+          "contents": "1 mL single-dose vial",
+          "exp": "04/2081",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP2417A",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-1101-01",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "5,000 units/mL"
+        },
+        {
+          "id": "samplamide-5000-expired",
+          "amount": {
+            "unit": "units",
+            "value": 5000
+          },
+          "band": "blue",
+          "container": "vial",
+          "contents": "1 mL single-dose vial",
+          "exp": "06/2024",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP1102B",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "single-dose"
+          ],
+          "ndc": "0000-1101-02",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "5,000 units/mL"
+        }
+      ],
+      "rights": [
+        {
+          "id": "patient",
+          "name": "Right patient"
+        },
+        {
+          "id": "medication",
+          "name": "Right medication"
+        },
+        {
+          "id": "dose",
+          "name": "Right dose"
+        },
+        {
+          "id": "route",
+          "name": "Right route"
+        },
+        {
+          "id": "time",
+          "name": "Right time"
+        },
+        {
+          "id": "reason",
+          "name": "Right reason"
+        },
+        {
+          "id": "documentation",
+          "name": "Right documentation"
+        }
+      ],
+      "steps": [
+        {
+          "id": "checks-samplamide-check1",
+          "kind": "check-label",
+          "title": "Check 1 of 3",
+          "check": 1,
+          "label": "samplamide-5000-expired",
+          "moment": "Taking it from the drawer",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        },
+        {
+          "id": "checks-samplamide-check2",
+          "kind": "check-label",
+          "title": "Check 2 of 3",
+          "check": 2,
+          "label": "samplamide-5000",
+          "moment": "Preparing the dose",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        },
+        {
+          "id": "checks-samplamide-check3",
+          "kind": "check-label",
+          "title": "Check 3 of 3",
+          "check": 3,
+          "label": "samplamide-5000",
+          "moment": "At the bedside",
+          "prompt": "Compare the label with the order. Does everything match?",
+          "right": "medication"
+        }
+      ],
+      "solution": {
+        "checks-samplamide-check1": {
+          "feedRight": "Right: this vial expired in 06/2024. Return it and take another.",
+          "feedWrong": "Read the expiry date: 06/2024 has already passed.",
+          "mismatch": "exp"
+        },
+        "checks-samplamide-check2": {
+          "feedRight": "Samplamide 5,000 units/mL, in date: it matches.",
+          "feedWrong": "Look again: the drug, strength, form, route and expiry all match.",
+          "mismatch": null
+        },
+        "checks-samplamide-check3": {
+          "feedRight": "Same vial, still a match at the bedside.",
+          "feedWrong": "Look again: every part of this label matches the order.",
+          "mismatch": null
+        }
+      }
+    }
+  ],
+  "ext": {
+    "mathCases": {
+      "id": "sample-math-cases",
+      "status": "sample",
+      "label": "sample, held for nurse review",
+      "labelIds": [
+        "samplamide-5000",
+        "samplamide-10000",
+        "samplamide-5000-expired",
+        "practisol-50-inj",
+        "practisol-100-inj",
+        "practisol-25-tab",
+        "trainoxin-40-inj",
+        "trainoxin-80-inj",
+        "trainoxin-30-er",
+        "trainoxin-30-tab",
+        "demozine-100",
+        "demozine-500",
+        "exemplarin-10",
+        "exemplarin-20"
+      ],
+      "otherLabels": [
+        {
+          "id": "samplamide-10000",
+          "amount": {
+            "unit": "units",
+            "value": 10000
+          },
+          "band": "purple",
+          "container": "vial",
+          "contents": "5 mL multi-dose vial",
+          "exp": "09/2082",
+          "form": "Injection",
+          "generic": "samplamide",
+          "lot": "SP3390C",
+          "maker": "Northgate Practice Labs",
+          "marks": [
+            "rx-only",
+            "multi-dose"
+          ],
+          "ndc": "0000-1102-05",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For subcutaneous use",
+          "storage": "Sample storage text.",
+          "strength": "10,000 units/mL",
+          "strengthNote": "(50,000 units per 5 mL)"
+        },
+        {
+          "id": "trainoxin-80-inj",
+          "amount": {
+            "unit": "mg",
+            "value": 80
+          },
+          "band": "red",
+          "container": "vial",
+          "contents": "5 mL multi-dose vial",
+          "exp": "12/2081",
+          "form": "Injection",
+          "generic": "trainoxin",
+          "lot": "TX8812G",
+          "maker": "Meridian Teaching Supply",
+          "marks": [
+            "rx-only",
+            "multi-dose"
+          ],
+          "ndc": "0000-3302-05",
+          "per": {
+            "unit": "mL",
+            "value": 1
+          },
+          "route": "For intramuscular use",
+          "strength": "80 mg/mL",
+          "strengthNote": "(400 mg per 5 mL)"
+        }
+      ],
+      "otherPatients": [],
+      "patientIds": [
+        "pt-rivera-ana",
+        "pt-rivera-anna",
+        "pt-okafor-1975",
+        "pt-okafor-1957",
+        "pt-lindqvist-mara",
+        "pt-lindqvist-maura",
+        "pt-tanaka-0707",
+        "pt-tanaka-0717",
+        "pt-bell-jordan",
+        "pt-bell-jordyn"
+      ]
+    }
+  }
+}

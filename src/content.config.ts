@@ -13,6 +13,7 @@ import { lessonSentenceProblems } from './content/lesson-validation';
 import { modulePathSchema } from './lessons/module-path';
 import { mathCourseSchema } from './math/course-schema';
 import { loadModulePaths } from './lessons/module-sources';
+import type { StudySet } from './study-set/types';
 
 /**
  * Lessons are content, not code: they live as JSON files in /content/lessons.
@@ -460,4 +461,21 @@ const mathCourse = defineCollection({
   schema: mathCourseSchema,
 });
 
-export const collections = { mathCourse, modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, visuals, videos };
+/**
+ * Sample study sets (docs/proposals/one-study-app.md, plan P8): one JSON file per set in /content/samples/study-sets,
+ * written by scripts/build-sample-sets.mjs from the samples above. Checked with the study set's own validator, which
+ * names the field. Real sets hold answers, so only samples may be here. No page reads these yet.
+ */
+const studySets = defineCollection({
+  loader: glob({ base: './content/samples/study-sets', pattern: '*.json' }),
+  schema: z.custom<StudySet>().superRefine(async (set, context) => {
+    // Loaded when a set is checked: it brings the notebook editor along, and every content tool reads this file.
+    const { validate } = await import('./study-set/validate');
+    for (const { path, message, level } of validate(set)) {
+      if (level === 'error') context.addIssue({ code: 'custom', path: path.match(/[^.[\]]+/g)?.map((key) => (/^\d+$/.test(key) ? Number(key) : key)) ?? [], message });
+    }
+    if (set?.sample !== true) context.addIssue({ code: 'custom', path: ['sample'], message: 'must be true: only sample study sets go in this folder' });
+  }),
+});
+
+export const collections = { mathCourse, modulePaths, lessons, cards, pulse, triage, cueword, suture, 'hello-cards': helloCards, organizer, 'fill-in': fillIn, 'label-it': labelIt, questions, studySets, visuals, videos };

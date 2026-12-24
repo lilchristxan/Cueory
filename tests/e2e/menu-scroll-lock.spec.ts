@@ -8,8 +8,11 @@ async function prepare(page: Page, path: string) {
   await page.addInitScript(() => {
     try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* optional storage */ }
   });
+  // `goto` waits for the load event, and the menu's module script has run by then. "Network idle" is not a sign of
+  // readiness: one slow request anywhere on the page held it past the 30-second limit on CI.
   await page.goto(path);
-  await page.waitForLoadState('networkidle');
+  // A late font would move the text these tests measure.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 test.describe('site menu and the page behind it', () => {
@@ -71,6 +74,8 @@ test.describe('site menu and the page behind it', () => {
     await page.locator('[data-menu-open]:visible').first().click();
     const dialog = page.locator('#site-menu');
     await expect(dialog).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS('position', 'fixed');
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
     const link = dialog.locator('nav a[href="/play"]');
     await expect(link).toHaveCount(1);
     // Only the destination changes; use the real, already-wired drawer anchor to exercise its click handler.

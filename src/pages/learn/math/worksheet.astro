@@ -20,10 +20,10 @@ const shown = draftsAllowed(draftBuildEnv(process.env));
 <MathFrame paper>
   <div class="mc-sheet-tools" data-print-hidden>
     <p class="mc-sheet-hint">Use your browser's print command, or the button. Type your answer and check each one to see its setup.</p>
-    <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />print</button>
+    <button type="button" class="mc-solid mc-solid-sm" data-math-print hidden><MathIcon name="print" size={18} />Print</button>
   </div>
   <MathSheet testid="worksheet-page" sampleLabel={shown}>
-    <Fragment slot="top"><span>name ____________________</span><span>date __________</span></Fragment>
+    <Fragment slot="top"><span>Name ____________________</span><span>Date __________</span></Fragment>
     <div class="mc-sheet-title"><h1>{sheet.title}</h1>{shown && <span>{sheet.subtitle}</span>}</div>
     {!shown && <p class="mc-sheet-intro" data-testid="worksheet-coming-soon">The worksheet is coming soon.</p>}
     {shown && <p class="mc-sheet-intro">{sheet.instructions}</p>}

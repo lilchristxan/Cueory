@@ -86,7 +86,10 @@ async function visitLesson(page: Page, origin = '') {
 
 test('the very first visit to a lesson is saved, so it opens again with no connection, styles included', async ({ page, context }) => {
   await visitLesson(page);
-  await expect.poll(async () => (await kept(page)).some((url) => url.endsWith('.css'))).toBe(true);
+  // Every stylesheet the page links, not only the first one saved: going offline before the rest would leave it half styled.
+  const styles = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => links.map((link) => new URL((link as HTMLLinkElement).href).pathname));
+  expect(styles.length).toBeGreaterThan(0);
+  await expect.poll(async () => { const saved = await kept(page); return styles.filter((url) => !saved.includes(url)); }).toEqual([]);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -123,7 +126,7 @@ test('the play pages are never kept, because today\'s puzzles are inside them', 
 test('it keeps only pages and built files from this site, never a query string or a private page', async ({ page }) => {
   await visitLesson(page);
   await page.evaluate(async () => {
-    for (const path of ['/learn/study-skills?token=abc', '/learn/study-skills?x=1', '/progress', '/start', '/admin']) {
+    for (const path of ['/learn/study-skills?token=abc', '/learn/study-skills?x=1', '/profile', '/start', '/admin']) {
       await fetch(path).catch(() => undefined);
     }
   });

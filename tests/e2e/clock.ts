@@ -45,3 +45,18 @@ export async function markGameRulesSeen(page: Page) {
     }
   });
 }
+
+/**
+ * Keeps the living sky still (no WebGL), as on a device without a graphics chip. For tests that run the page's clock
+ * forward on `/` or `/courses`: the sky draws 30 frames for every second of page time, so running a minute draws 1,800
+ * frames at once, which no visitor's browser does, and Safari's engine spends minutes working them off. Chromium already
+ * shows the still sky on the test machine. The moving sky has its own tests (sky-*.spec.ts), on the real clock.
+ */
+export async function keepSkyStill(page: Page) {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: unknown) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+      return kind === 'webgl' ? null : real.call(this, kind, options);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}

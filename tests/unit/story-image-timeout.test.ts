@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createStoryFile, STORY_ASSET_TIMEOUT_MS, withTimeout } from '../../src/islands/share';
+import {
+  createStoryFile,
+  formatStoryDiagnostics,
+  STORY_ASSET_TIMEOUT_MS,
+  StoryStepTracker,
+  withTimeout,
+  type StoryRenderDiagnostics,
+} from '../../src/islands/share';
 
 const never = <T,>() => new Promise<T>(() => undefined);
 
@@ -152,5 +159,115 @@ describe('story image never hangs the share flow', () => {
   });
   it('waits about four seconds at most', () => {
     expect(STORY_ASSET_TIMEOUT_MS).toBe(4000);
+  });
+
+  it('reports the stalled stage and step timings when a step times out', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // Stall at toBlob after fonts (120ms) and logo (250ms) complete.
+    stubPage(new Promise<void>((resolve) => setTimeout(resolve, 120)), () => undefined);
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      width = 1;
+      height = 1;
+      set src(_value: string) { setTimeout(() => this.onload?.(), 250); }
+    });
+
+    let recorded: StoryRenderDiagnostics | undefined;
+    let settled: File | null | undefined;
+    void createStoryFile(
+      { name: 'pillo', date: 'nov 11', result: '[sample result]' },
+      { onDiagnostic: (diagnostics) => { recorded = diagnostics; } },
+    ).then((file) => { settled = file; });
+
+    await vi.advanceTimersByTimeAsync(STORY_ASSET_TIMEOUT_MS);
+    expect(settled).toBeNull();
+    expect(recorded).toMatchObject({
+      outcome: 'timeout',
+      stage: 'toBlob',
+      totalMs: STORY_ASSET_TIMEOUT_MS,
+      error: 'timed out',
+    });
+    expect(recorded!.steps.map((step) => step.stage)).toEqual([
+      'tokens', 'canvas', 'fonts', 'layout', 'logo', 'drawing',
+    ]);
+    expect(recorded!.steps.find((step) => step.stage === 'fonts')?.durationMs).toBe(120);
+    expect(recorded!.steps.find((step) => step.stage === 'logo')?.durationMs).toBe(250);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('stage=toBlob'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('fonts:120ms'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('logo:250ms'));
+    warn.mockRestore();
+  });
+
+  it('reports the failing stage on image error and null toBlob, and stays quiet on success', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    stubPage(Promise.resolve());
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) { this.onerror?.(); }
+    });
+    let errorDiag: StoryRenderDiagnostics | undefined;
+    await expect(createStoryFile(
+      { name: 'pillo', date: 'nov 11', result: '[sample result]' },
+      { onDiagnostic: (d) => { errorDiag = d; } },
+    )).resolves.toBeNull();
+    expect(errorDiag).toMatchObject({ outcome: 'error', stage: 'logo', error: 'image could not be loaded' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('story image error at stage=logo'));
+
+    warn.mockClear();
+    stubPage(Promise.resolve(), (done) => done(null));
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      width = 1;
+      height = 1;
+      set src(_value: string) { this.onload?.(); }
+    });
+    let nullDiag: StoryRenderDiagnostics | undefined;
+    await expect(createStoryFile(
+      { name: 'pillo', date: 'nov 11', result: '[sample result]' },
+      { onDiagnostic: (d) => { nullDiag = d; } },
+    )).resolves.toBeNull();
+    expect(nullDiag).toMatchObject({ outcome: 'null', stage: 'toBlob' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('story image null at stage=toBlob'));
+
+    warn.mockClear();
+    stubPage(Promise.resolve());
+    let okDiag: StoryRenderDiagnostics | undefined;
+    await expect(createStoryFile(
+      { name: 'pillo', date: 'nov 11', result: '[sample result]' },
+      { onDiagnostic: (d) => { okDiag = d; } },
+    )).resolves.toBeInstanceOf(File);
+    expect(okDiag?.outcome).toBe('ok');
+    expect(okDiag?.steps.map((step) => step.stage)).toEqual([
+      'tokens', 'canvas', 'fonts', 'layout', 'logo', 'drawing', 'toBlob',
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('tracks step durations and formats diagnostic lines', async () => {
+    let clock = 100;
+    const tracker = new StoryStepTracker(() => clock);
+    await tracker.run('fonts', () => { clock += 45; });
+    await tracker.run('logo', () => { clock += 180; });
+    clock += 30;
+    const snapshot = tracker.snapshot('timeout', 'timed out');
+    expect(snapshot).toEqual({
+      outcome: 'timeout',
+      stage: 'logo',
+      stageElapsedMs: 210,
+      totalMs: 255,
+      steps: [
+        { stage: 'fonts', durationMs: 45 },
+        { stage: 'logo', durationMs: 180 },
+      ],
+      error: 'timed out',
+    });
+    expect(formatStoryDiagnostics(snapshot)).toBe(
+      '[cueory:share] story image timeout at stage=logo (210ms in stage, 255ms total) error="timed out"; completed=[fonts:45ms, logo:180ms]',
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { keepSkyStill } from './clock';
 import { site, socials } from '../../src/config/site';
 
 /**
@@ -15,6 +16,7 @@ const wait = (page: Page, ms: number) => page.clock.runFor(ms);
 test.describe('promo panel switched off (promo.show is false)', () => {
   test.beforeEach(async ({ page }) => {
     const start = new Date('2026-11-18T09:00:00');
+    await keepSkyStill(page);
     await page.clock.install({ time: start });
     await page.clock.pauseAt(new Date(start.getTime() + 1_000));
   });

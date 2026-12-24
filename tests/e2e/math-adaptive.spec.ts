@@ -41,7 +41,7 @@ test('answering a practice question updates next for you, on the unit page', asy
   await page.getByTestId(`choice-${wrong + 1}`).focus();
   await page.keyboard.press(`Digit${wrong + 1}`);
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('choice-' + (wrong + 1))).toContainText('not this one');
+  await expect(page.getByTestId('choice-' + (wrong + 1))).toContainText('Not this one');
   await expect.poll(async () => (await stored(page))?.events?.length).toBe(1);
   const record = await stored(page);
   expect(record.version).toBe(1);
@@ -98,4 +98,51 @@ test('a number-format prompt on the step builder is not saved as an answer', asy
   await page.getByRole('button', { name: 'Check my answer' }).click();
   await expect(page.getByTestId('step-format')).toContainText('Check the number format');
   expect(await stored(page)).toBeNull();
+});
+
+test('the step builder keeps an answer typed before hydration', async ({ page }) => {
+  let releaseHydration = () => {};
+  const hydration = new Promise<void>((resolve) => { releaseHydration = resolve; });
+  await page.route(/\/_astro\/ScratchBoardPractice\.[^/]+\.js$/, async (route) => {
+    await hydration;
+    await route.continue();
+  });
+
+  const answer = page.getByTestId('step-answer');
+  try {
+    await page.goto('/learn/math/units-conversions/practice/step-builder', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('astro-island[ssr]').filter({ has: answer })).toHaveCount(1);
+    await answer.fill('1,0');
+  } finally {
+    releaseHydration();
+  }
+
+  await expect(page.locator('astro-island[ssr]').filter({ has: answer })).toHaveCount(0);
+  await expect(answer).toHaveValue('1,0');
+  await page.getByRole('button', { name: 'Check my answer' }).click();
+  await expect(page.getByTestId('step-format')).toContainText('Check the number format');
+  expect(await stored(page)).toBeNull();
+});
+
+test('the step builder keeps a unit picked before hydration', async ({ page }) => {
+  let releaseHydration = () => {};
+  const hydration = new Promise<void>((resolve) => { releaseHydration = resolve; });
+  await page.route(/\/_astro\/ScratchBoardPractice\.[^/]+\.js$/, async (route) => {
+    await hydration;
+    await route.continue();
+  });
+
+  const unit = page.getByTestId('step-unit');
+  let chosen = '';
+  try {
+    await page.goto('/learn/math/units-conversions/practice/step-builder', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('astro-island[ssr]').filter({ has: unit })).toHaveCount(1);
+    chosen = await unit.locator('option').nth(1).getAttribute('value') ?? '';
+    await unit.selectOption(chosen);
+  } finally {
+    releaseHydration();
+  }
+
+  await expect(page.locator('astro-island[ssr]').filter({ has: unit })).toHaveCount(0);
+  await expect(unit).toHaveValue(chosen);
 });

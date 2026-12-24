@@ -143,11 +143,11 @@ test('S stars the card; Space on a focused button still presses that button', as
 
 test('shortcuts are ignored while typing in a field inside the deck', async ({ page }) => {
   await page.goto(DECK_URL);
-  await expect(page.getByTestId('card-keys')).toBeVisible();
+  await expect(page.getByTestId('flashcard')).toBeVisible();
   await page.evaluate(() => {
     const field = document.createElement('input');
     field.setAttribute('aria-label', 'test field');
-    document.querySelector('[data-testid="card-keys"]')?.append(field);
+    document.querySelector('[role="progressbar"]')?.parentElement?.append(field);
   });
   await page.getByRole('textbox', { name: 'test field' }).focus();
   await page.keyboard.press('Space');
@@ -286,13 +286,26 @@ test('without reduced motion the card turns with a short transform transition', 
 
 // ── Keys hint ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('the keys hint shows and can be hidden', async ({ page }) => {
+test('the keys bar is gone and "?" opens the shortcuts in a named dialog', async ({ page }) => {
   await page.goto(DECK_URL);
-  const hint = page.getByTestId('card-keys');
-  await expect(hint).toContainText('Space flip');
-  await page.getByRole('button', { name: 'Hide the keys hint' }).click();
-  await expect(hint).toHaveCount(0);
-  await expect(card(page)).toBeFocused();
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByTestId('card-keys')).toHaveCount(0);
+  await expect(page.getByText('Keys:')).toHaveCount(0);
+  await expect(page.getByText('saved in this browser only')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Back to the lesson' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Close cards' })).toHaveAttribute('href', '/learn/study-skills');
+  await page.keyboard.press('Shift+?');
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Flip the card');
+  // While it is open, deck keys do nothing.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Question' })).toBeVisible();
+  // The shortcuts keep working.
+  await page.keyboard.press('Space');
+  await expectAnswerSide(page);
 });
 
 // ── Study options ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -13,6 +13,16 @@ const oldLinkLabels: Record<(typeof modeOrder)[number], string> = {
   'label-it': "Uncover a diagram's labels with label it",
   questions: 'Practice questions with rationales',
 };
+// Each tile's destination before the hub was redesigned. These are the sample lesson's own pages, not the home-page vial
+// links: the learn vial on the home page now opens the practice quiz builder (Christian, 2026-12-06).
+const existingDestinations: Record<(typeof modeOrder)[number], string> = {
+  cards: '/learn/study-skills/cards',
+  learn: '/learn/study-skills/learn-mode',
+  organizer: '/learn/study-skills/organizer',
+  'fill-in': '/learn/study-skills/fill-in',
+  'label-it': '/learn/study-skills/label-it',
+  questions: '/learn/study-skills/questions',
+};
 
 test('the hub uses six canonical modes and preserves every existing destination', async ({ page }) => {
   const response = await page.goto('/learn/study-skills');
@@ -36,8 +46,8 @@ test('the hub uses six canonical modes and preserves every existing destination'
     await expect(tile.locator('[data-infotip-panel]')).toHaveText(mode!.text.charAt(0).toUpperCase() + mode!.text.slice(1));
     await expect(tile.locator('.mode-art svg[aria-hidden="true"]')).toHaveCount(1);
     const link = tile.getByRole('link', { name: oldLinkLabels[id] });
-    await expect(link).toHaveAttribute('href', mode!.link!.href);
-    const target = await page.request.get(mode!.link!.href);
+    await expect(link).toHaveAttribute('href', existingDestinations[id]);
+    const target = await page.request.get(existingDestinations[id]);
     expect(target.status()).toBe(200);
   }
 });
