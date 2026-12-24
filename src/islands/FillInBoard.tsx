@@ -5,7 +5,7 @@ import ResumePrompt from './ResumePrompt';
 import QuestionBoard from './QuestionBoard';
 import { BoxFlagContext, CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, pickShortcut, toggleCrossOut, type CrossedOut } from './crossout';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 import {
   answerCurrent, blankOptions, boundTyped, currentIndex, encodeFillInAttempt, isCheckKey, nextItem,
   normalizeAnswer, parseItems, parseSavedFillInAttempt, sentenceParts, showHint,
