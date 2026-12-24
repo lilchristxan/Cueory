@@ -677,4 +677,18 @@ describe('hostile files: answers where they must not be', () => {
     if (!result.ok) return;
     expect([setToProblems(result.set).problems, setToCases(result.set).cases, setToSampleQuestions(result.set).items]).toEqual([[], [], []]);
   });
+  it('gives the players nothing when a set or an item stops being a sample, even with its answers', () => {
+    const played = (set: Obj) => {
+      const whole = set as unknown as StudySet;
+      return setToProblems(whole).problems.length + setToCases(whole).cases.length + setToSampleQuestions(whole).items.length;
+    };
+    for (const kind of [...problems, ...cases, 'mcq: no picture']) {
+      const set = SAMPLES[kind]!();
+      set.items[0].status = 'sample';
+      expect(played(set), kind).toBeGreaterThan(0);
+      set.items[0].status = 'published';
+      expect(played(set), kind).toBe(0);
+    }
+    for (const kind of [...problems, ...cases]) expect(played({ ...SAMPLES[kind]!(), sample: false }), kind).toBe(0);
+  });
 });
