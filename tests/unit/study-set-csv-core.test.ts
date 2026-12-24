@@ -64,6 +64,11 @@ describe('study-set csv core: reading', () => {
 });
 
 describe('study-set csv core: delimiter detection', () => {
+  it('looks only at the header line of a file with CR line ends', () => {
+    expect(readCsv('kind;front;back\rterm;one;two, three')).toEqual([['kind', 'front', 'back'], ['term', 'one', 'two, three']]);
+    expect(readCsv('kind\tfront\rterm\tone, two')).toEqual([['kind', 'front'], ['term', 'one, two']]);
+  });
+
   it('picks comma, semicolon or tab from the header line', () => {
     expect(detectDelimiter('kind,id,front\r\nterm,t1,a;b')).toBe(',');
     expect(detectDelimiter('kind;id;front\r\nterm;t1;a,b')).toBe(';');

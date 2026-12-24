@@ -22,7 +22,7 @@ const stripBom = (text: string): string => (text.startsWith(BOM) ? text.slice(BO
  * when it has semicolons and no commas, otherwise comma.
  */
 export function detectDelimiter(text: string): CsvDelimiter {
-  const first = stripBom(text).split(/\r?\n/, 1)[0] ?? '';
+  const first = stripBom(text).split(/\r\n|\r|\n/, 1)[0] ?? '';
   if (first.includes('\t') && !first.includes(',')) return '\t';
   if (first.includes(';') && !first.includes(',')) return ';';
   return ',';
