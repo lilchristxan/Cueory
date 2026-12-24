@@ -67,9 +67,10 @@ export function setToSampleQuestions(set: StudySet): SampleQuestions {
   };
 }
 
-/** The questions file a set was made from, with the set's present questions. Null when it did not come from one. */
-export function setToQuestionFile(set: StudySet): QuestionFile | null {
+/** The questions file a set was made from, with its present questions and what the file leaves out. Null when it did not come from one. */
+export function setToQuestionFile(set: StudySet): { file: QuestionFile; skipped: string[]; overallNotes: string[] } | null {
   const saved = set.ext?.questionFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
-  return { id: saved.id, lesson: saved.lesson, status: 'sample', items: setToSampleQuestions(set).items };
+  const { items, ...leftOut } = setToSampleQuestions(set);
+  return { file: { id: saved.id, lesson: saved.lesson, status: 'sample', items }, ...leftOut };
 }

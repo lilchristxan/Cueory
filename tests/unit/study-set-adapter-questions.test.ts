@@ -20,7 +20,7 @@ describe('sample question files', () => {
     expect(set.sample).toBe(true);
     expect((set.items as McqItem[]).map((item) => [item.id, item.status, item.stem, item.answerType, item.choices, item.answer, item.choiceRationales]))
       .toEqual(file.items.map((item) => [item.id, 'sample', item.stem, item.type === 'sata' ? 'multiple' : 'single', item.choices, item.key, item.rationales]));
-    expect(setToQuestionFile(viaFile(set))).toStrictEqual(file);
+    expect(setToQuestionFile(viaFile(set))).toStrictEqual({ file, skipped: [], overallNotes: [] });
   });
   it.each(files)('%s plays in the sample player', async (_, file) => {
     const { items } = setToSampleQuestions(viaFile(questionFileToSet(file, now)));
@@ -33,7 +33,7 @@ describe('sample question files', () => {
     const item = mcq(set, 'multiple');
     item.answer = item.answer.slice(0, 1);
     expect(validate(set)).toEqual([]);
-    const file = setToQuestionFile(set)!;
+    const { file } = setToQuestionFile(set)!;
     expect(file.items.find((question) => question.id === item.id)).toMatchObject({ type: 'sata', key: item.answer });
     expect(mcq(questionFileToSet(file, now), 'multiple')).toStrictEqual(item);
   });
@@ -69,6 +69,7 @@ describe('sets with more than the player shows', () => {
     expect(view.skipped).toEqual([first!.id, third!.id, 'card-1']);
     expect(view.overallNotes).toEqual([second!.id]);
     expect(view.items).toHaveLength(1);
+    expect(setToQuestionFile(set)).toMatchObject({ file: { items: view.items }, skipped: view.skipped, overallNotes: view.overallNotes });
     expect('a' in view.items[0]!.rationales).toBe(false);
     expect(() => sampleChecker(view.items)).not.toThrow();
   });

@@ -2,7 +2,7 @@
  * Organizer sort lessons to and from a study set (docs/proposals/one-study-app.md, plan P4d). One organizer set is one
  * `sort` item: its groups, and its entries with the group each belongs to. Nothing is cut or repaired here.
  */
-import type { OrganizerSet } from '../../islands/organizer';
+import { parseSet, type OrganizerSet } from '../../islands/organizer';
 import type { SortItem, StudyItem, StudySet } from '../types';
 
 /** An organizer file, as the `organizer` collection in src/content.config.ts reads it. */
@@ -33,7 +33,7 @@ export function organizerFileToSet(file: OrganizerFile, now: string): StudySet {
 export interface OrganizerView {
   /** One for each `sort` item. Each takes the set's title, because a `sort` item has none of its own. */
   sorts: OrganizerSet[];
-  /** Ids of the items the organizer cannot use. They stay in the set. */
+  /** Ids of the items the organizer cannot use: another kind, or a sort with text too long for the board. They stay in the set. */
   skipped: string[];
 }
 
@@ -48,17 +48,37 @@ function toOrganizer(item: SortItem, title: string): OrganizerSet {
   };
 }
 
-export function setToOrganizer(set: StudySet): OrganizerView {
-  return {
-    sorts: set.items.filter(isSort).map((item) => toOrganizer(item, set.title)),
-    skipped: set.items.filter((item) => !isSort(item)).map((item) => item.id),
-  };
+/** True when the board itself accepts the set. A study set allows longer names and entries than the board does. */
+function opens(sort: OrganizerSet): boolean {
+  try {
+    parseSet(sort);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-/** The organizer file a set was made from, with the set's present title, groups and entries. Null when it did not come from one. */
-export function setToOrganizerFile(set: StudySet): OrganizerFile | null {
+export function setToOrganizer(set: StudySet): OrganizerView {
+  const view: OrganizerView = { sorts: [], skipped: [] };
+  for (const item of set.items) {
+    const sort = isSort(item) ? toOrganizer(item, set.title) : null;
+    if (sort && opens(sort)) view.sorts.push(sort);
+    else view.skipped.push(item.id);
+  }
+  return view;
+}
+
+/**
+ * The organizer file a set was made from, with the set's present title, groups and entries. `skipped`
+ * names the items it leaves out. Null when it did not come from one, or its sort is gone or no longer fits the board.
+ */
+export function setToOrganizerFile(set: StudySet): { file: OrganizerFile; skipped: string[] } | null {
   const saved = set.ext?.organizerFile;
   if (!set.sample || !record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
   const sort = setToOrganizer(set).sorts.find((entry) => entry.id === saved.id);
-  return sort ? { id: sort.id, lesson: saved.lesson, status: 'sample', title: sort.title, groups: sort.groups, items: sort.items } : null;
+  if (!sort) return null;
+  return {
+    file: { id: sort.id, lesson: saved.lesson, status: 'sample', title: sort.title, groups: sort.groups, items: sort.items },
+    skipped: set.items.filter((item) => item.id !== sort.id).map((item) => item.id),
+  };
 }

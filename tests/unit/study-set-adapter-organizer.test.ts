@@ -18,7 +18,7 @@ describe('organizer files', () => {
     expect(validate(set)).toEqual([]);
     expect([set.title, set.sample, set.items.length]).toEqual([file.title, true, 1]);
     expect(sortOf(set)).toMatchObject({ id: file.id, groups: file.groups, entries: file.items });
-    expect(setToOrganizerFile(viaFile(set))).toStrictEqual(file);
+    expect(setToOrganizerFile(viaFile(set))).toStrictEqual({ file, skipped: [] });
   });
   it.each(files)('%s plays on the organizer board', (_, file) => {
     const { sorts, skipped } = setToOrganizer(viaFile(organizerFileToSet(file, now)));
@@ -41,6 +41,17 @@ describe('sets with sort items', () => {
     const { sorts, skipped } = setToOrganizer(set);
     expect(sorts.map((sort) => [sort.id, sort.title])).toEqual([[files[0]![1].id, set.title], ['second', set.title]]);
     expect(skipped).toEqual(['card-1']);
+    expect(setToOrganizerFile(set)).toEqual({ file: files[0]![1], skipped: ['second', 'card-1'] });
+  });
+  it.each([
+    ['an entry over 1,000 characters', (sort: SortItem) => { sort.entries[0]!.text = 'x'.repeat(1001); }],
+    ['a group name over 200 characters', (sort: SortItem) => { sort.groups[0]!.name = 'x'.repeat(201); }],
+  ])('names a sort the board cannot open: %s', (_, change) => {
+    const set = sampleSet();
+    change(sortOf(set));
+    expect(validate(set)).toEqual([]);
+    expect(setToOrganizer(set)).toEqual({ sorts: [], skipped: [files[0]![1].id] });
+    expect(setToOrganizerFile(set)).toBeNull();
   });
   it('renames a group called "tray", which the board keeps for unsorted items', () => {
     const set = sampleSet();
