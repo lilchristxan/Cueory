@@ -47,8 +47,15 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const CLOCK = /^([01]\d|2[0-3])[0-5]\d$/;
 const BLANK = /\[\[([^\]]*)\]\]/g;
-/** A link that runs code or holds a page of its own. Browsers skip spaces and control characters inside the scheme. */
-const isScriptLink = (href: string): boolean => /^(javascript|vbscript|data):/i.test(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, ''));
+/** The kinds of address the notebook editor draws as a link (TipTap's own list). It leaves the address out of any other. */
+const LINK_SCHEMES: readonly string[] = ['http', 'https', 'ftp', 'ftps', 'mailto', 'tel', 'callto', 'sms', 'cid', 'xmpp'];
+/** Whether a note may hold this link: one of those kinds, or a path. Browsers skip spaces and control characters inside the scheme. */
+function isNoteLink(href: unknown): boolean {
+  if (href === undefined || href === null) return true;
+  if (typeof href !== 'string') return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href.replace(/[\u0000-\u0020\u007F-\u00A0]/g, ''))?.[1];
+  return scheme === undefined || LINK_SCHEMES.includes(scheme.toLowerCase());
+}
 const COURSE_IDS: readonly string[] = courses.map((course) => course.id);
 const SHAPE_KINDS: readonly string[] = Object.keys(KIND_DEFAULTS);
 const SWATCHES: readonly string[] = Object.keys(SWATCH_NAMES);
@@ -680,7 +687,7 @@ function checkCase(c: Checker, item: Obj, at: string, context: SetContext): void
   c.solution(item, at, [], context.sample);
 }
 
-/** Every picture in a note's document must come from this site, as the notebook's clip flow requires, and no link may run a script. */
+/** Every picture in a note's document must come from this site, as the notebook's clip flow requires, and every link must be a kind the editor draws. */
 function checkDocAddresses(c: Checker, node: Obj, at: string): void {
   if (node.type === 'image') {
     const attrs = record(node.attrs) ? node.attrs : {};
@@ -691,8 +698,8 @@ function checkDocAddresses(c: Checker, node: Obj, at: string): void {
   if (Array.isArray(node.marks)) {
     node.marks.forEach((mark, index) => {
       const href = record(mark) && mark.type === 'link' && record(mark.attrs) ? mark.attrs.href : undefined;
-      if (typeof href === 'string' && isScriptLink(href)) {
-        c.add(join(join(join(join(at, 'marks'), index), 'attrs'), 'href'), 'bad-value', 'A link in a note cannot run a script.');
+      if (!isNoteLink(href)) {
+        c.add(join(join(join(join(at, 'marks'), index), 'attrs'), 'href'), 'bad-value', 'A link in a note must be a web, email or phone address, or a path.');
       }
     });
   }
