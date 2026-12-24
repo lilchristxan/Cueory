@@ -572,6 +572,54 @@ test('CSV: import by keyboard from far down a long set brings its error into vie
   await checkBox(page, page.getByRole('menu'));
 });
 
+test('CSV: a file that cannot be read says so, and a line added while a slow file is read is kept', async ({ page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.text;
+    File.prototype.text = async function text(this: File) {
+      if (this.name === 'gone.csv') throw new DOMException('gone', 'NotReadableError');
+      if (this.name === 'slow.csv') await new Promise((done) => { (window as unknown as { finish: (value: unknown) => void }).finish = done; });
+      return read.call(this);
+    };
+  });
+  await open(page);
+  await importCsv(page, 'First line of soup');
+  const file = page.getByLabel('Import CSV file');
+  const give = (name: string) => file.setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from('Slow line of stew') });
+  await give('gone.csv');
+  await expect(page.getByRole('alert')).toHaveText('That file could not be read.');
+  await give('slow.csv');
+  await file.setInputFiles({ name: 'quick.csv', mimeType: 'text/csv', buffer: Buffer.from('Quick line of rice') });
+  await expect(page.getByText('Quick line of rice', { exact: true })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { finish: () => void }).finish());
+  await expect(page.getByText('Slow line of stew', { exact: true })).toBeVisible();
+  await expect(page.getByText('Quick line of rice', { exact: true })).toBeVisible();
+  await expect(page.getByText('First line of soup', { exact: true })).toBeVisible();
+});
+
+test('print dialog: with a break note open on top, one Escape closes only the dialog, and Tab works in the note', async ({ page }) => {
+  await open(page);
+  await importCsv(page, blanked);
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print' });
+  await expect(dialog).toBeVisible();
+  // The same shape as the real note, which waits half an hour: it closes on an Escape nobody else has used.
+  await page.evaluate(() => {
+    const note = document.createElement('div');
+    note.dataset.gloveNote = '';
+    note.innerHTML = '<a href="/breaks">note link</a><button type="button">note close</button>';
+    document.body.append(note);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.defaultPrevented) note.remove(); });
+  });
+  await page.getByRole('button', { name: 'note close' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'note link' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Close' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'note close' })).toBeVisible();
+});
+
 test('print dialog: by keyboard alone, and Escape and Tab still work after a click on plain text or the dimmed page', async ({ page }) => {
   await open(page);
   await importCsv(page, blanked);

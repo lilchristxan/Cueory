@@ -184,6 +184,10 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     return true;
   };
 
+  /** The lines and the editor as they are now, for an import that waited for its file to be read. */
+  const latest = useRef({ lines, editorHeld });
+  latest.current = { lines, editorHeld };
+
   const startEdit = (id: string) => {
     if (id !== editingId && editorHeld()) return;
     clearSelection();
@@ -287,18 +291,24 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     // Cleared before the file is read, so the same message a second time is read out again.
     setError('');
     setMessage('');
-    const contents = await (chosen.size > MAX_FILE ? null : chosen.text());
-    if (contents === null) {
+    if (chosen.size > MAX_FILE) {
+      await null; // so the error is drawn again, even when it is the same one
       setError('That file is too large.');
       return;
     }
+    const contents = await chosen.text().catch(() => null);
+    if (contents === null) {
+      setError('That file could not be read.');
+      return;
+    }
+    if (latest.current.editorHeld()) return;
     const imported = fromCsv(contents);
     if (!imported.length) {
       setError('That file has no lines.');
       return;
     }
     // The whole file goes in or none of it: a line or a set over the limit is refused rather than cut off with writing lost.
-    const result = appendImport(lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE });
+    const result = appendImport(latest.current.lines, imported, { maxLines: MAX_LINES, maxLine: MAX_LINE });
     if (!result.ok) {
       setError(result.reason === 'line'
         ? `That file has a line longer than ${MAX_LINE} characters, the most a line can have.`

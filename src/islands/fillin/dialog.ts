@@ -23,6 +23,7 @@ export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLE
     const behind = root ? [...root.children].filter((child) => child !== node && !child.contains(node)) : [];
     behind.forEach((child) => child.setAttribute('inert', ''));
     const keydown = (event: KeyboardEvent) => {
+      if (document.activeElement?.closest('[data-glove-note]')) return; // the break note can open on top, and has its own keys
       if (event.key === 'Escape') {
         event.preventDefault();
         close.current();
@@ -42,9 +43,9 @@ export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLE
         firstItem.focus();
       }
     };
-    document.addEventListener('keydown', keydown);
+    document.addEventListener('keydown', keydown, true); // first, so one Escape does not also close the break note
     return () => {
-      document.removeEventListener('keydown', keydown);
+      document.removeEventListener('keydown', keydown, true);
       behind.forEach((child) => child.removeAttribute('inert'));
       if (opener && document.contains(opener)) opener.focus();
     };
