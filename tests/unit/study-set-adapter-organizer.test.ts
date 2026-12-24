@@ -53,6 +53,13 @@ describe('sets with sort items', () => {
     expect(setToOrganizer(set)).toEqual({ sorts: [], skipped: [files[0]![1].id] });
     expect(setToOrganizerFile(set)).toBeNull();
   });
+  it('writes no file for an id the file may not hold, though the board plays it', () => {
+    const set = sampleSet();
+    sortOf(set).entries[0]!.id = 'Entry.1';
+    expect(validate(set)).toEqual([]);
+    expect(setToOrganizer(set).skipped).toEqual([]);
+    expect(setToOrganizerFile(set)).toBeNull();
+  });
   it('renames a group called "tray", which the board keeps for unsorted items', () => {
     const set = sampleSet();
     const sort = sortOf(set);

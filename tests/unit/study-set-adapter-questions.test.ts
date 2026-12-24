@@ -69,8 +69,35 @@ describe('sets with more than the player shows', () => {
     expect(view.skipped).toEqual([first!.id, third!.id, 'card-1']);
     expect(view.overallNotes).toEqual([second!.id]);
     expect(view.items).toHaveLength(1);
-    expect(setToQuestionFile(set)).toMatchObject({ file: { items: view.items }, skipped: view.skipped, overallNotes: view.overallNotes });
+    // The one question left has a choice with no explanation, which a file must have.
+    expect(setToQuestionFile(set)).toBeNull();
     expect('a' in view.items[0]!.rationales).toBe(false);
     expect(() => sampleChecker(view.items)).not.toThrow();
+  });
+  it('gives the player no more than it opens at once, and a file no more than it may hold', () => {
+    const set = sampleSet();
+    const first = mcq(set, 'single');
+    set.items = Array.from({ length: 101 }, (_, index) => ({ ...structuredClone(first), id: `q-${index}` }));
+    expect(validate(set)).toEqual([]);
+    const view = setToSampleQuestions(set);
+    expect(view.skipped).toEqual(['q-100']);
+    expect(sampleQuestionsFromData('/questions/sample.json', { status: 'sample', items: view.items }).status).toBe('ready');
+    const written = setToQuestionFile(set)!;
+    expect(written.file.items).toHaveLength(30);
+    expect(written.skipped).toHaveLength(71);
+  });
+  it.each<[string, (item: McqItem) => void]>([
+    ['a long question', (item) => { item.stem = 'x'.repeat(401); }],
+    ['a long explanation', (item) => { item.choiceRationales.a = 'x'.repeat(401); }],
+    ['a choice with no explanation', (item) => { item.choiceRationales.a = ''; }],
+  ])('leaves %s out of the file by name, though the player can use it', (_, change) => {
+    const set = sampleSet();
+    const item = mcq(set, 'single');
+    change(item);
+    expect(validate(set)).toEqual([]);
+    expect(setToSampleQuestions(set).skipped).toEqual([]);
+    const written = setToQuestionFile(set)!;
+    expect(written.skipped).toEqual([item.id]);
+    expect(written.file.items).toHaveLength(set.items.length - 1);
   });
 });
