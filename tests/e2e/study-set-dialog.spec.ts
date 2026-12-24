@@ -469,3 +469,18 @@ test('practice quiz: questions past the limit are named in their own list, and a
   await dialog(page).getByRole('button', { name: 'Import 3 questions' }).click();
   await expect(page.getByTestId('pq-live')).toHaveText('3 questions imported.');
 });
+
+test('flashcards: CSV in the menu guards a cell a spreadsheet could run, and the file reads back as it was', async ({ page }) => {
+  await openCards(page);
+  await page.locator('[data-control="front"]').first().fill('-ish');
+  await page.locator('[data-control="back"]').first().fill('Somewhat');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV' }).click()]);
+  await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+  const text = readFileSync((await saved.path())!, 'utf8');
+  expect(text).toBe("\uFEFFFront,bacK\r\n'-ish,Somewhat");
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('set.csv', text));
+  await expect(dialog(page).getByRole('list', { name: 'Cards to import' }).getByText('-ish', { exact: true })).toBeVisible();
+});

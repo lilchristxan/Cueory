@@ -59,6 +59,9 @@ export async function openFile(file: File, mode: Mode): Promise<{ source: Source
   }
 }
 
+/** The text of the tool's older file. */
+export const olderText = <M extends Mode>(mode: M, native: Natives[M]): string => toolFor(mode).older(native).text;
+
 /** A file whose every line goes in as it was written. Null when there is something to look at first, in the dialog. */
 export function readClean<M extends Mode>(source: Source, mode: M, courseId?: string): Natives[M] | null {
   const read = readSource(source, mode, { ...newInfo(), ...(courseId ? { courseId } : {}) });

@@ -16,6 +16,8 @@ export interface StudySetHandle<M extends Mode> {
   open: (how?: Opening<M>) => void;
   /** Loads the readers, for a file that may not need the dialog. Null when they cannot be loaded, or are loading already. */
   load: () => Promise<Loaded | null>;
+  /** The older CSV with a guard on its cells. Null, with a message, when the writers cannot be loaded. */
+  older: () => Promise<string | null>;
   /** Adds to what the tool holds at that moment, without the dialog. */
   add: Props<M>['onImport'];
   node: ReactNode;
@@ -84,6 +86,12 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
   return {
     open,
     load: () => (loading.current ? Promise.resolve(null) : load()),
+    older: async () => {
+      if (loading.current) return null;
+      const module = await load();
+      if (!module && live.current) window.alert(LOAD_FAILED);
+      return module && module.olderText(mode, latest.current.current);
+    },
     add: (added) => latest.current.onImport(added),
     node: (
       <>

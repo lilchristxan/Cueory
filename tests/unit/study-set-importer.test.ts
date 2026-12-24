@@ -156,6 +156,8 @@ describe('older CSV files', () => {
     expect(`${flashcardsCsv([{ front: '-ish', back: "'=1" }])}\r\n`).toBe(exportCsv(set, 'flashcards').csv);
     expect(fillInCsv([parseLine('+5 [[word]]', 'l1')])).toBe(exportCsv(set, 'fill-in').csv);
     expect(flashcardsCsv([{ front: 'Whisk', back: 'Beats eggs' }])).toBe('front,back\r\nWhisk,Beats eggs');
+    const quiz: Quiz = { title: '', questions: [{ id: 'q1', text: "'=1", explanation: '', image: '', choices: [{ id: 'c1', text: '-ish', correct: true }, { id: 'c2', text: 'B', correct: false }] }] };
+    expect(quizCsv(quiz)).toBe(exportCsv(setOf([mcq('m1', "'=1", ['-ish', 'B'], ['a'])]), 'quiz').csv);
   });
 
   it('takes the guard off the files the study-set writer makes', () => {

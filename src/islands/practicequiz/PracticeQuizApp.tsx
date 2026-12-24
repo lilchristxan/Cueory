@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
-import { quizCsv } from '../../study-set/older/quiz';
+import { hasOwnApostrophe } from '../../study-set/older/cells';
 import { Builder, type FocusRequest } from './Builder';
+import { quizToCsv } from './csv';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
 import { MoreMenu } from './MoreMenu';
@@ -195,7 +196,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     setView('take');
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     setMenu(false);
     if (!check()) return;
     // This file has no place for a picture or a one-answer select-all question, so the dialog says so first.
@@ -204,7 +205,11 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
       importer.open({ tab: 'export' });
       return;
     }
-    download(`${slug(quiz.title)}.csv`, quizCsv(used.quiz));
+    // `quizToCsv` guards its own cells, and only misses an apostrophe that is part of the text.
+    const marked = used.quiz.questions.some(({ text, explanation, choices }) => [text, explanation, ...choices.map((choice) => choice.text)].some(hasOwnApostrophe));
+    const csv = marked ? await importer.older() : quizToCsv(used.quiz);
+    if (csv === null) return;
+    download(`${slug(quiz.title)}.csv`, csv);
     // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
     moreButton.current?.focus();
   };
@@ -244,7 +249,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   );
 
   const menuItems = [
-    { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: exportCsv },
+    { id: 'csv', label: 'CSV', icon: <Icon name="download" />, onSelect: () => void exportCsv() },
     { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: openPrint, separatorBefore: true },
   ];
 

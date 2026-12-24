@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toCsv } from './csv';
 import { Icon } from './icons';
 import { LineRow, type KeyboardRange } from './LineRow';
 import { MoreMenu } from './MoreMenu';
 import {
-  addAlt, appendImport, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, unmarkBlank, type Line,
+  addAlt, appendImport, applyEdit, blanksOf, flatText, hasText, hasUnsavedWork, markableRange, markRange, newId, practiceLines, removeAlt, serializeLine, unmarkBlank, type Line,
 } from './model';
 import { Practice } from './Practice';
 import { PrintDialog } from './PrintDialog';
@@ -13,7 +14,7 @@ import { fillInStore } from './store';
 import { TopBar } from './TopBar';
 import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
-import { fillInCsv } from '../../study-set/older/fill-in';
+import { needsGuard } from '../../study-set/older/cells';
 
 interface Props {
   /** Where the Sign in to save button goes. */
@@ -294,8 +295,11 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     if (andStudy) study();
   };
 
-  const download = () => {
-    const blob = new Blob(['﻿', fillInCsv(lines.filter(hasText))], { type: 'text/csv;charset=utf-8' });
+  const download = async () => {
+    const filled = lines.filter(hasText);
+    const text = filled.some((line) => needsGuard(serializeLine(line))) ? await importer.older() : `\uFEFF${toCsv(filled)}`;
+    if (text === null) return;
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const name = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fill-in';
@@ -338,7 +342,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       trigger={<Icon name="dots" />}
       entries={[
         { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
-        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
+        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: () => void download() },
         { id: 'export-set', label: 'Export study set', icon: <Icon name="download" />, onSelect: () => { if (!editorHeld()) importer.open({ tab: 'export' }); } },
         { id: 'import', label: 'Import', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
       ]}

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { watchMedia } from '../notebook/floating';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
-import { flashcardsCsv } from '../../study-set/older/flashcards';
+import { needsGuard } from '../../study-set/older/cells';
+import { cardsToCsv } from './csv';
 import { appendCards, deckName, filledCards, hasContent, newDeck, type Deck } from './deck';
 import { ShortcutsDialog } from './Dialogs';
 import { Editor } from './Editor';
@@ -116,9 +117,12 @@ export default function FlashcardsApp({ signInHref }: Props) {
     }
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     closeMenu(true);
-    const blob = new Blob([`﻿${flashcardsCsv(cards)}`], { type: 'text/csv;charset=utf-8' });
+    const guarded = cards.some(({ front, back }) => needsGuard(front) || needsGuard(back));
+    const text = guarded ? await importer.older() : `\uFEFF${cardsToCsv(cards)}`;
+    if (text === null) return;
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -229,7 +233,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
           {menuOpen && view === 'edit' ? (
             <div ref={menu} className="fc-menu" role="menu" aria-label="More actions" onKeyDown={menuKeys}>
               <div className="fc-menu-title" aria-hidden="true">Export</div>
-              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && exportCsv()}>
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && void exportCsv()}>
                 <Icon name="file" />
                 CSV
               </button>

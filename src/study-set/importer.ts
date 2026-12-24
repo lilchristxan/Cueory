@@ -12,10 +12,10 @@ import { deckToSet } from './adapters/flashcards';
 import { backupToSet } from './adapters/notebook';
 import { quizToSet } from './adapters/practice-quiz';
 import { convertSet, type Entry } from './convert';
-import { detectFormat, MAX_CSV_BYTES, readSetCsv, type CsvFormat } from './csv';
+import { detectFormat, isGuardedHeader, MAX_CSV_BYTES, readSetCsv, type CsvFormat } from './csv';
 import { readCsv, writeCsv } from './csv-core';
 import { FILE_EXTENSION, MAX_FILE_BYTES, parse } from './json';
-import { GUARDED, unguardCell } from './older/cells';
+import { unguardCell } from './older/cells';
 import { previewOf, toolFor, type Mode, type NewSet, type Preview } from './tools';
 import { FORMAT, type McqItem, type StudyItem, type StudySet, type TermItem } from './types';
 import { validate, type Problem } from './validate';
@@ -108,7 +108,7 @@ function readCards(text: string, header: boolean, info: NewSet): Read {
   const first = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/, 1)[0] ?? '';
   const delimiter = header ? undefined : first.includes('\t') && !first.includes(',') ? '\t' : ',';
   const rows = readCsv(text, delimiter ? { delimiter } : {}).map((cells, index) => ({ row: index + 1, cells })).filter(({ cells }) => filled(cells));
-  const decode = header && rows.shift()?.cells[0]?.trim() === GUARDED.flashcards ? unguardCell : (cell: string) => cell;
+  const decode = header && isGuardedHeader('flashcards', rows.shift()?.cells ?? []) ? unguardCell : (cell: string) => cell;
   const cards = rows.map(({ row, cells }) => ({ id: `card-${row}`, front: decode(oneLine(cells[0] ?? '')), back: decode(oneLine(cells[1] ?? '')) }));
   const deck = { title: '', nextId: 1, cards };
   const unread = rows.filter(({ cells }) => !filled(cells.slice(0, 2))).map(({ cells }) => ({ text: quoted(cells), reason: 'The first two columns are empty.' }));
@@ -121,7 +121,7 @@ function readLines(text: string, plain: boolean, info: NewSet): Read {
   const rows = (plain ? source.split(/\r\n|\r|\n/).map((line) => [line]) : readCsv(source, { delimiter: ',' }))
     .map((cells, index) => ({ row: index + 1, cells })).filter(({ cells }) => filled(cells));
   const header = rows[0]?.cells[0]?.trim() === FILL_IN_HEADER ? rows.shift() : undefined;
-  const guarded = header?.cells.some((cell) => cell.trim() === GUARDED['fill-in']);
+  const guarded = header !== undefined && isGuardedHeader('fill-in', header.cells);
   const [used, empty] = [rows.filter(({ cells }) => cells[0]!.trim()), rows.filter(({ cells }) => !cells[0]!.trim())];
   const lines = used.map(({ row, cells }) => {
     const cell = cells[0]!.trim();
