@@ -162,6 +162,15 @@ describe('writing the case file again', () => {
     expect(written).toStrictEqual({ file, skipped: ['inj-copy'] });
     expect(() => validateSamples(written.file)).not.toThrow();
   });
+  it('leaves out, by name, a case with another status', () => {
+    const set = casesToSet(file, now);
+    const first = set.items[0]!;
+    first.status = 'draft';
+    expect(validate(set)).toEqual([]);
+    const written = setToCaseFile(set)!;
+    expect(written.skipped).toEqual([first.id]);
+    expect(written.file.cases.map(({ id }) => id)).not.toContain(first.id);
+  });
   it('does not mind the order of a record\'s fields', () => {
     const set = sampleSet();
     for (const item of items(set).slice(1)) item.labels = item.labels.map((label) => Object.fromEntries(Object.entries(label).reverse()) as unknown as typeof label);
