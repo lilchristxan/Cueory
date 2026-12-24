@@ -1,0 +1,145 @@
+{
+  "status": "sample",
+  "caseId": "sample-case-001",
+  "label": "Sample labs bundle for Case Study 001 (sample only, non-clinical)",
+  "timepoints": [
+    {
+      "id": "tp-arrival",
+      "label": "Arrival",
+      "stayMinutes": 0,
+      "recordedAt": "2026-01-01T08:00:00Z"
+    },
+    {
+      "id": "tp-hour-6",
+      "label": "Stay Hour 6",
+      "stayMinutes": 360,
+      "recordedAt": "2026-01-01T14:00:00Z"
+    },
+    {
+      "id": "tp-day-2",
+      "label": "Stay Day 2",
+      "stayMinutes": 1440,
+      "recordedAt": "2026-01-02T08:00:00Z"
+    }
+  ],
+  "panels": [
+    {
+      "id": "sample-panel-a",
+      "name": "Sample Panel A",
+      "category": "sample-series",
+      "analytes": [
+        {
+          "id": "sample-analyte-1",
+          "name": "Sample Analyte 1",
+          "shortName": "SA1",
+          "unit": "units/L",
+          "referenceRange": {
+            "criticalLow": 5,
+            "low": 10,
+            "high": 20,
+            "criticalHigh": 30
+          },
+          "readings": [
+            {
+              "id": "r-sa1-1",
+              "timepointId": "tp-arrival",
+              "stayMinutes": 0,
+              "recordedAt": "2026-01-01T08:00:00Z",
+              "value": 32,
+              "flag": "critical-high",
+              "note": "Sample arrival critical high"
+            },
+            {
+              "id": "r-sa1-2",
+              "timepointId": "tp-hour-6",
+              "stayMinutes": 360,
+              "recordedAt": "2026-01-01T14:00:00Z",
+              "value": 24,
+              "flag": "high"
+            },
+            {
+              "id": "r-sa1-3",
+              "timepointId": "tp-day-2",
+              "stayMinutes": 1440,
+              "recordedAt": "2026-01-02T08:00:00Z",
+              "value": 16,
+              "flag": "normal"
+            }
+          ]
+        },
+        {
+          "id": "sample-analyte-2",
+          "name": "Sample Analyte 2",
+          "shortName": "SA2",
+          "unit": "mg/unit",
+          "referenceRange": {
+            "criticalLow": 40,
+            "low": 60,
+            "high": 100
+          },
+          "readings": [
+            {
+              "id": "r-sa2-1",
+              "timepointId": "tp-arrival",
+              "stayMinutes": 0,
+              "recordedAt": "2026-01-01T08:00:00Z",
+              "value": 55,
+              "flag": "low"
+            },
+            {
+              "id": "r-sa2-2",
+              "timepointId": "tp-hour-6",
+              "stayMinutes": 360,
+              "recordedAt": "2026-01-01T14:00:00Z",
+              "value": 38,
+              "flag": "critical-low"
+            },
+            {
+              "id": "r-sa2-3",
+              "timepointId": "tp-day-2",
+              "stayMinutes": 1440,
+              "recordedAt": "2026-01-02T08:00:00Z",
+              "value": 72,
+              "flag": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sample-panel-b",
+      "name": "Sample Panel B",
+      "category": "sample-baseline",
+      "analytes": [
+        {
+          "id": "sample-analyte-3",
+          "name": "Sample Analyte 3",
+          "shortName": "SA3",
+          "unit": "score",
+          "referenceRange": {
+            "low": 100,
+            "high": 200
+          },
+          "readings": [
+            {
+              "id": "r-sa3-1",
+              "timepointId": "tp-arrival",
+              "stayMinutes": 0,
+              "recordedAt": "2026-01-01T08:00:00Z",
+              "value": 150,
+              "flag": "normal"
+            },
+            {
+              "id": "r-sa3-2",
+              "timepointId": "tp-day-2",
+              "stayMinutes": 1440,
+              "recordedAt": "2026-01-02T08:00:00Z",
+              "value": 150,
+              "flag": "normal"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

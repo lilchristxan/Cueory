@@ -1,0 +1,1 @@
+status: Math and case study conversions (plan P5b): `src/study-set/convert-math.ts` turns a sample math question or case study into questions, fill-ins and cards that carry all their givens as text, and says why when a step cannot move. Not connected to a screen yet.

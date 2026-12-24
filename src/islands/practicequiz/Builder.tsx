@@ -31,6 +31,22 @@ interface DragState {
   stop: () => void;
 }
 
+/**
+ * Focuses `target` on the next frame, after the render that adds or moves it, unless the student has gone to another
+ * control by then: a late frame (a slow phone) must never pull focus, and the keys being typed, away from them. A newer
+ * request replaces one still waiting, so two quick taps on Add choice end in the last box.
+ */
+let waitingFocus = 0;
+function focusNext(target: () => HTMLElement | null | undefined) {
+  const from = document.activeElement;
+  cancelAnimationFrame(waitingFocus);
+  waitingFocus = requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active && active !== from && active !== document.body) return;
+    target()?.focus();
+  });
+}
+
 /** The builder screen body: the title, the questions and the dashed Add question button. */
 export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem, focusRequest, onFocused }: BuilderProps) {
   const titleId = useId();
@@ -48,7 +64,7 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
     const had = document.activeElement instanceof HTMLElement && root.current?.contains(document.activeElement) ? document.activeElement : null;
     onQuiz((current) => ({ ...current, questions: moveItem(current.questions, from, to) }));
     onAnnounce(`Question moved to position ${to + 1} of ${quiz.questions.length}.`);
-    if (had) requestAnimationFrame(() => had.isConnected && document.activeElement !== had && had.focus());
+    if (had) focusNext(() => (had.isConnected && document.activeElement !== had ? had : null));
   };
 
   const remove = (index: number) => {
@@ -58,14 +74,14 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
       return { ...current, questions: left.length > 0 ? left : [blankQuestion()] };
     });
     onAnnounce(`Question ${index + 1} deleted.`);
-    if (target) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-qid="${target.id}"] textarea`)?.focus());
-    else requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[data-qid] textarea')?.focus());
+    if (target) focusNext(() => root.current?.querySelector<HTMLElement>(`[data-qid="${target.id}"] textarea`));
+    else focusNext(() => root.current?.querySelector<HTMLElement>('[data-qid] textarea'));
   };
 
   const addQuestion = () => {
     const made = blankQuestion();
     onQuiz((current) => ({ ...current, questions: [...current.questions, made] }));
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-qid="${made.id}"] textarea`)?.focus());
+    focusNext(() => root.current?.querySelector<HTMLElement>(`[data-qid="${made.id}"] textarea`));
   };
 
   // The document listeners below outlive a render, so they read the newest quiz and move through these refs. A swap sets
@@ -212,10 +228,12 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
     if (!canAddChoice) return;
     const made = blankChoice();
     onChange((current) => ({ ...current, choices: [...current.choices, made] }));
-    requestAnimationFrame(() => document.getElementById(`${base}-${made.id}`)?.focus());
+    focusNext(() => document.getElementById(`${base}-${made.id}`));
   };
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    // With Alt the card's own shortcut (onCardKey) moves it. Moving it here too would put it straight back.
+    if (event.altKey) return;
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       onMove(index - 1);
@@ -339,7 +357,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
                     const neighbour = question.choices[c + 1] ?? question.choices[c - 1];
                     onChange((current) => ({ ...current, choices: current.choices.filter((item) => item.id !== choice.id) }));
                     onAnnounce(`Choice ${letter(c)} removed.`);
-                    requestAnimationFrame(() => (neighbour ? document.getElementById(`${base}-${neighbour.id}`) : null)?.focus());
+                    focusNext(() => (neighbour ? document.getElementById(`${base}-${neighbour.id}`) : null));
                   }}
                 >
                   <Icon name="close" size={18} />
