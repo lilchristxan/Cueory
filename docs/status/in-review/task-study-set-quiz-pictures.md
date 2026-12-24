@@ -1,0 +1,1 @@
+status: Practice quiz pictures travel with study sets (Worker 3, #1699): `Builder.tsx` embeds picked pictures via `src/study-set/embed-picture.ts`, `quizToSet` enforces the 25-picture cap, and `exportFiles` enforces the 8 MB JSON limit while naming any pictures left out.

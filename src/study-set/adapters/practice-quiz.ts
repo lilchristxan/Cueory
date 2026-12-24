@@ -5,6 +5,7 @@
  * is missing. Only questions and choices with nothing in them are left out, as the quiz itself does.
  */
 import type { Choice, Question, Quiz } from '../../islands/practicequiz/quiz';
+import { EMBEDDED, isEmbedded } from '../picture';
 import type { Asset, ChoiceId, McqItem, StudyItem, StudySet } from '../types';
 
 export interface NewSet {
@@ -81,12 +82,22 @@ function addAsset(assets: Map<string, Asset>, asset: Asset): string {
 export function quizToSet(quiz: Quiz, { id, now }: NewSet): QuizExport {
   const assets = new Map<string, Asset>();
   const picturesLeftOut: string[] = [];
+  let embeddedCount = 0;
   const items = (quiz.questions as QuizQuestion[]).filter((question) => !isBlank(question)).map((question) => {
     const item = mcqItem(question, now);
     if (question.image === '') return item;
     if (question.asset?.path !== question.image) {
       picturesLeftOut.push(question.id);
       return item;
+    }
+    const existing = [...assets.values()].find((entry) => sameAsset(entry, question.asset!));
+    if (existing) return { ...item, image: existing.id };
+    if (isEmbedded(question.asset.path)) {
+      if (embeddedCount >= EMBEDDED.perSet) {
+        picturesLeftOut.push(question.id);
+        return item;
+      }
+      embeddedCount += 1;
     }
     return { ...item, image: addAsset(assets, question.asset) };
   });

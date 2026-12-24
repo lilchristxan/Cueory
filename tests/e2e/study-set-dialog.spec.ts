@@ -125,9 +125,32 @@ test('practice quiz: a CSV with a picture in the quiz opens Export first and say
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'CSV' }).click();
   await expect(page.getByRole('dialog', { name: 'Export questions' })).toBeVisible();
-  await expect(dialog(page).getByText('Not exported: 1 picture.')).toHaveCount(3);
+  await expect(dialog(page).getByText('Not exported: 1 picture.')).toHaveCount(1);
+  await expect(dialog(page).getByText(/Not exported: 1 picture/)).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused();
+});
+
+test('practice quiz: a picture added to a question travels in .cueory.json and comes back on import', async ({ page }) => {
+  await go(page, '/practice-quiz');
+  await page.getByRole('button', { name: 'Import' }).click();
+  await dialog(page).getByRole('textbox', { name: 'Paste your questions' }).fill('Which tool flips food?\n*Spatula\nZester');
+  await dialog(page).getByRole('button', { name: 'Import 1 question' }).click();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('.pq-app img[src^="data:image/"]').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Export study set' }).click();
+  const [saved] = await Promise.all([page.waitForEvent('download'), dialog(page).getByRole('button', { name: 'Save as JSON' }).click()]);
+  const jsonText = readFileSync((await saved.path())!, 'utf8');
+  expect(jsonText).toContain('data:image/');
+
+  await go(page, '/practice-quiz');
+  await page.getByRole('button', { name: 'Import' }).click();
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  await dialog(page).getByLabel('Choose a file to import').setInputFiles(file('quiz-with-pic.cueory.json', jsonText));
+  await expect(page.locator('.pq-app img[src^="data:image/"]').first()).toBeVisible();
 });
 
 test('fill-in: a set with other items opens the dialog first, and nothing is added until Import', async ({ page }) => {
