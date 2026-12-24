@@ -248,6 +248,10 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { item(set, 'diagram').links[0].id = 's1'; }, 'duplicate-id', 'items[6].links[0].id');
     expectOnly((set) => { item(set, 'sort').entries[1].id = 'apple'; }, 'duplicate-id', 'items[5].entries[1].id');
   });
+  it('bad-time: a day that does not exist', () => {
+    for (const day of ['2026-02-31', '2026-02-29', '2026-04-31']) expectOnly((set) => { set.created = `${day}T00:00:00Z`; }, 'bad-time', 'created');
+    expect(codes((set) => { set.created = '2028-02-29T23:59:59.999Z'; })).toEqual([]);
+  });
   it('bad-time', () => {
     expectOnly((set) => { set.created = '18 Dec 2026'; }, 'bad-time', 'created');
     expectOnly((set) => { item(set, 'term').updated = '2026-13-40T99:00:00Z'; }, 'bad-time', 'items[0].updated');
