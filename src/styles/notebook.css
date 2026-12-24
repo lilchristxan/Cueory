@@ -234,7 +234,7 @@ button.nb-row-icon:hover { color: var(--color-ink); }
 .nb-link-error { flex-basis: 100%; padding: var(--nb-rem-250) var(--nb-rem-500); }
 
 /* ---- the phone: bottom bar and sheet ---- */
-.nb-tools { position: sticky; bottom: 0; z-index: 30; display: flex; align-items: center; height: var(--nb-tools-height); box-sizing: border-box; padding: 0 var(--nb-rem-500); border-top: var(--nb-px-1) solid var(--color-line); background: var(--color-surface); }
+.nb-tools { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; height: var(--nb-tools-height); box-sizing: border-box; padding: 0 var(--nb-rem-500); border-top: var(--nb-px-1) solid var(--color-line); background: var(--color-surface); }
 .nb-tool { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0; height: var(--nb-tool-height); padding: 0; border: 0; background: transparent; color: var(--color-ink); font-size: var(--nb-tool-size); font-weight: 700; line-height: 1.5; }
 .nb-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; box-sizing: border-box; max-height: 80dvh; padding: var(--nb-rem-500) var(--nb-rem-500) var(--nb-rem-1000); overflow-y: auto; border: var(--nb-px-1) solid var(--color-control); border-bottom: 0; border-radius: var(--nb-rem-1250) var(--nb-rem-1250) 0 0; background: var(--color-surface); }
 .nb-sheet-grip { width: var(--nb-rem-2500); height: var(--nb-rem-250); margin: var(--nb-rem-250) auto var(--nb-rem-500); border-radius: var(--nb-rem-125); background: var(--color-ink-soft); }
