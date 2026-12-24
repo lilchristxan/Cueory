@@ -1,0 +1,1 @@
+status: Diagram adapter (plan P7b): `src/study-set/adapters/diagram.ts` turns the diagram editor's shapes and links into a study set item and back, and names anything the editor cannot hold. JSON only. Not connected to a screen yet.

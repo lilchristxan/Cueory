@@ -1,0 +1,1 @@
+status: E2E test hardening: treat AbortError as settled in `footer-theme-slider.spec.ts` (#1595), verify body scroll lock before clicking in `menu-scroll-lock.spec.ts`, and call `keepSkyStill` in `escape-closes-all.spec.ts` and `promo.spec.ts` (#1686).

@@ -22,6 +22,8 @@ export function useNotesFixture() {
     stdin: { contents: "import { startNotesDock } from './src/scripts/notesdock.ts'; void startNotesDock();", resolveDir: process.cwd(), loader: 'ts' },
     bundle: true, write: false, format: 'esm', splitting: true, outdir: 'out', platform: 'browser', jsx: 'automatic', logLevel: 'silent',
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+    // The practice quiz's template, which Vite reads with "?raw".
+    loader: { '.csv': 'text' },
     define: {
       'process.env.NODE_ENV': '"production"',
       'import.meta.env.PUBLIC_SUPABASE_URL': JSON.stringify(PROJECT),

@@ -46,7 +46,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   await expect(field).toBeFocused();
   await field.pressSequentially('pencl');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('almost. check the spelling.');
+  await expect(feedback).toHaveText('Almost. Check the spelling.');
   await expectAssociated();
   await expect(field).toBeFocused();
   await expect(next).toHaveCount(0);

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sizeOf } from './projects';
+import { pickTool } from './board-tools';
 
 const pages = (JSON.parse(readFileSync('content/samples/math-practice.json', 'utf8')) as { pages: Array<{ module: string; activity: string }> }).pages;
 
@@ -18,8 +19,8 @@ test('the writing area opens blank, and no pop-up hint ever covers it', async ({
   await expect(page.getByTestId('board-seed')).toHaveCount(0);
   await expect(page.getByTestId('board-pad')).toHaveAttribute('data-strokes', '0');
   await expect(page.getByTestId('board-strokes').locator('path.mb-stroke')).toHaveCount(0);
-  for (const name of [/^Eraser/, /^Highlighter/]) {
-    await page.getByRole('button', { name }).first().click(); // the covering tool is on: still no pop-up
+  for (const id of ['eraser', 'hi'] as const) {
+    await pickTool(page, id); // the covering tool is on: still no pop-up
     await expect(page.getByTestId('board-hint')).toHaveCount(0);
   }
   await expect(page.getByTestId('board-hint')).toHaveCount(0);

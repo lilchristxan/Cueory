@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { courses } from '../config/courses';
+import '../styles/skyink.css';
 ---
 
-<Layout title="Courses" description="Nursing courses on cueory.">
+<Layout title="Courses" description="Nursing courses on cueory." sky>
   <div class="mx-auto max-w-3xl space-y-8 py-8">
-    <div class="space-y-2">
-      <h1 class="text-2xl text-ink">Courses</h1>
+    <div class="courses-intro flex flex-col items-center space-y-2">
+      <h1 id="courses-heading" class="max-w-full text-2xl text-ink">Courses</h1>
       <a href="/coming-soon" class="inline-flex min-h-11 items-center underline">Coming soon page</a>
     </div>
 
@@ -52,3 +53,9 @@ import { courses } from '../config/courses';
     </div>
   </div>
 </Layout>
+
+<script>
+  import { connectSkyThemePicker } from '../scripts/skyink';
+
+  connectSkyThemePicker(document.documentElement);
+</script>

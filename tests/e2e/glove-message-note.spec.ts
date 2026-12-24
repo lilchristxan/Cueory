@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
 import { VISIT_STORAGE_KEY } from '../../src/islands/stickynotekeys';
+import { keepSkyStill } from './clock';
+import { renderedSize } from './tap-target-rules';
 
 // The message-glove note: 30 minutes into a visit, then every 30 minutes, on every page except games (src/islands/
 // stickynote.ts has the rules; src/components/GloveNote.astro shows it). Playwright's clock jumps the 30 minutes.
@@ -11,6 +13,7 @@ const note = (page: Page) => page.getByTestId('glove-note');
 
 /** Fake time from START; the launch-list pop-up and promo panel count as already seen so they never get in the way. */
 async function openAt(page: Page, path: string) {
+  await keepSkyStill(page);
   await page.clock.install({ time: new Date(START) });
   await page.addInitScript((key) => {
     try {
@@ -186,12 +189,13 @@ test('has 44 px targets, a visible focus ring, never scrolls sideways and stays 
   // makes a 44 px button read 43.99998 px (seen once in CI).
   await note(page).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)).then(() => undefined));
   const close = note(page).getByRole('button', { name: 'close glove note' });
-  const closeBox = (await close.boundingBox())!;
-  expect(closeBox.width).toBeGreaterThanOrEqual(44);
-  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  const closeSize = await renderedSize(close);
+  expect(closeSize.width).toBeGreaterThanOrEqual(44);
+  expect(closeSize.height).toBeGreaterThanOrEqual(44);
   const linkBox = (await note(page).getByRole('link').boundingBox())!;
-  expect(linkBox.width).toBeGreaterThanOrEqual(44);
-  expect(linkBox.height).toBeGreaterThanOrEqual(44);
+  const linkSize = await renderedSize(note(page).getByRole('link'));
+  expect(linkSize.width).toBeGreaterThanOrEqual(44);
+  expect(linkSize.height).toBeGreaterThanOrEqual(44);
   const view = page.viewportSize()!;
   expect(linkBox.x).toBeGreaterThanOrEqual(0);
   expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(view.width);
@@ -488,9 +492,11 @@ for (const size of centredSizes) {
     expect(box.x + box.width).toBeLessThanOrEqual(size.width - 12);
     expect(box.y + box.height).toBeLessThanOrEqual(size.height - 12);
     // The close button is whole, at least 44 x 44, inside the window and inside the glove's box.
-    const closeBox = (await note(page).getByRole('button', { name: 'close glove note' }).boundingBox())!;
-    expect(closeBox.width).toBeGreaterThanOrEqual(44);
-    expect(closeBox.height).toBeGreaterThanOrEqual(44);
+    const closeButton = note(page).getByRole('button', { name: 'close glove note' });
+    const closeBox = (await closeButton.boundingBox())!;
+    const closeSize = await renderedSize(closeButton);
+    expect(closeSize.width).toBeGreaterThanOrEqual(44);
+    expect(closeSize.height).toBeGreaterThanOrEqual(44);
     expect(closeBox.x).toBeGreaterThanOrEqual(box.x - 1);
     expect(closeBox.y).toBeGreaterThanOrEqual(box.y - 1);
     expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(box.x + box.width + 1);

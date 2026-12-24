@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
-import type { Clip } from './notebook/clips';
+import { ClipPicker } from './notebook/ClipPicker';
+import { insertClip, type Clip } from './notebook/clips';
 import NotebookApp from './notebook/NotebookApp';
 import { Icon } from './notebook/icons';
 import { percent, limits, widthFromKey, widthFromPointer } from './notebook/panelmath';
 import '../styles/notebook.css';
 import '../styles/notes-panel.css';
+
+const clipTools = { ClipPicker, insertClip };
 
 interface Props {
   width: number;
@@ -66,7 +69,7 @@ export default function NotesPanel({ width, viewport, signInHref, onWidth, onClo
         <Icon name="close" />
       </button>
       <div className="notes-panel-body">
-        <NotebookApp compact signInHref={signInHref} previewAllowed={false} clip={clip} onClipDone={onClipDone} />
+        <NotebookApp compact signInHref={signInHref} previewAllowed={false} clip={clip} clipTools={clipTools} onClipDone={onClipDone} />
       </div>
     </>
   );
