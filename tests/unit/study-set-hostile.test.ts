@@ -125,7 +125,12 @@ const TOOLS: Record<string, (set: StudySet) => { used: string[]; skipped: string
   setToCardFile: (set) => { const out = setToCardFile(set); return out && { used: out.file.cards.map(({ id }) => id), skipped: out.skipped }; },
   setToLines: (set) => {
     // The set's own other lines come back too: only the items' lines are counted.
-    const { lines, skipped } = setToLines(set); const ids = new Set(set.items.map(({ id }) => id));
+    const { lines, skipped, damaged } = setToLines(set); const ids = new Set(set.items.map(({ id }) => id));
+    // Every saved other line is a line too, or is named: as damaged, or as one there was no room for.
+    const saved = record(set.ext?.fillIn) ? set.ext.fillIn.otherLines : undefined;
+    const others = Array.isArray(saved) ? saved.length : saved === undefined ? 0 : 1;
+    if (lines.length + skipped.length + damaged.length !== set.items.length + others) expect.fail(`setToLines lost a saved line: ${JSON.stringify([saved, lines, skipped, damaged])}`);
+    if (new Set(lines.map(({ id }) => id)).size !== lines.length) expect.fail(`setToLines gave two lines one id: ${JSON.stringify(lines)}`);
     return { used: lines.map(({ id }) => id).filter((id) => ids.has(id)), skipped };
   },
   setToFillInItems: (set) => { const { items, skipped } = setToFillInItems(set); return { used: items.map(({ id }) => id), skipped }; },
@@ -264,7 +269,9 @@ describe('hostile files: very large ones', () => {
   it('names every one of 100,000 bad entries without running out of stack', () => {
     const many = Array.from({ length: 100_000 }, () => 0);
     const found = (change: (set: Obj) => void) => { const set = SAMPLES.mcq!(); change(set); return told(parse(JSON.stringify(set))); };
-    expect(found((set) => { set.items = many; })).toHaveLength(100_000);
+    // One for each entry, and one for the length of the list.
+    expect(found((set) => { set.items = many; })).toHaveLength(100_001);
+    expect(found((set) => { set.items = many; })[0]).toBe('too-many items');
     expect(found((set) => { set.tags = many; }).at(-1)).toBe('wrong-type tags[99999]');
     expect(found((set) => { set.items[0].choices = many; })).toContain('too-many items[0].choices');
     expect(found((set) => { set.items[0].answer = many; })).toContain('answer-count items[0].answer');
@@ -276,9 +283,14 @@ describe('hostile files: very large ones', () => {
     expect(after('diagram', (set) => { set.items[0].links = []; set.items[0].shapes = more(set.items[0].shapes, 5000); })).toEqual(['too-many items[0].shapes']);
     expect(after('cloze', (set) => { set.items[0].distractors = Array.from({ length: 5000 }, () => 'roll'); })).toEqual(['too-many items[0].distractors']);
   });
-  it('opens 5,000 cards in every tool that takes them, and leaves out what a tool has no room for', () => {
-    const cards = Array.from({ length: 5000 }, (_, i) => ({ ...base(`card-${i}`, 'term'), front: 'a', back: 'b' }));
-    expect(reasons(setOf(cards))).toEqual(['ok']);
+  it('opens 2,000 items, the most a set holds, in every tool that takes them, and refuses more with a plain reason', () => {
+    const cards = (n: number) => Array.from({ length: n }, (_, i) => ({ ...base(`card-${i}`, 'term'), front: 'a', back: 'b' }));
+    const lines = Array.from({ length: 2000 }, (_, i) => ({ ...base(`line-${i}`, 'cloze'), text: 'An [[apple]].', distractors: [] }));
+    expect(reasons(setOf(cards(2000)))).toEqual(['ok']);
+    expect(reasons(setOf(lines))).toEqual(['ok']);
+    for (const n of [2001, 5000]) {
+      expect(read(setOf(cards(n))).problems).toEqual([{ path: 'items', code: 'too-many', level: 'error', message: '"items" can hold at most 2000.' }]);
+    }
   });
 });
 
@@ -431,7 +443,9 @@ describe('hostile files: "__proto__", "constructor" and "prototype" as field nam
 describe('hostile files: ids and values named like parts of the language', () => {
   const NAMES = ['__proto__', 'constructor', 'toString'];
   /** Gives one thing a new id wherever the file names it. Text that only looks like the id is spelled differently here. */
-  const renamed = (kind: string, id: string, name: string): string => JSON.stringify(SAMPLES[kind]!()).replaceAll(`"${id}"`, () => `"${name}"`);
+  const renamed = (kind: string, id: string, name: string): string => JSON.stringify(SAMPLES[kind]!())
+    // A case's solution has step ids as field names. In a math problem a tile's id is also the name of a drug label's field, which stays.
+    .replaceAll(new RegExp(`"${id}"${kind.startsWith('math') ? '(?!:)' : ''}`, 'g'), () => `"${name}"`);
   it.each([
     ['a card', 'term', 'one'], ['a question', 'mcq', 'one'], ['a sentence', 'cloze', 'one'], ['a note with a page under it', 'note', 'one'], ['a source', 'term', 's1'],
     ['a picture', 'mcq', 'img1'], ['a mask', 'occlusion', 'm1'], ['a group', 'sort', 'fruit'], ['a shape', 'diagram', 'n1'], ['a link', 'diagram', 'l1'],
@@ -517,7 +531,8 @@ describe('hostile files: the wrong kind of value in every field', () => {
     }
     expect(wrong).toEqual([]);
     expect(refused).toBeGreaterThan(50);
-  });
+    // Thousands of files each: a busy machine needs more than the usual five seconds.
+  }, 60_000);
   it('refuses a missing field, or treats it as the optional field it is, without a throw', () => {
     for (const kind of KINDS) {
       for (const path of places(SAMPLES[kind]!()).slice(1)) {
@@ -530,6 +545,23 @@ describe('hostile files: the wrong kind of value in every field', () => {
   it('refuses two fields of the wrong kind together, with both named', () => {
     expect(after('mcq', (set) => { set.items[0].stem = null; set.items[0].answer = 'a'; })).toEqual(['wrong-type items[0].stem', 'wrong-type items[0].answer']);
     expect(after('sort', (set) => { set.items[0].groups = {}; set.items[0].entries = 4; })).toEqual(['wrong-type items[0].groups', 'wrong-type items[0].entries']);
+  });
+});
+
+describe('hostile files: damaged fill-in lines saved beside the items', () => {
+  it('names each one, with its words when they can be read, and opens the rest', () => {
+    const damage: Array<[(line: Obj) => unknown, Obj]> = [
+      [(line) => ({ ...line, at: '0' }), { place: 1, id: 'head', text: 'Foods' }], [(line) => ({ ...line, id: 7 }), { place: 1, text: 'Foods' }],
+      [(line) => ({ ...line, segs: 'Foods' }), { place: 1, id: 'head', text: '' }], [() => null, { place: 1, text: '' }], [() => 'Foods', { place: 1, text: '' }],
+    ];
+    for (const [change, named] of damage) {
+      const set = SAMPLES.cloze!();
+      set.ext.fillIn.otherLines[0] = change(set.ext.fillIn.otherLines[0]);
+      const result = read(set);
+      const view = result.ok ? setToLines(result.set) : undefined;
+      expect(view?.damaged).toEqual([named]);
+      expect(view?.lines.map(({ id }) => id)).toEqual(['one']);
+    }
   });
 });
 

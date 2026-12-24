@@ -369,6 +369,8 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
     if (outcome.list === 'tooLong') entry.limit = outcome.limit;
     result[outcome.list].push(entry);
   };
+  const full = (more: number): boolean => out.length + more > LIMITS.set.items.max;
+  const noRoom = (): Outcome => refuse(`The new set is full: it can hold at most ${LIMITS.set.items.max} items.`);
   /** Checks what a rule made against the target's limits, then adds it: all of a source's items, or none. */
   const add = (outcome: Outcome, sourceId: string): Outcome => {
     if (outcome.list !== 'converted' && outcome.list !== 'defaulted') return outcome;
@@ -377,6 +379,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
       if (limit !== undefined) return tooLong('Part of it would be over a limit.', limit);
       if (hasEmptyText(item)) return refuse('Part of it would be empty.');
     }
+    if (full(outcome.items.length)) return noRoom();
     for (const item of outcome.items) {
       out.push({ ...item, id: newId(sourceId, target, opts.idPrefix ?? '', taken), derivedFrom: sourceId, created: now, updated: now });
     }
@@ -390,6 +393,7 @@ export function convertSet(set: StudySet, target: ItemKind, opts: ConvertOptions
     if (item.kind === target) {
       const limit = overLimit(item);
       if (limit !== undefined) report(item.id, tooLong('It is over a limit.', limit));
+      else if (full(1)) report(item.id, noRoom());
       else {
         out.push(structuredClone(item));
         report(item.id, made('converted', 'Already this kind.', []));
