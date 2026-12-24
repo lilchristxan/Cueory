@@ -111,14 +111,28 @@ export function cardFileToSet(file: CardFile, now: string): StudySet {
   };
 }
 
-/** The card file a set was made from, with the set's present title and cards, and the ids of the items it leaves out. Null when it did not come from one. */
+/** The `cards` collection's limits in src/content.config.ts, which a file must meet to build. A study set allows more. */
+const FILE = { front: 300, back: 600, blank: 120, id: /^[a-z0-9-]+$/ } as const;
+
+function fitsFile({ id, front, back, blank }: CardFile['cards'][number]): boolean {
+  const word = blank?.trim();
+  return FILE.id.test(id) && front.length <= FILE.front && back.length <= FILE.back
+    && (word === undefined || (word !== '' && word.length <= FILE.blank && back.includes(word)));
+}
+
+/**
+ * The card file a set was made from, with the set's present title and cards, and the ids of the items a file cannot
+ * hold. Null when the set did not come from one, or no card fits.
+ */
 export function setToCardFile(set: StudySet): { file: CardFile; skipped: string[] } | null {
   const saved = set.ext?.cardFile;
   if (!record(saved) || typeof saved.id !== 'string' || typeof saved.lesson !== 'string') return null;
   if (typeof saved.status !== 'string' || !Object.hasOwn(ITEM_STATUS, saved.status)) return null;
-  const cards = set.items.filter(isTerm).map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) }));
+  const cards = set.items.filter(isTerm).map(({ id, front, back, blank }) => ({ id, front, back, ...(blank === undefined ? {} : { blank }) })).filter(fitsFile);
+  if (cards.length === 0) return null;
+  const kept = new Set(cards.map(({ id }) => id));
   return {
     file: { id: saved.id, lesson: saved.lesson, title: set.title, status: saved.status as ContentStatus, cards },
-    skipped: set.items.filter((item) => !isTerm(item)).map((item) => item.id),
+    skipped: set.items.filter(({ id }) => !kept.has(id)).map(({ id }) => id),
   };
 }

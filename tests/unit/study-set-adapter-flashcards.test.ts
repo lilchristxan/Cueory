@@ -51,6 +51,27 @@ describe('lesson card files', () => {
   });
 });
 
+describe('writing a card file after edits', () => {
+  it.each<[string, (item: TermItem) => void]>([
+    ['a front over 300 characters', (item) => { item.front = 'x'.repeat(301); }],
+    ['a back over 600 characters', (item) => { item.back = 'x'.repeat(601); delete item.blank; }],
+    ['a blank over 120 characters', (item) => { item.blank = 'x'.repeat(121); item.back = item.blank; }],
+    ['a capital in its id', (item) => { item.id = 'Card.1'; }],
+  ])('leaves out a card with %s, by name, and flashcards still open it', (_, change) => {
+    const set = cardFileToSet(files.find(([, file]) => file.cards.length > 1)![1], now);
+    const item = set.items[0] as TermItem;
+    change(item);
+    expect(validate(set)).toEqual([]);
+    expect(setToDeck(set).skipped).toEqual([]);
+    const written = setToCardFile(set)!;
+    expect(written.skipped).toEqual([item.id]);
+    expect(written.file.cards).toHaveLength(set.items.length - 1);
+  });
+  it('is null when no card fits, because a file needs at least one', () => {
+    expect(setToCardFile({ ...cardFileToSet(files[0]![1], now), items: [] })).toBeNull();
+  });
+});
+
 describe('the flashcards builder', () => {
   it('writes this exact card item', () => {
     const set = deckToSet(sampleDeck(), info);
