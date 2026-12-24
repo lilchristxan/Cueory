@@ -34,6 +34,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [live, setLive] = useState('');
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -93,7 +94,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
       event.preventDefault();
       closeMenu(true);
     } else if (event.key === 'Tab') {
-      closeMenu(false);
+      // Back to the button first, so Tab carries on from there and not from where the menu sat in the page.
+      closeMenu(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
@@ -254,12 +256,14 @@ export default function FlashcardsApp({ signInHref }: Props) {
             {saveButton}
           </div>
         ) : null}
+        <p className="sr-only" role="status" data-testid="flashcards-live">{live}</p>
         {importOpen ? (
           <ImportDialog
             onClose={() => setImportOpen(false)}
             onImport={(pairs) => {
               setDeck((current) => appendCards(current, pairs));
               setImportOpen(false);
+              setLive(`${pairs.length} ${pairs.length === 1 ? 'card' : 'cards'} imported.`);
             }}
           />
         ) : null}

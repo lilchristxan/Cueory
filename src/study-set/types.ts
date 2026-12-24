@@ -72,8 +72,11 @@ export const CASE_STEP_KINDS = [
   'check-label',
 ] as const;
 
-/** Answer fields of a `math` item. They belong in `solution{}`, never on the item itself. */
-export const MATH_ANSWER_FIELDS = ['rightFactor', 'result', 'target', 'rightIndex', 'feedRight', 'feedWrong', 'why'] as const;
+/**
+ * Answer fields of a `math` item. They belong in `solution{}`, never on the item itself. The dose of `measure-it` is
+ * `targetV` in the engine (`lib/math-board/problems.ts`); `target` is the plan's name for it, so it is refused too.
+ */
+export const MATH_ANSWER_FIELDS = ['rightFactor', 'result', 'target', 'targetV', 'rightIndex', 'feedRight', 'feedWrong', 'why'] as const;
 /** Answer fields of a case step (the shape in `lib/medkit/types.ts`). They belong in the item's `solution{}`. */
 export const CASE_STEP_ANSWER_FIELDS = ['answer', 'target', 'targetHalves', 'mismatch'] as const;
 
