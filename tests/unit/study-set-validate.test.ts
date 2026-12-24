@@ -509,6 +509,13 @@ describe('study set: note documents', () => {
     }
   });
   it('rejects a picture with no path', () => expectOnly(doc([{ type: 'image' }]), 'not-same-site', 'items[9].doc.content[0].attrs.src'));
+  it('rejects a link that runs a script, and accepts ordinary ones', () => {
+    const link = (href: string) => doc([{ type: 'paragraph', content: [{ type: 'text', text: 'Bees', marks: [{ type: 'link', attrs: { href } }] }] }]);
+    for (const href of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,x']) {
+      expectOnly(link(href), 'bad-value', 'items[9].doc.content[0].content[0].marks[0].attrs.href');
+    }
+    for (const href of ['https://example.org', '/learn', '#top', 'mailto:a@example.org', 'learn/javascript:notes']) expect(codes(link(href)), href).toEqual([]);
+  });
   it('finds pictures inside other nodes', () => {
     expectOnly(doc([{ type: 'toggle', content: [{ type: 'toggleSummary' }, { type: 'toggleBody', content: [{ type: 'image', attrs: { src: 'https://example.org/a.png' } }] }] }]), 'not-same-site', 'items[9].doc.content[0].content[1].content[0].attrs.src');
   });
