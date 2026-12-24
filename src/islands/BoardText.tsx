@@ -387,15 +387,15 @@ export default function BoardText({ m, redraw, active }: BoardTextProps) {
           </F>
           <div className="tx-vr" aria-hidden="true" />
           <F label="Highlight" onClick={() => toggleMenu('hl')} testId="tx-highlight" extra={{ 'data-stack': true, 'aria-haspopup': 'true', 'aria-expanded': menu === 'hl' }} menu={menu === 'hl' ? (
-              <span className="tx-menu" data-row role="group" aria-label="Highlight colours">
+              <span className="tx-menu" data-row role="group" aria-label="Highlight colors">
                 {HIGHLIGHT_NAMES.map((n, i) => (<button type="button" key={n} className="bt-f" aria-label={n} aria-pressed={cur.h === i} onMouseDown={keep} onClick={() => inline('h', i)} data-testid={`tx-hl-${i}`}><span className="tx-swatch" data-hl={i} aria-hidden="true" /></button>))}
                 <button type="button" className="bt-f" aria-label="No highlight" onMouseDown={keep} onClick={() => inline('h', undefined)} data-testid="tx-hl-none">None</button>
               </span>
             ) : null}>
             <TextGlyph name="highlight" className="tx-hl" /><span className="tx-swatch" data-hl={cur.h ?? 0} aria-hidden="true" />
           </F>
-          <F label="Text colour" onClick={() => toggleMenu('color')} testId="tx-color" extra={{ 'data-stack': true, 'aria-haspopup': 'true', 'aria-expanded': menu === 'color' }} menu={menu === 'color' ? (
-              <span className="tx-menu" data-row role="group" aria-label="Text colours">
+          <F label="Text color" onClick={() => toggleMenu('color')} testId="tx-color" extra={{ 'data-stack': true, 'aria-haspopup': 'true', 'aria-expanded': menu === 'color' }} menu={menu === 'color' ? (
+              <span className="tx-menu" data-row role="group" aria-label="Text colors">
                 {TEXT_COLOR_NAMES.map((n, i) => (<button type="button" key={n} className="bt-f" aria-label={n} aria-pressed={(cur.c ?? 0) === i} onMouseDown={keep} onClick={() => inline('c', i === 0 ? undefined : i)} data-testid={`tx-color-${i}`}><span className="tx-swatch" data-c={i} aria-hidden="true" /></button>))}
               </span>
             ) : null}>
