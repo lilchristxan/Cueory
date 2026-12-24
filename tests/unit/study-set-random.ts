@@ -4,6 +4,7 @@
  */
 import mathCases from '../../content/samples/math-cases.json';
 import mathPractice from '../../content/samples/math-practice.json';
+import { withoutWorking } from '../../src/study-set/adapters/math';
 import { CASE_STEP_ANSWER_FIELDS, CHOICE_IDS, MATH_ANSWER_FIELDS, type StudySet } from '../../src/study-set/types';
 
 type Obj = Record<string, any>;
@@ -91,7 +92,8 @@ export function randomSet(seed: number): StudySet {
     }),
     math: (id) => {
       const { rest, solution } = split(pick(Object.values(mathPractice.problems)) as Obj, MATH_ANSWER_FIELDS);
-      return { ...rest, ...common(id, 'math'), ...(sample ? { solution } : {}) };
+      // Only a sample may show an answer or its working.
+      return { ...(sample ? rest : withoutWorking(rest.activity, rest)), ...common(id, 'math'), ...(sample ? { solution } : {}) };
     },
     case: (id) => {
       const data = pick(mathCases.cases);

@@ -6,6 +6,9 @@ import questions from '../../content/questions/study-skills-01.json';
 import mathCases from '../../content/samples/math-cases.json';
 import mathPractice from '../../content/samples/math-practice.json';
 import { CASE_STEP_ANSWER_FIELDS, LIMITS, MATH_ANSWER_FIELDS } from '../../src/study-set/types';
+import type { ActivityId, Problem as MathProblem } from '../../src/lib/math-board/problems';
+import { problemsToSet, withoutWorking } from '../../src/study-set/adapters/math';
+import { parse } from '../../src/study-set/json';
 import { validate, type Problem, type ProblemCode } from '../../src/study-set/validate';
 
 type Obj = Record<string, any>;
@@ -367,15 +370,15 @@ describe('study set: every problem code', () => {
     expectOnly((set) => { delete item(set, 'note', 1).trashed; }, 'trashed-at-without-trash', 'items[10].trashedAt');
   });
   it('solution-not-allowed', () => {
-    const withoutCase = (set: Obj) => { set.sample = false; set.items.splice(8, 1); };
+    const withoutCase = (set: Obj) => { set.sample = false; set.items.splice(8, 1); item(set, 'math').crossed = []; };
     expect(codes(withoutCase)).toEqual(['solution-not-allowed items[7].solution']);
     expect(codes((set) => { withoutCase(set); delete item(set, 'math').solution; })).toEqual([]);
   });
   it('sample-only: a case is never in a non-sample set, with or without a solution', () => {
-    expect(codes((set) => { set.sample = false; })).toEqual([
+    expect(codes((set) => { set.sample = false; item(set, 'math').crossed = []; })).toEqual([
       'solution-not-allowed items[7].solution', 'sample-only items[8]', 'solution-not-allowed items[8].solution',
     ]);
-    expectOnly((set) => { set.sample = false; delete item(set, 'math').solution; delete item(set, 'case').solution; }, 'sample-only', 'items[8]');
+    expectOnly((set) => { set.sample = false; item(set, 'math').crossed = []; delete item(set, 'math').solution; delete item(set, 'case').solution; }, 'sample-only', 'items[8]');
   });
   it('answer-outside-solution', () => {
     for (const field of MATH_ANSWER_FIELDS) {
@@ -478,7 +481,7 @@ describe('study set: answers hidden deeper in a math problem or a case', () => {
           expectOnly((s) => { fill(activity)(s); put(7, path, field)(s); }, 'answer-outside-solution', `${written(7, path)}.${field}`);
         }
       }
-      expect(codes((s) => { fill(activity)(s); s.sample = false; s.items.splice(8, 1); delete s.items[7].solution; put(7, ['chart'], 'rightIndex')(s); })).toEqual(['answer-outside-solution items[7].chart.rightIndex']);
+      expect(codes((s) => { fill(activity)(s); s.sample = false; s.items.splice(8, 1); delete s.items[7].solution; s.items[7] = withoutWorking(activity as ActivityId, s.items[7]); put(7, ['chart'], 'rightIndex')(s); })).toEqual(['answer-outside-solution items[7].chart.rightIndex']);
     }
   });
   it('are refused in every part of a case', () => {
@@ -502,6 +505,40 @@ describe('study set: answers hidden deeper in a math problem or a case', () => {
     expect(found.map((problem) => problem.code)).toEqual(['answer-outside-solution']);
     expect(found[0]!.path.endsWith('.result')).toBe(true);
     expect(codes((s) => { item(s, 'term').ext = { result: 4, solution: {} }; })).toEqual([]);
+  });
+});
+
+describe('study set: the working of a math problem', () => {
+  const WORKING: Record<string, string[]> = {
+    'step-builder': ['methods'], pump: ['notes.drop', 'notes.bedside', 'notes.checkLine', 'notes.mathLine', 'notes.gttLine'],
+    'is-this-safe': ['steps'], quiz: ['crossed'], 'measure-it': ['setup'],
+  };
+  const problems = Object.values(mathPractice.problems) as unknown as MathProblem[];
+  const written = (activity: string): Obj => structuredClone(problemsToSet(problems.filter((problem) => problem.activity === activity), { id: 'set-not-sample', title: 'Mine', now: T, sample: false })) as unknown as Obj;
+  const at = (root: Obj, path: string): any => path.split('.').reduce<any>((value, key) => value[key], root);
+
+  it.each(Object.entries(WORKING))('%s: is refused in a set that is not a sample, field by field, and may stay in a sample', (activity, fields) => {
+    expect(validate(written(activity))).toEqual([]);
+    const source = (mathPractice.problems as Obj)[activity];
+    for (const field of fields) {
+      const set = written(activity);
+      const keys = field.split('.');
+      const holder = keys.length > 1 ? at(set.items[0], keys.slice(0, -1).join('.')) : set.items[0];
+      const filled = at(source, field);
+      holder[keys.at(-1)!] = filled.length > 0 ? filled : [0];
+      expect(validate(set).map(({ code, path }) => `${code} ${path}`), field).toEqual([`solution-not-allowed items[0].${field}`]);
+      expect(parse(JSON.stringify(set)).ok).toBe(false);
+      expect(validate({ ...set, sample: true })).toEqual([]);
+    }
+  });
+});
+
+describe('study set: answer names in another spelling', () => {
+  it('are refused too', () => {
+    for (const name of ['RIGHTINDEX', 'right_index', 'right-index', 'Right Index', 'correctIndex', 'correct_index', 'answers', 'Answer', 'Solution', 'feed right']) {
+      expectOnly((set) => { item(set, 'math').ext = { [name]: 1 }; }, 'answer-outside-solution', `items[7].ext.${name}`);
+      expectOnly((set) => { item(set, 'case').steps[0][name] = 1; }, 'answer-outside-solution', `items[8].steps[0].${name}`);
+    }
   });
 });
 

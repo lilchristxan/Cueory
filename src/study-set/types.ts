@@ -83,6 +83,18 @@ export const CASE_STEP_KINDS = [
  */
 export const MATH_ANSWER_FIELDS = ['rightFactor', 'result', 'target', 'targetV', 'rightIndex', 'feedRight', 'feedWrong', 'why', 'scratch'] as const;
 /**
+ * The fields of each activity that work the answer out, as they are when empty. The format requires the fields, so a set
+ * that is not a sample has them empty: `adapters/math.ts` empties them and the validator refuses them filled in.
+ */
+export const MATH_WORKING: Readonly<Record<ActivityId, { readonly [field: string]: '' | readonly [] | { readonly [field: string]: '' } }>> = {
+  'step-builder': { methods: [] },
+  'measure-it': { setup: '' },
+  pump: { notes: { drop: '', bedside: '', checkLine: '', mathLine: '', gttLine: '' } },
+  'is-this-safe': { steps: [] },
+  // A crossed-out choice is one the problem says is wrong.
+  quiz: { crossed: [] },
+};
+/**
  * Answer fields of a case step (the shape in `lib/medkit/types.ts`), with the two explanations, which say the answer. They
  * belong in the item's `solution{}`.
  */

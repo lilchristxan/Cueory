@@ -7,7 +7,7 @@
  */
 import { SYRINGE_MAX } from '../../lib/math-board/syringe';
 import type { ActivityId, PracticeSamples, Problem, Scratch } from '../../lib/math-board/problems';
-import type { ItemBase, MathItem, StudyItem, StudySet } from '../types';
+import { MATH_WORKING, type ItemBase, type MathItem, type StudyItem, type StudySet } from '../types';
 
 type Obj = Record<string, unknown>;
 
@@ -55,15 +55,10 @@ const PLAYABLE: Partial<typeof SOLUTION> = {
 };
 
 /** What is left of the fields that work the answer out, for an item that is not a sample. The format requires the fields. */
-function withoutWorking(activity: ActivityId, fields: Obj): Obj {
-  switch (activity) {
-    case 'step-builder': return { ...fields, methods: [] };
-    case 'pump': return { ...fields, notes: { ...(fields.notes as Obj), drop: '', bedside: '', checkLine: '', mathLine: '', gttLine: '' } };
-    case 'is-this-safe': return { ...fields, steps: [] };
-    // A crossed-out choice is one the problem says is wrong.
-    case 'quiz': return { ...fields, crossed: [] };
-    case 'measure-it': return { ...fields, setup: '' };
-  }
+export function withoutWorking(activity: ActivityId, fields: Obj): Obj {
+  const empty = Object.entries(MATH_WORKING[activity]).map(([field, value]) =>
+    [field, Array.isArray(value) ? [] : typeof value === 'string' ? value : { ...(fields[field] as Obj), ...value }]);
+  return { ...fields, ...Object.fromEntries(empty) };
 }
 
 export function problemToItem(problem: Problem, { now, sample }: Pick<NewSet, 'now' | 'sample'>): MathItem {

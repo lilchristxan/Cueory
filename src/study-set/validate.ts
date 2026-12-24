@@ -9,13 +9,13 @@ import type { Schema } from '@tiptap/pm/model';
 import { KIND_DEFAULTS, LIMITS as DIAGRAM_LIMITS, SWATCH_NAMES } from '../islands/diagram';
 import { notebookExtensions } from '../islands/notebook/extensions';
 import { courses } from '../islands/notebook/pages';
-import { ACTIVITY_IDS } from '../lib/math-board/problems';
+import { ACTIVITY_IDS, type ActivityId } from '../lib/math-board/problems';
 import { SITE_NAMES } from '../lib/medkit/sites';
 import { SYRINGE_IDS } from '../lib/medkit/specs';
 import {
   ANSWER_TYPES, AUTHOR_ORIGINS, BODY_VIEWS, CASE_KINDS, CASE_STEP_ANSWER_FIELDS, CASE_STEP_KINDS, CHOICE_IDS, CLOCK_FACES,
   CONTAINER_KINDS, DOSE_UNITS, FORMAT, ITEM_ID_PATTERN, ITEM_KINDS, ITEM_STATUSES, LABEL_BANDS, LABEL_MARKS, LIMITS,
-  MASK_SHAPES, MATH_ANSWER_FIELDS, OCCLUSION_MODES, PER_UNITS, PILL_COLORS, PILL_SHAPES, ROUND_UNITS, SET_ID_PATTERN,
+  MASK_SHAPES, MATH_ANSWER_FIELDS, MATH_WORKING, OCCLUSION_MODES, PER_UNITS, PILL_COLORS, PILL_SHAPES, ROUND_UNITS, SET_ID_PATTERN,
   VERSION,
 } from './types';
 
@@ -275,7 +275,7 @@ class Checker {
         const own = value === item && key === 'solution';
         if (own || entry === undefined) continue;
         const where = join(at, Array.isArray(value) ? Number(key) : key);
-        if (!Array.isArray(value) && ANSWER_FIELDS.has(key)) this.add(where, 'answer-outside-solution', `"${key}" is an answer and belongs in "solution".`);
+        if (!Array.isArray(value) && ANSWER_FIELDS.has(plainName(key))) this.add(where, 'answer-outside-solution', `"${key}" is an answer and belongs in "solution".`);
         else if (Array.isArray(entry) || record(entry)) inside.push({ value: entry, at: where });
       }
       // The first one comes off the list first, so problems are named in the order of the file. One by one, because a list can be very long.
@@ -286,8 +286,10 @@ class Checker {
   }
 }
 
+/** A field name without capitals, spaces, "_" and "-", so another spelling of an answer field is still found. */
+const plainName = (name: string): string => name.replace(/[\s_-]/g, '').toLowerCase();
 /** Every field name that gives an answer away in a math problem or a case. A second `solution` could hold any of them. */
-const ANSWER_FIELDS: ReadonlySet<string> = new Set([...MATH_ANSWER_FIELDS, ...CASE_STEP_ANSWER_FIELDS, 'solution']);
+const ANSWER_FIELDS: ReadonlySet<string> = new Set([...MATH_ANSWER_FIELDS, ...CASE_STEP_ANSWER_FIELDS, 'solution', 'answers', 'correctIndex'].map(plainName));
 
 interface SetContext {
   sample: unknown;
@@ -607,6 +609,20 @@ function checkChart(c: Checker, item: Obj, at: string): void {
   if (label) { c.str(label, 'id', join(at, 'drugLabel')); checkDrugLabel(c, label, join(at, 'drugLabel')); }
 }
 
+/** The working says the answer, so only a sample may have it filled in. */
+function checkWorking(c: Checker, item: Obj, at: string, activity: ActivityId): void {
+  const filled = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : typeof value === 'string' && value.trim() !== '');
+  const refuse = (where: string, field: string) => c.add(join(where, field), 'solution-not-allowed', `"${field}" shows how the answer is worked out, so only a sample set may have it filled in.`);
+  for (const [field, empty] of Object.entries(MATH_WORKING[activity])) {
+    const value = item[field];
+    if (typeof empty === 'string' || Array.isArray(empty)) {
+      if (filled(value)) refuse(at, field);
+    } else if (record(value)) {
+      for (const name of Object.keys(empty)) if (filled(value[name])) refuse(join(at, field), name);
+    }
+  }
+}
+
 /** The common fields, then the chosen activity's own fields (answers aside: those live in `solution{}`). */
 function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void {
   const activity = c.oneOf(item, 'activity', at, ACTIVITY_IDS);
@@ -665,6 +681,7 @@ function checkMath(c: Checker, item: Obj, at: string, context: SetContext): void
       break;
     }
   }
+  if (activity !== undefined && context.sample !== true) checkWorking(c, item, at, activity as ActivityId);
   c.solution(item, at, context.sample);
 }
 
