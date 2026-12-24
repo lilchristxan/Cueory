@@ -608,6 +608,26 @@ describe('a page changed in two places', () => {
     expect(fake.calls.at(-1)).toMatchObject({ fn: 'save_clip', args: { page_id: copyId, text_content: 'pulse' } });
   });
 
+  it('gives a clip whose answer was lost a new name on the copy, because its old one may be kept with the account\'s page', async () => {
+    const replies: Record<string, Reply> = {};
+    const fake = fakeClient({ rpc: (fn) => replies[fn] ?? { data: null, error: null } });
+    const store = storeFor(fake.client);
+    let copyId = '';
+    store.onConflict((conflict) => { copyId = conflict.copyId; });
+    await store.savePage(page());
+    replies.save_clip = { data: null, error: { message: 'Failed to fetch' } };
+    await store.saveClip(page(), { kind: 'text', text: 'pulse', sourceTitle: 'Cards', sourcePath: '/learn' }).catch(() => undefined);
+    const lost = fake.calls.filter((call) => call.fn === 'save_clip').at(-1)!.args as { id: string };
+    replies.save_page = { data: null, error: { code: 'NB409', message: 'x' } };
+    await reasonOf(store.savePage(page({ title: 'Changed' })));
+    delete replies.save_page;
+    delete replies.save_clip;
+    await store.savePage(page({ id: copyId }));
+    const sent = fake.calls.at(-1)!.args as { id: string; page_id: string };
+    expect(sent.page_id).toBe(copyId);
+    expect(sent.id).not.toBe(lost.id);
+  });
+
   it('names a copy within the title limit', () => {
     expect(copyTitle(' ')).toBe('Untitled (copy)');
     expect(copyTitle('x'.repeat(120))).toBe(`${'x'.repeat(113)} (copy)`);

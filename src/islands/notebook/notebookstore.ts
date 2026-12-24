@@ -393,11 +393,12 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     }
     conflicts.set(key, (conflicts.get(key) ?? 0) + 1);
     const copyId = newId();
-    // Clips still waiting are in this tab's version, so their records follow the copy.
+    // Clips still waiting are in this tab's version, so their records follow the copy. Each gets a new name: one whose answer
+    // was lost may already be kept with the account's page, and a name is never moved to another page.
     const clips = waitingClips.get(key);
     if (clips) {
       waitingClips.delete(key);
-      waitingClips.set(`${who.userId}:${copyId}`, clips.map((clip) => ({ ...clip, page_id: copyId })));
+      waitingClips.set(`${who.userId}:${copyId}`, clips.map((clip) => ({ ...clip, id: newId(), page_id: copyId })));
     }
     conflictListener({ id: page.id, copyId, account, parentId: rows.some((entry) => entry.id === parentId) ? page.parentId : null });
     setProblems({ conflict: { title: page.title.trim() || untitled, copy: copyTitle(page.title), deleted: !account } });
