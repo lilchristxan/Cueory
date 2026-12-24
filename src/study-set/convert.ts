@@ -106,14 +106,14 @@ function distinct(values: readonly string[], taken: readonly string[]): string[]
   });
 }
 
-/** A question with `right` and `wrong` as its choices, in the order given. */
+/** A question with `right` and `wrong` as its choices, in the order given. No rationale unless one is passed. */
 function question(
-  item: ItemBase, stem: string, texts: readonly string[], right: number, image?: string,
+  item: ItemBase, stem: string, texts: readonly string[], right: number, image?: string, rationale = '',
 ): Draft<McqItem> {
   // Past eight there is no id left; `overLimit` then reports the question, so the spare ids are never kept.
   const choices = texts.map((text, i) => ({ id: CHOICE_IDS[i] ?? CHOICE_IDS[0], text }));
   return {
-    ...base(item), kind: 'mcq', stem, answerType: 'single', choices, answer: [choices[right]!.id], rationale: '',
+    ...base(item), kind: 'mcq', stem, answerType: 'single', choices, answer: [choices[right]!.id], rationale,
     choiceRationales: {}, ...(image !== undefined ? { image } : {}),
   };
 }
