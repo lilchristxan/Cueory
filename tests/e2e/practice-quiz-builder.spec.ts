@@ -45,6 +45,22 @@ async function importCsv(page: Page, text: string) {
 /** An answer row while taking the quiz (the hidden print sheet has the same words). */
 const option = (page: Page, text: string) => page.locator('label.pq-option', { hasText: text });
 
+/** In the open dialog or menu, both by day and by evening: no axe violations, 44 px targets, nothing scrolling sideways. */
+async function expectAccessible(page: Page, role: 'dialog' | 'menu', label: string) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const result = await new AxeBuilder({ page }).withTags(axeTags).analyze();
+    expect(result.violations.map((v) => `${label}, ${colorScheme}, ${v.id}: ${v.nodes.length}`)).toEqual([]);
+  }
+  const small = await page.getByRole(role).locator('button, a[href], input, textarea').evaluateAll((els) =>
+    els.map((el) => ({ name: el.getAttribute('aria-label') || el.id || el.textContent, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 44))
+      .map(({ name, box }) => `${name}: ${box.width} x ${box.height}`));
+  expect(small, `${label}: targets under 44 px`).toEqual([]);
+  const sideways = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('[role="dialog"], [role="dialog"] *')].filter((el) => el.clientWidth > 0 && (el === document.documentElement || /auto|scroll/.test(getComputedStyle(el).overflowX)) && el.scrollWidth > el.clientWidth).map((el) => el.className));
+  expect(sideways, `${label}: sideways scroll`).toEqual([]);
+}
+
 async function importKitchen(page: Page) {
   await importCsv(page, kitchen);
   await page.getByRole('button', { name: 'Import 3 questions' }).click();
@@ -620,6 +636,92 @@ test('dialogs trap Tab and return focus to the control that opened them', async 
   }
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(opener).toBeFocused();
+});
+
+test('the import and print dialogs keep Tab inside and close with Escape, also after a click on a blank part of them', async ({ page }) => {
+  await open(page);
+  await importKitchen(page);
+  const importButton = page.getByRole('button', { name: 'Import', exact: true });
+  const more = page.getByRole('button', { name: 'More actions' });
+  const openers = [
+    { name: 'Import questions', opener: importButton, show: () => importButton.press('Enter') },
+    { name: 'Print', opener: more, show: async () => { await more.press('Enter'); await page.getByRole('menuitem', { name: 'Print' }).press('Enter'); } },
+  ];
+  for (const { name, opener, show } of openers) {
+    await show();
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    for (const [key, landsOn] of [['Tab', dialog.getByRole('button', { name: 'Close' })], ['Shift+Tab', dialog.locator('.pq-button-primary')]] as const) {
+      // The heading takes no focus, so the click leaves focus on the page behind.
+      await dialog.getByRole('heading', { name }).click();
+      await page.keyboard.press(key);
+      await expect(landsOn).toBeFocused();
+      for (let i = 0; i < 7; i += 1) {
+        await page.keyboard.press(key);
+        const ring = await dialog.locator(':focus').evaluate((el) => getComputedStyle(el).outlineStyle);
+        expect(ring, 'focus is visible').toBe('solid');
+      }
+    }
+    await dialog.getByRole('heading', { name }).click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});
+
+test('import: a file problem is announced and tied to Choose file, and the number found is announced', async ({ page }) => {
+  // Kept on for the whole test: switching it on just before each press can be too late to catch the file picker.
+  page.on('filechooser', () => {});
+  await open(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import questions' });
+  await dialog.getByRole('tab', { name: 'Paste' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('tab', { name: 'File' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const choose = dialog.getByRole('button', { name: 'Choose file', exact: true });
+  await expect(choose).toBeFocused();
+  for (const [name, text, message] of [
+    ['quiz.pdf', 'x', 'Use a .csv, .tsv or .txt file.'],
+    ['quiz.csv', 'question,option 1,option 2,correct\n', 'This file has no questions.'],
+    ['quiz.csv', 'a,b\n1,2\n', 'The first row needs a "question" column.'],
+  ] as const) {
+    const picker = page.waitForEvent('filechooser');
+    await page.keyboard.press('Enter');
+    await (await picker).setFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
+    await expect(dialog.getByRole('alert')).toHaveText(message);
+    await expect(choose).toHaveAccessibleDescription(message);
+    await expect(choose).toBeFocused();
+  }
+  await page.getByLabel('Choose a file to import').setInputFiles({ name: 'quiz.csv', mimeType: 'text/csv', buffer: Buffer.from(kitchen) });
+  await expect(dialog.getByRole('status')).toHaveText('3 of 3 questions');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Import 3 questions' }).press('Enter');
+  await expect(page.getByTestId('pq-live')).toHaveText('3 questions imported.');
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
+});
+
+test('the export menu, the print dialog and the import dialog, with an error too, are accessible and big enough to tap', async ({ page }) => {
+  test.slow(); // twelve axe scans in one test
+  await open(page);
+  await importKitchen(page);
+  await page.getByRole('button', { name: 'More actions' }).press('Enter');
+  await expectAccessible(page, 'menu', 'export menu');
+  await page.getByRole('menuitem', { name: 'Print' }).click();
+  await expectAccessible(page, 'dialog', 'print');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Paste your questions' }).fill('Which tool beats eggs?\n*Whisk\nLadle\n\nWhich tool flips food?\nSpatula\nTongs');
+  await expectAccessible(page, 'dialog', 'paste with a skipped question');
+  await page.getByRole('tab', { name: 'File' }).click();
+  await expectAccessible(page, 'dialog', 'file');
+  const file = page.getByLabel('Choose a file to import');
+  await file.setInputFiles({ name: 'quiz.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'dialog', 'file error');
+  await file.setInputFiles({ name: 'quiz.csv', mimeType: 'text/csv', buffer: Buffer.from(kitchen) });
+  await expect(page.getByTestId('pq-import-count')).toBeVisible();
+  await expectAccessible(page, 'dialog', 'file preview');
 });
 
 test('the home page vial now says practice quiz and links to the builder, with the same picture', async ({ page }) => {

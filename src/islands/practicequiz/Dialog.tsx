@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { Icon } from './icons';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -24,6 +24,8 @@ interface DialogProps {
 export function Dialog({ title, onClose, children, footer, tabs, size = 'small', initialFocus, returnFocus }: DialogProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   const opener = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
 
   useEffect(() => {
@@ -35,29 +37,37 @@ export function Dialog({ title, onClose, children, footer, tabs, size = 'small',
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
-    if (stops.length === 0) return;
-    const first = stops[0]!;
-    const last = stops[stops.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  // Listens on the document, not the dialog: a click on a blank part of it drops focus to the page, and Escape and Tab
+  // must still work from there.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (stops.length === 0) return;
+      const first = stops[0]!;
+      const last = stops[stops.length - 1]!;
+      const inside = Boolean(box.current?.contains(document.activeElement));
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
 
   return (
     <div className="pq-scrim" data-testid="pq-scrim">
-      <div ref={box} className="pq-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={id} onKeyDown={onKeyDown}>
+      <div ref={box} className="pq-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="pq-dialog-head">
           <h2 id={id} className="pq-dialog-title">{title}</h2>
           <button type="button" className="pq-icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
