@@ -13,9 +13,12 @@ import type { SkyState } from '../../src/scripts/sky/types';
 function fixture(reduced = false, saveData = false) {
   const motion = Object.assign(new EventTarget(), { matches: reduced });
   const connection = Object.assign(new EventTarget(), { saveData });
+  const attributes = new Set<string>();
   const canvas = Object.assign(new EventTarget(), {
     hidden: false,
-    setAttribute: vi.fn(),
+    setAttribute: vi.fn((name: string, _value: string) => { attributes.add(name); }),
+    removeAttribute: vi.fn((name: string) => { attributes.delete(name); }),
+    hasAttribute: (name: string) => attributes.has(name),
     remove: vi.fn(),
   });
   const createElement = vi.fn(() => canvas);
@@ -48,10 +51,22 @@ describe('W14 home sky mount', () => {
     const unmount = f.mount();
     expect(f.createElement).toHaveBeenCalledWith('canvas');
     expect(f.canvas.setAttribute).toHaveBeenCalledWith('aria-hidden', 'true');
-    expect(f.canvas.hidden).toBe(false);
+    expect(f.canvas.hasAttribute('data-sky-starting')).toBe(false);
     unmount();
     expect(f.dispose).toHaveBeenCalledOnce();
     expect(f.canvas.remove).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the canvas measurable while the renderer starts, so a test frame can be timed', () => {
+    const f = fixture();
+    f.startRenderer.mockImplementation((canvas) => {
+      // `hidden` is display: none here (the base styles), which measures 0 by 0.
+      expect(canvas.hidden).toBe(false);
+      expect(canvas.hasAttribute('data-sky-starting')).toBe(true);
+      return f.dispose;
+    });
+    f.mount()();
+    expect(f.startRenderer).toHaveBeenCalledOnce();
   });
 
   it('removes the canvas when WebGL is unavailable or initialization throws', () => {
@@ -61,7 +76,7 @@ describe('W14 home sky mount', () => {
       else f.startRenderer.mockReturnValue(undefined);
       const unmount = f.mount();
       expect(f.canvas.remove).toHaveBeenCalledOnce();
-      expect(f.canvas.hidden).toBe(true);
+      expect(f.canvas.hasAttribute('data-sky-starting')).toBe(true);
       expect(f.showFallback).toHaveBeenCalledOnce();
       unmount();
     }
@@ -128,7 +143,7 @@ describe('W14 typed sky integration', () => {
       else f.connection.saveData = false;
       f[preference].dispatchEvent(new Event('change'));
       expect(f.startRenderer).toHaveBeenCalledTimes(2);
-      expect(f.canvas.hidden).toBe(false);
+      expect(f.canvas.hasAttribute('data-sky-starting')).toBe(false);
       unmount();
       expect(f.dispose).toHaveBeenCalledTimes(2);
     }
@@ -159,7 +174,7 @@ describe('W14 typed sky integration', () => {
     oldFallback();
     expect(f.dispose).toHaveBeenCalledOnce();
     expect(f.canvas.remove).toHaveBeenCalledOnce();
-    expect(f.canvas.hidden).toBe(false);
+    expect(f.canvas.hasAttribute('data-sky-starting')).toBe(false);
     unmount();
     expect(f.dispose).toHaveBeenCalledTimes(2);
   });
@@ -174,7 +189,7 @@ describe('W14 typed sky integration', () => {
     const unmount = f.mount();
     expect(f.canvas.remove).toHaveBeenCalledOnce();
     expect(f.dispose).toHaveBeenCalledOnce();
-    expect(f.canvas.hidden).toBe(true);
+    expect(f.canvas.hasAttribute('data-sky-starting')).toBe(true);
     expect(f.showFallback).toHaveBeenCalledTimes(2);
     unmount();
     expect(f.dispose).toHaveBeenCalledOnce();
@@ -297,8 +312,8 @@ describe('W14 real owner API wiring', () => {
       removeAttribute: (name: string) => { attrs.delete(`html:${name}`); },
     } as unknown as HTMLElement;
     const canvas = Object.assign(new EventTarget(), {
-      hidden: false,
       setAttribute: vi.fn(),
+      removeAttribute: vi.fn(),
       remove: vi.fn(),
     });
     const root = {
