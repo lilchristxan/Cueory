@@ -605,3 +605,22 @@ test.describe('a waiting "Open study options" goes away when the student leaves 
     await gone(page);
   });
 });
+
+test('a change that Learn cannot use is still there in Cards', async ({ page }) => {
+  await page.goto('/fill-in');
+  await settled(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'lines.csv', mimeType: 'text/csv', buffer: Buffer.from('The sky is [[blue]].\r\n') });
+  await expect(page.locator('[data-line]')).toContainText('blue');
+  await openSwitcher(page, 'More options');
+  await pick(page, 'Cards');
+  await dialog(page).getByRole('button', { name: 'Edit what we filled in' }).click();
+  await dialog(page).getByRole('textbox', { name: 'Back' }).fill('...');
+  await dialog(page).getByRole('button', { name: 'Done' }).click();
+  await pick(page, 'Learn');
+  await expect(dialog(page).getByText('1 earlier change cannot be used in Learn.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openSwitcher(page, 'More options');
+  await pick(page, 'Cards');
+  await expect(dialog(page).getByText('...', { exact: true })).toBeVisible();
+  await expect(dialog(page).getByText(/earlier change/)).toHaveCount(0);
+});

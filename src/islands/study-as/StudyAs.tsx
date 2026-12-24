@@ -83,7 +83,7 @@ function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFai
   // `kept` belongs to the builder and outlives this dialog, so a change to it asks for a new drawing itself.
   const [version, changed] = useReducer((n: number) => n + 1, 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { edits, lost } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
+  const { edits, lost, unfit } = useMemo(() => resolveKept(plan, kept), [plan, kept, version]);
   const open = draftIn(plan, kept);
   const draft = open?.now;
   const editing = open && draft ? open.row.item.id : null;
@@ -191,6 +191,7 @@ function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFai
               {converted.length + defaulted.length} of {total} ready for {mode.label}
             </p>
             {lost ? <p className="sa-note">{lost} earlier {lost === 1 ? 'change was' : 'changes were'} left out because the set changed.</p> : null}
+            {unfit ? <p className="sa-note">{unfit} earlier {unfit === 1 ? 'change' : 'changes'} cannot be used in {mode.label}.</p> : null}
           </div>
           <Rows title={`${refused.length} cannot become ${refused.length === 1 || mode.kind === 'sort' ? `${/^[aeiou]/.test(mode.one) ? 'an' : 'a'} ${mode.one}` : mode.many} and ${stay(refused.length)}`} rows={refused} />
           <Rows title={`${tooLong.length} ${tooLong.length === 1 ? 'is' : 'are'} too long and ${stay(tooLong.length)}`} rows={tooLong} />
