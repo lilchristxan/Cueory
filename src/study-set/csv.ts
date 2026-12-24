@@ -8,7 +8,7 @@
  */
 import { CSV_HEADER as FILL_IN_HEADER } from '../islands/fillin/csv';
 import { parseLine, serializeLine } from '../islands/fillin/model';
-import { detectDelimiter, readCsv, unguardFormula, writeCsv } from './csv-core';
+import { detectDelimiter, readCsv, unguardFormula, writeCsv, type CsvDelimiter } from './csv-core';
 import {
   CHOICE_IDS, FORMAT, ITEM_ID_PATTERN, LIMITS, VERSION,
   type ChoiceId, type ClozeItem, type Ext, type ItemStatus, type McqItem, type SortItem, type StudyItem, type StudySet,
@@ -289,26 +289,35 @@ function quizColumnName(name: string): string {
   return ['question', 'correct', 'explanation'].includes(known) ? known : name.trim();
 }
 
-function formatOf(header: readonly string[], commaRows: readonly string[][]): CsvFormat | null {
+function formatOf(header: readonly string[], fillInRows: readonly string[][]): CsvFormat | null {
   const names = header.map(lower);
-  while (names.at(-1) === '') names.pop();
-  if (names.length === 2 && names[0] === 'front' && names[1] === 'back') return 'flashcards';
   // No older file ever had a `kind` column, so with one, a column that happens to be called "question" is just a column.
   if (names.includes('kind')) return 'set';
   if (names.includes('question') && names.includes('correct') && names.filter((name) => OPTION.test(name)).length >= LIMITS.mcq.choices.min) return 'quiz';
   if (names.includes('text') && names.includes('group')) return 'pairs';
-  const first = commaRows.find(filled)?.[0]?.trim();
-  if (first === FILL_IN_HEADER || commaRows.some((row) => hasBlank(row[0] ?? ''))) return 'fill-in';
+  if (names.includes('front') && names.includes('back')) return 'flashcards';
+  const first = fillInRows.find(filled)?.[0]?.trim();
+  if (first === FILL_IN_HEADER || fillInRows.some((row) => hasBlank(row[0] ?? ''))) return 'fill-in';
   return null;
 }
 
 /** Which kind of file this is, judged by its header row. Null when it is none of them. */
 export function detectFormat(text: string): CsvFormat | null {
-  return formatOf(readCsv(text, { delimiter: delimiterOf(text) }).find(filled) ?? [], readCsv(text, { delimiter: ',' }));
+  return formatOf(readCsv(text, { delimiter: delimiterOf(text) }).find(filled) ?? [], readCsv(text, { delimiter: fillInDelimiterOf(text) }));
 }
 
 /** Judged by the first line that is not empty. */
 const delimiterOf = (text: string) => detectDelimiter(text.replace(/^[\uFEFF\r\n]+/, ''));
+
+/**
+ * The fill-in header holds a ";" itself, so it says which delimiter the file has: a spreadsheet puts quotes around it in a
+ * file with semicolons. Without that header the lines are read with commas, because they can hold a ";" too.
+ */
+function fillInDelimiterOf(text: string): CsvDelimiter {
+  const line = text.replace(/^[\uFEFF\r\n]+/, '').split(/[\r\n]/, 1)[0]!;
+  const others: CsvDelimiter[] = line.includes('\t') ? [';', '\t'] : [';'];
+  return others.find((delimiter) => readCsv(line, { delimiter })[0]?.[0]?.trim() === FILL_IN_HEADER) ?? ',';
+}
 
 /** An item before it has an id. `id` is what the file says, which may be nothing. */
 interface Draft {
@@ -623,8 +632,7 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
   // A character is at most three bytes in UTF-8, so most files need no exact count.
   if (text.length * 3 > MAX_CSV_BYTES && new TextEncoder().encode(text).length > MAX_CSV_BYTES) return { ok: false, error: 'This file is larger than 2 MB.' };
   const format = options.as ?? detectFormat(text);
-  // A fill-in line can hold a ";" and its own header does, so that file is always read with commas.
-  const raw = readCsv(text, { delimiter: format === 'fill-in' ? ',' : delimiterOf(text) });
+  const raw = readCsv(text, { delimiter: format === 'fill-in' ? fillInDelimiterOf(text) : delimiterOf(text) });
   const first = raw.findIndex(filled);
   if (first < 0) return { ok: false, error: 'This file is empty.' };
   if (!format) return { ok: false, error: 'The first row must name the columns, with a "kind" column for a study set.' };
@@ -637,16 +645,17 @@ export function readSetCsv(text: string, options: ReadSetCsvOptions): CsvRead {
     else readPairs(reading, lines);
   } else {
     const start = raw[first]!.map((cell) => cell.trim());
+    const names = start.map(lower);
     // Without its header row, a flashcards or fill-in file starts with its first card or line.
-    const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : lower(start[0]!) === 'front' && lower(start[1] ?? '') === 'back');
-    const fixed = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: undefined }[format];
-    const rows = fixed ? [fixed, ...raw] : raw;
+    const headed = format === 'quiz' || (format === 'fill-in' ? start[0] === FILL_IN_HEADER : names.includes('front') && names.includes('back'));
+    const ours = { flashcards: ['front', 'back'], 'fill-in': ['text'], quiz: [] }[format];
+    // The fill-in header is a sentence, so its column gets a name here. Other columns keep the names they have.
+    const header = !headed ? ours : format === 'fill-in' ? [...ours, ...raw[first]!.slice(1)] : raw[first]!;
+    const nameOf = format === 'quiz' ? quizColumnName : (name: string) => (ours.includes(lower(name)) ? lower(name) : name.trim());
     const decode = legacyDecoder(format, headed ? start : []);
-    const lines = named(rows, fixed ? 0 : first, fixed ? (name) => name : quizColumnName, (cell) => decode(cell.trim()));
-    for (const line of lines) {
-      const row = fixed ? line.row - 1 : line.row;
-      if (!(fixed && headed && row === first + 1)) readLegacyRow(reading, format, { ...line, row });
-    }
+    const above = headed ? first + 1 : 0;
+    const lines = named([header, ...raw.slice(above)], 0, nameOf, (cell) => decode(cell.trim()));
+    for (const line of lines) readLegacyRow(reading, format, { ...line, row: line.row - 1 + above });
   }
   return { ok: true, format, ...finish(reading, set, raw), skipped: reading.skipped, notes: reading.notes };
 }
