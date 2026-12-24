@@ -216,6 +216,21 @@ describe('study set JSON: files that cannot be read', () => {
   it('refuses endless nesting instead of crashing', () => {
     expect(codes(text({ later: 0 }).replace('"later":0', `"later":${'['.repeat(200_000)}${']'.repeat(200_000)}`))).toEqual(['not-json']);
   });
+  it('refuses nesting that a tool could not copy or save later', () => {
+    const nested = (depth: number) => text({ later: 0 }).replace('"later":0', `"later":${'{"a":'.repeat(depth)}1${'}'.repeat(depth)}`);
+    expect(codes(nested(100))).toEqual(['ok']);
+    for (const depth of [250, 2000, 5000]) expect(codes(nested(depth)), `${depth}`).toEqual(['not-json']);
+  });
+  it('refuses a number too large to write again', () => {
+    for (const number of ['1e999', '-1e999']) expect(codes(text({ ext: { later: 0 } }).replace('"later":0', `"later":${number}`))).toEqual(['not-json']);
+  });
+  it('writes a very large set without spaces, so it can be opened again', () => {
+    const items = Array.from({ length: 45_000 }, (_, index) => ({ ...term(), id: `t${index}` }));
+    const file = JSON.stringify(setOf(items));
+    expect(codes(file)).toEqual(['ok']);
+    expect(JSON.stringify(setOf(items), null, 2).length).toBeGreaterThan(MAX_FILE_BYTES);
+    expect(codes(serialize(setOf(items) as unknown as StudySet))).toEqual(['ok']);
+  });
   it('reads a file that starts with a byte order mark', () => {
     expect(codes(`\uFEFF${serialize(setOf([term()]))}`)).toEqual(['ok']);
   });
