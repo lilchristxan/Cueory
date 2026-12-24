@@ -221,16 +221,17 @@ const refuse = (code: ParseProblem['code'], message: string, path = ''): ParseRe
 /** Far deeper than any real set, and shallow enough that every reader and `structuredClone` can walk it. */
 const MAX_DEPTH = 200;
 
-/** Why the data cannot be kept as it is, or undefined. It uses no recursion, so depth cannot make it fail. */
-function unusable(data: Obj): string | undefined {
+/** What is wrong with the data anywhere in it, known field or not. It uses no recursion, so depth cannot make it fail. */
+function look(data: Obj): { tooDeep: boolean; tooLargeNumber: boolean } {
   let level: unknown[] = [data];
+  let tooLargeNumber = false;
   for (let depth = 0; level.length > 0; depth += 1) {
-    if (depth > MAX_DEPTH) return 'This file is damaged or too deeply nested to read.';
+    if (depth > MAX_DEPTH) return { tooDeep: true, tooLargeNumber };
     // JSON.parse reads a number like 1e999 as Infinity, which JSON cannot write.
-    if (level.some((value) => value === Infinity || value === -Infinity)) return 'This file has a number that is too large to keep.';
+    tooLargeNumber ||= level.some((value) => value === Infinity || value === -Infinity);
     level = level.flatMap((value) => (typeof value === 'object' && value !== null ? Object.values(value) : []));
   }
-  return undefined;
+  return { tooDeep: false, tooLargeNumber };
 }
 
 /** Reads file text. It never throws: a file that cannot be used comes back with every reason why. */
@@ -245,8 +246,8 @@ export function parse(source: string): ParseResult {
     return refuse('not-json', 'This file is not readable JSON.');
   }
   if (!record(data)) return refuse('not-object', 'A study set must be a JSON object.');
-  const reason = unusable(data);
-  if (reason) return refuse('not-json', reason);
+  const { tooDeep, tooLargeNumber } = look(data);
+  if (tooDeep) return refuse('not-json', 'This file is damaged or too deeply nested to read.');
   if (data.format !== FORMAT) return refuse('wrong-format', `This is not a Cueory study set ("format" must be "${FORMAT}").`, 'format');
   const { version } = data;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
@@ -258,9 +259,10 @@ export function parse(source: string): ParseResult {
   try {
     const set = canonicalObject(migrate(data));
     const problems = validate(set);
-    return problems.some((problem) => problem.level === 'error')
-      ? { ok: false, problems }
-      : { ok: true, set: set as unknown as StudySet, problems };
+    if (problems.some((problem) => problem.level === 'error')) return { ok: false, problems };
+    // Said last, because the validator names the field when it knows it.
+    if (tooLargeNumber) return refuse('not-json', 'This file has a number that is too large to keep.');
+    return { ok: true, set: set as unknown as StudySet, problems };
   } catch {
     return refuse('not-json', 'This file is damaged or too deeply nested to read.');
   }
