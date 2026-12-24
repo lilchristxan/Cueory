@@ -8,7 +8,7 @@ import { selectPractice, SESSION_LIMIT, type PracticeSelection } from './adaptiv
 import { localDay } from '../scripts/progress';
 import QuestionBoard from './QuestionBoard';
 import { BoxFlagContext, IconButton, QuestionActions } from './QuestionParts';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 
 export interface SampleStudyCard {
   id: string;
