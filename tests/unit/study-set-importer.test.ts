@@ -129,7 +129,8 @@ describe('older CSV files', () => {
 
   it('says what an extra column held', () => {
     expect(report('Whisk,Beats eggs,by hand', 'flashcards').notes).toEqual(['Row 1: only the first 2 columns are used, so this was left out: by hand']);
-    expect(report('Whisk the eggs, then rest', 'fill-in').notes).toEqual(['Row 1: only the first column is used, so this was left out: then rest']);
+    expect(report('Whisk the [[eggs]], then rest', 'fill-in').notes).toEqual(['Row 1: only the first column is used, so this was left out: then rest']);
+    expect(report('Whisk,Beats eggs,by hand', 'fill-in').notes).toEqual(['Row 1: only the first 2 columns are used, so this was left out: by hand']);
     expect(report('Whisk the eggs, then rest', 'fill-in', null).carried).toEqual([{ text: 'Whisk the eggs, then rest' }]);
   });
 
