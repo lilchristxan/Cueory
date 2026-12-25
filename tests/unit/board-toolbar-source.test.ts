@@ -51,7 +51,7 @@ describe('the drawing tools bar (approved render, 18 Dec 2026)', () => {
     for (const n of sizes) expect(css, `size ${n}`).toContain(`.tx-r[data-s="${n}"]`);
     // Every control in the bar is a real button with a name; no style attribute is written.
     expect(bar).not.toMatch(/style=\{|\.style\.|setAttribute\('style'/);
-    for (const label of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text colour', 'Bulleted list', 'Numbered list', 'Align left', 'Align centre']) expect(bar, label).toContain(`label="${label}"`);
+    for (const label of ['Bold', 'Italic', 'Underline', 'Highlight', 'Text color', 'Bulleted list', 'Numbered list', 'Align left', 'Align centre']) expect(bar, label).toContain(`label="${label}"`);
   });
 
   it('draws its look from tokens: the render sizes in board-tools.css, every colour a --mb-* name', () => {

@@ -80,12 +80,18 @@ export function useStudySetDialog<M extends Mode>(mode: M, tool: Omit<Props<M>, 
     } finally {
       window.clearTimeout(timer);
       document.removeEventListener('input', onInput, true);
-      loading.current = null;
       if (live.current) setSlow(false);
     }
   };
   /** One download at a time: a second file waits for the same one. */
-  const load = () => (loading.current ??= start());
+  const load = () => {
+    if (loading.current) return loading.current;
+    const now = start();
+    loading.current = now;
+    // Cleared out here, not in `start`: that can end before this line, when the import fails at once.
+    void now.then(() => { loading.current = null; });
+    return now;
+  };
   const open = (how: Opening<M> = {}) => {
     if (opening.current) return;
     takeTurn(putAway.current);

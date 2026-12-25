@@ -14,6 +14,8 @@
 .sa-label { font-weight: 700; }
 .sa-reason:empty { display: none; }
 .sa-reason { color: var(--color-ink-soft); font-size: var(--pq-small-size); }
+.sa-host .pq-dialog-foot { flex-wrap: wrap; height: auto; min-height: var(--pq-foot-height); padding-block: var(--pq-rem-750); }
+.sa-foot-reason { flex: 1 1 var(--pq-rem-12500); margin: 0; color: var(--color-ink-soft); font-size: var(--pq-small-size); }
 .sa-edit { align-self: flex-start; }
 
 .sa-form { display: flex; flex-direction: column; gap: var(--pq-rem-750); }

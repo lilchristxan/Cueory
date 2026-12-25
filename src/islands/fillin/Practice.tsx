@@ -89,7 +89,7 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
           </div>
           <div className="fi-actions">
             <button type="button" className="fi-button fi-button-quiet" onClick={onExit}>Back to editing</button>
-            <button type="button" className="fi-button fi-button-primary fi-button-wide" onClick={restart}>Practise again</button>
+            <button type="button" className="fi-button fi-button-primary fi-button-wide" onClick={restart}>Practice again</button>
           </div>
         </main>
       </>
@@ -140,8 +140,8 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
           </>
         }
       />
-      <main className="fi-stage" aria-label="Practise">
-        <h1 className="sr-only">Practise</h1>
+      <main className="fi-stage" aria-label="Practice">
+        <h1 className="sr-only">Practice</h1>
         <div className="fi-card fi-practice">
           <div className="fi-practice-line">{body}</div>
           <div role="status">

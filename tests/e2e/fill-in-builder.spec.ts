@@ -306,7 +306,7 @@ test('practice: type the answers, check, move on and see the score', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Results' })).toBeFocused();
   await expect(page.getByTestId('fi-score')).toHaveText('3 of 5 correct');
-  await page.getByRole('button', { name: 'Practise again' }).click();
+  await page.getByRole('button', { name: 'Practice again' }).click();
   await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(chip(page, 'Whisk')).toBeVisible();

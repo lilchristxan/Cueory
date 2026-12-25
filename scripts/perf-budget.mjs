@@ -46,6 +46,8 @@ function* htmlElements(html) {
       if (isClosing) {
         if (inertContainers.at(-1)?.name === name) inertContainers.pop();
       } else {
+        // /profile parks its script files in templates until it knows the visitor is signed in; they still count.
+        if (tagAttributes(match[0]).has('data-module-src')) yield { name, tag: match[0], body: '' };
         const mode = name === 'template' ? (tagAttributes(match[0]).get('shadowrootmode') ?? '').toLowerCase() : '';
         inertContainers.push({ name, inert: name === 'noscript' || (mode !== 'open' && mode !== 'closed') });
       }
@@ -68,9 +70,10 @@ function* htmlElements(html) {
 export function extractHtmlAssetUrls(html) {
   const urls = new Set();
   for (const { name, tag } of htmlElements(html)) {
-    if (!['script', 'link', 'astro-island'].includes(name)) continue;
+    if (!['script', 'link', 'astro-island', 'template'].includes(name)) continue;
     const attrs = tagAttributes(tag);
     if (name === 'script' && attrs.has('src')) urls.add(attrs.get('src'));
+    if (name === 'template' && attrs.has('data-module-src')) urls.add(attrs.get('data-module-src'));
     if (name === 'astro-island') {
       for (const attr of ['component-url', 'renderer-url', 'before-hydration-url', 'client-url']) {
         if (attrs.has(attr)) urls.add(attrs.get(attr));
