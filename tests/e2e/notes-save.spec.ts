@@ -23,8 +23,13 @@ test.beforeEach(async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'tablet and up');
   await openFixture(page, { signedIn: true });
   await expect(page.getByRole('button', { name: 'Notes', exact: true })).toBeVisible();
-  // The menu code loads when the page is idle.
-  await page.waitForTimeout(500);
+  // The menu and selection button load when the page is idle: wait until selecting text raises the Save to notes button.
+  await expect(async () => {
+    await selectParagraph(page);
+    await expect(page.getByRole('button', { name: 'Save to notes', exact: true })).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await expect(page.getByRole('button', { name: 'Save to notes', exact: true })).toHaveCount(0);
 });
 
 test('right-click on selected text: Save to notes and Copy, a tiny browser-menu hint, then the picker and the clip', async ({ page }) => {
