@@ -131,7 +131,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const deletedForGood = useRef(new Set<string>());
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const earlyDeletes = useRef<string[]>([]);
-  const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
+  // The initial blank page is local until it has actually been stored; mark only pages returned by the account read as seen.
+  const seen = useRef(new Map<string, NotebookPage>());
 
   // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
   // while the account store's persists is false, and then none of this shows. It turns true once the account's pages are read.

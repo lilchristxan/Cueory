@@ -101,6 +101,35 @@ describe('notebook autosave', () => {
     expect(autosave.hasUnsaved()).toBe(false);
   });
 
+  it('saves an unsaved parent successfully before its child', async () => {
+    let finishParent: (() => void) | undefined;
+    const calls: string[] = [];
+    let parentSaved = false;
+    const store: AutosaveStore = {
+      persists: true,
+      async savePage(next) {
+        calls.push(next.id);
+        if (next.parentId) {
+          expect(parentSaved).toBe(true);
+          return;
+        }
+        await new Promise<void>((resolve) => { finishParent = resolve; });
+        parentSaved = true;
+      },
+    };
+    const autosave = make(store);
+    autosave.change(page('parent'));
+    autosave.change(page('child', '', { parentId: 'parent' }));
+
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    expect(calls).toEqual(['parent']);
+    finishParent?.();
+    await settle();
+
+    expect(calls).toEqual(['parent', 'child']);
+    expect(autosave.hasUnsaved()).toBe(false);
+  });
+
   it('offline: keeps the page, tells the student once, and saves when the connection returns', async () => {
     const { store, saved, calls } = fakeStore();
     const autosave = make(store);
