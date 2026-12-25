@@ -383,5 +383,5 @@ test('if the page board layers cannot load, the S5 question still works', async 
   await expect(page.getByTestId('board-pad')).toHaveCount(0);
   await page.getByRole('radio').first().check();
   await page.getByTestId('question-actions').getByRole('button', { name: 'check' }).click();
-  await expect(surface.getByText('Right.')).toBeVisible();
+  await expect(surface.getByText('Right.', { exact: true }).first()).toBeVisible();
 });
