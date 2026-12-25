@@ -253,3 +253,12 @@ export function viewOf(set: StudySet, mode: ModeId): View {
     case 'organizer': return { mode, title, sort: setToOrganizer(set).sorts[0]! };
   }
 }
+
+/** Why Study is unavailable for `plan`, or undefined when at least one item is ready. Reuses the plan's own reasons. */
+export function unavailableReason(plan: Plan): string | undefined {
+  if (plan.set.items.length > 0) return undefined;
+  const reasons = [...new Set([...plan.refused, ...plan.tooLong].map((row) => row.reason).filter(Boolean))];
+  if (reasons.length === 1) return reasons[0];
+  if (reasons.length > 1) return `${reasons[0]} (${reasons.length - 1} more ${reasons.length - 1 === 1 ? 'reason' : 'reasons'} above.)`;
+  return `Nothing is ready for ${plan.mode.label} yet.`;
+}

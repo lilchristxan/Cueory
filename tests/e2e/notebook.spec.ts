@@ -835,3 +835,27 @@ test('Escape closes one thing at a time when a break note is on top of the Trash
   await expect(note).toHaveCount(0);
   await expect(dialog).toBeVisible();
 });
+
+test('phone: page menu Delete is not covered by the editor toolbar on a short note at 390 px and 320 px', async ({ page }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the bottom editor toolbar is the phone layout');
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await openEditor(page);
+    await page.getByRole('textbox', { name: 'Page title' }).fill('Short note');
+    await page.getByRole('button', { name: 'Page menu' }).click();
+    const del = page.getByRole('menuitem', { name: 'Delete' });
+    await expect(del).toBeVisible();
+    const hit = await del.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return Boolean(top && (top === el || el.contains(top)));
+    });
+    expect(hit, `Delete menu item should be clickable above the editor toolbar at ${viewport.width}px`).toBe(true);
+    await del.click({ timeout: 3000 });
+    await expect(page.getByRole('menu', { name: 'Page menu' })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Page title' })).not.toHaveValue('Short note');
+  }
+});

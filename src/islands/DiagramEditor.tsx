@@ -731,7 +731,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
           <Sheet
             label={selShape ? 'Shape actions' : 'Link actions'}
             items={sheet === 'colour' ? undefined : [
-              { label: 'Colour', icon: 'colour', onClick: () => setSheet('colour') },
+              { label: 'Color', icon: 'colour', onClick: () => setSheet('colour') },
               ...(selShape ? [
                 { label: 'Duplicate', icon: 'duplicate', onClick: duplicate },
                 { label: 'Delete', icon: 'delete', onClick: remove },

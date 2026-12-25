@@ -629,7 +629,7 @@ test('a picture can be added to a question and removed', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Image for question 1' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add image to question' })).toBeFocused();
   await page.locator('input[type=file][aria-label="Image file for question 1"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
-  await expect(page.getByRole('alert')).toContainText('Use a PNG, JPEG, WebP or GIF picture.');
+  await expect(page.getByRole('alert')).toContainText('Choose a PNG, JPEG, WebP or GIF picture.');
 });
 
 test('no horizontal scroll, and the layout follows the window', async ({ page }, info) => {
@@ -796,4 +796,23 @@ test('the home page vial now says practice quiz and links to the builder, with t
   await expect(vial.locator('.platter-name')).toHaveText('practice quiz');
   await expect(vial.locator('img.platter-img')).toHaveAttribute('src', '/vials/v2/vial-learn-mode.webp');
   await expect(page.locator('[data-platter-vial][data-name="learn"]')).toHaveCount(0);
+});
+
+test('CSV says what to add when the quiz is empty, and keeps an unfinished later question in view', async ({ page }) => {
+  await open(page);
+  const csvItem = async () => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'CSV' }).click();
+  };
+  await csvItem();
+  await expect(page.getByTestId('pq-problem')).toHaveText('Add a question first.');
+  await expect(page.getByTestId('pq-problem')).toBeInViewport();
+
+  await importKitchen(page);
+  const last = page.locator('.pq-card').last().getByRole('textbox').first();
+  await last.fill('');
+  await page.getByRole('heading', { level: 1 }).evaluate(() => document.querySelector('.pq-card')!.scrollIntoView());
+  await csvItem();
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport();
 });
