@@ -262,19 +262,27 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
         return;
       }
       if (event.key !== 'Tab') return;
+      box.current?.closest('.ss-scrim')?.setAttribute('data-kbd', '');
       const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
-      const at = document.activeElement;
-      const outside = at === box.current || !box.current?.contains(at);
-      if (event.shiftKey && (outside || at === stops[0])) {
+      if (stops.length === 0) {
         event.preventDefault();
-        stops.at(-1)?.focus();
-      } else if (!event.shiftKey && (outside || at === stops.at(-1))) {
-        event.preventDefault();
-        stops[0]?.focus();
+        return;
       }
+      const at = document.activeElement as HTMLElement | null;
+      const index = at && box.current?.contains(at) ? stops.indexOf(at) : -1;
+      const next = index < 0
+        ? (event.shiftKey ? stops.at(-1) : stops[0])
+        : stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+      event.preventDefault();
+      next?.focus();
     };
+    const onPointer = () => box.current?.closest('.ss-scrim')?.removeAttribute('data-kbd');
     document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onPointer, true);
+    };
   }, []);
   // The page behind has keys of its own.
   const onKeyDown = (event: ReactKeyboardEvent) => event.stopPropagation();
