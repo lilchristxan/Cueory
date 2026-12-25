@@ -195,6 +195,39 @@ test.describe('organizer editor', () => {
     expect(Math.round((await boil.boundingBox())!.x)).toBe(Math.round(b.x));
   });
 
+  test('desktop: a fast resize commits at the pointer release position', async ({ page }) => {
+    test.skip(sizeOf(test.info()) !== 'desktop', 'mouse resize');
+    await open(page, '?example=making-tea');
+    const boil = shape(page, 'Rounded box: Boil the water');
+    await boil.click();
+    const before = (await boil.boundingBox())!;
+    const handle = boil.locator('.dg-handle[data-h="se"]');
+    const hb = (await handle.boundingBox())!;
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(hb.x + hb.width / 2 + 64, hb.y + hb.height / 2 + 32, { steps: 5 });
+    // Simulate a browser delivering pointerup before the final pointermove reaches the editor.
+    await page.evaluate(() => window.addEventListener('pointermove', (event) => event.stopPropagation(), { capture: true, once: true }));
+    await page.mouse.move(hb.x + hb.width / 2 + 80, hb.y + hb.height / 2 + 40);
+    await page.mouse.up();
+    const after = (await boil.boundingBox())!;
+    expect(Math.round(after.width - before.width)).toBe(80);
+    expect(Math.round(after.height - before.height)).toBe(40);
+    await page.keyboard.press('Control+z');
+    expect(Math.round((await boil.boundingBox())!.width)).toBe(Math.round(before.width));
+  });
+
+  test('desktop: clicking a resize handle without moving it leaves nothing to undo', async ({ page }) => {
+    test.skip(sizeOf(test.info()) !== 'desktop', 'mouse resize');
+    await open(page, '?example=making-tea');
+    const boil = shape(page, 'Rounded box: Boil the water');
+    await boil.click();
+    const undo = page.getByRole('button', { name: /^Undo/ }).first();
+    await expect(undo).toBeDisabled();
+    await boil.locator('.dg-handle[data-h="se"]').click();
+    await expect(undo).toBeDisabled();
+  });
+
   test('the panel lists every shape and link, and selecting from it selects on the canvas', async ({ page }) => {
     test.skip(sizeOf(test.info()) === 'phone', 'the panel opens from the More sheet on a phone');
     await open(page, '?example=making-tea');
@@ -214,8 +247,8 @@ test.describe('organizer editor', () => {
     await shape(page, 'Rounded box: Boil the water').click({ force: true });
     const sheet = page.getByRole('dialog', { name: 'Shape actions' });
     await expect(sheet).toBeVisible();
-    for (const name of ['Colour', 'Duplicate', 'Delete', 'Bring forward']) await expect(sheet.getByRole('button', { name })).toBeVisible();
-    await sheet.getByRole('button', { name: 'Colour' }).click();
+    for (const name of ['Color', 'Duplicate', 'Delete', 'Bring forward']) await expect(sheet.getByRole('button', { name })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Color' }).click();
     await expect(sheet.getByRole('button', { name: 'Walnut' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Sand' }).click();
     await expect(shape(page, 'Rounded box: Boil the water')).toHaveAttribute('data-swatch', 'sand');

@@ -46,6 +46,23 @@ test.describe('/profile signed-out redirect', () => {
     expect(chunksFromProfile).toEqual([]);
     expect(failed).toEqual([]);
   });
+
+  test('a visitor with a stored session gets every parked script file, in page order', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cueory-auth', JSON.stringify({ access_token: 'test' })));
+    // Without an account service the page itself would leave for /signin; its scripts have started by then.
+    await page.route('**/signin**', (route) => route.abort());
+    const html = await (await page.request.get('/profile')).text();
+    const parked = [...html.matchAll(/data-module-src="([^"]+)"/g)].map((match) => match[1]!);
+    expect(parked.length).toBeGreaterThan(0);
+    await page.route('**/ProfilePage.*.js', (route) => route.abort());
+    await page.goto('/profile');
+    await expect
+      .poll(() => page.evaluate(() => [...document.querySelectorAll('script[type="module"][src]')].map((script) => script.getAttribute('src'))))
+      .toEqual(parked);
+    await expect(page.locator('template[data-module-src]')).toHaveCount(0);
+    const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname));
+    for (const file of parked) expect(loaded).toContain(file);
+  });
 });
 
 let fixtureCode: string;

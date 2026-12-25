@@ -115,8 +115,12 @@ function Board({ set, signInHref }: BoardProps) {
 
   const onFile = async (chosen: File | undefined) => {
     if (!chosen) return;
-    if (!PICTURE_TYPES.includes(chosen.type) || chosen.size > MAX_PICTURE_BYTES) {
-      setProblem('Choose a PNG, JPEG, WebP or GIF picture under 10 MB.');
+    if (!PICTURE_TYPES.includes(chosen.type)) {
+      setProblem('Choose a PNG, JPEG, WebP or GIF picture.');
+      return;
+    }
+    if (chosen.size > MAX_PICTURE_BYTES) {
+      setProblem('Choose a picture under 10 MB.');
       return;
     }
     try {
