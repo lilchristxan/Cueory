@@ -121,6 +121,28 @@ test('nothing is written to storage by saving a clip', async ({ page }) => {
   expect(await keys()).toEqual(before);
 });
 
+test('a clip saved onto the page that is open keeps the text there and the clip, on screen and in the account', async ({ page }) => {
+  const calls = await openFixture(page, { signedIn: true });
+  await page.waitForTimeout(500);
+  const save = async () => {
+    await selectParagraph(page);
+    await page.locator('#para').click({ button: 'right' });
+    await menu(page).getByRole('menuitem', { name: 'Save to notes' }).click();
+    await panel(page).getByRole('button', { name: 'Save', exact: true }).click();
+  };
+  const prose = panel(page).locator('.nb-prose');
+  await save();
+  await expect(prose).toContainText('Heart rate');
+  await prose.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('My own words');
+  await save();
+  await expect(prose.locator('blockquote')).toHaveCount(2);
+  // The last save holds both clips and the words typed between them.
+  const last = () => JSON.stringify(calls.filter((call) => call.fn === 'save_page').at(-1)?.args.doc ?? '');
+  await expect.poll(() => [last().split('Heart rate is measured').length - 1, last().includes('My own words')], { timeout: 10_000 }).toEqual([2, true]);
+});
+
 test('signed in: the page and the clip are kept with the account', async ({ page }) => {
   const calls = await openFixture(page, { signedIn: true });
   await page.waitForTimeout(500);

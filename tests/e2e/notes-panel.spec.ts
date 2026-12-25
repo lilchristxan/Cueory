@@ -202,3 +202,42 @@ test('signed in: text typed just before the account notebook opens is kept, stay
   await expect.poll(() => calls.some((call) => call.fn === 'save_page' && JSON.stringify(call.args.doc).includes('Typed a moment ago'))).toBe(true);
   await expect(panel(page).locator('.nb-prose')).toContainText('Typed a moment ago');
 });
+
+test('signed in: a page changed in another tab keeps both versions, and typing goes on in this one', async ({ page }, info) => {
+  test.skip(sizeOf(info) === 'phone', 'tablet and up');
+  const notebook = '00000000-0000-4000-8000-0000000000a0';
+  const id = '00000000-0000-4000-8000-0000000000a1';
+  const paragraph = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+  const calls = await openFixture(page, { signedIn: true, changedElsewhere: { id, title: 'Pulse', doc: paragraph('Newer text from the other tab.') }, notebook: {
+    notebooks: [{ id: notebook, kind: 'course', course_id: 'fundamentals' }],
+    pages: [{ id, notebook_id: notebook, parent_id: null, title: 'Pulse', trashed_at: null, doc: paragraph('Old text.'), created_at: '2026-12-01T00:00:00Z' }],
+  } });
+  await notesButton(page).click();
+  const prose = panel(page).locator('.nb-prose');
+  await expect(prose).toContainText('Old text.');
+  await prose.click();
+  await page.keyboard.press('End');
+  // Typed without a pause, over the refused save and the swap.
+  const typed = ' One two three four five six seven eight nine ten eleven twelve.';
+  await page.keyboard.type(typed, { delay: 45 });
+  const notice = panel(page).locator('[data-account-notice="conflict"]');
+  await expect(notice).toHaveText('"Pulse" was changed in another tab or on another device, so your version here is now "Pulse (copy)".');
+  await expect(panel(page).getByRole('textbox', { name: 'Page title' })).toHaveValue('Pulse (copy)');
+  await expect(prose).toBeFocused();
+  await page.keyboard.type(' End.');
+  await expect(prose).toHaveText(`Old text.${typed} End.`);
+
+  const saves = () => calls.filter((call) => call.fn === 'save_page');
+  await expect.poll(() => JSON.stringify(saves().at(-1)!.args.doc)).toContain('twelve. End.');
+  expect(saves().at(-1)!.args).toMatchObject({ title: 'Pulse (copy)', parent_id: null });
+  expect(saves().at(-1)!.args.id).not.toBe(id);
+  // The account's page was tried once, from the old revision, and never written again.
+  expect(saves().filter((call) => call.args.id === id).map((call) => call.args.base_revision)).toEqual([1]);
+
+  const side = panel(page).getByRole('navigation', { name: 'Pages' });
+  if (!(await side.isVisible())) await panel(page).getByRole('button', { name: 'Expand sidebar' }).click();
+  await side.getByRole('button', { name: 'Pulse', exact: true }).click();
+  await expect(panel(page).locator('.nb-prose')).toHaveText('Newer text from the other tab.');
+  await page.waitForTimeout(1500);
+  expect(saves().filter((call) => call.args.id === id)).toHaveLength(1);
+});

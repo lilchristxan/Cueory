@@ -7,7 +7,8 @@
  *
  * The caller adds browser-only progress, game stats and onboarding, and may
  * add the signed-in email from Auth. profiles does not store an email address.
- * No partial export is returned when any read or row shape fails.
+ * No partial export is returned when any read or row shape fails, except that one notebook page that can't be read is
+ * left out and named in the file.
  *
  * The sign-in record (Task 309) comes from Supabase Auth's auth.getUser(), which
  * asks Auth for the signed-in student only: user_metadata, the sign-in methods,
@@ -100,7 +101,7 @@ const COLUMNS = {
   adaptive_objective_progress: 'id,objective_id,block_id,right_count,wrong_count,last_correct,last_activity_at,created_at,updated_at',
   adaptive_study_days: 'id,day,created_at',
   notebooks: 'id,kind,course_id,title,created_at,updated_at',
-  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,created_at,updated_at',
+  pages: 'id,notebook_id,parent_id,title,doc,trashed_at,revision,created_at,updated_at',
   clips: 'id,page_id,kind,text_content,image_path,source_path,source_title,created_at',
 } as const;
 
@@ -356,7 +357,22 @@ function notebook(r: Record<string, unknown>) {
   };
 }
 
-function notebookPage(r: Record<string, unknown>) {
+type NotebookPageRow = NonNullable<ExportData['notebookPages']>[number];
+
+/** One page that breaks a rule goes on as it was read: exportdata.ts leaves it out and names it in `dropped`. */
+function notebookPageOrRaw(r: Record<string, unknown>): NotebookPageRow {
+  try {
+    return notebookPage(r);
+  } catch {
+    const raw = (name: string) => Object.getOwnPropertyDescriptor(r, name)?.value as unknown;
+    return {
+      id: raw('id'), notebookId: raw('notebook_id'), parentId: raw('parent_id'), title: raw('title'), doc: raw('doc'),
+      trashedAt: raw('trashed_at'), revision: raw('revision'), createdAt: raw('created_at'), updatedAt: raw('updated_at'),
+    } as NotebookPageRow;
+  }
+}
+
+function notebookPage(r: Record<string, unknown>): NotebookPageRow {
   const doc = field(r, 'doc');
   row(doc);
   const copy = docCopy(doc);
@@ -365,7 +381,7 @@ function notebookPage(r: Record<string, unknown>) {
     id: uuid(r, 'id'), notebookId: uuid(r, 'notebook_id'), parentId: optionalUuid(r, 'parent_id'),
     title: sized(text(r, 'title'), 0, 200), doc: copy as JsonObject,
     trashedAt: field(r, 'trashed_at') === null ? null : timestamp(r, 'trashed_at'),
-    createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
+    revision: count(r, 'revision'), createdAt: timestamp(r, 'created_at'), updatedAt: timestamp(r, 'updated_at'),
   };
 }
 
@@ -484,7 +500,7 @@ export async function loadExport(reader: ExportReader): Promise<ExportLoadResult
       day: calendarDay(r, 'day'), createdAt: timestamp(r, 'created_at'),
     }));
     const notebooks = entries(await fetchRows(reader, 'notebooks', true), notebook);
-    const notebookPages = entries(await fetchRows(reader, 'pages', true), notebookPage);
+    const notebookPages = entries(await fetchRows(reader, 'pages', true), notebookPageOrRaw);
     const notebookClips = entries(await fetchRows(reader, 'clips', true), notebookClip);
     // Each page is checked strictly (one bad row refuses the export) and written out before the next is read.
     const studyEvents = new StudyEventPages();

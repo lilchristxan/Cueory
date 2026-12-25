@@ -164,22 +164,3 @@ export function hasContent(page: NotebookPage): boolean {
   const written = blocks.some((block) => block.type !== 'paragraph' || textOf(block).trim() !== '');
   return written || (page.title !== untitled && page.title.trim() !== '');
 }
-
-/**
- * The pages kept with the account, then any page written in this tab before they arrived that is not among them (a blank
- * page the tab opened with is left out). A page under a kept local page comes with it.
- */
-export function mergeStored(local: readonly NotebookPage[], stored: readonly NotebookPage[]): NotebookPage[] {
-  if (stored.length === 0) return [...local];
-  const storedIds = new Set(stored.map((page) => page.id));
-  const fresh = local.filter((page) => !storedIds.has(page.id));
-  const keep = new Set(fresh.filter(hasContent).map((page) => page.id));
-  for (const page of fresh) if (page.parentId && keep.has(page.id)) keep.add(page.parentId);
-  return [...stored, ...fresh.filter((page) => keep.has(page.id))];
-}
-
-/** The pages, without any deleted for good (and without the pages that sat under one). */
-export function withoutDeleted(pages: readonly NotebookPage[], deleted: ReadonlySet<string>): NotebookPage[] {
-  if (deleted.size === 0) return [...pages];
-  return pages.filter((page) => !deleted.has(page.id) && !(page.parentId !== null && deleted.has(page.parentId)));
-}

@@ -1,4 +1,3 @@
-import { exportPagesJson } from './io';
 import type { NotebookPage } from './pages';
 
 /**
@@ -137,6 +136,8 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   };
 
   const onFailure = (entry: Entry, error: unknown) => {
+    // The account holds a newer version: this tab's text is a new page now, saved on its own (accountnotebook.ts).
+    if ((error as { reason?: unknown } | null)?.reason === 'conflict') return finished(entry);
     const offline = !isOnline() || isNetworkError(error);
     if (offline) {
       entry.state = 'failed';
@@ -239,29 +240,4 @@ export function createAutosave(options: AutosaveOptions): Autosave {
     },
     snapshot: () => current,
   };
-}
-
-/**
- * The file "Download a copy" saves (named like Export all's): the pages that are not saved yet, or the whole notebook when
- * none of them can be exported. It is the same JSON backup that Export all writes and Import reads.
- */
-export function backupForDownload(pages: readonly NotebookPage[], unsavedIds: readonly string[], now = new Date()): { text: string; filename: string } {
-  const unsaved = new Set(unsavedIds);
-  const pending = pages.filter((page) => unsaved.has(page.id) && !page.trashed);
-  if (pending.length > 0) return { text: exportPagesJson(pending, now), filename: 'cueory-notebook.json' };
-  return { text: exportPagesJson(pages, now), filename: 'cueory-notebook.json' };
-}
-
-/**
- * Test builds only. A Playwright test puts a store on `window.__cueoryNotebookStore` before the page loads, and the
- * editor uses it in place of the real one. It is read only when the build allows previews (the same switch as the
- * editor's no-account mode: staging, previews and local builds, never the live site) and the address says ?preview=1.
- */
-export function injectedStore(previewAllowed: boolean): AutosaveStore | null {
-  if (!previewAllowed || typeof window === 'undefined') return null;
-  if (new URLSearchParams(window.location.search).get('preview') !== '1') return null;
-  const candidate = (window as unknown as { __cueoryNotebookStore?: { savePage?: unknown } }).__cueoryNotebookStore;
-  if (!candidate || typeof candidate.savePage !== 'function') return null;
-  const save = candidate.savePage as (page: NotebookPage) => Promise<void>;
-  return { persists: true, savePage: (page) => save.call(candidate, page) };
 }

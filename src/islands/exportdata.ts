@@ -25,7 +25,8 @@
  * notebooks, notebookPages and notebookClips mirror the student's own rows in `notebooks`, `pages` and `clips`
  * (supabase/migrations/20261218090000_notebooks_pages_clips.sql): every page with its full text (the editor's JSON, as
  * JSON in the JSON file and as one JSON cell in notebookPages.csv) and every saved clip with where it came from. They keep
- * their first 50, 2,000 and 20,000 rows, the database's own caps.
+ * their first 50, 2,000 and 20,000 rows, the database's own caps. A page that can't be read is left out and named in
+ * `dropped`, so one page never stops the download.
  */
 import { dailyGames } from '../config/games';
 import { FLAG_CONTEXT_KEYS, FLAG_PAGE_URL_MAX, FLAG_PAGE_URL_PATTERN } from './flagshape';
@@ -96,7 +97,8 @@ export interface ExportData {
   /** The student's own `pages` rows: every Notebook page with its full text (the editor's JSON). */
   notebookPages?: readonly {
     id: string; notebookId: string; parentId: string | null; title: string; doc: JsonObject; trashedAt: string | null;
-    createdAt: string; updatedAt: string;
+    /** How many times the page has changed, plus one. */
+    revision: number; createdAt: string; updatedAt: string;
   }[];
   /** The student's own `clips` rows: each piece saved from a study page, and where it came from. */
   notebookClips?: readonly {
@@ -196,7 +198,8 @@ const notebookSchema: Schema = {
 };
 const notebookPageSchema: Schema = {
   id: uuid, notebookId: uuid, parentId: value => value === null || uuid(value), title: sizedText(0, 200),
-  doc: value => plain(value) && docCopy(value) !== undefined, trashedAt: value => value === null || date(value), createdAt: date, updatedAt: date,
+  doc: value => plain(value) && docCopy(value) !== undefined, trashedAt: value => value === null || date(value),
+  revision: value => whole(value) && value !== 0, createdAt: date, updatedAt: date,
 };
 const notebookClipSchema: Schema = {
   id: uuid, pageId: uuid, kind: value => value === 'text' || value === 'image',
@@ -243,37 +246,76 @@ const sudokuSchema: Schema = {
   level: value => value === 'easy' || value === 'medium' || value === 'hard', day, seconds: whole,
 };
 /**
+ * A notebook page's text (the editor's JSON, at most 1 MB in the database), copied as plain JSON. Unlike jsonCopy it
+ * keeps long lists, long text and any depth of nesting, since the notebook sets no limit on them: it works through a list
+ * of its own, never by calling itself. Only own data properties are read; a value that holds itself gives undefined.
+ */
+export function docCopy(value: unknown): JsonValue | undefined {
+  interface Level { source: object; keys: string[]; next: number; copy: JsonValue[] | [string, JsonValue][]; list: boolean }
+  const levels: Level[] = [];
+  const open = new Set<object>();
+  let current: unknown = value;
+  for (;;) {
+    let done: JsonValue;
+    if (current === null || typeof current === 'boolean' || typeof current === 'string') done = current;
+    else if (typeof current === 'number') {
+      if (!Number.isFinite(current)) return;
+      done = current;
+    } else {
+      const list = Array.isArray(current);
+      if (!list && !plain(current)) return;
+      const source = current as object;
+      const keys = Object.keys(source);
+      if (open.has(source) || (list && keys.length !== (source as unknown[]).length)) return;
+      open.add(source);
+      levels.push({ source, keys, next: 0, copy: [], list });
+      done = null;
+    }
+    // Put a finished value where it belongs, closing every level it completes, then go on with the next one.
+    let finished = levels.length === 0 || levels.at(-1)!.source !== current;
+    for (;;) {
+      const level = levels.at(-1);
+      if (!level) return done;
+      if (finished) {
+        if (level.list) (level.copy as JsonValue[]).push(done);
+        else (level.copy as [string, JsonValue][]).push([level.keys[level.next]!, done]);
+        level.next += 1;
+      }
+      if (level.next < level.keys.length) {
+        current = own(level.source, level.list ? String(level.next) : level.keys[level.next]!);
+        break;
+      }
+      levels.pop();
+      open.delete(level.source);
+      done = level.list ? level.copy as JsonValue[] : Object.fromEntries(level.copy as [string, JsonValue][]);
+      finished = true;
+    }
+  }
+}
+
+/** A copied page's text as compact JSON. JSON.stringify runs out of room on a page nested thousands deep. */
+function docText(doc: JsonValue): string {
+  const out: string[] = [];
+  const rest: ({ text: string } | { value: JsonValue })[] = [{ value: doc }];
+  for (let part = rest.pop(); part; part = rest.pop()) {
+    if ('text' in part) { out.push(part.text); continue; }
+    const value = part.value;
+    if (value === null || typeof value !== 'object') { out.push(JSON.stringify(value)); continue; }
+    const list = Array.isArray(value);
+    const items = Object.entries(value) as [string, JsonValue][];
+    out.push(list ? '[' : '{');
+    rest.push({ text: list ? ']' : '}' });
+    for (let index = items.length - 1; index >= 0; index--) {
+      rest.push({ value: items[index]![1] }, { text: `${index ? ',' : ''}${list ? '' : `${JSON.stringify(items[index]![0])}:`}` });
+    }
+  }
+  return out.join('');
+}
+
+/**
  * A fresh copy of plain JSON: own data properties only (getters never run), at most 6 levels deep, 200 entries in an
  * object or list and 10,000 characters in a text. Anything else gives undefined, so the caller refuses or drops it.
  */
-/**
- * A notebook page's text (the editor's JSON, at most 1 MB in the database), copied as plain JSON. Unlike jsonCopy it
- * keeps long lists and long text, since a page can hold many blocks; only own data properties are read.
- */
-export function docCopy(value: unknown, depth = 0): JsonValue | undefined {
-  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
-  if (depth >= 100) return;
-  if (Array.isArray(value)) {
-    if (Object.keys(value).length !== value.length) return;
-    const list: JsonValue[] = [];
-    for (let index = 0; index < value.length; index++) {
-      const copy = docCopy(own(value, String(index)), depth + 1);
-      if (copy === undefined) return;
-      list.push(copy);
-    }
-    return list;
-  }
-  if (!plain(value)) return;
-  const entries: [string, JsonValue][] = [];
-  for (const key of Object.keys(value)) {
-    const copy = docCopy(own(value, key), depth + 1);
-    if (copy === undefined) return;
-    entries.push([key, copy]);
-  }
-  return Object.fromEntries(entries);
-}
-
 export function jsonCopy(value: unknown, depth = 0): JsonValue | undefined {
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -676,13 +718,26 @@ function exportDay(exportDate: string): string {
   return normalized;
 }
 
+/** Elements of the notebookPages array, indented as the rest of the file, each page's text on one line. */
+function notebookPagesJson(rows: readonly Row[]): string {
+  if (!rows.length) return '';
+  return '\n' + rows.map(row => {
+    const [before, after] = JSON.stringify({ ...row, doc: null }, null, 2).split('\n  "doc": null');
+    return '    ' + `${before}\n  "doc": \0${after}`.replace(/\n/g, '\n    ').replace('\0', () => docText(row.doc as JsonObject));
+  }).join(',\n') + '\n  ';
+}
+
 /** The JSON file in order. studyEvents is written from its pages, so the rows are never one array here. */
 function jsonParts(data: unknown, exportDate: string): (string | Blob)[] {
   const clean = prepare(data);
   const { studyEvents, ...before } = clean.data;
-  const head = JSON.stringify({ format: 'cueory-export-1', exportDate: exportDay(exportDate), ...before }, null, 2);
+  const head = JSON.stringify({ format: 'cueory-export-1', exportDate: exportDay(exportDate), ...before, notebookPages: [] }, null, 2);
+  // Pages are written apart, so their text can be nested to any depth. A line break inside a value is always escaped, so
+  // only the section itself starts a line this way.
+  const slot = '\n  "notebookPages": [';
+  const at = head.indexOf(slot) + slot.length;
   return [
-    head.slice(0, -'\n}'.length), ',\n  "studyEvents": ',
+    head.slice(0, at), notebookPagesJson(before.notebookPages), head.slice(at, -'\n}'.length), ',\n  "studyEvents": ',
     ...(studyEvents.count ? ['[\n', ...studyEvents.json, '\n  ]'] : ['[]']),
     ',\n  "dropped": ', JSON.stringify(clean.dropped, null, 2).replace(/\n/g, '\n  '), '\n}',
   ];
@@ -710,7 +765,7 @@ export function exportJsonBlob(data: unknown, exportDate: string): Blob {
 
 function csvCell(value: Cell | undefined): string {
   let cell = value === null || value === undefined ? '' : typeof value !== 'object' ? String(value)
-    : Array.isArray(value) ? value.join(';') : JSON.stringify(value);
+    : Array.isArray(value) ? value.join(';') : docText(value as JsonObject);
   if (/^[=+\-@\t\r\n]/.test(cell)) cell = `'${cell}`;
   return /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
