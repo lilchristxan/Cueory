@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useId, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
 import type { ClozeItem, McqItem, SortItem, StudyItem, TermItem } from '../../study-set/types';
 import { Dialog } from '../practicequiz/Dialog';
 import { CrashGuard } from '../studyset/CrashGuard';
 import { ItemForm } from './ItemForm';
 import { draftIn, forgetStale, keepEdit, resolveKept } from './kept';
-import { modesFor, openSource, planFor, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
+import { modesFor, openSource, planFor, unavailableReason, viewOf, withEdits, type ModeId, type Plan, type Review, type Row, type View } from './plan';
 import { addSheets, BASE_SHEETS, VIEW_SHEETS } from './sheets';
 import { FAILED, type StudyAsProps } from './useStudyAs';
 import type { ScreenProps } from './views/Frame';
@@ -124,7 +124,9 @@ function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFai
     return () => told.forEach((each) => forgetStale(each, kept));
   }, [kept]);
 
+  const reasonId = useId();
   const usable = plan.set.items.length > 0;
+  const whyDisabled = unavailableReason(plan);
   const start = async () => {
     if (!usable || busy) return;
     if (editing !== null) return hold();
@@ -170,8 +172,9 @@ function Switcher({ source, phone, kept, returnFocus, onStudying, onClose, onFai
         initialFocus="input:checked"
         footer={
           <>
+            {whyDisabled ? <p id={reasonId} className="sa-foot-reason" role="status" data-testid="study-as-unavailable">{whyDisabled}</p> : null}
             <button type="button" className="pq-button pq-button-quiet" onClick={onClose}>Cancel</button>
-            <button type="button" className="pq-button pq-button-primary" aria-disabled={!usable || busy || undefined} onClick={() => void start()}>Study</button>
+            <button type="button" className="pq-button pq-button-primary" aria-disabled={!usable || busy || undefined} aria-describedby={whyDisabled ? reasonId : undefined} onClick={() => void start()}>Study</button>
           </>
         }
       >
