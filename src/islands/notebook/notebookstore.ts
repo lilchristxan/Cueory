@@ -273,6 +273,8 @@ export function createNotebookStore({ getClient, origin = () => window.location.
    * the page is reloaded with their notebook, so one student's pages never go into another's account.
    */
   let owner: string | null = null;
+  /** The account captured before the first successful read, so retries cannot adopt another student's notebook. */
+  let pendingOwner: string | null = null;
   /** Ids of the owner's pages deleted for good that the account may still hold. */
   const pendingDeletes = new Set<string>();
   let deleteRun: Promise<void> | null = null;
@@ -304,8 +306,9 @@ export function createNotebookStore({ getClient, origin = () => window.location.
    */
   async function writer(): Promise<{ client: NotebookClient; userId: string } | null> {
     const who = await signedIn();
-    if (owner !== null && !who) throw new NotebookSaveError('signedOut');
-    if (owner !== null && who && who.userId !== owner) {
+    const boundOwner = owner ?? pendingOwner;
+    if (boundOwner !== null && !who) throw new NotebookSaveError('signedOut');
+    if (boundOwner !== null && who && who.userId !== boundOwner) {
       setProblems({ accountChanged: true });
       throw new NotebookSaveError('accountChanged');
     }
@@ -523,6 +526,13 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     async loadPages() {
       const who = await signedIn();
       if (!who) return [];
+      if (owner === null) {
+        if (pendingOwner === null) pendingOwner = who.userId;
+        else if (pendingOwner !== who.userId) {
+          setProblems({ accountChanged: true });
+          throw new NotebookSaveError('accountChanged');
+        }
+      }
       try {
         const notebookRows = await readAll(who.client, 'notebooks', NOTEBOOK_COLUMNS, NOTEBOOK_LIMITS.notebooks);
         const pageRows = await readAll(who.client, 'pages', PAGE_COLUMNS, NOTEBOOK_LIMITS.pages);
@@ -536,6 +546,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
           unanswered.delete(key);
         }
         owner = who.userId;
+        pendingOwner = null;
         setProblems({ accountChanged: false });
         return pages;
       } catch (error) {

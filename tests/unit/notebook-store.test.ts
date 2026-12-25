@@ -407,6 +407,37 @@ describe('the store', () => {
     expect(fake.calls).toEqual([]);
   });
 
+  it('keeps the first account bound when its initial notebook read fails and a retry sees another account', async () => {
+    const fake = fakeClient({ tables: { notebooks: [], pages: [] } });
+    const originalFrom = fake.client.from;
+    let failInitialRead = true;
+    let readsStarted = 0;
+    const client: NotebookClient = {
+      ...fake.client,
+      from: (table) => {
+        readsStarted += 1;
+        if (failInitialRead) {
+          failInitialRead = false;
+          throw new Error('offline');
+        }
+        return originalFrom(table);
+      },
+    };
+    const store = storeFor(client);
+
+    await expect(store.loadPages()).rejects.toMatchObject({ reason: 'refused' });
+    fake.signIn('00000000-0000-4000-8000-000000000043');
+    await expect(store.loadPages()).rejects.toMatchObject({ reason: 'accountChanged' });
+    await expect(store.savePage(page())).rejects.toMatchObject({ reason: 'accountChanged' });
+    expect(readsStarted).toBe(1);
+    expect(fake.calls).toEqual([]);
+    expect(store.persists).toBe(false);
+
+    fake.signIn(user);
+    await expect(store.loadPages()).resolves.toEqual([]);
+    expect(store.persists).toBe(true);
+  });
+
   it('never writes one student\'s pages into another account after a switch in another tab', async () => {
     const fake = fakeClient({ tables: { notebooks: [], pages: [] } });
     const store = storeFor(fake.client);
