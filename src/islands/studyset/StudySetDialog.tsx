@@ -106,14 +106,19 @@ function usePhone(): boolean {
 /** Import and export for flashcards, the practice quiz, fill-in and the notebook. Files never leave the browser. */
 export function StudySetDialog<M extends Mode>(props: StudySetDialogProps<M>) {
   // What the student gave the dialog outlives a failure, so that Try again has it.
-  const held = useRef<Held>({ tab: props.source ? 'file' : props.tab ?? 'paste', pasted: '', picked: props.source ?? null, changes: noChanges(), unread: null, failures: 0 });
+  const held = useRef<Held>({ tab: props.source ? 'file' : props.tab ?? 'paste', pasted: '', picked: props.source ?? null, fileError: '', changes: noChanges(), unread: null, failures: 0 });
   const crash = () => {
     const now = { ...held.current, failures: held.current.failures + 1 };
     held.current = now;
     if (now.failures < 2) return undefined;
     // Twice in a row: what was given may be the cause, so it is shown again but not read, and never lost.
     const changed = now.changes.paste.size + now.changes.file.size > 0;
-    held.current = { ...now, tab: 'paste', picked: null, changes: noChanges(), unread: now.pasted };
+    // The Paste tab reads the chosen file while nothing is pasted there.
+    const file = now.picked !== null && !(now.tab === 'paste' && now.pasted.trim());
+    held.current = {
+      ...now, changes: noChanges(),
+      ...(file ? { tab: 'file', picked: null, fileError: UNREAD } : { tab: 'paste', unread: now.pasted }),
+    };
     return changed ? 'Your work is still here. Changes made in this window were cleared.' : undefined;
   };
   return <CrashGuard returnFocus={props.returnFocus} onCrash={crash} onClose={props.onClose}><Contents {...props} held={held} /></CrashGuard>;
@@ -126,6 +131,8 @@ interface Held {
   tab: Tab;
   pasted: string;
   picked: Source | null;
+  /** Why the chosen file is not here. */
+  fileError: string;
   changes: Changes;
   /** Pasted words that made the dialog fail twice. They are shown, and read only once they change. */
   unread: string | null;
@@ -147,7 +154,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
   // Kept apart, so a file that is refused never costs the student what they pasted.
   const [pasted, setPasted] = useState(held.current.pasted);
   const [picked, setPicked] = useState<Source | null>(held.current.picked);
-  const [fileError, setFileError] = useState('');
+  const [fileError, setFileError] = useState(held.current.fileError);
   const [addError, setAddError] = useState('');
   const [over, setOver] = useState(false);
   // Two sources can use the same ids, so each keeps its own changes.
@@ -207,7 +214,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
   }, [picked, fileError, tab]);
 
   const pick = (next: Source | null, problem = '') => {
-    hold({ picked: next, failures: 0 });
+    hold({ picked: next, fileError: problem, failures: 0 });
     setPicked(next);
     change({ ...held.current.changes, file: new Map() });
     setFileError(problem);

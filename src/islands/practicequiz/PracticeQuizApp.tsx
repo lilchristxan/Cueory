@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { saveCsv } from '../studyset/saveCsv';
 import { useAnnounce } from '../studyset/useAnnounce';
 import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
@@ -72,17 +73,6 @@ function usePhone(): boolean {
 
 const slug = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'practice-quiz';
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 const SHORTCUTS: [string, string][] = [
   ['Alt + Up or Down', 'Move the question you are in'],
   ['Enter in the last choice', 'Add a choice'],
@@ -100,6 +90,9 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   const [dialog, setDialog] = useState<DialogName>(null);
   const [menu, setMenu] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [problemCount, setProblemCount] = useState(0);
+  const problemBox = useRef<HTMLParagraphElement>(null);
+  const quizWasEmpty = useRef(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [options, setOptions] = useState<PrintOptions>(defaultPrintOptions);
   const [printOrder, setPrintOrder] = useState<string[] | null>(null);
@@ -139,6 +132,11 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [quiz]);
 
+  useEffect(() => {
+    // A question that needs work gets focus and is scrolled to by the builder; only an empty quiz is brought to the message.
+    if (problem && quizWasEmpty.current) problemBox.current?.scrollIntoView({ block: 'nearest' });
+  }, [problem, problemCount]);
+
   const setQuiz = useCallback((update: (quiz: Quiz) => Quiz) => {
     setQuizState(update);
     setProblem(null);
@@ -168,8 +166,10 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
   /** Stops with a message when the quiz cannot be used yet. Returns true when it can. */
   const check = (): boolean => {
     const first = used.problems[0];
+    quizWasEmpty.current = !first;
     if (first) {
       setProblem(first);
+      setProblemCount((n) => n + 1);
       setView('build');
       const question = quiz.questions[first.question]!;
       setFocusRequest({ questionId: question.id, field: first.field });
@@ -177,6 +177,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     }
     if (used.quiz.questions.length === 0) {
       setProblem({ question: 0, field: 'text', message: 'Add a question first.' });
+      setProblemCount((n) => n + 1);
       setView('build');
       const first = quiz.questions[0];
       if (first) setFocusRequest({ questionId: first.id, field: 'text' });
@@ -210,9 +211,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
     }
     // `quizToCsv` guards its own cells, and only misses an apostrophe that is part of the text.
     const marked = used.quiz.questions.some(({ text, explanation, choices }) => [text, explanation, ...choices.map((choice) => choice.text)].some(hasOwnApostrophe));
-    const csv = marked ? await importer.older() : quizToCsv(used.quiz);
-    if (csv === null) return;
-    download(`${slug(quiz.title)}.csv`, csv);
+    await saveCsv(`${slug(quiz.title)}.csv`, () => (marked ? importer.older() : quizToCsv(used.quiz)));
     // The CSV menu item closes with the menu, so focus goes back to the button that opened it.
     moreButton.current?.focus();
   };
@@ -332,7 +331,7 @@ export default function PracticeQuizApp({ signInHref, previewAllowed }: Props) {
         ) : (
           <>
             <h1 className="sr-only">Practice quiz</h1>
-            {problem ? <p className="pq-error pq-problem" role="alert" data-testid="pq-problem">{problem.message}</p> : null}
+            {problem ? <p key={problemCount} ref={problemBox} className="pq-error pq-problem" role="alert" data-testid="pq-problem">{problem.message}</p> : null}
             <Builder
               quiz={quiz}
               onQuiz={setQuiz}

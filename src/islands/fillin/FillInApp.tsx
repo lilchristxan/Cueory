@@ -13,6 +13,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 import { fillInStore } from './store';
 import { TopBar } from './TopBar';
 import { useStudyAs } from '../study-as/useStudyAs';
+import { saveCsv } from '../studyset/saveCsv';
 import { useAnnounce } from '../studyset/useAnnounce';
 import { LOAD_FAILED, useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
@@ -64,6 +65,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [message, setMessage] = useAnnounce();
   const [error, setError] = useState('');
+  const [errorCount, setErrorCount] = useState(0);
   const errorBox = useRef<HTMLParagraphElement>(null);
   const [editError, setEditError] = useState('');
   /** The text in the open line editor, which reaches `lines` only when the editor commits. */
@@ -153,7 +155,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
   // The import message sits above the lines, so a student who has scrolled down a long set is brought to it.
   useEffect(() => {
     if (error) errorBox.current?.scrollIntoView({ block: 'nearest' });
-  }, [error]);
+  }, [error, errorCount]);
 
   const signedIn = access === 'signedIn' || access === 'preview';
   const studyLines = useMemo(() => practiceLines(lines), [lines]);
@@ -256,6 +258,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     }
     const { follow } = result;
     setEditError('');
+    setError('');
     setLines(result.lines);
     setEditingId(follow ? follow.id : null);
     setFocusId(follow ? follow.id : null);
@@ -314,20 +317,16 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
     if (andStudy) study();
   };
 
-  const download = async () => {
+  const warnEmpty = () => {
+    setError('Add a line first.');
+    setErrorCount((n) => n + 1);
+  };
+
+  const download = () => {
     const filled = lines.filter(hasText);
-    const text = filled.some((line) => needsGuard(serializeLine(line))) ? await importer.older() : `\uFEFF${toCsv(filled)}`;
-    if (text === null) return;
-    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    if (filled.length === 0) return warnEmpty();
     const name = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fill-in';
-    link.href = url;
-    link.download = `${name}.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveCsv(`${name}.csv`, () => (filled.some((line) => needsGuard(serializeLine(line))) ? importer.older() : `\uFEFF${toCsv(filled)}`));
   };
 
   /** A file that goes in just as it is written is added at once. Anything else opens the dialog, which says what will happen. */
@@ -367,8 +366,8 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
       onClose={() => setMenuOpen(false)}
       trigger={<Icon name="dots" />}
       entries={[
-        { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { setPrintReturn(returnTo); setPrintOpen(true); } },
-        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: () => void download() },
+        { id: 'print', label: 'Print', icon: <Icon name="print" />, onSelect: (returnTo) => { if (!lines.some(hasText)) return warnEmpty(); setPrintReturn(returnTo); setPrintOpen(true); } },
+        { id: 'export', label: 'Export CSV', icon: <Icon name="download" />, onSelect: download },
         { id: 'export-set', label: 'Export study set', icon: <Icon name="download" />, onSelect: () => { if (!editorHeld()) importer.open({ tab: 'export' }); } },
         ...(lines.some(hasText) ? [{ id: 'study-as', label: 'Study this set as…', icon: <Icon name="blank" />, onSelect: openStudyAs }] : []),
         { id: 'import', label: 'Import CSV or study set', icon: <Icon name="upload" />, onSelect: () => { if (!editorHeld()) file.current?.click(); } },
@@ -455,7 +454,7 @@ export default function FillInApp({ signInHref, previewAllowed }: Props) {
             <label className="fi-label" htmlFor="fi-title">Title</label>
             <input id="fi-title" className="fi-input fi-title" value={title} maxLength={120} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
           </div>
-          {error ? <p ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
+          {error ? <p key={errorCount} ref={errorBox} className="fi-error" role="alert">{error}</p> : null}
           {editError ? <p className="fi-error" role="alert">{editError}</p> : null}
           <div className="fi-lines">
             {!phone ? <div className="fi-toolbar">{makeButton}</div> : null}

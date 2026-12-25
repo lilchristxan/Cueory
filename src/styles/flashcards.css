@@ -1,3 +1,4 @@
+@reference "./global.css";
 /* The flashcards builder at /cards (Christian's approved boards, 6 Dec 2026). Colours and sizes come from tokens.css. */
 
 .fc-app {
@@ -85,6 +86,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
+/* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
+@variant mathphone {
+  @variant max-builderbar {
+    .fc-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+    .fc-bar:has(button[aria-label='Keyboard shortcuts']) .fc-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+  }
+}
 .fc-button:hover:not([aria-disabled='true']) { background: var(--color-copper-glow); }
 .fc-button[data-quiet] { padding: 0 var(--nb-rem-1000); border-color: var(--color-control); background: transparent; color: var(--color-ink); }
 .fc-button[data-quiet]:hover:not([aria-disabled='true']) { background: var(--nb-hover); }
@@ -93,6 +101,7 @@
 
 /* ---- scrolling body ---- */
 .fc-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.fc-error { max-width: calc(var(--fc-column) + var(--nb-rem-2000)); margin: var(--nb-rem-1000) auto 0; box-sizing: border-box; padding: 0 var(--nb-rem-1000); font-size: var(--nb-small-size); font-weight: 700; color: var(--color-ink); }
 .fc-edit { width: 100%; max-width: calc(var(--fc-column) + var(--nb-rem-2000)); margin: 0 auto; box-sizing: border-box; padding: var(--fc-edit-top) var(--nb-rem-1000) var(--nb-rem-8000); display: flex; flex-direction: column; gap: var(--nb-rem-1250); }
 .fc-app[data-phone] .fc-edit { padding: var(--nb-rem-1000) var(--nb-rem-1000) var(--nb-rem-2000); gap: var(--nb-rem-750); }
 

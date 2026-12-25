@@ -1,3 +1,4 @@
+@reference "./global.css";
 /* The fill-in builder at /fill-in (Christian's approved boards, 2026-12-05). Colours are the existing tokens; sizes are the --fi- tokens in tokens.css. */
 
 .fi-app {
@@ -79,6 +80,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
+/* Upright tablets: the builder's own bar is tighter, so its buttons clear the centered logo. */
+@variant mathphone {
+  @variant max-builderbar {
+    .fi-bar:has(button[aria-label='Keyboard shortcuts']) { gap: var(--builder-bar-gap); padding: 0 var(--builder-bar-pad-x); }
+    .fi-bar:has(button[aria-label='Keyboard shortcuts']) .fi-button { padding: 0 var(--builder-bar-btn-pad-x); font-size: var(--builder-bar-btn-fs); }
+  }
+}
 .fi-button-quiet { border: var(--fi-px-1) solid var(--color-control); background: transparent; color: var(--color-ink); }
 .fi-button-quiet:hover { background: var(--fi-hover); }
 .fi-button-primary { background: var(--color-copper); color: var(--cueory-copper-ink); }
@@ -153,7 +161,7 @@
 
 /* the menu */
 .fi-more { position: relative; }
-.fi-menu { position: absolute; right: 0; top: calc(100% + var(--fi-rem-250)); z-index: 60; display: flex; flex-direction: column; min-width: var(--fi-menu-width); padding: var(--fi-rem-250); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius-lg); background: var(--color-surface); box-shadow: var(--fi-shadow); }
+.fi-menu { position: absolute; right: 0; top: calc(100% + var(--fi-rem-250)); z-index: 60; display: flex; flex-direction: column; width: min(var(--fi-menu-width), calc(100vw - var(--fi-rem-2000))); box-sizing: border-box; padding: var(--fi-rem-500); border: var(--fi-px-1) solid var(--color-control); border-radius: var(--fi-radius-lg); background: var(--color-surface); box-shadow: var(--fi-shadow); }
 .fi-menu-item { display: flex; align-items: center; gap: var(--fi-rem-750); height: var(--fi-tap); padding: 0 var(--fi-rem-750); border: 0; border-radius: var(--fi-radius); background: transparent; color: var(--color-ink); font-size: var(--fi-rem-1000); text-align: left; }
 .fi-menu-item:hover { background: var(--fi-hover); }
 

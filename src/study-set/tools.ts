@@ -64,7 +64,7 @@ export interface Tool<N> {
   /** The most the tool holds, and how the screen says so. */
   max?: { items: number; reason: string };
   count(native: N): number;
-  toSet(native: N, info: NewSet): { set: StudySet; pictures: number };
+  toSet(native: N, info: NewSet): { set: StudySet; pictures: number; picturesOverCap?: string[] };
   /** New ids throughout, so nothing in the tool can be replaced by mistake. */
   fromSet(set: StudySet): N;
   /** What is over one of the tool's own limits. */
@@ -115,7 +115,17 @@ const quiz: Tool<Quiz> = {
   count: (value) => value.questions.filter((question) => !isBlankQuestion(question)).length,
   toSet: (value, info) => {
     const { set, picturesLeftOut } = quizToSet(value, info);
-    return { set, pictures: picturesLeftOut.length };
+    const byId = new Map(value.questions.map((q, index) => [q.id, { q, index }]));
+    const picturesOverCap = picturesLeftOut
+      .filter((qid) => {
+        const hit = byId.get(qid)?.q;
+        return Boolean(hit && hit.asset?.path === hit.image);
+      })
+      .map((qid) => {
+        const hit = byId.get(qid);
+        return hit?.q.text.trim() || `Question ${(hit?.index ?? 0) + 1}`;
+      });
+    return { set, pictures: picturesLeftOut.length - picturesOverCap.length, ...(picturesOverCap.length ? { picturesOverCap } : {}) };
   },
   fromSet: (set) => {
     const { quiz: { title, questions } } = setToQuiz(set);

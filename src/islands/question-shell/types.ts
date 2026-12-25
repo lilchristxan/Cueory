@@ -5,7 +5,7 @@ import type { Progress } from '../../lib/math-board/problems';
 export type SurfaceId =
   | 'math-practice' | 'math-pretest' | 'math-case' | 'questions' | 'unit-pretest' | 'learn'
   | 'review' | 'fill-in' | 'cards' | 'organizer-sort' | 'quiz-taker' | 'fill-in-practice'
-  | 'label-it' | 'pretest-lockdown';
+  | 'label-it' | 'pretest-lockdown' | 'adaptive';
 
 export type Layout = 'full' | 'page';
 

@@ -115,12 +115,55 @@ function readCards(text: string, header: boolean, info: NewSet): Read {
   return { ok: true, native: true, set: deckToSet(deck, info), unread, notes: extraCells(rows.filter(({ cells }) => filled(cells.slice(0, 2))), 2) };
 }
 
+const PAIR_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ['term', 'definition'], ['terms', 'definitions'],
+  ['front', 'back'], ['fronts', 'backs'],
+  ['question', 'answer'], ['questions', 'answers'],
+  ['word', 'definition'], ['words', 'definitions'], ['word', 'meaning'], ['word', 'translation'],
+  ['prompt', 'answer'], ['prompt', 'response'],
+  ['cue', 'answer'], ['cue', 'response'],
+  ['concept', 'definition'], ['item', 'description'], ['name', 'description'], ['name', 'definition'],
+  ['key', 'value'], ['vocab', 'definition'], ['vocabulary', 'definition'],
+];
+
+const isPairHeader = (cells: readonly string[]): boolean => {
+  const first = (cells[0] ?? '').trim().toLowerCase();
+  const second = (cells[1] ?? '').trim().toLowerCase();
+  return PAIR_HEADERS.some(([a, b]) => first === a && second === b);
+};
+
+const headerNote = (row: number, cells: readonly string[]): string =>
+  `Row ${row}: header row (${quoted(cells)}) was left out.`;
+
 /** Lines from the first column, with or without the header. Pasted text without the header is taken line by line. */
 function readLines(text: string, plain: boolean, info: NewSet): Read {
   const source = text.replace(/^\uFEFF/, '');
-  const rows = (plain ? source.split(/\r\n|\r|\n/).map((line) => [line]) : readCsv(source, { delimiter: ',' }))
+  const first = source.split(/\r\n|\r|\n/, 1)[0] ?? '';
+  const delimiter = !plain && first.includes('\t') && !first.includes(',') ? '\t' : ',';
+  const rows = (plain ? source.split(/\r\n|\r|\n/).map((line) => [line]) : readCsv(source, { delimiter }))
     .map((cells, index) => ({ row: index + 1, cells })).filter(({ cells }) => filled(cells));
   const header = rows[0]?.cells[0]?.trim() === FILL_IN_HEADER ? rows.shift() : undefined;
+  const hasBlank = rows.some(({ cells }) => cells.some((cell) => /\[\[[^\]]*\]\]/.test(cell)));
+  const hasPairs = rows.some(({ cells }) => Boolean(cells[0]?.trim() && cells[1]?.trim()));
+  if (!plain && header === undefined && !hasBlank && hasPairs) {
+    const skippedHeader = rows[0] && isPairHeader(rows[0].cells) ? rows.shift() : undefined;
+    const notes: string[] = skippedHeader ? [headerNote(skippedHeader.row, skippedHeader.cells)] : [];
+    const paired: typeof rows = [];
+    const unread: Row[] = [];
+    for (const entry of rows) {
+      const a = oneLine(entry.cells[0] ?? '');
+      const b = oneLine(entry.cells[1] ?? '');
+      if (a && b) paired.push(entry);
+      else if (!a && !b) unread.push({ text: quoted(entry.cells), reason: 'The first two columns are empty.' });
+      else if (!a) unread.push({ text: quoted(entry.cells), reason: 'The first column is empty.' });
+      else unread.push({ text: quoted(entry.cells), reason: 'The second column is empty.' });
+    }
+    const cards = paired.map(({ row, cells }) => ({ id: `line-${row}`, front: oneLine(cells[0] ?? ''), back: oneLine(cells[1] ?? '') }));
+    return {
+      ok: true, native: false, set: deckToSet({ title: '', nextId: 1, cards }, info),
+      unread, notes: [...notes, ...extraCells(paired, 2)],
+    };
+  }
   const guarded = header !== undefined && isGuardedHeader('fill-in', header.cells);
   const [used, empty] = [rows.filter(({ cells }) => cells[0]!.trim()), rows.filter(({ cells }) => !cells[0]!.trim())];
   const lines = used.map(({ row, cells }) => {
@@ -206,10 +249,16 @@ function readText(source: Source, mode: Mode, options: ReadOptions, info: NewSet
 
   const read = readSetCsv(text, { ...info, ...(mode === 'flashcards' ? { pairsAs: 'term' as const } : {}), ...(format ? { as: format } : {}) });
   if (!read.ok) return fail(read.error);
+  const firstRow = mode === 'fill-in' && format === 'flashcards'
+    ? readCsv(text.replace(/^\uFEFF/, '')).map((cells, index) => ({ row: index + 1, cells })).find(({ cells }) => filled(cells))
+    : undefined;
   return {
     ok: true, native: false, set: read.set,
     unread: read.skipped.map(({ reason, cells }) => ({ text: quoted(cells), reason: reason.split(/(?<=\.) (?=")/).map(inWords).join(' ') })),
-    notes: read.notes.map(({ row, message }) => `Row ${row}: ${message}`),
+    notes: [
+      ...(firstRow ? [headerNote(firstRow.row, firstRow.cells)] : []),
+      ...read.notes.map(({ row, message }) => `Row ${row}: ${message}`),
+    ],
   };
 }
 
