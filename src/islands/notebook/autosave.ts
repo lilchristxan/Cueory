@@ -128,6 +128,11 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   const finished = (entry: Entry) => {
     entries.delete(entry.page.id);
     if (entries.size === 0) outage = null;
+    // A child can only be stored after its parent's first save succeeds. Its timer may have fired while
+    // the parent was pending, so wake it here rather than letting a missing-parent write reach the store.
+    for (const child of entries.values()) {
+      if (child.page.parentId === entry.page.id && child.state !== 'saving') schedule(child, 0);
+    }
   };
 
   const onFailure = (entry: Entry, error: unknown) => {
@@ -156,6 +161,7 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   async function attempt(entry: Entry): Promise<void> {
     entry.timer = undefined;
     if (disposed || entry.state === 'saving' || entries.get(entry.page.id) !== entry) return;
+    if (entry.page.parentId && entries.has(entry.page.parentId)) return;
     if (!isOnline()) {
       onFailure(entry, new Error('offline'));
       emit();

@@ -72,6 +72,40 @@ test('a new page opens empty, takes a title and shows in the sidebar and breadcr
   await expect((await ensureSidebarOpen(page)).getByRole('button', { name: 'Week 1 notes', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
+test('a child waits for its unsaved parent before the first save', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state: { saved: Array<{ id: string; parentId: string | null }>; childBeforeParent: boolean } = {
+      saved: [],
+      childBeforeParent: false,
+    };
+    const target = window as Window & {
+      __notebookParentSave?: typeof state;
+      __cueoryNotebookStore?: { savePage: (item: { id: string; parentId: string | null }) => Promise<void> };
+    };
+    target.__notebookParentSave = state;
+    target.__cueoryNotebookStore = {
+      async savePage(item) {
+        if (item.parentId && !state.saved.some((saved) => saved.id === item.parentId)) {
+          state.childBeforeParent = true;
+          throw new Error('parent has not been saved');
+        }
+        state.saved.push({ id: item.id, parentId: item.parentId });
+      },
+    };
+  });
+  await openEditor(page);
+
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Add page inside' }).click();
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Child note');
+
+  await expect.poll(() => page.evaluate(() => (window as Window & { __notebookParentSave?: { saved: unknown[] } }).__notebookParentSave?.saved.length ?? 0)).toBe(2);
+  const state = await page.evaluate(() => (window as Window & { __notebookParentSave?: { saved: Array<{ id: string; parentId: string | null }>; childBeforeParent: boolean } }).__notebookParentSave);
+  expect(state?.childBeforeParent).toBe(false);
+  expect(state?.saved[0]?.parentId).toBeNull();
+  expect(state?.saved[1]?.parentId).toBe(state?.saved[0]?.id);
+});
+
 test('the + button and the / menu add blocks; the menu filters as you type', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'the phone adds blocks from its bottom bar');
   await openEditor(page);

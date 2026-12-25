@@ -139,7 +139,8 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   const earlyDeletes = useRef<string[]>([]);
   // The open editor's key by page, where it is not the page's id: text that goes on under a new id keeps its editor.
   const editorKeys = useRef(new Map<string, string>());
-  const seen = useRef(new Map<string, NotebookPage>(pages.map((page) => [page.id, page])));
+  // The initial blank page is local until it has actually been stored; mark only pages returned by the account read as seen.
+  const seen = useRef(new Map<string, NotebookPage>());
 
   // Only a signed-in student's pages are saved (a test build may swap in its own store; see injectedStore). Nothing is saved
   // while the account store's persists is false, and then none of this shows. It turns true once the account's pages are read.
