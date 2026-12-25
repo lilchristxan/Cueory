@@ -262,11 +262,10 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
   }, [pages, autosave]);
 
   const onDoc = useCallback(
-    (id: string, doc: JSONContent, now: boolean) => {
+    (id: string, doc: JSONContent) => {
       pending.current = { id, doc };
       window.clearTimeout(docTimer.current);
-      if (now) flush();
-      else docTimer.current = window.setTimeout(flush, 300);
+      docTimer.current = window.setTimeout(flush, 300);
     },
     [flush],
   );
@@ -649,6 +648,7 @@ export default function NotebookApp({ signInHref, previewAllowed, compact = fals
                 titleRef={titleRef}
                 onTitle={(title) => setPages((previous) => renamePage(previous, current.id, title))}
                 onDoc={onDoc}
+                onClose={flush}
               />
             </Suspense>
           ) : null}
