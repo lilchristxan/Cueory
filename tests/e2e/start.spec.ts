@@ -8,7 +8,8 @@ const daysFromNow = (days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 // 400 days ahead: a month up (or a December→January wrap) from here still lands inside today..two years.
-const EXAM = daysFromNow(400);
+// The 15th, because every month has one: a month up from January 30 asks for February 30, and the browser empties the field.
+const EXAM = daysFromNow(400).replace(/\d\d$/, '15');
 
 const savedAnswers = (page: Page) => page.evaluate(() =>
   JSON.parse(localStorage.getItem('cueory-progress') ?? 'null')?.onboarding ?? null,
