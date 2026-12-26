@@ -9,7 +9,7 @@ import { BoxFlagContext } from './QuestionParts';
 export default function PretestPlayer(props: ComponentProps<typeof QuestionsPlayer>) {
   return (
     <BoxFlagContext.Provider value={false}>
-      <QuestionsPlayer {...props} />
+      <QuestionsPlayer {...props} surface="unit-pretest" />
     </BoxFlagContext.Provider>
   );
 }

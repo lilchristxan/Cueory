@@ -15,8 +15,13 @@ const islands = [
 describe('the scratch board around question boxes', () => {
   it.each(islands)('%s draws its question inside the board and keeps the one action row in the box', (path) => {
     const source = read(path);
-    expect(source).toContain("from './QuestionBoard'");
-    expect(source).toContain('<QuestionBoard');
+    if (path.endsWith('QuestionsPlayer.tsx')) {
+      expect(source).toContain("from './question-shell/QuestionShell'");
+      expect(source).toContain('<QuestionShell layout="page" surface={surface}');
+    } else {
+      expect(source).toContain("from './QuestionBoard'");
+      expect(source).toContain('<QuestionBoard');
+    }
     // Learn mode is the focused study screen (staging, 2026-11-29): its controls (speak, flag, don't know) are its own.
     if (path.endsWith('LearnSession.tsx')) {
       expect(source).toContain('<SpeakButton');
@@ -29,17 +34,17 @@ describe('the scratch board around question boxes', () => {
 
   it.each(islands)('%s asks for no calculator or rounding panel (those are for math pages only)', (path) => {
     const source = read(path);
-    expect(source).not.toMatch(/<QuestionBoard[^>]*calculator/);
-    expect(source).not.toMatch(/<QuestionBoard[^>]*rounding/);
+    expect(source).not.toMatch(/<(?:QuestionBoard|QuestionShell)[^>]*calculator/);
+    expect(source).not.toMatch(/<(?:QuestionBoard|QuestionShell)[^>]*rounding/);
   });
 
   it('shows the calculator only when the page asks for it, and has no rounding control at all', () => {
-    const layers = read('src/islands/QuestionBoardLayers.tsx');
+    const layers = read('src/islands/question-shell/PageBoardLayers.tsx');
     expect(layers).toContain('calculator = false');
     expect(layers).toMatch(/\{calculator \? <IconButton icon="calc"/);
     expect(layers).toMatch(/calculator && panel === 'calc'/);
     expect(layers).not.toMatch(/rounding|RoundingPanel|icon="sliders"|rounding-button/i);
-    for (const path of ['src/islands/QuestionBoard.tsx', 'src/islands/BoardLayers.tsx', 'src/islands/ScratchBoard.tsx', 'src/islands/ScratchBoardPanels.tsx']) {
+    for (const path of ['src/islands/question-shell/QuestionShell.tsx', 'src/islands/BoardLayers.tsx', 'src/islands/ScratchBoard.tsx', 'src/islands/ScratchBoardPanels.tsx']) {
       expect(read(path), path).not.toMatch(/RoundingPanel|icon="sliders"|rounding-button|rounding-panel/);
     }
   });
@@ -53,14 +58,14 @@ describe('the scratch board around question boxes', () => {
   });
 
   it('adds no second read-aloud or flag: those stay in the question box row', () => {
-    for (const path of ['src/islands/QuestionBoard.tsx', 'src/islands/QuestionBoardLayers.tsx', 'src/islands/BoardLayers.tsx', 'src/islands/BoardFrame.tsx']) {
+    for (const path of ['src/islands/question-shell/QuestionShell.tsx', 'src/islands/question-shell/PageBoardLayers.tsx', 'src/islands/BoardLayers.tsx', 'src/islands/BoardFrame.tsx']) {
       const source = read(path);
       expect(source, path).not.toMatch(/testId="read-aloud"|FlagMount|speechSynthesis|label="flag|ReadAloud/);
     }
   });
 
   it('keeps hide-tools, tachyyy and zoom on the board', () => {
-    const layers = read('src/islands/QuestionBoardLayers.tsx');
+    const layers = read('src/islands/question-shell/PageBoardLayers.tsx');
     expect(layers).toContain('Hide the tools for a clean board');
     expect(layers).toContain('tachyyy mode: race the clock');
     const shared = read('src/islands/BoardLayers.tsx');
@@ -76,16 +81,16 @@ describe('the scratch board around question boxes', () => {
   });
 
   it('loads the board after the page opens, so a study page keeps its first-load budget, and survives a failed load', () => {
-    const board = read('src/islands/QuestionBoard.tsx');
+    const board = read('src/islands/question-shell/QuestionShell.tsx');
     expect(board).toMatch(/lazy\(async/);
-    expect(board).toContain("import('./QuestionBoardLayers')");
+    expect(board).toContain("import('./PageBoardLayers')");
     expect(board).toContain('catch');
     // The eager file holds no drawing code.
     expect(board).not.toMatch(/import BoardLayers|BoardModel/);
   });
 
   it('puts the question before the tools in reading order on the study pages', () => {
-    const board = read('src/islands/QuestionBoard.tsx');
+    const board = read('src/islands/question-shell/QuestionShell.tsx');
     expect(board.indexOf('<BoardStage')).toBeGreaterThan(-1);
     expect(board.indexOf('<BoardStage')).toBeLessThan(board.indexOf('<Layers'));
   });
@@ -93,8 +98,13 @@ describe('the scratch board around question boxes', () => {
   it('shares one board model between the math pages and the study pages', () => {
     expect(read('src/islands/BoardShell.tsx')).toContain("import BoardLayers");
     expect(read('src/islands/ScratchBoard.tsx')).toContain("import BoardShell");
-    expect(read('src/islands/QuestionBoardLayers.tsx')).toContain("import BoardLayers");
+    expect(read('src/islands/question-shell/PageBoardLayers.tsx')).toContain("import BoardLayers");
     expect(read('src/islands/BoardLayers.tsx')).toContain('new BoardModel(');
+  });
+
+  it('keeps the old page board names as compatibility exports', () => {
+    expect(read('src/islands/QuestionBoard.tsx')).toContain("from './question-shell/QuestionShell'");
+    expect(read('src/islands/QuestionBoardLayers.tsx')).toContain("from './question-shell/PageBoardLayers'");
   });
 
   it('the zoom floor stays at 70% and the box row is counter-scaled so its buttons stay 44 px', () => {
