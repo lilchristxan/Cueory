@@ -57,3 +57,24 @@ for (const { name, route } of [
     });
   }
 }
+
+for (const [theme, colorScheme] of [['light', 'light'], ['evening', 'dark']] as const) {
+  test(`page action row keeps its layout in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: new class extends EventTarget {
+          getVoices() {
+            return [{ name: 'Sample English', lang: 'en-US', localService: true, default: true }];
+          }
+          speak() {}
+          cancel() {}
+        }(),
+      });
+    });
+    await page.goto('/learn/study-skills/questions');
+    const actions = page.getByTestId('question-actions');
+    await expect(actions.getByTestId('read-aloud')).toBeVisible();
+    await expect(actions).toHaveScreenshot(`page-actions-${theme}.png`);
+  });
+}

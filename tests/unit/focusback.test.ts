@@ -78,4 +78,19 @@ describe('focusBack', () => {
     expect(() => { while (raf.run()); }).not.toThrow();
     vi.unstubAllGlobals();
   });
+
+  it('waits until an inert ancestor clears and focuses on late WebKit frames', () => {
+    const raf = frames();
+    const page = fakePage(1);
+    let inert = true;
+    (page.el as unknown as { closest: (sel: string) => unknown }).closest = () => (inert ? {} : null);
+    focusBack(() => page.el, undefined, page.doc);
+    for (let i = 0; i < 8; i += 1) expect(raf.run()).toBe(true);
+    expect(page.attempts()).toBe(0);
+    inert = false;
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
 });
