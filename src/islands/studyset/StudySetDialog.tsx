@@ -263,7 +263,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
       }
       if (event.key !== 'Tab') return;
       box.current?.closest('.ss-scrim')?.setAttribute('data-kbd', '');
-      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.tabIndex >= 0 && el.offsetParent !== null);
       if (stops.length === 0) {
         event.preventDefault();
         return;
