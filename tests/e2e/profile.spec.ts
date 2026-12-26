@@ -300,6 +300,10 @@ test.describe('/profile signed-in view', () => {
     } else {
       expect(bannerHeight).toBeCloseTo(240, 0);
     }
+    const statCols = await page.locator('.profile-stats-grid').evaluate((el) =>
+      getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
+    );
+    expect(statCols).toBe(width >= 928 ? 4 : 2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
