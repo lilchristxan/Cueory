@@ -31,6 +31,33 @@ for (const { name, route, box } of surfaces) {
   }
 }
 
+for (const { name, route } of [
+  { name: 'math-quiz', route: '/learn/math/math-refresh/practice/quiz' },
+  { name: 'math-pretest', route: '/learn/math/pretest' },
+] as const) {
+  for (const [theme, colorScheme] of [['light', 'light'], ['evening', 'dark']] as const) {
+    test(`${name} keeps its full action row in ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.addInitScript(() => {
+        Math.random = () => 0.42;
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: new class extends EventTarget {
+            getVoices() {
+              return [{ name: 'Sample English', lang: 'en-US', localService: true, default: true }];
+            }
+            speak() {}
+            cancel() {}
+          }(),
+        });
+      });
+      await page.goto(route);
+      const actions = page.getByTestId('box-actions');
+      await expect(actions.getByTestId('flag')).toBeVisible();
+      await expect(actions).toHaveScreenshot(`${name}-full-actions-${theme}.png`);
+    });
+  }
+}
+
 for (const [theme, colorScheme] of [['light', 'light'], ['evening', 'dark']] as const) {
   test(`page action row keeps its layout in ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
