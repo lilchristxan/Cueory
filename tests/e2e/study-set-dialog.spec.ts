@@ -70,7 +70,7 @@ test('Tab continues in document order from a newly shown import row', async ({ p
   const newRow = list.locator('li').nth(50);
   await expect(newRow).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(dialog(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(dialog(page).getByRole('button', { name: 'Choose another file', exact: true })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(list).toBeFocused();
 });
