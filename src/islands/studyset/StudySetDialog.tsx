@@ -269,10 +269,22 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
         return;
       }
       const at = document.activeElement as HTMLElement | null;
-      const index = at && box.current?.contains(at) ? stops.indexOf(at) : -1;
-      const next = index < 0
-        ? (event.shiftKey ? stops.at(-1) : stops[0])
-        : stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+      const inside = at !== null && box.current?.contains(at) === true;
+      const index = inside ? stops.indexOf(at) : -1;
+      let next: HTMLElement | undefined;
+      if (!inside) {
+        next = event.shiftKey ? stops.at(-1) : stops[0];
+      } else if (index >= 0) {
+        next = stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+      } else {
+        // A report row may be focused programmatically with tabIndex=-1. Continue at its DOM position instead of
+        // treating that in-dialog focus as if it had come from outside.
+        const before = [...stops].reverse().find((stop) =>
+          (stop.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+        const after = stops.find((stop) =>
+          (at.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+        next = event.shiftKey ? (before ?? stops.at(-1)) : (after ?? stops[0]);
+      }
       event.preventDefault();
       next?.focus();
     };

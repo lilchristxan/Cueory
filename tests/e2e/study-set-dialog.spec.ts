@@ -46,6 +46,35 @@ async function noSideways(page: Page) {
   expect(await dialog(page).evaluate((el) => [el, ...el.querySelectorAll('.ss-body')].every((box) => box.scrollWidth <= box.clientWidth + 1))).toBe(true);
 }
 
+test('Tab continues in document order from a newly shown import row', async ({ page }) => {
+  await openCards(page);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await dialog(page).getByRole('tab', { name: 'File' }).click();
+  const large = JSON.stringify({
+    ...JSON.parse(kitchen),
+    id: 'set-kitchen-large',
+    items: Array.from({ length: 51 }, (_, i) => ({
+      ...base,
+      id: `tool-${i + 1}`,
+      kind: 'term',
+      front: `Kitchen tool ${i + 1}`,
+      back: `Use ${i + 1}`,
+      hint: 'Everyday tool',
+    })),
+  });
+  await dialog(page).getByLabel('Study set or CSV file').setInputFiles(file('kitchen.cueory.json', large));
+  const more = dialog(page).getByRole('button', { name: 'Show 1 more' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  const list = dialog(page).getByRole('list', { name: 'Cards to import' });
+  const newRow = list.locator('li').nth(50);
+  await expect(newRow).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(list).toBeFocused();
+});
+
 test('flashcards: a study set shows what carries over, what was filled in and what cannot, and adds to the cards', async ({ page }) => {
   await openCards(page);
   await page.locator('[data-control="front"]').first().fill('Mine');
