@@ -114,6 +114,8 @@ Fonts: Sacramento (SIL Open Font License) is used for the piccline wordmark outl
 **Retired (guide §4.3):** Espresso `#3F2E24`, Charcoal `#1B1715` and Evening Ivory `#EFE6DA` from the earlier board. A
 test fails if they come back.
 
+Headings and sub-headings are centred, except inside reading text, editors, tables and dense grids.
+
 ## Marketing look (D-41)
 This covers the marketing pages only: home, support, the legal pages and 404. Study screens stay plain.
 - **Mood:** quiet luxury, editorial, calm (guide §6.1). Wide margins, one focal element per section, few simultaneous
@@ -133,12 +135,44 @@ This covers the marketing pages only: home, support, the legal pages and 404. St
   - ☰ opens a full-height side panel of dark glass that dims the page. The current page is marked with a short line,
     not by color alone.
 - **Background:** draped silk drawn in code from brand colors only, plus a tiny SVG grain tinted Espresso by day and
-  Ivory in the evening. No stock photos.
+  Ivory in the evening. No stock photos. The home page alone has the approved living-sky exception below.
+  The course library (`/courses`) later joined it (D-pending): sky behind the page, solid panels for the cards.
 - **Panels:** frosted (Ivory or Walnut, three-quarters opaque, blurred), rounded `--radius-xl`, soft shadow.
 - **Readable:** tests compose the darkest Daytime and the lightest Evening point of every background, and require WCAG
   AA for text.
 - **No medical clip art** (guide §0, rule 4): no stethoscopes, ECG lines, cartoon nurses, syringes, red crosses or
   hospital blue as decoration.
+
+## Home-page living sky exception (approved Dec 14, 2026)
+
+Christian approved replacing draped silk on the home page only with a realistic sky that follows the visitor's day
+([#1545 and Dec 14 update](https://github.com/lilchristxan/Cueory/issues/1545#issuecomment-7705535552)).
+The sky's natural colors are an exception for that background alone, including the still CSS gradients.
+Shader colors are documented constants; CSS fallback colors use `--sky-*` tokens. Other pages and all UI
+surfaces, text, fonts, artwork, buttons and panels retain the existing brand tokens.
+
+The home page's ink follows the sky, including the footer and optional frosted sky widget. Use Evening (light ink)
+when the sun is below 4° or storm intensity exceeds 0.6, and Daytime (dark ink) otherwise. The approved 1.2-second
+visual transition must not reduce contrast: swap matched text and backplate atomically and cross-fade decorative
+artwork only, with no fade under reduced motion. For the home page only, the footer's device choice follows
+real time, Light follows real time above 6° and otherwise uses solar noon, and Dark follows real time below −6°
+and otherwise uses tonight's sky (sunset + 90 minutes). The selected theme remains the visitor's choice.
+Text must meet 4.5:1 over the worst-case sky in every weather and both inks. As the home-only exception to
+standard panel opacity, the w16/w19 integration approach uses at least 90% Ivory/Walnut backing for exposed
+text and veil surfaces, including the widget and first paint before SkyState. The ordinary 74% Ivory / 78% Walnut
+veils give secondary-text bounds of 3.54:1 / 3.43:1; 90% gives 5.30:1 / 5.06:1 (Daytime / Evening).
+Cap the home Evening Explore hover/focus glint at 25% peak opacity. Preserve focus and all non-home tokens.
+These are analytical integration bounds; verify actual mounted text and interaction states before release.
+The sky widget's requested invitation copy is the explicit helper-text exception: “See your live sky”
+and “Turn on location”. Location and live weather are default off behind the release gate. The invitation is never
+a page-load prompt. See [SKY.md](SKY.md) for the technical contract and release conditions.
+
+## Medication kit artwork exception (D-212)
+
+The realistic drug labels, containers, syringes, tablets, wristbands, clocks and body figure in the medication case
+studies use their own `--mk-*` tokens, real-world colours and label-style system fonts, in the same way the Anatomy
+Lab keeps conventional anatomical colours. The exception covers that artwork only; see D-212 in
+[DECISIONS.md](DECISIONS.md). All surrounding UI stays on the brand tokens.
 
 ## Voice: all lowercase (D-47)
 Christian's decision (2026-10-31), to match how younger students write.
@@ -154,8 +188,8 @@ Christian's decision (2026-10-31), to match how younger students write.
 - **How:** write the copy in lowercase in the source. Never use CSS `text-transform`, which would change acronyms and
   names too. Screen-reader labels stay natural; lowercase reads the same aloud.
 
-## Writing on study screens (Christian, 2026-11-29)
-The all-lowercase voice (D-47) does not apply on study screens. Study screens use normal capitalization.
+## Writing on study screens (Christian, 2026-11-29; learning pages use sentence case, Christian, 2026-12-01)
+The all-lowercase voice (D-47) does not apply on study screens or any learning page. Learning pages use proper grammar and punctuation: sentence case for headings, labels, buttons, chips, captions and feedback, and Title Case for course, module and lesson names ("Nursing Math", "Math Refresh"). Units keep their own case (mg, mcg, mL, kg). The building notice above every page is sentence case too ("We're still building. Please support our development. More coming soon!").
 - **Plain and professional:** proper grammar and punctuation, in simple, human words.
 - **Labels and buttons:** a capital first letter and no period ("Units", "Start", "Study loop"). The same goes for
   headings, list items and accessible names (aria-labels).

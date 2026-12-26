@@ -126,15 +126,21 @@ function useStatsPersistence(setSaved: SetSaved, setSaid: SetText, setBlocked: S
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setSaved(latest());
     };
+    // WebKit/Safari can drop or defer cross-tab storage events for background tabs, so re-read when visible again.
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') setSaved(latest());
+    };
     // Rounds finished before this island loaded are kept now, then each one as it ends.
     keepWaiting();
     window.addEventListener(GAME_RESULT_EVENT, keepWaiting);
     window.addEventListener('storage', onStorage);
     window.addEventListener('pageshow', onPageShow);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener(GAME_RESULT_EVENT, keepWaiting);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pageshow', onPageShow);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [setBlocked, setSaid, setSaved]);
 }
@@ -245,9 +251,6 @@ export default function GameStatsPanel({ games: order }: Props) {
       <h2 ref={toggleButton} id="stats-heading" className="text-2xl font-medium" tabIndex={-1}>
         your stats
       </h2>
-      <p className="mt-2 text-ink-soft" data-testid="stats-note">
-        kept on this device, never sent to us.
-      </p>
       {blocked || !saved.on ? (
         <p id="stats-switch-note" className="mt-2 text-sm text-ink-soft">this browser won't keep them (private browsing or blocked site data).</p>
       ) : saved.stats.length === 0 && !sudokuKept() && (

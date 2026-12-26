@@ -16,7 +16,6 @@ const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 async function openLab(page: Page) {
   await markPanelsSeen(page);
   await page.goto(URL);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true })).toBeEnabled({ timeout: 20_000 });
 }
@@ -40,11 +39,13 @@ test.describe('anatomy lab inspector', () => {
       els.map((el) => [el.querySelector('dt')?.textContent, el.querySelector('dd')?.textContent]));
     expect(rows).toEqual([['system', 'organs']]);
     // Every action is an icon-only button: no visible text, and a name for screen readers (no hover-only tooltip: touch-affordances).
-    for (const name of ['isolate', 'hide', 'fade this', 'show nearby', 'say it', 'bookmark', 'clear selection']) {
+    for (const name of ['Isolate', 'Hide', 'Fade this', 'Show nearby', 'Say it', 'Clear selection']) {
       const button = card(page).getByRole('button', { name, exact: true });
       await expect(button.locator('svg')).toBeVisible();
       expect((await button.innerText()).trim()).toBe('');
     }
+    // Signed out (every visitor today), nothing can be bookmarked.
+    await expect(card(page).getByRole('button', { name: 'Bookmark', exact: true })).toHaveCount(0);
   });
 
   test('the card shows the structure\'s function with a link to its source', async ({ page }) => {
@@ -53,7 +54,7 @@ test.describe('anatomy lab inspector', () => {
     const fn = card(page).getByTestId('anatomy-card-function');
     await expect(fn.getByRole('heading', { name: 'function' })).toBeVisible();
     await expect(fn).toContainText('Test shape used only by the browser tests');
-    const source = fn.getByRole('link', { name: /^source: example\.org/ });
+    const source = fn.getByRole('link', { name: /^Source: example\.org/ });
     await expect(source).toHaveAttribute('href', 'https://example.org/source');
     await expect(source).toHaveAttribute('target', '_blank');
     // A structure with no function text shows no function block.
@@ -64,12 +65,12 @@ test.describe('anatomy lab inspector', () => {
   test('isolate, hide and show work from the card', async ({ page }) => {
     await openLab(page);
     await select(page, 'fixture cube A');
-    const hide = card(page).getByRole('button', { name: 'hide', exact: true });
+    const hide = card(page).getByRole('button', { name: 'Hide', exact: true });
     await hide.click();
-    await expect(card(page).getByRole('button', { name: 'show', exact: true })).toBeVisible();
-    await card(page).getByRole('button', { name: 'show', exact: true }).click();
-    await expect(card(page).getByRole('button', { name: 'hide', exact: true })).toBeVisible();
-    await card(page).getByRole('button', { name: 'isolate', exact: true }).click();
+    await expect(card(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
+    await card(page).getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(card(page).getByRole('button', { name: 'Hide', exact: true })).toBeVisible();
+    await card(page).getByRole('button', { name: 'Isolate', exact: true }).click();
     await expect(page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'show fixture cube B' })).toBeVisible();
   });
 
@@ -103,7 +104,7 @@ test.describe('anatomy lab inspector', () => {
     } else {
       await expect(page.getByTestId('anatomy-leader')).toBeHidden();
     }
-    await card(page).getByRole('button', { name: 'clear selection' }).click();
+    await card(page).getByRole('button', { name: 'Clear selection' }).click();
     await expect(ring).toBeHidden();
   });
 
@@ -117,7 +118,7 @@ test.describe('anatomy lab inspector', () => {
     await trigger.click();
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'true');
     const form = page.getByTestId('flag-form');
-    await expect(form.getByRole('button', { name: 'close' })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Close' })).toBeVisible();
     // Escape, from inside the form, puts focus back on the card's own link.
     await page.keyboard.press('Escape');
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'false');
@@ -125,7 +126,7 @@ test.describe('anatomy lab inspector', () => {
     // The close button does the same.
     await trigger.click();
     await expect(pageFlag).toHaveAttribute('aria-expanded', 'true');
-    await form.getByRole('button', { name: 'close' }).click();
+    await form.getByRole('button', { name: 'Close' }).click();
     await expect(trigger).toBeFocused();
   });
 

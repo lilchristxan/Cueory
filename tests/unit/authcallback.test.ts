@@ -13,28 +13,28 @@ const ORIGIN = 'https://cueory.app';
 
 describe('safeNext (same-origin callback destination)', () => {
   it.each([
-    ['/progress', '/progress'],
+    ['/profile', '/profile'],
     ['/learn/study-skills', '/learn/study-skills'],
-    ['/progress?tab=cards#today', '/progress?tab=cards#today'],
-    ['/a/../progress', '/progress'],
-    [null, '/progress'],
-    ['', '/progress'],
-    ['//evil.com', '/progress'],
-    ['///evil.com', '/progress'],
-    ['https://evil.com', '/progress'],
-    ['https://cueory.app/progress', '/progress'],
-    ['/\\evil.com', '/progress'],
-    ['/path\\evil.com', '/progress'],
-    [' /progress', '/progress'],
-    ['javascript:alert(1)', '/progress'],
-    ['/x'.repeat(1200), '/progress'],
-    ['/progress\nLocation: https://evil.com', '/progress'],
+    ['/profile?tab=cards#today', '/profile?tab=cards#today'],
+    ['/a/../profile', '/profile'],
+    [null, '/profile'],
+    ['', '/profile'],
+    ['//evil.com', '/profile'],
+    ['///evil.com', '/profile'],
+    ['https://evil.com', '/profile'],
+    ['https://cueory.app/profile', '/profile'],
+    ['/\\evil.com', '/profile'],
+    ['/path\\evil.com', '/profile'],
+    [' /profile', '/profile'],
+    ['javascript:alert(1)', '/profile'],
+    ['/x'.repeat(1200), '/profile'],
+    ['/profile\nLocation: https://evil.com', '/profile'],
   ])('maps %j to %s', (input, expected) => {
     expect(safeNext(input, ORIGIN)).toBe(expected);
   });
 
   it('returns the fallback on a malformed site origin', () => {
-    expect(safeNext('/progress', 'not-an-origin')).toBe('/progress');
+    expect(safeNext('/profile', 'not-an-origin')).toBe('/profile');
   });
 });
 
@@ -45,13 +45,13 @@ describe('readCallback (PKCE code or auth error)', () => {
     });
   });
 
-  it('uses /progress when no next is supplied', () => {
-    expect(readCallback(new URL(`${ORIGIN}/auth/callback?code=123`))).toEqual({ kind: 'code', code: '123', next: '/progress' });
+  it('uses /profile when no next is supplied', () => {
+    expect(readCallback(new URL(`${ORIGIN}/auth/callback?code=123`))).toEqual({ kind: 'code', code: '123', next: '/profile' });
   });
 
   it('refuses an off-origin next even when it is URL-encoded', () => {
     expect(readCallback(`${ORIGIN}/auth/callback?code=123&next=${encodeURIComponent('//evil.com')}`)).toEqual({
-      kind: 'code', code: '123', next: '/progress',
+      kind: 'code', code: '123', next: '/profile',
     });
   });
 
@@ -87,9 +87,9 @@ describe('finishCallback (shared-client adapter)', () => {
     expect(auth.exchangeCodeForSession).toHaveBeenCalledExactlyOnceWith('fake-code-1');
   });
 
-  it.each(['//evil.com', 'https://evil.com', '/\\evil.com', 'javascript:alert(1)'])('replaces unsafe next %j with /progress', async next => {
+  it.each(['//evil.com', 'https://evil.com', '/\\evil.com', 'javascript:alert(1)'])('replaces unsafe next %j with /profile', async next => {
     expect(await finishCallback(async () => fakeAuth(), at(`?code=fake-code-1&next=${encodeURIComponent(next)}`))).toEqual({
-      kind: 'redirect', next: '/progress',
+      kind: 'redirect', next: '/profile',
     });
   });
 

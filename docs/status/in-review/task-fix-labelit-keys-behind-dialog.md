@@ -1,0 +1,1 @@
+status: Label it review: while a dialog is open over it, such as the break idea drum, Space, Enter and 1 to 4 no longer show or rate the card behind it. The same bug and guard as #1666. A browser test fails without the fix.

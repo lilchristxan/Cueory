@@ -24,6 +24,7 @@ Each link has a one-line summary and says whether Christian needs to read it. Gu
 - [Visuals kit](VISUALS.md) — See the plan for teaching pictures, sources, and approval checks. **Christian:** Read when approving visuals.
 - [Video lessons](VIDEO-LESSONS.md) — See how one board file from a teaching video becomes label it and the other ways to study. **Christian:** Read when planning a video lesson.
 - [Anatomy lab checks](ANATOMY-LAB-QA.md) — See the release checklist for anatomy models and interactions. **Christian:** Read before approving the anatomy lab.
+- [Anatomy lab search](ANATOMY-SEARCH.md) — How the all-systems search works and where its related names come from. **Christian:** Read to review the related-names source.
 - [Opening accounts](ACCOUNTS-OPENING.md) — Follow the ordered checklist for opening sign-up on staging and then the live site. **Christian:** Read before opening accounts.
 - [Admin console plan](ADMIN-CONSOLE.md) — Review the proposed admin account, safety rules, and build phases. **Christian:** Read before approving admin features.
 - [Database backups](BACKUPS.md) — Compare proposed backup choices and recovery steps. **Christian:** Read before choosing a backup plan.
@@ -39,6 +40,7 @@ Game guides for videos: the [games folder](games/) has one plain page per daily 
 ## For builders
 
 - [Architecture](ARCHITECTURE.md) — Find the site’s pages, data flow, and code locations. **Christian:** Usually not needed.
+- [Living sky](SKY.md) — Find the home-only sky contract, tuning guide, contrast protections, and location release gates. **Christian:** Read when approving the living sky.
 - [Accessibility](ACCESSIBILITY.md) — See keyboard, screen-reader, and accessibility test coverage. **Christian:** Read when reviewing accessibility.
 - [Offline behavior](OFFLINE.md) — Learn what the service worker stores for offline use. **Christian:** Usually not needed.
 - [Performance budget](PERFORMANCE.md) — See the per-page size limits and how to run the size check after a build. **Christian:** Usually not needed.

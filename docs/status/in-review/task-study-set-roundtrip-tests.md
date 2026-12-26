@@ -1,0 +1,1 @@
+status: Study-set round-trip tests (plan P4a to P4g, tests only): 1,000 seeded documents for each tool go through a study set and its file and come back the same, or changed only in the ways the code documents. The case screen is also shown playing every sample case from a study-set file.

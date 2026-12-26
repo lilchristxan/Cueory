@@ -46,7 +46,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     for (const pattern of [/mc-unit/, /mc-skill-sq/, /mc-sq\b/, /mc-jump/, /data-testid="math-units"/, /data-testid="math-legend"/, /Skill levels/, /Course mastery/i, /MathCourse(?:Units|UpNext)/, /\/practice\//])
       expect(html, `learn/math ${pattern}`).not.toMatch(pattern);
     expect(html).toContain('data-testid="math-continue-soon"');
-    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
+    expect(html).toContain('Practice is coming soon in this course preview.');
   });
 
   it('renders no Next for you island and no sample item ids on the math pages', () => {
@@ -55,7 +55,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
       expect(html, `${route} island`).not.toMatch(/MathNextForYou/);
       expect(html, `${route} Next for you`).not.toMatch(/next for you/i);
       expect(html, `${route} sample ids`).not.toMatch(/sample-[a-z]+-\d/);
-      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/);
+      expect(html, `${route} sample label`).not.toMatch(/sample, held for nurse review/i);
     }
   });
 
@@ -78,15 +78,15 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
   it('shows the course home with a disabled continue button that says coming soon', () => {
     const html = read('learn/math');
     expect(html).toContain('data-testid="math-continue-soon"');
-    expect(html).toContain('This is a preview of the course. Practice is coming soon.');
-    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>continue/);
+    expect(html).toContain('Practice is coming soon in this course preview.');
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Continue/);
     expect(html).toContain('Coming soon');
-    expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>continue/);
+    expect(html).not.toMatch(/<a[^>]*class="mc-solid"[^>]*>Continue/);
     expect((html.match(/class="mc-modcard"/g) ?? []).length).toBe(10);
   });
 
   it('says in one line that the course is a preview', () => {
-    expect(read('learn/math')).toContain('This is a preview of the course. Practice is coming soon.');
+    expect(read('learn/math')).toContain('Practice is coming soon in this course preview.');
     expect(read('courses')).toContain('preview · lessons coming soon');
     expect(read('courses')).toContain('href="/learn/math"');
   });
@@ -104,7 +104,7 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
 
   it('names the activity and module on a practice stub and links back to the module', () => {
     const html = read('learn/math/oral-meds/practice/step-builder');
-    expect(html).toContain('Step builder for oral meds is coming soon.');
+    expect(html).toContain('Step builder for Oral Meds is coming soon.');
     expect(html).toContain('href="/learn/math/oral-meds"');
     expect(html).not.toMatch(/ScratchBoard/);
   });
@@ -121,7 +121,22 @@ describe.runIf(closed && hasDist)('a drafts-closed build of the med math pages',
     expect(html).toContain('data-testid="pretest-soon"');
     expect(html).toContain('The pre-test is coming soon.');
     expect(html).toContain('href="/learn/math"');
-    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/])
+    for (const pattern of [/MathPretest/, /ScratchBoard/, /data-testid="pretest-(?:count|skip|results|first-gap)"/, /Skip — I don/, /Question \d+ of/, /Start with my first gap/, /You know this/, /Gap — start here/, /mb-root/, /sample-[a-z]+-\d/, /sample, held for nurse review/i])
       expect(html, `learn/math/pretest ${pattern}`).not.toMatch(pattern);
+  });
+
+  it('builds no case study page at all: no address, no sample text, no made-up drug names', () => {
+    const cases = JSON.parse(readFileSync(fileURLToPath(new URL('../../content/samples/math-cases.json', import.meta.url)), 'utf8')) as { cases: Array<{ id: string; module: string; title: string }> };
+    expect(cases.cases.length).toBeGreaterThan(0);
+    for (const study of cases.cases) {
+      for (const file of [`learn/math/${study.module}/case/${study.id}.html`, `learn/math/${study.module}/case/${study.id}/index.html`, `learn/math/${study.module}/case`])
+        expect(existsSync(join(dist, file)), `${file} must not be built`).toBe(false);
+    }
+  });
+
+  it('has no link to a case study on any module page', () => {
+    for (const route of ['learn/math/oral-meds', 'learn/math/injections-syringes', 'learn/math/critical-care-drips'])
+      expect(read(route), `${route} case link`).not.toMatch(/\/case\//);
+    for (const route of mathRoutes) expect(read(route), `${route} case link`).not.toMatch(/href="[^"]*\/case\//);
   });
 });

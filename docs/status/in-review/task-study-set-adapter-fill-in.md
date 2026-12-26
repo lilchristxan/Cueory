@@ -1,0 +1,1 @@
+status: Fill-in and study sets (plan P4c): `src/study-set/adapters/fill-in.ts` turns the fill-in builder's lines and the lesson fill-in files into study sets and back, with many blanks, other accepted answers and wrong choices kept. No screen uses it yet.

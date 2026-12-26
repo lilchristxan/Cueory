@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { builtPageHasSky } from './built-pages';
 import { isDesktopOfEachEngine } from './projects';
 import { markGameRulesSeen } from './clock';
+
+// A fixed place, so the fixed clock below is midday or night wherever the test runs.
+test.use({ timezoneId: 'America/Phoenix' });
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
@@ -118,8 +122,14 @@ test.describe('logo and wordmark artwork follows the site theme, not only the de
         await page.addInitScript((pick) => {
           if (pick !== 'device') localStorage.setItem('cueory-theme', pick);
         }, c.pick);
+        // Pages with the living sky take their ink from the real sun when the site theme is "device". Put the sun
+        // where the case expects its ground (midday for Daytime art, night for Evening art), so the result does not
+        // depend on the time the test runs. Sky pages are found from the built HTML.
+        const hasSky = builtPageHasSky(path);
+        if (hasSky) await page.clock.setFixedTime(new Date(c.shows === 'dark' ? '2026-12-18T04:00:00Z' : '2026-12-18T19:30:00Z'));
         await page.goto(path);
         await page.waitForLoadState('load');
+        if (hasSky) await page.waitForSelector('[data-sky-background][data-sky-active]');
         const art = await inspectArt(page);
         expect(art.length, 'the page shows at least one logo or wordmark').toBeGreaterThan(0);
         for (const item of art) {

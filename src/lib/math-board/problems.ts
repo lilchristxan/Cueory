@@ -3,6 +3,7 @@
  * question page makes on them. Every drug, dose and patient in the samples is a made-up sample held for nurse review;
  * real problems come from Christian's private content store, never from this repository.
  */
+import type { CaseOrder, DrugLabelData, PatientBand } from '../medkit/types';
 import { formatRounded, isBadNumberFormat, sameAnswer, type RoundUnit, type RoundingSettings } from './rounding';
 
 export type ActivityId = 'step-builder' | 'measure-it' | 'pump' | 'is-this-safe' | 'quiz';
@@ -18,6 +19,9 @@ export interface OrderRow { k: string; v: string; bold?: boolean }
 /** Sample handwriting on the board (wiped with it): lines of text, and which one is circled. */
 export interface Scratch { lines: Array<{ t: string; c: 0 | 1 }>; circle: number }
 
+/** The order as it reads on a chart (made-up sample patient, drug and prescriber). Shown on the pre-test; the practice pages keep their order rows. */
+export interface ChartData { patient: PatientBand; order: CaseOrder; now: string }
+
 interface Base {
   id: string;
   scratch: Scratch;
@@ -26,6 +30,10 @@ interface Base {
   trail?: string;
   progress?: Progress;
   order: OrderRow[];
+  /** The order on a chart, for the pre-test question card (src/islands/PretestOrder.tsx). Interim: the paper chart design is still being reviewed and will replace it. */
+  chart?: ChartData;
+  /** The label of the drug on hand, drawn by the shared drug label (src/islands/medkit/DrugLabel.tsx). Where there is one, "On hand" comes from it. */
+  drugLabel?: DrugLabelData;
 }
 
 export interface StepProblem extends Base {
@@ -189,9 +197,9 @@ export function pumpWorked(p: PumpProblem, settings: RoundingSettings): { mathLi
   return {
     mathLine: `${plain(p.volume)} mL ÷ ${plain(p.hours)} hr = ${rateLine} mL/hr`,
     gttLine: `${plain(rate)} mL/hr × ${plain(p.dropFactor)} gtt/mL ÷ 60 min = ${plain(drops)} → ${gttShown} gtt/min`,
-    drop: gttMode === 'whole' ? "you can't give part of a drop, so round to a whole number." : 'round to the nearest tenth, the way your rounding settings say.',
-    bedside: `at the bedside: that is about ${Math.round(drops / 4)} drops every 15 seconds.`,
-    checkLine: `check: ${plain(rate)} mL/hr × ${plain(p.hours)} hr = ${plain(p.volume)} mL`,
+    drop: gttMode === 'whole' ? "You can't give part of a drop, so round to a whole number." : 'Round to the nearest tenth, the way your rounding settings say.',
+    bedside: `At the bedside: that is about ${Math.round(drops / 4)} drops every 15 seconds.`,
+    checkLine: `Check: ${plain(rate)} mL/hr × ${plain(p.hours)} hr = ${plain(p.volume)} mL`,
     feedRight: `<strong>both are right.</strong> ${rateShown} mL/hr on the pump and ${gttShown} drops a minute by gravity.`,
   };
 }

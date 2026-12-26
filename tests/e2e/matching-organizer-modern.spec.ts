@@ -27,13 +27,32 @@ async function expect44pxTarget(control: Locator) {
   expect(box!.height).toBeGreaterThanOrEqual(44);
 }
 
+/**
+ * Fake time that stands still from before the page loads, so the first countdown is full and only the test moves it.
+ * Jumping a running clock forward instead ends an attempt and starts the next, and "5 seconds left" is on screen for
+ * both: a slow browser can pass that check on the old attempt, then start the new one after the clock has moved again.
+ */
+async function standStill(page: Page) {
+  const start = new Date('2026-12-07T09:00:00');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+}
+
+async function openOrganizerWithFiveSecondTachyyy(page: Page) {
+  await standStill(page);
+  await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
+  await page.goto('/learn/study-skills/organizer');
+  await expect(page.getByTestId('organizer')).toBeVisible();
+  await expect(page.getByTestId('tachyyy-clock')).toBeVisible();
+}
+
 test('matching has accessible cards, progress and a complete keyboard flow at three sizes', async ({ page }) => {
   for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto('/learn/study-skills/matching');
     const terms = page.getByRole('region', { name: 'Terms' });
     const meanings = page.getByRole('region', { name: 'Meanings' });
-    const progress = page.getByRole('progressbar', { name: 'matching progress' });
+    const progress = page.getByRole('progressbar', { name: 'Matching progress' });
     await expect(progress).toHaveAttribute('aria-valuemin', '0');
     await expect(progress).toHaveAttribute('aria-valuemax', '3');
     await expect(progress).toHaveAttribute('aria-valuenow', '0');
@@ -46,7 +65,7 @@ test('matching has accessible cards, progress and a complete keyboard flow at th
       await term.focus();
       await page.keyboard.press('Enter');
       await expect(term).toHaveAttribute('aria-pressed', 'true');
-      await expect(term).toContainText('selected');
+      await expect(term).toContainText('Selected');
       await meaning.focus();
       await page.keyboard.press('Enter');
       await expect(meaning).toBeFocused();
@@ -74,7 +93,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await page.goto('/learn/study-skills/organizer');
     const board = page.getByTestId('organizer');
     const live = board.getByTestId('organizer-live');
-    const progress = board.getByRole('progressbar', { name: 'organizer progress' });
+    const progress = board.getByRole('progressbar', { name: 'Organizer progress' });
     const item = (text: string) => board.getByRole('button', { name: new RegExp(`^${text}(?:\\s|$)`) });
     const group = (text: string) => board.getByRole('button', { name: text, exact: true });
     await expect(progress).toHaveAttribute('aria-valuemax', '8');
@@ -84,7 +103,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await item('apple').focus();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toHaveAttribute('aria-pressed', 'true');
-    await expect(item('apple')).toContainText('selected');
+    await expect(item('apple')).toContainText('Selected');
     await expect(group('1. fruit')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toBeFocused();
@@ -106,13 +125,13 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await checkButton.focus();
     await page.keyboard.press('Enter');
     await expect(live).toHaveText('8 right, 0 back in the tray to try again.');
-    await expect(board.getByTestId('organizer-result')).toContainText('all 8 sorted in 1 try.');
+    await expect(board.getByTestId('organizer-result')).toContainText('All 8 sorted in 1 try.');
     await expect(board.getByTestId('organizer-result')).toBeFocused();
     await expect(progress).toHaveAttribute('aria-valuenow', '8');
     await expect(progress).toHaveAttribute('aria-valuetext', '8 of 8 sorted correctly');
     await expect(progress.locator('.progress-fill')).toHaveAttribute('style', /--progress: 1/);
     await checkAccessible(page);
-    const again = board.getByRole('button', { name: 'sort again' });
+    const again = board.getByRole('button', { name: 'Sort again' });
     await again.focus();
     await page.keyboard.press('Enter');
     await expect(progress).toHaveAttribute('aria-valuenow', '0');
@@ -131,6 +150,82 @@ test('organizer retains the touch-friendly pick and destination controls', async
   await expect(board.getByTestId('organizer-live')).toHaveText('carrot moved to vegetable.');
   await expect(board.getByRole('list', { name: 'vegetable' }).getByRole('button', { name: /^carrot/ })).toBeVisible();
   await checkAccessible(page);
+});
+
+test('organizer timeout restarts the clock when no items were placed', async ({ page }) => {
+  await openOrganizerWithFiveSecondTachyyy(page);
+  const remaining = page.getByTestId('tachyyy-remaining');
+  await expect(remaining).toHaveText('5 seconds left');
+
+  await page.clock.runFor(5500);
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+  await expect(page.getByTestId('organizer-live')).toHaveText('place at least one item, then check.');
+});
+
+test('organizer timeout checks placed items and restarts the clock', async ({ page }) => {
+  await openOrganizerWithFiveSecondTachyyy(page);
+  const board = page.getByTestId('organizer');
+  await board.getByRole('button', { name: /^apple(?:\s|$)/ }).click();
+  await board.getByRole('button', { name: '2. vegetable', exact: true }).click();
+
+  await page.clock.runFor(5500);
+  await expect(board.getByTestId('organizer-live')).toHaveText('0 right, 1 back in the tray to try again.');
+  await expect(board.getByRole('list', { name: 'tray' }).getByRole('button', { name: /^apple(?:\s|$)/ })).toBeVisible();
+  await expect(page.getByTestId('tachyyy-remaining')).toHaveText('5 seconds left');
+});
+
+test('organizer start over from the resume prompt starts a full Tachyyy countdown', async ({ page }) => {
+  await standStill(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}');
+    localStorage.setItem('cueory-resume', JSON.stringify({
+      tool: 'organizer', page: '/learn/study-skills/organizer', module: 'study-skills-01',
+      step: 'checks-1', itemIndex: 1, totalItems: 8, answers: { apple: 'fruit' },
+      phase: 'working', timer: null, version: 1, savedAt: Date.now(),
+    }));
+  });
+  await page.goto('/learn/study-skills/organizer');
+  await expect(page.getByRole('button', { name: 'start over' })).toBeVisible();
+  const remaining = page.getByTestId('tachyyy-remaining');
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+  await page.getByRole('button', { name: 'start over' }).click();
+  await expect(remaining).toHaveText('5 seconds left');
+  await page.clock.runFor(4000);
+  await expect(remaining).toHaveText('1 second left');
+});
+
+test('organizer Tachyyy settings fit the phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/study-skills/organizer');
+  await page.getByTestId('tachyyy-chip').click();
+
+  const panel = page.getByTestId('tachyyy-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'more time' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'what tachyyy mode does' })).toBeVisible();
+  const bounds = await panel.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, width: rect.width, viewport: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };
+  });
+  const buttons = await panel.getByRole('button').evaluateAll((elements) => elements.map((element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+  }));
+  expect(bounds.width).toBe(288);
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(bounds.viewport);
+  expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.viewport);
+  expect(buttons).toHaveLength(3);
+  for (const button of buttons) {
+    expect(button.left).toBeGreaterThanOrEqual(0);
+    expect(button.right).toBeLessThanOrEqual(bounds.viewport);
+    expect(button.top).toBeGreaterThanOrEqual(0);
+    expect(button.bottom).toBeLessThanOrEqual(844);
+  }
 });
 
 async function recordFeedback(page: Page) {
@@ -155,13 +250,13 @@ async function correctFeedback(page: Page, mode: 'matching' | 'organizer') {
     await page.getByRole('region', { name: 'Terms' }).getByRole('button', { name: 'Placeholder card 1, front.' }).click();
     await page.getByRole('region', { name: 'Meanings' }).getByRole('button', { name: /^Placeholder card 1, back\./ }).click();
     await expect(page.getByText('Matched: Placeholder card 1, front.')).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'matching progress' })).toHaveAttribute('aria-valuenow', '1');
+    await expect(page.getByRole('progressbar', { name: 'Matching progress' })).toHaveAttribute('aria-valuenow', '1');
   } else {
     const board = page.getByTestId('organizer');
     await board.getByRole('button', { name: /^apple(?:\s|$)/ }).click();
     await board.getByRole('button', { name: '1. fruit', exact: true }).click();
-    await board.getByRole('button', { name: 'check', exact: true }).click();
-    await expect(board.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '1');
+    await board.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(board.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '1');
     await expect(board.getByTestId('organizer-live')).toContainText('1 right');
   }
 }
@@ -206,7 +301,7 @@ test('organizer keeps keyboard focus on the board after a check that turns the c
   await expect(board.getByTestId('organizer-live')).toHaveText('1 right, 1 back in the tray to try again.');
   await expect(checkButton).toBeDisabled();
   await expect(item('apple')).toBeFocused();
-  await expect(item('apple')).toContainText('back in the tray to try again');
+  await expect(item('apple')).toContainText('Back in the tray to try again');
 
   // All placed items right but others still waiting: focus goes to the first item left in the tray.
   await item('apple').focus();

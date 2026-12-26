@@ -323,7 +323,7 @@ test.describe('the /play hub (each game on its own page, 2026-11-17)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'six games, new every day.' })).toBeVisible();
     await expect(page.getByTestId('sample-note')).toHaveText('for now these are sample puzzles with everyday words.');
     // The date comes from the visitor's clock, not the build day (the page is built ahead of time).
-    await expect(page.getByTestId('play-date')).toHaveText('sun 1 nov');
+    await expect(page.getByTestId('play-date')).toHaveText('sunday, november 1');
     await expect(page.getByTestId('play-date')).toHaveAttribute('datetime', '2026-11-01');
     // Option B (2026-11-23): one row per open game, its button the row's one link; a closed game has no link.
     for (const [name, path, testId] of [['wordpill', '/play/wordpill', 'pulse'], ['sudoku', '/play/sudoku', 'triage'], ['piccline', '/play/piccline', 'suture']]) {
@@ -891,9 +891,9 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await openHub(page);
   });
 
-  test('there is no switch, nothing is saved before a game is finished, and the panel says stats are kept', async ({ page }) => {
+  test('there is no switch, nothing is saved before a game is finished, and the panel has no helper line', async ({ page }) => {
     await expect(panel(page).getByRole('switch')).toHaveCount(0);
-    await expect(panel(page).getByTestId('stats-note')).toContainText('kept on this device, never sent to us');
+    await expect(panel(page).getByTestId('stats-note')).toHaveCount(0);
     await expect(panel(page)).toContainText('nothing yet.');
     await expect(panel(page).getByRole('listitem')).toHaveCount(0);
     expect(await kept(page)).toBeNull();
@@ -957,11 +957,55 @@ test.describe('daily games: private stats (D-76), always kept (2026-11-17)', () 
     await other.goto('/play');
     await expect(vialoStats(other)).toContainText('played 1 day, solved 1.');
 
-    await other.getByRole('button', { name: 'forget all my stats' }).click();
-    // This tab shows it at once.
-    await expect(vialoStats(page)).toHaveCount(0);
-    // Nothing left, so the record is deleted, not written empty (Codex on #831).
-    expect(await kept(page)).toBeNull();
+    await page.evaluate(() => {
+      const start = Date.now();
+      const log: Array<Record<string, unknown>> = [];
+      const record = (type: string, extra: Record<string, unknown> = {}) => {
+        log.push({
+          type,
+          t: Date.now() - start,
+          vis: document.visibilityState,
+          focus: document.hasFocus(),
+          kept: localStorage.getItem('cueory-game-stats') !== null,
+          rows: document.querySelectorAll('[data-testid="game-stats"] li').length,
+          ...extra,
+        });
+      };
+      const onStorage = (e: StorageEvent) => record('storage', { key: e.key, hadOld: e.oldValue !== null, hasNew: e.newValue !== null });
+      const onVisibility = () => record('visibilitychange');
+      const onPageShow = (e: PageTransitionEvent) => record('pageshow', { persisted: e.persisted });
+      const onFocus = () => record('focus');
+      const onBlur = () => record('blur');
+      window.addEventListener('storage', onStorage);
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('pageshow', onPageShow);
+      window.addEventListener('focus', onFocus);
+      window.addEventListener('blur', onBlur);
+      const timer = window.setInterval(() => record('timer'), 250);
+      (window as unknown as Record<string, unknown>).__statsTrace = () => log;
+      (window as unknown as Record<string, unknown>).__stopStatsTrace = () => {
+        window.clearInterval(timer);
+        window.removeEventListener('storage', onStorage);
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('pageshow', onPageShow);
+        window.removeEventListener('focus', onFocus);
+        window.removeEventListener('blur', onBlur);
+      };
+    });
+
+    try {
+      await other.getByRole('button', { name: 'forget all my stats' }).click();
+      // Return to this tab as the student would; background-page throttling must not stand in for a lost storage event.
+      await page.bringToFront();
+      await expect(vialoStats(page)).toHaveCount(0, { timeout: 5_000 }).catch(async (error: Error) => {
+        const trace = await page.evaluate(() => (window as unknown as { __statsTrace?: () => unknown }).__statsTrace?.() ?? []);
+        throw new Error(`${error.message}\nfirst-tab trace: ${JSON.stringify(trace)}`);
+      });
+      // Nothing left, so the record is deleted, not written empty (Codex on #831).
+      expect(await kept(page)).toBeNull();
+    } finally {
+      await page.evaluate(() => (window as unknown as { __stopStatsTrace?: () => void }).__stopStatsTrace?.()).catch(() => undefined);
+    }
     await other.close();
   });
 

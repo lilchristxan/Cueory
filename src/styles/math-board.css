@@ -23,6 +23,9 @@
   line-height: normal;
   --mb-zoom: 1;
   --mb-inv: calc(1 / var(--mb-zoom));
+  --calc-x: calc(8 * var(--u)); /* the floating calculator's corner; the island sets both as it is dragged */
+  --calc-y: calc(8 * var(--u));
+  --calc-max-h: none; /* the island sets the free height between the header and the bottom tools on the panel */
   /* Blank board scrolled into view under the question, so there is always room to write (also clears the bottom toolbar). */
   --mb-write-room: calc(560 * var(--u));
 }
@@ -42,7 +45,8 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: calc(100dvh - 20 * var(--u));
+  /* --mb-text-room: a box of text that grew past the bottom makes the writing area taller (BoardText). */
+  min-height: max(calc(100dvh - 20 * var(--u)), var(--mb-text-room, calc(0 * var(--u))));
   display: flex;
   flex-direction: column;
   border-radius: calc(8 * var(--u));
@@ -139,29 +143,15 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
 }
 .mb-menu-item:hover { background: var(--mb-sel); }
 
-/* ---------- palette ---------- */
-.mb-palette {
-  position: absolute; left: calc(16 * var(--u)); top: calc(112 * var(--u)); z-index: 6; display: flex; align-items: flex-start; padding: calc(8 * var(--u));
-  border-radius: calc(22 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
-}
-.mb-pal-col { display: flex; flex-direction: column; gap: calc(2 * var(--u)); align-items: center; }
-.mb-pal-col + .mb-pal-col { margin-left: calc(8 * var(--u)); padding-left: calc(8 * var(--u)); border-left: calc(1 * var(--u)) solid var(--mb-line); }
-.mb-pal-sep { display: block; width: calc(28 * var(--u)); height: calc(1 * var(--u)); background: var(--mb-line); margin: calc(4 * var(--u)) 0; }
+/* ---------- palette: the drawing tools bar (board-tools.css) sits here ---------- */
+.mb-palette { position: absolute; left: calc(16 * var(--u)); top: calc(112 * var(--u)); z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); }
 .mb-tog {
   position: relative; width: var(--mb-target); height: var(--mb-target); border: 0; background: transparent; border-radius: calc(12 * var(--u)); color: var(--mb-ink);
   display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none;
 }
 .mb-tog::before { content: ""; position: absolute; inset: calc(3 * var(--u)); border-radius: calc(11 * var(--u)); background: var(--mb-sel); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--mb-accent); opacity: 0; }
-.mb-tog[aria-pressed="true"]::before { opacity: 1; }
+.mb-tog[aria-pressed="true"]::before, .mb-tog[aria-expanded="true"]::before { opacity: 1; }
 .mb-tog > * { position: relative; }
-.mb-sw { display: block; width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--mb-ring); }
-.mb-sw[data-i="0"] { background: var(--mb-ink-0); }
-.mb-sw[data-i="1"] { background: var(--mb-ink-1); }
-.mb-sw[data-i="2"] { background: var(--mb-ink-2); }
-.mb-sz { display: block; border-radius: 50%; background: var(--mb-ink); }
-.mb-sz[data-s="0"] { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
-.mb-sz[data-s="1"] { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
-.mb-sz[data-s="2"] { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
 
 /* ---------- dock (paper, undo, redo, wipe, zoom) ---------- */
 .mb-dock { position: absolute; left: calc(20 * var(--u)); right: calc(18 * var(--u)); bottom: calc(14 * var(--u)); height: calc(64 * var(--u)); z-index: 6; display: flex; align-items: center; pointer-events: none; }
@@ -205,15 +195,24 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   border-radius: calc(20 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u)));
 }
 .mb-panel[data-p="calc"] { width: calc(252 * var(--u)); }
-.mb-panel-head { display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
-.mb-calc-screen { display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
+/* The calculator floats over the page (fixed, so it stays put while the page scrolls) and is moved by its grab handle; the island sets --calc-x and --calc-y. No transitions: nothing animates, with or without reduced motion. */
+.mb-panel[data-p="calc"] { position: fixed; left: var(--calc-x); top: var(--calc-y); right: auto; bottom: auto; z-index: 9; max-width: calc(100% - 16 * var(--u)); max-height: var(--calc-max-h); display: flex; flex-direction: column; }
+.mb-grab { flex: 1; min-width: 0; height: var(--mb-target); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-ink); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mb-grab:active { cursor: grabbing; }
+/* Firefox does not match :focus-visible after script focus plus handled arrow keys, so a key press on the handle marks it (data-kb) and the same ring shows; a pointer press clears the mark. */
+.mb-grab[data-kb='true']:focus { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(3 * var(--u)); }
+.mb-grip { flex: none; fill: var(--mb-mute); }
+.mb-calc-toggle { flex: none; min-width: var(--mb-target); height: var(--mb-target); padding: 0 calc(8 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: transparent; color: var(--mb-atext); font-size: calc(13.5 * var(--u)); font-weight: 700; cursor: pointer; }
+.mb-calc-body { min-height: 0; overflow-y: auto; }
+.mb-calc-body[hidden] { display: none; }
+.mb-panel-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--mb-target); }
+.mb-calc-screen { flex: none; display: block; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); text-align: right; height: calc(58 * var(--u)); }
 .mb-calc-top { display: block; font-family: var(--mb-font-mono); font-size: calc(12.5 * var(--u)); line-height: calc(16 * var(--u)); height: calc(16 * var(--u)); color: var(--mb-mute); }
 .mb-calc-main { display: block; font-family: var(--mb-font-mono); font-size: calc(23 * var(--u)); line-height: calc(28 * var(--u)); font-weight: 600; color: var(--mb-ink); white-space: nowrap; overflow: hidden; }
 .mb-calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(6 * var(--u)); margin-top: calc(8 * var(--u)); }
 .mb-key { height: var(--mb-target); border-radius: calc(10 * var(--u)); border: calc(1 * var(--u)) solid var(--mb-line); background: var(--mb-panel); font-family: var(--mb-font-mono); font-size: calc(17 * var(--u)); font-weight: 500; color: var(--mb-ink); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
 .mb-key[data-op="true"] { background: var(--mb-sunk); color: var(--mb-atext); }
 .mb-key-eq { width: 100%; height: var(--mb-target); margin-top: calc(6 * var(--u)); border-radius: calc(10 * var(--u)); border: 0; background: var(--mb-solid); font-family: var(--mb-font-mono); font-size: calc(20 * var(--u)); font-weight: 600; color: var(--mb-solid-ink); cursor: pointer; }
-.mb-note { margin: calc(8 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: calc(19 * var(--u)); color: var(--mb-mute); }
 
 /* ---------- order card, label, feedback, shared pieces ---------- */
 .mb-order { display: flex; gap: calc(16 * var(--u)); align-items: stretch; background: var(--mb-sunk); border: calc(1 * var(--u)) solid var(--mb-line); border-radius: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }
@@ -397,6 +396,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-stage { padding: calc(86 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u) + var(--mb-write-room)); }
   .mb-box { margin-inline: auto; width: min(calc(720 * var(--u)), 100%); }
   .mb-palette { display: none; }
+  .mb-root[data-shell] .mb-palette[data-open="true"] { display: flex; position: fixed; z-index: 8; left: calc(12 * var(--u)); top: auto; bottom: calc(72 * var(--u)); }
   .mb-strip {
     display: flex; position: fixed; z-index: 8; bottom: calc(14 * var(--u)); left: calc(12 * var(--u)); right: calc(12 * var(--u)); height: calc(48 * var(--u)); padding: 0 calc(4 * var(--u));
     align-items: center; justify-content: space-between; border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line);
@@ -411,7 +411,6 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-dock-l { display: none; }
   .mb-dock { position: fixed; left: calc(12 * var(--u)); right: auto; bottom: calc(16 * var(--u)); height: auto; z-index: 8; }
   .mb-more { display: flex; align-items: center; position: fixed; right: calc(12 * var(--u)); bottom: calc(70 * var(--u)); z-index: 8; padding: 0 calc(6 * var(--u)); border-radius: calc(24 * var(--u)); background: var(--mb-glass); border: calc(1 * var(--u)) solid var(--mb-line); box-shadow: var(--mb-shadow); backdrop-filter: blur(calc(14 * var(--u))); }
-  .mb-panel { position: fixed; bottom: calc(142 * var(--u)); right: calc(12 * var(--u)); max-width: calc(100vw - 24 * var(--u)); z-index: 9; }
   .mb-two, .mb-safe { grid-template-columns: minmax(0, 1fr); }
   .mb-card { padding: calc(14 * var(--u)); }
   .mb-methods div { grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--u)); }
@@ -432,6 +431,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   }
   .mb-strip .mb-btn[data-hide-phone="true"] { display: none; }
   .mb-more, .mb-dock-tach { display: none; }
+  .mb-root[data-shell] .mb-palette[data-open="true"] { bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom) + 12 * var(--u)); }
   .mb-moretools { position: relative; display: flex; }
   .mb-moretools-pop {
     position: absolute; right: 0; bottom: calc(100% + 10 * var(--u)); z-index: 9; display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(4 * var(--u));
@@ -439,6 +439,14 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   }
   body:has(.mb-root) { padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
   html:has(.mb-root) { scroll-padding-bottom: calc(var(--mb-dock-h) + env(safe-area-inset-bottom)); }
+  /* With the tools hidden there is no dock, so no empty strip is kept for it. */
+  body:has(.mb-root[data-focus="true"]) { padding-bottom: 0; }
+  html:has(.mb-root[data-focus="true"]) { scroll-padding-bottom: 0; }
+  /* On the study pages (questions, fill-in) a text field with focus has the on-screen keyboard under it: the dock steps aside (the math practice boards keep it, since students type a number and draw in turns) and returns when focus leaves the field.
+     Tab moves on to the next control as usual, and the dock is back as soon as focus is out of the field. */
+  body:has(.mb-root[data-shell="page"]):has(:is(input:not([type="radio"], [type="checkbox"], [type="button"], [type="submit"], [type="range"], [type="file"]), textarea):focus) .mb-strip { display: none; }
+  .mb-menu-tile { display: inline-flex; width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+  .mb-menu-tile .mb-tachimg { width: 100%; height: 100%; }
   .mb-head { display: none; }
   .mb-phone-prog { display: flex; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(-26 * var(--u)); height: calc(20 * var(--u)); align-items: center; justify-content: space-between; }
   .mb-segs .mb-seg { width: calc(24 * var(--u)); }
@@ -469,7 +477,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-root * { transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
-  .mb-choice[aria-pressed="true"], .mb-tog[aria-pressed="true"]::before { outline: calc(2 * var(--u)) solid Highlight; }
+  .mb-choice[aria-pressed="true"], .mb-tog[aria-pressed="true"]::before, .mb-tog[aria-expanded="true"]::before { outline: calc(2 * var(--u)) solid Highlight; }
 }
 
 /* ---------- small shared bits ---------- */
@@ -494,7 +502,7 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
    =================================================================================================================== */
 /* width is capped at the window's: if the window narrows before the page has re-measured (WebKit reports the resize late), the board is never wider than the window, so the page cannot scroll sideways. */
 .mb-root[data-shell="page"] { --mb-box-w: calc(760 * var(--u)); min-height: 0; padding: 0; background: var(--mb-board); width: min(var(--mb-bleed-w), 100vw); margin-left: var(--mb-bleed-left); }
-.mb-root[data-shell="page"] .mb-surface { min-height: max(calc(620 * var(--u)), calc(100dvh - 140 * var(--u))); border-radius: 0; overflow: visible; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--mb-edge); }
+.mb-root[data-shell="page"] .mb-surface { min-height: max(calc(620 * var(--u)), calc(100dvh - 140 * var(--u)), var(--mb-text-room, calc(0 * var(--u)))); border-radius: 0; overflow: visible; box-shadow: inset 0 calc(1 * var(--u)) 0 var(--mb-edge); }
 /* The flag form opens below the box's row and may reach past the board's edge: it is never clipped. */
 .mb-root[data-shell="page"] .mb-paper, .mb-root[data-shell="page"] .mb-grain { overflow: clip; }
 .mb-root[data-shell="page"] .mb-top { position: absolute; left: auto; right: 0; top: 0; height: auto; width: auto; display: flex; align-items: center; justify-content: flex-end; gap: calc(6 * var(--u)); padding: calc(10 * var(--u)) calc(16 * var(--u)); pointer-events: none; }
@@ -512,8 +520,194 @@ html:has(.mb-root[data-shell="math"]), body:has(.mb-root[data-shell="math"]) { o
   .mb-root[data-shell="page"] .mb-stage { padding: calc(64 * var(--u)) calc(12 * var(--u)) calc(150 * var(--u)); }
   .mb-root[data-shell="page"] .mb-box { width: min(calc(720 * var(--u)), 100%); }
 }
-@variant mathpal {
-  .mb-root[data-shell="page"] .mb-panel { top: calc(64 * var(--u)); bottom: auto; }
-}
 
 .mb-marks-slot { display: contents; }
+
+/* ===================================================================================================================
+   The drawing tools bar, the selection box and the strokes it adds (task-board/toolbar-v2). Built from the approved render
+   (18 Dec 2026): one round pencil button that opens a two-column bar, 56 px tiles with a 14 px radius and a 2 px copper
+   border when selected, a 28 px bar radius. Tokens only (--mb-*); sizes are calc(N * var(--u)).
+   =================================================================================================================== */
+
+/* ---------- the closed button and the bar ---------- */
+.bt-open {
+  width: calc(64 * var(--u)); height: calc(64 * var(--u)); padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); box-shadow: var(--mb-tb-shadow-open); color: var(--mb-ink);
+}
+.bt-bar { display: flex; gap: calc(12 * var(--u)); padding: calc(12 * var(--u)); background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); border-radius: calc(28 * var(--u)); box-shadow: var(--mb-tb-shadow); }
+.bt-col { display: flex; flex-direction: column; gap: calc(8 * var(--u)); align-items: center; }
+.bt-rule { width: calc(1 * var(--u)); background: var(--mb-tb-rule); align-self: stretch; }
+.bt-hr { width: calc(44 * var(--u)); height: calc(1 * var(--u)); background: var(--mb-tb-rule); margin: calc(4 * var(--u)) 0; }
+.bt-tile {
+  width: calc(56 * var(--u)); height: calc(56 * var(--u)); flex: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: calc(2 * var(--u)) solid transparent; border-radius: calc(14 * var(--u)); background: transparent; color: var(--mb-ink);
+}
+.bt-tile[aria-pressed="true"] { background: var(--mb-tb-sel); border-color: var(--mb-accent); }
+.bt-tile svg, .bt-open svg { width: calc(26 * var(--u)); height: calc(26 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bt-tt { font-size: calc(21 * var(--u)); font-weight: 600; letter-spacing: calc(-0.5 * var(--u)); line-height: 1.5; }
+.bt-tt span { font-size: calc(15 * var(--u)); }
+.bt-sw { display: block; width: calc(36 * var(--u)); height: calc(36 * var(--u)); border-radius: 50%; box-shadow: inset 0 0 0 calc(1 * var(--u)) var(--mb-tb-ring); background: var(--mb-ink-0); }
+.bt-sw[data-i="1"] { background: var(--mb-ink-1); }
+.bt-sw[data-i="2"] { background: var(--mb-ink-2); }
+.bt-dot { display: block; border-radius: 50%; background: var(--mb-ink); }
+.bt-dot[data-s="0"] { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.bt-dot[data-s="1"] { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+.bt-dot[data-s="2"] { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
+.bt-hl { display: block; width: calc(32 * var(--u)); height: calc(18 * var(--u)); border-radius: calc(5 * var(--u)); background: var(--mb-hl-0); }
+.bt-hl[data-i="1"] { background: var(--mb-hl-1); }
+.bt-hl[data-i="2"] { background: var(--mb-hl-2); }
+.bt-hl[data-i="3"] { background: var(--mb-hl-3); }
+.bt-band { display: block; width: calc(30 * var(--u)); background: var(--mb-ink); opacity: 0.45; }
+.bt-band[data-s="0"] { height: calc(10 * var(--u)); border-radius: calc(3 * var(--u)); }
+.bt-band[data-s="1"] { height: calc(18 * var(--u)); border-radius: calc(4 * var(--u)); }
+.bt-dotted { stroke-width: 2.4; }
+/* Not in the render: the way back to the closed button. A small round button under the bar. */
+.bt-close { width: calc(44 * var(--u)); height: calc(44 * var(--u)); align-self: center; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); color: var(--mb-ink); box-shadow: var(--mb-tb-shadow); }
+.bt-close svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mb-palette :is(.bt-open, .bt-tile, .bt-close):focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(2 * var(--u)); }
+
+/* On a tablet or phone the bar opens from the dock's button and sits above it; a tall bar scrolls on a short screen. */
+@variant max-mathpal {
+  .bt-open { display: none; }
+  .bt-bar { max-height: calc(100dvh - 190 * var(--u)); overflow-y: auto; }
+}
+
+/* ---------- strokes: highlighter colours and line styles ---------- */
+.mb-hl-0 { stroke: var(--mb-hl-0); }
+.mb-hl-1 { stroke: var(--mb-hl-1); }
+.mb-hl-2 { stroke: var(--mb-hl-2); }
+.mb-hl-3 { stroke: var(--mb-hl-3); }
+.mb-dash-dashed { stroke-dasharray: calc(10 * var(--u)) calc(7 * var(--u)); }
+.mb-dash-dotted { stroke-dasharray: calc(0.1 * var(--u)) calc(8 * var(--u)); }
+.mb-pad[data-tool="select"] { cursor: default; }
+
+/* ---------- the dashed selection box ---------- */
+/* Below the controls (palette, top bar, dock: 6), so a selection that grows over them never takes their clicks. */
+.bt-marquee, .bt-frame { position: absolute; z-index: 5; }
+.mb-anchor { fill: var(--mb-tb-sel); stroke: var(--mb-accent); stroke-width: calc(2 * var(--u)); }
+.bt-marquee { left: var(--bt-x); top: var(--bt-y); width: var(--bt-w); height: var(--bt-h); border: calc(2 * var(--u)) dashed var(--mb-accent); border-radius: calc(4 * var(--u)); pointer-events: none; }
+.bt-frame { left: var(--bt-x); top: var(--bt-y); width: var(--bt-w); height: var(--bt-h); cursor: move; touch-action: none; }
+.bt-frame::before { content: ""; position: absolute; inset: 0; border: calc(2 * var(--u)) dashed var(--mb-accent); border-radius: calc(4 * var(--u)); pointer-events: none; }
+.bt-frame:focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(6 * var(--u)); }
+.bt-h { position: absolute; padding: 0; width: calc(12 * var(--u)); height: calc(12 * var(--u)); background: var(--mb-tb-bg); border: calc(2 * var(--u)) solid var(--mb-accent); border-radius: calc(3 * var(--u)); touch-action: none; }
+/* A 44 px area around each 12 px square, so a finger can grab it. */
+.bt-h::after { content: ""; position: absolute; inset: calc(-16 * var(--u)); }
+.bt-h[data-h="nw"], .bt-h[data-h="n"], .bt-h[data-h="ne"] { top: calc(-7 * var(--u)); }
+.bt-h[data-h="sw"], .bt-h[data-h="s"], .bt-h[data-h="se"] { bottom: calc(-7 * var(--u)); }
+.bt-h[data-h="nw"], .bt-h[data-h="w"], .bt-h[data-h="sw"] { left: calc(-7 * var(--u)); }
+.bt-h[data-h="ne"], .bt-h[data-h="e"], .bt-h[data-h="se"] { right: calc(-7 * var(--u)); }
+.bt-h[data-h="n"], .bt-h[data-h="s"] { left: calc(50% - 6 * var(--u)); }
+.bt-h[data-h="w"], .bt-h[data-h="e"] { top: calc(50% - 6 * var(--u)); }
+.bt-h[data-h="nw"], .bt-h[data-h="se"] { cursor: nwse-resize; }
+.bt-h[data-h="ne"], .bt-h[data-h="sw"] { cursor: nesw-resize; }
+.bt-h[data-h="n"], .bt-h[data-h="s"] { cursor: ns-resize; }
+.bt-h[data-h="w"], .bt-h[data-h="e"] { cursor: ew-resize; }
+.bt-mini { position: absolute; right: 0; left: var(--bt-mini-l, auto); width: max-content; top: var(--bt-mini-t, calc(-66 * var(--u))); display: flex; gap: calc(4 * var(--u)); padding: calc(6 * var(--u)); background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); border-radius: calc(14 * var(--u)); box-shadow: var(--mb-tb-shadow); cursor: default; }
+.bt-f {
+  height: calc(44 * var(--u)); min-width: calc(44 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); padding: 0 calc(10 * var(--u)); cursor: pointer;
+  border: calc(2 * var(--u)) solid transparent; border-radius: calc(10 * var(--u)); background: transparent; color: var(--mb-ink); font-size: calc(16 * var(--u)); font-weight: 500;
+}
+.bt-f svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bt-f[aria-pressed="true"] { background: var(--mb-tb-sel); border-color: var(--mb-accent); }
+.bt-f:focus-visible { outline: calc(3 * var(--u)) solid var(--mb-accent); outline-offset: calc(2 * var(--u)); }
+
+@media (forced-colors: active) {
+  .bt-tile[aria-pressed="true"] { outline: calc(2 * var(--u)) solid Highlight; }
+  .bt-frame::before, .bt-marquee { border-color: Highlight; }
+}
+.bt-tile:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- text on the board (the Tt tool) ---------- */
+.tx-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.mb-pad[data-tool="text"] { cursor: text; }
+.tx-box {
+  position: absolute; left: var(--tx-x); top: var(--tx-y); transform: scale(var(--tx-s)); transform-origin: 0 0;
+  width: max-content; min-width: calc(24 * var(--u)); min-height: calc(28 * var(--u));
+  /* The wrap happens before the board's right edge: the room left of the box, in the box's own (unscaled) pixels. */
+  max-width: calc((100% - var(--tx-x) - 16 * var(--u)) / var(--tx-s));
+  box-sizing: border-box; padding: calc(2 * var(--u)) calc(4 * var(--u));
+  font-family: var(--mb-font-lato); font-size: calc(18 * var(--u)); line-height: 1.55; color: var(--mb-ink-0);
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; outline: none; caret-color: var(--mb-ink-0);
+  user-select: text; -webkit-user-select: text; pointer-events: none;
+}
+.tx-layer[data-active="true"] .tx-box { pointer-events: auto; cursor: text; }
+.tx-box[data-editing="true"] { outline: calc(1.5 * var(--u)) dashed var(--mb-accent); outline-offset: calc(4 * var(--u)); border-radius: calc(4 * var(--u)); }
+.tx-p { margin: 0; min-height: 1.55em; position: relative; }
+.tx-p[data-align="center"] { text-align: center; }
+.tx-p[data-list] { padding-left: calc(26 * var(--u)); }
+.tx-p[data-list]::before { position: absolute; left: calc(4 * var(--u)); top: 0; content: "\2022"; }
+.tx-p[data-list="number"]::before { content: counter(tx-n) "."; left: 0; }
+.tx-p { counter-reset: tx-n; }
+.tx-p[data-list="number"] { counter-reset: none; counter-increment: tx-n; }
+.tx-r[data-b] { font-weight: 700; }
+.tx-r[data-i] { font-style: italic; }
+.tx-r[data-u] { text-decoration: underline; text-underline-offset: calc(3 * var(--u)); }
+.tx-r[data-k="upper"] { text-transform: uppercase; }
+.tx-r[data-k="lower"] { text-transform: lowercase; }
+.tx-r[data-f="tnr"] { font-family: var(--mb-font-tnr); }
+.tx-r[data-f="lato"] { font-family: var(--mb-font-lato); }
+.tx-r[data-f="calibri"] { font-family: var(--mb-font-calibri); }
+.tx-r[data-s="14"] { font-size: calc(14 * var(--u)); }
+.tx-r[data-s="16"] { font-size: calc(16 * var(--u)); }
+.tx-r[data-s="18"] { font-size: calc(18 * var(--u)); }
+.tx-r[data-s="20"] { font-size: calc(20 * var(--u)); }
+.tx-r[data-s="24"] { font-size: calc(24 * var(--u)); }
+.tx-r[data-s="28"] { font-size: calc(28 * var(--u)); }
+.tx-r[data-s="32"] { font-size: calc(32 * var(--u)); }
+.tx-r[data-s="40"] { font-size: calc(40 * var(--u)); }
+.tx-r[data-h="0"] { background: var(--mb-hl-0); }
+.tx-r[data-h="1"] { background: var(--mb-hl-1); }
+.tx-r[data-h="2"] { background: var(--mb-hl-2); }
+.tx-r[data-h="3"] { background: var(--mb-hl-3); }
+.tx-r[data-c="0"] { color: var(--mb-ink-0); }
+.tx-r[data-c="1"] { color: var(--mb-ink-1); }
+.tx-r[data-c="2"] { color: var(--mb-ink-2); }
+.tx-r[data-c="3"] { color: var(--mb-tx-3); }
+.tx-r[data-c="4"] { color: var(--mb-tx-4); }
+/* After the text colours on purpose: a highlighted run keeps the dark foreground whatever the text colour (readable on every highlight in both themes). */
+.tx-r[data-h] { color: var(--mb-hl-ink); border-radius: calc(2 * var(--u)); }
+.bt-tt { font-size: calc(21 * var(--u)); font-weight: 600; letter-spacing: calc(-0.5 * var(--u)); line-height: 1; }
+.bt-tt span { font-size: calc(15 * var(--u)); }
+
+/* The format bar over the box being edited. */
+.tx-bar {
+  position: absolute; left: var(--fb-x); top: var(--fb-y); z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: calc(4 * var(--u)); max-width: calc(100% - 16 * var(--u));
+  padding: calc(8 * var(--u)); background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); border-radius: calc(18 * var(--u)); box-shadow: var(--mb-tb-shadow-open);
+  font-family: var(--font-body); color: var(--mb-ink);
+}
+.tx-wrap { position: relative; display: inline-flex; }
+.tx-bar .bt-f[data-wide] { min-width: calc(128 * var(--u)); justify-content: space-between; }
+.tx-bar .bt-f[data-mid] { min-width: calc(68 * var(--u)); justify-content: space-between; }
+.tx-bar .bt-f[data-stack] { flex-direction: column; gap: calc(2 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); }
+.tx-bar .bt-f svg.tx-chev { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+.tx-bar .bt-f svg.tx-hl { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.tx-bar .tx-bold { font-weight: 700; font-size: calc(18 * var(--u)); }
+.tx-bar .tx-ital { font-style: italic; font-family: var(--mb-font-tnr); font-size: calc(19 * var(--u)); }
+.tx-bar .tx-und { text-decoration: underline; text-underline-offset: calc(3 * var(--u)); font-size: calc(18 * var(--u)); }
+.tx-bar .tx-A { font-weight: 600; font-size: calc(17 * var(--u)); line-height: calc(18 * var(--u)); }
+.tx-bar .tx-vr { width: calc(1 * var(--u)); height: calc(28 * var(--u)); background: var(--mb-tb-rule); }
+.tx-bar .tx-swatch { display: block; width: calc(22 * var(--u)); height: calc(4 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--mb-ink-0); }
+.tx-bar .tx-swatch[data-hl="0"] { background: var(--mb-hl-0); }
+.tx-bar .tx-swatch[data-hl="1"] { background: var(--mb-hl-1); }
+.tx-bar .tx-swatch[data-hl="2"] { background: var(--mb-hl-2); }
+.tx-bar .tx-swatch[data-hl="3"] { background: var(--mb-hl-3); }
+.tx-bar .tx-swatch[data-c="1"] { background: var(--mb-ink-1); }
+.tx-bar .tx-swatch[data-c="2"] { background: var(--mb-ink-2); }
+.tx-bar .tx-swatch[data-c="3"] { background: var(--mb-tx-3); }
+.tx-bar .tx-swatch[data-c="4"] { background: var(--mb-tx-4); }
+.tx-menu {
+  position: absolute; left: 0; top: calc(100% + 6 * var(--u)); z-index: 2; min-width: calc(200 * var(--u)); padding: calc(6 * var(--u)); display: flex; flex-direction: column; gap: calc(2 * var(--u));
+  background: var(--mb-tb-bg); border: calc(1 * var(--u)) solid var(--mb-tb-line); border-radius: calc(14 * var(--u)); box-shadow: var(--mb-tb-shadow-open);
+}
+.tx-menu[data-row] { flex-direction: row; min-width: 0; }
+.tx-menu .bt-f { justify-content: flex-start; width: 100%; font-size: calc(18 * var(--u)); }
+.tx-menu[data-row] .bt-f { width: auto; justify-content: center; }
+.tx-menu .bt-f[aria-pressed="true"] { background: var(--mb-tb-sel); border-color: transparent; }
+@media (forced-colors: active) {
+  .tx-box[data-editing="true"] { outline-color: Highlight; }
+  .tx-bar .bt-f[aria-pressed="true"], .tx-menu .bt-f[aria-pressed="true"] { border-color: Highlight; }
+}
+.tx-bar { width: max-content; }
+.tx-menu .bt-f[data-f="tnr"], .tx-bar .bt-f[data-f="tnr"] { font-family: var(--mb-font-tnr); }
+.tx-menu .bt-f[data-f="lato"], .tx-bar .bt-f[data-f="lato"] { font-family: var(--mb-font-lato); }
+.tx-menu .bt-f[data-f="calibri"], .tx-bar .bt-f[data-f="calibri"] { font-family: var(--mb-font-calibri); }

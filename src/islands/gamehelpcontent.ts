@@ -11,21 +11,13 @@
  * "Seen" is kept in this browser only, under cueory-game-help-seen, as a list of game ids, and never sent to us. A
  * missing, malformed or blocked value counts as not seen, so the card shows again: harmless, it is only the rules.
  */
-import type { KeyValueStorage } from '../scripts/storage';
-import { GAME_HELP_STORAGE_KEY } from './gamehelpkeys';
+import { GAME_HELP_STORAGE_KEY, HELP_GAMES, helpSeen, markHelpSeen, parseHelpSeen, type HelpGame, type HelpTopic } from './gamehelpseen';
 import { GUESSES, MARK_SYMBOL, WORD_LENGTH } from './pulse';
 import { crosswordLevelLabels, crosswordLevels } from './cueword';
 import { MIN_WORD, WORDS_PER_HINT } from './suturepath';
 import { gameName } from '../config/games';
 
-export { GAME_HELP_STORAGE_KEY };
-
-/** The four daily games, by their ids in src/config/games.ts. */
-export const HELP_GAMES = ['vialo', 'triage', 'cueword', 'suture'] as const;
-export type HelpGame = (typeof HELP_GAMES)[number] | 'pulse';
-
-/** Which help text to show. Word path has two board formats, so it has two texts but one "seen" mark. */
-export type HelpTopic = HelpGame | 'suture-search';
+export { GAME_HELP_STORAGE_KEY, HELP_GAMES, helpSeen, markHelpSeen, parseHelpSeen, type HelpGame, type HelpTopic };
 
 export interface GameHelpContent {
   /** The game the "seen" mark belongs to. */
@@ -50,8 +42,8 @@ export const GAME_HELP: Readonly<Record<HelpTopic, GameHelpContent>> = Object.fr
     play: [
       `guess the ${WORD_LENGTH}-letter word in ${GUESSES} guesses. there's one word a day.`,
       'type a word and press enter, or tap the letters below the board.',
-      'after each guess every letter is shown on its pill. in the standard look, light green is in its place, pink with a small dot under the letter is in the word but somewhere else, and plain white is not in the word. the letter keys show the same colours.',
-      `with high contrast on, in its place stays solid, in the word but somewhere else gets a thick solid outline, and not in the word gets a dashed outline, and each letter key also shows ${MARK_SYMBOL.here}, ${MARK_SYMBOL.elsewhere} or ${MARK_SYMBOL.absent}. forced colours on your device show them as solid, double and dashed outlines.`,
+      'after each guess every letter is shown on its pill. in the standard look, light green is in its place, pink with a small dot under the letter is in the word but somewhere else, and plain white is not in the word. the letter keys show the same colors.',
+      `with high contrast on, in its place stays solid, in the word but somewhere else gets a thick solid outline, and not in the word gets a dashed outline, and each letter key also shows ${MARK_SYMBOL.here}, ${MARK_SYMBOL.elsewhere} or ${MARK_SYMBOL.absent}. forced colors on your device show them as solid, double and dashed outlines.`,
       'a letter you use twice is marked twice only if the word has it twice.',
       "a word that isn't in the word list doesn't use up a guess.",
       'when you finish you see your result, a one-line share and the time until the next word.',
@@ -149,41 +141,3 @@ export const GAME_HELP: Readonly<Record<HelpTopic, GameHelpContent>> = Object.fr
   },
 });
 
-const VALID_HELP_GAMES: readonly string[] = ['pulse', ...HELP_GAMES];
-
-/** Only known game ids are kept; anything else in the saved value is ignored. */
-export function parseHelpSeen(raw: string | null | undefined): Set<HelpGame> {
-  if (!raw) return new Set();
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return new Set();
-  }
-  if (!Array.isArray(value)) return new Set();
-  return new Set(value.filter((id): id is HelpGame => VALID_HELP_GAMES.includes(id as string)));
-}
-
-export function helpSeen(storage: KeyValueStorage | undefined, game: HelpGame): boolean {
-  try {
-    const seen = parseHelpSeen(storage?.getItem(GAME_HELP_STORAGE_KEY));
-    if (seen.has(game)) return true;
-    if (game === 'vialo' && seen.has('pulse')) return true;
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-/** Remembers that this game's rules were seen. Blocked storage is ignored: the card just shows again next visit. */
-export function markHelpSeen(storage: KeyValueStorage | undefined, game: HelpGame): void {
-  try {
-    const seen = parseHelpSeen(storage?.getItem(GAME_HELP_STORAGE_KEY));
-    if (seen.has(game)) return;
-    seen.add(game);
-    if (game === 'vialo') seen.add('pulse');
-    storage?.setItem(GAME_HELP_STORAGE_KEY, JSON.stringify(VALID_HELP_GAMES.filter((id) => seen.has(id as HelpGame))));
-  } catch {
-    // Not remembered.
-  }
-}

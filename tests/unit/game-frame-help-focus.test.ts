@@ -4,6 +4,8 @@ import type { GameHelpState } from '../../src/islands/GameHelp';
 const hooks = vi.hoisted(() => ({ effects: [] as (() => void | (() => void))[] }));
 
 vi.mock('react', () => ({
+  lazy: (loader: () => Promise<unknown>) => loader,
+  Suspense: () => null,
   useEffect: (effect: () => void | (() => void)) => { hooks.effects.push(effect); },
   useRef: (initial: unknown) => ({ current: initial }),
   useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => undefined],

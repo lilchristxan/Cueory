@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import GamePage from '../../components/GamePage.astro';
+import SutureToday from '../../islands/SutureToday';
+import { dailyGames, gamePagesBareHeader } from '../../config/games';
+import { wordPathSamples } from '../../config/gamesamples';
+import { isPathPuzzle } from '../../islands/suturepath';
+
+// The older 11 x 11 word search is no longer in any daily rotation (its letters are under 44 px on a phone), so this
+// private preview is the only place it renders. It always shows the older sample, whatever the date.
+const game = dailyGames.find((item) => item.id === 'suture')!;
+const samples = (await wordPathSamples()).filter((puzzle) => !isPathPuzzle(puzzle));
+---
+<Layout title={`${game.name} · older word search preview`} description="a private preview of the older 11 by 11 word search sample." socialImage="/share/games-scene.png" noindex={true} bareHeader={gamePagesBareHeader}>
+<GamePage game={game} showcase framed>
+  <h1 slot="title" id="word-path-heading" class="display mt-4 text-center text-display wrap-anywhere sm:text-display-lg">{game.name}</h1>
+  <section class="mt-6" aria-labelledby="word-path-heading">
+    <SutureToday client:only="react" puzzles={samples} name={game.name} framed preview />
+    <noscript><p>{game.name} needs JavaScript.</p></noscript>
+  </section>
+</GamePage>
+</Layout>

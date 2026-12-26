@@ -1,11 +1,12 @@
 /**
  * The island on /learn/math/pretest. One question at a time, drawn from the practice items that already exist
- * (src/math/pretest.ts decides which), shown on the same question boards as practice. An answer, or a skip, moves on at
+ * (src/math/pretest.ts decides which: up to 20 per module), shown on the same question boards as practice, with the order
+ * on a chart and the drug label (src/islands/PretestOrder.tsx). An answer, or a skip, moves on at
  * once and shows no explanation; the answers are saved together at the end to the on-device adaptive record, and the
  * results screen follows. Leaving partway saves nothing and the next visit starts over.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ActivityId, Problem, PumpProblem, QuizProblem, SafeProblem, StepProblem } from '../lib/math-board/problems';
+import type { Problem, PumpProblem, QuizProblem, SafeProblem, StepProblem } from '../lib/math-board/problems';
 import { MATH_HOME } from '../math/adaptive';
 import { OWN_DONT_KNOW, pretestKicker, pretestEvents, savePretest, type PretestAnswer, type PretestQuestion, type PretestUnit } from '../math/pretest';
 import { readAdaptive, type AdaptiveRecord } from '../scripts/adaptivestore';
@@ -21,12 +22,11 @@ import ScratchBoardStep from './ScratchBoardStep';
 export interface PretestProps {
   units: PretestUnit[];
   questions: PretestQuestion[];
-  /** The existing sample item of each practice activity the questions use. */
-  problems: Partial<Record<ActivityId, Problem>>;
-  flagHref: string;
+  /** The existing sample items the questions use, by item id. */
+  problems: Readonly<Record<string, Problem>>;
 }
 
-export default function MathPretest({ units, questions, problems, flagHref }: PretestProps) {
+export default function MathPretest({ units, questions, problems }: PretestProps) {
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState<{ record: AdaptiveRecord; saved: boolean } | null>(null);
   const [wide, setWide] = useState(true);
@@ -51,7 +51,7 @@ export default function MathPretest({ units, questions, problems, flagHref }: Pr
 
   if (finished) return <MathPretestResults units={units} record={finished.record} saved={finished.saved} />;
   const question = questions[index];
-  const base = question ? problems[question.activity as ActivityId] : undefined;
+  const base = question ? problems[question.item] : undefined;
   if (!question || !base) return <p className="p-6">There are no pre-test questions yet. <a href={MATH_HOME}>Back to course</a></p>;
 
   const unit = units[question.unit]!;
@@ -63,7 +63,6 @@ export default function MathPretest({ units, questions, problems, flagHref }: Pr
     backHref: MATH_HOME,
     closeHref: MATH_HOME,
     homeHref: MATH_HOME,
-    flagHref,
     record,
     pretest: { count: `Question ${index + 1} of ${questions.length}`, onSkip: () => give(false), showSkip: !OWN_DONT_KNOW.includes(question.activity), focus: index > 0 },
   };

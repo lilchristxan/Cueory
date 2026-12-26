@@ -461,6 +461,13 @@ const helloCardsAvailable = helloCardsPage(
     clip-path: none;
   }
 
+  /* While the keyboard has revealed the button over the dots' row, the dots step aside (opacity only, so they stay in the
+     tab order and Shift+Tab still reaches the last one; they return as soon as focus leaves). No transition, so reduced motion has nothing to skip. */
+  .games-pager:has(~ .games-stage-action:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .games-stage-action:focus-visible {
     outline: var(--focus-width) solid var(--color-copper-deep);
     outline-offset: var(--focus-offset);

@@ -4,9 +4,9 @@ import { expect, test } from '@playwright/test';
 test('fill-in keyboard feedback remains live, atomic and associated with the answer field', async ({ page }) => {
   await page.goto('/learn/study-skills/fill-in');
   const board = page.getByTestId('fill-in');
-  await board.getByRole('button', { name: 'type instead' }).click();
-  const field = board.getByRole('textbox', { name: 'the missing word', exact: true });
-  const next = board.getByRole('button', { name: 'next', exact: true });
+  await board.getByRole('button', { name: 'Type instead' }).click();
+  const field = board.getByRole('textbox', { name: 'The missing word', exact: true });
+  const next = board.getByRole('button', { name: 'Next', exact: true });
   const feedback = board.locator('p[id$="-message"]');
   await expect(field).toBeVisible();
   await expect(feedback).toHaveCount(1);
@@ -26,7 +26,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
 
   await field.pressSequentially('honey');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('right.');
+  await expect(feedback).toHaveText('Right.');
   await expectAssociated();
   await expect(next).toBeFocused();
 
@@ -38,7 +38,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
 
   await field.pressSequentially('zzzz');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('the word was days.');
+  await expect(feedback).toHaveText('The word was days.');
   await expectAssociated();
   await expect(next).toBeFocused();
 
@@ -46,7 +46,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   await expect(field).toBeFocused();
   await field.pressSequentially('pencl');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('almost. check the spelling.');
+  await expect(feedback).toHaveText('Almost. Check the spelling.');
   await expectAssociated();
   await expect(field).toBeFocused();
   await expect(next).toHaveCount(0);
@@ -54,7 +54,7 @@ test('fill-in keyboard feedback remains live, atomic and associated with the ans
   await field.press('ControlOrMeta+A');
   await field.pressSequentially('pencil');
   await page.keyboard.press('Enter');
-  await expect(feedback).toHaveText('right.');
+  await expect(feedback).toHaveText('Right.');
   await expectAssociated();
   await expect(next).toBeFocused();
 });

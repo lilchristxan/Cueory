@@ -54,6 +54,8 @@ interface BtnProps {
   pressed?: boolean;
   onClick?: () => void;
   href?: string;
+  /** Opens the page's shared flag dialog (the footer's FlagMount) instead of navigating. */
+  flagOpener?: boolean;
   children?: ReactNode;
   playing?: boolean;
   disabled?: boolean;
@@ -63,9 +65,10 @@ interface BtnProps {
 }
 
 /** A round icon button (44 px, 52 px for the main action). With `href` it is a link that looks the same. */
-export function IconButton({ icon, label, variant = 'ghost', isize = 20, pressed, onClick, href, children, playing, disabled, hidePhone, phoneOnly, testId }: BtnProps) {
+export function IconButton({ icon, label, variant = 'ghost', isize = 20, pressed, onClick, href, flagOpener, children, playing, disabled, hidePhone, phoneOnly, testId }: BtnProps) {
   const body = children ?? (icon ? <Icon name={icon} size={isize} /> : null);
   const common = { 'aria-label': label, title: label, className: 'mb-btn', 'data-v': variant, 'data-playing': playing ? 'true' : undefined, 'data-hide-phone': hidePhone ? 'true' : undefined, 'data-phone-only': phoneOnly ? 'true' : undefined, 'data-testid': testId };
+  if (flagOpener) return <button type="button" {...common} data-game-flag="">{body}</button>;
   if (href) return <a {...common} href={href}>{body}</a>;
   return (
     <button type="button" {...common} aria-pressed={pressed} onClick={onClick} disabled={disabled}>
@@ -141,10 +144,10 @@ export function LabelBox({ label, wide }: { label: LabelCard; wide?: boolean }) 
 }
 
 const ART = {
-  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', w: 348, h: 848, alt: 'amber medicine bottle' },
-  vial: { src: '/images/servier/math-objects/sma-vial.png', w: 198, h: 395, alt: 'injection vial' },
+  bottle: { src: '/images/servier/math-objects/sma-syrup-bottle.png', w: 348, h: 848, alt: 'Amber medicine bottle' },
+  vial: { src: '/images/servier/math-objects/sma-vial.png', w: 198, h: 395, alt: 'Injection vial' },
   ivbag: { src: '/images/servier/math-objects/sma-iv-bag.png', w: 418, h: 540, alt: 'IV bag on a pole with a drip chamber' },
-  tablet: { src: '/images/servier/math-objects/sma-tablet.png', w: 343, h: 305, alt: 'round tablet' },
+  tablet: { src: '/images/servier/math-objects/sma-tablet.png', w: 343, h: 305, alt: 'Round tablet' },
 } as const;
 export type ArtName = keyof typeof ART;
 

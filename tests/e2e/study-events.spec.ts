@@ -55,6 +55,7 @@ test.beforeAll(async () => {
     resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
     define: {
       'process.env.NODE_ENV': '"production"',
+      'import.meta.env.PUBLIC_BUILD_ID': '"fixture"',
       'import.meta.env.PUBLIC_SUPABASE_URL': 'location.origin',
       'import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(FAKE_KEY),
     },
@@ -115,11 +116,11 @@ const hideTab = (page: Page) => page.evaluate(() => {
 
 async function answerBoth(page: Page) {
   await page.getByLabel('sample circle').check();
-  await page.getByRole('button', { name: 'check', exact: true }).click();
-  await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.getByText('Right.', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'next question' }).click();
   await page.getByLabel('sample red').check();
-  await page.getByRole('button', { name: 'check', exact: true }).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.getByRole('button', { name: 'next question' })).toBeVisible();
 }
 
@@ -160,7 +161,7 @@ test('a signed-in student sends one batch of answered events, with only ids, tim
 for (const mode of ['signed-out', 'sample'] as const) test(`${mode} questions send no study events`, async ({ page }) => {
   const { rpcs, supabase } = await fixture(page, mode);
   if (mode === 'signed-out') {
-    await expect(page.getByText('a free account is needed for real questions.')).toBeVisible();
+    await expect(page.getByText('A free account is needed for real questions.')).toBeVisible();
   } else {
     await answerBoth(page);
   }

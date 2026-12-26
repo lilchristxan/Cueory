@@ -261,10 +261,10 @@ describe('after signing in', () => {
   });
 
   it('goes straight on without two-factor, already at aal2, or with no mfa on the client', async () => {
-    expect(await afterSignIn(fake().auth, '/progress', ORIGIN)).toBe('/progress');
-    expect(await afterSignIn(fake({ factors: [verified], current: 'aal2' }).auth, '/progress', ORIGIN)).toBe('/progress');
+    expect(await afterSignIn(fake().auth, '/profile', ORIGIN)).toBe('/profile');
+    expect(await afterSignIn(fake({ factors: [verified], current: 'aal2' }).auth, '/profile', ORIGIN)).toBe('/profile');
     expect(await afterSignIn({}, '/learn', ORIGIN)).toBe('/learn');
-    expect(await afterSignIn(null, '//evil.example', ORIGIN)).toBe('/progress');
+    expect(await afterSignIn(null, '//evil.example', ORIGIN)).toBe('/profile');
     expect(await needsCode(null)).toBe(false);
   });
 
@@ -287,8 +287,8 @@ describe('returnPath', () => {
   it.each([
     ['?next=%2Fadmin%2Fflags', '/admin/flags'],
     ['', null],
-    ['?next=%2F%2Fevil.example', '/progress'],
-    ['?next=https%3A%2F%2Fevil.example', '/progress'],
+    ['?next=%2F%2Fevil.example', '/profile'],
+    ['?next=https%3A%2F%2Fevil.example', '/profile'],
     ['?next=%2Faccount%2Ftwo-factor', null],
   ])('%s gives %j', (search, expected) => {
     expect(returnPath(search, ORIGIN)).toBe(expected);
