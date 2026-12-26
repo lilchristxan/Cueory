@@ -1,0 +1,1 @@
+status: Task fix/study-tools-escape-one-at-a-time: share Escape ownership across study tools, persist an untouched notebook parent before its first child, and bind failed initial notebook reads to the first signed-in account so retries cannot adopt a different student's notebook.

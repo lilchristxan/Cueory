@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useLostDialogKeys } from './focus';
 import { Icon } from './icons';
 
 export interface SheetRow {
@@ -22,6 +23,7 @@ interface SheetProps {
 /** The phone's bottom sheet: a dimmed page behind it, big rows, Escape or a tap outside to close. */
 export function Sheet({ label, rows, onClose, onBack, emptyText }: SheetProps) {
   const root = useRef<HTMLDivElement>(null);
+  useLostDialogKeys(true, root, onClose);
   useEffect(() => {
     root.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus();
   }, [label]);
@@ -34,24 +36,6 @@ export function Sheet({ label, rows, onClose, onBack, emptyText }: SheetProps) {
         aria-modal="true"
         aria-label={label}
         className="nb-sheet"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-          }
-          if (event.key === 'Tab') {
-            const focusable = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []);
-            const first = focusable[0];
-            const last = focusable.at(-1);
-            if (event.shiftKey && document.activeElement === first) {
-              event.preventDefault();
-              last?.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-              event.preventDefault();
-              first?.focus();
-            }
-          }
-        }}
       >
         <div className="nb-sheet-grip" aria-hidden="true" />
         {onBack ? (

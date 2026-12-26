@@ -93,7 +93,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 26 repository migration files as of 6 December 2026; all 26 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 27 repository migration files as of 18 December 2026; all 27 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -123,9 +123,10 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 24 | `20261202090000_crm_stats_sponsor_kit` | only after the CRM statistics admin, two-factor, small-group and privacy tests pass on staging and Christian's specific database approval (PR #1405) |
 | 25 | `20261205090000_flag_page_context` | only after staging flag page-address/device-details RLS and admin tests pass and Christian's specific privacy and database approval (task-flag/dialog-context). Apply before deploying the page that sends them; until then it falls back to plain `submit_flag`. |
 | 26 | `20261206090000_crm_traffic_dim_allow_spaces` | only after staging CRM traffic-dimension constraint and ingest tests pass and Christian's specific database approval. |
+| 27 | `20261218090000_notebooks_pages_clips` | only after staging notebook RLS, ownership, caps, delete and export tests pass and Christian's specific database approval (task-notebook/database). |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
-   You should see the 26 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
+   You should see the 27 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
 2. Open https://supabase.com/dashboard, click **cueory-prod**, and check the name at the top says `cueory-prod`.
 3. Go to the **SQL Editor** section. [SB functions]
 4. For each **approved, not-yet-applied** file, in verified timestamp order: open it on GitHub (SETUP Part L's links, or click the file above and then **Raw**), copy all of it, click **New Query**, paste, and click **Run**. [SB functions]
@@ -133,8 +134,8 @@ Use exactly the steps of SETUP Part L, with three changes:
 5. If a file shows an error or a box asks you to confirm something: stop, don't run it again, don't run the next
    one, and send Claude the error text and the file's number (SETUP Part L explains why).
 6. Run the check query from SETUP Part L, step 10.
-   Only after all 26 migrations have passed on staging, received production approval, and are verified as successfully applied to production, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
-7. Report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Say the production database is done only when all 26 files are verified as applied and step 6 passes.
+   Only after all 27 migrations have passed on staging, received production approval, and are verified as successfully applied to production, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
+7. Report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Say the production database is done only when all 27 files are verified as applied and step 6 passes.
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
 
@@ -143,9 +144,9 @@ table (`supabase_migrations.schema_migrations`) must list exactly the version nu
 `supabase/migrations/`, or `supabase db push` would try to run files again and `migration repair` could misstate
 history. The SQL Editor records nothing there, and connected Supabase tools record runs under their own timestamp
 versions rather than the repository file versions. `docs/ACCOUNTS-OPENING.md` recorded 20 migrations applied on
-`cueory-staging` and `cueory-prod` paused as of 28 November 2026; current hosted history against all 26 repository
+`cueory-staging` and `cueory-prod` paused as of 28 November 2026; current hosted history against all 27 repository
 files is (unverified) from the repository alone. Before any `db push`, `migration repair`, or manual SQL Editor run
-on either project, compare the live history, the live schema and the 26 files version by version, and get
+on either project, compare the live history, the live schema and the 27 files version by version, and get
 Christian's approval for the plan. A `migration repair` changes history, not the schema. [SB migrations] [SB repair]
 
 ### 1.6 Sign-in settings on cueory-prod (25 minutes)

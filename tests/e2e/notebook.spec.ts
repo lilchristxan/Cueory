@@ -72,6 +72,40 @@ test('a new page opens empty, takes a title and shows in the sidebar and breadcr
   await expect((await ensureSidebarOpen(page)).getByRole('button', { name: 'Week 1 notes', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
+test('a child waits for its unsaved parent before the first save', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state: { saved: Array<{ id: string; parentId: string | null }>; childBeforeParent: boolean } = {
+      saved: [],
+      childBeforeParent: false,
+    };
+    const target = window as Window & {
+      __notebookParentSave?: typeof state;
+      __cueoryNotebookStore?: { savePage: (item: { id: string; parentId: string | null }) => Promise<void> };
+    };
+    target.__notebookParentSave = state;
+    target.__cueoryNotebookStore = {
+      async savePage(item) {
+        if (item.parentId && !state.saved.some((saved) => saved.id === item.parentId)) {
+          state.childBeforeParent = true;
+          throw new Error('parent has not been saved');
+        }
+        state.saved.push({ id: item.id, parentId: item.parentId });
+      },
+    };
+  });
+  await openEditor(page);
+
+  await page.getByRole('button', { name: 'Page menu' }).click();
+  await page.getByRole('menuitem', { name: 'Add page inside' }).click();
+  await page.getByRole('textbox', { name: 'Page title' }).fill('Child note');
+
+  await expect.poll(() => page.evaluate(() => (window as Window & { __notebookParentSave?: { saved: unknown[] } }).__notebookParentSave?.saved.length ?? 0)).toBe(2);
+  const state = await page.evaluate(() => (window as Window & { __notebookParentSave?: { saved: Array<{ id: string; parentId: string | null }>; childBeforeParent: boolean } }).__notebookParentSave);
+  expect(state?.childBeforeParent).toBe(false);
+  expect(state?.saved[0]?.parentId).toBeNull();
+  expect(state?.saved[1]?.parentId).toBe(state?.saved[0]?.id);
+});
+
 test('the + button and the / menu add blocks; the menu filters as you type', async ({ page }, info) => {
   test.skip(sizeOf(info) === 'phone', 'the phone adds blocks from its bottom bar');
   await openEditor(page);
@@ -736,6 +770,62 @@ test('Trash: select pages, restore selected, delete forever after confirming', a
   await expect(page.getByText('Trash is empty')).toBeVisible();
   await expect(restore).toBeDisabled();
   await expect(del).toBeDisabled();
+});
+
+/** A picture made in the page: a smooth gradient (shrinks well) or random noise (does not), as a file buffer. */
+async function makePicture(page: Page, kind: 'gradient' | 'noise' | 'small', type: 'image/png' | 'image/jpeg'): Promise<Buffer> {
+  const base64 = await page.evaluate(async ({ kind, type }) => {
+    const size = kind === 'small' ? { width: 40, height: 30 } : kind === 'gradient' ? { width: 3200, height: 2400 } : { width: 1100, height: 1100 };
+    const canvas = document.createElement('canvas');
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext('2d')!;
+    if (kind === 'noise') {
+      const image = context.createImageData(size.width, size.height);
+      for (let index = 0; index < image.data.length; index++) image.data[index] = index % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+      context.putImageData(image, 0, 0);
+    } else {
+      const fill = context.createLinearGradient(0, 0, size.width, size.height);
+      fill.addColorStop(0, 'rgb(20, 40, 80)');
+      fill.addColorStop(1, 'rgb(220, 200, 160)');
+      context.fillStyle = fill;
+      context.fillRect(0, 0, size.width, size.height);
+    }
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((made) => resolve(made!), type, 0.95));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let text = '';
+    for (const byte of bytes) text += String.fromCharCode(byte);
+    return btoa(text);
+  }, { kind, type });
+  return Buffer.from(base64, 'base64');
+}
+
+test('pictures: a big one is made smaller, one too large for a page is refused, a small one goes in as it is', async ({ page }) => {
+  await openEditor(page);
+  const input = page.locator('input.nb-file');
+  const pictures = editor(page).locator('img');
+
+  const small = await makePicture(page, 'small', 'image/png');
+  await input.setInputFiles({ name: 'small-dot.png', mimeType: 'image/png', buffer: small });
+  await expect(pictures).toHaveCount(1);
+  expect(await pictures.first().getAttribute('src')).toBe(`data:image/png;base64,${small.toString('base64')}`);
+
+  const gradient = await makePicture(page, 'gradient', 'image/jpeg');
+  expect(gradient.length).toBeLessThan(5 * 1024 * 1024);
+  await input.setInputFiles({ name: 'big-gradient.jpg', mimeType: 'image/jpeg', buffer: gradient });
+  await expect(pictures).toHaveCount(2);
+  const shrunk = await pictures.nth(1).evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight, length: image.src.length };
+  });
+  expect(Math.max(shrunk.width, shrunk.height)).toBe(1600);
+  expect(shrunk.length).toBeLessThan(1_048_576);
+
+  const noise = await makePicture(page, 'noise', 'image/jpeg');
+  expect(noise.length).toBeLessThan(5 * 1024 * 1024);
+  await input.setInputFiles({ name: 'noise.jpg', mimeType: 'image/jpeg', buffer: noise });
+  await expect(page.getByRole('alert')).toHaveText('This picture is too large for one page. Try a smaller picture.');
+  await expect(pictures).toHaveCount(2);
 });
 
 test('Escape closes one thing at a time when a break note is on top of the Trash window', async ({ page }, info) => {

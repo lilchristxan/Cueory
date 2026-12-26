@@ -1,3 +1,4 @@
+import { claimEscape } from '../escapeoverlay';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Geometry, Placed, Stage, TextNode, type Picture, type Size } from './Canvas';
 import { Icon, type IconName } from './icons';
@@ -382,9 +383,12 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
                         aria-label="Text"
                         autoFocus
                         onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            if (claimEscape(event)) closeText();
+                            return;
+                          }
                           event.stopPropagation();
                           if (event.key === 'Enter') finishText(event.currentTarget.value);
-                          else if (event.key === 'Escape') closeText();
                         }}
                         onBlur={(event) => finishText(event.currentTarget.value)}
                       />
