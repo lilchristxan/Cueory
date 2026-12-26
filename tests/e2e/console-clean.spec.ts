@@ -68,9 +68,9 @@ async function allFindings(page: Page, recorded: ConsoleFinding[]): Promise<Cons
   return dropWebkitSelectReports(events, recorded, (finding) => (finding.kind === 'csp' || finding.kind === 'console' ? finding.message : ''), { browserName, selectCount });
 }
 
-function descriptions(route: string, findings: ConsoleFinding[], origin: string): string[] {
+function descriptions(route: string, findings: ConsoleFinding[], origin: string, profileRedirectCompleted = false): string[] {
   return [...new Set(findings
-    .filter((finding) => !allowedConsoleFinding(route, finding, origin))
+    .filter((finding) => !allowedConsoleFinding(route, finding, origin, profileRedirectCompleted))
     .map((finding) => finding.kind + ' ' + finding.url + ': ' + finding.message))].sort();
 }
 
@@ -96,7 +96,9 @@ for (const route of routes) {
     await page.evaluate(async () => { await document.fonts.ready; });
     await page.waitForLoadState('networkidle', { timeout: 10_000 });
 
-    expect(descriptions(route, await allFindings(page, recorded), origin),
+    const location = new URL(page.url());
+    const profileRedirectCompleted = route === '/profile' && location.pathname === '/signin' && location.searchParams.get('next') === '/profile';
+    expect(descriptions(route, await allFindings(page, recorded), origin, profileRedirectCompleted),
       testInfo.project.name + ' ' + route + ': unexpected load failures').toEqual([]);
   });
 }
