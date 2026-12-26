@@ -167,7 +167,17 @@ test('expected 404 allowances cannot hide a script failure, other route, or wron
   expect(allowedConsoleFinding(CONSOLE_MISSING_ROUTE, {
     ...expected, kind: 'http', message: 'HTTP 500 GET',
   }, host)).toBe(false);
-  expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
+  const cancelledByRedirect: ConsoleFinding = {
+    kind: 'requestfailed',
+    url: host + '/_astro/profile.css',
+    message: 'Load request cancelled',
+  };
+  expect(allowedConsoleFinding('/profile', cancelledByRedirect, host, true)).toBe(true);
+  expect(allowedConsoleFinding('/profile', cancelledByRedirect, host)).toBe(false);
+  expect(allowedConsoleFinding('/profile', { ...cancelledByRedirect, message: 'net::ERR_CONNECTION_RESET' }, host, true)).toBe(false);
+  expect(allowedConsoleFinding('/profile', { ...cancelledByRedirect, url: 'https://outside.example.test/profile.css' }, host, true)).toBe(false);
+
+    expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
   expect(firstParty('https://outside.example.test/script.js', host)).toBe(false);
   expect(firstParty('invalid url', host)).toBe(false);
 });
