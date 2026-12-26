@@ -1,0 +1,16 @@
+{
+  "id": "sample-house-scene",
+  "status": "sample",
+  "kind": "illustrated",
+  "objectives": ["sample-objective"],
+  "image": { "id": "sample-house", "alt": "a simple drawing of a house with two labels" },
+  "regions": [
+    { "id": "roof", "text": "roof", "x": 42, "y": 5, "w": 16, "h": 7.5 },
+    { "id": "door", "text": "door", "x": 43, "y": 89.5, "w": 14, "h": 7.5 }
+  ],
+  "lines": [
+    { "id": "l1", "text": "Sample line one: the roof.", "start": 0.5, "end": 3, "region": "roof" },
+    { "id": "l2", "text": "Sample line two: the door.", "start": 3.5, "end": 6, "region": "door" },
+    { "id": "l3", "text": "Sample line three: that is all.", "start": 6.5, "end": 8 }
+  ]
+}
