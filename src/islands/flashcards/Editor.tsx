@@ -6,6 +6,7 @@ interface Props {
   deck: Deck;
   onChange: (deck: Deck) => void;
   onImport: () => void;
+  importButton?: { current: HTMLButtonElement | null };
   phone: boolean;
 }
 
@@ -15,7 +16,7 @@ type Control = 'up' | 'down' | 'handle' | 'front' | 'back' | 'add';
  * The set builder: a title and a list of cards, each with a term and a definition. Cards move with the up and down
  * buttons, with the arrow keys on the drag handle, with Alt and the arrow keys in a field, or by dragging the handle.
  */
-export function Editor({ deck, onChange, onImport, phone }: Props) {
+export function Editor({ deck, onChange, onImport, importButton, phone }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const focusNext = useRef<{ id: string | null; control: Control } | null>(null);
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
@@ -112,7 +113,7 @@ export function Editor({ deck, onChange, onImport, phone }: Props) {
           <input id="fc-title" className="fc-input" data-title value={deck.title} maxLength={120} autoComplete="off" onChange={(event) => onChange(setTitle(deck, event.target.value))} />
         </div>
         <div className="fc-title-actions">
-          <button type="button" className="fc-button" data-quiet data-large={phone ? undefined : ''} onClick={onImport}>
+          <button ref={importButton} type="button" className="fc-button" data-quiet data-large={phone ? undefined : ''} onClick={onImport}>
             <Icon name="import" />
             Import
           </button>
