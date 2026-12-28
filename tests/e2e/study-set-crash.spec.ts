@@ -465,21 +465,25 @@ for (const name of ['cards', 'practice quiz', 'fill-in']) {
     await expect(page.getByRole('menuitem', { name: 'Study this set as…' })).toBeVisible();
   };
 
-  test(`${name}: the open menu leaves no sliver of a button beside or under it, at any width`, async ({ page }, info) => {
-    test.skip(!isDesktopOfEachEngine(info), 'sets its own window sizes');
-    test.setTimeout(180_000);
-    await openMenu(page);
-    // Four pixels at a time up to 1300, then the wider windows where the menu's edge once crossed a button.
-    const widths = [...Array.from({ length: 134 }, (_, i) => 768 + 4 * i), 1354, 1366, 1388, 1440, 1456, 1476, 1564];
-    const bad: string[] = [];
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 1000 });
-      const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
-      bad.push(...result.violations.flatMap((v) => v.nodes.map((node) => `${width}: ${node.target.join(' ')}`)));
-    }
-    expect(bad).toEqual([]);
-    await expect(page.getByRole('menu')).toBeVisible();
-  });
+  // Keep every four-pixel viewport in the axe sweep, but split the long scan into bounded groups.
+  const widths = [...Array.from({ length: 134 }, (_, i) => 768 + 4 * i), 1354, 1366, 1388, 1440, 1456, 1476, 1564];
+  const widthGroupSize = 35;
+  for (let offset = 0; offset < widths.length; offset += widthGroupSize) {
+    const widthGroup = widths.slice(offset, offset + widthGroupSize);
+    test(name + ': the open menu leaves no sliver of a button, widths ' + widthGroup[0] + '–' + widthGroup[widthGroup.length - 1], async ({ page }, info) => {
+      test.skip(!isDesktopOfEachEngine(info), 'sets its own window sizes');
+      test.setTimeout(180_000);
+      await openMenu(page);
+      const bad: string[] = [];
+      for (const width of widthGroup) {
+        await page.setViewportSize({ width, height: 1000 });
+        const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+        bad.push(...result.violations.flatMap((v) => v.nodes.map((node) => width + ': ' + node.target.join(' '))));
+      }
+      expect(bad).toEqual([]);
+      await expect(page.getByRole('menu')).toBeVisible();
+    });
+  }
 
   test(`${name}: the open menu is as wide as the other builders' and stays on the screen, each label on one line`, async ({ page }) => {
     await openMenu(page);
