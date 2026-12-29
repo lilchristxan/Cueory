@@ -7,6 +7,7 @@ import { teaConnectDiagram, teaDiagram, teaPhoneDiagram } from '../../src/island
 import { TEMPLATES } from '../../src/islands/diagramtemplates';
 import { diagramToSet, setToDiagrams, type NamedDiagram } from '../../src/study-set/adapters/diagram';
 import type { DiagramItem, StudySet, TermItem } from '../../src/study-set/types';
+import { parse, serialize } from '../../src/study-set/json';
 import { validate } from '../../src/study-set/validate';
 import { seeded } from './study-set-random';
 
@@ -53,6 +54,19 @@ describe('writing', () => {
     const { diagrams: [open], leftOut } = setToDiagrams(set);
     expect([open!.diagram.shapes.length, open!.diagram.links.length]).toEqual([200, 400]);
     expect(leftOut.map(({ part }) => part)).toEqual(['s201', 's202', 'l401', 'l402', 'l403']);
+  });
+  it('limits a table cell like any other text: a set at the limit survives the file, one past it is named', () => {
+    const at = 'x'.repeat(LIMITS.text);
+    const table = (last: string): Diagram => ({ shapes: [box('s1', { kind: 'table', cols: 2, rows: 1, cells: ['a', last] })], links: [] });
+    const set = diagramToSet(named(table(at)), info);
+    expect(validate(set)).toEqual([]);
+    const read = parse(serialize(set));
+    expect(read.ok).toBe(true);
+    expect(setToDiagrams((read as Extract<typeof read, { ok: true }>).set)).toStrictEqual({ diagrams: [named(table(at))], leftOut: [] });
+    expect(parseDiagram(table(at))).toStrictEqual(table(at));
+    expect(validate(diagramToSet(named(table(`${at}x`)), info))).toEqual([
+      { path: 'items[0].shapes[0].cells[1]', code: 'too-long', message: '"cells" must be 200 characters or fewer in each cell.', level: 'error' },
+    ]);
   });
   it('shares nothing with the editor’s own diagram', () => {
     const diagram = { shapes: [box('s1', { kind: 'table', cols: 1, rows: 1, cells: ['a'] })], links: [] };
