@@ -1,0 +1,1 @@
+status: Pictures in study sets, follow-ups to P7c: wide-color pictures are redrawn in plain sRGB, a JPEG or GIF without its end marker is kept, and pictures lose their camera notes whenever a set file is read or saved.

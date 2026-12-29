@@ -353,8 +353,12 @@ async function tabAudit(
 }
 
 test('tab audit keeps control identity when a temporary button enters and leaves the tab order', async ({ page, browserName }) => {
+  // appearance: none, as every button on the site has once it is styled. WebKit drops box-shadow from a control that
+  // keeps its native look (RenderTheme::adjustStyle clears it; WebKit bug 240635), so a bare button's shadow ring
+  // would really be invisible there and the audit would rightly report it.
   await page.setContent(`
     <style>
+      button { appearance: none; }
       #first:focus-visible { outline: 3px solid rgb(255, 0, 0); }
       #second { outline: 3px solid rgb(255, 0, 0); }
       #second:focus-visible { outline: 3px solid rgb(255, 0, 0); box-shadow: 3px 0 0 rgb(0, 0, 255); }

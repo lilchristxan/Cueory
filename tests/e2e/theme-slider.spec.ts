@@ -15,7 +15,13 @@ async function open(page: Page, path = '/play/word-path') {
   return dialog;
 }
 
-const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => true));
+const settled = (page: Page) => page.evaluate(() => Promise.all(
+  document.getAnimations().map((animation) =>
+    animation.finished.catch((error: { name?: unknown } | null) => {
+      if (error?.name !== 'AbortError') throw error;
+    }),
+  ),
+).then(() => true));
 
 test('the theme choice is one slider of three segments, each at least 44 px, with the old rows gone', async ({ page }) => {
   const dialog = await open(page);

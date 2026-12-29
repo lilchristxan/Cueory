@@ -3,7 +3,7 @@
  * frame, while the page behind the card is still inert, so this asks again on the next few frames. It gives up as soon
  * as the control has focus or the person has moved focus somewhere real (anything other than the page itself).
  */
-export function focusBack(target: () => HTMLElement | null, frames = 6, doc: Document = document): void {
+export function focusBack(target: () => HTMLElement | null, frames = 30, doc: Document = document): void {
   // Closing a card can leave focus on its close button until the hidden state is
   // applied. That stale modal focus is not the person choosing to move on.
   const focusAtClose = doc.activeElement;
@@ -14,7 +14,7 @@ export function focusBack(target: () => HTMLElement | null, frames = 6, doc: Doc
       doc.activeElement !== null && doc.activeElement !== doc.body && doc.activeElement !== focusAtClose
     );
     if (left < frames && settled()) return; // a retry never takes focus from where the person has put it
-    el.focus();
+    if (!el.closest?.('[inert]')) el.focus();
     if (settled() || left <= 0) return;
     requestAnimationFrame(() => attempt(left - 1));
   };

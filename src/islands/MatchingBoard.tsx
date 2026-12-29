@@ -232,7 +232,7 @@ export default function MatchingBoard({ cards, page = MATCHING_PAGE }: Props) {
               Matched
             </span>
           )}
-          {picked && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
+          {picked && <span className="mt-1 block text-sm text-ink-soft">Selected</span>}
         </button>
       </li>
     );

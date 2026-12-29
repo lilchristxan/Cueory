@@ -51,3 +51,11 @@
 }
 .brk-spin:hover:not(:disabled) { filter: var(--brk-hover-lift); }
 .brk-spin:disabled { opacity: 0.9; }
+
+/* The drum opened over another page (the break-idea link): a full-screen modal dialog. */
+.brk-overlay { inline-size: 100dvw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: var(--brk-margin); border: 0; box-sizing: border-box; background: var(--brk-spot); background-color: var(--brk-night); color: var(--color-ink); overflow: hidden; }
+.brk-overlay[open] { display: grid; place-items: center; }
+.brk-overlay::backdrop { background: var(--brk-night); }
+.brk-close { border: 0; padding: 0; background: transparent; cursor: pointer; }
+.brk-close:focus-visible { outline: var(--brk-focus-width) solid var(--color-ink); outline-offset: var(--brk-focus-offset); }
+.brk-scroll-lock { overflow: hidden; }

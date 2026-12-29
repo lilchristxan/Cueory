@@ -1,4 +1,10 @@
 import templateCsv from '../../../content/samples/templates/practice-quiz.csv?raw';
+import {
+  detectDelimiter as detectSharedDelimiter,
+  readCsv,
+  unguardFormula,
+  writeCsv,
+} from '../../study-set/csv-core';
 import { blankQuestion, filledChoices, LIMITS, newId, type Question, type Quiz } from './quiz';
 
 /**
@@ -29,87 +35,32 @@ export interface Imported {
 const REASON_NO_CORRECT = 'Not imported: no correct answer.';
 const REASON_MISSING_CORRECT = 'Not imported: a correct answer points to a blank choice.';
 
-/** Splits text into rows of cells (RFC 4180 style: "" is a quote inside quotes). */
+/** Splits text into rows of cells (RFC 4180 style: "" is a quote inside quotes). Rows with nothing in them are skipped. */
 export function parseDelimited(text: string, delimiter = ','): string[][] {
-  const source = text.replace(/^﻿/, '');
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  let started = false;
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i]!;
-    if (quoted) {
-      if (ch === '"') {
-        if (source[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else quoted = false;
-      } else cell += ch;
-      continue;
-    }
-    if (ch === '"' && cell === '') {
-      quoted = true;
-      started = true;
-    } else if (ch === delimiter) {
-      row.push(cell);
-      cell = '';
-      started = true;
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && source[i + 1] === '\n') i += 1;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-      started = false;
-    } else {
-      cell += ch;
-      started = true;
-    }
-  }
-  if (started || cell !== '' || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-  return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
+  return readCsv(text, { delimiter }).filter((cells) => cells.some((value) => value.trim() !== ''));
 }
 
-/** Comma unless the header line has tabs and no commas (a .tsv file). */
+/** Comma unless the header line has tabs and no commas (a .tsv file), or semicolons and no commas. */
 export function detectDelimiter(text: string): string {
-  const first = text.replace(/^﻿/, '').split(/\r?\n/, 1)[0] ?? '';
-  if (first.includes('\t') && !first.includes(',')) return '\t';
-  if (first.includes(';') && !first.includes(',')) return ';';
-  return ',';
+  return detectSharedDelimiter(text);
 }
 
-// A cell that starts with one of these can run as a formula when a spreadsheet opens the file, so export puts an
-// apostrophe in front and import takes it off again (OWASP "CSV injection").
-const FORMULA_START = /^[=+\-@\t\r]/;
-
-function safeCell(value: string): string {
-  return FORMULA_START.test(value) ? `'${value}` : value;
-}
-
-function unsafeCell(value: string): string {
-  return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
-}
-
-function quote(value: string): string {
-  return /[",\r\n]/.test(value) || value !== value.trim() ? `"${value.replace(/"/g, '""')}"` : value;
-}
+const unsafeCell = unguardFormula;
 
 /** The quiz as CSV text with a header row. Blank choices are left out; the images stay in the page. */
 export function quizToCsv(quiz: Quiz): string {
   const questions = quiz.questions.map((question) => ({ ...question, choices: filledChoices(question) }));
   const width = Math.max(LIMITS.minChoices, ...questions.map((question) => question.choices.length));
   const header = ['question', ...Array.from({ length: width }, (_, i) => `option ${i + 1}`), 'correct', 'explanation'];
-  const lines = [header.map(quote).join(',')];
+  const rows: string[][] = [header];
   for (const question of questions) {
     const options = Array.from({ length: width }, (_, i) => question.choices[i]?.text ?? '');
     const correct = question.choices.flatMap((choice, i) => (choice.correct ? [String(i + 1)] : [])).join(';');
-    lines.push([question.text, ...options, correct, question.explanation].map((value) => quote(safeCell(value))).join(','));
+    rows.push([question.text, ...options, correct, question.explanation]);
   }
-  return `${lines.join('\r\n')}\r\n`;
+  // The header row is written as it is; every question cell gets the formula guard (the core writer guards by default).
+  const body = rows.length > 1 ? `\r\n${writeCsv(rows.slice(1))}` : '';
+  return `${writeCsv([header], { formulaGuard: false })}${body}\r\n`;
 }
 
 /** The template people download: the header and two neutral sample rows, kept as a labeled sample in /content. */

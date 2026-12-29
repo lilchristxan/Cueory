@@ -7,7 +7,12 @@ import { canCheck, check, isDone, parseSet, placeItem, resultInWords, startOrgan
 import TachyyyMode from './TachyyyMode.tsx';
 
 /** `page` is this page's own address, for the saved place (Task 300: every lesson has its own organizer page). */
-interface Props { set: OrganizerSet; page?: string }
+interface Props {
+  set: OrganizerSet;
+  page?: string;
+  /** False for a set a student wrote: nothing of it is kept in the browser (D-210), and no saved place is read. */
+  keep?: boolean;
+}
 interface Drag { id: string; pointer: number; x: number; y: number; active: boolean }
 const control = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-ink';
 const card = `${control} shadow-card lift press`;
@@ -48,12 +53,13 @@ function restoreOrganizer(set: OrganizerSet, seed: number, snapshot: ResumeSnaps
   return restored;
 }
 
-function Board({ set, page = ORGANIZER_PAGE }: Props) {
+function Board({ set, page = ORGANIZER_PAGE, keep = true }: Props) {
   const seed = useRef(Date.now() >>> 0);
   const [state, setState] = useState(() => startOrganizer(set, seed.current));
   const [timeoutCount, setTimeoutCount] = useState(0);
   const [restartCount, setRestartCount] = useState(0);
   const [resumePending, setResumePending] = useState(() => {
+    if (!keep) return false;
     const stored = readResume(browserStorage());
     return stored?.tool === 'organizer' && stored.page === page;
   });
@@ -68,7 +74,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
   const previousLocked = useRef<string[]>([]);
   const progressFill = useRef<HTMLDivElement>(null);
   const latestDraft = useRef<ResumeDraft | null>(null);
-  useEffect(() => attachResumeLifecycle(browserStorage(), () => latestDraft.current), []);
+  useEffect(() => (keep ? attachResumeLifecycle(browserStorage(), () => latestDraft.current) : undefined), [keep]);
   const firstGroup = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
   const help = useId();
@@ -193,8 +199,8 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
       >
         {item.text}
         {right && <span className="mt-1 block text-sm">✓ right</span>}
-        {picked === id && <span className="mt-1 block text-sm text-ink-soft">selected</span>}
-        {returned && <span className="mt-1 block text-sm">back in the tray to try again</span>}
+        {picked === id && <span className="mt-1 block text-sm text-ink-soft">Selected</span>}
+        {returned && <span className="mt-1 block text-sm">Back in the tray to try again</span>}
       </button>
     </li>;
   });
@@ -203,7 +209,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     setRestartCount((count) => count + 1);
     setResumePending(false);
     latestDraft.current = null;
-    clearResume(browserStorage());
+    if (keep) clearResume(browserStorage());
     previousLocked.current = [];
     const next = startOrganizer(set, ++seed.current);
     focusItem.current = next.order[0];
@@ -236,7 +242,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
     setState(next);
     setPicked(undefined);
     setSaid(resultInWords(next));
-    if (next !== state) {
+    if (keep && next !== state) {
       const draft = organizerDraft(next, set, page);
       latestDraft.current = draft;
       saveResume(browserStorage(), draft);
@@ -244,7 +250,7 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
   };
 
   return <section aria-label="Organizer" data-testid="organizer">
-    <ResumePrompt page={page} onContinue={continueSaved} onStartOver={restart} />
+    {keep ? <ResumePrompt page={page} onContinue={continueSaved} onStartOver={restart} /> : null}
     {/* Keep the board inactive until a saved session is continued or discarded. */}
     <div inert={resumePending}>
     <h2 className="text-lg font-medium">{set.title}</h2>
@@ -294,9 +300,9 @@ function Board({ set, page = ORGANIZER_PAGE }: Props) {
   </section>;
 }
 
-export default function OrganizerBoard({ set, page }: Props) {
+export default function OrganizerBoard({ set, page, keep }: Props) {
   try {
     const parsed = parseSet(set);
-    return <Board key={JSON.stringify(parsed)} set={parsed} page={page} />;
+    return <Board key={JSON.stringify(parsed)} set={parsed} page={page} keep={keep} />;
   } catch { return <p role="alert">This set could not be loaded. Please try again later.</p>; }
 }

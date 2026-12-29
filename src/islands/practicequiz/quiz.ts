@@ -6,6 +6,8 @@
  * choices make it select-all-that-apply (Christian, 2026-12-06).
  */
 
+import type { Asset } from '../../study-set/types';
+
 export const LIMITS = {
   questions: 100,
   choices: 8,
@@ -26,11 +28,15 @@ export interface Question {
   id: string;
   text: string;
   explanation: string;
-  /** A picture the author added, as a data address read in the browser. Never exported to a file. */
+  /** A picture the author added, as a data address read in the browser. */
   image: string;
   /** The picture's own size in pixels, so the page keeps its space while it loads. */
   imageWidth?: number;
   imageHeight?: number;
+  /** Embedded study-set asset record for `image`, so the picture travels with `.cueory.json`. */
+  asset?: Asset;
+  /** Set on an imported select-all question with one correct choice, which the ticks alone would turn into single-answer. */
+  answerType?: 'multiple';
   choices: Choice[];
 }
 
@@ -70,8 +76,9 @@ export function filledChoices(question: Question): Choice[] {
   return question.choices.filter((choice) => choice.text.trim() !== '');
 }
 
-/** One ticked choice is single-answer, two or more is select-all-that-apply. */
+/** One ticked choice is single-answer, two or more is select-all-that-apply, unless an imported question says select-all. */
 export function inferType(question: Question): QuestionType {
+  if (question.answerType === 'multiple') return 'multiple';
   return filledChoices(question).filter((choice) => choice.correct).length >= 2 ? 'multiple' : 'single';
 }
 

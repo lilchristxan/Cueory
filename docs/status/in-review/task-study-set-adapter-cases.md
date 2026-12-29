@@ -1,0 +1,1 @@
+status: Case studies and study sets (plan P4g): `src/study-set/adapters/cases.ts` turns the sample medication cases into study-set items and back unchanged. Each item carries its own patients, labels and rights, so it plays alone, and its answers sit only in `solution`. Cases stay samples only. No screen uses it yet.

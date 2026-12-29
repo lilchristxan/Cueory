@@ -77,10 +77,26 @@ export function nextReview(
   return calendarDay(due);
 }
 
+/**
+ * Scheduled review date as seen on `today`, preserving the interval anchored to the last review.
+ * Today's date decides whether the exam is still active; it does not push the minimum interval forward again.
+ */
+export function scheduledOn(
+  history: readonly Review[],
+  today: string,
+  examDay?: string,
+): string | undefined {
+  const now = dayNumber(today);
+  const exam = examDay === undefined ? undefined : dayNumber(examDay);
+  const { last } = readHistory(history);
+  if (last !== undefined && last > now) throw new Error('Today cannot be before the last review.');
+  return nextReview(history, exam !== undefined && exam >= now ? examDay : undefined);
+}
+
 /** Due cards, oldest due day first, then by id in deterministic text order. */
 export function dueOn(cards: readonly ReviewCard[], today: string, examDay?: string): string[] {
   const now = dayNumber(today);
-  const exam = examDay === undefined ? undefined : dayNumber(examDay);
+  if (examDay !== undefined) dayNumber(examDay);
   if (!Array.isArray(cards)) throw new Error('Cards must be a list.');
   const ids = new Set<string>();
   const due: { id: string; day: number }[] = [];
@@ -89,12 +105,7 @@ export function dueOn(cards: readonly ReviewCard[], today: string, examDay?: str
       throw new Error('Each card needs a different, nonempty id.');
     }
     ids.add(card.id);
-    const { last } = readHistory(card.history);
-    if (last !== undefined && last > now) throw new Error('Today cannot be before the last review.');
-    // A due-list lookup must preserve the interval scheduled from the last review.
-    // Today's date decides whether the exam is still active; it must not move the
-    // minimum interval forward again on every lookup.
-    const scheduled = nextReview(card.history, exam !== undefined && exam >= now ? examDay : undefined);
+    const scheduled = scheduledOn(card.history, today, examDay);
     if (scheduled !== undefined) {
       const day = dayNumber(scheduled);
       if (day <= now) due.push({ id: card.id, day });

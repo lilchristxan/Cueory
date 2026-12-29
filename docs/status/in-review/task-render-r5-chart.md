@@ -1,0 +1,1 @@
+status: Med-Surg Render r5 (#1565): vitals, orders, and medication administration record (MAR) model, time-stamped trends, validation, non-clinical sample, and unit tests in src/islands/chart.ts and tests/unit/chart.test.ts.

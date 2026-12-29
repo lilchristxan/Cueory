@@ -311,7 +311,7 @@ export function moneyView(rows: readonly MoneyMonthRow[]): ScreenView & { otherC
     return { id, label, value: fmt(cur), meaning, reading, notes: [], withheld: false, trend };
   };
   return {
-    id: 'money', title: 'Money', intro: `Money in and out for ${now ? monthName(now.month) : 'this month'}. Signs and words, never colour alone.`,
+    id: 'money', title: 'Money', intro: `Money in and out for ${now ? monthName(now.month) : 'this month'}. Signs and words, never color alone.`,
     focal: line('net', 'Net', now?.net, before?.net, 'Money in minus money out.'),
     supporting: [
       line('in', 'In', now?.money_in, before?.money_in, 'Gifts and sponsorships received.'),

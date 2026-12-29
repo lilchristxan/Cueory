@@ -118,7 +118,7 @@ export default function UnitPretest({ unitHref, lessons }: Props) {
       <p ref={settled} tabIndex={-1} className="mb-6 text-sm font-medium text-ink-soft" data-testid="pretest-intro">
         {ready.questions.length} questions from {lessonCount} {lessonCount === 1 ? 'lesson' : 'lessons'}.
       </p>
-      <Suspense fallback={<p role="status" className="text-sm text-ink-soft">loading the pre-test…</p>}>
+      <Suspense fallback={<p role="status" className="text-sm text-ink-soft">Loading the pre-test…</p>}>
         <PretestPlayer questions={ready.questions} remote={remote} onCurrent={onCurrent} onFinish={onFinish} hideRetry />
       </Suspense>
     </div>

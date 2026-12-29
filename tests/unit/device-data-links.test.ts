@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 describe('device-data links after /progress was retired', () => {
-  it('sends the card deck link to /account, where the device-data controls live without sign-in', () => {
+  it('keeps no on-screen device-data note under the card deck (the privacy page and /account cover it)', () => {
     const deck = read('src/islands/CardDeck.tsx');
-    expect(deck).toContain('<a href="/account">See or clear them</a>');
-    expect(deck).not.toContain('<a href="/profile">See or clear them</a>');
+    expect(deck).not.toContain('saved in this browser only');
+    expect(deck).not.toContain('See or clear them');
   });
 
   it('keeps the privacy page link on the page that shows the device-data controls', () => {

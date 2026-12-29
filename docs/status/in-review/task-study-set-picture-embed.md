@@ -1,0 +1,1 @@
+status: Pictures in study sets (plan P7c): `src/study-set/embed-picture.ts` turns a student's own picture into one a study set can hold, scaled to 1280 pixels and checked, all in the browser. The validator and the Label it adapter now accept it, and Label it opens pictures with the same code as before. Not connected to a screen yet.

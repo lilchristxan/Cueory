@@ -31,14 +31,14 @@ function Item({ item, index, label }: { item: WorksheetItem; index: number; labe
       <b>{label}</b>
       <span>{item.prompt}</span>
       <div className="mc-problem-answer mc-check" data-print-hidden>
-        <label htmlFor={id}>your answer{item.unit ? ` (${item.unit})` : ''}</label>
+        <label htmlFor={id}>Your answer{item.unit ? ` (${item.unit})` : ''}</label>
         <input id={id} type="text" className="mc-check-input" autoComplete="off" value={typed} onChange={(e) => { setTyped(e.target.value); if (e.target.value.trim()) setEmpty(false); }} />
-        <button type="button" className="mc-solid mc-solid-sm" onClick={check} aria-describedby={`${id}-result`}>check my work</button>
+        <button type="button" className="mc-solid mc-solid-sm" onClick={check} aria-describedby={`${id}-result`}>Check my work</button>
       </div>
       <div id={`${id}-result`} className="mc-check-result" aria-live="polite" data-print-hidden>
-        {empty && <p role="status">type your answer first.</p>}
-        {loading && <p role="status">loading the setup…</p>}
-        {failed && <p role="alert">couldn't load the setup. try again.</p>}
+        {empty && <p role="status">Type your answer first.</p>}
+        {loading && <p role="status">Loading the setup…</p>}
+        {failed && <p role="alert">Couldn't load the setup. Try again.</p>}
         {revealed && <p data-testid="worksheet-revealed"><span>setup: {revealed.setup}</span> <strong>answer: {revealed.answer}</strong></p>}
       </div>
       <span className="mc-problem-answer mc-print-only">answer: ________{item.unit ? ` ${item.unit}` : ''}</span>

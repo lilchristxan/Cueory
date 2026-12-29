@@ -1,0 +1,1 @@
+status: Flashcards declutter: removed the keys bar, device-storage note, placeholder sentence and the two links under the deck; "?" opens the shortcuts dialog; a compact status chip keeps D-92 labeling.

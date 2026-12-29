@@ -161,7 +161,7 @@ import { accountHref, promo, site } from '../config/site';
     // Set by a click on a report opener (the footer's flag or a game's corner flag), before any retry can run.
     let reportOpened = false;
     document.addEventListener('click', (event) => {
-      if (event.target instanceof Element && event.target.closest('a[data-game-flag], [data-footer-flag] button')) reportOpened = true;
+      if (event.target instanceof Element && event.target.closest('[data-game-flag], [data-footer-flag] button')) reportOpened = true;
     }, true);
 
     /** Opens the panel as soon as nothing else has the visitor's attention. */

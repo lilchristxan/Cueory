@@ -39,9 +39,9 @@ const credits = creditsFor(shownVisuals);
       </div>
     </header>
 
-    <ol data-print-card-list aria-label="printable cards" class="mt-8 grid list-none gap-4 p-0">
+    <ol data-print-card-list aria-label="Printable cards" class="mt-8 grid list-none gap-4 p-0">
       {cards.map((card, index) => (
-        <li data-print-card class="grid min-w-0 break-inside-avoid gap-4 rounded-md border border-line p-4 sm:grid-cols-2" aria-label={`card ${index + 1}`}>
+        <li data-print-card class="grid min-w-0 break-inside-avoid gap-4 rounded-md border border-line p-4 sm:grid-cols-2" aria-label={`Card ${index + 1}`}>
           <section data-card-side="front" class="min-w-0">
             <h2 class="text-sm font-semibold">Front {index + 1}</h2>
             <p class="mt-2 wrap-anywhere">{card.front}</p>
@@ -55,8 +55,8 @@ const credits = creditsFor(shownVisuals);
     </ol>
 
     {credits.length > 0 && (
-      <section data-print-card-credits class="mt-section" aria-label="picture credits">
-        <h2 class="text-lg font-semibold">picture credits</h2>
+      <section data-print-card-credits class="mt-section" aria-label="Picture credits">
+        <h2 class="text-lg font-semibold">Picture credits</h2>
         <ul class="mt-3 space-y-3">
           {credits.map((book) => (
             <li class="wrap-anywhere">

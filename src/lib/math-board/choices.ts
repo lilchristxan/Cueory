@@ -4,6 +4,8 @@
  * Keys: 1 to 4 pick; Shift + 1 to 4 cross out; Enter submits. Ported from the approved prototype's quiz logic.
  */
 
+import { choiceKey, clearCrossOut, isTypingTarget, toggleCrossOut } from '../../islands/question-shell/crossOuts';
+
 export interface ChoiceState {
   /** The picked choice, or -1. */
   pick: number;
@@ -21,13 +23,15 @@ export function startChoices(struck: readonly number[] = []): ChoiceState {
 
 export function pickChoice(s: ChoiceState, i: number): ChoiceState {
   if (s.submitted) return s;
-  return { ...s, pick: i, struck: s.struck.filter((k) => k !== i) };
+  return { ...s, pick: i, struck: [...clearCrossOut(new Set(s.struck), i)] };
 }
 
 export function strikeChoice(s: ChoiceState, i: number): ChoiceState {
   if (s.submitted) return s;
-  const crossed = s.struck.includes(i);
-  return { ...s, struck: crossed ? s.struck.filter((k) => k !== i) : [...s.struck, i].sort(), pick: s.pick === i ? -1 : s.pick };
+  const crossed = new Set(s.struck);
+  const struck = [...toggleCrossOut(crossed, i)];
+  if (!crossed.has(i)) struck.sort();
+  return { ...s, struck, pick: s.pick === i ? -1 : s.pick };
 }
 
 export function submitChoice(s: ChoiceState): ChoiceState {
@@ -64,11 +68,8 @@ export type KeyAction =
 export function actionFromKey(e: { key: string; code?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }, count: number): KeyAction | null {
   if (e.ctrlKey || e.altKey || e.metaKey) return null;
   if (e.key === 'Enter') return { kind: 'submit' };
-  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? '') ?? /^([1-9])$/.exec(e.key);
-  if (!m) return null;
-  const index = Number(m[1]) - 1;
-  if (index >= count) return null;
-  return e.shiftKey ? { kind: 'strike', index } : { kind: 'pick', index };
+  const choice = choiceKey({ ...e, shiftKey: false }, count);
+  return choice && { kind: e.shiftKey ? 'strike' : 'pick', index: choice.index };
 }
 
 /** Applies a key action; returns the new state. */
@@ -80,7 +81,11 @@ export function applyAction(s: ChoiceState, a: KeyAction): ChoiceState {
 
 /** True when the key target is somewhere the digits and Enter belong to (a text field, a select, an editable area). */
 export function typingTarget(el: { tagName?: string; isContentEditable?: boolean } | null): boolean {
-  if (!el) return false;
-  const t = (el.tagName ?? '').toUpperCase();
-  return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || !!el.isContentEditable;
+  return el?.tagName?.toUpperCase() === 'INPUT' || isTypingTarget(el);
+}
+
+/** Enter on a choice submits. Other buttons and links keep their native activation. */
+export function isChoiceSubmit(event: KeyboardEvent, target: HTMLElement): boolean {
+  if (event.defaultPrevented || event.repeat || event.key !== 'Enter' || typingTarget(target)) return false;
+  return !target.closest('a, button') || !!target.closest('[data-testid^="choice-"]');
 }

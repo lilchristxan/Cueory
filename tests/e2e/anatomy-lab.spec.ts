@@ -52,7 +52,8 @@ test.describe('anatomy lab', () => {
       if (/three|anatomyscene|\.glb/.test(req.url())) heavy.push(req.url());
     });
     await page.goto(URL);
-    await expect(page.locator('canvas')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+    await expect(page.locator('canvas')).toBeVisible();
     await expect(page.getByRole('button', { name: 'open the anatomy lab' })).toHaveCount(0);
     expect(heavy.length).toBeGreaterThan(0);
     expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
@@ -71,6 +72,9 @@ test.describe('anatomy lab', () => {
     const view = page.getByRole('group', { name: 'View' });
     const controls = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out', 'Reset view'];
     try {
+      const cube = list(page).getByRole('button', { name: 'fixture cube A', exact: true });
+      await expect(cube).toBeVisible();
+      await expect(cube).toBeDisabled();
       for (const name of controls) await expect(view.getByRole('button', { name, exact: true })).toBeDisabled();
       const consumed = await page.locator('canvas').evaluate((canvas) => {
         const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
@@ -1190,7 +1194,8 @@ test.describe('anatomy lab system switch', () => {
       }
       await expect(page.getByRole('button', { name: 'Square 1080×1080' })).toBeDisabled();
       await expect(page.getByRole('button', { name: 'Learn', exact: true })).toBeDisabled();
-      await expect(list(page).getByRole('button').first()).toBeDisabled();
+      await expandBodySystem(page);
+      await expect(list(page).getByRole('listitem').first().getByRole('button').first()).toBeDisabled();
 
       // The loading overlay may render before the actual GLB request reaches
       // Playwright. Wait for a held route before releasing it, and allow any

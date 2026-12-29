@@ -137,9 +137,8 @@ test('card piles and stars link to /profile; download and forget work on /accoun
   await page.getByRole('button', { name: 'Show answer' }).click();
   await page.getByRole('button', { name: 'Still learning' }).click();
 
-  const clearLink = page.getByRole('link', { name: 'See or clear them' });
-  await expect(clearLink).toHaveAttribute('href', '/account');
-  await clearLink.click();
+  await expect(page.getByText('saved in this browser only')).toHaveCount(0);
+  await page.goto('/account');
   await expect(page).toHaveURL(/\/account\/?$/);
   await expect(page.getByRole('button', { name: 'forget my progress on this device' })).toBeVisible();
   await noSideScroll(page);

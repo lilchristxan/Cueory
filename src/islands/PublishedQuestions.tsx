@@ -71,7 +71,7 @@ export default function PublishedQuestions() {
     }
   }, [attempt, retrying, view]);
 
-  if (accountChanged) return <p role="status">Your signed-in account changed. <a className={link} href={window.location.pathname + window.location.search}>reload questions</a> to start again.</p>;
+  if (accountChanged) return <p role="status">Your signed-in account changed. <a className={link} href={window.location.pathname + window.location.search}>Reload questions</a> to start again.</p>;
 
   if (display.status === 'loading' && !retrying) {
     return <p role="status" data-testid="questions-loading" className="text-sm text-ink-soft">{display.message}</p>;

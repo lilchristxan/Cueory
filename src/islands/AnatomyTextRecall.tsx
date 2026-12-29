@@ -36,7 +36,7 @@ export default function AnatomyTextRecall({ systems, drafts }: { systems: readon
     <section aria-label="Source ID practice" className="space-y-3 rounded-lg border border-line p-4">
       <h2 className="text-lg text-ink">Name it without the 3D view</h2>
       <p className="text-sm text-ink-soft">
-        Practise matching a source ID to its official name. Each question is written in text;
+        Practice matching a source ID to its official name. Each question is written in text;
         you can pick a name or type it. This does not identify a shape or assess anatomy knowledge.
         No 3D view or model download is needed.
       </p>

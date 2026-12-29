@@ -8,7 +8,7 @@ import { selectPractice, SESSION_LIMIT, type PracticeSelection } from './adaptiv
 import { localDay } from '../scripts/progress';
 import QuestionBoard from './QuestionBoard';
 import { BoxFlagContext, IconButton, QuestionActions } from './QuestionParts';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 
 export interface SampleStudyCard {
   id: string;
@@ -189,7 +189,7 @@ function AdaptiveStudySessionBody({
             <IconButton primary icon="thumb-up" label="I knew it" onClick={() => answer(true)} />
           </>
         ) : (
-          <IconButton primary icon="eye" label="show answer" onClick={() => setRevealed(true)} />
+          <IconButton primary icon="eye" label="Show answer" onClick={() => setRevealed(true)} />
         )}
       </QuestionActions>
     </section></QuestionBoard>

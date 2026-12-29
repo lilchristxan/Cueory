@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -557,7 +558,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const systemKeyForFolds = system?.key;
   // A system opens collapsed, with every subgroup shut too: only the organ systems show until one is tapped.
   const [systemOpen, setSystemOpen] = useState(false);
-  useEffect(() => {
+  // Reset the folds before the new catalog can receive input.
+  useLayoutEffect(() => {
     const named = groupStructures(system?.structures ?? [], '').filter((g) => g.group !== null).map((g) => g.group as string);
     setFoldedGroups(new Set(named));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2408,7 +2410,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     </>
   );
 
-  // The open system's structures, listed under its row in the body systems panel (one combined tree).
+  // The catalog is available while its model loads. Only actions on the 3D structures need the model.
   const structuresTree = (
                     <section id="lab-panel-structures" className="mt-1 mb-2 space-y-2 pl-3" aria-label="Structures">
           {namesHidden ? (
@@ -2425,7 +2427,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className={`${secondaryButton} self-start`}
-              disabled={!ready}
               onClick={() => setFoldedGroups(allFolded ? new Set() : new Set(namedGroups))}
               data-testid="anatomy-fold-all"
             >
@@ -2441,7 +2442,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       <button
                         type="button"
                         aria-expanded={!group.folded}
-                        disabled={!ready}
                         onClick={() => toggleGroup(group.group as string)}
                       >
                         <span>{group.group}</span>

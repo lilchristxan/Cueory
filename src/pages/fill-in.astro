@@ -18,7 +18,7 @@ const signInHref = accountsOn ? '/signin?next=%2Ffill-in' : accountHref;
 const previewAllowed = draftsAllowed(draftBuildEnv(process.env));
 ---
 
-<Layout title="Fill-in" description="Write your own lines, blank the words you want to learn, practise them and print a worksheet." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
+<Layout title="Fill-in" description="Write your own lines, blank the words you want to learn, practice them and print a worksheet." variant="study" bareHeader wide noindex promo={false} accountsOff={!accountsOn}>
   <FillInApp client:only="react" signInHref={signInHref} previewAllowed={previewAllowed} />
   <noscript><p class="mx-auto max-w-page px-gutter py-section">The fill-in builder needs JavaScript.</p></noscript>
 </Layout>

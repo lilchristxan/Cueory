@@ -8,6 +8,10 @@ import { errorBoundaryView } from './error-boundary';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  /** Shown in place of the part that failed. Defaults to a card that offers to reload the page. */
+  fallback?: ReactNode;
+  /** Called once after a failure, when the part that failed is already off the page. */
+  onError?: () => void;
 }
 
 interface ErrorBoundaryState {
@@ -22,8 +26,13 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     return { hasError: true };
   }
 
+  componentDidCatch() {
+    this.props.onError?.();
+  }
+
   render() {
-    return this.state.hasError ? <ErrorBoundaryFallback /> : this.props.children;
+    if (!this.state.hasError) return this.props.children;
+    return this.props.fallback === undefined ? <ErrorBoundaryFallback /> : this.props.fallback;
   }
 }
 

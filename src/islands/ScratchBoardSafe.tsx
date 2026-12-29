@@ -1,11 +1,11 @@
 /** Is this safe? A chart, the MAR and the reference card; do the math, then choose: give, hold or call. */
 import { useState } from 'react';
-import { pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
+import { isChoiceSubmit, pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import type { SafeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
-import { useChoiceKeys } from './ScratchBoardQuiz';
+import { useChoiceShortcuts } from './QuestionParts';
 import { Chip, Feedback, Icon, Lab } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
@@ -13,7 +13,13 @@ import { useRecordChoice } from './mathadaptive';
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
   const [round, setRound] = useState(0); // a new case: the writing area starts empty
-  useChoiceKeys(p.options.length, setS);
+  useChoiceShortcuts(p.options.length, true, ({ kind, index }) => {
+    setS(state => kind === 'cross' ? strikeChoice(state, index) : pickChoice(state, index));
+  }, (event, target) => {
+    if (!isChoiceSubmit(event, target)) return false;
+    setS(submitChoice);
+    return true;
+  });
   useRecordChoice(nav, 'is-this-safe', p.id, s, p.rightIndex, p.options.length);
   const v = verdict(s, p.rightIndex);
   const done = s.submitted;
@@ -65,7 +71,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
           {done ? (
             <div className="mb-mt-12">
               <Feedback tone={v === 'right' ? 'good' : 'bad'} testId="safe-feedback">
-                <span>{v === 'right' ? '' : <strong>not the safest call. </strong>}{p.why[0]}</span>
+                <span>{v === 'right' ? '' : <strong>Not the safest call. </strong>}{p.why[0]}</span>
                 {p.why[1] ? <span className="mb-whyline">{p.why[1]}</span> : null}
               </Feedback>
             </div>

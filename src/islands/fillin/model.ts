@@ -135,9 +135,9 @@ export type ImportResult =
  * longer than maxLine or when the import would take the set past
  * maxLines (the room left comes back), so an import is never cut off part way and every imported line can be edited again.
  */
-export function appendImport(lines: readonly Line[], imported: readonly Line[], limits: { maxLines: number; maxLine: number }): ImportResult {
+export function appendImport(lines: readonly Line[], imported: readonly Line[], limits: { maxLines: number; maxLine: number }, openId: string | null = null): ImportResult {
   if (imported.some((line) => flatText(line).length > limits.maxLine)) return { ok: false, reason: 'line' };
-  const kept = lines.filter(hasText);
+  const kept = lines.filter((line) => hasText(line) || line.id === openId); // a line being written stays, though it is still empty here
   const room = Math.max(0, limits.maxLines - kept.length);
   if (imported.length > room) return { ok: false, reason: 'set', room };
   return { ok: true, lines: [...kept, ...imported], added: imported.length };

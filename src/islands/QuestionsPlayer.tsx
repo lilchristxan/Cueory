@@ -6,7 +6,7 @@ import {
 import QuestionBoard, { boardCard } from './QuestionBoard';
 import { CrossOutButton, IconButton, QuestionActions, useChoiceShortcuts } from './QuestionParts';
 import { NO_CROSS_OUTS, clearCrossOut, toggleCrossOut, pickShortcut, type CrossedOut } from './crossout';
-import { questionSpeech } from './readaloud';
+import { questionSpeech } from './question-shell/questionSpeech';
 import { answerErrorMessage, remoteChecker, type RemoteQuestions } from './questionsremote';
 import { getSupabase } from './supabaseclient';
 import {
@@ -47,7 +47,7 @@ function RemotePlayer({ questions, remote, onCurrent, onFinish, hideRetry }: { q
   const events = useMemo(() => recorder && prepared ? questionEvents(recorder, remote.versions) : undefined,
     [recorder, prepared, contentKey]);
   if (remote.signedIn !== true) {
-    return <p>A free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">sign in</a></p>;
+    return <p>A free account is needed for real questions. <a className="underline underline-offset-4" href="/signin">Sign in</a></p>;
   }
   if (!prepared) return <p role="alert">These questions did not load correctly. Please reload the page.</p>;
   return <Session key={`${source.revision}:${contentKey}`} questions={questions} check={prepared} events={events} onCurrent={onCurrent} onFinish={onFinish} hideRetry={hideRetry} />;

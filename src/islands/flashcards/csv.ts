@@ -3,65 +3,23 @@
  * Quotes, commas, doubled quotes and line breaks inside quoted cells are handled. Everything happens in the browser.
  */
 import type { Card } from './deck';
+import { readCsv, writeCsv, writeCsvCell } from '../../study-set/csv-core';
 
 export const csvHeader = ['front', 'back'] as const;
 
 /** Splits CSV text into rows of cells. `delimiter` is a comma unless the text is tab-separated. */
 export function parseCsv(text: string, delimiter: ',' | '\t' = ','): string[][] {
-  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  let touched = false;
-  const endCell = () => {
-    row.push(cell);
-    cell = '';
-  };
-  const endRow = () => {
-    endCell();
-    rows.push(row);
-    row = [];
-    touched = false;
-  };
-  for (let i = 0; i < source.length; i += 1) {
-    const char = source[i]!;
-    if (quoted) {
-      if (char === '"') {
-        if (source[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else quoted = false;
-      } else cell += char;
-      continue;
-    }
-    if (char === '"' && cell === '') {
-      quoted = true;
-      touched = true;
-    } else if (char === delimiter) {
-      endCell();
-      touched = true;
-    } else if (char === '\r' || char === '\n') {
-      if (char === '\r' && source[i + 1] === '\n') i += 1;
-      endRow();
-    } else {
-      cell += char;
-      touched = true;
-    }
-  }
-  if (touched || cell !== '' || row.length > 0) endRow();
-  return rows;
+  return readCsv(text, { delimiter });
 }
 
-const needsQuotes = /[",\r\n]|^\s|\s$/;
-
 export function csvCell(value: string): string {
-  return needsQuotes.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  return writeCsvCell(value);
 }
 
 /** Rows of cells as CSV text, with CRLF line ends and no final line break. */
 export function serializeCsv(rows: ReadonlyArray<ReadonlyArray<string>>): string {
-  return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  // Flashcards CSV has never guarded formula cells; that stays as it is until the study-set CSV replaces it.
+  return writeCsv(rows, { formulaGuard: false });
 }
 
 /** The deck's filled cards as CSV with the `front,back` header row. */

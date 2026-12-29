@@ -7,7 +7,8 @@ interface Props {
   title: string;
   lines: Line[];
   onExit: () => void;
-  onPrint: () => void;
+  /** Left out where the page has no worksheet to print. */
+  onPrint?: () => void;
 }
 
 /** Practising: one line at a time, each blank is a box to type in. Check marks every box with a word as well as a border, then Next. */
@@ -88,7 +89,7 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
           </div>
           <div className="fi-actions">
             <button type="button" className="fi-button fi-button-quiet" onClick={onExit}>Back to editing</button>
-            <button type="button" className="fi-button fi-button-primary fi-button-wide" onClick={restart}>Practise again</button>
+            <button type="button" className="fi-button fi-button-primary fi-button-wide" onClick={restart}>Practice again</button>
           </div>
         </main>
       </>
@@ -133,14 +134,14 @@ export function Practice({ title, lines, onExit, onPrint }: Props) {
         crumb={title}
         right={
           <>
-            <button type="button" className="fi-button fi-button-quiet fi-print-trigger" aria-label="Print" onClick={onPrint}><Icon name="print" /><span className="fi-trigger-text">Print</span></button>
+            {onPrint ? <button type="button" className="fi-button fi-button-quiet fi-print-trigger" aria-label="Print" onClick={onPrint}><Icon name="print" /><span className="fi-trigger-text">Print</span></button> : null}
             <span className="fi-count">{index + 1} of {lines.length}</span>
             <button type="button" className="fi-icon-button" aria-label="Close" onClick={onExit}><Icon name="close" /></button>
           </>
         }
       />
-      <main className="fi-stage" aria-label="Practise">
-        <h1 className="sr-only">Practise</h1>
+      <main className="fi-stage" aria-label="Practice">
+        <h1 className="sr-only">Practice</h1>
         <div className="fi-card fi-practice">
           <div className="fi-practice-line">{body}</div>
           <div role="status">

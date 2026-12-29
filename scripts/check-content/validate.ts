@@ -176,6 +176,7 @@ const FOLDER_COLLECTION: Readonly<Record<string, keyof typeof collections>> = {
   wordpath: 'suture',
   'hello-cards': 'hello-cards',
   'math-course': 'mathCourse',
+  'study-sets': 'studySets',
 };
 
 const FOLDER_SPECIAL: Readonly<Record<string, JsonKind>> = {
@@ -216,6 +217,7 @@ function detectJsonByFolder(file: string): JsonKind | undefined {
 
 function detectJsonByShape(data: Record<string, unknown>, file: string): JsonKind | undefined {
   const stem = basename(file, '.json').toLowerCase();
+  if (data.format === 'cueory-study-set') return { kind: 'collection', name: 'studySets' };
   if ('pictures' in data || 'clauses' in data) return 'lessonBoard';
   if ('functions' in data || ('sources' in data && !Array.isArray(data.sources))) return 'anatomyFunction';
   if ('synonyms' in data && '_source' in data) return 'anatomySynonyms';

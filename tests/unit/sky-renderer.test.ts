@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assembleFragmentShader, fragmentShader, vertexShader } from '../../src/scripts/sky/glsl/index';
-import { backingSize, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
+import { backingSize, drawsTooSlowly, hidesRenderer, isSoftwareRenderer, createSkyRenderer, skyUniforms } from '../../src/scripts/sky/renderer';
 import { screenX, screenY, type SkyState } from '../../src/scripts/sky/types';
 
 const state: SkyState = {
@@ -202,6 +202,129 @@ describe('renderer lifecycle', () => {
     expect(f.start()).toBeNull();
     expect(f.canvas.getContext).not.toHaveBeenCalled();
     expect(f.callbacks.size).toBe(0);
+  });
+
+  it('asks the browser to refuse a software rasterizer, so the still sky stays', () => {
+    const f = fixture();
+    expect(f.start()).not.toBeNull();
+    expect(f.canvas.getContext).toHaveBeenCalledWith('webgl', expect.objectContaining({ failIfMajorPerformanceCaveat: true }));
+  });
+
+  it('detects software rasterizers by the reported renderer name', () => {
+    const gl = (name: string | null) => ({
+      getExtension: () => (name === null ? null : { UNMASKED_RENDERER_WEBGL: 1 }),
+      getParameter: () => name,
+    }) as unknown as WebGLRenderingContext;
+    expect(isSoftwareRenderer(gl('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'))).toBe(true);
+    expect(isSoftwareRenderer(gl('llvmpipe (LLVM 15.0.7, 256 bits)'))).toBe(true);
+    expect(isSoftwareRenderer(gl('ANGLE (Apple, Apple M2, OpenGL 4.1)'))).toBe(false);
+    expect(isSoftwareRenderer(gl(null))).toBe(false);
+  });
+
+  describe('a browser that hides its graphics chip (WebKit says "Apple GPU" everywhere)', () => {
+    /** The fixture's GL, reporting "Apple GPU" and taking `ms` for each quarter-size frame. */
+    const hidden = (costs: number[]) => {
+      const f = fixture();
+      let clock = 0;
+      const left = [...costs];
+      vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      const readPixels = vi.fn(() => { clock += left.shift() ?? 0; });
+      Object.assign(f.gl, {
+        RGBA: 9, UNSIGNED_BYTE: 10,
+        getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'Apple GPU', readPixels,
+      });
+      return { ...f, readPixels };
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('keeps the still sky when frames are slow, leaving nothing running', () => {
+      const f = hidden([400, 200, 200]);
+      expect(f.start()).toBeNull();
+      expect(f.callbacks.size).toBe(0);
+      expect(f.disconnect).toHaveBeenCalledOnce();
+      expect(f.gl.deleteProgram).toHaveBeenCalledOnce();
+      expect(f.onFallback).not.toHaveBeenCalled();
+    });
+
+    it('does not draw a second test frame when the first is far over the limit', () => {
+      const f = hidden([400, 200, 3]);
+      expect(f.start()).toBeNull();
+      expect(f.readPixels).toHaveBeenCalledTimes(2);
+    });
+
+    it('times a page opened in a background tab on its first visible frame, and falls back when it is slow', () => {
+      const f = hidden([400, 40, 40]);
+      f.document.hidden = true;
+      const stop = f.start();
+      expect(stop).not.toBeNull();
+      expect(f.readPixels).not.toHaveBeenCalled();
+      f.document.hidden = false;
+      f.document.dispatchEvent(new Event('visibilitychange'));
+      f.tick(0);
+      expect(f.readPixels).toHaveBeenCalledTimes(3);
+      expect(f.onFallback).toHaveBeenCalledOnce();
+      expect(f.callbacks.size).toBe(0);
+      expect(f.gl.uniform2f).not.toHaveBeenCalledWith('R', 780, 1688);
+      stop?.();
+      expect(f.disconnect).toHaveBeenCalledOnce();
+    });
+
+    it('runs the sky in a background tab that turns out fast, timing it once', () => {
+      const f = hidden([400, 3]);
+      f.document.hidden = true;
+      const stop = f.start();
+      f.document.hidden = false;
+      f.document.dispatchEvent(new Event('visibilitychange'));
+      for (const time of [0, 34, 68]) f.tick(time);
+      expect(f.readPixels).toHaveBeenCalledTimes(2);
+      expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+      expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 780, 1688);
+      expect(f.onFallback).not.toHaveBeenCalled();
+      stop?.();
+    });
+
+    it('times again once after the window grows a lot, and not for a small change', () => {
+      for (const [costs, falls] of [[[400, 3, 400, 3], false], [[400, 3, 400, 200], true]] as const) {
+        const f = hidden([...costs]);
+        const stop = f.start();
+        f.tick(0);
+        f.canvas.getBoundingClientRect.mockReturnValue({ width: 420, height: 900 });
+        f.invalidateSize();
+        f.tick(34);
+        expect(f.readPixels).toHaveBeenCalledTimes(2);
+        f.canvas.getBoundingClientRect.mockReturnValue({ width: 1440, height: 900 });
+        f.invalidateSize();
+        f.tick(68);
+        f.tick(102);
+        expect(f.readPixels).toHaveBeenCalledTimes(4);
+        expect(f.onFallback).toHaveBeenCalledTimes(falls ? 1 : 0);
+        expect(f.callbacks.size).toBe(falls ? 0 : 1);
+        if (!falls) expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 2880, 1800);
+        stop?.();
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('starts at full size when frames are fast, or only one try was slow', () => {
+      for (const costs of [[400, 3], [400, 40, 3]]) {
+        const f = hidden(costs);
+        const stop = f.start();
+        expect(stop).not.toBeNull();
+        expect(f.gl.viewport).toHaveBeenLastCalledWith(0, 0, 780, 1688);
+        f.tick(0);
+        expect(f.gl.uniform2f).toHaveBeenLastCalledWith('R', 780, 1688);
+        stop?.();
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('never times a browser that names its chip, or an empty canvas', () => {
+      const named = { getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => 'ANGLE (Apple, Apple M2, OpenGL 4.1)' };
+      expect(hidesRenderer(named as unknown as WebGLRenderingContext)).toBe(false);
+      const draw = vi.fn();
+      expect(drawsTooSlowly({} as WebGLRenderingContext, draw, 0, 800)).toBe(false);
+      expect(draw).not.toHaveBeenCalled();
+    });
   });
 
   it('falls back if WebGL is unavailable or shader compilation/linking fails', () => {

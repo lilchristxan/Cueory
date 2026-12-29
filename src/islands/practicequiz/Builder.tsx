@@ -20,7 +20,6 @@ interface BuilderProps {
 }
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-const IMAGE_MAX_BYTES = 1_500_000;
 
 /** A pointer drag of one question card: which card, which pointer, its last height on screen, and whether a swap waits to render. */
 interface DragState {
@@ -29,6 +28,22 @@ interface DragState {
   y: number;
   pending: boolean;
   stop: () => void;
+}
+
+/**
+ * Focuses `target` on the next frame, after the render that adds or moves it, unless the student has gone to another
+ * control by then: a late frame (a slow phone) must never pull focus, and the keys being typed, away from them. A newer
+ * request replaces one still waiting, so two quick taps on Add choice end in the last box.
+ */
+let waitingFocus = 0;
+function focusNext(target: () => HTMLElement | null | undefined) {
+  const from = document.activeElement;
+  cancelAnimationFrame(waitingFocus);
+  waitingFocus = requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active && active !== from && active !== document.body) return;
+    target()?.focus();
+  });
 }
 
 /** The builder screen body: the title, the questions and the dashed Add question button. */
@@ -48,7 +63,7 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
     const had = document.activeElement instanceof HTMLElement && root.current?.contains(document.activeElement) ? document.activeElement : null;
     onQuiz((current) => ({ ...current, questions: moveItem(current.questions, from, to) }));
     onAnnounce(`Question moved to position ${to + 1} of ${quiz.questions.length}.`);
-    if (had) requestAnimationFrame(() => had.isConnected && document.activeElement !== had && had.focus());
+    if (had) focusNext(() => (had.isConnected && document.activeElement !== had ? had : null));
   };
 
   const remove = (index: number) => {
@@ -58,14 +73,14 @@ export function Builder({ quiz, onQuiz, onAnnounce, onImport, importRef, problem
       return { ...current, questions: left.length > 0 ? left : [blankQuestion()] };
     });
     onAnnounce(`Question ${index + 1} deleted.`);
-    if (target) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-qid="${target.id}"] textarea`)?.focus());
-    else requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[data-qid] textarea')?.focus());
+    if (target) focusNext(() => root.current?.querySelector<HTMLElement>(`[data-qid="${target.id}"] textarea`));
+    else focusNext(() => root.current?.querySelector<HTMLElement>('[data-qid] textarea'));
   };
 
   const addQuestion = () => {
     const made = blankQuestion();
     onQuiz((current) => ({ ...current, questions: [...current.questions, made] }));
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-qid="${made.id}"] textarea`)?.focus());
+    focusNext(() => root.current?.querySelector<HTMLElement>(`[data-qid="${made.id}"] textarea`));
   };
 
   // The document listeners below outlive a render, so they read the newest quiz and move through these refs. A swap sets
@@ -200,6 +215,8 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
   const file = useRef<HTMLInputElement>(null);
   const imageButton = useRef<HTMLButtonElement>(null);
   const [imageError, setImageError] = useState('');
+  // A moving picture keeps only its first frame, and the student is told so.
+  const [imageNote, setImageNote] = useState('');
   const atTop = index === 0;
   const atBottom = index === total - 1;
   const canAddChoice = question.choices.length < LIMITS.choices;
@@ -212,10 +229,12 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
     if (!canAddChoice) return;
     const made = blankChoice();
     onChange((current) => ({ ...current, choices: [...current.choices, made] }));
-    requestAnimationFrame(() => document.getElementById(`${base}-${made.id}`)?.focus());
+    focusNext(() => document.getElementById(`${base}-${made.id}`));
   };
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    // With Alt the card's own shortcut (onCardKey) moves it. Moving it here too would put it straight back.
+    if (event.altKey) return;
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       onMove(index - 1);
@@ -232,26 +251,30 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
     onMove(to);
   };
 
-  const pickImage = (event: ChangeEvent<HTMLInputElement>) => {
+  const pickImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0];
     event.target.value = '';
     if (!picked) return;
-    if (!IMAGE_TYPES.includes(picked.type)) return setImageError('Use a PNG, JPEG, WebP or GIF picture.');
-    if (picked.size > IMAGE_MAX_BYTES) return setImageError('Pictures can be up to 1.5 MB.');
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      if (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(result)) return setImageError('That picture could not be read.');
-      const probe = new Image();
-      probe.onload = () => {
-        setImageError('');
-        onChange((current) => ({ ...current, image: result, imageWidth: probe.naturalWidth || 1, imageHeight: probe.naturalHeight || 1 }));
-      };
-      probe.onerror = () => setImageError('That picture could not be read.');
-      probe.src = result;
-    };
-    reader.onerror = () => setImageError('That picture could not be read.');
-    reader.readAsDataURL(picked);
+    setImageNote('');
+    try {
+      const { embedPicture } = await import('../../study-set/embed-picture');
+      const result = await embedPicture(picked, { id: `img-${question.id}`, alt: '' });
+      if (!result.ok) {
+        setImageError(result.message);
+        return;
+      }
+      setImageError('');
+      setImageNote(result.note ?? '');
+      onChange((current) => ({
+        ...current,
+        image: result.asset.path,
+        imageWidth: result.asset.width,
+        imageHeight: result.asset.height,
+        asset: result.asset,
+      }));
+    } catch {
+      setImageError('That picture could not be opened.');
+    }
   };
 
   return (
@@ -286,7 +309,8 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
             <div className="pq-picture">
               <img className="pq-picture-img" src={question.image} width={question.imageWidth ?? 1} height={question.imageHeight ?? 1} loading="lazy" decoding="async" alt={`Image for question ${index + 1}`} />
               <button type="button" className="pq-button pq-button-quiet pq-button-small" onClick={() => {
-                  onChange((current) => ({ ...current, image: '', imageWidth: undefined, imageHeight: undefined }));
+                  onChange((current) => ({ ...current, image: '', imageWidth: undefined, imageHeight: undefined, asset: undefined }));
+                  setImageNote('');
                   // The Remove image button goes with the picture; the image button stays, so focus waits there.
                   imageButton.current?.focus();
                 }}
@@ -297,6 +321,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
             </div>
           ) : null}
           {imageError ? <p className="pq-error" role="alert">{imageError}</p> : null}
+          {imageNote ? <p className="pq-error" role="status">{imageNote}</p> : null}
         </div>
 
         <div className="pq-area-choices">
@@ -339,7 +364,7 @@ function QuestionCard({ question, index, total, problem, dragging, onChange, onM
                     const neighbour = question.choices[c + 1] ?? question.choices[c - 1];
                     onChange((current) => ({ ...current, choices: current.choices.filter((item) => item.id !== choice.id) }));
                     onAnnounce(`Choice ${letter(c)} removed.`);
-                    requestAnimationFrame(() => (neighbour ? document.getElementById(`${base}-${neighbour.id}`) : null)?.focus());
+                    focusNext(() => (neighbour ? document.getElementById(`${base}-${neighbour.id}`) : null));
                   }}
                 >
                   <Icon name="close" size={18} />

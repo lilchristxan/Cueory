@@ -27,13 +27,23 @@ async function expect44pxTarget(control: Locator) {
   expect(box!.height).toBeGreaterThanOrEqual(44);
 }
 
+/**
+ * Fake time that stands still from before the page loads, so the first countdown is full and only the test moves it.
+ * Jumping a running clock forward instead ends an attempt and starts the next, and "5 seconds left" is on screen for
+ * both: a slow browser can pass that check on the old attempt, then start the new one after the clock has moved again.
+ */
+async function standStill(page: Page) {
+  const start = new Date('2026-12-07T09:00:00');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+}
+
 async function openOrganizerWithFiveSecondTachyyy(page: Page) {
-  await page.clock.install({ time: new Date('2026-12-07T09:00:00') });
+  await standStill(page);
   await page.addInitScript(() => localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}'));
   await page.goto('/learn/study-skills/organizer');
   await expect(page.getByTestId('organizer')).toBeVisible();
   await expect(page.getByTestId('tachyyy-clock')).toBeVisible();
-  await page.clock.pauseAt(new Date('2026-12-07T09:05:00'));
 }
 
 test('matching has accessible cards, progress and a complete keyboard flow at three sizes', async ({ page }) => {
@@ -55,7 +65,7 @@ test('matching has accessible cards, progress and a complete keyboard flow at th
       await term.focus();
       await page.keyboard.press('Enter');
       await expect(term).toHaveAttribute('aria-pressed', 'true');
-      await expect(term).toContainText('selected');
+      await expect(term).toContainText('Selected');
       await meaning.focus();
       await page.keyboard.press('Enter');
       await expect(meaning).toBeFocused();
@@ -93,7 +103,7 @@ test('organizer completes entirely by keyboard with progress and announcements a
     await item('apple').focus();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toHaveAttribute('aria-pressed', 'true');
-    await expect(item('apple')).toContainText('selected');
+    await expect(item('apple')).toContainText('Selected');
     await expect(group('1. fruit')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(item('apple')).toBeFocused();
@@ -167,8 +177,7 @@ test('organizer timeout checks placed items and restarts the clock', async ({ pa
 });
 
 test('organizer start over from the resume prompt starts a full Tachyyy countdown', async ({ page }) => {
-  const start = new Date('2026-12-07T09:00:00');
-  await page.clock.install({ time: start });
+  await standStill(page);
   await page.addInitScript(() => {
     localStorage.setItem('cueory.tachyyy-mode', '{"on":true,"seconds":5}');
     localStorage.setItem('cueory-resume', JSON.stringify({
@@ -180,9 +189,6 @@ test('organizer start over from the resume prompt starts a full Tachyyy countdow
   await page.goto('/learn/study-skills/organizer');
   await expect(page.getByRole('button', { name: 'start over' })).toBeVisible();
   const remaining = page.getByTestId('tachyyy-remaining');
-  // Let the island establish its first deadline while the page loads, then move to a known 5-minute mark.
-  // The due timer fires once there and starts a fresh five-second attempt at that exact mocked time.
-  await page.clock.pauseAt(new Date(start.getTime() + 5 * 60_000));
   await expect(remaining).toHaveText('5 seconds left');
   await page.clock.runFor(4000);
   await expect(remaining).toHaveText('1 second left');
@@ -295,7 +301,7 @@ test('organizer keeps keyboard focus on the board after a check that turns the c
   await expect(board.getByTestId('organizer-live')).toHaveText('1 right, 1 back in the tray to try again.');
   await expect(checkButton).toBeDisabled();
   await expect(item('apple')).toBeFocused();
-  await expect(item('apple')).toContainText('back in the tray to try again');
+  await expect(item('apple')).toContainText('Back in the tray to try again');
 
   // All placed items right but others still waiting: focus goes to the first item left in the tray.
   await item('apple').focus();

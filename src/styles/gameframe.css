@@ -1254,12 +1254,19 @@
   .game-frame-head:has(.game-frame-controls-middle:not(:empty)) {
     padding-block-start: var(--game-frame-corner-inset-now);
   }
+  /* With enlarged text (32 px at 320 px) the buttons leave less room than the control needs. Then the row would be 0 px
+     wide and the menu would overflow onto the gear (in Safari it lay on top and took the gear's taps). So the row moves
+     under the buttons and takes the full width instead. --game-frame-controls-short is 0 px when the control fits and
+     grows steeply past it (the clamp() step below), so there is no query: the percentages are the head's width. */
   .game-frame-controls-row {
+    --game-frame-controls-room: calc(100% - var(--game-frame-corner-inset-now) - var(--game-frame-btn-size) * var(--game-frame-corner-buttons) - var(--game-frame-corner-gap) * var(--game-frame-corner-buttons));
+    --game-frame-controls-short: calc((var(--game-frame-controls-min) - var(--game-frame-controls-room)) * 1000);
     order: -1;
     align-self: flex-start;
     justify-content: flex-start;
-    inline-size: calc(100% - var(--game-frame-corner-inset-now) - var(--game-frame-btn-size) * var(--game-frame-corner-buttons) - var(--game-frame-corner-gap) * var(--game-frame-corner-buttons));
+    inline-size: max(var(--game-frame-controls-room), min(100%, var(--game-frame-controls-short)));
     min-block-size: var(--game-frame-btn-size);
+    margin-block-start: clamp(calc(var(--spacing) * 0), var(--game-frame-controls-short), var(--game-frame-btn-size) + var(--game-frame-corner-gap));
     margin-block-end: var(--game-frame-corner-gap);
   }
 }

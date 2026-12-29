@@ -7,6 +7,7 @@ import { Art, Feedback, Icon, Lab, OrderCard, Rich } from './ScratchBoardParts';
 import { useRounding } from './mathrounding';
 import type { ActivityProps } from './mathnav';
 import { useRecordAnswer } from './mathadaptive';
+import PretestOrder from './PretestOrder';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '.'] as const;
 const KEY_NAMES: Record<string, string> = { C: 'clear', '.': 'Decimal point' };
@@ -59,7 +60,7 @@ export default function ScratchBoardPump({ problem: p, nav, worked }: ActivityPr
       speech={speech}
       primary={{ label: 'Check both answers', icon: 'check', onClick: check }}
     >
-      <OrderCard rows={p.order} />
+      {nav.pretest && p.chart ? <PretestOrder chart={p.chart} label={p.drugLabel} rows={p.order} /> : <OrderCard rows={p.order} />}
       <div className="mb-two">
         <div className="mb-sunkbox" data-testid="pump-panel">
           <div className="mb-sunkbox-h"><strong>On a pump</strong><span>{n.pump}</span></div>

@@ -34,4 +34,20 @@ test('renders Source 3 glass layout with 3/2/1 responsive columns, bare tachyyy 
   else expect(colCount).toBe(1);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const metrics = await page.evaluate(() => {
+    const shell = document.querySelector('.play-shell')!;
+    const statsSection = document.querySelector('[data-testid="game-stats"]')!;
+    const statsHeading = statsSection.querySelector('h2')!;
+    return {
+      bodySize: getComputedStyle(shell).fontSize,
+      statsTop: getComputedStyle(statsSection).marginTop,
+      statsHeadingSize: getComputedStyle(statsHeading).fontSize,
+    };
+  });
+  expect(metrics).toEqual({
+    bodySize: '17px',
+    statsTop: '32px',
+    statsHeadingSize: '22px',
+  });
 });
