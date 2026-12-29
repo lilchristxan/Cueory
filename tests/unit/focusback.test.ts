@@ -93,4 +93,26 @@ describe('focusBack', () => {
     expect(page.doc.activeElement).toBe(page.el);
     vi.unstubAllGlobals();
   });
+
+  it('leaves focus where the person put it before the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1, true);
+    focusBack(() => page.el, 6, page.doc);
+    page.other();
+    const chosen = page.doc.activeElement;
+    while (raf.run());
+    expect(page.attempts()).toBe(0);
+    expect(page.doc.activeElement).toBe(chosen);
+    vi.unstubAllGlobals();
+  });
+
+  it('returns focus from the closing window on the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1, true);
+    focusBack(() => page.el, 6, page.doc);
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
 });
