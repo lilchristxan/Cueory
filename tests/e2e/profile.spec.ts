@@ -51,6 +51,8 @@ test.describe('/profile signed-out redirect', () => {
     await page.waitForLoadState('networkidle');
     expect(chunksFromProfile).toEqual([]);
     expect(failed).toEqual([]);
+    const { origin } = new URL(page.url());
+    expect(cancelledByRedirect.filter((entry) => new URL(entry.split(' ')[0]!).origin !== origin)).toEqual([]);
   });
 
   test('a visitor with a stored session gets every parked script file, in page order', async ({ page }) => {
