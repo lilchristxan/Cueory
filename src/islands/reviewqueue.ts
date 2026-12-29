@@ -80,5 +80,6 @@ export function syntheticHistory(row: ReviewStateRow): Review[] {
 function daysBefore(day: string, count: number): string {
   if (count === 0) return day;
   const text = new Date(Date.parse(`${day}T00:00:00.000Z`) - count * 86_400_000).toISOString().slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : day;
+  if (!isValidDay(text)) throw new Error('Review history would precede the supported calendar.');
+  return text;
 }
