@@ -44,8 +44,19 @@ describe('momentum: a forgiving streak', () => {
     expect(streak([], '2026-11-27')).toEqual({ days: 0, restUsed: 0, studiedToday: false });
   });
 
-  it('rejects a malformed day', () => {
-    expect(() => streak(['yesterday'], '2026-11-27')).toThrow();
+  it.each(['yesterday', '2026-02-30', '2026-11-31', '2027-02-29', '1900-02-29', '2026-13-01', '0000-01-01'])(
+    'rejects an invalid calendar day (%s) in study history or today',
+    (day) => {
+      expect(() => streak([day], '2026-11-27')).toThrow(RangeError);
+      expect(() => streak([], day)).toThrow(RangeError);
+    },
+  );
+
+  it('accepts leap days and counts duplicate study dates only once', () => {
+    expect(streak(['2028-02-28', '2028-02-29', '2028-02-29', '2028-03-01'], '2028-03-01')).toEqual({
+      days: 3, restUsed: 0, studiedToday: true,
+    });
+    expect(streak(['2000-02-29'], '2000-02-29')).toEqual({ days: 1, restUsed: 0, studiedToday: true });
   });
 });
 
