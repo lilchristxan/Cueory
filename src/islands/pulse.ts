@@ -190,10 +190,14 @@ export function dayNumber(date: Date): number {
   return Math.round((today - start) / 86_400_000);
 }
 
-/** Today's puzzle from a list, going round the list one a day. */
+/**
+ * Today's puzzle from a list: the real one made for that day when the list has it (it carries its `day`, see
+ * dailypuzzle.ts), otherwise the samples, going round them one a day. A real puzzle never plays on another day.
+ */
 export function puzzleForDay<T>(puzzles: readonly T[], day: number): T | undefined {
-  if (puzzles.length === 0) return undefined;
-  return puzzles[((day % puzzles.length) + puzzles.length) % puzzles.length];
+  const dayOf = (puzzle: T) => (puzzle as { day?: number }).day;
+  const samples = puzzles.filter((puzzle) => dayOf(puzzle) === undefined);
+  return puzzles.find((puzzle) => dayOf(puzzle) === day) ?? samples[((day % samples.length) + samples.length) % samples.length];
 }
 
 /** Milliseconds until the next local midnight, when the next puzzle opens. */

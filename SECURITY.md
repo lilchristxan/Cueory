@@ -25,8 +25,10 @@ aim to reply within 7 days.
 6. **Rate limits** on sign-in, sign-up and every form. Sign-in and sign-up use Supabase Auth's default rate limits,
    kept on purpose (D-111). Our own database functions limit each person inside the database: answer checks
    (`check_answer`), reports (`submit_flag`), study events (`record_study_events`) and display-name changes
-   (`update_display_name`). The newsletter form relies on Kit's own abuse protection and double opt-in. The admin
-   functions have no limit yet (see [the admin console plan](docs/ADMIN-CONSOLE.md)).
+   (`update_display_name`). `daily_puzzle` is the one function signed-out visitors may call, and it can't count them:
+   there is no account, and we don't keep visitors' IP addresses. It only reads, and gives one small puzzle at a time,
+   only for a date that is today somewhere. The newsletter form relies on Kit's own abuse protection and double opt-in.
+   The admin functions have no limit yet (see [the admin console plan](docs/ADMIN-CONSOLE.md)).
 7. **Automated checks stay on:** Dependabot alerts and updates, code scanning, secret scanning, and CI on every pull
    request. The repository is public (D-75), so GitHub's CodeQL and secret scanning with push protection run for
    free, and Semgrep Community Edition and gitleaks keep running in CI as a second layer.

@@ -383,6 +383,19 @@
   max-inline-size: 100%;
 }
 
+/* The day's theme, on a day that has one: a quiet line in the gap under the date line, so nothing moves when it appears.
+   One that has to wrap (much enlarged text) takes the room it needs. */
+.game-frame-theme {
+  /* The date line's own bottom margin, here and at each width below. */
+  --game-frame-dateline-gap: calc(var(--spacing) * 6);
+  margin: calc(-1 * var(--game-frame-dateline-gap)) 0 calc(var(--game-frame-dateline-gap) - var(--game-frame-dateline-lh));
+  font-size: var(--game-frame-dateline-size);
+  line-height: var(--game-frame-dateline-lh);
+  color: var(--color-ink-soft);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .game-frame-cue-slot {
   width: 100%;
   max-width: var(--game-frame-max-board);
@@ -1222,6 +1235,9 @@
   .game-frame-dateline {
     margin-block-end: calc(var(--spacing) * 2);
   }
+  .game-frame-theme {
+    --game-frame-dateline-gap: calc(var(--spacing) * 2);
+  }
   .game-frame-stats,
   .game-frame-account-bar {
     order: 4;
@@ -1291,6 +1307,10 @@
     margin: 0 0 calc(var(--spacing) * 3);
   }
 
+  .game-frame-theme {
+    --game-frame-dateline-gap: calc(var(--spacing) * 3);
+  }
+
   .game-frame-controls-row {
     margin-bottom: calc(var(--spacing) * 3);
   }
@@ -1344,6 +1364,7 @@
 
   .game-frame-sidebar,
   .game-frame-dateline,
+  .game-frame-theme,
   .game-frame-controls-row,
   .game-frame-deck-slot,
   .game-frame-cue {

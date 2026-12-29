@@ -1,7 +1,8 @@
 # Content handoff: how puzzles get into each game
 
-For Christian. This page covers the four daily games on `/play`: pillo, crossword, sudoku and word path. It says what a
-puzzle file looks like, where real puzzles live, how to check a file, and how to see a puzzle on the staging site.
+For Christian. This page covers the four daily games on `/play`: pillo, crossword, sudoku and word path, and the day's
+theme and hello cards. It says what a puzzle file looks like, where real puzzles live, how to check a file, how to load
+real puzzles into the database, and how to see a puzzle on the staging site.
 Every field below comes from the site's own file rules in `src/content.config.ts` and the games' own checks; nothing
 here is a new field.
 
@@ -15,26 +16,31 @@ rule 7, D-61).
 | Real puzzles (nursing words, real clues and answers) | Your private content store (a folder on your computer or your private drive), then the database |
 | Made-up everyday samples, labelled `"status": "sample"` | `content/games/<game>/` in this repository, shown on `/play` with a "sample" label |
 
-What exists today: `/play` plays only the labelled samples in `content/games/`. The part that loads real daily
-puzzles from the database is not built yet (there is no puzzle table in `supabase/migrations/`). Until it is, keep
-real puzzles in your private store and check them there; Claude never copies them into the repository.
+What exists today: the games play the labelled samples in `content/games/`, and a day's real puzzle from the database
+when it is there. The database part (`supabase/migrations/20261229043000_daily_puzzles.sql`) works on a site only after
+you approve it, it has run on that project, and puzzles are loaded ("Load real puzzles into the database", below). Until
+then, or whenever the database is asleep or a day has nothing loaded, each game quietly plays its sample. Claude never
+copies real puzzles into the repository.
 
 Lay out your private store like the repository's `content/` folder, so the same check works on both:
 
 ```
 my-puzzles/
   games/
-    pulse/      pillo
-    cueword/    crossword
-    suture/     word path
+    pulse/        pillo
+    cueword/      crossword
+    suture/       word path
+    hello-cards/  hello cards
+    themes/       the day's theme, shared by every game
 ```
 
 (`pulse`, `cueword` and `suture` are the games' inside names; visitors only ever see pillo, crossword and word path.)
 Sudoku has no folder: see below.
 
 Name each private file after the day it plays: `2026-11-20.json` for pillo and word path, `2026-11-20-easy.json` (or
-`-mid`, `-hard`) for crossword. The tools below read those dates. Real files say `"status": "draft"`; only made-up
-samples say `"status": "sample"`.
+`-mid`, `-hard`) for crossword. Hello cards and themes are named like pillo. The tools below read those dates. Real files
+say `"status": "draft"` until you have checked them, then `"status": "approved"`, and only approved files are ever loaded
+into the database; only made-up samples say `"status": "sample"`.
 
 ## pillo (folder `games/pulse/`)
 
@@ -121,9 +127,39 @@ One file per board. Use the board format (`"format": "path"`):
 The older word search (no `format`, a `theme` instead of a `clue`, straight-line words) still loads, but new boards
 should use the board format.
 
+## the day's theme (folder `games/themes/`)
+
+One file per day. The theme shows as one quiet line on `/play` and in each game, on that day only; a day without a file
+shows none.
+
+```json
+{ "status": "draft", "theme": "a sample theme", "occasion": "a sample day" }
+```
+
+- `theme`: its name, 1 to 40 characters.
+- `occasion` (optional): what the day marks, 1 to 60 characters. Only `/play` shows it.
+
+## hello cards (folder `games/hello-cards/`)
+
+One file per day with that day's own cards. They come up before the standing pile, and the prompt of the day is one of
+them when there is a card for the depth chosen.
+
+```json
+{
+  "status": "draft",
+  "starters": [
+    { "id": "patient-2026-12-29", "category": "patients", "depth": "small", "text": "What made you smile today?" }
+  ]
+}
+```
+
+- `starters`: 1 to 20 cards. Each `id` is lowercase words and digits joined by dashes, and is used once.
+- `category`: `patients`, `coworkers`, `classmates` or `yourself`. `depth`: `small` (small talk) or `deep`.
+- `text`: a question of 5 to 140 characters ending in `?`, with no link.
+
 ## The puzzle tools
 
-Three commands, run in the cueory folder (on your Mac, first `export PATH=~/.local/node/bin:$PATH`). Each works on any
+Four commands, run in the cueory folder (on your Mac, first `export PATH=~/.local/node/bin:$PATH`). Each works on any
 folder: your private store or the repository's `content/`. They print what to fix in plain words; each line ends with
 the rule's name, in case you want to ask Claude about it.
 
@@ -133,6 +169,7 @@ the rule's name, in case you want to ask Claude about it.
 | `npm run content:check -- --report my-puzzles` | The same, and saves `content-report.txt` in that folder, listing every file as ok or fix. |
 | `npm run content:calendar my-puzzles` | The next 30 days for every game: which puzzle plays each day, days with no puzzle or two, and answers used on two days. Sudoku shows "ok" when the site's board for that day has exactly one solution. |
 | `npm run content:csv my-sheet.csv` | Turns a spreadsheet saved as CSV into puzzle files next to it (see below). |
+| `npm run content:load my-puzzles` | Checks the folder, then lists the rows it would put in the database, and stops there. It writes only with `--apply` and a key (see below). It refuses a folder inside the repository. |
 
 What `content:check` checks, beyond the file format: pillo words are exactly five lowercase letters and never contain a
 name in `forbiddenGameWords`; crossword clues are at most 120 characters and no answer is in the grid twice; a word
@@ -192,4 +229,43 @@ The whole job, for one game at a time. Pillo is shown; crossword and word path w
    first one showed on 1 November 2026, and the list starts again after the last, so a new sample shows only on its
    turn. Crossword takes turns within each level.
 
-Real puzzles will appear on staging once the database loader exists; this page will say how when it does.
+## Load real puzzles into the database
+
+A puzzle can only be fetched on its own day. It opens when that date begins in the first place on Earth (Kiribati) and
+closes when the date has ended in the last, so everyone has it for the whole of their own day. That means someone in
+Arizona who knows how to ask could see tomorrow's puzzle from 3 in the morning, but never one for a later day. The
+database's own clock decides, so changing a device's clock gives nothing more.
+
+Do this first on staging, for as many days as you like at once. The secret key is only ever typed into the Terminal
+window, for that one window: never put it in a file or a message.
+
+1. Set `"status": "approved"` in each file you have checked.
+2. Open Terminal, type `cd ` (with a space), drag the cueory folder onto the window, and press Return.
+3. Paste `export PATH=~/.local/node/bin:$PATH` and press Return.
+4. Type `npm run content:load ` (with a space), drag your private store's folder onto the window, and press Return. You
+   should see one line per puzzle, how many are approved, and `dry run: nothing was written`. If you see `fix:` lines
+   instead, fix those files and do this step again.
+5. In Supabase, open **cueory-staging** and copy the project's address from **Connect** (`https://….supabase.co`).
+6. In Terminal, type `export SUPABASE_URL=`, paste the address right after it, and press Return.
+7. Type `export CUEORY_STAGING_PROJECT_REF=`, paste only the 20 letters and digits between `https://` and
+   `.supabase.co`, and press Return.
+8. In Supabase, open **Settings**, then **API Keys**, and copy the **secret key** (it starts with `sb_secret_`).
+9. In Terminal, type `read -rs SUPABASE_SERVICE_ROLE_KEY` and press Return. Paste the key and press Return. Nothing shows
+   while you paste; that is on purpose.
+10. Type `export SUPABASE_SERVICE_ROLE_KEY` and press Return.
+11. Type `npm run content:load -- ` (with a space), drag the folder onto the window, type ` --apply`, and press Return.
+    You should see the same list and then `rows written to cueory-staging`.
+12. Close the Terminal window. That forgets the key.
+13. Open the locked staging site and go to `/play`. You should see today's theme where the sample note was, and the
+    games play today's real puzzles.
+
+The live site asks the database only once three things are true: its Cloudflare build has the two database settings
+(GO-LIVE 1.8), `/privacy` says that opening a daily game contacts the database, and `realPuzzlesOpen` in
+`src/config/site.ts` is `true`. Claude changes the last two together in one pull request when you say so.
+
+For the live site, do steps 2, 3 and 5 to 12 again with **cueory-prod**'s address and secret key, with two changes: also
+type `export CUEORY_PROD_PROJECT_REF=` followed by its 20 letters and digits, and end step 11 with ` --apply --production`.
+Keep `CUEORY_STAGING_PROJECT_REF` set to staging's.
+
+To change a puzzle, fix its file and load the folder again: it replaces the day it is for. A visitor who already opened
+that game may keep the old one for up to an hour.

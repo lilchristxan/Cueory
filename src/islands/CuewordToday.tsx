@@ -2,19 +2,22 @@ import { useMemo, useState } from 'react';
 import CuewordGame from './CuewordGame';
 import { crosswordLevelLabels as labels, crosswordLevels, type CrosswordLevel, type CuewordPuzzle } from './cueword';
 import { dayNumber, puzzleForDay } from './pulse';
+import { useDayPuzzles } from './usedaypuzzles';
 
 interface Props { puzzles: CuewordPuzzle[]; name: string; framed?: boolean; }
 
-export default function CuewordToday({ puzzles, name, framed = false }: Props) {
+export default function CuewordToday({ puzzles: samples, name, framed = false }: Props) {
+  const puzzles = useDayPuzzles('cueword', samples);
   const [level, setLevel] = useState<CrosswordLevel>('easy');
   const choices = useMemo(
     () => Object.fromEntries(crosswordLevels.map(({ level: option }) => [
       option,
-      puzzleForDay(puzzles.filter((puzzle) => puzzle.level === option), dayNumber(new Date())),
+      puzzleForDay((puzzles ?? []).filter((puzzle) => puzzle.level === option), dayNumber(new Date())),
     ])) as Record<CrosswordLevel, CuewordPuzzle | undefined>,
     [puzzles],
   );
   const puzzle = choices[level];
+  if (!puzzles) return null;
 
   return (
     <section aria-label={name + ' level'}>

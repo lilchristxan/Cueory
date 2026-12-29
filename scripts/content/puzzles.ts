@@ -36,6 +36,7 @@ export const NOT_PUZZLE_FOLDERS: Readonly<Record<string, string>> = {
   triage: 'the retired sorting game',
   'hello-cards': 'hello cards (not a daily puzzle)',
   stat: 'stat (not a daily puzzle)',
+  themes: "the day's theme (checked by content:load)",
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

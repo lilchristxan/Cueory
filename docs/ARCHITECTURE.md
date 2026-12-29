@@ -46,7 +46,7 @@ The pages `src/pages/play/stat.astro` and `src/pages/play/hello-cards.astro` are
 
 - Rendering: game interfaces such as `src/islands/PulseGame.tsx`, `src/islands/SudokuGame.tsx` and `src/islands/StatGame.tsx`.
 - Rules: plain files such as `src/islands/pulse.ts`, `src/islands/sudoku.ts`, `src/islands/cueword.ts`, `src/islands/suture.ts` (word search), `src/islands/suturepath.ts` (word path board) and `src/islands/stat.ts`.
-- Validation: `src/islands/puzzlefeed.ts` checks a daily puzzle's expected shape and date before the game uses it.
+- Today's real puzzle: `src/islands/dailypuzzle.ts` asks the database for it, and the game plays its sample when there is none. Validation: `src/islands/puzzlefeed.ts` checks a daily puzzle's expected shape and date before the game uses it.
 - Private device statistics: `src/islands/GameStatsPanel.tsx`, `src/islands/gamestats.ts` and `src/scripts/storage.ts`. Stored results must not be treated as verified clinical scores.
 
 Only labeled, non-clinical samples belong in the public code repository. Real future puzzle answers must not be shipped early in a page or download.

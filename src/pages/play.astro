@@ -19,7 +19,7 @@ import { gamePages } from '../config/game-pages';
 import { tachyyyGame } from '../config/tachyyy';
 import { helloCardsPage } from '../islands/hello-cards';
 import { draftsAllowed } from '../islands/anatomylab';
-import { crosswordShown } from '../config/crossword';
+import { crosswordShown, realPuzzlesShown } from '../config/crossword';
 // Keeps room for the browser-only cards and stats until they render, so nothing below them jumps (performance).
 import '../styles/playhub.css';
 
@@ -82,9 +82,10 @@ const statsGames = (['vialo', 'cueword', 'triage', 'suture'] as const).filter((i
         <PlayTotals client:load cta={statsCta} />
       </section>
 
-      {/* One quiet line (Christian's brief): the puzzles are labelled samples for now. */}
+      {/* One quiet line (Christian's brief): the puzzles are labelled samples for now. On a day with real ones, its theme. */}
       <p class="play-sample-note" data-testid="sample-note">
-        for now these are sample puzzles with everyday words.
+        <span>for now these are sample puzzles with everyday words.</span>
+        {realPuzzlesShown(helloEnv) && <span data-day-theme="theme" data-day-occasion data-testid="day-theme" hidden></span>}
       </p>
 
       <PlayStatus client:load games={hubGames} />
@@ -100,7 +101,9 @@ const statsGames = (['vialo', 'cueword', 'triage', 'suture'] as const).filter((i
 <script>
   import { followOldGameHash } from '../scripts/playhash';
   import { showPlayDate } from '../scripts/playdate';
+  import { showDayTheme } from '../islands/dailypuzzle';
   followOldGameHash(window.location);
+  void showDayTheme(document);
   showPlayDate(document);
   // A tab left open past midnight shows the new day when the visitor comes back, as the game cards do.
   document.addEventListener('visibilitychange', () => {

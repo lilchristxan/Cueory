@@ -54,7 +54,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
 }
 
 /** The project the address points at must be the one named by the matching ref variable. Never prints a key. */
-function guard(env: Deps['env'], production: boolean): { ok: true; project: 'staging' | 'prod' } | { ok: false; reason: string } {
+export function guard(env: Deps['env'], production: boolean): { ok: true; project: 'staging' | 'prod' } | { ok: false; reason: string } {
   const staging = env.CUEORY_STAGING_PROJECT_REF?.trim() ?? '';
   const prod = env.CUEORY_PROD_PROJECT_REF?.trim() ?? '';
   const url = env.SUPABASE_URL?.trim() ?? '';

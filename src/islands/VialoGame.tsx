@@ -48,6 +48,7 @@ import { VIALO_KEY_ROWS } from './vialokeys';
 import { newTimer, pauseTimer, resumeTimer, startTimer, stopTimer, timerElapsed, type SolveTimer } from './vialotimer';
 import { site } from '../config/site';
 import { focusBack } from './focusback';
+import { useDayPuzzles } from './usedaypuzzles';
 
 // The share card and its canvas drawing code load only once a game has ended.
 const VialoShare = lazy(() => import('./VialoShare'));
@@ -145,7 +146,13 @@ function Pocket({ letter, mark, typed, next }: { letter?: string; mark?: Mark; t
   );
 }
 
-export default function VialoGame({ puzzles, framed = false }: Props) {
+/** Waits for today's real word when this build has a database to ask; otherwise the game is there at once. */
+export default function VialoGame({ puzzles, framed }: Props) {
+  const today = useDayPuzzles('pulse', puzzles);
+  return today ? <VialoRound puzzles={today} framed={framed} /> : null;
+}
+
+function VialoRound({ puzzles, framed = false }: Props) {
   // The finish screen's played, win % and streak numbers are for signed-in players only; they are still recorded here.
   const statsVisible = useStatsVisible();
   const today = useMemo(() => new Date(), []);

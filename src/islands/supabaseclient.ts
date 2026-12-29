@@ -74,6 +74,12 @@ export function makeGetSupabase(env: PublicEnv, load: ClientLoader): () => Promi
   };
 }
 
+/** This build's project address and publishable key, for a plain read that needs no client (dailypuzzle.ts). */
+export const publicSupabase = supabaseSettings({
+  PUBLIC_SUPABASE_URL: import.meta.env.PUBLIC_SUPABASE_URL,
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+});
+
 /** The page's Supabase client, or `null` when accounts are off in this build. */
 export const getSupabase = makeGetSupabase(
   {

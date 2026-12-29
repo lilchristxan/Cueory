@@ -24,6 +24,7 @@
     "content:check": "node scripts/content/check.mjs",
     "content:calendar": "node scripts/content/calendar.mjs",
     "content:csv": "node scripts/content/from-csv.mjs",
+    "content:load": "node scripts/content/load.mjs",
     "verify": "npm run check && npm run build && npm test && npm run test:e2e",
     "deploy:production": "node scripts/anatomy-production-deploy.mjs"
   },
