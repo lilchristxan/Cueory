@@ -1,0 +1,1 @@
+status: the notebook Trash now has a selection circle on every row and a Select all circle, with one Restore and one Delete button for the list (all pages when none is selected, the selected pages otherwise); Delete asks first in a small dialog (#task-notebook-trash-select).

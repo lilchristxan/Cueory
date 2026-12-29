@@ -1,11 +1,11 @@
 /** Is this safe? A chart, the MAR and the reference card; do the math, then choose: give, hold or call. */
 import { useState } from 'react';
-import { pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
+import { isChoiceSubmit, pickChoice, startChoices, strikeChoice, submitChoice, verdict, type ChoiceState } from '../lib/math-board/choices';
 import { readScript } from '../lib/math-board/speech';
 import type { SafeProblem } from '../lib/math-board/problems';
 import ScratchBoard from './ScratchBoard';
 import ChoiceList from './ScratchBoardChoices';
-import { useChoiceKeys } from './ScratchBoardQuiz';
+import { useChoiceShortcuts } from './QuestionParts';
 import { Chip, Feedback, Icon, Lab } from './ScratchBoardParts';
 import type { ActivityProps } from './mathnav';
 import { useRecordChoice } from './mathadaptive';
@@ -13,7 +13,13 @@ import { useRecordChoice } from './mathadaptive';
 export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityProps<SafeProblem>) {
   const [s, setS] = useState<ChoiceState>(() => (worked ? { pick: p.rightIndex, struck: [], submitted: true } : startChoices()));
   const [round, setRound] = useState(0); // a new case: the writing area starts empty
-  useChoiceKeys(p.options.length, setS);
+  useChoiceShortcuts(p.options.length, true, ({ kind, index }) => {
+    setS(state => kind === 'cross' ? strikeChoice(state, index) : pickChoice(state, index));
+  }, (event, target) => {
+    if (!isChoiceSubmit(event, target)) return false;
+    setS(submitChoice);
+    return true;
+  });
   useRecordChoice(nav, 'is-this-safe', p.id, s, p.rightIndex, p.options.length);
   const v = verdict(s, p.rightIndex);
   const done = s.submitted;
@@ -28,7 +34,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
       progress={p.progress}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      primary={done ? { label: 'next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
+      primary={done ? { label: 'Next case', icon: 'arrow', onClick: () => { setRound((n) => n + 1); setS(startChoices()); } } : { label: 'Submit my decision (enter)', icon: 'check', onClick: () => setS((c) => submitChoice(c)) }}
     >
       <div className="mb-safe">
         <div>
@@ -40,7 +46,7 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
             <div className="mb-mar">
               <div className="mb-mar-h"><Lab tone="ink">{m.due}</Lab><Icon name="notes" size={16} /></div>
               <table>
-                <thead><tr><th scope="col">medication</th><th scope="col">dose</th><th scope="col">route</th><th scope="col">frequency</th></tr></thead>
+                <thead><tr><th scope="col">Medication</th><th scope="col">Dose</th><th scope="col">Route</th><th scope="col">Frequency</th></tr></thead>
                 <tbody><tr><td data-b="true">{m.med}</td><td data-b="true">{m.dose}</td><td>{m.route}</td><td>{m.freq}</td></tr></tbody>
               </table>
               <div className="mb-slots">
@@ -49,23 +55,23 @@ export default function ScratchBoardSafe({ problem: p, nav, worked }: ActivityPr
                 ))}
               </div>
             </div>
-            <div className="mb-ref"><Lab>course reference card</Lab><p>{p.reference}<strong>{p.referenceStrong}</strong></p></div>
+            <div className="mb-ref"><Lab>Course reference card</Lab><p>{p.reference}<strong>{p.referenceStrong}</strong></p></div>
           </div>
         </div>
         <div>
-          <Lab>do the math first</Lab>
+          <Lab>Do the math first</Lab>
           <ol className="mb-mathsteps">
             {p.steps.map((st, i) => (
               <li className="mb-mstep" key={st.t}><span className="mb-badge" aria-hidden="true">{i + 1}</span><span>{st.t}</span><span>{st.m}</span></li>
             ))}
           </ol>
           <p className="mb-mnote">{p.mathNote}</p>
-          <Lab>what do you do?</Lab>
-          <ChoiceList tight choices={p.options} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="what do you do?" />
+          <Lab>What do you do?</Lab>
+          <ChoiceList tight choices={p.options} state={s} rightIndex={p.rightIndex} onPick={(i) => setS((c) => pickChoice(c, i))} onStrike={(i) => setS((c) => strikeChoice(c, i))} label="What do you do?" />
           {done ? (
             <div className="mb-mt-12">
               <Feedback tone={v === 'right' ? 'good' : 'bad'} testId="safe-feedback">
-                <span>{v === 'right' ? '' : <strong>not the safest call. </strong>}{p.why[0]}</span>
+                <span>{v === 'right' ? '' : <strong>Not the safest call. </strong>}{p.why[0]}</span>
                 {p.why[1] ? <span className="mb-whyline">{p.why[1]}</span> : null}
               </Feedback>
             </div>

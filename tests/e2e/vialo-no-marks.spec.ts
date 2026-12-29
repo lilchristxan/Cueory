@@ -63,7 +63,7 @@ for (const highContrast of [false, true]) {
     await expect(dialog).toContainText('with high contrast on, in its place stays solid');
     await expect(dialog).toContainText('a thick solid outline');
     await expect(dialog).toContainText('a dashed outline');
-    await expect(dialog).toContainText('forced colours on your device show them as solid, double and dashed outlines');
+    await expect(dialog).toContainText('forced colors on your device show them as solid, double and dashed outlines');
     const samples = dialog.getByTestId('vialo-legend').locator('.vialo-pill');
     await expect(dialog.getByTestId('vialo-legend').getByRole('listitem')).toHaveText([/in its place$/, /in the word, somewhere else$/, /not in the word$/]);
     const look = await samples.evaluateAll((nodes) =>

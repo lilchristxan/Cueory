@@ -1,0 +1,108 @@
+/* Medication kit: syringes (src/islands/medkit/Syringe.tsx). Colours live under medkit:syringes in tokens.css. */
+
+.mk-syr { display: flex; flex-direction: column; align-items: center; gap: var(--mk-syr-gap); max-width: 100%; }
+.mk-syr--sm { display: inline-flex; }
+.mk-syr-frame { width: 100%; display: flex; justify-content: center; }
+
+.mk-syr-svg { display: block; overflow: visible; max-width: 100%; height: auto; }
+.mk-syr-svg--md { width: 100%; max-width: var(--mk-syr-md-max); }
+.mk-syr-svg--lg { width: 100%; max-width: var(--mk-syr-lg-max); }
+
+/* Gradient stops */
+.mk-syr-s-barrel-a { stop-color: var(--mk-syr-barrel-a); }
+.mk-syr-s-barrel-b { stop-color: var(--mk-syr-barrel-b); }
+.mk-syr-s-barrel-c { stop-color: var(--mk-syr-barrel-c); }
+.mk-syr-s-barrel-d { stop-color: var(--mk-syr-barrel-d); }
+.mk-syr-s-barrel-e { stop-color: var(--mk-syr-barrel-e); }
+.mk-syr-s-liquid-a { stop-color: var(--mk-syr-liquid-a); }
+.mk-syr-s-liquid-b { stop-color: var(--mk-syr-liquid-b); }
+.mk-syr-s-liquid-c { stop-color: var(--mk-syr-liquid-c); }
+.mk-syr-s-steel-a { stop-color: var(--mk-syr-steel-a); }
+.mk-syr-s-steel-b { stop-color: var(--mk-syr-steel-b); }
+.mk-syr-s-steel-c { stop-color: var(--mk-syr-steel-c); }
+.mk-syr-s-rubber-a { stop-color: var(--mk-syr-rubber-a); }
+.mk-syr-s-rubber-b { stop-color: var(--mk-syr-rubber-b); }
+.mk-syr-s-rubber-c { stop-color: var(--mk-syr-rubber-c); }
+.mk-syr-s-rod-a { stop-color: var(--mk-syr-rod-a); }
+.mk-syr-s-rod-b { stop-color: var(--mk-syr-rod-b); }
+.mk-syr-s-rod-c { stop-color: var(--mk-syr-rod-c); }
+.mk-syr-s-orange-a { stop-color: var(--mk-syr-orange-a); }
+.mk-syr-s-orange-b { stop-color: var(--mk-syr-orange-b); }
+.mk-syr-s-orange-c { stop-color: var(--mk-syr-orange-c); }
+.mk-syr-s-hub-a { stop-color: var(--mk-syr-hub-a); }
+.mk-syr-s-hub-b--tb-1ml { stop-color: var(--mk-syr-hub-tb); }
+.mk-syr-s-hub-c--tb-1ml { stop-color: var(--mk-syr-hub-tb-deep); }
+.mk-syr-s-hub-b--std-3ml { stop-color: var(--mk-syr-hub-3); }
+.mk-syr-s-hub-c--std-3ml { stop-color: var(--mk-syr-hub-3-deep); }
+.mk-syr-s-hub-b--std-5ml { stop-color: var(--mk-syr-hub-5); }
+.mk-syr-s-hub-c--std-5ml { stop-color: var(--mk-syr-hub-5-deep); }
+.mk-syr-s-hub-b--std-10ml { stop-color: var(--mk-syr-hub-10); }
+.mk-syr-s-hub-c--std-10ml { stop-color: var(--mk-syr-hub-10-deep); }
+
+/* Parts */
+.mk-syr-floor { fill: var(--mk-syr-floor); }
+.mk-syr-needle { stroke: var(--mk-syr-steel-c); stroke-width: 0.06; }
+.mk-syr-needle-shine { stroke: var(--mk-syr-glint); stroke-linecap: round; }
+.mk-syr-needle-bevel { stroke: var(--mk-syr-steel-a); stroke-width: 0.08; }
+.mk-syr-nose { stroke: var(--mk-syr-edge); stroke-width: 0.12; stroke-linejoin: round; }
+.mk-syr-hub { stroke: var(--mk-syr-edge); stroke-width: 0.1; stroke-linejoin: round; }
+.mk-syr-hub-rib { stroke: var(--mk-syr-floor); stroke-width: 0.22; }
+.mk-syr-hub-shine { fill: var(--mk-syr-glint); opacity: 0.7; }
+.mk-syr-barrel { stroke: var(--mk-syr-edge); stroke-width: 0.14; }
+.mk-syr-wall { stroke: var(--mk-syr-wall); stroke-width: 0.12; }
+.mk-syr-glint { fill: var(--mk-syr-glint); }
+.mk-syr-glint-soft { fill: var(--mk-syr-glint-soft); }
+.mk-syr-inshadow { fill: var(--mk-syr-inshadow); }
+.mk-syr-rubber { stroke: var(--mk-syr-rubber-c); stroke-width: 0.06; }
+.mk-syr-air { fill: var(--mk-syr-air); }
+.mk-syr-rubber-shine--soft { opacity: 0.5; }
+.mk-syr-rubber-shine { fill: var(--mk-syr-rubber-shine); }
+.mk-syr-rubber-edge { stroke: var(--mk-syr-rubber-c); stroke-width: 0.12; shape-rendering: crispEdges; }
+.mk-syr-rod { stroke: var(--mk-syr-edge); stroke-width: 0.1; }
+.mk-syr-rod-rib { stroke: var(--mk-syr-rod-rib); }
+.mk-syr-rod-edge { stroke: var(--mk-syr-glint); stroke-width: 0.14; }
+.mk-syr-flange { stroke: var(--mk-syr-edge); stroke-width: 0.12; }
+.mk-syr-flange-shine { stroke: var(--mk-syr-glint); stroke-width: 0.2; stroke-linecap: round; }
+.mk-syr-thumb { stroke: var(--mk-syr-edge); stroke-width: 0.12; }
+.mk-syr-thumb--insulin { stroke: var(--mk-syr-orange-c); }
+.mk-syr-tick { stroke: var(--mk-syr-ink); stroke-linecap: butt; }
+.mk-syr-tick--small { stroke-width: var(--mk-syr-tick-small); }
+.mk-syr-tick--medium { stroke-width: var(--mk-syr-tick-medium); }
+.mk-syr-tick--numbered { stroke-width: var(--mk-syr-tick-numbered); }
+.mk-syr-num, .mk-syr-unit { fill: var(--mk-syr-ink); font-family: var(--font-body); font-weight: 700; text-anchor: middle; }
+.mk-syr-unit { font-weight: 600; }
+
+/* Drag handle: the plunger rod and thumb rest */
+.mk-syr-handle { cursor: grab; touch-action: none; }
+.mk-syr-handle:active { cursor: grabbing; }
+.mk-syr-hit { fill: transparent; }
+
+/* Live reading, magnifier and controls */
+.mk-syr-reading { font-family: var(--font-body); font-size: var(--mk-syr-reading-size); font-weight: 700; line-height: 1.5; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.mk-syr-mag { display: block; width: 100%; max-width: var(--mk-syr-mag-max); height: auto; }
+.mk-syr-mag-bg { fill: var(--mk-syr-mag-bg); stroke: var(--mk-syr-edge); stroke-width: 0.6; }
+.mk-syr-mag-liquid { fill: var(--mk-syr-mag-liquid); }
+.mk-syr-mag-rubber { fill: var(--mk-syr-mag-rubber); }
+.mk-syr-mag-rod { fill: var(--mk-syr-rod-b); stroke: var(--mk-syr-edge); stroke-width: 0.5; }
+.mk-syr-mag-num.mk-syr-mag-num--over { fill: var(--mk-syr-mag-over); }
+.mk-syr-mag-cap { fill: var(--mk-syr-mag-cap); }
+.mk-syr-mag-tick { stroke: var(--mk-syr-ink); stroke-width: 1; }
+.mk-syr-mag-tick.mk-syr-mag-tick--over { stroke: var(--mk-syr-mag-over); }
+.mk-syr-mag-num { fill: var(--mk-syr-ink); font-family: var(--font-body); font-size: var(--mk-syringes-syr-mag-num-size); font-weight: 700; text-anchor: middle; }
+.mk-syr-mag-edge { stroke: var(--mk-syr-mag-edge); stroke-width: 1.4; }
+.mk-syr-mag-pointer { fill: var(--mk-syr-mag-edge); }
+
+.mk-syr-controls { display: flex; align-items: center; gap: var(--mk-syr-gap); width: 100%; max-width: var(--mk-syr-mag-max); }
+.mk-syr-range { flex: 1 1 auto; min-width: 0; min-height: var(--tap-min); accent-color: var(--color-ink); cursor: pointer; }
+.mk-syr-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  inline-size: var(--tap-min); block-size: var(--tap-min); min-inline-size: var(--tap-min);
+  border: var(--mk-syringes-syr-btn-border) solid var(--color-ink-soft); border-radius: 50%; background: var(--color-surface); color: var(--color-ink);
+  cursor: pointer;
+}
+.mk-syr-btn svg { inline-size: 60%; block-size: 60%; }
+.mk-syr-btn-icon { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.mk-syr-btn:disabled { opacity: 0.45; cursor: default; }
+.mk-syr-btn:focus-visible, .mk-syr-range:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset);
+}

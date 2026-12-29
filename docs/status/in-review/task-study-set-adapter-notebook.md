@@ -1,0 +1,1 @@
+status: Notebook and study sets (plan P4e): `src/study-set/adapters/notebook.ts` turns a notebook backup or the open pages into a study set and back, with course, parent page and Trash as in section 3.9 of the plan. No screen uses it yet, and nothing in the notebook or its database changes.

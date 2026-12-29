@@ -21,6 +21,11 @@ export interface StudyMode {
     | 'adaptive-quiz'
     | 'notebook';
   name: string;
+  /**
+   * The words on its vial's label when they differ from `name`. The practice quiz builder took the learn vial's place on
+   * the home page (Christian, 2026-12-06), while each lesson's own learn mode keeps its name on the lesson pages.
+   */
+  vialLabel?: string;
   text: string;
   /** Where the mode is open now, with the words on its link. */
   link?: { href: string; label: string };
@@ -117,7 +122,10 @@ const allStudyModes: readonly StudyMode[] = [
     id: 'learn',
     name: 'learn',
     text: 'see each card, pick its answer, then type it, until you know them all.',
-    link: { href: '/learn/study-skills/learn-mode', label: 'try learn mode' },
+    vialLabel: 'practice quiz',
+    link: { href: '/practice-quiz', label: 'open the practice quiz' },
+    // The practice quiz builder is a real page, not a sample lesson: it links on every build. The bottle keeps its picture.
+    alwaysOpen: true,
     vial: 'learn-mode',
     bestFor: 'master',
     time: 15,

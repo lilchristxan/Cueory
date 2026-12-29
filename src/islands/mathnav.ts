@@ -8,7 +8,6 @@ export interface ActivityNav {
   backHref: string;
   closeHref: string;
   homeHref: string;
-  flagHref: string;
   /**
    * Set only by the pre-test (src/islands/MathPretest.tsx). `record` takes each marked answer instead of saving it as
    * practice; `bar` adds the "Question 3 of 12" line and the skip button to the board.

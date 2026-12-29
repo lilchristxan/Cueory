@@ -1,0 +1,11 @@
+/* Case studies list on a module page: under the practice tiles, centred heading, one link per case. */
+.mk-case-list { display: flex; flex-direction: column; align-items: center; gap: var(--math-12); margin-top: var(--math-24); }
+.mk-case-list-title { text-align: center; }
+.mk-case-list-items { display: flex; flex-direction: column; gap: var(--math-8); width: 100%; margin: 0; padding: 0; list-style: none; }
+.mk-case-list-link {
+  display: flex; align-items: center; justify-content: center; min-height: var(--math-64); padding: 0 var(--math-14); box-sizing: border-box;
+  border-radius: var(--math-16); border: var(--math-1) solid var(--math-line); background: var(--math-panel); color: var(--math-ink);
+  font-size: var(--math-14-5); font-weight: 700; text-decoration: none; text-align: center; overflow-wrap: anywhere;
+}
+.mk-case-list-link:hover { border-color: var(--math-accent); }
+.mk-case-list-link:focus-visible { outline: var(--math-2) solid var(--math-accent); outline-offset: var(--mk-case-list-link-focus-visible-outline-offset); }

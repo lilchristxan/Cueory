@@ -1,0 +1,1 @@
+status: Full-size 2,000-item study-set tests (`tests/unit/study-set-full-size.test.ts`): verify import, export, and "Study this set as..." across flashcards, practice quiz, and fill-in for complete item accounting, immutability, and linear size/operation scaling.

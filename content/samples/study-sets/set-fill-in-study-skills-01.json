@@ -1,0 +1,75 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-fill-in-study-skills-01",
+  "title": "study-skills-01",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "cueory-sample"
+  },
+  "sample": true,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "honey",
+      "kind": "cloze",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "Bees make [[honey]] from flowers.",
+      "distractors": []
+    },
+    {
+      "id": "days",
+      "kind": "cloze",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "A week has seven [[days]].",
+      "distractors": []
+    },
+    {
+      "id": "pencil",
+      "kind": "cloze",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "You can erase a mark made with a [[pencil]].",
+      "distractors": []
+    },
+    {
+      "id": "umbrella",
+      "kind": "cloze",
+      "status": "sample",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "An [[umbrella]] keeps you dry in the rain.",
+      "distractors": []
+    }
+  ],
+  "ext": {
+    "fillInFile": {
+      "id": "study-skills-01",
+      "lesson": "study-skills-01"
+    }
+  }
+}

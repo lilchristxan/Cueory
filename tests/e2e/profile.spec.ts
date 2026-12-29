@@ -18,6 +18,59 @@ test.describe('/profile signed-out redirect', () => {
     await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
     expect(errors).toEqual([]);
   });
+
+  test('leaves before requesting any script chunk when signed out, and nothing fails', async ({ page }) => {
+    const chunksFromProfile: string[] = [];
+    const failed: string[] = [];
+    const cancelledByRedirect: string[] = [];
+    let leftProfile = false;
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame() && /\/signin/.test(frame.url())) leftProfile = true;
+    });
+    page.on('request', (request) => {
+      if (
+        !leftProfile &&
+        request.resourceType() === 'script' &&
+        new URL(request.url()).pathname.startsWith('/_astro/')
+      ) {
+        chunksFromProfile.push(request.url());
+      }
+    });
+    page.on('requestfailed', (request) => {
+      const reason = request.failure()?.errorText ?? '';
+      // WebKit reports resources canceled by the expected document redirect as "Load request cancelled".
+      // Chromium uses net::ERR_ABORTED for the same navigation teardown.
+      if (reason === 'net::ERR_ABORTED' || reason === 'Load request cancelled') {
+        cancelledByRedirect.push(request.url() + ' ' + reason);
+        return;
+      }
+      failed.push(request.url() + ' ' + reason);
+    });
+    await page.goto('/profile');
+    await expect(page).toHaveURL(/\/signin\?next=%2Fprofile$/);
+    await page.waitForLoadState('networkidle');
+    expect(chunksFromProfile).toEqual([]);
+    expect(failed).toEqual([]);
+    const { origin } = new URL(page.url());
+    expect(cancelledByRedirect.filter((entry) => new URL(entry.split(' ')[0]!).origin !== origin)).toEqual([]);
+  });
+
+  test('a visitor with a stored session gets every parked script file, in page order', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('cueory-auth', JSON.stringify({ access_token: 'test' })));
+    // Without an account service the page itself would leave for /signin; its scripts have started by then.
+    await page.route('**/signin**', (route) => route.abort());
+    const html = await (await page.request.get('/profile')).text();
+    const parked = [...html.matchAll(/data-module-src="([^"]+)"/g)].map((match) => match[1]!);
+    expect(parked.length).toBeGreaterThan(0);
+    await page.route('**/ProfilePage.*.js', (route) => route.abort());
+    await page.goto('/profile');
+    await expect
+      .poll(() => page.evaluate(() => [...document.querySelectorAll('script[type="module"][src]')].map((script) => script.getAttribute('src'))))
+      .toEqual(parked);
+    await expect(page.locator('template[data-module-src]')).toHaveCount(0);
+    const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname));
+    for (const file of parked) expect(loaded).toContain(file);
+  });
 });
 
 let fixtureCode: string;

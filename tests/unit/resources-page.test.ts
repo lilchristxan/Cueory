@@ -29,7 +29,7 @@ describe('support line component', () => {
   const line = read('../../src/components/SupportLine.astro');
 
   it("says we're still building and links 'support' to the configured tip page only", () => {
-    expect(line).toContain("we're still building. please");
+    expect(line).toContain("We're still building. Please");
     expect(line).toContain('our development.');
     expect(line).toContain('href={site.tipPageUrl}');
     expect(line).not.toMatch(/https?:\/\//i);

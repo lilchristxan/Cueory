@@ -1,0 +1,83 @@
+/* Medication kit: tablets, capsules and the pill tray. Colours come from the --mk-pill- tokens. */
+.mk-pill-svg { display: block; overflow: visible; max-width: 100%; height: auto; }
+.mk-pill { --_a: var(--mk-pill-white-a); --_b: var(--mk-pill-white-b); --_c: var(--mk-pill-white-c); }
+.mk-pill--white { --_a: var(--mk-pill-white-a); --_b: var(--mk-pill-white-b); --_c: var(--mk-pill-white-c); }
+.mk-pill--pink { --_a: var(--mk-pill-pink-a); --_b: var(--mk-pill-pink-b); --_c: var(--mk-pill-pink-c); }
+.mk-pill--yellow { --_a: var(--mk-pill-yellow-a); --_b: var(--mk-pill-yellow-b); --_c: var(--mk-pill-yellow-c); }
+.mk-pill--blue { --_a: var(--mk-pill-blue-a); --_b: var(--mk-pill-blue-b); --_c: var(--mk-pill-blue-c); }
+.mk-pill--green { --_a: var(--mk-pill-green-a); --_b: var(--mk-pill-green-b); --_c: var(--mk-pill-green-c); }
+.mk-pill--orange { --_a: var(--mk-pill-orange-a); --_b: var(--mk-pill-orange-b); --_c: var(--mk-pill-orange-c); }
+
+.mk-pill-s-a { stop-color: var(--_a); }
+.mk-pill-s-b { stop-color: var(--_b); }
+.mk-pill-s-c { stop-color: var(--_c); }
+.mk-pill-s-c2 { stop-color: color-mix(in srgb, var(--_c) 80%, black); }
+.mk-pill-edge-hi { stop-color: var(--mk-pill-gloss); stop-opacity: 0.8; }
+.mk-pill-edge-mid { stop-color: var(--_b); stop-opacity: 0.3; }
+.mk-pill-edge-lo { stop-color: color-mix(in srgb, var(--_c) 70%, black); stop-opacity: 0.85; }
+.mk-pill-hl-in { stop-color: var(--mk-pill-gloss); stop-opacity: 0.85; }
+.mk-pill-hl-out { stop-color: var(--mk-pill-gloss); stop-opacity: 0; }
+.mk-pill-shadow-in { stop-color: var(--mk-pill-shadow); stop-opacity: 0.8; }
+.mk-pill-shadow-out { stop-color: var(--mk-pill-shadow); stop-opacity: 0; }
+.mk-pill-seam-a { stop-color: black; stop-opacity: 0; }
+.mk-pill-seam-b { stop-color: black; stop-opacity: 0.38; }
+.mk-pill-chalk-a { stop-color: var(--mk-pill-chalk-a); }
+.mk-pill-chalk-b { stop-color: var(--mk-pill-chalk-b); }
+.mk-pill-chalk-c { stop-color: var(--mk-pill-chalk-c); }
+.mk-pill-cutface { stroke: var(--mk-pill-chalk-c); stroke-width: 0.5; stroke-linejoin: round; }
+.mk-pill-chalk-line { fill: none; stroke: var(--mk-pill-chalk-a); stroke-width: 2.2; stroke-opacity: 0.9; stroke-linejoin: round; }
+.mk-pill-gloss { fill: var(--mk-pill-gloss); opacity: 0.7; }
+.mk-pill-rim { fill: black; opacity: 0.1; }
+.mk-pill-lip { fill: none; stroke: black; stroke-opacity: 0.35; stroke-width: 1; }
+.mk-pill-score-dark { stroke: var(--mk-pill-deboss-dark); stroke-width: 1.6; stroke-linecap: round; }
+.mk-pill-score-light { stroke: var(--mk-pill-deboss-light); stroke-width: 1.2; stroke-linecap: round; }
+.mk-pill-imprint-dark { fill: var(--mk-pill-deboss-dark); font-family: var(--font-body); font-weight: 800; letter-spacing: 0.04em; }
+.mk-pill-imprint-light { fill: var(--mk-pill-deboss-light); font-family: var(--font-body); font-weight: 800; letter-spacing: 0.04em; }
+
+/* The tray */
+.mk-tray { display: grid; gap: var(--mk-pills-tray-gap); width: 100%; max-width: var(--mk-pills-tray-max-width); margin-inline: auto; }
+.mk-tray-scene { display: block; width: 100%; height: auto; }
+.mk-tray-mat-a { stop-color: var(--mk-pill-mat-a); }
+.mk-tray-mat-b { stop-color: var(--mk-pill-mat-b); }
+.mk-tray-mat-edge { fill: none; stroke: var(--mk-pill-mat-edge); stroke-width: 1.5; }
+.mk-tray-amber-a { stop-color: var(--mk-pill-amber-a); }
+.mk-tray-amber-b { stop-color: var(--mk-pill-amber-b); }
+.mk-tray-amber-c { stop-color: var(--mk-pill-amber-c); }
+.mk-tray-cap { fill: var(--mk-pill-cap); stroke: var(--mk-pill-mat-edge); stroke-width: 1; }
+.mk-tray-cap-rib { stroke: var(--mk-pill-mat-edge); stroke-width: 0.8; }
+.mk-tray-bottle-label { fill: var(--mk-pill-cap); opacity: 0.92; }
+.mk-tray-bottle-gloss { fill: var(--mk-pill-gloss); opacity: 0.5; }
+.mk-tray-spl-a { stop-color: var(--mk-pill-splitter-a); }
+.mk-tray-spl-b { stop-color: var(--mk-pill-splitter-b); }
+.mk-tray-spl-c { stop-color: var(--mk-pill-splitter-c); }
+.mk-tray-trough { fill: var(--mk-pill-trough); }
+.mk-tray-trough-in { stop-color: var(--mk-pill-trough); }
+.mk-tray-trough-out { stop-color: var(--mk-pill-splitter-b); }
+.mk-tray-lid { fill: var(--mk-pill-lid); stroke: var(--mk-pill-splitter-c); stroke-width: 1.2; }
+.mk-tray-hinge { fill: var(--mk-pill-splitter-c); }
+.mk-tray-blade-a { stop-color: var(--mk-pill-steel-a); }
+.mk-tray-blade-b { stop-color: var(--mk-pill-steel-b); }
+.mk-tray-glass-a { stop-color: var(--mk-pill-glass-a); }
+.mk-tray-glass-b { stop-color: var(--mk-pill-glass-b); }
+.mk-tray-glass-edge { fill: none; stroke: var(--mk-pill-glass-edge); stroke-width: 1.6; stroke-linejoin: round; }
+.mk-tray-tick { stroke: var(--mk-pill-tick); stroke-width: 1; stroke-linecap: round; }
+.mk-tray-glint { fill: var(--mk-pill-gloss); opacity: 0.55; }
+
+.mk-tray-count { margin: 0; text-align: center; font-weight: 700; font-size: var(--mk-pills-tray-count-size); color: var(--mk-pill-btn-ink); min-height: var(--mk-pills-tray-count-min-height); }
+.mk-tray-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mk-pills-tray-actions-gap); }
+.mk-tray-btn {
+  display: flex; align-items: center; justify-content: center; gap: var(--mk-pills-tray-btn-gap);
+  min-height: var(--tap-min); padding: var(--mk-pills-tray-btn-padding-1) var(--mk-pills-tray-btn-padding-2);
+  border: var(--mk-pills-tray-btn-border) solid var(--mk-pill-btn-line); border-radius: var(--mk-pills-tray-btn-border-radius);
+  background: var(--mk-pill-btn-bg); color: var(--mk-pill-btn-ink);
+  font: inherit; font-weight: 700; font-size: var(--mk-pills-tray-btn-size); line-height: 1.2; text-align: left; cursor: pointer;
+}
+.mk-tray-btn svg { flex: none; width: var(--mk-pills-tray-btn-svg-width); height: var(--mk-pills-tray-btn-svg-height); }
+.mk-tray-btn:hover:not(:disabled) { border-color: var(--mk-pill-btn-ink); }
+.mk-tray-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.mk-tray-btn:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.mk-tray-btn-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes mk-pill-drop { from { opacity: 0; transform: translateY(-22px); } to { opacity: 1; transform: translateY(0); } }
+.mk-pill-drop { animation: mk-pill-drop 0.28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .mk-pill-drop { animation: none; } }

@@ -7,6 +7,7 @@
 import InfoTip from './InfoTip.astro';
 import ModeIllustration from './ModeIllustration.astro';
 import type { StudyMode } from '../config/modes';
+import { sentenceCase } from '../lib/sentence-case';
 
 interface Props {
   mode: StudyMode;
@@ -28,8 +29,8 @@ const { mode, linkLabel, href } = Astro.props;
     <ModeIllustration mode={mode.id} />
   </div>
   <div class="-mt-2 mb-2 flex min-w-0 flex-wrap items-center">
-    <h3 class="min-w-0 wrap-anywhere text-lg font-semibold">{mode.name}</h3>
-    <InfoTip id={`mode-tile-${mode.id}-info`} label={mode.name} text={mode.text} />
+    <h3 class="min-w-0 wrap-anywhere text-lg font-semibold">{sentenceCase(mode.name)}</h3>
+    <InfoTip id={`mode-tile-${mode.id}-info`} label={mode.name} text={sentenceCase(mode.text)} />
   </div>
   {href ? (
     <a
@@ -41,7 +42,7 @@ const { mode, linkLabel, href } = Astro.props;
     </a>
   ) : (
     <p class="mt-auto flex min-h-11 items-center rounded-md border border-line bg-page px-3 py-2 text-sm font-medium text-ink-soft">
-      coming soon
+      Coming soon
     </p>
   )}
 </article>

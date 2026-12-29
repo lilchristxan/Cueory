@@ -78,4 +78,41 @@ describe('focusBack', () => {
     expect(() => { while (raf.run()); }).not.toThrow();
     vi.unstubAllGlobals();
   });
+
+  it('waits until an inert ancestor clears and focuses on late WebKit frames', () => {
+    const raf = frames();
+    const page = fakePage(1);
+    let inert = true;
+    (page.el as unknown as { closest: (sel: string) => unknown }).closest = () => (inert ? {} : null);
+    focusBack(() => page.el, undefined, page.doc);
+    for (let i = 0; i < 8; i += 1) expect(raf.run()).toBe(true);
+    expect(page.attempts()).toBe(0);
+    inert = false;
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves focus where the person put it before the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1, true);
+    focusBack(() => page.el, 6, page.doc);
+    page.other();
+    const chosen = page.doc.activeElement;
+    while (raf.run());
+    expect(page.attempts()).toBe(0);
+    expect(page.doc.activeElement).toBe(chosen);
+    vi.unstubAllGlobals();
+  });
+
+  it('returns focus from the closing window on the first frame', () => {
+    const raf = frames();
+    const page = fakePage(1, true);
+    focusBack(() => page.el, 6, page.doc);
+    while (raf.run());
+    expect(page.attempts()).toBe(1);
+    expect(page.doc.activeElement).toBe(page.el);
+    vi.unstubAllGlobals();
+  });
 });

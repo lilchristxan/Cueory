@@ -53,10 +53,10 @@ test.describe('Task 422: privacy page', () => {
     await page.goto('/privacy');
     const main = page.getByRole('main');
 
-    const progress = main.locator('a[href="/progress"]').first();
+    const progress = main.locator('a[href="/account"]').first();
     await expect(progress).toBeVisible();
     await progress.click();
-    await expect(page).toHaveURL(/\/progress\/?$/);
+    await expect(page).toHaveURL(/\/account\/?$/);
     await expect(page.getByRole('main')).toBeVisible();
 
     await page.goBack();

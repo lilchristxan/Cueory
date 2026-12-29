@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { markPanelsSeen } from './clock';
+import { keepSkyStill, markPanelsSeen } from './clock';
 import { sizeOf } from './projects';
 
 /*
@@ -11,6 +11,7 @@ import { sizeOf } from './projects';
 
 test.beforeEach(async ({ page }, info) => {
   if (info.title === 'the launch-updates pop-up') return;
+  await keepSkyStill(page);
   await page.clock.setFixedTime(new Date('2026-11-01T15:00:00'));
   await markPanelsSeen(page);
 });
@@ -87,6 +88,7 @@ test('the launch-updates pop-up', async ({ page }) => {
   // The pop-up comes 10 seconds into a visit by the page's clock; start fresh, with the clock under the test's control.
   // Paused, so only the test moves the page's clock. The promo panel counts as shown so it does not come first.
   const start = new Date('2026-11-01T15:00:00').getTime();
+  await keepSkyStill(page);
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start + 1_000);
   await page.addInitScript(() => {

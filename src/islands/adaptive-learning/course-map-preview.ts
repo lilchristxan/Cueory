@@ -8,9 +8,9 @@ import { courseGuide, type CourseGuide, type LessonState, type StartedLesson, ty
 import { emptyProgress, recordModuleAnswer, type ModuleProgress, type ModuleShape, type Stage } from './module-path';
 
 export const SCENARIOS = [
-  { id: 'start', label: 'just starting' },
-  { id: 'midway', label: 'midway with a review due' },
-  { id: 'unit-one', label: 'most of unit 1 done' },
+  { id: 'start', label: 'Just starting' },
+  { id: 'midway', label: 'Midway with a review due' },
+  { id: 'unit-one', label: 'Most of unit 1 done' },
 ] as const;
 export type ScenarioId = (typeof SCENARIOS)[number]['id'];
 
@@ -62,13 +62,13 @@ export function sampleProgress(units: readonly MapUnit[], scenario: ScenarioId):
 }
 
 const STAGE_NAMES: Readonly<Record<Stage, string>> = {
-  input: 'watch and read',
-  practice: 'practice activities',
-  diagnostic: 'diagnostic quiz',
-  adaptive: 'adaptive practice',
-  ready: 'ready for the practice test',
-  deeper: 'going deeper',
-  exam: 'module exam',
+  input: 'Watch and read',
+  practice: 'Practice activities',
+  diagnostic: 'Diagnostic quiz',
+  adaptive: 'Adaptive practice',
+  ready: 'Ready for the practice test',
+  deeper: 'Going deeper',
+  exam: 'Module exam',
   complete: 'complete',
 };
 
@@ -76,7 +76,7 @@ const STAGE_NAMES: Readonly<Record<Stage, string>> = {
 export function lessonWord(state: LessonState): string {
   if (state === 'not started' || state === 'coming soon' || state === 'complete') return state;
   if (state === 'ready') return 'ready';
-  return `in progress: ${STAGE_NAMES[state]}`;
+  return `In progress: ${STAGE_NAMES[state]}`;
 }
 
 export interface LessonView { id: string; title: string; word: string; state: LessonState; reviewDue: boolean }

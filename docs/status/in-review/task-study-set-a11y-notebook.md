@@ -1,0 +1,1 @@
+status: in review — the notebook's import, export, page menus, search and Trash work by keyboard alone: focus moves into the pages drawer and back, a moved or deleted page never loses the keyboard's place, and a page added or a file it cannot read is announced

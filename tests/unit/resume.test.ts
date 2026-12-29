@@ -365,10 +365,10 @@ describe('accessible resume surfaces', () => {
     saveResume(storage, draft(), NOW);
     const html = renderToStaticMarkup(createElement(ContinueStrip, { snapshot: readResume(storage, NOW)! }));
     expect(html).toContain('href="/learn/study-skills/cards"');
-    expect(html).toContain('aria-label="continue studying"');
+    expect(html).toContain('aria-label="Continue studying"');
     expect(html).toContain('4/20');
     expect(html).toContain('max="20"');
-    expect(html).toContain('aria-label="saved study progress"');
+    expect(html).toContain('aria-label="Saved study progress"');
     expect(html).not.toContain('https://');
   });
 
@@ -381,9 +381,9 @@ describe('accessible resume surfaces', () => {
       onContinue: () => {},
       onStartOver: () => {},
     }));
-    expect(html).toContain('pick up where you left off?');
-    expect(html).toContain('continue question 4');
-    expect(html).toContain('start over');
+    expect(html).toContain('Pick up where you left off?');
+    expect(html).toContain('Continue question 4');
+    expect(html).toContain('Start over');
     expect(html).toContain('<button');
     expect(html).toContain('aria-labelledby="cueory-resume-heading"');
     expect(html).not.toContain('right-answer');

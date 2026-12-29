@@ -92,7 +92,7 @@ describe('organizer play', () => {
     for (const item of set.items) state = placeItem(state, item.id, item.group);
     state = check(state, set);
     expect(isDone(state)).toBe(true);
-    expect(summary(state)).toBe('all 4 sorted in 1 try.');
+    expect(summary(state)).toBe('All 4 sorted in 1 try.');
     expect(check(state, set)).toBe(state);
     expect(canCheck(state)).toBe(false);
     expect(startOrganizer(set, 3).locked).toEqual([]);
@@ -101,7 +101,7 @@ describe('organizer play', () => {
     let state = check(placeItem(startOrganizer(set, 1), 'apple', 'color'), set);
     for (const item of set.items) state = placeItem(state, item.id, item.group);
     state = check(state, set);
-    expect(summary(state)).toBe('all 4 sorted in 2 tries.');
+    expect(summary(state)).toBe('All 4 sorted in 2 tries.');
   });
   it('handles ids that overlap object property names without prototype access', () => {
     const data = copy(); data.items[0]!.id = '__proto__';

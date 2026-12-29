@@ -135,7 +135,7 @@ export default function ShareDialog({ game, open, onClose, description, payload,
   }, [open]);
 
   // Modal: the page behind is inert and cannot scroll; focus is trapped, and goes back when it closes.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !scrim.current) return;
     wasOpen.current = true;
     const restoreInert = inertOutside(scrim.current, document.body);

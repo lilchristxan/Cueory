@@ -18,7 +18,7 @@ describe('sitewide question pages', () => {
     const source = read('src/islands/LearnSession.tsx');
     expect(source).toContain('<SpeakButton');
     expect(source).toContain('data-testid="learn-flag"');
-    expect(source).toContain("don't know?");
+    expect(source).toContain("Don't know?");
     expect(source).not.toContain('<QuestionActions');
   });
   it.each(islands)('%s uses the shared bottom row', (path) => {
@@ -31,9 +31,16 @@ describe('sitewide question pages', () => {
     expect(source).toContain('<CrossOutButton');
     expect(source).toContain('useChoiceShortcuts');
   });
-  it('has one read-aloud system: the bottom row uses readaloud.ts, which builds on anatomyspeech.ts', () => {
-    expect(read('src/islands/QuestionParts.tsx')).toContain("from './readaloud'");
-    expect(read('src/islands/readaloud.ts')).toContain("from './anatomyspeech'");
+  it('has one read-aloud system: the bottom row, card and math board use the shared control', () => {
+    expect(read('src/islands/QuestionParts.tsx')).toContain("import('./question-shell/QuestionReadAloudButton')");
+    expect(read('src/islands/SpeakButton.tsx')).toContain("from './question-shell/CardReadAloudButton'");
+    expect(read('src/islands/ScratchBoard.tsx')).toContain('<MathReadAloudButton text={speech}');
+    for (const skin of ['Card', 'Math', 'Question']) {
+      expect(read(`src/islands/question-shell/${skin}ReadAloudButton.tsx`)).toContain("from './ReadAloudButton'");
+    }
+    expect(read('src/islands/question-shell/ReadAloudButton.tsx')).toContain("from './useReadAloud'");
+    expect(read('src/islands/readaloud.ts')).toContain("from '../lib/read-aloud'");
+    expect(read('src/lib/math-board/speech.ts')).toContain("from '../read-aloud'");
     expect(read('src/islands/QuestionParts.tsx')).not.toContain('speechSynthesis');
   });
   it('gives every icon button an accessible name, a 44 px target and no tooltip-only meaning', () => {

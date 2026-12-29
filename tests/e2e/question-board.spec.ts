@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectMenuItem, openMoreTools, toggleRace, toggleTools } from './board-tools';
+import { expectMenuItem, openMoreTools, openTools, pickTool, toggleRace, toggleTools } from './board-tools';
 
 /**
  * The scratch board around the question box on the ordinary study pages (28 Nov 2026): the background outside the box is a
@@ -56,11 +56,9 @@ async function freeSpot(page: Page): Promise<{ x: number; y: number }> {
   });
 }
 
-/** Hands the page back to the question: the pointer tool (side palette), or a second tap on the highlighter (bottom strip). */
+/** Hands the page back to the question: a second tap on the covering tool that is on. */
 async function giveBack(page: Page) {
-  const pointer = page.getByRole('button', { name: 'pointer: stop writing' });
-  if (await pointer.count()) await pointer.click();
-  else await page.getByRole('button', { name: 'highlighter' }).click();
+  await page.getByTestId('tool-hi').click();
 }
 
 async function scribble(page: Page, at: { x: number; y: number }) {
@@ -108,7 +106,7 @@ for (const theme of ['light', 'dark'] as const) {
         const s = getComputedStyle(el);
         return { color: s.backgroundColor, image: s.backgroundImage };
       });
-      await page.getByRole('button', { name: 'marker' }).click();
+      await pickTool(page, 'pen');
       const at = await freeSpot(page);
       await scribble(page, at);
       const stroke = page.getByTestId('board-strokes').locator('path').first();
@@ -135,17 +133,17 @@ for (const theme of ['light', 'dark'] as const) {
       await scribble(page, at);
       await expect(pad).toHaveAttribute('data-strokes', '1');
       await expect(page.getByTestId('board-strokes').locator('path')).toHaveCount(1);
-      await page.getByRole('button', { name: 'undo', exact: true }).click();
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
       await openMoreTools(page);
-      await page.getByRole('button', { name: 'redo', exact: true }).click();
+      await page.getByRole('button', { name: 'Redo', exact: true }).click();
       await expect(pad).toHaveAttribute('data-strokes', '1');
-      await page.getByRole('button', { name: 'wipe the board clean' }).click();
+      await page.getByRole('button', { name: 'Wipe the board clean' }).click();
       await expect(pad).toHaveAttribute('data-strokes', '0');
       // The paper button cycles the paper without changing the question.
       const paper = page.getByTestId('board-paper');
       const before = await paper.getAttribute('data-paper');
-      await page.getByRole('button', { name: /^paper:/ }).click();
+      await page.getByRole('button', { name: /^Paper:/ }).click();
       expect(await paper.getAttribute('data-paper')).not.toBe(before);
       await expect(page.getByTestId('learn-panel')).toBeVisible();
     });
@@ -155,16 +153,17 @@ for (const theme of ['light', 'dark'] as const) {
       const box = (await page.getByTestId('learn-panel').boundingBox())!;
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.getByTestId('learn-panel').scrollIntoViewIfNeeded();
-      await page.getByRole('button', { name: 'highlighter' }).click();
+      await pickTool(page, 'hi');
       // No floating hint: the selected tool says in its own name that a second tap hands the page back.
       await expect(page.getByTestId('board-hint')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Highlighter, selected; tap again to answer$/ }).first()).toBeVisible();
       const now = (await page.getByTestId('learn-panel').boundingBox())!;
       void box;
       const y = now.y + Math.min(now.height / 2, 100);
-      await page.mouse.move(now.x + 30, y);
+      // The open bar sits at the left (over the box on a phone), so the mark is made toward the right.
+      await page.mouse.move(now.x + now.width - 150, y);
       await page.mouse.down();
-      await page.mouse.move(now.x + Math.min(now.width - 30, 200), y, { steps: 6 });
+      await page.mouse.move(now.x + now.width - 30, y, { steps: 6 });
       await page.mouse.up();
       await expect(page.getByTestId('box-marks').locator('path')).toHaveCount(1);
       // Handing the page back to the question: the pointer, and the card answers again.
@@ -205,8 +204,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByText('question 1 of 1')).toBeVisible();
       // Reading order: the check button is reached before any writing tool.
       const order = await page.evaluate(() => {
-        const check = document.querySelector('[data-testid="question-actions"] button[aria-label="check"]')!;
-        const tool = document.querySelector('[data-testid="tool-pen"]')!;
+        const check = document.querySelector('[data-testid="question-actions"] button[aria-label="Check"]')!;
+        const tool = document.querySelector('[data-bt-open]')!;
         return check.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING ? 'question first' : 'tools first';
       });
       expect(order).toBe('question first');
@@ -217,12 +216,14 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('radio').first()).toBeChecked();
       await check.focus();
       await page.keyboard.press('Enter');
-      await expect(page.getByText('right.').first()).toBeVisible();
-      // Every board tool is a real button with a name, reachable by keyboard.
-      // The phone and tablet strip is the approved short set (no pencil); the side palette has all five tools.
-      const tools = page.viewportSize()!.width >= 960 ? ['marker', 'pencil'] : ['marker'];
+      await expect(page.getByText('Right.').first()).toBeVisible();
+      // Every board tool is a real button with a name, reachable by keyboard: the bar opens from one button.
+      await openTools(page);
+      for (const name of ['pen', 'highlighter', 'shapes', 'select an area', 'eraser']) {
+        await expect(page.getByRole('button', { name }).first()).toBeAttached();
+      }
       await openMoreTools(page); // on a phone redo, zoom and clear are in the dock's More tools popover
-      for (const name of [...tools, 'highlighter', 'eraser', 'undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in']) {
+      for (const name of ['undo', 'redo', 'wipe the board clean', 'zoom out: more room to write', 'zoom in']) {
         await expect(page.getByRole('button', { name }).first()).toBeAttached();
       }
       // The eye: its own button, or on a phone the More menu's item.
@@ -234,7 +235,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByRole('button', { name: 'hide the tools for a clean board' }).first()).toBeAttached();
       }
       // Pressing a tool with the keyboard works.
-      const marker = page.getByRole('button', { name: 'highlighter' }).first();
+      const marker = page.getByTestId('tool-hi');
       await marker.focus();
       await page.keyboard.press('Enter');
       await expect(marker).toHaveAttribute('aria-pressed', 'true');
@@ -249,33 +250,36 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('calc-button')).toHaveCount(0);
       await expect(page.getByTestId('rounding-button')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'calculator' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'rounding settings' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Rounding settings' })).toHaveCount(0);
     });
 
     test('hiding the tools while the highlighter is on lets taps reach the answers, and the tool returns', async ({ page }) => {
       await open(page, questionsRoute, theme);
-      await page.getByRole('button', { name: 'highlighter' }).first().click();
+      await pickTool(page, 'hi');
       await toggleTools(page);
       await page.getByRole('radio').first().click({ timeout: 5000 });
       await expect(page.getByRole('radio').first()).toBeChecked();
       await toggleTools(page);
-      await expect(page.getByRole('button', { name: 'highlighter' }).first()).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('tool-hi')).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('hide tools (the eye) clears the board for writing room, and tachyyy shows a clock', async ({ page }) => {
       await open(page, learnRoute, theme);
       const eye = page.getByTestId('focus');
       const phone = page.viewportSize()!.width < 640;
-      await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
+      await openTools(page);
+      await expect(page.getByTestId('tool-pen')).toBeVisible();
       await toggleTools(page);
       // The eye's own button is hidden on a phone, where the More menu's item does the same job and shows the state in its name.
       if (phone) await expectMenuItem(page, 'Show the tools');
       else await expect(eye).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('button', { name: 'marker' })).toHaveCount(0);
+      await expect(page.getByTestId('tool-pen')).toHaveCount(0);
+      await expect(page.getByTestId('tools-open')).toHaveCount(0);
       await expect(page.locator('[data-testid="zoom-out"]:visible')).toHaveCount(0);
       await toggleTools(page);
       if (phone) await expectMenuItem(page, 'Hide the tools');
-      await expect(page.getByRole('button', { name: 'marker' })).toBeVisible();
+      await openTools(page);
+      await expect(page.getByTestId('tool-pen')).toBeVisible();
       const tach = page.getByTestId('tachyyy-button');
       if (phone) await expectMenuItem(page, 'Tachyyy mode', false);
       else await expect(tach).toHaveAccessibleName('tachyyy mode: race the clock');
@@ -291,8 +295,8 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, learnRoute, theme);
       let results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-      // With the highlighter selected too.
-      await page.getByRole('button', { name: 'highlighter' }).click();
+      // With the bar open and the highlighter selected too.
+      await pickTool(page, 'hi');
       await expect(page.getByTestId('board-hint')).toHaveCount(0);
       results = await new AxeBuilder({ page }).withTags(axeTags).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
@@ -314,8 +318,6 @@ test('palm rejection and pen pressure carry over from the practice board', async
       send('pointermove', { pointerId: id, pointerType, pressure, clientX: x + 80, clientY: y + dy });
       send('pointerup', { pointerId: id, pointerType, pressure: 0, clientX: x + 80, clientY: y + dy });
     };
-    (document.querySelector('[aria-label="pencil"]') as HTMLButtonElement).click();
-    await new Promise((res) => setTimeout(res, 50));
     stroke('pen', 0.1, 11, 0);
     stroke('pen', 0.95, 12, 60);
     await new Promise((res) => setTimeout(res, 100));

@@ -24,7 +24,7 @@ export function continueBarView(snapshot: unknown, today: Date): ContinueBarView
     return {
       href: checked.page,
       title,
-      accessibleLabel: `continue ${title}, ${resumePosition(checked)}`,
+      accessibleLabel: `Continue ${title}, ${resumePosition(checked)}`,
       current: checked.itemIndex + 1,
       total: checked.totalItems,
       expiresAt: checked.savedAt + RESUME_TTL_MS,

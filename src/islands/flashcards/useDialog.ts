@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 /**
  * A modal's keyboard behaviour: focus moves in when it opens, Tab stays inside, Escape closes, and focus goes back to
- * the control that opened it.
+ * the control that opened it. A click on a blank part of the dialog drops focus to the page, so Tab brings it back in.
  */
 export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => void, first?: RefObject<HTMLElement | null>): void {
   const close = useRef(onClose);
@@ -24,10 +24,11 @@ export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => voi
       if (items.length === 0) return;
       const start = items[0]!;
       const end = items[items.length - 1]!;
-      if (event.shiftKey && document.activeElement === start) {
+      const inside = Boolean(root?.contains(document.activeElement));
+      if (event.shiftKey && (!inside || document.activeElement === start)) {
         event.preventDefault();
         end.focus();
-      } else if (!event.shiftKey && document.activeElement === end) {
+      } else if (!event.shiftKey && (!inside || document.activeElement === end)) {
         event.preventDefault();
         start.focus();
       }

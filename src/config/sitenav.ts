@@ -52,6 +52,13 @@ export const drawerPrimaryLinks: readonly DrawerLink[] = [
   { href: '/about', label: 'about' },
 ];
 
+/** The "home" row leads the side bar on every page except the home page itself. */
+export const drawerHomeLink: DrawerLink = { href: '/', label: 'home' };
+
+export function isHomePath(pathname: string): boolean {
+  return pathname === '' || pathname === '/' || pathname === '/index.html';
+}
+
 /**
  * The links section of the about page. "how to use cueory" is a draft page, so it is linked only in builds that may show
  * drafts (never on the live site); the legal pages follow the footer's approval rule (#747, via `visibleFooterLinks`).
@@ -62,7 +69,7 @@ export const aboutPageLinks: readonly DrawerLink[] = [
   { href: '/coming-soon', label: 'coming soon + mailing list' },
   { href: '/message', label: 'contact us' },
   { href: '/support#advertise', label: 'advertise with us' },
-  { href: '/progress', label: 'my progress' },
+  { href: '/profile', label: 'my progress' },
   { href: '/privacy', label: 'privacy' },
   { href: '/terms', label: 'terms' },
   { href: '/disclaimer', label: 'disclaimer' },

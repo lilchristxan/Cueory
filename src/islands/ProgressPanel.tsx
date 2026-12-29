@@ -83,7 +83,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
   if (!storage) {
     return (
       <p className="text-lg">
-        this browser isn’t letting cueory save anything (a private window or strict settings), so nothing is kept here.
+        This browser isn’t letting cueory save anything (a private window or strict settings), so nothing is kept here.
       </p>
     );
   }
@@ -91,35 +91,35 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
   return (
     <div>
       <section aria-labelledby="answers-heading" className="rounded-xl border border-line bg-surface p-5">
-        <h2 id="answers-heading" className="text-xl">your setup answers</h2>
+        <h2 id="answers-heading" className="text-xl">Your setup answers</h2>
         {course || examDate ? (
           <ul className="mt-3 space-y-1">
-            <li>course: {course ? COURSES.find((c) => c.id === course)!.label : 'not picked'}</li>
-            <li>exam: {examDate ? examDateWords(examDate) : 'no date'}</li>
+            <li>Course: {course ? COURSES.find((c) => c.id === course)!.label : 'Not picked'}</li>
+            <li>Exam: {examDate ? examDateWords(examDate) : 'No date'}</li>
           </ul>
         ) : (
-          <p className="mt-3 text-ink-soft">{done ? 'you skipped these.' : 'you haven’t answered them yet.'}</p>
+          <p className="mt-3 text-ink-soft">{done ? 'You skipped these.' : 'You haven’t answered them yet.'}</p>
         )}
         {countdown && <p className="mt-3 text-ink-soft">{countdown}</p>}
         {syncNote && <p className="mt-3 text-ink-soft" role="status" data-testid="exam-sync">{syncNote}</p>}
         {setupHref && (
           <p className="mt-3">
-            <a href={setupHref}>{course || examDate ? 'change your answers' : 'answer two quick questions'}</a>
+            <a href={setupHref}>{course || examDate ? 'Change your answers' : 'Answer two quick questions'}</a>
           </p>
         )}
       </section>
 
       <section aria-labelledby="decks-heading" className="mt-section">
-        <h2 id="decks-heading" className="text-xl">card decks</h2>
+        <h2 id="decks-heading" className="text-xl">Card decks</h2>
         {!view.hasSavedDecks && (
-          <p className="mt-3 text-ink-soft">nothing saved yet. piles and stars from card decks show up here.</p>
+          <p className="mt-3 text-ink-soft">Nothing saved yet. Piles and stars from card decks show up here.</p>
         )}
         {view.overall.total > 0 && (
           <div className="mt-4 rounded-xl border border-line bg-surface p-5">
-            <h3 className="text-lg">across current decks</h3>
+            <h3 className="text-lg">Across current decks</h3>
             <div className="mt-3 flex flex-wrap items-center gap-4">
               <ProgressRing
-                label="overall card progress"
+                label="Overall card progress"
                 know={view.overall.know}
                 learning={view.overall.learning}
                 notStarted={view.overall.notStarted}
@@ -148,7 +148,7 @@ export default function ProgressPanel({ decks, setupHref = '/start' }: Props) {
                     {line.know} know it · {line.learning} still learning · {plural(line.starred, 'star', 'stars')}
                   </span>
                   <span className="mt-1 block text-sm text-ink-soft">
-                    {line.notStarted === null ? 'not started: unknown for this retired deck' : <>{line.notStarted} not started</>}
+                    {line.notStarted === null ? 'Not started: unknown for this retired deck' : <>{line.notStarted} not started</>}
                   </span>
                 </div>
               </div>

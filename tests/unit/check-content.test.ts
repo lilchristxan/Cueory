@@ -1,12 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { describeIssue, fileProblems, lessonReport, type Issue } from '../../scripts/check-content/report';
 import { buildCatalog } from '../../src/lessons/catalog';
 
 const script = new URL('../../scripts/check-content.mjs', import.meta.url).pathname;
+
+/** Counts the .json and .csv files the checker walks (hidden entries and node_modules skipped), so new content needs no test edit. */
+function countContentFiles(folder: string): number {
+  return readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => {
+    const parts = relative(folder, join(entry.parentPath, entry.name)).split(sep);
+    return entry.isFile() && /\.(json|csv)$/i.test(entry.name) && !parts.some((part) => part.startsWith('.') || part === 'node_modules');
+  }).length;
+}
 
 /** Runs the checker as Christian would, and returns what it printed and its exit code. */
 function run(args: string[], cwd?: string): { code: number; out: string } {
@@ -168,7 +176,7 @@ describe('node scripts/check-content.mjs', () => {
 
     const repoContent = run(['content']);
     expect(repoContent.code).toBe(0);
-    expect(repoContent.out).toContain('checked 82 files in content');
+    expect(repoContent.out).toContain(`checked ${countContentFiles('content')} files in content`);
     expect(repoContent.out).toContain('no problems found');
 
     for (const seedPath of [

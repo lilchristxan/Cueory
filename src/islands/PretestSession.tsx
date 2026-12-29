@@ -33,7 +33,7 @@ export default function PretestSession({ src }: { src: string }) {
       .catch(() => { if (!off) setData('failed'); });
     return () => { off = true; };
   }, [src]);
-  if (!data) return <p role="status" className="text-sm text-ink-soft">loading the sample pre-test…</p>;
+  if (!data) return <p role="status" className="text-sm text-ink-soft">Loading the sample pre-test…</p>;
   if (data === 'failed') return <p role="alert">The sample pre-test could not be loaded. Reload the page to try again.</p>;
   return <Body data={data} />;
 }

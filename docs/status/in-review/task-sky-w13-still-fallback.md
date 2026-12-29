@@ -1,1 +1,0 @@
-status: w13 (#1545), eight token-backed still-sky gradients selected from solar altitude and azimuth, with static weather shading and unit tests. Mount (w14) owns initial state, canvas and capability detection; use an empty data-sky-fallback attribute on the decorative background, import sky.css and call applySkyFallback(element, state) before WebGL setup and on state changes.

@@ -23,5 +23,5 @@ export function anatomyTriangleNote(
     return perModelNote;
   }
 
-  return `whole-body view has ${triangles.toLocaleString()} loaded triangles across ${loadedFiles} model files. The ${MAX_TRIANGLES.toLocaleString()}-triangle phone budget applies to each file, not their combined total. Showing many layers may slow down phones.`;
+  return `Whole-body view has ${triangles.toLocaleString()} loaded triangles across ${loadedFiles} model files. The ${MAX_TRIANGLES.toLocaleString()}-triangle phone budget applies to each file, not their combined total. Showing many layers may slow down phones.`;
 }

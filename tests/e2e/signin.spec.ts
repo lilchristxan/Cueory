@@ -415,9 +415,12 @@ test.describe('sign-in callback with fake shared auth', () => {
     ]);
   });
 
-  test('sends an unsafe next value to /progress', async ({ page }) => {
+  test('sends an unsafe next value to /profile', async ({ page }) => {
+    // /profile sends a signed-out visitor to sign-in, and this fixture's session lives only in memory, so stub the
+    // destination: the test checks where the callback goes, not the profile page itself.
+    await page.route('**/profile', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>profile</title><p>arrived</p>' }));
     await fixture(page, `mode=callback&code=fake-code-1&next=${encodeURIComponent('//evil.example')}`);
-    await page.waitForURL(url => url.pathname === '/progress');
+    await page.waitForURL(url => url.pathname === '/profile');
   });
 
   for (const [label, query, exchanged] of [

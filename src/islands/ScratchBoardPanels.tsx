@@ -119,9 +119,9 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
   };
 
   return (
-    <section ref={panelRef} className="mb-panel" data-p="calc" data-keys={keysHidden ? 'hidden' : 'shown'} aria-label="calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
+    <section ref={panelRef} className="mb-panel" data-p="calc" data-keys={keysHidden ? 'hidden' : 'shown'} aria-label="Calculator" onKeyDown={onCalcKeys} data-testid="calc-panel">
       <div className="mb-panel-head">
-        <button type="button" className="mb-grab" aria-label="calculator, move with arrow keys" data-testid="calc-grab"
+        <button type="button" className="mb-grab" aria-label="Calculator, move with arrow keys" data-testid="calc-grab"
           onPointerDown={(e) => { delete e.currentTarget.dataset.kb; onGrabDown(e); }} onBlur={(e) => { delete e.currentTarget.dataset.kb; }} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd} onKeyDown={onGrabKey}>
           <svg className="mb-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
             <circle cx="4" cy="3" r="1.3" /><circle cx="10" cy="3" r="1.3" /><circle cx="4" cy="7" r="1.3" /><circle cx="10" cy="7" r="1.3" /><circle cx="4" cy="11" r="1.3" /><circle cx="10" cy="11" r="1.3" />
@@ -129,7 +129,7 @@ export function CalculatorPanel({ calc, setCalc, onClose }: { calc: CalcState; s
           <Lab>Calculator</Lab>
         </button>
         <button type="button" className="mb-calc-toggle" onClick={toggleKeys} data-testid="calc-keys-toggle">{keysHidden ? 'Show keys' : 'Hide keys'}</button>
-        <IconButton icon="close" label="close the calculator" variant="bare" isize={18} onClick={close} />
+        <IconButton icon="close" label="Close the calculator" variant="bare" isize={18} onClick={close} />
       </div>
       <output className="mb-calc-screen" aria-live="polite">
         <span className="mb-calc-top">{disp.top}</span>

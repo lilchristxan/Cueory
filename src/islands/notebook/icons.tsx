@@ -5,6 +5,7 @@ const paths: Record<string, ReactNode> = {
   sidebar: (<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>),
   search: (<><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></>),
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   page: (<><path d="M7 3h8l4 4v14H7z" /><path d="M14 3v5h5" /></>),
   notebook: (<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3v18M12.5 8h3.5" /></>),
   down: <path d="M6 9l6 6 6-6" />,

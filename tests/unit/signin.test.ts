@@ -29,27 +29,27 @@ describe('checkEmail', () => {
 describe('safeNext', () => {
   const origin = 'https://cueory.example';
   it.each([
-    ['/', '/'], ['/progress', '/progress'], ['/learn/study-skills?mode=cards#start', '/learn/study-skills?mode=cards#start'],
-    ['/learn/../progress', '/progress'], ['/notes/a%20b', '/notes/a%20b'],
-    ['/progress?next=https%3A%2F%2Felsewhere.test', '/progress?next=https%3A%2F%2Felsewhere.test'],
+    ['/', '/'], ['/profile', '/profile'], ['/learn/study-skills?mode=cards#start', '/learn/study-skills?mode=cards#start'],
+    ['/learn/../profile', '/profile'], ['/notes/a%20b', '/notes/a%20b'],
+    ['/profile?next=https%3A%2F%2Felsewhere.test', '/profile?next=https%3A%2F%2Felsewhere.test'],
   ])('keeps %j on the same origin', (input, expected) => {
     const result = safeNext(input, origin);
     expect(result).toBe(expected);
     expect(new URL(result, origin).origin).toBe(origin);
   });
   it.each([undefined, null, 42, {}, '', ' ', 'progress', '//evil.com', '///evil.com', 'https://evil.com',
-    'https://cueory.example/progress', 'javascript:alert(1)', '/\\evil', '\\evil.com', '/\tevil', '/\nevil',
-    '/\u0000evil', '/\u007fevil', ' /progress', '/progress ', '/a/..//evil.com', '/%2f%2fevil.com',
+    'https://cueory.example/profile', 'javascript:alert(1)', '/\\evil', '\\evil.com', '/\tevil', '/\nevil',
+    '/\u0000evil', '/\u007fevil', ' /profile', '/profile ', '/a/..//evil.com', '/%2f%2fevil.com',
     '/%5cevil.com', '/%00evil', '/%0aevil', '/%7fevil', '/%zz', '/' + 'a'.repeat(1999), 'a'.repeat(2000)])(
-    'falls back for %j', input => { expect(safeNext(input, origin)).toBe('/progress'); },
+    'falls back for %j', input => { expect(safeNext(input, origin)).toBe('/profile'); },
   );
   it('bounds destinations at 1024 characters', () => {
     const longest = '/' + 'a'.repeat(1023);
     expect(safeNext(longest, origin)).toBe(longest);
-    expect(safeNext(longest + 'a', origin)).toBe('/progress');
+    expect(safeNext(longest + 'a', origin)).toBe('/profile');
   });
   it.each(['', 'not a URL', 'javascript:alert(1)', 'data:text/plain,hello'])('refuses invalid origin %j', origin => {
-    expect(safeNext('/learn', origin)).toBe('/progress');
+    expect(safeNext('/learn', origin)).toBe('/profile');
   });
   it('supports a local preview origin including its port', () => {
     expect(safeNext('/learn', 'http://localhost:4322')).toBe('/learn');
@@ -81,7 +81,7 @@ describe('auth request contracts', () => {
     const password = ' ' + 'x'.repeat(10) + ' ';
     const result = await performAuthAction(auth, 'signup', { ...valid, password }, origin, '//outside.test');
     expect(auth.signUp).toHaveBeenCalledExactlyOnceWith({ email: valid.email.trim(), password,
-      options: { emailRedirectTo: callbackUrl(origin, '/progress'), data: { display_name: 'Student Example' } } });
+      options: { emailRedirectTo: callbackUrl(origin, '/profile'), data: { display_name: 'Student Example' } } });
     expect(result).toEqual({ kind: 'feedback', message: signInMessage('signup-sent'), cooldown: true });
     expect(JSON.stringify(result)).not.toContain(password);
   });
@@ -91,24 +91,24 @@ describe('auth request contracts', () => {
     [{ ...valid, password: 'x'.repeat(9) }, 'password'], [{ ...valid, password: '🙂'.repeat(19) }, 'password'],
   ] as const)('does not send invalid signup data %#', async (input, field) => {
     const auth = makeAuth();
-    expect(await performAuthAction(auth, 'signup', input, origin, '/progress')).toMatchObject({ kind: 'invalid', field });
+    expect(await performAuthAction(auth, 'signup', input, origin, '/profile')).toMatchObject({ kind: 'invalid', field });
     expect(auth.signUp).not.toHaveBeenCalled();
   });
   it('retry resends the signup confirmation without a password and with the same copy and cooldown', async () => {
     const auth = makeAuth();
     const result = await performAuthAction(auth, 'resend', { ...valid, password: '' }, origin, '//outside.test');
     expect(auth.resend).toHaveBeenCalledExactlyOnceWith({ type: 'signup', email: valid.email.trim(),
-      options: { emailRedirectTo: callbackUrl(origin, '/progress') } });
+      options: { emailRedirectTo: callbackUrl(origin, '/profile') } });
     expect(auth.signUp).not.toHaveBeenCalled();
     expect(result).toEqual({ kind: 'feedback', message: signInMessage('signup-sent'), cooldown: true });
   });
   it('retry stays generic when the provider fails or is rate limited', async () => {
     const auth = makeAuth();
     vi.mocked(auth.resend!).mockResolvedValueOnce({ error: { status: 429 } });
-    expect(await performAuthAction(auth, 'resend', valid, origin, '/progress')).toEqual({ kind: 'feedback', message: signInMessage('too-many'), cooldown: true });
+    expect(await performAuthAction(auth, 'resend', valid, origin, '/profile')).toEqual({ kind: 'feedback', message: signInMessage('too-many'), cooldown: true });
     vi.mocked(auth.resend!).mockResolvedValueOnce({ error: { status: 500 } });
-    expect(await performAuthAction(auth, 'resend', valid, origin, '/progress')).toEqual({ kind: 'feedback', message: signInMessage('signup-failed'), cooldown: false });
-    expect(await performAuthAction(auth, 'resend', { ...valid, email: 'bad' }, origin, '/progress')).toMatchObject({ kind: 'invalid', field: 'email' });
+    expect(await performAuthAction(auth, 'resend', valid, origin, '/profile')).toEqual({ kind: 'feedback', message: signInMessage('signup-failed'), cooldown: false });
+    expect(await performAuthAction(auth, 'resend', { ...valid, email: 'bad' }, origin, '/profile')).toMatchObject({ kind: 'invalid', field: 'email' });
     expect(auth.resend).toHaveBeenCalledTimes(2);
   });
   it('uses email/password sign-in and returns a bounded local destination', async () => {

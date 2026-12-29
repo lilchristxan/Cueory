@@ -38,7 +38,7 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
   // Generated lesson tiles must preserve the accessible explanation control
   // from the existing study-mode hub while using lesson-specific links.
   const firstTile = page.getByTestId('mode-grid').locator('[data-mode-tile]').first();
-  const help = firstTile.getByRole('button', { name: /^more about / });
+  const help = firstTile.getByRole('button', { name: /^More about / });
   await expect(help).toBeVisible();
   await expect(help).toHaveAttribute('aria-expanded', 'false');
   await help.click();
@@ -58,7 +58,10 @@ test('keyboard: from the hub into each generated page and back to the lesson', a
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${mode.href}$`));
     await expect(page.locator('main h1')).toHaveCount(1);
-    const back = page.locator('main').getByRole('link', { name: 'back to the lesson' });
+    // The cards screen is a focused study screen: its way back is the close button in its bar (no link under the deck).
+    const back = mode.id === 'cards'
+      ? page.getByRole('link', { name: 'Close cards' })
+      : page.locator('main').getByRole('link', { name: 'back to the lesson' });
     await back.focus();
     await expect(back).toBeFocused();
     await page.keyboard.press('Enter');
@@ -133,7 +136,10 @@ test('every generated page keeps a working "flag or comment" (D-34)', async ({ p
 
 test('placeholder and sample files keep their labels (D-92)', async ({ page }) => {
   if (lesson.cards?.labeled) {
-    for (const page_ of ['cards', 'learn-mode', 'matching']) {
+    // The cards screen carries a compact chip in its bar (Christian's declutter, 2026-12-18); the others keep the sentence.
+    await page.goto(`${lesson.href}/cards`);
+    await expect(page.getByTestId('cards-status')).toHaveText(/placeholder|sample/);
+    for (const page_ of ['learn-mode', 'matching']) {
       await page.goto(`${lesson.href}/${page_}`);
       await expect(page.getByText('these cards are placeholders.')).toBeVisible();
     }

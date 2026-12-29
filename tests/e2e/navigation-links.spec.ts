@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 import { visibleFooterLinks } from '../../src/config/legalfooter';
 import { footerLinks } from '../../src/config/site';
 import { aboutPageLinks, drawerPrimaryLinks } from '../../src/config/sitenav';
+import { PROFILE_SIGNIN_NEXT } from '../../src/scripts/profileredirect';
+
+// Pages only a signed-in student sees: a signed-out click lands on sign-in, which comes back to the page afterwards.
+const signedInOnly: Record<string, string> = { '/profile': PROFILE_SIGNIN_NEXT };
 
 // Keyboard theme behavior is already covered by footer-theme.spec.ts. This
 // regression adds actual navigation for each configured internal destination.
@@ -24,7 +28,7 @@ for (const surface of ['footer', 'menu', 'about page'] as const) {
       const root = surface === 'footer' ? page.getByRole('contentinfo') : surface === 'menu' ? page.getByTestId('site-menu') : page.getByTestId('about-links');
       const destination = root.locator(`a[href=${JSON.stringify(href)}]`).first();
       await expect(destination).toBeVisible();
-      const expected = new URL(href, page.url()).href;
+      const expected = new URL(signedInOnly[href] ?? href, page.url()).href;
       await destination.click();
       await expect(page).toHaveURL(expected);
       await expect(page.locator('main')).toBeVisible();

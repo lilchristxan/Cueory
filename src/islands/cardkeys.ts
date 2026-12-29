@@ -2,9 +2,9 @@
  * Pure key-to-action mapping for the flashcard keyboard shortcuts (Task 78).
  * Uses a subset of KeyboardEvent so it can be tested without a browser.
  *
- *   Space → flip   ← → back   → → advance   1 → know it   2 → still learning   S → star
+ *   Space → flip   ← → back   → → advance   1 → know it   2 → still learning   S → star   ? → list the keys
  */
-export type CardKeyAction = 'flip' | 'back' | 'advance' | 'know' | 'learning' | 'star';
+export type CardKeyAction = 'flip' | 'back' | 'advance' | 'know' | 'learning' | 'star' | 'help';
 
 export interface CardKeyEvent {
   key: string;
@@ -52,6 +52,8 @@ export function cardKeyAction(event: CardKeyEvent): CardKeyAction | null {
       return 'know';
     case '2':
       return 'learning';
+    case '?':
+      return 'help';
     case 's':
     case 'S':
       return 'star';

@@ -1,0 +1,47 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-fill-in-excel",
+  "title": "New set",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "row-2",
+      "kind": "cloze",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "Light the [[lamp]], please.",
+      "distractors": []
+    },
+    {
+      "id": "row-4",
+      "kind": "cloze",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "text": "Pour from the [[jug]].",
+      "distractors": []
+    }
+  ]
+}

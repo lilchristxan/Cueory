@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import QuestionBoard from './QuestionBoard';
 import SpeakButton from './SpeakButton';
-import TachyyyMode from './TachyyyMode';
+import TachyyyMode from './TachyyyMode.tsx';
 import {
   advance,
   canAdvance,
@@ -26,6 +26,8 @@ interface Props {
   cards: LearnCard[];
   /** Where "Back to the lesson" on the summary card goes. */
   lessonHref?: string;
+  /** For a set with no lesson: the summary card goes back this way instead, without leaving the page. */
+  onLeave?: () => void;
 }
 
 const primaryButton =
@@ -72,7 +74,7 @@ function ResultIcon({ correct }: { correct: boolean }) {
  * tapping, clicking or keyboard, and nothing moves on by itself. Rendered only in the browser (client:only); without
  * JavaScript the page shows its <noscript> note instead.
  */
-export default function LearnSession({ cards, lessonHref = '/learn/study-skills', tachyyyIcon = '/brand/games/tachyyy-light.svg' }: Props) {
+export default function LearnSession({ cards, lessonHref = '/learn/study-skills', onLeave, tachyyyIcon = '/brand/games/tachyyy-light.svg' }: Props) {
   const [state, setState] = useState<LearnState>(() => startLearn(cards));
   const [timedOut, setTimedOut] = useState('');
   // Counts every card shown, so a card that comes straight back at the same step still gets its own countdown.
@@ -129,7 +131,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
   const check = (e: FormEvent) => {
     e.preventDefault();
     if (typed.trim() === '') {
-      setProblem('type an answer first, or look at the card again.');
+      setProblem('Type an answer first, or look at the card again.');
       inputRef.current?.focus();
       return;
     }
@@ -153,7 +155,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
       aria-valuetext={`${mastered} of ${total}`}
     >
       <span className="sr-only">
-        recalled today {mastered} of {total}
+        Recalled today {mastered} of {total}
       </span>
       {Array.from({ length: segments }, (_, i) => [
         i === countAfter ? count : null,
@@ -183,7 +185,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
             You know all {total} {total === 1 ? 'card' : 'cards'}.
           </p>
           <p className="mt-stack text-sm text-ink-soft">
-            recalled today: {total} · still learning: 0
+            Recalled today: {total} · still learning: 0
           </p>
         </div>
         <div className="mt-stack flex flex-wrap gap-3">
@@ -197,9 +199,15 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
           >
             Start again
           </button>
-          <a href={lessonHref} className={secondaryButton}>
-            Back to the lesson
-          </a>
+          {onLeave ? (
+            <button type="button" onClick={onLeave} className={secondaryButton}>
+              Back to editing
+            </button>
+          ) : (
+            <a href={lessonHref} className={secondaryButton}>
+              Back to the lesson
+            </a>
+          )}
         </div>
       </QuestionBoard>
     );
@@ -234,7 +242,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
             setMissed((before) => new Set(before).add(index));
             setTyped('');
             setProblem('');
-            setTimedOut(`time is up: ${card.front} is marked not right.`);
+            setTimedOut(`Time is up: ${card.front} is marked not right.`);
             // Marked not right, and the next card comes up at once (no feedback screen to dismiss).
             act((s) => advance(giveUp(s, cards), cards));
           }}
@@ -271,7 +279,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
               <p className="mt-stack border-t border-line pt-stack text-lg">
                 {fill.before}
                 <span aria-hidden="true">______</span>
-                <span className="sr-only">blank</span>
+                <span className="sr-only">Blank</span>
                 {fill.after}
               </p>
             )}
@@ -358,7 +366,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
               className="mt-2 min-h-(--tap-min) w-full rounded-xl border border-control bg-page px-5 py-4 text-lg text-ink"
             />
             <p id={`${inputId}-problem`} role="alert" className="mt-2 text-sm text-ink" data-testid="answer-problem">
-              {problem && <><span className="font-medium">problem:</span> {problem}</>}
+              {problem && <><span className="font-medium">Problem:</span> {problem}</>}
             </p>
             <button type="submit" className={`mt-stack ${primaryButton}`}>
               Check
@@ -385,7 +393,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
           {step !== 'see' && !result && (
             <button
               type="button"
-              aria-label="flag or comment on this card"
+              aria-label="Flag or comment on this card"
               data-testid="learn-flag"
               onClick={() => {
                 // One report form per page (Task 115): this opens the page's own, in the footer.
@@ -409,7 +417,7 @@ export default function LearnSession({ cards, lessonHref = '/learn/study-skills'
               }}
               className="press inline-flex min-h-(--tap-min) items-center px-2 font-bold text-ink underline underline-offset-4"
             >
-              don't know?
+              Don't know?
             </button>
           )}
         </div>
