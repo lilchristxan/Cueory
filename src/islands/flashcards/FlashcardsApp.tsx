@@ -252,10 +252,12 @@ export default function FlashcardsApp({ signInHref }: Props) {
               {moreButton}
             </>
           ) : null}
+          {/* On a phone the words would reach under the centred logo, so the pencil stands alone and keeps the name. */}
           {view === 'study' ? (
-            <button type="button" className="fc-button" data-quiet onClick={() => setView('edit')}>
+            <button type="button" className={phone ? 'fc-icon-button' : 'fc-button'} data-quiet={phone ? undefined : true}
+              aria-label={phone ? 'Edit set' : undefined} onClick={() => setView('edit')}>
               <Icon name="edit" />
-              Edit set
+              {phone ? null : 'Edit set'}
             </button>
           ) : null}
           <Logo />
