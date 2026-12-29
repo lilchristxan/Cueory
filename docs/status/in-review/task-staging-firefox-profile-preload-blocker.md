@@ -1,0 +1,1 @@
+status: Release blocked by Firefox starting five shared script requests from /profile before the signed-out redirect to /signin. The release check and a local headed Firefox network trace reproduce it. Fixing the account page or its rendering path needs Christian’s authorization.
