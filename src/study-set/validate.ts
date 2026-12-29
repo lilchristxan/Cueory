@@ -540,6 +540,9 @@ function checkDiagram(c: Checker, item: Obj, at: string): void {
     c.num(shape, 'cols', where, 1, 8, true);
     c.num(shape, 'rows', where, 1, 12, true);
     c.texts(shape, 'cells', where, true);
+    if (Array.isArray(shape.cells)) shape.cells.forEach((cell, index) => {
+      if (typeof cell === 'string' && cell.length > L.text) c.add(join(join(where, 'cells'), index), 'too-long', `"cells" must be ${plural(L.text, 'character')} or fewer in each cell.`);
+    });
   }, { min: 0, max: L.shapes });
   const linkIds = new Set<string>();
   c.records(item, 'links', at, (link, where) => {
