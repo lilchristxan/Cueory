@@ -1,0 +1,1 @@
+status: w17 — #1545 preview integration: explicit TSX import for case-insensitive filesystems, function-safe dependency readiness and explicit select names; full browser verification awaits the shared build slot.
