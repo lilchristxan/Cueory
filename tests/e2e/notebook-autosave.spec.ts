@@ -159,3 +159,29 @@ test('an error: the pop-up waits for the retries, says something went wrong, and
   await page.waitForTimeout(2500);
   await expect(box).toHaveCount(0);
 });
+
+test('phone: Escape closes the pop-up over an open sheet, and a second Escape closes the sheet', async ({ page, context }, info) => {
+  test.skip(sizeOf(info) !== 'phone', 'the sheet is the phone layout');
+  await openWithStore(page);
+  await write(page, 'First line');
+  await expect(icon(page, 'Saved')).toBeVisible();
+  const add = page.getByRole('toolbar', { name: 'Block tools' }).getByRole('button', { name: 'Add' });
+  const sheet = page.getByRole('dialog', { name: 'Add a block' });
+  // The sheet's code is already here before the connection goes.
+  await add.click();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  await context.setOffline(true);
+  await page.locator('.nb-prose').click();
+  await page.keyboard.type(' offline');
+  await add.click();
+  await expect(sheet).toBeVisible();
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+});

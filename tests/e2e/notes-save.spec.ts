@@ -125,3 +125,49 @@ test('nothing is written to storage by saving a clip', async ({ page }) => {
   await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
   expect(await keys()).toEqual(before);
 });
+
+test('a clip saved onto the page that is open keeps the text there and the clip, on screen and in the account', async ({ page }) => {
+  const calls = await openFixture(page, { signedIn: true });
+  await page.waitForTimeout(500);
+  const save = async () => {
+    await selectParagraph(page);
+    await page.locator('#para').click({ button: 'right' });
+    await menu(page).getByRole('menuitem', { name: 'Save to notes' }).click();
+    await panel(page).getByRole('button', { name: 'Save', exact: true }).click();
+  };
+  const prose = panel(page).locator('.nb-prose');
+  await save();
+  await expect(prose).toContainText('Heart rate');
+  await prose.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('My own words');
+  await save();
+  await expect(prose.locator('blockquote')).toHaveCount(2);
+  // The last save holds both clips and the words typed between them.
+  const last = () => JSON.stringify(calls.filter((call) => call.fn === 'save_page').at(-1)?.args.doc ?? '');
+  await expect.poll(() => [last().split('Heart rate is measured').length - 1, last().includes('My own words')], { timeout: 10_000 }).toEqual([2, true]);
+});
+
+test('signed in: the page and the clip are kept with the account', async ({ page }) => {
+  const calls = await openFixture(page, { signedIn: true });
+  await page.waitForTimeout(500);
+  await selectParagraph(page);
+  await page.locator('#para').click({ button: 'right' });
+  await menu(page).getByRole('menuitem', { name: 'Save to notes' }).click();
+  await panel(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel(page).locator('.nb-prose')).toContainText('Heart rate');
+  // Autosave keeps the page, with the clip on it, and the clip's record follows the page's first save.
+  const withClip = () => calls.find((call) => call.fn === 'save_page' && JSON.stringify(call.args.doc).includes('Heart rate is measured in beats per minute.'));
+  await expect.poll(() => Boolean(withClip()) && calls.some((call) => call.fn === 'save_clip')).toBe(true);
+  const saved = withClip()!;
+  expect(saved.args).toMatchObject({ notebook_kind: 'course', course_id: 'fundamentals', parent_id: null, trashed: false });
+  expect(saved.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const clipAt = calls.findIndex((call) => call.fn === 'save_clip');
+  const clip = calls[clipAt]!;
+  expect(calls.slice(0, clipAt).some((call) => call.fn === 'save_page' && call.args.id === saved.args.id)).toBe(true);
+  expect(clip.args.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(clip.args).toEqual({
+    id: clip.args.id, page_id: saved.args.id, kind: 'text', text_content: 'Heart rate is measured in beats per minute.', image_path: null,
+    source_path: '/__notes-fixture', source_title: 'notes fixture',
+  });
+});

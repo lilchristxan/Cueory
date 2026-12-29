@@ -2,7 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 
 /**
  * The notebook's pages: which course a page sits in, its one level of child pages, and the Trash. Plain functions over a
- * list, so they are unit tested. Nothing here is stored anywhere yet (see notebookstore.ts).
+ * list, so they are unit tested. A signed-in student's pages are kept with their account through notebookstore.ts.
  */
 export interface Course {
   id: string;
@@ -30,11 +30,15 @@ export interface NotebookPage {
 
 export const untitled = 'Untitled';
 
-let counter = 0;
+/** A random UUID (version 4): the database keeps a page under the id the browser gave it. */
 export function newId(): string {
-  counter += 1;
-  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
-  return `p${counter}-${random}`;
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export function courseName(id: string): string {

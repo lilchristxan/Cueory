@@ -14,6 +14,9 @@ export function focusIfLost(target: () => HTMLElement | null | undefined): void 
   });
 }
 
+/** The open dialogs, the topmost last: only that one hears the keys. */
+const openDialogs: object[] = [];
+
 /**
  * Handles Escape and Tab for a modal dialog on `document` in capture phase (same pattern as practicequiz/Dialog.tsx),
  * whether focus is inside the dialog or dropped onto the page. Yields to an open native `<dialog>` or break note on top,
@@ -24,10 +27,11 @@ export function useLostDialogKeys(open: boolean, dialog: RefObject<HTMLElement |
   escape.current = onEscape;
   useEffect(() => {
     if (!open) return;
+    openDialogs.push(escape);
     const onKey = (event: KeyboardEvent) => {
       // The break note, and the break ideas it opens, can be on top. They have their own keys.
       if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
-      if (!dialog.current) return;
+      if (!dialog.current || openDialogs.at(-1) !== escape) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation(); // one Escape closes one thing
@@ -49,6 +53,9 @@ export function useLostDialogKeys(open: boolean, dialog: RefObject<HTMLElement |
       }
     };
     document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
+    return () => {
+      openDialogs.splice(openDialogs.indexOf(escape), 1);
+      document.removeEventListener('keydown', onKey, true);
+    };
   }, [open, dialog]);
 }

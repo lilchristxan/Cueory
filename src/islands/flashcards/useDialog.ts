@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { claimEscape, hasOverlayOnTop } from '../escapeoverlay';
 
 /**
  * A modal's keyboard behaviour: focus moves in when it opens, Tab stays inside, Escape closes, and focus goes back to
@@ -13,9 +14,8 @@ export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => voi
     const focusable = () => Array.from(root?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter((el) => el.offsetParent !== null || el === document.activeElement);
     (first?.current ?? focusable()[0])?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
+      if (hasOverlayOnTop()) return;
+      if (claimEscape(event)) {
         close.current();
         return;
       }

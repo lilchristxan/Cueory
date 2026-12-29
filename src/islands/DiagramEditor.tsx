@@ -14,6 +14,7 @@ import type { SessionState } from './supabaseclient';
 import type { Template } from './diagramtemplates';
 import { TemplateChooser } from './DiagramTemplates.tsx';
 import { FormatControls, OutlineText, Panel, PhoneToolbar, Rail, Sheet, currentSwatch, type Controls, type SheetItem } from './DiagramChrome';
+import { claimEscape } from './escapeoverlay';
 import { Icon } from './DiagramIcons';
 import { DiagramWorld, type Editing, type EditEnd, type Rubber } from './DiagramWorld';
 
@@ -474,11 +475,11 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (chooser) {
-      e.stopPropagation();
       if (e.key === 'Escape') {
-        e.preventDefault();
-        setChooser(false);
+        if (claimEscape(e)) setChooser(false);
+        return;
       }
+      e.stopPropagation();
       return;
     }
     if (editing) return;
@@ -488,9 +489,12 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); return; }
     if (e.key === 'Escape') {
-      if (sheet !== 'none') setSheet('none');
-      else if (source || tool === 'connect') setConnect(false);
-      else setSelection(null);
+      if (sheet !== 'none' || source || tool === 'connect' || selRef.current) {
+        if (!claimEscape(e)) return;
+        if (sheet !== 'none') setSheet('none');
+        else if (source || tool === 'connect') setConnect(false);
+        else setSelection(null);
+      }
       return;
     }
     if (!canvasRef.current?.contains(t)) return;

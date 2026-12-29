@@ -19,7 +19,8 @@ interface Props {
   titleRef: RefObject<HTMLInputElement | null>;
   onTitle: (title: string) => void;
   /** `now` skips the short wait: used when the editor closes, so no typing is lost between pages. */
-  onDoc: (pageId: string, doc: JSONContent, now: boolean) => void;
+  onDoc: (pageId: string, doc: JSONContent) => void;
+  onClose: () => void;
 }
 
 const MAX_PICTURE = 5 * 1024 * 1024;
@@ -28,7 +29,7 @@ const pictureTypes = 'image/png,image/jpeg,image/webp,image/gif';
 type Panel = null | { kind: 'handle'; pos: number } | { kind: 'turn' } | { kind: 'link' };
 type SheetView = null | 'add' | 'turn' | 'move' | 'cueory';
 
-export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc }: Props) {
+export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc, onClose }: Props) {
   const column = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const slashEl = useRef<HTMLDivElement>(null);
@@ -54,10 +55,11 @@ export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc }: Props)
   const slashKeys = useRef<(event: KeyboardEvent) => boolean>(() => false);
   const indexRef = useRef({ query: '', index: 0 });
   const dismissedRef = useRef<number | null>(null);
-  const latest = useRef({ onDoc, pageId: page.id });
-  latest.current = { onDoc, pageId: page.id };
+  const latest = useRef({ onDoc, onClose, pageId: page.id });
+  latest.current = { onDoc, onClose, pageId: page.id };
 
-  // One editor per page. Closing it hands the text back first.
+  // One editor per page. Every change was handed over as it was made, so closing only asks for it to be kept now: sending the
+  // text again here would write over a clip that was just put on this page.
   useEffect(() => {
     const instance = new Editor({
       element: host.current!,
@@ -86,13 +88,13 @@ export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc }: Props)
           },
         },
       },
-      onUpdate: ({ editor: e }) => latest.current.onDoc(latest.current.pageId, e.getJSON(), false),
+      onUpdate: ({ editor: e }) => latest.current.onDoc(latest.current.pageId, e.getJSON()),
     });
     instance.on('transaction', () => bump());
     setEditor(instance);
     return () => {
       window.clearTimeout(blurTimer.current);
-      latest.current.onDoc(latest.current.pageId, instance.getJSON(), true);
+      latest.current.onClose();
       instance.destroy();
     };
     // The editor is made once for this page: the parent remounts it with a new key for another page.
@@ -321,16 +323,24 @@ export function NotebookEditor({ page, phone, titleRef, onTitle, onDoc }: Props)
       setPictureError('That picture is larger than 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Picture';
-      setPictureError('');
-      const tr = insertPicture(editor.state, reader.result, alt);
-      if (tr) editor.view.dispatch(tr);
-      editor.view.focus();
-    };
-    reader.readAsDataURL(file);
+    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Picture';
+    // The resizing code downloads only when a picture is chosen. A page may be at most 1 MB (docsize.ts), so the picture
+    // is made smaller first, and it goes in only if the page still fits.
+    void Promise.all([import('./pictureresize'), import('./docsize')])
+      .then(async ([{ shrinkPicture }, { fitsOnPage }]) => {
+        const src = await shrinkPicture(file);
+        if (editor.isDestroyed) return;
+        const tr = insertPicture(editor.state, src, alt);
+        if (!tr) return;
+        if (!fitsOnPage(tr.doc.toJSON())) {
+          setPictureError('This picture is too large for one page. Try a smaller picture.');
+          return;
+        }
+        setPictureError('');
+        editor.view.dispatch(tr);
+        editor.view.focus();
+      })
+      .catch(() => setPictureError("That picture couldn't be added. Try another picture."));
   };
 
   // ---- bubble actions ----

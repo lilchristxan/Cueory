@@ -4,7 +4,7 @@
 -- only inside this test.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(44);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'one@example.com'),
@@ -62,6 +62,23 @@ insert into public.study_events (user_id, item_id, item_version_id, kind, ms_on_
          now() - make_interval(mins => n)
   from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u,
        generate_series(1, 3) n;
+
+-- Notebooks, pages and saved clips (20261218090000): one notebook, two pages (one under the other) and one clip each.
+insert into public.notebooks (id, user_id, kind, course_id, title)
+  select ('00000000-0000-4000-8000-0000000001' || right(u::text, 2))::uuid, u, 'course', 'fundamentals', 'Fundamentals'
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
+insert into public.pages (id, user_id, notebook_id, parent_id, title, doc)
+  select ('00000000-0000-4000-8000-0000000002' || right(u::text, 2))::uuid, u,
+         ('00000000-0000-4000-8000-0000000001' || right(u::text, 2))::uuid, null, 'Sample page', '{"type": "doc"}'
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
+insert into public.pages (id, user_id, notebook_id, parent_id, title, doc)
+  select ('00000000-0000-4000-8000-0000000003' || right(u::text, 2))::uuid, u,
+         ('00000000-0000-4000-8000-0000000001' || right(u::text, 2))::uuid,
+         ('00000000-0000-4000-8000-0000000002' || right(u::text, 2))::uuid, 'Sample child page', '{"type": "doc"}'
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
+insert into public.clips (user_id, page_id, kind, text_content, source_path, source_title)
+  select u, ('00000000-0000-4000-8000-0000000002' || right(u::text, 2))::uuid, 'text', 'sample clip', '/learn/sample', 'Sample'
+  from unnest(array['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']::uuid[]) u;
 
 -- How many rows one person has in each table that references auth.users, found from the foreign keys themselves, so a
 -- table added later is counted without changing this function.
@@ -125,8 +142,8 @@ select results_eq(
 select results_eq(
   $$ select array_agg(relation order by relation) from pg_temp.rows_for('00000000-0000-4000-8000-000000000001') $$,
   $$ values (array['public.adaptive_block_progress', 'public.adaptive_objective_progress', 'public.adaptive_study_days',
-                   'public.admins', 'public.attempts', 'public.exam_plans', 'public.flags', 'public.profiles', 'public.review_state',
-                   'public.study_events']) $$,
+                   'public.admins', 'public.attempts', 'public.clips', 'public.exam_plans', 'public.flags', 'public.notebooks',
+                   'public.pages', 'public.profiles', 'public.review_state', 'public.study_events']) $$,
   'the tables that reference auth.users are exactly the ones this test covers'
 );
 select is_empty(
@@ -255,13 +272,17 @@ select is_empty($$ select 1 from public.study_events where user_id = '00000000-0
 select is_empty($$ select 1 from public.adaptive_block_progress where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive block progress is gone');
 select is_empty($$ select 1 from public.adaptive_objective_progress where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive objective progress is gone');
 select is_empty($$ select 1 from public.adaptive_study_days where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their adaptive study days are gone');
+select is_empty($$ select 1 from public.notebooks where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their notebooks are gone');
+select is_empty($$ select 1 from public.pages where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their notebook pages are gone');
+select is_empty($$ select 1 from public.clips where user_id = '00000000-0000-4000-8000-000000000001' $$, 'their saved clips are gone');
 
 -- ---- Student two is untouched.
 select results_eq(
   $$ select relation, n::int from pg_temp.rows_for('00000000-0000-4000-8000-000000000002') order by relation $$,
   $$ values ('public.adaptive_block_progress', 1), ('public.adaptive_objective_progress', 1), ('public.adaptive_study_days', 2),
-            ('public.admins', 1), ('public.attempts', 2), ('public.exam_plans', 2), ('public.flags', 1), ('public.profiles', 1),
-            ('public.review_state', 1), ('public.study_events', 3) $$,
+            ('public.admins', 1), ('public.attempts', 2), ('public.clips', 1), ('public.exam_plans', 2), ('public.flags', 1),
+            ('public.notebooks', 1), ('public.pages', 2), ('public.profiles', 1), ('public.review_state', 1),
+            ('public.study_events', 3) $$,
   'another student keeps every row they had'
 );
 select results_eq(

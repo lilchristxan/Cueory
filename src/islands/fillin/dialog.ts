@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { claimEscape, hasOverlayOnTop } from '../escapeoverlay';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -24,9 +25,8 @@ export function useModal(open: boolean, onClose: () => void, returnFocus?: HTMLE
     behind.forEach((child) => child.setAttribute('inert', ''));
     const keydown = (event: KeyboardEvent) => {
       // The break note, and the break ideas it opens, can be on top. They have their own keys.
-      if (document.querySelector('dialog[open]') || document.activeElement?.closest('[data-glove-note]')) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
+      if (hasOverlayOnTop()) return;
+      if (claimEscape(event)) {
         close.current();
         return;
       }
