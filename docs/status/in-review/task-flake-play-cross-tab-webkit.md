@@ -1,0 +1,1 @@
+status: Stabilize the cross-tab forget-all browser test by confirming the deleting tab clears, closing it before returning to the still-open first tab, and removing background diagnostic polling that masked WebKit timeouts.
