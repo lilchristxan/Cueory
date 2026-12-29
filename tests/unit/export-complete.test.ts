@@ -90,10 +90,13 @@ async function exportReads() {
 }
 
 /** User-owned tables the browser can't read directly, and the permission-checked RPC that exports them. */
-const THROUGH_RPC: Record<string, string> = {
-  // flags also holds private moderation fields (status, handled_at), so students read their reports via my_flags().
-  flags: 'my_flags',
+const THROUGH_RPC: Record<string, string[]> = {
+  // flags also holds private moderation fields (status, handled_at), so students read their reports via my_flags()
+  // and, for the page address and device details, my_flag_details().
+  flags: ['my_flags', 'my_flag_details'],
 };
+/** flags columns that are deliberately not in the student's download (the account id and the admin inbox's state). */
+const FLAG_PRIVATE_COLUMNS = new Set(['user_id', 'status', 'handled_at']);
 
 /**
  * User-owned tables deliberately left out of the student's download, each with the reason. Adding to this list is a
@@ -121,7 +124,7 @@ describe('download my data covers every user-owned table (lane 2)', () => {
   it('reads every user-owned table, directly or through its RPC, unless it is deliberately left out', async () => {
     const reads = await exportReads();
     const missing = owned.filter(name =>
-      !reads.tables.has(name) && !(THROUGH_RPC[name] && reads.rpcs.has(THROUGH_RPC[name]!)) && !(name in NOT_EXPORTED));
+      !reads.tables.has(name) && !(THROUGH_RPC[name] && THROUGH_RPC[name]!.every(rpc => reads.rpcs.has(rpc))) && !(name in NOT_EXPORTED));
     expect(missing, 'add these tables to export-my-data (src/islands/exportload.ts), or to NOT_EXPORTED with a reason').toEqual([]);
   });
 
@@ -134,6 +137,33 @@ describe('download my data covers every user-owned table (lane 2)', () => {
         !selected.includes(column) && !ACCOUNT_COLUMNS.has(column) && PRIMARY_ACCOUNT_ID[name] !== column);
       expect(left, `export-my-data leaves out these ${name} columns`).toEqual([]);
     }
+  });
+
+  it('exports every flags column except the account id and the inbox state, including page_url and context', async () => {
+    const flags = tables.get('flags');
+    expect(flags?.columns).toEqual(expect.arrayContaining(['page_url', 'context']));
+    const reportId = '33333333-3333-4333-8333-333333333333';
+    const context = { app: 'abc', sent_at: '2026-11-01T01:00:00-07:00', browser: 'Chrome 139', os: 'Linux', device: 'phone', viewport: '1x1',
+      screen: '1x1', dpr: 1, theme: 'light (device)', reduced_motion: false, root_font_px: 16, language: 'en', online: true, signed_in: true };
+    const data: Record<string, unknown[]> = {
+      my_flags: [{ id: reportId, page: '/x', item_id: null, item_version_id: null, reason: 'typo', comment: 'c', created_at: '2026-11-01T08:00:00Z' }],
+      my_flag_details: [{ id: reportId, page_url: 'https://cueory.app/x', context }],
+    };
+    const reader: ExportReader = {
+      select: () => Promise.resolve({ data: [], error: null }),
+      async *selectPages() { yield { data: [], error: null }; },
+      rpc: (name) => Promise.resolve({ data: data[name] ?? [], error: null }),
+      user: () => Promise.resolve({ data: { user: { created_at: '2026-11-01T08:00:00.000Z' } }, error: null }),
+    };
+    const result = await loadExport(reader);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const report = result.data.reports?.[0] as Record<string, unknown>;
+    const camel = (column: string) => column.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    const left = flags!.columns.filter(column => !FLAG_PRIVATE_COLUMNS.has(column) && !(camel(column) in report));
+    expect(left, 'export-my-data leaves out these flags columns').toEqual([]);
+    expect(report.pageUrl).toBe('https://cueory.app/x');
+    expect(report.context).toEqual(context);
   });
 
   it('the exception lists only name tables that exist and are user-owned', () => {

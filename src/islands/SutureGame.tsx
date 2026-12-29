@@ -1,7 +1,7 @@
 import '../styles/wordpath.css';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { dayLabel } from './daily';
-import { localDay, reportRound } from './gameresults';
+import { localDay, reportRound, showResultCard, type GameResultCard } from './gameresults';
 import { printGame } from './gameprint';
 import { usePrintRequest } from './useprintrequest';
 import { useGameHelp } from './GameHelp';
@@ -13,7 +13,7 @@ import PrintLogo from './PrintLogo';
 
 import { cellLabel, clearPick, foundWord, isDone, moveCursor, outcomeInWords, parsePuzzle, pick, printableWords, selection, shareLine, startSuture, type Cell, type SuturePuzzle } from './suture';
 
-interface Props { puzzle: SuturePuzzle; name: string; framed?: boolean }
+interface Props { puzzle: SuturePuzzle; name: string; framed?: boolean; preview?: boolean }
 const printFoot = new URL(site.url).host;
 const button = 'min-h-11 min-w-11 rounded-md border border-control bg-page px-4 py-2 text-ink disabled:opacity-50';
 // These static classes keep the grid width CSP-safe: style-src permits no inline styles.
@@ -46,7 +46,7 @@ export function shake(element: HTMLElement | null) {
   void animation.finished.then(cleanup, cleanup);
 }
 
-function Board({ puzzle, name, framed = false }: Props) {
+function Board({ puzzle, name, framed = false, preview = false }: Props) {
   // The Frame's printer button announces the print; this is what the old print button ran.
   usePrintRequest('suture', () => printGame('suture'));
   const [state, setState] = useState(() => startSuture(puzzle));
@@ -72,25 +72,21 @@ function Board({ puzzle, name, framed = false }: Props) {
   useEffect(() => {
     if (!done || reported.current) return;
     reported.current = true;
-    reportRound({
+    const card: GameResultCard = {
       game: 'suture',
-      day: localDay(today),
-      solved: true,
-      tries: state.misses,
-      card: {
-        game: 'suture',
-        name,
-        date: dayLabel(today),
-        result: `${state.found.length} / ${state.totalWords}`,
-        shareResult: `${state.found.length} of ${state.totalWords} words`,
-        summary: 'you found every word in today\'s path.',
-        stats: [
-          { label: 'words found', value: `${state.found.length}` },
-          { label: 'wrong picks', value: `${state.misses}` },
-        ],
-        path: '/play/word-path',
-      },
-    });
+      name,
+      date: dayLabel(today),
+      result: `${state.found.length} / ${state.totalWords}`,
+      shareResult: `${state.found.length} of ${state.totalWords} words`,
+      summary: "you found every word in today's path.",
+      stats: [
+        { label: 'words found', value: `${state.found.length}` },
+        { label: 'wrong picks', value: `${state.misses}` },
+      ],
+      path: preview ? '/preview/word-search' : '/play/word-path',
+    };
+    if (preview) showResultCard(card);
+    else reportRound({ game: 'suture', day: localDay(today), solved: true, tries: state.misses, card });
   }, [done]);
 
   const choose = (cell: Cell) => {
@@ -102,7 +98,7 @@ function Board({ puzzle, name, framed = false }: Props) {
     setState(next.state);
     setSaid(outcomeInWords(next.state, puzzle, next.outcome));
     // The day's first word tells /play's daily status list that word path is in progress (#761).
-    if (next.outcome.kind === 'found' && next.state.found.length === 1) announceProgress(localDay(today));
+    if (!preview && next.outcome.kind === 'found' && next.state.found.length === 1) announceProgress(localDay(today));
     if (next.outcome.kind === 'miss') shake(board.current);
   };
 
@@ -251,9 +247,9 @@ function Board({ puzzle, name, framed = false }: Props) {
 }
 
 /** Reviewed puzzle data and the configurable display name are supplied by the page. */
-export default function SutureGame({ puzzle, name, framed = false }: Props) {
+export default function SutureGame({ puzzle, name, framed = false, preview = false }: Props) {
   try {
     const parsed = parsePuzzle(puzzle);
-    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} framed={framed} />;
+    return <Board key={JSON.stringify(parsed)} puzzle={parsed} name={name} framed={framed} preview={preview} />;
   } catch { return <p role="alert">this puzzle could not be loaded. please try again later.</p>; }
 }

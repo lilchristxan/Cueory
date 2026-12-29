@@ -21,7 +21,7 @@ export default function Skeleton({ kind = 'lines', lines = 3, loading = true }: 
 
   return (
     <div role="status" aria-live="polite" data-skeleton-kind={kind} className="w-full">
-      <span className="sr-only">loading</span>
+      <span className="sr-only">Loading</span>
       {kind === 'lines' && (
         <div aria-hidden="true" className="flex w-full flex-col gap-3">
           {Array.from({ length: lineCount }, (_, index) => (

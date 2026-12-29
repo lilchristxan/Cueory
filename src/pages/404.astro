@@ -17,15 +17,13 @@ const quickLinks = [
 >
   <section class="mx-auto max-w-prose py-section" aria-labelledby="not-found-title">
     <div class="mb-8 space-y-3 text-center">
-      <p class="text-sm font-medium tracking-label text-ink-soft">404 · page not found</p>
       <h1 id="not-found-title" class="font-display text-title text-ink sm:text-title-lg">that page isn't here.</h1>
-      <p class="text-sm text-ink-soft">try searching, or choose a page below.</p>
     </div>
 
     <div class="veil p-6 sm:p-10">
       <div role="search" aria-label="search cueory" data-404-search>
-        <label for="not-found-search" class="block text-sm font-medium text-ink">search cueory</label>
-        <div class="relative mt-3">
+        <label for="not-found-search" class="sr-only">search cueory</label>
+        <div class="relative">
           <input
             id="not-found-search"
             type="search"
@@ -67,8 +65,7 @@ const quickLinks = [
       </div>
 
       <nav aria-label="other places to go" class="mt-8">
-        <p class="text-sm font-medium text-ink-soft">or go straight to</p>
-        <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {
             quickLinks.map((link) => (
               <li>

@@ -1,0 +1,34 @@
+/* Issue #1545, w13: opt-in only on the decorative sky background.
+   Mount owns placement, canvas visibility, motion/Save-Data and context loss.
+   The static gradient stays behind the canvas even when WebGL is healthy. */
+[data-sky-fallback] {
+  --sky-gradient: var(--sky-day);
+  --sky-weather-layer: none;
+  background-image: var(--sky-weather-layer), var(--sky-gradient);
+}
+
+/* No JS yet: a legible device/theme-based placeholder until SkyState arrives. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-sky-fallback=""] {
+    --sky-gradient: var(--sky-night);
+  }
+}
+:root[data-theme="dark"] [data-sky-fallback=""] {
+  --sky-gradient: var(--sky-night);
+}
+
+[data-sky-fallback="night"] { --sky-gradient: var(--sky-night); }
+[data-sky-fallback="astronomical"] { --sky-gradient: var(--sky-astronomical); }
+[data-sky-fallback="nautical"] { --sky-gradient: var(--sky-nautical); }
+[data-sky-fallback="dawn"] { --sky-gradient: var(--sky-dawn); }
+[data-sky-fallback="sunrise"] { --sky-gradient: var(--sky-sunrise); }
+[data-sky-fallback="day"] { --sky-gradient: var(--sky-day); }
+[data-sky-fallback="sunset"] { --sky-gradient: var(--sky-sunset); }
+[data-sky-fallback="dusk"] { --sky-gradient: var(--sky-dusk); }
+
+[data-sky-fallback][data-sky-weather="overcast"] {
+  --sky-weather-layer: var(--sky-overcast-layer);
+}
+[data-sky-fallback][data-sky-weather="storm"] {
+  --sky-weather-layer: var(--sky-storm-layer);
+}

@@ -50,7 +50,6 @@ const has = (tag: string, name: string) => new RegExp(`\\s${name}(=|\\s|/|>)`).t
 const loadsAtOnce: Record<string, string> = {
   'src/islands/SignIn.tsx': 'the sign-in button is the page',
   'src/islands/TwoFactor.tsx': 'a data: URL QR code, no request',
-  'src/islands/LabelItBoard.tsx': 'the game picture is the main content',
   'src/islands/AnatomyLab.tsx': 'worksheet picture; lazy loading waits for the open anatomy PRs',
 };
 

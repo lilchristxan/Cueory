@@ -53,7 +53,7 @@ async function waitSettled(page: Page) {
 }
 
 test.describe('wide layout (desktop 1440)', () => {
-  test('shows all eleven vials, largest in front, none overlapping, with two arrows and eleven dots', async ({ page }) => {
+  test('shows all ten vials, largest in front, none overlapping, with two arrows and ten dots', async ({ page }) => {
     await open(page, { width: 1440, height: 900 });
     await expect(shownVials(page)).toHaveCount(count);
     const boxes = await Promise.all((await vials(page).all()).map(box));
@@ -232,7 +232,7 @@ test.describe('portrait phone (390)', () => {
 });
 
 test.describe('phone landscape (844 × 390)', () => {
-  test('shows all eleven vials on the platter without scrolling sideways', async ({ page }) => {
+  test('shows all ten vials on the platter without scrolling sideways', async ({ page }) => {
     await open(page, { width: 844, height: 390 });
     await expect(shownVials(page)).toHaveCount(count);
     const stage = await box(page.locator('[data-platter-stage]'));

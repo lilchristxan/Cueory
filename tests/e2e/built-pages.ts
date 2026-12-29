@@ -1,5 +1,11 @@
-import { readdirSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+
+/** Wait for /profile's signed-out session check to finish redirecting to /signin. */
+export async function settleProfileRedirect(page: Page, route: string): Promise<void> {
+  if (route === '/profile') await page.waitForURL(/\/signin/, { timeout: 10_000 });
+}
 
 /** Shared built-route inventory. A missing dist fails rather than silently skipping pages. */
 export function builtPages(missingPage: string, dist = resolve('dist')): string[] {
@@ -17,4 +23,14 @@ export function builtPages(missingPage: string, dist = resolve('dist')): string[
     });
   }
   return [...new Set(walk(dist))].sort();
+}
+
+/** True when the built page for this route mounts the living sky (its body carries data-living-sky). */
+export function builtPageHasSky(route: string, dist = resolve('dist')): boolean {
+  const base = route === '/' ? 'index' : route.slice(1);
+  for (const name of [base + '.html', base + '/index.html']) {
+    const file = join(dist, name);
+    if (existsSync(file)) return readFileSync(file, 'utf8').includes('data-living-sky');
+  }
+  return false;
 }

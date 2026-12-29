@@ -349,7 +349,6 @@ const pages = [
   '/subscribed',
   '/play',
   '/start',
-  '/progress',
   '/learn/video-sample',
   // Every lesson page generated from /content (Task 300), so a new lesson is checked without editing this list.
   ...lessonRoutes,
@@ -362,13 +361,19 @@ for (const path of [...new Set(pages)]) {
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    // A focused study screen (learn mode and cards; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
-    const focused = /\/(learn-mode|cards)$/.test(path);
+    // A focused study screen (learn mode, cards, questions and Label it; Christian, 2026-11-26) has no site header and no notice strip: only its own bar.
+    const focused = /\/(learn-mode|cards|label-it|study-skills\/questions)$/.test(path);
     const notice = page.getByTestId('building-notice');
     if (focused) await expect(notice).toHaveCount(0);
     else {
-    await expect(notice).toHaveText("we're still building. please support (opens in a new tab) our development. more coming soon!");
-    const support = notice.getByRole('link', { name: /^support/ });
+    const narrow = (page.viewportSize()?.width ?? 1440) < 640;
+    await expect(notice).toHaveText(
+      narrow
+        ? "We're still building. Support (opens in a new tab) us."
+        : "We're still building. Please support (opens in a new tab) our development. More coming soon!",
+      { useInnerText: true },
+    );
+    const support = notice.getByRole('link', { name: narrow ? /^Support/ : /^support/ });
     await expect(support).toHaveAttribute('href', 'https://ko-fi.com/cueory');
     await expect(support).toHaveAttribute('target', '_blank');
     await expect(support).toHaveAttribute('rel', 'noopener noreferrer');
@@ -554,8 +559,8 @@ test('Learn mode brings back what you miss until you know every card', async ({ 
 });
 
 test('Matching pairs terms with meanings by keyboard, counting misses', async ({ page }) => {
-  await page.goto('/learn/study-skills');
-  await page.getByRole('link', { name: "match this lesson's terms and meanings" }).click();
+  // Matching is hidden from the hub for now (Christian, 2026-12-06), but its page is kept.
+  await page.goto('/learn/study-skills/matching');
   await expect(page).toHaveURL(/\/learn\/study-skills\/matching$/);
   await expect(page.getByText('Matched 0 of 3 · Misses: 0')).toBeVisible();
 
@@ -624,7 +629,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'learn mode needs JavaScript. you can read every card and its answer on the cards page.',
+      'Learn mode needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -635,7 +640,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     // Playwright's text matching skips <noscript>, so these use CSS.
     await expect(page.locator('noscript p')).toHaveText(
-      'matching needs JavaScript. you can read every card and its answer on the cards page.',
+      'Matching needs JavaScript. You can read every card and its answer on the cards page.',
     );
     await page.locator('noscript a[href="/learn/study-skills/cards"]').click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/cards$/);
@@ -651,12 +656,12 @@ test.describe('without JavaScript', () => {
     }
   });
 
-  test('"ways to study" is the vial platter: all eleven vials are built and the front one shows without scripts', async ({
+  test('"ways to study" is the vial platter: all ten vials are built and the front one shows without scripts', async ({
     page,
   }) => {
     await page.goto('/');
     const platter = page.locator('#ways-to-study');
-    await expect(platter.locator('[data-platter-vial]')).toHaveCount(11);
+    await expect(platter.locator('[data-platter-vial]')).toHaveCount(10);
     await platter.scrollIntoViewIfNeeded();
     await expect(platter.getByRole('heading', { level: 2, name: 'one lesson, multiple ways to study' })).toBeVisible();
     await expect(platter.locator('[data-platter-vial][data-active]')).toBeVisible();
@@ -753,7 +758,7 @@ test.describe('marketing look (D-41)', () => {
     await expect(headline).toHaveText('nursing school made simpler.');
     await expect(page.getByText('Short, clear lessons')).toHaveCount(0);
     const hero = page.locator('.scene-hero');
-    await expect(hero.getByText('by nursing students, for nursing students')).toBeVisible();
+    await expect(hero.getByText('by nursing students, for nursing students')).toHaveCount(0);
     // The call to action follows the draft gate: this build may show drafts, so it is a copper link to the open sample
     // lesson. (The live build's closed, "coming soon" button is checked in tests/unit/home-sections.test.ts.)
     const button = hero.getByTestId('hero-start');
@@ -821,7 +826,7 @@ test.describe('marketing look (D-41)', () => {
     expect(images).toHaveLength(1);
     expect(images[0]!.src).toMatch(heroFile('dark'));
 
-    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toBeVisible();
+    await expect(page.locator('footer').getByText('by nursing students, for nursing students.')).toHaveCount(0);
     await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute('href', '/brand/v1/icon-32.png');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/brand/v1/icon-180.png');
     await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
@@ -1091,12 +1096,13 @@ test.describe('☰ side panel and account corner (D-46)', () => {
       await expect(initialFocus).toBeFocused();
 
       const nav = panel.getByRole('navigation', { name: 'site' });
-      // The bar holds exactly study, anatomy lab (drafts builds only), games, support and about; the other pages,
-      // legal pages included, are linked from the about page (checked in about.spec.ts).
-      for (const name of ['study', 'games', 'support', 'about']) {
+      // The bar holds exactly home (every page but the home page), study, anatomy lab (drafts builds only), games,
+      // support and about; the other pages, legal pages included, are linked from the about page (about.spec.ts).
+      const names = path === '/' ? ['study', 'games', 'support', 'about'] : ['home', 'study', 'games', 'support', 'about'];
+      for (const name of names) {
         await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
       }
-      await expect(nav.getByRole('link')).toHaveCount(5); // the drafts build also shows the anatomy lab
+      await expect(nav.getByRole('link')).toHaveCount(names.length + 1); // the drafts build also shows the anatomy lab
       await expect(panel.getByRole('link', { name: 'privacy' })).toHaveCount(0);
 
       // Tab never leaves the panel while it is open.
@@ -1174,10 +1180,17 @@ test.describe('☰ side panel and account corner (D-46)', () => {
     // glass over silk, so this checks the hover layer directly.
     for (const name of [/create free account/, /sign in/]) {
       const link = menu.getByRole('link', { name });
-      await link.hover();
-      expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-      // Firefox applies :hover a frame after the pointer move resolves, so read the style until it settles.
-      await expect.poll(() => link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      // Firefox only recomputes :hover on a real pointer move, and a move to the spot it already has is dropped. If the
+      // menu settled under a stale pointer the first hover can miss, so each try nudges the pointer one pixel off the
+      // last spot, then reads the style. A hover that never lands still fails after the retries.
+      let nudge = 0;
+      await expect(async () => {
+        const box = (await link.boundingBox())!;
+        nudge += 1;
+        await link.hover({ position: { x: box.width / 2 + (nudge % 2), y: box.height / 2 } });
+        expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+        expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('underline');
+      }).toPass({ timeout: 20_000 });
     }
     await account.focus();
 
@@ -1388,7 +1401,7 @@ test.describe('organizer at 320 px', () => {
     await board.getByRole('button', { name: 'check' }).click();
     await expect(live).toHaveText('3 right, 1 back in the tray to try again.');
     await expect(board.getByRole('list', { name: 'tray' }).getByRole('button', { name: /^plum/ })).toContainText(
-      'back in the tray to try again',
+      'Back in the tray to try again',
     );
     await expect(item('apple')).toContainText('✓ right');
     await expect(item('apple')).toHaveAttribute('aria-disabled', 'true');
@@ -1401,10 +1414,10 @@ test.describe('organizer at 320 px', () => {
     }
     await board.getByRole('button', { name: 'check' }).click();
     await expect(page.getByTestId('organizer-result')).toBeFocused();
-    await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+    await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
     await axe();
 
-    await board.getByRole('button', { name: 'sort again' }).click();
+    await board.getByRole('button', { name: 'Sort again' }).click();
     await expect(board.getByRole('list', { name: 'tray' }).getByRole('button')).toHaveCount(8);
     expect(errors).toEqual([]);
   });
@@ -1446,7 +1459,7 @@ test.describe('fill-in at 320 px', () => {
 
     // Right: focus moves to "next", and Enter moves on with focus back in the field.
     await answer('Honey.');
-    await expect(board.getByText('right.', { exact: true })).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true })).toBeVisible();
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(board.getByText('round 1 · item 2 of 4')).toBeVisible();
@@ -1461,7 +1474,7 @@ test.describe('fill-in at 320 px', () => {
 
     // One letter off is "almost", and the field stays open; a wrong answer shows the word.
     await answer('pencl');
-    await expect(board.getByText('almost. check the spelling.')).toBeVisible();
+    await expect(board.getByText('Almost. Check the spelling.')).toBeVisible();
     await expect(field).toBeFocused();
     await answer('pen');
     await expect(board.getByText('the word was pencil.')).toBeVisible();
@@ -1483,10 +1496,10 @@ test.describe('fill-in at 320 px', () => {
   });
 });
 
-test.describe('label it at 320 px', () => {
+test.describe('Label it at 320 px', () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  test('uncovers by keyboard and tap, marks each label, and covers only "still learning" again', async ({ page }) => {
+  test('edits masks, reviews a card on the phone layout and never scrolls sideways', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
     await page.goto('/learn/study-skills');
@@ -1495,51 +1508,26 @@ test.describe('label it at 320 px', () => {
       '/learn/study-skills/label-it',
     );
     await page.goto('/learn/study-skills/label-it');
-    await expect(page.getByTestId('label-it-sample-note')).toBeVisible();
 
     const board = page.getByTestId('labelit');
     await expect(board).toBeVisible();
-    const live = page.getByTestId('labelit-live');
-    const status = page.getByTestId('labelit-status');
     const axe = async () => {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((node) => node.target.join(' ')).join(', ')})`)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     };
 
-    // The drawing loads, with its credit, and nothing in the board names a covered label.
-    await expect.poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(board).toContainText('drawing: cueory');
-    await expect(board).not.toContainText(/roof|chimney|window|door/);
-    await expect(status).toHaveText('4 covered · know it: 0 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
+    await expect(page.getByTestId('card-count')).toHaveText('4 cards');
+    await expect(board.locator('[data-shape]')).toHaveCount(4);
     await axe();
 
-    // Keyboard on the drawing: the cover keeps focus and says what it was.
-    await page.getByTestId('cover-1').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1: roof');
-    await expect(page.getByTestId('cover-1')).toBeFocused();
-    await expect(live).toHaveText('label 1: roof.');
-
-    // "uncover" in the list hands focus to that label's "know it".
-    await board.getByRole('button', { name: 'uncover label 2' }).click();
-    await expect(board.getByRole('group', { name: 'mark label 2' }).getByRole('button', { name: 'know it' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(live).toHaveText('chimney: know it. 3 left to mark.');
-
-    // Tap: reveal all, then mark the rest; roof and door are still learning.
-    await board.getByRole('button', { name: 'reveal all' }).click();
-    for (const [n, mark] of [[1, 'still learning'], [3, 'know it'], [4, 'still learning']] as const) {
-      await board.getByRole('group', { name: `mark label ${n}` }).getByRole('button', { name: mark }).click();
-    }
+    await board.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(board.getByTestId('target-mask')).toHaveCount(1);
+    await expect(page.getByTestId('review-count')).toHaveText('1 of 4');
     await axe();
-
-    await board.getByRole('button', { name: 'study the 2 still learning' }).click();
-    await expect(status).toHaveText('round 2 · 2 covered · know it: 2 · still learning: 0');
-    await expect(page.getByTestId('cover-1')).toHaveAccessibleName('label 1, covered');
-    await expect(page.getByTestId('cover-4')).toHaveAccessibleName('label 4, covered');
-    await expect(page.getByTestId('cover-2')).toHaveAccessibleName('label 2: chimney');
+    await board.getByRole('button', { name: 'Show answer', exact: true }).click();
+    await expect(board.getByRole('button', { name: 'Toggle masks' })).toBeVisible();
+    await axe();
     expect(errors).toEqual([]);
   });
 });
@@ -1556,7 +1544,7 @@ test.describe('questions at 320 px', () => {
       '/learn/study-skills/questions',
     );
     await page.goto('/learn/study-skills/questions');
-    await expect(page.getByTestId('questions-sample-note')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
 
     const board = page.getByTestId('questions');
     const check = board.getByRole('button', { name: 'check' });
@@ -1575,11 +1563,11 @@ test.describe('questions at 320 px', () => {
     // A wrong single answer: the verdict, then every choice marked in words, with its rationale.
     await board.getByRole('radio', { name: 'a carrot' }).check();
     await check.click();
-    await expect(board.getByText('not quite.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Not quite.', { exact: true }).first()).toBeVisible();
     await expect(board.getByRole('group', { name: 'Which of these is a fruit?' })).toContainText(
-      "you picked this, but it's not right",
+      "You picked this, but it's not right",
     );
-    await expect(board).toContainText("this is right, and you didn't pick it");
+    await expect(board).toContainText("This is right, and you didn't pick it");
     await expect(board).toContainText('Apples are fruit.');
     await expect(board).toContainText('Carrots are vegetables.');
     await axe();
@@ -1587,14 +1575,14 @@ test.describe('questions at 320 px', () => {
 
     // Select all that apply, by keyboard: Space ticks each box.
     await expect(board.getByText('question 2 of 3')).toBeVisible();
-    await expect(board.getByText('select all that apply')).toBeVisible();
+    await expect(board.getByText('Select all that apply')).toBeVisible();
     await board.getByRole('checkbox', { name: 'Monday' }).focus();
     await page.keyboard.press('Space');
     await board.getByRole('checkbox', { name: 'Friday' }).focus();
     await page.keyboard.press('Space');
     await check.focus();
     await page.keyboard.press('Enter');
-    await expect(board.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(board.getByText('Right.', { exact: true }).first()).toBeVisible();
     await next.click();
 
     await board.getByRole('radio', { name: '60' }).check();
@@ -1602,7 +1590,7 @@ test.describe('questions at 320 px', () => {
     await next.click();
 
     await expect(board.getByText('right on 2 of 3.')).toBeVisible();
-    await board.getByRole('button', { name: 'try the missed ones again' }).click();
+    await board.getByRole('button', { name: 'Try the missed ones again' }).click();
     await expect(board.getByText('question 1 of 1')).toBeVisible();
     await expect(board.getByRole('radio', { name: 'an apple' })).not.toBeChecked();
     await axe();

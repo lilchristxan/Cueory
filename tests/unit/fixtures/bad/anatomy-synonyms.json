@@ -1,0 +1,9 @@
+{
+ "status": "maybe",
+ "_source": { "name": "Test source", "url": "http://example.org", "licence": "" },
+ "synonyms": {
+  "7204": ["ok"],
+  "FMA2": [],
+  "FMA3": ["same", "Same", " padded"]
+ }
+}

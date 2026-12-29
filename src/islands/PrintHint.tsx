@@ -46,6 +46,7 @@ function obstacleBoxes(self: HTMLElement): Box[] {
 export default function PrintHint() {
   const [phase, setPhase] = useState<'waiting' | 'shown' | 'fading' | 'gone'>('waiting');
   const bubble = useRef<HTMLDivElement>(null);
+  const status = useRef<HTMLDivElement>(null);
   const timer = useRef<HintTimer | null>(null);
   const holds = useRef<HintHolds | null>(null);
   const hadFocus = useRef(false);
@@ -72,6 +73,7 @@ export default function PrintHint() {
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKeyDown, true);
     const show = setTimeout(() => setPhase(touched.current ? 'gone' : 'shown'), HINT_SHOW_AFTER_MS);
+    status.current?.setAttribute('data-counting', '');
     return () => {
       clearTimeout(show);
       document.removeEventListener('pointerdown', onDown, true);
@@ -133,7 +135,7 @@ export default function PrintHint() {
   return (
     <>
       {/* Said once, politely, when the bubble appears; the bubble's own copy is hidden from screen readers. */}
-      <div role="status" className="sr-only" data-testid="print-hint-status">{visible ? 'print a copy for your patients!' : ''}</div>
+      <div ref={status} role="status" className="sr-only" data-testid="print-hint-status">{visible ? 'print a copy for your patients!' : ''}</div>
       {visible && (
         <div
           ref={bubble}

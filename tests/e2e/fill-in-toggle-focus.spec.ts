@@ -28,7 +28,7 @@ test('fill-in: the choose/type switch keeps keyboard focus once the item is answ
   await expect(board.getByRole('button', { name: 'next' })).toBeFocused();
 
   // After the answer, the switch stays where the student is.
-  const back = board.getByRole('button', { name: 'choose from options' });
+  const back = board.getByRole('button', { name: 'Choose from options' });
   await back.focus();
   await page.keyboard.press('Enter');
   await expect(board.getByRole('button', { name: 'type instead' })).toBeFocused();

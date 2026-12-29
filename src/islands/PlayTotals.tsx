@@ -64,11 +64,11 @@ export default function PlayTotals({ cta }: { cta: StatsCta }) {
 
   return (
     <div className="play-hub-account-slot">
-      <dl className="flex flex-wrap gap-x-3 gap-y-4 border-t border-line pt-6" data-testid="play-totals" aria-label="your totals, kept in this browser">
+      <dl className="play-totals-grid" data-testid="play-totals" aria-label="your totals, kept in this browser">
         {items.map(([label, value]) => (
-          <div key={label} className="flex min-w-0 flex-1 basis-(--play-hub-total-min) flex-col gap-0.5">
-            <dt className="text-sm text-ink-soft">{label}</dt>
-            <dd className="order-first text-(length:--play-hub-total-size) leading-normal font-black text-ink" data-testid={`play-total-${label.replace(' ', '-')}`}>
+          <div key={label} className="play-stat-box">
+            <dt className="play-stat-label">{label}</dt>
+            <dd className="play-stat-value" data-testid={`play-total-${label.replace(' ', '-')}`}>
               {value ?? <span aria-hidden="true">–</span>}
             </dd>
           </div>

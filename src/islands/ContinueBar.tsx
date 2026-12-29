@@ -51,18 +51,18 @@ export function ContinueStrip(props: { view: ContinueBarView } | { snapshot: Res
     : continueBarView(props.snapshot, new Date(props.snapshot.savedAt));
   if (!view) return null;
   return (
-    <aside aria-label="continue studying" className="w-full bg-button text-on-button">
+    <aside aria-label="Continue studying" className="w-full bg-button text-on-button">
       <a
         href={view.href}
         aria-label={view.accessibleLabel}
         className="mx-auto block min-h-11 max-w-page px-gutter py-2 text-on-button no-underline"
       >
         <span className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>continue · {view.title}</span>
+          <span>Continue · {view.title}</span>
           <span>{view.current}/{view.total} →</span>
         </span>
         <progress
-          aria-label="saved study progress"
+          aria-label="Saved study progress"
           className="mt-1 block h-1 w-full appearance-none overflow-hidden rounded-pill bg-button-hover [&::-webkit-progress-bar]:bg-button-hover [&::-webkit-progress-value]:bg-on-button [&::-moz-progress-bar]:bg-on-button"
           value={view.current}
           max={view.total}

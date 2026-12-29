@@ -10,13 +10,13 @@ interface Props {
 }
 const { testid, sampleLabel = true } = Astro.props;
 ---
-<section class="mc-sheet" data-testid={testid} aria-label="worksheet">
+<section class="mc-sheet" data-testid={testid} aria-label="Worksheet">
   <div class="mc-sheet-top">
     <img class="mc-sheet-logo" src="/brand/v1/logo-full-light-480.png" srcset="/brand/v1/logo-full-light-480.png 480w, /brand/v1/logo-full-light-960.png 960w" sizes="6.5rem" alt="cueory" width="960" height="303" loading="lazy" decoding="async" />
     <div class="mc-sheet-top-right"><slot name="top" /></div>
   </div>
   <slot />
   <div class="mc-sheet-foot">
-    <span>{sampleLabel ? 'sample, held for nurse review · cueory.app' : 'cueory.app'}</span>
+    <span>{sampleLabel ? 'Sample, held for nurse review · cueory.app' : 'cueory.app'}</span>
   </div>
 </section>

@@ -51,7 +51,7 @@ test('sample questions: one flag when failed, empty and ready', async ({ page })
 test('fill-in: one flag while working and on the completion summary', async ({ page }) => {
   await page.goto('/learn/study-skills/fill-in');
   const board = page.getByTestId('fill-in');
-  await board.getByRole('button', { name: 'type instead' }).click();
+  await board.getByRole('button', { name: 'Type instead' }).click();
   await expect(footerFlag(page)).toHaveCount(1);
   await expect(flags(page)).toHaveCount(1);
   const input = board.getByRole('textbox', { name: 'the missing word' });

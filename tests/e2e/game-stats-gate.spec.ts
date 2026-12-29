@@ -176,7 +176,9 @@ test.describe('game stats panel, not signed in', () => {
       const sidebar = page.locator('.game-frame-sidebar');
       const before = await sidebar.evaluate((node) => node.getBoundingClientRect().height);
       await page.evaluate(() => window.dispatchEvent(new CustomEvent('cueory:game-stats-status', { detail: { message: 'vialo added to your stats.' } })));
-      await page.waitForTimeout(800);
+      // The session check has answered (the stand-in says so), and the island has had two frames to redraw.
+      await page.waitForFunction(() => (window as unknown as { fixtureReadDone?: boolean }).fixtureReadDone === true);
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
       await expect(panel(page)).toHaveCount(0);
       await expect(page.getByTestId('game-frame-stats-status')).toHaveCount(0);
       expect(await sidebar.evaluate((node) => node.getBoundingClientRect().height)).toBe(before);

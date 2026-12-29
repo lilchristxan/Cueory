@@ -75,7 +75,7 @@ and theme scripts. What a page adds on top of that floor:
 | Study screens (`learn`, `learn/*`) | 12 | 87.8 KiB | 97.4 KiB | `learn/study-skills/cards.html` |
 | Account (sign-in, sign-up, account, start, progress) | 8 | 92.2 KiB | 131.9 KiB | `account.html` |
 | Games hub (`play`) | 1 | 102.1 KiB | 102.1 KiB | `play.html` (no game loads here since 2026-11-17) |
-| Single game pages (`play/*`) | 6 | 89.3 KiB | 119.3 KiB | `play/sudoku.html` (each game on its own page, 2026-11-17) |
+| Single game pages (`play/*`, plus `preview/word-search`) | 7 | 89.3 KiB | 119.3 KiB | `play/sudoku.html` (each game on its own page, 2026-11-17) |
 | Internal previews and admin (`preview/*`, `admin/*`) | 13 | 87.8 KiB | 95.8 KiB | `preview/admin-flags.html` |
 
 The anatomy lab's preview page is left out of the internal row: on a build that shows drafts it carries the lab
@@ -101,7 +101,7 @@ keeps its own per-route budget in `tests/unit/build-output.test.ts` (10% over it
 | Study screens | 108 KiB |
 | Account | 146 KiB |
 | Games hub (`/play`) | 113 KiB |
-| Single game pages | 132 KiB |
+| Single game pages (and the older word search preview) | 132 KiB |
 | Internal previews and admin | 106 KiB |
 
 HTML and CSS keep the limits in the first table (40 KiB and 70 KiB per page); today the largest are 19.0 KiB HTML

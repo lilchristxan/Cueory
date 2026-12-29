@@ -5,8 +5,9 @@ import { markPanelsSeen } from './clock';
 
 /**
  * Word path's older format, the themed word search (Task 97, D-71), which still loads beside the board format (#722,
- * word-path-board.spec.ts). The clock is set to 6 November 2026, so today's puzzle is the sixth sample, "study break"
- * (content/games/suture/sample-06.json), the one older-format sample. The tests read the word places from that file.
+ * word-path-board.spec.ts). It is no longer in the daily rotation (its letters are under 44 px on a phone), so it renders
+ * only at /preview/word-search, which always shows the sixth sample, "study break" (content/games/suture/sample-06.json),
+ * the one older-format sample. The tests read the word places from that file.
  */
 type Cell = [number, number];
 const sample = JSON.parse(readFileSync(new URL('../../content/games/suture/sample-06.json', import.meta.url), 'utf8')) as {
@@ -27,9 +28,10 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('cueory-promo-seen', String(Date.now())); localStorage.setItem('cueory-signup-popup-seen', String(Date.now())); } catch { /* storage blocked: no panel */ }
   });
+  // The preview ignores the date; the clock is fixed only so the share line's date is the same on every run.
   await page.clock.setFixedTime(new Date('2026-11-06T15:00:00'));
   await markPanelsSeen(page);
-  await page.goto('/play/word-path');
+  await page.goto('/preview/word-search');
   await expect(game(page)).toBeVisible();
 });
 
@@ -148,13 +150,13 @@ test.describe('word path: themed word search, the older format (Task 97)', () =>
       };
     });
     const shakes = () => page.evaluate(() => (window as unknown as { shakes?: number }).shakes ?? 0);
-    await page.goto('/play/word-path');
+    await page.goto('/preview/word-search');
     await cell(page, [0, 0]).click();
     await cell(page, [0, 2]).click();
     await expect(live(page)).toHaveText('not a word in this puzzle.');
     expect(await shakes()).toBe(1);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/play/word-path');
+    await page.goto('/preview/word-search');
     await cell(page, [0, 0]).click();
     await cell(page, [0, 2]).click();
     await expect(live(page)).toHaveText('not a word in this puzzle.');
@@ -173,10 +175,10 @@ test.describe('word path: themed word search, the older format (Task 97)', () =>
 
   test('at 320 px every sample fits, letters stay at least 24 px and other buttons 44 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    for (const day of ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']) {
+    for (const [day, route] of [['2026-11-01', '/play/word-path'], ['2026-11-02', '/play/word-path'], ['2026-11-03', '/play/word-path'], ['2026-11-04', '/play/word-path'], ['2026-11-05', '/play/word-path'], ['2026-11-06', '/play/word-path'], ['2026-11-06', '/preview/word-search']]) {
       await page.clock.setFixedTime(new Date(`${day}T15:00:00`));
       await markPanelsSeen(page);
-      await page.goto('/play/word-path');
+      await page.goto(route);
       await expect(game(page)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const boxes = await game(page).getByRole('button').evaluateAll((els) =>
@@ -184,7 +186,7 @@ test.describe('word path: themed word search, the older format (Task 97)', () =>
       for (const { letter, box } of boxes) {
         expect(box.left).toBeGreaterThanOrEqual(0);
         expect(box.right).toBeLessThanOrEqual(320);
-        // Letters meet WCAG 2.2's 24 px target size: 11 across can't be 44 px on a phone (Christian's 11 × 11 design).
+        // Preview only: the older 11 x 11 search's letters meet WCAG 2.2's 24 px target size, because 11 across can't be 44 px on a phone. The daily routes never show it.
         expect(box.height).toBeGreaterThanOrEqual(letter ? 24 : 44);
         expect(box.width).toBeGreaterThanOrEqual(letter ? 24 : 44);
       }

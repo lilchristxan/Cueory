@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { GENERATED_MODES } from '../../src/lessons/catalog';
+import { GENERATED_MODES, HIDDEN_MODES } from '../../src/lessons/catalog';
 import { contentCatalog } from '../lessonroutes';
 
 /*
@@ -11,6 +11,9 @@ import { contentCatalog } from '../lessonroutes';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const lesson = contentCatalog().lessons[0]!;
 const generated = lesson.modes.filter((mode) => GENERATED_MODES.some((candidate) => candidate.id === mode.id));
+// Hidden modes (matching) keep their pages but have no hub link.
+const shownModes = lesson.modes.filter((mode) => !HIDDEN_MODES.has(mode.id));
+const shownGenerated = generated.filter((mode) => !HIDDEN_MODES.has(mode.id));
 const routes = [lesson.href, ...generated.map((mode) => mode.href)];
 
 test.beforeEach(async ({ page }) => {
@@ -29,13 +32,13 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
   await page.goto(lesson.href);
   await expect(page.locator('main header p').first()).toHaveText(lesson.context);
   const links = page.getByTestId('mode-grid').getByRole('link');
-  await expect(links).toHaveCount(lesson.modes.length);
-  expect(await links.evaluateAll((items) => items.map((item) => item.getAttribute('href')))).toEqual(lesson.modes.map((mode) => mode.href));
+  await expect(links).toHaveCount(shownModes.length);
+  expect(await links.evaluateAll((items) => items.map((item) => item.getAttribute('href')))).toEqual(shownModes.map((mode) => mode.href));
 
   // Generated lesson tiles must preserve the accessible explanation control
   // from the existing study-mode hub while using lesson-specific links.
   const firstTile = page.getByTestId('mode-grid').locator('[data-mode-tile]').first();
-  const help = firstTile.getByRole('button', { name: /^more about / });
+  const help = firstTile.getByRole('button', { name: /^More about / });
   await expect(help).toBeVisible();
   await expect(help).toHaveAttribute('aria-expanded', 'false');
   await help.click();
@@ -47,7 +50,7 @@ test('the hub links to exactly this lesson\'s pages, in the hub order', async ({
 });
 
 test('keyboard: from the hub into each generated page and back to the lesson', async ({ page }) => {
-  for (const mode of generated) {
+  for (const mode of shownGenerated) {
     await page.goto(lesson.href);
     const link = page.getByTestId('mode-grid').locator(`a[href="${mode.href}"]`);
     await link.focus();
@@ -55,7 +58,10 @@ test('keyboard: from the hub into each generated page and back to the lesson', a
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${mode.href}$`));
     await expect(page.locator('main h1')).toHaveCount(1);
-    const back = page.locator('main').getByRole('link', { name: 'back to the lesson' });
+    // The cards screen is a focused study screen: its way back is the close button in its bar (no link under the deck).
+    const back = mode.id === 'cards'
+      ? page.getByRole('link', { name: 'Close cards' })
+      : page.locator('main').getByRole('link', { name: 'back to the lesson' });
     await back.focus();
     await expect(back).toBeFocused();
     await page.keyboard.press('Enter');
@@ -130,7 +136,10 @@ test('every generated page keeps a working "flag or comment" (D-34)', async ({ p
 
 test('placeholder and sample files keep their labels (D-92)', async ({ page }) => {
   if (lesson.cards?.labeled) {
-    for (const page_ of ['cards', 'learn-mode', 'matching']) {
+    // The cards screen carries a compact chip in its bar (Christian's declutter, 2026-12-18); the others keep the sentence.
+    await page.goto(`${lesson.href}/cards`);
+    await expect(page.getByTestId('cards-status')).toHaveText(/placeholder|sample/);
+    for (const page_ of ['learn-mode', 'matching']) {
       await page.goto(`${lesson.href}/${page_}`);
       await expect(page.getByText('these cards are placeholders.')).toBeVisible();
     }

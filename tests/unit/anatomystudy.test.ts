@@ -123,7 +123,7 @@ describe('saved-view request ordering', () => {
 });
 
 describe('queueFromQuizMisses', () => {
-  it('collects the targets of wrong first picks and "show me", each once, and skips right answers and unfinished questions', () => {
+  it('collects the targets of wrong first picks and "Show me", each once, and skips right answers and unfinished questions', () => {
     const random = () => 0;
     const wrong = answerQuiz(startQuiz(['FMA1', 'FMA2'], random), 'FMA2'); // target FMA1, picked FMA2
     const shown = revealQuiz(startQuiz(['FMA3'], random));
@@ -194,26 +194,26 @@ describe('isViewCamera and viewSnapshot', () => {
 
   it('refuses what the database would refuse, with a plain message', () => {
     const base = { systemKey: 'heart', name: 'front', camera, hidden: [] };
-    expect(viewSnapshot({ ...base, systemKey: 'Heart' })).toEqual({ ok: false, message: 'that anatomy system could not be found.' });
-    expect(viewSnapshot({ ...base, name: '   ' })).toEqual({ ok: false, message: 'a view name is 1 to 60 characters of plain text.' });
+    expect(viewSnapshot({ ...base, systemKey: 'Heart' })).toEqual({ ok: false, message: 'That anatomy system could not be found.' });
+    expect(viewSnapshot({ ...base, name: '   ' })).toEqual({ ok: false, message: 'A view name is 1 to 60 characters of plain text.' });
     expect(viewSnapshot({ ...base, name: 'n'.repeat(61) }).ok).toBe(false);
     expect(viewSnapshot({ ...base, name: 'front\tview' }).ok).toBe(false);
     expect(viewSnapshot({ ...base, name: 'n'.repeat(60) }).ok).toBe(true);
     expect(viewSnapshot({ ...base, camera: { position: [0, 0, 3], target: [0, 0, 0], zoom: 1 } as unknown as ViewCamera }))
-      .toEqual({ ok: false, message: 'the camera could not be read. move the view and try again.' });
+      .toEqual({ ok: false, message: 'The camera could not be read. Move the view and try again.' });
   });
 });
 
 describe('anatomyStudyMessage', () => {
   it('maps every literal refusal of the six functions to a student sentence, and anything else to a general one', () => {
-    expect(anatomyStudyMessage({ message: 'sign in to save a view' })).toBe('please sign in to use this.');
+    expect(anatomyStudyMessage({ message: 'sign in to save a view' })).toBe('Please sign in to use this.');
     expect(anatomyStudyMessage({ message: 'confirm your email to use this' })).toContain('confirm your email');
     expect(anatomyStudyMessage({ message: 'complete two-factor sign-in to continue' })).toContain('two-factor');
     expect(anatomyStudyMessage({ message: 'you can keep up to 50 saved views; delete one first' })).toContain('50 saved views');
     expect(anatomyStudyMessage({ message: 'too many misses recorded recently; try again later' })).toContain('a lot of misses');
     expect(anatomyStudyMessage({ message: 'the camera has the wrong shape' })).toContain('reload the page');
-    expect(anatomyStudyMessage({ message: 'select * from secret' })).toBe('something went wrong — please try again.');
-    expect(anatomyStudyMessage(null)).toBe('something went wrong — please try again.');
+    expect(anatomyStudyMessage({ message: 'select * from secret' })).toBe('Something went wrong — please try again.');
+    expect(anatomyStudyMessage(null)).toBe('Something went wrong — please try again.');
     expect(anatomyStudyMessage({ message: 'select * from secret' })).not.toContain('secret');
   });
 });
@@ -267,7 +267,7 @@ describe('createAnatomyStudy', () => {
       await started;
       userId = 'student-b';
       releaseRead({ data: [{ id: 'belongs-to-student-b' }], error: null });
-      expect(await read).toEqual({ ok: false, message: 'please sign in to use this.' });
+      expect(await read).toEqual({ ok: false, message: 'Please sign in to use this.' });
       expect(rpc).toHaveBeenCalledTimes(1);
       expect(await study.reviewQueue('student-a')).toEqual({ ok: true, value: [] });
       expect(rpc).toHaveBeenCalledTimes(1);
@@ -324,7 +324,7 @@ describe('createAnatomyStudy', () => {
       rpc,
     } as unknown as AnatomyStudyClient;
     const study = createAnatomyStudy(async () => client);
-    expect(await study.reviewQueue('student-a')).toEqual({ ok: false, message: 'please sign in to use this.' });
+    expect(await study.reviewQueue('student-a')).toEqual({ ok: false, message: 'Please sign in to use this.' });
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
@@ -343,11 +343,11 @@ describe('createAnatomyStudy', () => {
     expect(await off.recordMisses('heart', ['FMA1'], 'student-1')).toEqual({ ok: true, value: 0 });
     expect(await off.reviewQueue('student-1')).toEqual({ ok: true, value: [] });
     expect(await off.views('heart', 'student-1')).toEqual({ ok: true, value: [] });
-    expect(await off.saveView({ systemKey: 'heart', name: 'front', camera, hidden: [] }, 'student-1')).toEqual({ ok: false, message: 'please sign in to use this.' });
+    expect(await off.saveView({ systemKey: 'heart', name: 'front', camera, hidden: [] }, 'student-1')).toEqual({ ok: false, message: 'Please sign in to use this.' });
     const { study, rpc } = fakeClient({ signedIn: false });
     expect(await study.recordMisses('heart', ['FMA1'], 'student-1')).toEqual({ ok: true, value: 0 });
-    expect(await study.clearMiss('heart', 'FMA1', 'student-1')).toEqual({ ok: false, message: 'please sign in to use this.' });
-    expect(await study.deleteView('00000000-0000-4000-8000-000000000001', 'student-1')).toEqual({ ok: false, message: 'please sign in to use this.' });
+    expect(await study.clearMiss('heart', 'FMA1', 'student-1')).toEqual({ ok: false, message: 'Please sign in to use this.' });
+    expect(await study.deleteView('00000000-0000-4000-8000-000000000001', 'student-1')).toEqual({ ok: false, message: 'Please sign in to use this.' });
     const signedIn = fakeClient();
     expect(await signedIn.study.recordMisses('heart', ['BAD001'], 'student-1')).toEqual({ ok: true, value: 0 });
     expect(await signedIn.study.recordMisses('Heart', ['FMA1'], 'student-1')).toEqual({ ok: true, value: 0 });
@@ -360,7 +360,7 @@ describe('createAnatomyStudy', () => {
     const error = { message: 'too many misses recorded recently; try again later', code: '54000' };
     const { study } = fakeClient({ replies: { record_anatomy_misses: { data: null, error } } });
     const outcome = await study.recordMisses('heart', ['FMA1'], 'student-1');
-    expect(outcome).toEqual({ ok: false, message: "you've recorded a lot of misses recently. they'll be kept again in a little while.", cause: error });
+    expect(outcome).toEqual({ ok: false, message: "You've recorded a lot of misses recently. They'll be kept again in a little while.", cause: error });
   });
 
   it('reads all 1,254 active whole-body rows in bounded RPC ranges, not only the first 1,000', async () => {
@@ -402,7 +402,7 @@ describe('createAnatomyStudy', () => {
     const failed = await create({ data: null, error: { message: 'private network detail' } }).reviewQueue('student-1');
     expect(failed.ok).toBe(false);
     expect(await create({ data: [first[499]!], error: null }).reviewQueue('student-1')).toEqual({
-      ok: false, message: 'could not load your full review queue. please try again.',
+      ok: false, message: 'Could not load your full review queue. Please try again.',
     });
   });
 
@@ -436,7 +436,7 @@ describe('createAnatomyStudy', () => {
 
   it('refuses a view the database would refuse before calling it', async () => {
     const { study, rpc } = fakeClient();
-    expect(await study.saveView({ systemKey: 'heart', name: '', camera, hidden: [] }, 'student-1')).toEqual({ ok: false, message: 'a view name is 1 to 60 characters of plain text.' });
+    expect(await study.saveView({ systemKey: 'heart', name: '', camera, hidden: [] }, 'student-1')).toEqual({ ok: false, message: 'A view name is 1 to 60 characters of plain text.' });
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -449,7 +449,7 @@ describe('createAnatomyStudy', () => {
 
 describe('the review history cap message', () => {
   it('reads as a plain sentence', () => {
-    expect(anatomyStudyMessage({ message: 'your review history is full' })).toBe("your review history is full, so new misses can't be kept.");
+    expect(anatomyStudyMessage({ message: 'your review history is full' })).toBe("Your review history is full, so new misses can't be kept.");
   });
 });
 
@@ -525,6 +525,6 @@ describe('local storage fallback when database migration is held', () => {
 
     // Saving a 51st view name is refused
     const overflowOutcome = await study.saveView({ systemKey: 'heart', name: 'view 50', camera, hidden: [] }, 'student-fallback');
-    expect(overflowOutcome).toEqual({ ok: false, message: 'you can keep up to 50 saved views; delete one first.' });
+    expect(overflowOutcome).toEqual({ ok: false, message: 'You can keep up to 50 saved views; delete one first.' });
   });
 });

@@ -8,7 +8,7 @@ export type AccountState =
   };
 
 export interface AccountMenuItem {
-  id: 'create-account' | 'sign-in' | 'name' | 'school' | 'profile' | 'settings' | 'sign-out';
+  id: 'create-account' | 'sign-in' | 'name' | 'school' | 'settings' | 'sign-out';
   label: string;
   /** Routes are supplied when the account pages are wired up. */
   href?: string;
@@ -48,7 +48,6 @@ export function accountMenu(state: AccountState): AccountMenuItem[] {
   if (school?.trim()) items.push({ id: 'school', label: school });
   return [
     ...items,
-    { id: 'profile', label: 'see profile' },
     { id: 'settings', label: 'account settings' },
     { id: 'sign-out', label: 'sign out' },
   ];

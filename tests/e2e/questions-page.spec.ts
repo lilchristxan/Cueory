@@ -12,12 +12,12 @@ test.describe('Task 95: modern sample questions page', () => {
     await page.goto(route);
   });
 
-  test('shows the lesson name, clear sample notice, and centered practice surface', async ({ page }) => {
-    await expect(page).toHaveTitle(/questions: lesson 1/);
+  test('shows the sample heading and centered practice surface', async ({ page }) => {
+    await expect(page).toHaveTitle(/Questions: Lesson 1/);
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
-    await expect(page.getByTestId('questions-lesson-name')).toHaveText('Lesson 1: How to study for nursing school');
-    await expect(page.getByTestId('questions-sample-note')).toHaveText('these are labeled samples');
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
+    await expect(page.getByTestId('questions-lesson-name')).toHaveCount(0);
+    await expect(page.getByTestId('questions-sample-note')).toHaveCount(0);
     await expect(page.getByText('everyday answers')).toHaveCount(0);
 
     const surface = page.getByTestId('question-surface');
@@ -46,19 +46,25 @@ test.describe('Task 95: modern sample questions page', () => {
     const firstChoice = board.locator('fieldset input').first();
     await expect(firstChoice).toBeVisible({ timeout: 15000 });
     await firstChoice.check();
-    await board.getByRole('button', { name: 'check', exact: true }).click();
+    await board.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(board.getByRole('button', { name: 'next question' })).toBeVisible();
 
-    const nav = page.getByRole('navigation', { name: 'more ways to study' });
-    await expect(nav.getByRole('link', { name: 'back to lesson' })).toHaveAttribute('href', '/learn/study-skills');
-    const learn = nav.getByRole('link', { name: 'try learn mode' });
+    const bar = page.getByTestId('questions-bar');
+    const back = bar.getByRole('link', { name: 'Back to the lesson' });
+    const close = bar.getByRole('link', { name: 'Close questions' });
+    await expect(back).toHaveAttribute('href', '/learn/study-skills');
+    await expect(close).toHaveAttribute('href', '/learn/study-skills');
+    for (const control of [back, close]) {
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await bar.locator('summary').click();
+    const learn = bar.getByRole('link', { name: 'Learn', exact: true });
     await expect(learn).toHaveAttribute('href', '/learn/study-skills/learn-mode');
-
-    const targetHeights = await nav.getByRole('link').evaluateAll((links) =>
-      links.map((link) => link.getBoundingClientRect().height),
-    );
-    expect(targetHeights).toHaveLength(2);
-    expect(targetHeights.every((height) => height >= 44)).toBe(true);
+    const learnBox = (await learn.boundingBox())!;
+    expect(learnBox.width).toBeGreaterThanOrEqual(44);
+    expect(learnBox.height).toBeGreaterThanOrEqual(44);
 
     await learn.click();
     await expect(page).toHaveURL(/\/learn\/study-skills\/learn-mode$/);
@@ -79,12 +85,12 @@ test.describe('Task 95: modern sample questions page', () => {
 test.describe('W20: the published questions page shell', () => {
   test('shows a loading fallback before hydration and a reachable way back to the library', async ({ page }) => {
     const built = readFileSync('dist/learn/questions.html', 'utf8');
-    expect(built).toContain('loading questions…');
+    expect(built).toContain('Loading questions…');
     await page.goto('/learn/questions?concept=sample-concept');
-    await expect(page.getByRole('heading', { level: 1, name: 'questions' })).toBeVisible();
-    await expect(page.getByText('practice with published questions when they are available.')).toHaveCount(0);
-    const link = page.getByRole('navigation', { name: 'more ways to study' })
-      .getByRole('link', { name: 'back to the course library' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible();
+    await expect(page.getByText('Practice with published questions when they are available.')).toHaveCount(0);
+    const link = page.getByRole('navigation', { name: 'More ways to study' })
+      .getByRole('link', { name: 'Back to the course library' });
     await expect(link).toHaveAttribute('href', '/learn');
     expect(await link.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   });

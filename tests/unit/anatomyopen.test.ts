@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAnatomyOpenGate } from '../../src/islands/anatomyopen';
+import { createAnatomyOpenGate, sameOriginReferrerOrHome } from '../../src/islands/anatomyopen';
 
 describe('Anatomy Lab lazy startup gate', () => {
   it('coalesces rapid open taps and permits a retry after the current attempt settles', () => {
@@ -55,5 +55,25 @@ describe('Anatomy Lab lazy startup gate', () => {
     expect(gate.current(stale)).toBe(false);
     const next = gate.begin()!;
     expect(gate.current(next)).toBe(true);
+  });
+});
+
+describe('Anatomy Lab Back referrer validation', () => {
+  const origin = 'https://cueory.app';
+
+  it('returns the absolute referrer URL from the exact same origin', () => {
+    expect(sameOriginReferrerOrHome('https://cueory.app/privacy?from=lesson', origin))
+      .toBe('https://cueory.app/privacy?from=lesson');
+  });
+
+  it('falls back home for a deceptive external origin that only starts with the site origin', () => {
+    expect(sameOriginReferrerOrHome('https://cueory.app.attacker.example/source', origin)).toBe('/');
+  });
+
+  it('falls back home for cross-origin, empty, relative, and malformed referrers', () => {
+    expect(sameOriginReferrerOrHome('https://attacker.example/source', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('/privacy', origin)).toBe('/');
+    expect(sameOriginReferrerOrHome('not a URL', origin)).toBe('/');
   });
 });

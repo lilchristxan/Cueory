@@ -251,6 +251,34 @@ test.describe('word path: board format (#722)', () => {
     await expect(cell(page, themes[0]!.path[0]!).locator('.wordpath-step')).toHaveText('1');
   });
 
+  test('finishing the older word search preview leaves the same-day Piccline result available', async ({ page }) => {
+    const preview = JSON.parse(readFileSync(new URL('../../content/games/suture/sample-06.json', import.meta.url), 'utf8')) as {
+      words: { path: Cell[] }[];
+    };
+    const stats = () => page.evaluate(() => JSON.parse(localStorage.getItem('cueory-game-stats') ?? '{"results":[]}').results as unknown[]);
+    const progress = () => page.evaluate(() => (window as unknown as { progress: unknown[] }).progress);
+
+    await page.goto('/preview/word-search');
+    await expect(game(page)).toBeVisible();
+    for (const { path } of preview.words) {
+      await cell(page, path[0]!).click();
+      await cell(page, path.at(-1)!).click();
+    }
+    const previewShare = page.getByTestId('game-result-dialog');
+    await expect(previewShare.getByRole('button', { name: 'close results' })).toBeFocused();
+    await previewShare.getByRole('button', { name: 'close results' }).click();
+    await expect(page.getByTestId('suture-result')).toContainText('all words found.');
+    expect(await progress()).toEqual([]);
+    expect(await stats()).toEqual([]);
+
+    await page.goto('/play/piccline');
+    await expect(game(page)).toHaveAttribute('data-format', 'path');
+    await tapAndSubmit(page, thread.path);
+    for (const word of themes) await tapAndSubmit(page, word.path);
+    await expect(live(page)).toHaveText(new RegExp(`${total} of ${total}\\. board complete\\.$`));
+    await expect.poll(stats).toEqual([{ game: 'suture', day: '2026-11-01', solved: true, tries: 0, hints: 0, specialFirst: true }]);
+  });
+
   test('finishing the board: result, plain share line, stats with cues and the thread first, one progress event', async ({ page }) => {
     // Stats are always kept (2026-11-17): there is no switch to turn on.
     await expect(page.getByTestId('game-stats').getByRole('switch')).toHaveCount(0);

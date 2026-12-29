@@ -47,6 +47,14 @@ const requiredPages = [
 // This includes external scripts in the HTML, Astro island components and renderers,
 // their static imports, and inline scripts. Dynamic imports are intentionally excluded.
 const initialJsBudget = {
+  // The notebook (task-notebook/1-editor): the page shell only; the TipTap editor is a dynamic import and is left out of this scanner. Measured 2026-12-05.
+  'notebook.html': 91673,
+  // The flashcards builder (task-build/flashcards-1): React island with the editor, study, CSV and print sheets, no third-party code. Measured 2026-12-06.
+  'cards.html': 94616,
+  // The fill-in builder (task-build/fill-in-1): the page and its island; every part loads together. Measured 2026-12-06.
+  'fill-in.html': 94835,
+  // The practice quiz builder (task-build/practice-quiz-1): the React island and its page shell, no editor engine. Measured 2026-12-06.
+  'practice-quiz.html': 96063,
   // Module plan pages M00 to M17 (curriculum draft 4; one shared baseline), measured locally with this scanner on the branch build (2026-11-29).
   'learn/medsurg/m00.html': 88244,
   'learn/medsurg/m01.html': 88244,
@@ -76,6 +84,7 @@ const initialJsBudget = {
   'breaks.html': 151899,
   'coming-soon.html': 90627,
   'courses.html': 90627,
+  'videos.html': 91676,
   'disclaimer.html': 148122,
   'index.html': 153943,
   // Nursing math course pages: the account corner, the footer and (on the course and module pages) the on-device
@@ -140,30 +149,33 @@ const initialJsBudget = {
   'learn/math/critical-care-drips/practice/is-this-safe.html': 88244,
   'learn/math/critical-care-drips/practice/quiz.html': 88244,
   'learn/questions.html': 97613,
-  // Unit pre-test (task-medsurg/unit-pretest): the questions island plus the pre-test rules, measured 2026-12-03 (study budget is 110592).
-  'learn/pretest/m00.html': 108576,
-  'learn/pretest/m01.html': 108576,
-  'learn/pretest/m02.html': 108576,
-  'learn/pretest/m03.html': 108576,
-  'learn/pretest/m04.html': 108576,
-  'learn/pretest/m05.html': 108576,
-  'learn/pretest/m06.html': 108576,
-  'learn/pretest/m07.html': 108576,
-  'learn/pretest/m08.html': 108576,
-  'learn/pretest/m09.html': 108576,
-  'learn/pretest/m10.html': 108576,
-  'learn/pretest/m11.html': 108576,
-  'learn/pretest/m12.html': 108576,
-  'learn/pretest/m13.html': 108576,
-  'learn/pretest/m14.html': 108576,
-  'learn/pretest/m15.html': 108576,
-  'learn/pretest/m16.html': 108576,
-  'learn/pretest/m17.html': 108576,
+  // Unit pre-test (task-medsurg/unit-pretest): the pre-test rules; the question player loads only once questions are ready
+  // (task-perf/study-page-headroom), measured 2026-12-17 (study budget is 110592; it was 108576).
+  'learn/pretest/m00.html': 99852,
+  'learn/pretest/m01.html': 99852,
+  'learn/pretest/m02.html': 99852,
+  'learn/pretest/m03.html': 99852,
+  'learn/pretest/m04.html': 99852,
+  'learn/pretest/m05.html': 99852,
+  'learn/pretest/m06.html': 99852,
+  'learn/pretest/m07.html': 99852,
+  'learn/pretest/m08.html': 99852,
+  'learn/pretest/m09.html': 99852,
+  'learn/pretest/m10.html': 99852,
+  'learn/pretest/m11.html': 99852,
+  'learn/pretest/m12.html': 99852,
+  'learn/pretest/m13.html': 99852,
+  'learn/pretest/m14.html': 99852,
+  'learn/pretest/m15.html': 99852,
+  'learn/pretest/m16.html': 99852,
+  'learn/pretest/m17.html': 99852,
   'learn/study-skills/cards.html': 156387,
   'learn/study-skills/fill-in.html': 153132,
   'learn/study-skills/label-it.html': 150373,
   'learn/study-skills/learn-mode.html': 153947,
   'learn/study-skills/matching.html': 154728,
+  // organizer.html is the diagram editor (task organizer 1): React, the editor and its model, measured on this PR with no third-party code. It has no site header, so it loads less than the study pages.
+  'organizer.html': 95126,
   'learn/study-skills/organizer.html': 153555,
   'learn/study-skills/print-cards.html': 89731, // #46: measured on merge 3c918c0f with Node 24.22.1 and this scanner
   'learn/study-skills/questions.html': 151681,
@@ -186,9 +198,9 @@ const initialJsBudget = {
   // Each game on its own page (2026-11-17, D-pending): these routes stopped being share landings and now load their game.
   // Measured from a local Node 24 build of lane8/game-pages; the old 89,662 baseline was a page with no game on it.
   'play/crossword.html': 121556,
-  'play/pillo.html': 119797,
+  'play/pillo.html': 114617,
   'play/sudoku.html': 122156,
-  'play/wordpill.html': 124013, // renamed from vialo (2026-11-26): the same game bundle
+  'play/wordpill.html': 121661, // renamed from vialo (2026-11-26): the same game bundle
   'play/vialo.html': 84678, // the old address: a small page that sends visitors to /play/wordpill; measured from a local build
   'play/word-path.html': 120824,
   'play/piccline.html': 120824, // Canonical Piccline keeps Word Path's same game bundle baseline.
@@ -201,6 +213,7 @@ const initialJsBudget = {
   'preview/body-viewer.html': 151504,
   'preview/home-coming-soon.html': 88021,
   'preview/concept-map.html': 91589,
+  'preview/word-search.html': 131771, // measured from a local build: the older 11 x 11 word search game bundle, kept as a preview page only
   'preview/pre-test.html': 100468, // measured from a local build; React island that loads a labeled sample file after the page opens
   'preview/module-path.html': 89805, // measured from a local build; the page ships rendered screens, not the engine
   'preview/course-map.html': 90298, // measured from a local Node build; the page carries the 19-unit map and the sample-scenario island
@@ -214,7 +227,7 @@ const initialJsBudget = {
   'preview/states.html': 146752,
   'preview/survey.html': 90800,
   'privacy.html': 148122,
-  'progress.html': 153183,
+  'profile.html': 108676,
   'reset-password.html': 167326,
   'resources.html': 89662,
   'signin.html': 166433,
@@ -328,6 +341,10 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Christian approved 2026-11-29 (option a): the old /play/vialo forwarding page is standalone (no Layout: no site menu, building notice or font preloads).
   const standalonePages = new Set(['play/vialo.html']);
+  // breaks.html is a full-screen page (Christian, 6 Dec 2026): header, building strip and footer are all left out, like the game pages (D-207).
+  // The notebook is a full-screen workspace with its own top bar, like the game pages: no building strip above it.
+  // Focused study screens (approved #1331 design, Label it, Flashcards) and /breaks own the top of the screen.
+  const fullScreenPages = new Set(['notebook.html', 'breaks.html', 'learn/study-skills/questions.html', 'cards.html', 'learn/study-skills/label-it.html', 'practice-quiz.html', 'fill-in.html']);
   it('every page preloads exactly the two Lato weights in use, and each file exists (lane 9, fonts)', () => {
     for (const page of pages) {
       if (standalonePages.has(page.replace(dist, ''))) continue;
@@ -469,13 +486,18 @@ describe.skipIf(!existsSync(dist))('built site', () => {
 
   // Game pages (the Games v2 frame, Christian 2026-11-23) have no building strip and no site menu bar; every other page keeps the strip.
   const isGamePage = (page: string) => readFileSync(join(dist, page), 'utf8').includes('data-game-page=');
-  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!)))(
+  // The organizer editor (organizer 1) is a full-screen tool like the game frame: it owns the top of the screen, so it has no building strip.
+  const fullScreenTools = new Set(['organizer.html']);
+  it.runIf(site.showBuildingNotice).each(pages.map((p) => [p.replace(dist, '')]).filter(([p]) => !isGamePage(p!) && !standalonePages.has(p!) && !fullScreenPages.has(p!) && !fullScreenTools.has(p!)))(
     '%s shows the building notice',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).toContain("we&#39;re still building. ");
-      expect(html).toContain('please ');
-      expect(html).toContain(' our development. more coming soon!');
+      expect(html).toContain("We&#39;re still building. ");
+      expect(html).toContain('Please ');
+      expect(html).toContain(' our development.');
+      expect(html).toContain(' More coming soon!');
+      expect(html).toContain('>Support<');
+      expect(html).toContain('> us.<');
     },
   );
 
@@ -483,7 +505,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     '%s (a game page) has no building strip and no site menu bar',
     (page) => {
       const html = readFileSync(join(dist, page), 'utf8');
-      expect(html).not.toContain("we&#39;re still building. ");
+      expect(html).not.toContain("We&#39;re still building. ");
       expect(html).not.toContain('<header');
       expect(html).toContain('skip to content');
     },
@@ -501,8 +523,9 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     // The live (drafts-closed) build holds the sample lesson back behind a coming-soon page: only the flag island is left.
     const heldBack = html.includes('data-testid="lesson-soon"');
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/label-it/study-skills-01.json&quot;]}']),
-      '{&quot;page&quot;:[0,&quot;/learn/study-skills/label-it.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}',
+      ...(heldBack ? [] : [expect.stringMatching(/^\{&quot;src&quot;:\[0,&quot;\/learn\/study-skills\/label-it\/study-skills-01\.json&quot;\],&quot;signInHref&quot;:\[0,&quot;[^&]+&quot;\]\}$/)]),
+      // The page passes accountsOff while the accounts gate is closed, so the flag button stays signed out.
+      expect.stringMatching(/^\{&quot;page&quot;:\[0,&quot;\/learn\/study-skills\/label-it\.html&quot;\],&quot;itemId&quot;:\[0\],&quot;itemVersionId&quot;:\[0\],&quot;variant&quot;:\[0,&quot;icon&quot;\](,&quot;accountsOff&quot;:\[0,true\])?\}$/),
     ]);
     const served = JSON.parse(readFileSync(join(dist, 'learn/study-skills/label-it/study-skills-01.json'), 'utf8'));
     expect(served.labels.map((l: { text: string }) => l.text)).toEqual(source.labels.map((l: { text: string }) => l.text));
@@ -524,7 +547,8 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     const footerFlag = '{&quot;page&quot;:[0,&quot;/learn/study-skills/questions.html&quot;],&quot;itemId&quot;:[0],&quot;itemVersionId&quot;:[0],&quot;variant&quot;:[0,&quot;icon&quot;]}';
     // Exactly one page-level flag in every state: the footer's (the question box adds none), live or held back.
     expect(props).toEqual([
-      ...(heldBack ? [] : ['{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
+      // The study bar's settings island has no props.
+      ...(heldBack ? [] : ['{}', '{&quot;src&quot;:[0,&quot;/learn/study-skills/questions/study-skills-01.json&quot;]}']),
       footerFlag,
     ]);
     expect(html.match(/data-footer-flag/g) ?? []).toHaveLength(1);
@@ -545,7 +569,7 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     expect(markupOutsideScripts(html)).not.toMatch(/item_answers|is_correct|&quot;(?:key|rationales)&quot;|"(?:key|rationales)"/);
   });
 
-  it('home page: "video" comes first, "learn" is Learn mode, and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
+  it('home page: "video" comes first, the third vial is the practice quiz (it was Learn), and modes not built yet say coming soon (D-43, D-50, D-60)', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
     // Home v3: the study methods are the vial platter's buttons (data-platter-vial, data-name, data-href).
     const vials = [...html.matchAll(/<button\b(?=[^>]*\bdata-platter-vial\b)[^>]*>/g)].map((m) => ({
@@ -559,14 +583,16 @@ describe.skipIf(!existsSync(dist))('built site', () => {
     };
     // The live (drafts-closed) build holds the sample lesson back, so its vials say coming soon instead of linking to it.
     const sampleHref = (mode: string) => (draftsAllowed(draftBuildEnv(process.env)) ? `/learn/study-skills/${mode}` : undefined);
-    expect(vials).toHaveLength(11);
+    expect(vials).toHaveLength(10);
     expect(vials[0]!.name).toBe('video');
     expect(card('video')).toEqual({ name: 'video', href: undefined });
-    expect(card('learn')).toEqual({ name: 'learn', href: sampleHref('learn-mode') });
+    // Christian, 2026-12-06: the Learn vial became the practice quiz builder. Same bottle, new label and link; it links on every build.
+    expect(card('practice quiz')).toEqual({ name: 'practice quiz', href: '/practice-quiz' });
+    expect(vials.map((vial) => vial.name)).not.toContain('learn');
     expect(card('fill-in')).toEqual({ name: 'fill-in', href: sampleHref('fill-in') });
     expect(card('questions')).toEqual({ name: 'questions', href: sampleHref('questions') });
     expect(card('review')).toEqual({ name: 'review', href: undefined });
-    expect(card('level test')).toEqual({ name: 'level test', href: undefined });
+    expect(card('notebook')).toEqual({ name: 'notebook', href: '/notebook' });
     expect(html).not.toContain('id="mode-lesson"');
   });
 

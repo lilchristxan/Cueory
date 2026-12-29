@@ -30,6 +30,11 @@ describe('availability: too few items', () => {
     expect(availability(topics, oneLevel).available).toBe(false);
     expect(availability(topics, [...fullTopic('a'), ...fullTopic('b', PER_LEVEL - 1)]).available).toBe(false);
   });
+  it('does not count a duplicate topic toward the minimum required coverage', () => {
+    expect(availability([topic('a'), topic('a')], fullTopic('a'))).toEqual({
+      available: false, testable: ['a'], questions: 0,
+    });
+  });
   it('ignores remember-level and repeated ids', () => {
     const extra = [...pool, item('a', 'remember', 9), pool[0]!];
     expect(buildPlan(topics, extra, 's1').questions).toHaveLength(24);
@@ -49,6 +54,17 @@ describe('sampling', () => {
     expect(buildPlan(topics, pool, 'sA')).toEqual(plan);
     expect(buildPlan(topics, pool, 'sB').questions.map((q) => q.id)).not.toEqual(plan.questions.map((q) => q.id));
     expect(new Set(plan.questions.map((q) => q.id)).size).toBe(24);
+  });
+  it('keeps the first unit order and never spends a slot on a repeated topic', () => {
+    const canonical = [...topics, topic('z')];
+    const duplicates = [topic('a'), topic('b'), topic('a'), topic('c'), topic('z'), topic('z')];
+    const expected = buildPlan(canonical, pool, 'sA');
+    const plan = buildPlan(duplicates, pool, 'sA');
+    expect(plan).toEqual(expected);
+    expect(plan.tested).toEqual(['a', 'b', 'c']);
+    expect(plan.untested).toEqual(['z']);
+    expect(new Set(plan.questions.map((q) => q.id)).size).toBe(plan.questions.length);
+    expect(availability(duplicates, pool)).toEqual(availability(canonical, pool));
   });
   it('spreads over lessons and prefers unanswered items', () => {
     const widerPool = ['a', 'b', 'c'].flatMap((t) => fullTopic(t, 6));
@@ -103,6 +119,15 @@ describe('scoring and results grouping', () => {
     expect(learnNote(groups.learn[0]!)).toBe('Needs work on using the ideas.');
     expect(groupResults(scorePlan(topics, plan, allRight)).firstGap).toBeUndefined();
   });
+  it('does not duplicate topic results or count a repeated question as two answers', () => {
+    const repeated = { ...plan, questions: [...plan.questions, plan.questions[0]!] };
+    expect(scorePlan([...topics, topic('a')], repeated, allRight)).toEqual(scorePlan(topics, plan, allRight));
+    const first = plan.questions[0]!;
+    const thin = { ...plan, questions: Array.from({ length: PER_LEVEL }, () => first) };
+    const result = scorePlan(topics, thin, { [first.id]: true }).find((r) => r.topic === first.topic)!;
+    expect(result.levels.find((r) => r.level === first.level)).toMatchObject({ asked: 1, right: 1 });
+    expect(result.verdict).toBe('learn');
+  });
   it('unanswered questions are not counted as asked', () => {
     const partial = scorePlan(topics, plan, {});
     expect(partial.every((r) => r.verdict === 'untested')).toBe(true);
@@ -119,6 +144,13 @@ describe('evidence mapping onto the existing engine', () => {
     expect(events.every((e) => e.activity === 'pretest' && e.technique === 'learning questions')).toBe(true);
     expect(events.map((e) => e.at)).toEqual([...events.map((e) => e.at)].sort((x, y) => x - y));
     expect(parseAdaptive(JSON.stringify({ version: 1, events })).events).toHaveLength(24);
+  });
+  it('emits a single event per item even if a malformed plan repeats it', () => {
+    const correct = Object.fromEntries(plan.questions.map((q) => [q.id, true]));
+    const repeated = { ...plan, questions: [...plan.questions, plan.questions[0]!] };
+    expect(eventsFor(repeated, correct, clock, 'med-surg', 'm00')).toEqual(
+      eventsFor(plan, correct, clock, 'med-surg', 'm00'),
+    );
   });
   it('a perfect pre-test is only a start: levels are developing, the unit bar does not move on its own', () => {
     const correct = Object.fromEntries(plan.questions.map((q) => [q.id, true]));

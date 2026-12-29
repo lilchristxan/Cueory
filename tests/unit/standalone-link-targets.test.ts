@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 describe('coming-soon panel links (/start and held-back lessons)', () => {
   const source = readFileSync(new URL('../../src/components/ComingSoonPanel.astro', import.meta.url), 'utf8');
 
-  for (const [href, label] of [['/learn', 'back to learn'], ['/play', 'play the daily games']] as const) {
+  for (const [href, label] of [['/learn', 'Back to learn'], ['/play', 'Play the daily games']] as const) {
     it(`"${label}" is at least the tap-target height`, () => {
       const anchor = source.match(new RegExp(`<a [^>]*href="${href}"[^>]*>${label}</a>`));
       expect(anchor, label).not.toBeNull();

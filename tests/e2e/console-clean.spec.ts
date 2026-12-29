@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { builtPages } from './built-pages';
+import { builtPages, settleProfileRedirect } from './built-pages';
 import { allowedConsoleFinding, consoleAllowances, CONSOLE_MISSING_ROUTE, type ConsoleFinding } from './console-allow';
 import { dropWebkitSelectReports } from './csp-allow';
 import { isDesktopOfEachEngine } from './projects';
@@ -68,9 +68,9 @@ async function allFindings(page: Page, recorded: ConsoleFinding[]): Promise<Cons
   return dropWebkitSelectReports(events, recorded, (finding) => (finding.kind === 'csp' || finding.kind === 'console' ? finding.message : ''), { browserName, selectCount });
 }
 
-function descriptions(route: string, findings: ConsoleFinding[], origin: string): string[] {
+function descriptions(route: string, findings: ConsoleFinding[], origin: string, profileRedirectCompleted = false): string[] {
   return [...new Set(findings
-    .filter((finding) => !allowedConsoleFinding(route, finding, origin))
+    .filter((finding) => !allowedConsoleFinding(route, finding, origin, profileRedirectCompleted))
     .map((finding) => finding.kind + ' ' + finding.url + ': ' + finding.message))].sort();
 }
 
@@ -88,6 +88,7 @@ for (const route of routes) {
       .toBe(route === CONSOLE_MISSING_ROUTE ? 404 : 200);
     // The old wordpill address is a redirect page: follow it, and keep recording, so a request it cancels still counts.
     if (route === '/play/vialo') await page.waitForURL(/\/play\/wordpill$/, { timeout: 10_000 });
+    await settleProfileRedirect(page, route);
     // Client-only components and secondary sample-data fetches can start after load.
     // Waiting for both hydration and network quiescence exercises those requests too.
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0,
@@ -95,7 +96,9 @@ for (const route of routes) {
     await page.evaluate(async () => { await document.fonts.ready; });
     await page.waitForLoadState('networkidle', { timeout: 10_000 });
 
-    expect(descriptions(route, await allFindings(page, recorded), origin),
+    const location = new URL(page.url());
+    const profileRedirectCompleted = route === '/profile' && location.pathname === '/signin' && location.searchParams.get('next') === '/profile';
+    expect(descriptions(route, await allFindings(page, recorded), origin, profileRedirectCompleted),
       testInfo.project.name + ' ' + route + ': unexpected load failures').toEqual([]);
   });
 }
@@ -164,7 +167,17 @@ test('expected 404 allowances cannot hide a script failure, other route, or wron
   expect(allowedConsoleFinding(CONSOLE_MISSING_ROUTE, {
     ...expected, kind: 'http', message: 'HTTP 500 GET',
   }, host)).toBe(false);
-  expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
+  const cancelledByRedirect: ConsoleFinding = {
+    kind: 'requestfailed',
+    url: host + '/_astro/profile.css',
+    message: 'Load request cancelled',
+  };
+  expect(allowedConsoleFinding('/profile', cancelledByRedirect, host, true)).toBe(true);
+  expect(allowedConsoleFinding('/profile', cancelledByRedirect, host)).toBe(false);
+  expect(allowedConsoleFinding('/profile', { ...cancelledByRedirect, message: 'net::ERR_CONNECTION_RESET' }, host, true)).toBe(false);
+  expect(allowedConsoleFinding('/profile', { ...cancelledByRedirect, url: 'https://outside.example.test/profile.css' }, host, true)).toBe(false);
+
+    expect(firstParty(host + '/_astro/main.js', host)).toBe(true);
   expect(firstParty('https://outside.example.test/script.js', host)).toBe(false);
   expect(firstParty('invalid url', host)).toBe(false);
 });

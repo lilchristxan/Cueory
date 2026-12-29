@@ -9,7 +9,7 @@ verified staging evidence before use.
 
 
 Every dashboard step below is for the future account launch and database go-live, not Monday's games-and-public-pages launch. One action per step. "You should see" says
-what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 17 November 2026; the dashboard instructions have not been reverified as of that inventory check.
+what to check. Settings and menu paths come from the official pages linked in brackets, originally reviewed on 2 November 2026. That source-review date is separate from the repository migration inventory rechecked on 6 December 2026; the dashboard instructions have not been reverified as of that inventory check.
 Where those pages don't confirm a menu path, the step says **find** and describes what the setting does. If a
 screen doesn't match, stop and tell Claude what you see. Don't guess.
 
@@ -20,7 +20,7 @@ Golden rules (the same as [SETUP.md](SETUP.md)):
 - Don't add, change or delete any email DNS record (MX, SPF, DKIM, DMARC, or TXT records for email) until you've
   said yes to the email question in 1.9.
 
-Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 17 November 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
+Where this comes from: the Task 141 go-live audit, with actual migration filenames rechecked on `staging` on 6 December 2026. Never run SQL from an unmerged PR. Production changes require Claude's staging-first verification.
 
 ---
 
@@ -93,7 +93,7 @@ Rule 4: every file runs on `cueory-staging` first (SETUP Part L), and only then 
 Use exactly the steps of SETUP Part L, with three changes:
 - open **cueory-prod** instead of `cueory-staging`, and check the name at the top says `cueory-prod`;
 - run the files in the table below, in this order, once each;
-- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 24 repository migration files as of 2 December 2026; all 24 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
+- the checklist must match the `staging` repository and the migrations **verified as successfully applied to `cueory-staging`**. There are 26 repository migration files as of 6 December 2026; all 26 are listed below in timestamp order. GitHub merges do not execute hosted SQL. Before any production SQL, verify staging results, approval, and which versions are already present in each project.
 
 | # | File | Run it |
 | --- | --- | --- |
@@ -121,27 +121,32 @@ Use exactly the steps of SETUP Part L, with three changes:
 | 22 | `20261129093700_crm_schema` | only after staging CRM schema/RLS/admin/audit tests and specific founder database approval |
 | 23 | `20261129120000_adaptive_progress` | only after the adaptive progress RLS, delete and export tests pass on staging and Christian's specific database approval (PR #1340) |
 | 24 | `20261202090000_crm_stats_sponsor_kit` | only after the CRM statistics admin, two-factor, small-group and privacy tests pass on staging and Christian's specific database approval (PR #1405) |
+| 25 | `20261205090000_flag_page_context` | only after staging flag page-address/device-details RLS and admin tests pass and Christian's specific privacy and database approval (task-flag/dialog-context). Apply before deploying the page that sends them; until then it falls back to plain `submit_flag`. |
+| 26 | `20261206090000_crm_traffic_dim_allow_spaces` | only after staging CRM traffic-dimension constraint and ingest tests pass and Christian's specific database approval. |
 
 1. Open https://github.com/lilchristxan/Cueory/tree/staging/supabase/migrations.
-   You should see the 24 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
+   You should see the 26 files above. Their order is determined by timestamps, not merge order. This is a repository inventory, not evidence that any migration has run on a hosted database. If the list differs, or an earlier-versioned file has not yet been applied on staging, stop for a reviewed database migration plan before any production SQL.
 2. Open https://supabase.com/dashboard, click **cueory-prod**, and check the name at the top says `cueory-prod`.
 3. Go to the **SQL Editor** section. [SB functions]
 4. For each **approved, not-yet-applied** file, in verified timestamp order: open it on GitHub (SETUP Part L's links, or click the file above and then **Raw**), copy all of it, click **New Query**, paste, and click **Run**. [SB functions]
-   You should see it finish with no error before considering the next file. Never execute a version already applied in this project.
+   You should see it finish with no error before considering the next file. Never execute a version already applied in this project. If an earlier unapplied file has not been approved, stop and ask Claude rather than skipping it.
 5. If a file shows an error or a box asks you to confirm something: stop, don't run it again, don't run the next
    one, and send Claude the error text and the file's number (SETUP Part L explains why).
 6. Run the check query from SETUP Part L, step 10.
-   Only after all 22 migrations have passed on staging and received production approval, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
-7. Tell Claude "prod database done through file N".
+   Only after all 26 migrations have passed on staging, received production approval, and are verified as successfully applied to production, compare the SETUP Part L public-schema query with the reviewed migration definitions and verified staging schema. Every public table must have `RLS on`; verify function signatures and bodies, policies, migration history, and the database regression suite as well as names and counts. The private-schema MFA helper is not included in the public-schema query. The former 17-migration counts are not proof of a complete or correct schema. If anything differs, stop before proceeding.
+7. Report the last verified applied version (or that none is verified), any pending or unapproved files, and any failed or unverified checks. Say the production database is done only when all 26 files are verified as applied and step 6 passes.
 
 If a later pull request adds a file with an earlier date than one you've already run, tell Claude before running it.
 
-**Migration history note (for Claude, nothing for you to do):** the SQL Editor doesn't record runs in Supabase's
-migration history (`supabase_migrations.schema_migrations`), so the command-line tool would think nothing has run.
-Before anyone uses the command-line tool on `cueory-staging` or `cueory-prod`, every file run by hand there is
-marked as run, without running it again: `supabase migration repair <version> … --status applied --linked`, for
-example `supabase migration repair 20261101060000 20261101060100 --status applied --linked`. It only updates the
-history table; it doesn't apply or undo any SQL. [SB migrations] [SB repair]
+**Migration history (for Claude; founder sign-off required before any CLI migration action or SQL Editor run):** the hosted history
+table (`supabase_migrations.schema_migrations`) must list exactly the version numbers of the files in
+`supabase/migrations/`, or `supabase db push` would try to run files again and `migration repair` could misstate
+history. The SQL Editor records nothing there, and connected Supabase tools record runs under their own timestamp
+versions rather than the repository file versions. `docs/ACCOUNTS-OPENING.md` recorded 20 migrations applied on
+`cueory-staging` and `cueory-prod` paused as of 28 November 2026; current hosted history against all 26 repository
+files is (unverified) from the repository alone. Before any `db push`, `migration repair`, or manual SQL Editor run
+on either project, compare the live history, the live schema and the 26 files version by version, and get
+Christian's approval for the plan. A `migration repair` changes history, not the schema. [SB migrations] [SB repair]
 
 ### 1.6 Sign-in settings on cueory-prod (25 minutes)
 
@@ -180,8 +185,10 @@ This is SETUP Part O, step 1. The settings, briefly:
 9. In Google Cloud, open **Branding**. Under the app domain, add `https://cueory.app` (home page),
    `https://cueory.app/privacy` (privacy policy) and `https://cueory.app/terms` (terms), and add `cueory.app` under
    **Authorized domains**. Save. [Google branding]
-   Google says live apps need all three links, and the home page must be on a verified domain you own. Wait until
-   the terms text is on the site (audit blocker 5). If Google asks you to verify that you own cueory.app, stop and
+   Google says live apps need all three links, and the home page must be on a verified domain you own. Final
+   accounts-closed `/terms`, `/disclaimer` and `/privacy` pages (adopted 17 November 2026) are on `staging`; before
+   opening accounts, `/privacy` and `/terms` still need Christian's approved accounts wording (see
+   `docs/ACCOUNTS-OPENING.md`). If Google asks you to verify that you own cueory.app, stop and
    tell Claude: it may need a DNS record.
 10. Open **Data Access** and check only `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` are
     listed. Other scopes bring Google's review. [SB Google]
@@ -206,8 +213,9 @@ key that starts with `sb_publishable_`, never a secret key. [SB API keys]
 3. With **Previews Base** chosen, add `PUBLIC_SUPABASE_URL` = the **cueory-staging** address.
 4. Add `PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the **cueory-staging** publishable key. Save.
 5. Switch to **Production**.
-   You should see **no** Supabase settings there yet. Leave it empty until launch day (step 2.2): any release
-   merged after the live values go in turns accounts on for the live site.
+   You should see **no** Supabase settings there yet. Leave it empty until launch day (step 2.2): accounts stay closed
+   on the live site while `accountsOpen` in `src/config/site.ts` is `false`, and open only after both the live
+   values are present and an approved pull request sets `accountsOpen` to `true` (`docs/ACCOUNTS-OPENING.md`, step 11).
 6. Cloudflare's docs say an existing preview keeps its own copy of the base settings; new values reach only previews
    made afterwards. [CF Builds API] So check staging: open the staging preview (1.2, step 4) after its next build and
    go to `/signin`.
@@ -265,7 +273,7 @@ For that future account launch, do these in order. After each step, check the li
    - **Sign in with Google** works with your business Gmail and returns you to cueory.app, showing your initials;
    - `/account` opens with your name, **download my data** gives a file, and **sign out** works;
    - the flag button on a lesson page sends (implemented in merged PR #237);
-   - `/privacy` describes the behavior actually released. **Unmet release gate:** `/terms` and `/disclaimer` are not ready until Christian supplies and approves the final text and it is implemented and verified; placeholder pages or hidden links do not satisfy this gate.
+   - `/privacy`, `/terms` and `/disclaimer` match the behavior actually released: final accounts-closed pages (adopted 17 November 2026) are on `staging` and guarded by `scripts/check-legal-release.mjs`, and before opening accounts (`accountsOpen = true`) Christian must approve updated accounts wording for `/privacy` and `/terms` (`docs/ACCOUNTS-OPENING.md`, step 6).
 7. **Check the lock is still on staging.** Open the staging preview address in a new private window.
    You should see the Cloudflare sign-in page.
 8. **Check the data landed in cueory-prod.** In Supabase **cueory-prod**, open the **SQL Editor**, click **New
@@ -323,7 +331,7 @@ These need your call. None costs money unless you choose a paid option.
 
 ## Sources (original review: 2 November 2026)
 
-These dates refer to the original external-source review, not the repository inventory check of 17 November 2026. The inventory refresh did not reverify dashboard instructions or external-source content.
+These dates refer to the original external-source review, not the repository inventory check of 6 December 2026. The inventory refresh did not reverify dashboard instructions or external-source content.
 
 [GitHub 2FA]: https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication
 [CF 2FA]: https://developers.cloudflare.com/changelog/post/2025-10-30-email-2FA/

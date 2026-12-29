@@ -1,0 +1,1 @@
+status: One import and export dialog (task-study-set/dialog, plan P9): flashcards, practice quiz, fill-in and notebook share `StudySetDialog`, which reads a Cueory study set, the study-set CSV and every older file, shows what carries over, what was filled in and what cannot move before anything is added, and saves a study set or a CSV with what each file leaves out.

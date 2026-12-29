@@ -11,10 +11,10 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
   it('has four cards in the rendering order, each with its own glove picture', () => {
     expect(articles).toHaveLength(4);
     const files = ['glove-green', 'glove-blue', 'glove-periwinkle', 'glove-pink'];
-    const labels = ['give', 'partner', 'share', 'improve'];
     articles.forEach((card, index) => {
       expect(card).toContain(`gloves.${files[index]!.replace('glove-', '')}.file`);
-      expect(card).toContain(`<p class="support-label">${labels[index]}</p>`);
+      expect(card).not.toContain('support-label');
+      expect(card).not.toMatch(/<p class="support-text">(?!the support link)/);
     });
     expect(source).toContain("alt: 'green glove friend in a surgical cap, hugging a syringe'");
     expect(source).toContain("alt: 'blue glove friend in a bright bandana, hugging a blood tube and a pen'");
@@ -34,25 +34,20 @@ describe('support page: four ways to help (approved rendering, 2026-11-30)', () 
     }
   });
 
-  it('keeps the rendering\'s words', () => {
+  it('keeps the card titles and buttons, and the cut taglines stay out', () => {
     for (const words of [
-      'four ways to help',
       'supporting our mission',
       'support on Ko-fi',
-      'one-time or monthly, for new lessons and keeping the site up.',
       'advertise with us',
-      'reach nursing students where they study: a lesson, a daily game or the newsletter.',
       'tell a classmate',
-      'send cueory to your study group. it helps more than you think.',
       'send us an idea',
-      'spot a mistake or want a feature? we read every message.',
       'write to us',
       'share cueory',
-      'our mission',
-      'to make studying for nursing school simpler, and to give nursing students the materials they need to succeed and become great nurses at an affordable price.',
-      'thank you for helping nursing students.',
     ]) {
       expect(markup).toContain(words);
+    }
+    for (const cut of ['one-time or monthly', 'reach nursing students where', 'it helps more than you think', 'we read every message', 'thank you for helping nursing students', 'id="mission-heading"']) {
+      expect(markup).not.toContain(cut);
     }
     expect(markup).not.toMatch(/\b(?:dollars|donate now|subscribe now|guaranteed)\b/i);
   });

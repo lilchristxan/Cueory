@@ -41,48 +41,48 @@ function isDbError(e: unknown): e is DbError {
 
 /** Maps a database error from `fn` to a plain student-facing sentence. */
 export function studentMessage(fn: RpcFunction, error: unknown): string {
-  if (!isDbError(error)) return 'something went wrong — please try again.';
+  if (!isDbError(error)) return 'Something went wrong — please try again.';
   const msg = typeof error.message === 'string' ? error.message : '';
 
   if (fn === 'check_answer') {
     // 20261101100000_attempts_and_check_answer.sql
-    if (msg === 'sign in to check an answer') return 'please sign in to check answers.';
-    if (msg === 'confirm your email to use this') return 'please confirm your email to check answers — look for the link in your inbox.';
+    if (msg === 'sign in to check an answer') return 'Please sign in to check answers.';
+    if (msg === 'confirm your email to use this') return 'Please confirm your email to check answers — look for the link in your inbox.';
     if (msg === 'an item, the version you were shown and your choices are needed') {
-      return 'something went wrong loading the question — please reload the page.';
+      return 'Something went wrong loading the question — please reload the page.';
     }
-    if (msg === 'no such question') return 'that question could not be found — it may have been removed.';
+    if (msg === 'no such question') return 'That question could not be found — it may have been removed.';
     if (msg === 'this question was updated; reload it and answer again') {
-      return 'this question was just updated — please reload the page and answer again.';
+      return 'This question was just updated — please reload the page and answer again.';
     }
     if (msg === 'pick between one and five different choices') {
-      return 'choose between one and five different answers.';
+      return 'Choose between one and five different answers.';
     }
     if (msg === 'one of those choices is not part of this question') {
-      return 'one of those answers is not part of this question — please reload the page.';
+      return 'One of those answers is not part of this question — please reload the page.';
     }
-    if (msg === 'pick one choice') return 'choose exactly one answer for this question.';
+    if (msg === 'pick one choice') return 'Choose exactly one answer for this question.';
     if (msg === 'too many answers checked this hour; try again later') {
-      return "you've checked a lot of answers this hour — try again in a little while.";
+      return "You've checked a lot of answers this hour — try again in a little while.";
     }
   }
 
   if (fn === 'submit_flag') {
     // supabase/migrations/20261101120000_flags_and_submit_flag.sql (PR #110)
-    if (msg === 'sign in to send a report') return 'please sign in to send a report.';
-    if (msg === 'confirm your email to use this') return 'please confirm your email to send a report — look for the link in your inbox.';
+    if (msg === 'sign in to send a report') return 'Please sign in to send a report.';
+    if (msg === 'confirm your email to use this') return 'Please confirm your email to send a report — look for the link in your inbox.';
     if (msg === 'the page must be an address on this site') {
-      return 'something went wrong — please try again from the page you were on.';
+      return 'Something went wrong — please try again from the page you were on.';
     }
-    if (msg === 'pick what is wrong from the list') return 'choose what is wrong from the list.';
+    if (msg === 'pick what is wrong from the list') return 'Choose what is wrong from the list.';
     if (msg === 'the comment is up to 1,000 characters of plain text') {
-      return 'keep the comment to 1,000 characters or fewer.';
+      return 'Keep the comment to 1,000 characters or fewer.';
     }
     if (msg === 'that question was not found') {
-      return 'that question could not be found — it may have been removed.';
+      return 'That question could not be found — it may have been removed.';
     }
     if (msg === 'that is a lot of reports; please try again later') {
-      return "you've sent a lot of reports recently — please try again later.";
+      return "You've sent a lot of reports recently — please try again later.";
     }
   }
 
@@ -113,5 +113,5 @@ export function studentMessage(fn: RpcFunction, error: unknown): string {
     return 'please confirm your email first. the link is in the email we sent you.';
   }
 
-  return 'something went wrong — please try again.';
+  return 'Something went wrong — please try again.';
 }

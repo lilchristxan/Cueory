@@ -7,7 +7,7 @@ const LEARN = '/learn/study-skills/learn-mode';
 /** Steps past the "here is the card" screens until the student has something to guess. */
 async function toGuessingStep(page: Page) {
   const nextCard = page.getByRole('button', { name: 'Next card', exact: true });
-  const guess = page.getByRole('button', { name: "don't know?", exact: true });
+  const guess = page.getByRole('button', { name: "Don't know?", exact: true });
   const show = page.getByRole('button', { name: 'Show answer', exact: true });
   for (let i = 0; i < 12 && !(await guess.isVisible()); i++) {
     await show.click();
@@ -87,7 +87,7 @@ test('when the time runs out the card is marked not right and the next one comes
   await page.clock.runFor(4000);
   await expect(page.getByTestId('tachyyy-said')).toHaveText('');
   await page.clock.runFor(1500);
-  await expect(page.getByTestId('tachyyy-said')).toHaveText(`time is up: ${before} is marked not right.`);
+  await expect(page.getByTestId('tachyyy-said')).toHaveText(`Time is up: ${before} is marked not right.`);
   // No feedback screen to dismiss: the session is already on another card or step.
   await expect(page.getByTestId('learn-feedback')).toHaveCount(0);
 });
@@ -144,6 +144,6 @@ test('after a timeout the next card starts a fresh countdown and a half-typed an
   await expect(page.getByRole('timer')).not.toHaveText('0 seconds left');
   const said = await page.getByTestId('tachyyy-said').textContent();
   await page.clock.runFor(5500);
-  await expect(page.getByTestId('tachyyy-said')).toHaveText(/time is up/);
-  expect(said).toContain('time is up');
+  await expect(page.getByTestId('tachyyy-said')).toHaveText(/Time is up/);
+  expect(said).toContain('Time is up');
 });

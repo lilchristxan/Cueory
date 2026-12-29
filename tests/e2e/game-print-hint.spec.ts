@@ -34,9 +34,9 @@ async function freezeClock(page: Page) {
   await page.clock.pauseAt(new Date('2026-11-25T15:00:01'));
 }
 
-/** Both the printer button and the bubble's timer belong to the Frame's island, which must be awake before time moves. */
+/** Wait until React has scheduled the bubble's delay before the test clock moves. */
 async function awake(page: Page) {
-  await expect(page.locator('astro-island[component-url*="GameFrameControls"]')).not.toHaveAttribute('ssr', '');
+  await expect(page.getByTestId('print-hint-status')).toHaveAttribute('data-counting', '');
 }
 
 /**

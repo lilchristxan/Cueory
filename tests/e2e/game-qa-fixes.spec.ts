@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { markGameRulesSeen } from './clock';
 import { recordCspEvents, withoutWebkitSelectReports } from './csp-allow';
 
-// Fixes from the 25 Nov gameplay QA (docs/status/in-review/task-games-v2-qa-fixes.md). Each test fails on the build
+// Fixes from the 25 Nov gameplay QA (docs/STATUS.md, task-games-v2-qa-fixes). Each test fails on the build
 // before the fix. Games with a first-visit dialog start from empty storage; the rest of the suite starts as a returning
 // player (playwright.config.ts).
 
@@ -12,6 +12,13 @@ function yesterday(): string {
   const date = new Date(Date.now() - 24 * 3600 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Every island has hydrated, what it asked for has arrived, and two frames have been painted since. */
+async function settled(page: Page) {
+  await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 }
 
 test.describe('returning player with saved stats', () => {
@@ -33,7 +40,8 @@ test.describe('returning player with saved stats', () => {
       // Signed out (2026-11-25) the stats numbers are not drawn; the copper bar stands in their place. Waiting for it
       // proves the island hydrated with saved stats in storage.
       await expect(page.getByTestId('game-frame-account-bar')).toBeVisible();
-      await page.waitForTimeout(500);
+      // Whatever hydration started has loaded and run before the errors are read.
+      await settled(page);
       expect(await withoutWebkitSelectReports(page, problems)).toEqual([]);
       await expect(page.locator('.game-frame-stat')).toHaveCount(0);
       // The saved stats are still on the device, untouched (the signed-in numbers are checked in game-stats-gate.spec.ts).
@@ -52,7 +60,8 @@ test.describe('first visit', () => {
       await expect(dialog).toHaveCount(0);
       await page.reload();
       await expect(page.locator('[data-game-page], .game-frame, main').first()).toBeVisible();
-      await page.waitForTimeout(300);
+      // The rules open from an effect after hydration and load on demand, so wait for both before looking.
+      await settled(page);
       await expect(page.getByTestId('game-help')).toHaveCount(0);
     });
   }

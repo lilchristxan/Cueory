@@ -1,0 +1,16 @@
+{
+ "status": "draft",
+ "_about": "Test fixture in the shape of content/anatomy-synonyms/uberon-fma-synonyms.json. Made-up ids and names, not anatomy.",
+ "_source": {
+  "name": "Test source",
+  "url": "https://example.org/source",
+  "file": "source.obo",
+  "version": "test-1",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "credit": "Test credit."
+ },
+ "synonyms": {
+  "FMA1": ["first related name", "second related name"]
+ }
+}

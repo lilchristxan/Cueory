@@ -1,0 +1,1 @@
+status: Fill-in two-column CSV import (Worker 3, #1694): `readLines` pairs two-column CSV rows without `[[ ]]` via `convert.ts`, leaves out recognized header rows with a note, and names any incomplete rows or extra columns.

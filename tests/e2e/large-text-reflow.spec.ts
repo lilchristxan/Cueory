@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { indexablePages } from '../../src/config/routes';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -27,6 +28,16 @@ function builtPages(folder = dist): string[] {
 }
 
 async function settleIslands(page: Page, route: string): Promise<void> {
+  // A `client:visible` island wakes only once it is on screen, and large text can push it below the first screen before
+  // that happens. Scroll each one still asleep into view, as a reader would, then go back to the top.
+  await page.evaluate(async () => {
+    const asleep = [...document.querySelectorAll('astro-island[ssr][client="visible"]')];
+    for (const island of asleep) {
+      island.firstElementChild?.scrollIntoView();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    if (asleep.length) window.scrollTo(0, 0);
+  });
   await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0, undefined, { timeout: 10_000 });
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {
     throw new Error(`${route}: network requests did not settle within 10 s`);
@@ -60,6 +71,7 @@ for (const sweep of sweeps) {
   for (const route of sweep.list) {
     test(`${route} has no sideways scroll or clipped visible controls at 32px root text`, async ({ page }) => {
       await page.goto(route);
+      await settleProfileRedirect(page, route);
       await page.evaluate(() => {
         document.documentElement.style.setProperty('font-size', '32px', 'important');
       });

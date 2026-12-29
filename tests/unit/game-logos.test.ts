@@ -73,8 +73,9 @@ describe('the /play hub rows draw the same game artwork as the home page carouse
       if (source.kind === 'image') {
         // The carousel draws its icon twice (top-left and upside down at the bottom right) and the wordmark once.
         expect(cardFiles).toEqual([source.card.icon, source.card.wordmark, source.card.icon]);
-        // The hub draws the icon (one file, or Daytime then Evening) and the wordmark's Daytime then Evening files.
-        const icons = source.icon.day === source.icon.evening ? [source.icon.day] : [source.icon.day, source.icon.evening];
+        // The hub draws the icon (one file, or Daytime then Evening; hubIcon overrides where the /play glass tile uses a bare icon) and the wordmark's Daytime then Evening files.
+        const hubArt = 'hubIcon' in source ? source.hubIcon : source.icon;
+        const icons = hubArt.day === hubArt.evening ? [hubArt.day] : [hubArt.day, hubArt.evening];
         expect(rowFiles).toEqual([...icons, source.wordmark.day, source.wordmark.evening]);
         // Same file, never resized by attribute into another shape: natural width and height are set.
         expect(row).toContain(`width="${source.wordmark.width}" height="${source.wordmark.height}"`);

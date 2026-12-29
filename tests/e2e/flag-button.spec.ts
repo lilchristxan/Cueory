@@ -42,7 +42,7 @@ for (const { name, url } of pages) {
     // Signed out: the panel opens above the footer bar and offers the email fallback (Task 63).
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     const panel = page.getByTestId('flag-form');
-    await expect(panel).toContainText('email us at');
+    await expect(panel).toContainText('Email us at');
     await expect(panel.getByRole('link', { name: 'hello@cueory.app' })).toBeVisible();
 
     // Escape closes it and returns focus to the flag.
@@ -116,7 +116,7 @@ test('the open report panel fits a 320px screen at 32px text', async ({ page }) 
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
   await page.locator('a[data-game-flag]').click();
-  const panel = page.locator('#footer-flag [role], #footer-flag div[tabindex="-1"]').first();
+  const panel = page.getByTestId('flag-dialog');
   await expect(panel).toBeVisible();
   const m = await panel.evaluate(el => ({ c: el.clientWidth, s: el.scrollWidth, r: el.getBoundingClientRect().right, b: el.getBoundingClientRect().bottom, w: document.documentElement.scrollWidth, v: window.innerWidth, h: window.innerHeight }));
   expect(m.c).toBeGreaterThan(200);
@@ -145,8 +145,14 @@ test.describe('Task 203: the flag link without JavaScript', () => {
     const link = page.locator('[data-footer-flag] a[aria-label="flag or comment"]');
     await expect(link).toBeVisible();
     await expect(page.getByTestId('flag-fallback-warning').first()).toBeVisible();
-    await expect(page.getByTestId('flag-fallback-warning').first()).toContainText("please don't include patient names, dates of birth, medical record numbers");
+    await expect(page.getByTestId('flag-fallback-warning').first()).toContainText("Please don't include patient names, dates of birth, medical record numbers");
+    // Every page shows this text until the flag island takes over, so it keeps the 1.5 line height all body text has.
+    const ratio = await page.getByTestId('flag-fallback-warning').first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(1.499);
     const href = (await link.getAttribute('href')) ?? '';
-    expect(decodeURIComponent(href.split('&body=')[1] ?? '')).toContain("please don't include patient names");
+    expect(decodeURIComponent(href.split('&body=')[1] ?? '')).toContain("Please don't include patient names");
   });
 });

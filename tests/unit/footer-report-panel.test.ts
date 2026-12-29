@@ -36,6 +36,10 @@ describe('footer report panel placement', () => {
   it('matches the form as it is written: a marked wrapper with the panel and the note as positioned children', () => {
     // The footer's two classes select these, so a rename in FlagForm must be made in SiteFooter too.
     expect(form).toContain(`className={icon ? 'relative text-ink' : 'max-w-full text-ink'} data-testid="flag-form"`);
-    expect(form.match(/'absolute bottom-full left-0 /g)).toHaveLength(2);
+    // The report itself is a modal dialog in the top layer (task-flag/dialog-context), so it is placed by the browser,
+    // never against the footer: nothing in the form positions a panel above or below its button any more.
+    expect(form).toContain('showModal()');
+    expect(form).toContain('data-testid="flag-dialog"');
+    expect(form).not.toMatch(/'absolute (?:bottom-full|top-full) /);
   });
 });

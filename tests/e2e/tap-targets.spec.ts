@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 import { undersizedTargets } from './tap-target-rules';
 
@@ -37,6 +38,7 @@ test.describe('Task 209: main-content tap targets', () => {
       const response = await page.goto(route);
       const expectedStatus = route === '/tap-targets-page-does-not-exist' ? 404 : 200;
       expect(response?.status(), `${route} should return HTTP ${expectedStatus}`).toBe(expectedStatus);
+      await settleProfileRedirect(page, route);
       await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
       await page.waitForLoadState('networkidle').catch(() => undefined);
 

@@ -1,0 +1,5 @@
+/* Lockdown (practice tests): only the test is left on the page, and its text cannot be picked up with the pointer.
+   Selection is blocked for the pointer only: assistive technology reads the page without selecting it. */
+html[data-lockdown] body > :not(main):not(script) { display: none; }
+html[data-lockdown] main { user-select: none; -webkit-user-select: none; }
+html[data-lockdown] main input, html[data-lockdown] main textarea { user-select: text; -webkit-user-select: text; }

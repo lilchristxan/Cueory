@@ -1,0 +1,1 @@
+status: Release #1434 browser tests, print checks in WebKit and Firefox: the practice quiz and fill-in print tests read the PDF page count only in Chromium (page.pdf is Chromium-only), using the browserName fixture because the WebKit and Firefox device presets leave project.use.browserName unset; every engine still checks the key's page break in print.

@@ -27,6 +27,8 @@ export const indexablePages = [
   '/courses',
   '/learn',
   '/play',
+  '/organizer',
+  '/videos',
   // Playable games (vialo, sudoku, piccline; the crossword once crosswordOpen is on) come from games.ts.
   ...playableGamePages,
   '/support',

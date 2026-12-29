@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './ScratchBoardParts';
+import { MORE_WEIGHT } from './PracticeMoreMenu';
 
 export default function BoardMoreTools({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,7 @@ export default function BoardMoreTools({ children }: { children: ReactNode }) {
       onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}
     >
       <button ref={buttonRef} type="button" className="mb-btn" data-v="bare" aria-label="More tools" aria-expanded={open} aria-controls={open ? popId : undefined} onClick={() => setOpen(!open)} data-testid="more-tools">
-        <Icon name="more" />
+        <Icon name="more" sw={MORE_WEIGHT} />
       </button>
       {open ? <div className="mb-moretools-pop" id={popId} role="group" aria-label="More tools" data-testid="more-tools-pop">{children}</div> : null}
     </div>

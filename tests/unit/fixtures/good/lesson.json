@@ -1,0 +1,17 @@
+{
+  "course": "everyday-samples",
+  "order": 1,
+  "title": "Backyard Gardening Sample",
+  "summary": "A short made-up sample lesson used only for automated tests.",
+  "status": "sample",
+  "sentences": [
+    {
+      "id": "s1",
+      "text": "Healthy soil holds moisture and air around plant roots."
+    },
+    {
+      "id": "s2",
+      "text": "Morning watering gives leaves time to dry before evening."
+    }
+  ]
+}

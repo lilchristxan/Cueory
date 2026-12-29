@@ -272,6 +272,19 @@ describe('built internal links and sources (run npm run build first)', () => {
       }
     };
     collect(root);
+    const redirectsPath = join(root, '_redirects');
+    if (existsSync(redirectsPath)) {
+      for (const line of readFileSync(redirectsPath, 'utf8').split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const [source, destination] = trimmed.split(/\s+/);
+        if (!source || !destination || !source.startsWith('/')) continue;
+        if (missingReference(destination, 'index.html', allFiles) === null) {
+          const clean = source.replace(/^\/+/, '').replace(/\/$/, '');
+          if (clean) allFiles.add(`${clean}.html`);
+        }
+      }
+    }
     const pages = htmlFiles(root);
     expect(pages.length, 'build must contain HTML pages').toBeGreaterThan(0);
     const failures: string[] = [];

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { isEveningProject } from './projects';
 import { markGameRulesSeen } from './clock';
 
@@ -44,6 +45,7 @@ test.describe('Task 233: Daytime contrast sweep', () => {
       });
       const response = await page.goto(route);
       expect(response?.status()).toBe(route === missingPage ? 404 : 200);
+      await settleProfileRedirect(page, route);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
       if (route === '/learn/study-skills/questions') {
@@ -61,15 +63,20 @@ test.describe('Task 233: Daytime contrast sweep', () => {
       if (route === '/learn/study-skills/label-it') {
         const board = page.getByTestId('labelit');
         await expect(
-          board.getByTestId('labelit-status'),
+          board.getByTestId('card-count'),
           'the label-it diagram must finish loading before the Daytime audit',
         ).toBeVisible({ timeout: 15000 });
         await expect(
-          board.locator('[data-testid^="cover-"]').first(),
-          'the diagram must show at least one cover before the Daytime audit',
+          board.locator('[data-shape]').first(),
+          'the diagram must show at least one mask before the Daytime audit',
         ).toBeVisible();
         await expect.poll(
-          () => board.locator('img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+          () => board.locator('.li-svg image').evaluate((node) => new Promise<boolean>((resolve) => {
+            const probe = new Image();
+            probe.onload = () => resolve(probe.naturalWidth > 0);
+            probe.onerror = () => resolve(false);
+            probe.src = node.getAttribute('href') ?? '';
+          })),
           { timeout: 15000, message: 'the diagram image must load before the Daytime audit' },
         ).toBe(true);
       }

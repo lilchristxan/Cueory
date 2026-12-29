@@ -1,0 +1,1 @@
+status: Organizer, sample questions and study sets (plan P4d): `src/study-set/adapters/organizer.ts` and `questions.ts` turn organizer sort files and sample question files into study sets and back unchanged. Select-all stays select-all, and only samples are converted. No screen uses them yet.

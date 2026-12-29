@@ -92,14 +92,24 @@ export function usableItems(items: readonly PretestItem[]): PretestItem[] {
   return usable;
 }
 
-/** Topics (in unit order) with at least PER_LEVEL questions at every pre-test level. */
+/** A topic id is one topic, even when a manifest repeats its definition. Keep the first unit position. */
+function uniqueTopics(topics: readonly PretestTopic[]): PretestTopic[] {
+  const seen = new Set<string>();
+  return topics.filter((topic) => {
+    if (seen.has(topic.id)) return false;
+    seen.add(topic.id);
+    return true;
+  });
+}
+
+/** Distinct topics (in unit order) with at least PER_LEVEL questions at every pre-test level. */
 export function testableTopics(
   topics: readonly PretestTopic[],
   items: readonly PretestItem[],
   settings?: EngineSettingsInput,
 ): string[] {
   const usable = usableItems(items);
-  return topics.filter((topic) => {
+  return uniqueTopics(topics).filter((topic) => {
     const counts = levelCounts(usable.filter((item) => item.topic === topic.id));
     return PRETEST_LEVELS.every(
       (level) => (counts.get(level) ?? 0) >= resolveScopedParams(settings, level).pretest.itemsPerLevel,
@@ -197,7 +207,7 @@ export function buildPlan(
     seed,
     questions: shuffled(picked, random),
     tested: order,
-    untested: topics.map((topic) => topic.id).filter((id) => !tested.has(id)),
+    untested: uniqueTopics(topics).map((topic) => topic.id).filter((id) => !tested.has(id)),
   };
 }
 
@@ -245,9 +255,10 @@ export function scorePlan(
   correct: Readonly<Record<string, boolean>>,
   settings?: EngineSettingsInput,
 ): TopicResult[] {
-  return topics.map((topic) => {
+  const questions = usableItems(plan.questions);
+  return uniqueTopics(topics).map((topic) => {
     const levels = PRETEST_LEVELS.map((level): LevelResult => {
-      const asked = plan.questions.filter((item) => item.topic === topic.id && item.level === level && Object.hasOwn(correct, item.id));
+      const asked = questions.filter((item) => item.topic === topic.id && item.level === level && Object.hasOwn(correct, item.id));
       return { level, asked: asked.length, right: asked.filter((item) => correct[item.id]).length };
     });
     return { topic: topic.id, verdict: topicVerdict(levels, settings), levels };
@@ -289,7 +300,7 @@ export function eventsFor(
   settings?: EngineSettingsInput,
 ): AdaptiveEvent[] {
   dayNumber(clock.day);
-  return plan.questions.filter((item) => Object.hasOwn(correct, item.id)).map((item, index): AdaptiveEvent => {
+  return usableItems(plan.questions).filter((item) => Object.hasOwn(correct, item.id)).map((item, index): AdaptiveEvent => {
     const p = resolveScopedParams(settings, item.level, item.id).pretest;
     return {
       course, module: moduleId, lesson: item.lesson, concept: item.lesson, level: item.level, item: item.id,

@@ -1,0 +1,1 @@
+status: Profile tests and the full-site console sweep ignore only exact same-origin browser cancellations after the signed-out redirect is confirmed; script-chunk and other request failures remain errors.

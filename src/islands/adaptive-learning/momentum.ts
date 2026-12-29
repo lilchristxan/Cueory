@@ -3,6 +3,7 @@
 // The rules here reward real progress and give honest stopping points. They never punish a missed day, never
 // invent urgency, and never hide how much is left. Pure rules; design in docs/design/module-mastery-path.md.
 
+import { dayNumber } from './calendar';
 import { DEFAULT_ENGINE_SETTINGS, resolveEngineSettings, type EngineSettingsInput } from './engine-settings';
 
 /** Practice comes in short sets, each with its own small finish line. */
@@ -61,12 +62,6 @@ export function momentsAfterSet(
   const stop = breakSuggestion(sets, settings);
   if (stop) moments.push({ kind: 'good place to stop', why: stop });
   return moments;
-}
-
-function dayNumber(day: string): number {
-  const time = Date.parse(`${day}T00:00:00.000Z`);
-  if (Number.isNaN(time)) throw new Error(`invalid day: ${day}`);
-  return Math.round(time / 86_400_000);
 }
 
 export interface Streak {

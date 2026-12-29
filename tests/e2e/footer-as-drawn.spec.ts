@@ -41,30 +41,21 @@ test('every footer link is visible without opening the panel, centered, underlin
   if (box.height < 60) expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
 });
 
-test('the open report panel sits above the link row and covers no footer link', async ({ page }) => {
+test('the open report is a modal dialog that stays on the screen', async ({ page }) => {
+  // Since task-flag/dialog-context the report is a native modal <dialog> in the top layer, not a panel placed against the
+  // footer: the browser centres it over a dimmed page, and the page behind (the footer links included) is inert.
   const footer = page.locator('[data-site-footer]');
-  const nav = footer.getByRole('navigation', { name: 'footer' });
   const flag = footer.getByRole('button', { name: 'flag or comment', exact: true });
   await flag.click();
-  const panel = footer.locator('#footer-flag div[tabindex="-1"]');
+  const panel = page.getByTestId('flag-dialog');
   await expect(panel).toBeVisible();
+  expect(await panel.evaluate(el => (el as HTMLDialogElement).matches(':modal'))).toBe(true);
   const panelBox = (await panel.boundingBox())!;
-  const navBox = (await nav.boundingBox())!;
-  const flagBox = (await flag.boundingBox())!;
-  // The panel ends above the row and starts in line with the flag.
-  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(navBox.y);
-  expect(Math.abs(panelBox.x - flagBox.x)).toBeLessThanOrEqual(1);
-  // No link is covered, even partly (a partly covered link fails axe's target-size rule).
-  for (const link of await nav.getByRole('link').all()) {
-    const box = (await link.boundingBox())!;
-    const covered =
-      box.x < panelBox.x + panelBox.width && box.x + box.width > panelBox.x &&
-      box.y < panelBox.y + panelBox.height && box.y + box.height > panelBox.y;
-    expect(covered, (await link.textContent()) ?? '').toBe(false);
-  }
-  // It stays on the screen.
+  const view = page.viewportSize()!;
   expect(panelBox.x).toBeGreaterThanOrEqual(0);
-  expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(panelBox.y).toBeGreaterThanOrEqual(0);
+  expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(view.width);
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(view.height);
 });
 
 test('the flag and the chevron stay, and the extras panel holds the logo home link, the other pages and the theme switch', async ({ page }) => {

@@ -240,7 +240,7 @@ describe('afterDeletion', () => {
 
   it('separates tab-only keys and leaves the auth key to Task 59', () => {
     const keys = afterDeletion(new MemoryStorage());
-    expect(keys.sessionKeys).toEqual([VISIT_STORAGE_KEY, BREAK_STORAGE_KEY]);
+    expect(keys.sessionKeys).toEqual([VISIT_STORAGE_KEY, BREAK_STORAGE_KEY, 'cueory.calc.pos', 'cueory.calc.keys']);
     expect(new Set(keys.sessionKeys).size).toBe(keys.sessionKeys.length);
     expect(keys).not.toContain(VISIT_STORAGE_KEY);
     expect(keys).not.toContain(BREAK_STORAGE_KEY);
@@ -598,8 +598,8 @@ describe('deleteOutcome', () => {
   });
 
   it('reports anything else in one plain sentence, deleting nothing on the page', () => {
-    expect(deleteOutcome({ code: '500', message: 'internal' })).toEqual({ kind: 'failed', message: 'something went wrong — please try again.' });
-    expect(deleteOutcome('weird')).toEqual({ kind: 'failed', message: 'something went wrong — please try again.' });
+    expect(deleteOutcome({ code: '500', message: 'internal' })).toEqual({ kind: 'failed', message: 'Something went wrong — please try again.' });
+    expect(deleteOutcome('weird')).toEqual({ kind: 'failed', message: 'Something went wrong — please try again.' });
   });
 });
 

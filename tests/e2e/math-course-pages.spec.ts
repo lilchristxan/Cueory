@@ -5,7 +5,7 @@ import { markGameRulesSeen } from './clock';
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
 const pages = [
-  { path: '/learn/math', heading: 'nursing math' },
+  { path: '/learn/math', heading: 'Nursing math' },
   { path: '/learn/math/oral-meds', heading: 'oral meds' },
   { path: '/learn/math/critical-care-drips', heading: 'critical-care drips' },
   { path: '/learn/math/lesson-map', heading: 'lesson map' },
@@ -50,6 +50,11 @@ async function seedProgress(page: Page): Promise<void> {
 
 test('the course home shows 10 unit cards whose titles open the unit pages, and a jump list to them', async ({ page }) => {
   await page.goto('/learn/math');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nursing math' })).toBeVisible();
+  await expect(page.getByText('Course', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /more about this course/i })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Each module ends with' })).toBeVisible();
+  await expect(page.getByText('Course final:')).toBeVisible();
   const cards = page.getByTestId('math-modules').locator('li[data-module]');
   await expect(cards).toHaveCount(10);
   await expect(cards.nth(4).getByRole('heading', { level: 3 }).getByRole('link')).toHaveAttribute('href', '/learn/math/oral-meds');
@@ -201,7 +206,7 @@ test('the oral meds page links its practice tiles to the practice routes', async
   await expect(tile('is-this-safe')).toHaveAttribute('href', '/learn/math/oral-meds/practice/is-this-safe');
   await expect(tile('learn')).toHaveAttribute('href', '/learn/math/oral-meds/practice/quiz');
   await expect(tile('worksheet')).toHaveAttribute('href', '/learn/math/worksheet');
-  await expect(page.getByTestId('three-ways')).toContainText('does it make sense?');
+  await expect(page.getByTestId('three-ways')).toContainText('Does it make sense?');
 });
 
 test('credits appear only on the credits page', async ({ page }) => {
@@ -229,12 +234,12 @@ test('the worksheet has ten problems and a bonus, no answers in the page until a
   const answerFiles: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/worksheet-answers')) answerFiles.push(new URL(request.url()).pathname); });
   // Nothing is revealed until the student submits an answer of their own.
-  await first.getByRole('button', { name: 'check my work' }).click();
-  await expect(first.getByRole('status')).toContainText('type your answer first');
+  await first.getByRole('button', { name: 'Check my work' }).click();
+  await expect(first.getByRole('status')).toContainText('Type your answer first');
   await expect(page.getByTestId('worksheet-revealed')).toHaveCount(0);
   expect(answerFiles).toEqual([]);
-  await first.getByLabel(/your answer/).fill('250');
-  await first.getByRole('button', { name: 'check my work' }).click();
+  await first.getByLabel(/Your answer/).fill('250');
+  await first.getByRole('button', { name: 'Check my work' }).click();
   await expect(first.getByTestId('worksheet-revealed')).toContainText('answer: 250 mg');
   await expect(page.getByTestId('worksheet-revealed')).toHaveCount(1);
   // Checking one item loads only that item's file, never the whole sheet.
@@ -242,7 +247,7 @@ test('the worksheet has ten problems and a bonus, no answers in the page until a
   expect(await page.content()).not.toContain('11:00 pm');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mc-top')).toBeHidden();
-  await expect(first.getByRole('button', { name: 'check my work' })).toBeHidden();
+  await expect(first.getByRole('button', { name: 'Check my work' })).toBeHidden();
 });
 
 test('the worksheet, bonus included, prints on one US Letter page', async ({ page, browserName }) => {

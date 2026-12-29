@@ -3,7 +3,7 @@ import { markPanelsSeen } from './clock';
 
 /**
  * Word path tap interaction test at phone viewport (390 × 844).
- * On the word-path search format (2026-11-06), tapping the start cell selects it (aria-selected="true"),
+ * On the word-path search format (/preview/word-search), tapping the start cell selects it (aria-selected="true"),
  * and tapping the end cell completes and finds the word.
  */
 test.beforeEach(async ({ page }) => {
@@ -15,14 +15,12 @@ test.beforeEach(async ({ page }) => {
       // Storage is blocked
     }
   });
-  // Set fixed time to 6 November 2026 to load sample-06 ("study break")
-  await page.clock.setFixedTime(new Date('2026-11-06T15:00:00'));
   await markPanelsSeen(page);
 });
 
 test('word-path: tap two letter cells at 390x844, checking aria-selected and the found word', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/play/word-path');
+  await page.goto('/preview/word-search');
 
   const game = page.getByTestId('suture');
   await expect(game).toBeVisible();
@@ -58,4 +56,20 @@ test('word-path: tap two letter cells at 390x844, checking aria-selected and the
 
   // Verify 390 px no horizontal scroll
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+// A date that used to draw the older 11 x 11 search (its letters were about 35 px on a phone): the daily route now
+// always gives a board whose letters are at least 44 x 44 px.
+test('word-path: on the day that used to draw the 11 x 11 search, every letter is at least 44 px on a 390 px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-11-06T15:00:00'));
+  await markPanelsSeen(page);
+  await page.goto('/play/word-path');
+  await expect(page.getByTestId('suture')).toBeVisible();
+  const boxes = await page.getByTestId('suture').locator('[data-cell]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(43.5);
+    expect(box.height).toBeGreaterThanOrEqual(43.5);
+  }
 });

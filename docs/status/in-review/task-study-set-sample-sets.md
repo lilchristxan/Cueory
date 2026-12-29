@@ -1,0 +1,1 @@
+status: Sample study sets (plan P8): the site's card, fill-in, organizer, question, math and case samples now also exist as study-set files in `content/samples/study-sets`, made by `scripts/build-sample-sets.mjs`. A test keeps them the same as their sources, and the build stops if one is broken or not a sample. No page reads them yet.

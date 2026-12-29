@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,12 +13,14 @@ import {
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { createHoldRepeat } from './holdrepeat';
+import { createHoldRepeat, HOLD_EVERY_MS } from './holdrepeat';
 import { createGeneration, createOnDemandLoader, publishAnatomyFile, knownMissingStructureIds, filesForLayer, idsForFiles, initialLayerPlan, firstLayer, layerNeedsReveal, visibilityAfterLayerDownload, lazyPeel, lazyRestore, needsBulkLayerConfirmation, needsSavedViewConsent, showAllPlan, structureLoadNote, type OnDemandLoader } from './anatomylazy';
 import type { CameraState, LabColors, LabScene, LoadResult } from './anatomyscene';
 import { createAnatomyOpenGate } from './anatomyopen';
+import { buildSearchIndex, searchAllSystems, type SearchHit, type SearchIndex } from './anatomyallsearch';
 import '../styles/anatomy-lab.css';
 import AnatomyLabCover from './AnatomyLabCover';
+import AnatomyTextRecall from './AnatomyTextRecall';
 import { breadcrumb, siblings } from './anatomyhierarchy';
 import { boxesFromMeshes, expandNearby, nearbyStructures } from './anatomynearby';
 import { canSpeak, speak, stop as stopSpeaking } from './anatomyspeech';
@@ -29,7 +32,7 @@ import {
   backspace as roundBackspace, currentTarget, hintLetter, nextQuestion,
   roundFinished, setFirstLetters, setNearby, showAnswer, skipQuestion, startRound, typeLetter, type StudyRound,
 } from './anatomyround';
-import { StudyCells, StudyEntryPanel, StudyRoundSide, usesTouch, type StudyChoice } from './AnatomyStudyRound';
+import { StudyCells, StudyRoundSide, usesTouch, type StudyChoice } from './AnatomyStudyRound';
 import { site } from '../config/site';
 import { createAnatomyStudy, createReviewQueueRequestGuard, createSavedViewsRequestGuard, createStudyIdentityGuard, type AnatomyStudyClient, type ReviewQueueRow, type SavedViewRow, type StudyIdentitySnapshot } from './anatomystudy';
 import { getSupabase } from './supabaseclient';
@@ -161,7 +164,7 @@ export interface AnatomyLabProps {
   systems: AnatomySystem[];
   /** The tests' fixture system, shown first and only when the address has ?fixture (never on the live site's build). */
   fixture?: AnatomySystem | null;
-  /** True on builds that show drafts: draft systems then carry the "draft · labels waiting for review" note. */
+  /** True on builds that show drafts: draft systems then carry the "Draft · labels waiting for review" note. */
   drafts: boolean;
   /** Each system's model file size in bytes, measured at build time, for the "download" notes. */
   modelBytes?: Readonly<Record<string, number>>;
@@ -210,11 +213,9 @@ const plainButton =
 const MORE_PEEK_PX = 160;
 
 const STEP = Math.PI / 24; // 7.5° a press
-const HOLD_STEP = STEP / 3; // 2.5° each repeat while an arrow is held: about 50° a second (holdrepeat.ts)
+const HOLD_STEP = STEP / 3; // 2.5° per HOLD_EVERY_MS while an arrow is held: 50° a second, whatever the timer cadence (holdrepeat.ts)
 const ZOOM_IN = 0.85;
-/** "name it" frames the asked structure from this many times a tight fit's distance. */
-const NAMEIT_PULL_BACK = 2.5;
-/** How many nearby structures "show nearby" reveals around the selected one. */
+/** How many nearby structures "Show nearby" reveals around the selected one. */
 const NEARBY_LIMIT = 8;
 /** The lab's spoken names are English (the source file's names). */
 const SPEECH_LANG = 'en';
@@ -283,7 +284,7 @@ function labelNotes(names: ReadonlyMap<string, string>, leftOut: readonly string
   const notes: string[] = [];
   const missing = leftOutNote(leftOut.map((id) => names.get(id) ?? id));
   if (missing) notes.push(`${missing} turn or zoom the model, or hide some structures, to make room.`);
-  if (anyBehind) notes.push(`a label marked ${BEHIND_MARK} names a structure hidden behind others from this view: turn the model to see it.`);
+  if (anyBehind) notes.push(`A label marked ${BEHIND_MARK} names a structure hidden behind others from this view: turn the model to see it.`);
   return notes;
 }
 
@@ -309,6 +310,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // It is never duplicated in the unopened page's hydration data. Keep the fixture first.
     return systemsForView(baseSystems, phase === 'open' || phase === 'error', wantsFixture ? fixture : null);
   }, [baseSystems, fixture, phase]);
+  // The text "name it" practice offered when 3D cannot run: individual systems only, as the page's own list.
+  const recallSystems = useMemo(() => {
+    const wantsFixture = fixture && new URLSearchParams(window.location.search).has('fixture');
+    return systemsForView(baseSystems, false, wantsFixture ? fixture : null);
+  }, [baseSystems, fixture]);
   // A lesson can link straight to a system and structure: ?system=heart&structure=FMA7204 (src/islands/anatomyviews.ts).
   const focus = useMemo(() => focusFromSearch(window.location.search), []);
   const focusSystemDone = useRef(false);
@@ -348,9 +354,15 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const [searchOpen, setSearchOpenState] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  // One search over every body system (Christian, 2026-12-05). The index holds names only and is built the first time
+  // the search is opened. A pick from another system loads it first; `pendingFocus` selects the part once it is ready.
+  const [searchUsed, setSearchUsed] = useState(false);
+  const [activeResult, setActiveResult] = useState(0);
+  const [pendingFocus, setPendingFocus] = useState<{ system: string; id: string } | null>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const setSearchOpen = (open: boolean) => {
     setSearchOpenState(open);
+    if (open) setSearchUsed(true);
     if (open) window.setTimeout(() => searchInputRef.current?.focus(), 0);
   };
   const [listLimit, setListLimit] = useState(STRUCTURE_PAGE_SIZE);
@@ -454,9 +466,32 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const speechOn = useMemo(() => canSpeak(), []);
   // Bookmarks live only in this browser (anatomybookmarks.ts). They are read after mount, so the page's HTML never differs.
   const [bookmarks, setBookmarks] = useState<Bookmarks>(() => new Map());
-  useEffect(() => setBookmarks(loadBookmarks()), []);
+  // Bookmarks belong to signed-in students: signed out, none are read, shown or saved.
+  useEffect(() => setBookmarks(signedIn ? loadBookmarks() : new Map()), [signedIn]);
   // "learn" can be limited to the bookmarked parts of the open system.
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  // ── Toggle rule (every button that opens, shows, starts or changes something) ────────────────────────────────────
+  // A second press undoes exactly what the first did. Each toggle keeps what it needs to undo itself, and its "on" is
+  // derived from the live state, so nothing can go stale:
+  //  - isolate: on while the hidden set is exactly "everything but the selected part". Off restores the hidden set from
+  //    before it was turned on. Hiding or showing anything else in between makes it read off by itself; the snapshot is
+  //    only used while it is on, and a new press always takes a fresh one.
+  //  - show nearby: on while the revealed neighbours are still shown. Off hides again only those it revealed.
+  //  - focus / reset view: keep the camera from before; any other camera change (drag, wheel, keys, turn buttons, a
+  //    view, another selection) forgets it, so a second press only undoes when nothing else changed.
+  //  - say it: on while the name is being spoken; off stops speaking.
+  //  - hide, fade, bookmark, search, settings, remote: their own state flips.
+  const isolateBeforeRef = useRef<ReadonlySet<string> | null>(null);
+  const [nearbyMemory, setNearbyMemory] = useState<{ of: string; near: string[]; revealed: string[] } | null>(null);
+  const cameraMemoryRef = useRef<CameraState | null>(null);
+  const [cameraMemoryKind, setCameraMemoryKind] = useState<'focus' | 'reset' | null>(null);
+  const forgetCamera = () => {
+    if (cameraMemoryRef.current === null) return;
+    cameraMemoryRef.current = null;
+    setCameraMemoryKind(null);
+  };
+  const [saying, setSaying] = useState(false);
+  const sayTokenRef = useRef(0);
   const generation = useMemo(() => createGeneration(), []);
   // An account change aborts outgoing-user picture exports without cancelling
   // system downloads that are shared public geometry.
@@ -468,7 +503,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const loaderRef = useRef<OnDemandLoader<LoadResult> | null>(null);
 
   const fallbackHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusFallbackOnNextError = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlsButtonRef = useRef<HTMLButtonElement>(null);
   const showAllButtonRef = useRef<HTMLButtonElement>(null);
   const restoreAllButtonRef = useRef<HTMLButtonElement>(null);
   const confirmBulkButtonRef = useRef<HTMLButtonElement>(null);
@@ -521,12 +558,21 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const systemKeyForFolds = system?.key;
   // A system opens collapsed, with every subgroup shut too: only the organ systems show until one is tapped.
   const [systemOpen, setSystemOpen] = useState(false);
-  useEffect(() => {
+  // Reset the folds before the new catalog can receive input.
+  useLayoutEffect(() => {
     const named = groupStructures(system?.structures ?? [], '').filter((g) => g.group !== null).map((g) => g.group as string);
     setFoldedGroups(new Set(named));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [systemKeyForFolds]);
   const searching = query.trim() !== '';
+  const searchIndex = useMemo<SearchIndex | null>(
+    () => (searchUsed ? buildSearchIndex(systems.filter((s) => s.key !== WHOLE_BODY_KEY)) : null),
+    [searchUsed, systems],
+  );
+  const searchHits = useMemo<SearchHit[]>(
+    () => (searchIndex && searching ? searchAllSystems(searchIndex, query, { currentSystemKey: system?.key }) : []),
+    [searchIndex, searching, query, system?.key],
+  );
   const openGroups = useMemo(
     () => groups.filter((group) => searching || group.group === null || !foldedGroups.has(group.group)),
     [groups, foldedGroups, searching],
@@ -685,11 +731,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   useEffect(() => updateLabels(), [labelIds, updateLabels, recallOn]);
 
   // ── Open: load three.js and the scene module only now ─────────────────────────────────────────────────────────────
-  const open = useCallback(async () => {
+  const open = useCallback(async (focusError = true) => {
     // A double tap must not start two competing WebGL scenes. An unmount invalidates the
     // ticket before either the dynamic import or the next animation frame can finish.
     const attempt = openGate.begin();
     if (attempt === null) return;
+    focusFallbackOnNextError.current = focusError;
     setBulkPrompt(null);
     setPosture('standing');
     postureRef.current = 'standing';
@@ -819,7 +866,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               // problem rather than reporting a false network/model failure.
               setLayerError({
                 layer: 'structure list',
-                message: 'a model loaded, but its names could not be updated. reload the system to recover.',
+                message: 'A model loaded, but its names could not be updated. Reload the system to recover.',
                 retry: () => setInitialRetry((count) => count + 1),
               });
             },
@@ -865,7 +912,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               h, layer.ids, hideAfter?.ids ?? [], visibilityIntent.isCurrent(intent),
             ));
             if (visibilityIntent.isCurrent(intent)) {
-              setAnnounce(hideAfter ? `peeled away ${hideAfter.id}, showing ${layer.id}` : `${layer.id} loaded and shown`);
+              setAnnounce(hideAfter ? `Peeled away ${hideAfter.id}, showing ${layer.id}` : `${layer.id} loaded and shown`);
             }
           })
           .catch((err: unknown) => {
@@ -891,7 +938,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     visibilityIntent.bump();
     if (restoreFades) {
       setFaded(new Set());
-      setAnnounce('restoring all structures. remaining layers may still be loading.');
+      setAnnounce('Restoring all structures. Remaining layers may still be loading.');
     }
     const loader = loaderRef.current;
     if (!lazy || !system || !loader) {
@@ -976,7 +1023,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
     setSelected(id);
-    setAnnounce(`selected ${names.get(id) ?? id}`);
+    setAnnounce(`Selected ${names.get(id) ?? id}`);
   }, [focus, load, system, names]);
 
   // "name it": the asked structure is the highlighted one, and stays showing (alone, if the student asked for that).
@@ -995,12 +1042,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       return next;
     });
   }, [recallTarget, alone, system, hidden]);
-  // Each question brings the camera to the asked structure, far enough back that what is around it shows too
-  // (Christian's reference pictures, 2026-11-28). The model goes on turning about it.
+  // Name it opens on the whole model from the front, fitted to the stage (Christian, 2026-12-05): the asked structure is
+  // already picked out in colour, and turning the model goes about the model's own centre, not about one structure.
+  const recallActive = recallTarget !== null;
   useEffect(() => {
-    if (!recallTarget) return;
-    sceneRef.current?.focusOn(recallTarget, NAMEIT_PULL_BACK);
-  }, [recallTarget]);
+    if (recallActive) sceneRef.current?.resetView();
+  }, [recallActive]);
 
   // Reduced motion follows the device setting while the lab is open: no drag inertia when it is on.
   useEffect(() => {
@@ -1168,7 +1215,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       else setAnnounce(outcome.message);
     }).catch(() => {
       if (identityGuard.isCurrent(identity) && reviewQueueRequestGuard.isCurrent(request)) {
-        setAnnounce('could not load your review queue. please try again.');
+        setAnnounce('Could not load your review queue. Please try again.');
       }
     });
   }, [activeUserId, study, identityGuard, reviewQueueRequestGuard]);
@@ -1182,7 +1229,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       else setAnnounce(outcome.message);
     }).catch(() => {
       if (identityGuard.isCurrent(identity) && savedViewsRequestGuard.isCurrent(request, activeSystemKeyRef.current)) {
-        setAnnounce('could not load saved views. please try again.');
+        setAnnounce('Could not load saved views. Please try again.');
       }
     });
   }, [activeUserId, study, savedViewsRequestGuard, identityGuard]);
@@ -1203,8 +1250,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   // ── Speech: a selection change or unmount stops a name still being said ──────────────────────────────────────────
   useEffect(() => {
     if (!speechOn) return;
-    return () => stopSpeaking();
+    return () => { sayTokenRef.current += 1; setSaying(false); stopSpeaking(); };
   }, [selected, speechOn]);
+  useEffect(() => forgetCamera(), [selected]);
 
   // ── Compare view (Task 178): a second scene with another system, following this camera; disposed on close ─────────
   const compareSystem = useMemo(
@@ -1247,7 +1295,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               scene.applyCameraState(main.cameraState());
             }
             setCompareState('ready');
-            setAnnounce(`comparing with ${compareSystem.title}: ${result.found.length} structures loaded.`);
+            setAnnounce(`Comparing with ${compareSystem.title}: ${result.found.length} structures loaded.`);
           });
       })
       .catch(() => {
@@ -1331,13 +1379,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
-    if (autoOpen) void openRef.current();
+    if (autoOpen) void openRef.current(false);
   }, [autoOpen]);
 
   useEffect(() => {
-    if (phase === 'open') canvasRef.current?.focus();
-    if (phase === 'error') fallbackHeadingRef.current?.focus();
-  }, [phase]);
+    // A lab that opens by itself on page load never moves focus: keyboard students start at the skip link. Only an open
+    // the student asked for (the cover button) hands focus to the 3D view.
+    if (phase === 'open') {
+      if (!autoOpen) canvasRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+    // A passive startup failure is announced by role=alert; only move focus after the student explicitly retries.
+    if (phase === 'error' && focusFallbackOnNextError.current) {
+      fallbackHeadingRef.current?.focus();
+      focusFallbackOnNextError.current = false;
+    }
+  }, [phase, autoOpen]);
 
   // The skin system is drawn as a glowing outline while anything else is showing (src/islands/anatomyscene.ts).
   const skinIds = useMemo(
@@ -1443,12 +1500,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       // "name it" asks about the highlighted structure: a tap must not move the highlight (or announce a name).
       if (recall || round) return;
       setSelected((current) => (id === null ? null : current === id ? current : id));
-      if (id) setAnnounce(`selected ${names.get(id) ?? id}`);
+      if (id) setAnnounce(`Selected ${names.get(id) ?? id}`);
     },
     [recall, round, names],
   );
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    forgetCamera();
     activePointers.current.add(e.pointerId);
     pointerRef.current =
       activePointers.current.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : null;
@@ -1472,7 +1530,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     if (id && tapAction(mode, false) === 'hide') {
       // Hide mode: the tap hides the structure and selects nothing. Undo brings it back.
       changeVisibility((v) => hideStructure(v, id));
-      setAnnounce(`hid ${names.get(id) ?? id}. undo brings it back.`);
+      setAnnounce(`Hid ${names.get(id) ?? id}. Undo brings it back.`);
       return;
     }
     pickStructure(id);
@@ -1547,7 +1605,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setSpinning(on);
     sceneRef.current?.setSpin(on);
     if (on) setOrientation('free');
-    setAnnounce(on ? 'the model is turning. press pause to stop it.' : 'the model stopped turning.');
+    setAnnounce(on ? 'The model is turning. Press pause to stop it.' : 'The model stopped turning.');
   };
   const pickStage = (next: 'black' | 'white') => {
     // Kept for this visit only: saving it on the device would need a line on the privacy page first.
@@ -1556,6 +1614,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   };
   const showView = (requested: ViewPreset) => {
     stopSpin();
+    forgetCamera();
     // Pressing "lateral" again turns to the opposite side.
     const preset = requested === 'left' && orientation === 'left' ? 'right' : requested;
     sceneRef.current?.viewFrom(presetDirection(preset));
@@ -1572,18 +1631,45 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   }));
   useEffect(() => {
     const hold = holdRef.current;
-    return () => hold.stop();
+    return () => { hold.stop(); releaseHold.current(); };
   }, []);
-  const holdToTurn = (yaw: number, pitch: number) => ({
-    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (event.button !== 0 || !ready) return;
-      holdRef.current.start(() => turnRef.current(yaw, pitch));
-    },
-    onPointerUp: () => holdRef.current.stop(),
-    onPointerLeave: () => holdRef.current.stop(),
-    onPointerCancel: () => holdRef.current.stop(),
-    onBlur: () => holdRef.current.stop(),
-  });
+  // One hold at a time. Only the arrow that started it may end it: pressing a second arrow moves focus, and the blur
+  // of the first arrow used to stop the new hold before it began (the view then sat still, or jumped on release).
+  const heldArrow = useRef<string | null>(null);
+  const releaseHold = useRef<() => void>(() => {});
+  const holdToTurn = (yaw: number, pitch: number) => {
+    const key = `${yaw}:${pitch}`;
+    const release = () => {
+      if (heldArrow.current !== key) return;
+      heldArrow.current = null;
+      holdRef.current.stop();
+      releaseHold.current();
+      releaseHold.current = () => {};
+    };
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+        if (event.button !== 0 || !ready) return;
+        heldArrow.current = key;
+        // The release is also heard on the window, so letting go ends the hold in every engine, even when the
+        // pointer has left the button or the browser never sends the button its own pointerup.
+        releaseHold.current();
+        const ends = ['pointerup', 'pointercancel', 'mouseup', 'blur'] as const;
+        for (const type of ends) window.addEventListener(type, release);
+        releaseHold.current = () => { for (const type of ends) window.removeEventListener(type, release); };
+        // Each repeat turns by the time that has passed, so the speed is the same however often the timer runs.
+        holdRef.current.start((elapsedMs) => {
+          const share = elapsedMs / HOLD_EVERY_MS;
+          turnRef.current(yaw * share, pitch * share);
+        });
+      },
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
+      onLostPointerCapture: release,
+      onMouseUp: release,
+      onBlur: release,
+    };
+  };
   const turnRef = useRef<(yaw: number, pitch: number) => void>(() => {});
   const turn = (yaw: number, pitch: number) => {
     stopSpin();
@@ -1592,9 +1678,20 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   };
   turnRef.current = turn;
   const resetToHome = () => {
+    const scene = sceneRef.current;
+    if (cameraMemoryKind === 'reset' && cameraMemoryRef.current && scene) {
+      stopSpin();
+      scene.applyCameraState(cameraMemoryRef.current);
+      forgetCamera();
+      setOrientation('free');
+      return;
+    }
+    const before = scene?.cameraState() ?? null;
     stopSpin();
-    sceneRef.current?.resetView();
+    scene?.resetView();
     setOrientation(posture === 'lying' ? null : 'front');
+    cameraMemoryRef.current = before;
+    setCameraMemoryKind(before ? 'reset' : null);
   };
   const changeSpread = (fraction: number) => {
     if (fraction > 0) stopSpin();
@@ -1646,8 +1743,50 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     setSystemKey(key);
   };
 
+  /**
+   * Picks a result of the all-systems search. A part of the system on screen is chosen the way a list row is. A part of
+   * another system opens that system (its usual loading state) and is selected once its model is ready.
+   */
+  const chooseSearchHit = (hit: SearchHit) => {
+    setQuery('');
+    setActiveResult(0);
+    setSearchOpenState(false);
+    window.setTimeout(() => searchButtonRef.current?.focus(), 0);
+    if (hit.systemKey === system.key) {
+      setHidden((current) => {
+        if (!current.has(hit.id)) return current;
+        const next = new Set(current);
+        next.delete(hit.id);
+        return next;
+      });
+      pickStructure(hit.id);
+      return;
+    }
+    setPendingFocus({ system: hit.systemKey, id: hit.id });
+    setAnnounce(`Opening ${systems.find((s) => s.key === hit.systemKey)?.title ?? hit.systemKey}`);
+    pickSystem(hit.systemKey);
+  };
+  useEffect(() => {
+    if (!pendingFocus) return;
+    if (load.state === 'error' || (load.state !== 'loading' && system?.key !== pendingFocus.system)) {
+      setPendingFocus(null);
+      return;
+    }
+    if (load.state !== 'ready' || load.systemKey !== pendingFocus.system || system?.key !== pendingFocus.system) return;
+    setPendingFocus(null);
+    if (!load.result.found.includes(pendingFocus.id)) return;
+    setHidden((current) => {
+      if (!current.has(pendingFocus.id)) return current;
+      const next = new Set(current);
+      next.delete(pendingFocus.id);
+      return next;
+    });
+    setSelected(pendingFocus.id);
+    setAnnounce(`Selected ${names.get(pendingFocus.id) ?? pendingFocus.id}`);
+  }, [pendingFocus, load, system, names]);
+
   // While a round runs, the round is the single source of truth for what is selected and what is showing: the asked
-  // structure is selected and visible, and only its group (plus "show nearby") is showing. Anything else that changes
+  // structure is selected and visible, and only its group (plus "Show nearby") is showing. Anything else that changes
   // the selection or the visibility (clear selection, a layer toggle, peeling, isolate or hide) is put straight back.
   const studyTargetNow = round ? currentTarget(round) : null;
   const studyNearbyNow = round?.nearby ?? false;
@@ -1792,7 +1931,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
         note: worksheetLeftOutNote(order, leftOut),
       });
     } catch {
-      if (worksheetExportGeneration.isCurrent(mine) && generation.isCurrent(systemToken)) setWorksheetNote('could not make the worksheet. please try again.');
+      if (worksheetExportGeneration.isCurrent(mine) && generation.isCurrent(systemToken)) setWorksheetNote('Could not make the worksheet. Please try again.');
     } finally {
       if (worksheetExportGeneration.isCurrent(mine) && generation.isCurrent(systemToken)) setWorksheetBusy(false);
     }
@@ -1826,7 +1965,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setExportNote([`saved ${fileName}.`, ...labelNotes(names, leftOut, behind.length > 0)].join(' '));
+      setExportNote([`Saved ${fileName}.`, ...labelNotes(names, leftOut, behind.length > 0)].join(' '));
     } catch (err) {
       if (!pictureExportGeneration.isCurrent(mine) || !generation.isCurrent(systemToken)) return;
       setExportNote(anatomyFailureMessage('picture', err));
@@ -1835,7 +1974,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     }
   };
 
-  if (!system) return <p className="text-ink-soft">no body systems yet.</p>;
+  if (!system) return <p className="text-ink-soft">No body systems yet.</p>;
 
   if (phase === 'cover') return <AnatomyLabCover onOpen={() => void open()} note={coverDownloadNote(system.fixture ? null : system.title, system.fixture ? undefined : modelBytes[system.key])} />;
 
@@ -1846,19 +1985,19 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
         <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
           <div role="alert">
             <h2 ref={fallbackHeadingRef} tabIndex={-1} className="text-lg text-ink">
-              the 3D anatomy lab could not open.
+              The 3D anatomy lab could not open.
             </h2>
           </div>
-          <p className="text-sm text-ink-soft">you can still search the original structure names below.</p>
+          <p className="text-sm text-ink-soft">You can still search the original structure names below.</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={plainButton} onClick={() => void open()}>try 3D again</button>
-            <a href="/learn" className="inline-flex min-h-11 items-center text-sm underline">browse the lessons</a>
+            <button type="button" className={plainButton} onClick={() => void open()}>Try 3D again</button>
+            <a href="/learn" className="inline-flex min-h-11 items-center text-sm underline">Browse the lessons</a>
           </div>
         </div>
 
         {systems.length > 1 && (
           <fieldset className="space-y-2">
-            <legend className="text-sm text-ink-soft">body system</legend>
+            <legend className="text-sm text-ink-soft">Body system</legend>
             <div className="flex flex-wrap gap-2">
               {systems.map((choice) => (
                 <button key={choice.key} type="button" className={plainButton}
@@ -1871,11 +2010,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           </fieldset>
         )}
 
+        <AnatomyTextRecall systems={recallSystems} drafts={drafts} />
+
         <section aria-labelledby="anatomy-text-fallback-heading" className="space-y-3">
-          <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">structure names: {system.title}</h2>
+          <h2 id="anatomy-text-fallback-heading" className="text-lg text-ink">Structure names: {system.title}</h2>
           {drafts && system.status === 'draft' && (
             <p className="rounded-md border border-line px-3 py-2 text-sm text-ink">
-              draft · labels waiting for review
+              Draft · labels waiting for review
             </p>
           )}
           <p className="text-sm text-ink-soft">{nameSourceFor(system)}</p>
@@ -1894,21 +2035,29 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </p>
             <p>{releaseNoteFor(system)}</p>
             {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
+            {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
               </p>
             )}
           </div>
-          <label className="block text-sm text-ink" htmlFor="anatomy-fallback-search">find a structure by name or source ID</label>
+          <label className="block text-sm text-ink" htmlFor="anatomy-fallback-search">Find a structure by name or source ID</label>
           <input id="anatomy-fallback-search" type="search" value={query} autoComplete="off"
             onChange={(event) => { setQuery(event.target.value); setTextLimit(TEXT_FALLBACK_BATCH); }}
             className="min-h-11 w-full rounded-md border border-control bg-page px-3 text-ink"
           />
           <p role="status" className="text-sm text-ink-soft">
-            showing {rows.length} of {shownCount} matching structures
+            Showing {rows.length} of {shownCount} matching structures
           </p>
           {rows.length === 0 ? (
-            <p className="text-sm text-ink-soft">no structure names or source IDs match this search.</p>
+            <p className="text-sm text-ink-soft">No structure names or source IDs match this search.</p>
           ) : (
             <ul className="space-y-2">
               {rows.map((item) => (
@@ -1922,7 +2071,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           {rows.length < shownCount && (
             <button type="button" className={plainButton}
               onClick={() => setTextLimit((limit) => limit + TEXT_FALLBACK_BATCH)}>
-              show {Math.min(TEXT_FALLBACK_BATCH, shownCount - rows.length)} more structures
+              Show {Math.min(TEXT_FALLBACK_BATCH, shownCount - rows.length)} more structures
             </button>
           )}
         </section>
@@ -2021,30 +2170,70 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
   const showNearby = () => {
     const scene = sceneRef.current;
     if (!scene || !selected || !ready) return;
+    if (nearbyShown) {
+      const back = new Set(nearbyMemory!.revealed);
+      changeVisibility((v) => ({ hidden: new Set([...v.hidden, ...back]), faded: v.faded }));
+      setNearbyMemory(null);
+      setAnnounce('Hid the nearby structures again.');
+      return;
+    }
     const boxes = boxesFromMeshes([...scene.boundsById()].map(([id, box]) => ({ id, box })));
     const near = nearbyStructures(boxes, selected, NEARBY_LIMIT).map((n) => n.id);
     if (near.length === 0) {
-      setAnnounce('no other structures are loaded to show nearby.');
+      setAnnounce('No other structures are loaded to show nearby.');
       return;
     }
+    const revealed = near.filter((id) => hidden.has(id));
     changeVisibility((v) => ({ hidden: expandNearby(v.hidden, near), faded: v.faded }));
-    setAnnounce(`showed ${near.length} nearby structures.`);
+    setNearbyMemory({ of: selected, near, revealed });
+    setAnnounce(`Showed ${near.length} nearby structures.`);
   };
+  const nearbyShown = nearbyMemory !== null && nearbyMemory.of === selected && nearbyMemory.near.every((id) => !hidden.has(id));
 
   // Called straight from the tap, with nothing awaited first: iOS Safari only lets speech start inside the gesture.
   const sayIt = () => {
     if (!selectedName) return;
     if (!speechOn) {
-      setAnnounce('this browser cannot say names out loud.');
+      setAnnounce('This browser cannot say names out loud.');
       return;
     }
-    if (!speak(selectedName, { lang: SPEECH_LANG })) setAnnounce('this browser could not say the name.');
+    if (saying) {
+      sayTokenRef.current += 1;
+      stopSpeaking();
+      setSaying(false);
+      return;
+    }
+    const token = ++sayTokenRef.current;
+    const started = speak(selectedName, { lang: SPEECH_LANG, onEnd: () => { if (sayTokenRef.current === token) setSaying(false); } });
+    if (started) setSaying(true);
+    else setAnnounce('This browser could not say the name.');
+  };
+  // Not a hook: this code runs after the early returns above, so a hook here would change the hook count between renders.
+  const allIds = system.structures.map((s) => s.id);
+  const isolated = (() => {
+    if (!selected || hidden.has(selected)) return false;
+    const expected = onlyThis(allIds, selected);
+    return hidden.size === expected.size && [...expected].every((id) => hidden.has(id));
+  })();
+  const toggleIsolate = () => {
+    if (!selected) return;
+    if (isolated) {
+      const before = isolateBeforeRef.current;
+      isolateBeforeRef.current = null;
+      changeVisibility((v) => ({ hidden: new Set(before ?? []), faded: v.faded }));
+      setAnnounce('Showing everything again.');
+      return;
+    }
+    isolateBeforeRef.current = hidden;
+    visibilityIntent.bump();
+    setHidden(onlyThis(allIds, selected));
+    setAnnounce(`${selectedName ?? selected} alone.`);
   };
   const toggleMark = () => {
-    if (!selected) return;
+    if (!selected || !signedIn) return;
     const marked = isBookmarked(bookmarks, system.key, selected);
     setBookmarks(toggleBookmark(bookmarks, system.key, selected));
-    setAnnounce(`${marked ? 'removed the bookmark from' : 'bookmarked'} ${selectedName ?? selected}.`);
+    setAnnounce(`${marked ? 'Removed the bookmark from' : 'Bookmarked'} ${selectedName ?? selected}.`);
   };
 
   const clearMiss = (structureId: string) => {
@@ -2063,7 +2252,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       refreshReviewQueue();
       setAnnounce(`${names.get(structureId) ?? structureId} left your review queue.`);
     }).catch(() => {
-      if (identityGuard.isCurrent(identity)) setAnnounce('something went wrong — please try again.');
+      if (identityGuard.isCurrent(identity)) setAnnounce('Something went wrong — please try again.');
     });
   };
 
@@ -2085,11 +2274,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           return;
         }
         setViewName('');
-        setAnnounce(`saved the view "${name}".`);
+        setAnnounce(`Saved the view "${name}".`);
         refreshSavedViews(key);
       })
       .catch(() => {
-        if (identityGuard.isCurrent(identity) && activeSystemKeyRef.current === key) setAnnounce('something went wrong — please try again.');
+        if (identityGuard.isCurrent(identity) && activeSystemKeyRef.current === key) setAnnounce('Something went wrong — please try again.');
       })
       .finally(() => {
         if (identityGuard.isCurrent(identity)) setSavingViews((current) => savingViewSettled(current, key));
@@ -2103,7 +2292,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
         || identity.userId !== activeUserId || !savedViews.some((saved) => saved.id === view.id)) return;
     const camera = savedCamera(view.camera);
     if (!camera) {
-      setAnnounce('this view could not be read. delete it and save it again.');
+      setAnnounce('This view could not be read. Delete it and save it again.');
       return;
     }
     // Keep saved visibility and selection for source-valid IDs even if their
@@ -2123,7 +2312,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     // An absent file ownership manifest is not permission to guess which
     // whole-body files should be downloaded.
     if (loader && !system.model.fileIds) {
-      setAnnounce('this saved view needs a verified model file list before its layers can load.');
+      setAnnounce('This saved view needs a verified model file list before its layers can load.');
       return;
     }
     const narrow = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
@@ -2143,21 +2332,21 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     changeSpread(0);
     scene.applyCameraState(cameraToWorldFrame(camera, posture));
     if (!loader || missingFiles.length === 0) {
-      setAnnounce(`opened the view "${view.name}".`);
+      setAnnounce(`Opened the view "${view.name}".`);
       return;
     }
     const intent = visibilityIntent.token();
     const systemToken = generation.token();
     setPending((current) => new Set([...current, 'saved view']));
     setLayerError(null);
-    setAnnounce(`opening the view "${view.name}" and loading its model files.`);
+    setAnnounce(`Opening the view "${view.name}" and loading its model files.`);
     void loader.ensure(missingFiles).then(() => {
       if (loader.isRetired() || !generation.isCurrent(systemToken) || !visibilityIntent.isCurrent(intent)) return;
-      setAnnounce(`opened the view "${view.name}".`);
+      setAnnounce(`Opened the view "${view.name}".`);
     }).catch((error: unknown) => {
       if (loader.isRetired() || !generation.isCurrent(systemToken) || !visibilityIntent.isCurrent(intent)) return;
       setLayerError({ layer: 'saved view', message: anatomyFailureMessage('layer', error), retry: () => openView(view) });
-      setAnnounce('some saved-view models could not load. try opening the saved view again.');
+      setAnnounce('Some saved-view models could not load. Try opening the saved view again.');
     }).finally(() => {
       if (!loader.isRetired() && generation.isCurrent(systemToken)) {
         setPending((current) => new Set([...current].filter((id) => id !== 'saved view')));
@@ -2178,16 +2367,16 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       savedViewsRequestGuard.invalidate();
       setSavedViews((views) => views.filter((v) => !(v.id === view.id && v.system_key === key)));
       refreshSavedViews(key);
-      setAnnounce(`deleted the view "${view.name}".`);
+      setAnnounce(`Deleted the view "${view.name}".`);
     }).catch(() => {
-      if (identityGuard.isCurrent(identity) && activeSystemKeyRef.current === key) setAnnounce('something went wrong — please try again.');
+      if (identityGuard.isCurrent(identity) && activeSystemKeyRef.current === key) setAnnounce('Something went wrong — please try again.');
     });
   };
 
   // The draft note and the model's credit: at the bottom of the body systems box and in the ? pop-up (Christian, 2026-11-27).
   const creditLines = (
     <>
-          {drafts && system.status === 'draft' && <p className="text-ink">draft · labels waiting for review</p>}
+          {drafts && system.status === 'draft' && <p className="text-ink">Draft · labels waiting for review</p>}
             <p>
               {system.fixture ? (
                 creditFor(system)
@@ -2199,6 +2388,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               )}
             </p>
             <p>{releaseNoteFor(system)}</p>
+            {!system.fixture && (
+              <p>
+                Related names:{' '}
+                <a className="underline" href="https://github.com/obophenotype/uberon" rel="noopener noreferrer">Uberon</a>
+                {' '}(Mungall et al., 2012),{' '}
+                <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>
+              </p>
+            )}
             {!system.fixture && (
               <p>{BODYPARTS3D_REFERENCE_NOTE}{' '}
                 <a className="underline" href={BODYPARTS3D_REFERENCE_URL} rel="noopener noreferrer">source details</a>
@@ -2213,28 +2410,27 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
     </>
   );
 
-  // The open system's structures, listed under its row in the body systems panel (one combined tree).
+  // The catalog is available while its model loads. Only actions on the 3D structures need the model.
   const structuresTree = (
-                    <section id="lab-panel-structures" className="mt-1 mb-2 space-y-2 pl-3" aria-label="structures">
+                    <section id="lab-panel-structures" className="mt-1 mb-2 space-y-2 pl-3" aria-label="Structures">
           {namesHidden ? (
             <p className="text-sm text-ink-soft" data-testid="anatomy-list-paused">
-              the list is put away while a name is hidden, so it doesn't give the answer away. stop {recall ? 'name it' : 'the round'} to see it again.
+              The list is put away while a name is hidden, so it doesn't give the answer away. Stop {recall ? 'name it' : 'the round'} to see it again.
             </p>
           ) : (<>
           <p className="text-sm text-ink-soft" aria-live="polite">
             {listedCount < shownCount
-              ? `showing ${listedCount} of ${shownCount} structures`
+              ? `Showing ${listedCount} of ${shownCount} structures`
               : shownCount === 1 ? '1 structure' : `${shownCount} structures`}
           </p>
           {namedGroups.length > 1 && !searching && (
             <button
               type="button"
               className={`${secondaryButton} self-start`}
-              disabled={!ready}
               onClick={() => setFoldedGroups(allFolded ? new Set() : new Set(namedGroups))}
               data-testid="anatomy-fold-all"
             >
-              {allFolded ? 'open all groups' : 'close all groups'}
+              {allFolded ? 'Open all groups' : 'Close all groups'}
             </button>
           )}
           <div className="lab-sheet space-y-4 lg:max-h-none lg:overflow-visible">
@@ -2246,7 +2442,6 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       <button
                         type="button"
                         aria-expanded={!group.folded}
-                        disabled={!ready}
                         onClick={() => toggleGroup(group.group as string)}
                       >
                         <span>{group.group}</span>
@@ -2274,7 +2469,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                         {inModel && (
                           <button
                             type="button"
-                            aria-label={`${isHidden ? 'show' : 'hide'} ${item.text}`}
+                            aria-label={`${isHidden ? 'Show' : 'Hide'} ${item.text}`}
                             disabled={!ready}
                             onClick={() => changeVisibility((v) => hideStructure(v, item.id))}
                             className="lab-dot-btn"
@@ -2290,7 +2485,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                           className="lab-row min-w-0 flex-1"
                         >
                           {item.text}
-                          {selected === item.id && <span className="lab-state" aria-hidden="true">selected</span>}
+                          {selected === item.id && <span className="lab-state" aria-hidden="true">Selected</span>}
                           {isHidden && inModel && <span> (hidden)</span>}
                           {isFaded && inModel && <span> {FADED_MARK}</span>}
                           {ready && !inModel && loadNote && <span> ({loadNote})</span>}
@@ -2310,7 +2505,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   setListLimit((current) => current + STRUCTURE_PAGE_SIZE);
                 }}
               >
-                show {Math.min(STRUCTURE_PAGE_SIZE, openCount - listedCount)} more structures
+                Show {Math.min(STRUCTURE_PAGE_SIZE, openCount - listedCount)} more structures
               </button>
             )}
           </div>
@@ -2326,21 +2521,43 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
       <div ref={labRef} className="anatomy-lab" data-testid="anatomy-lab">
         <div className="lab-topbar lab-bar" data-search-open={searchOpen ? true : undefined} data-testid="anatomy-topbar">
           {searchOpen ? (
-            <div className="lab-topbar-search min-w-0 flex-1">
-              <label htmlFor="anatomy-search" className="sr-only">find a structure by name or source ID</label>
+            <div className="lab-topbar-search flex min-w-0 flex-1 items-center gap-2">
+              <label htmlFor="anatomy-search" className="sr-only">Find a structure by name or source ID</label>
               <input
                 id="anatomy-search"
                 ref={searchInputRef}
                 type="search"
+                role="combobox"
+                aria-expanded={searching && searchHits.length > 0}
+                aria-controls="anatomy-search-results"
+                aria-autocomplete="list"
+                aria-activedescendant={searching && searchHits.length > 0 ? `anatomy-search-result-${activeResult}` : undefined}
                 value={query}
-                placeholder={`search ${system.structures.length} structures`}
+                placeholder="Search all structures"
                 onChange={(e) => {
                   nextListFocusId.current = null;
                   setListLimit(STRUCTURE_PAGE_SIZE);
+                  setActiveResult(0);
                   setQuery(e.target.value);
                 }}
-                onBlur={() => setSearchOpen(false)}
+                onBlur={(e) => {
+                  // Tapping a result moves the focus to it, inside the list: the search stays open for the pick.
+                  if (e.relatedTarget instanceof Element && e.relatedTarget.closest('#anatomy-search-results')) return;
+                  // Focus moving to the search toggle: that press closes the search itself.
+                  if (e.relatedTarget !== searchButtonRef.current) setSearchOpen(false);
+                }}
                 onKeyDown={(e) => {
+                  const count = searching ? searchHits.length : 0;
+                  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && count > 0) {
+                    e.preventDefault();
+                    setActiveResult((at) => (e.key === 'ArrowDown' ? (at + 1) % count : (at - 1 + count) % count));
+                    return;
+                  }
+                  if (e.key === 'Enter' && count > 0) {
+                    e.preventDefault();
+                    chooseSearchHit(searchHits[Math.min(activeResult, count - 1)]!);
+                    return;
+                  }
                   if (e.key !== 'Escape') return;
                   e.preventDefault();
                   e.stopPropagation();
@@ -2348,9 +2565,48 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   setSearchOpen(false);
                   window.setTimeout(() => searchButtonRef.current?.focus(), 0);
                 }}
-                className="lab-field"
+                className="lab-field min-w-0 flex-1"
                 autoComplete="off"
               />
+              <p role="status" className="sr-only">
+                {searching ? (searchHits.length === 0 ? 'no structures found' : `${searchHits.length} ${searchHits.length === 1 ? 'structure' : 'structures'} found`) : ''}
+              </p>
+              {searching && searchHits.length > 0 && (
+                <ul id="anatomy-search-results" role="listbox" aria-label="Structures in every body system" className="lab-results">
+                  {searchHits.map((hit, i) => (
+                    <li
+                      key={hit.id}
+                      id={`anatomy-search-result-${i}`}
+                      role="option"
+                      aria-selected={i === activeResult}
+                      className="lab-result"
+                      tabIndex={-1}
+                      onClick={() => chooseSearchHit(hit)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        chooseSearchHit(hit);
+                      }}
+                    >
+                      <span className="lab-result-name">{hit.matchedAlias ? `${hit.name} (${hit.matchedAlias})` : hit.name}</span>
+                      <span className="lab-result-meta"> · {hit.systemTitle}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* The same button that opened the search: pressed again, it closes it. */}
+              <button
+                ref={searchButtonRef}
+                type="button"
+                className="lab-btn lab-round shrink-0"
+                aria-label="Search"
+                aria-pressed="true"
+                aria-expanded="true"
+                aria-controls="anatomy-search"
+                onClick={() => { setSearchOpen(false); window.setTimeout(() => searchButtonRef.current?.focus(), 0); }}
+              >
+                <SearchIcon />
+              </button>
             </div>
           ) : (
             <>
@@ -2358,7 +2614,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 {onExit && (
                   <button type="button" className="lab-back shrink-0" onClick={onExit} data-testid="anatomy-exit">
                     <BackChevron />
-                    <span className="sr-only">leave the anatomy lab</span>
+                    <span className="sr-only">Leave the anatomy lab</span>
                   </button>
                 )}
               </div>
@@ -2377,7 +2633,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <button
                   type="button"
                   className="lab-btn lab-round hidden shrink-0 lg:inline-flex"
-                  aria-label="model only"
+                  aria-label="Model only"
                   aria-pressed={sidesHidden}
                   onClick={() => setSidesHidden((hidden) => !hidden)}
                   data-testid="anatomy-focus"
@@ -2390,7 +2646,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     type="button"
                     className="lab-btn lab-round shrink-0"
                    
-                    aria-label="search"
+                    aria-label="Search"
                     aria-pressed={query.trim() !== ''}
                     onClick={() => setSearchOpen(true)}
                   >
@@ -2404,7 +2660,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     type="button"
                     className="lab-btn lab-round shrink-0"
                    
-                    aria-label="settings"
+                    aria-label="Settings"
                     aria-expanded={moreOpen}
                     aria-controls="lab-more"
                     onClick={() => setMoreOpen((open) => !open)}
@@ -2417,7 +2673,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
         </div>
 
-        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage">
+        <div ref={stageRef} className="relative flex flex-col lg:block lg:min-h-(--lab-stage-min) lg:flex-1" data-testid="anatomy-stage" data-ready={phase === 'open' ? 'true' : 'false'}>
           <div ref={ringRef} className="lab-selring" aria-hidden="true" data-testid="anatomy-selection-ring" />
           <svg className="lab-leader hidden lg:block" aria-hidden="true" data-testid="anatomy-leader"><line ref={leaderRef} /></svg>
           <div className={`relative ${recall ? 'h-(--lab-nameit-view-height)' : 'h-(--lab-stage-height-small)'} lg:absolute lg:inset-0 lg:h-auto`}>
@@ -2437,23 +2693,24 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerCancel}
-                  onKeyDown={onCanvasKey}
+                  onKeyDown={(e) => { forgetCamera(); onCanvasKey(e); }}
+                  onWheel={forgetCamera}
                   className="lab-canvas touch-none"
                 />
                 <LabelOverlay setterRef={setPlacedRef} onMount={updateLabels} />
                 {(phase === 'opening' || load.state === 'loading') && (
                   <div className="absolute inset-0 flex items-center justify-center bg-page">
                     <span className="text-sm text-ink-soft">
-                      loading {system.title}
+                      Loading {system.title}
                       {modelBytes[system.key] !== undefined && formatDownloadSize(modelBytes[system.key]!) ? ` (${formatDownloadSize(modelBytes[system.key]!)})` : ''}…
                     </span>
                   </div>
                 )}
                 {load.state === 'error' && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-page p-4 text-center">
-                    <p role="alert" className="text-sm text-ink">could not load {system.title}. check the connection and try again.</p>
+                    <p role="alert" className="text-sm text-ink">Could not load {system.title}. check the connection and try again.</p>
                     <button type="button" className={secondaryButton} onClick={() => setInitialRetry((count) => count + 1)}>
-                      try loading again
+                      Try loading again
                     </button>
                   </div>
                 )}
@@ -2463,20 +2720,20 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               <canvas
                 ref={compareCanvasRef}
                 role="img"
-                aria-label={`compare: 3D model of ${compareSystem.title}, turned the same way`}
+                aria-label={`Compare: 3D model of ${compareSystem.title}, turned the same way`}
                 className="lab-canvas pointer-events-none"
               />
               {compareState === 'loading' && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-page">
-                  <span className="text-sm text-ink-soft">loading {compareSystem.title}…</span>
+                  <span className="text-sm text-ink-soft">Loading {compareSystem.title}…</span>
                 </div>
               )}
               {compareState === 'error' && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-page p-4 text-center">
-                  <p role="alert" className="text-sm text-ink">could not load {compareSystem.title} to compare.</p>
+                  <p role="alert" className="text-sm text-ink">Could not load {compareSystem.title} to compare.</p>
                 </div>
               )}
-              <figcaption className="lab-cap absolute top-3 left-3">comparing with {compareSystem.title}: turns with the main view.</figcaption>
+              <figcaption className="lab-cap absolute top-3 left-3">Comparing with {compareSystem.title}: turns with the main view.</figcaption>
             </figure>
           )}
             </div>
@@ -2485,7 +2742,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           {bulkPrompt?.systemKey === system.key && (
             <div
               role="group"
-              aria-label={bulkPrompt.kind === 'all' ? 'confirm loading every body layer' : 'confirm opening saved view'}
+              aria-label={bulkPrompt.kind === 'all' ? 'Confirm loading every body layer' : 'Confirm opening saved view'}
               className="lab-glass space-y-3 p-4"
               data-testid={bulkPrompt.kind === 'all' ? 'anatomy-bulk-confirm' : 'anatomy-saved-view-confirm'}
               onKeyDown={(event) => {
@@ -2497,23 +2754,23 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             >
               <p role="status" className="text-sm text-ink">
                 {bulkPrompt.kind === 'all'
-                  ? `showing every layer would download ${bulkPrompt.files} more 3D model files.`
-                  : `opening the saved view "${bulkPrompt.view.name}" would download ${bulkPrompt.files} uncached 3D model files.`}
+                  ? `Showing every layer would download ${bulkPrompt.files} more 3D model files.`
+                  : `Opening the saved view "${bulkPrompt.view.name}" would download ${bulkPrompt.files} uncached 3D model files.`}
                 {' '}on a phone, this can slow the view or make it stop responding. choose whether to continue.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button ref={confirmBulkButtonRef} type="button" className={primaryButton} onClick={() => finishBulkPrompt(true)}>
-                  {bulkPrompt.kind === 'all' ? 'load every layer' : 'load this saved view'}
+                  {bulkPrompt.kind === 'all' ? 'Load every layer' : 'Load this saved view'}
                 </button>
                 <button type="button" className={secondaryButton} onClick={() => finishBulkPrompt(false)}>
-                  keep current view
+                  Keep current view
                 </button>
               </div>
             </div>
           )}
               {pending.size > 0 && (
                 <p role="status" className="lab-glass px-4 py-2 text-sm text-ink" data-testid="anatomy-layer-loading">
-                  loading {[...pending].join(', ')}…
+                  Loading {[...pending].join(', ')}…
                 </p>
               )}
               {layerError && (
@@ -2522,13 +2779,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     Could not load {layerError.layer}. <span className="text-ink-soft">{layerError.message}</span>
                   </p>
                   <button type="button" className={secondaryButton} onClick={layerError.retry}>
-                    try {layerError.layer} again
+                    Try {layerError.layer} again
                   </button>
                 </div>
               )}
           {labelsOn && !recall && visible.length > labelIds.length && (
             <p className="lab-stage-note text-sm" data-testid="anatomy-label-limit">
-              with this many structures showing, the largest are labeled. select any structure to label it.
+              With this many structures showing, the largest are labeled. Select any structure to label it.
             </p>
           )}
           {labelNote.length > 0 && (
@@ -2539,9 +2796,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             </div>
 
             {!round && !recall && (
-            <div className="lab-glass absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center px-5 py-2" role="group" aria-label="bottom bar">
+            <div className="lab-glass absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center px-5 py-2" role="group" aria-label="Bottom bar">
               <div className="w-56 max-w-full sm:w-72">
-                <label htmlFor="anatomy-spread" className="sr-only">spread structures apart · {Math.round(spread * 100)}%</label>
+                <label htmlFor="anatomy-spread" className="sr-only">Spread structures apart · {Math.round(spread * 100)}%</label>
                 <input
                   id="anatomy-spread"
                   type="range"
@@ -2607,11 +2864,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
           {/* One row of round icon buttons: body systems (a bone) on the left, learn in the middle, the controls (a remote) on the right. */}
           {/* On a wide screen the same row runs across the top of the stage, and the bone and the remote open and close the two panels. */}
-          <div className={`lab-bar lab-dock lg:pointer-events-none lg:absolute lg:inset-x-(--lab-edge-inset) lg:top-(--lab-edge-inset) lg:z-10 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'mb-3 flex lg:mb-0'}`} role="group" aria-label="panels">
+          <div className={`lab-bar lab-dock lg:pointer-events-none lg:absolute lg:inset-x-(--lab-edge-inset) lg:top-(--lab-edge-inset) lg:z-10 lg:border-0 lg:bg-transparent lg:p-0 ${recall ? 'hidden' : 'mb-3 flex lg:mb-0'}`} role="group" aria-label="Panels">
             <button
               type="button"
               className={`lab-btn lab-round lg:pointer-events-auto ${sidesHidden ? 'lg:invisible' : ''}`}
-              aria-label="body systems"
+              aria-label="Body systems"
               aria-expanded={panels.systems ? 'true' : 'false'}
               aria-controls="lab-panel-systems"
               onClick={() => setPanels((current) => ({ ...current, systems: !current.systems }))}
@@ -2621,7 +2878,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className="lab-btn lab-round lg:pointer-events-auto"
-              aria-label="learn"
+              aria-label="Learn"
               aria-pressed={recall !== null}
               disabled={!ready || visible.length === 0}
               onClick={toggleRecall}
@@ -2632,8 +2889,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             <button
               type="button"
               className="lab-btn lab-round lg:pointer-events-auto"
-              aria-label="controls"
+              ref={controlsButtonRef}
+              aria-label="Controls"
               aria-expanded={panels.orientation ? 'true' : 'false'}
+              aria-controls="lab-panel-orientation"
               aria-controls="lab-panel-orientation"
               onClick={() => setPanels((current) => ({ ...current, orientation: !current.orientation }))}
             >
@@ -2645,7 +2904,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
 
             <section id="lab-panel-systems" className={`mx-3 mb-3 hidden space-y-3 data-open:block lg:pointer-events-auto lg:m-0 ${treeShut ? 'lab-min' : 'lab-glass p-4 lg:data-open:flex lg:max-h-full lg:min-h-0 lg:flex-col'}`} data-open={panels.systems || undefined} aria-labelledby="lab-systems-heading">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="lab-systems-heading" className={treeShut ? 'sr-only' : 'lab-cap'}>body systems</h2>
+                <h2 id="lab-systems-heading" className={treeShut ? 'sr-only' : 'lab-cap'}>Body systems</h2>
                 <button
                   type="button"
                   className="lab-btn lab-round shrink-0 lg:hidden"
@@ -2655,13 +2914,13 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   {/* Hidden, the box is a bone in a circle (Christian, 2026-11-27): an icon for this box, not decoration. */}
                   {treeMin ? <BoneIcon /> : <span aria-hidden="true">−</span>}
-                  <span className="sr-only">{treeMin ? 'show the body systems box' : 'hide the body systems box'}</span>
+                  <span className="sr-only">{treeMin ? 'Show the body systems box' : 'Hide the body systems box'}</span>
                 </button>
               </div>
               {/* The box's body is what scrolls (a scroller that ignores the pointer cannot be wheeled or dragged). */}
               <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1" hidden={treeShut} data-testid="anatomy-tree-body">
               {/* The first entry: the parts bookmarked in this body system. While it is open, learn asks only about them. */}
-              {bookmarkCount(bookmarks) > 0 && (
+              {signedIn && bookmarkCount(bookmarks) > 0 && (
                 <div className="space-y-1" data-testid="anatomy-bookmarked">
                   <h3 className="lab-level-1">
                     <button
@@ -2679,7 +2938,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   {bookmarkedOnly && (
                     <>
                       <p className="lab-level-2-note text-sm text-ink-soft">learn asks only about these{bookmarkedIds(bookmarks, system.key).length === 0 ? ' (none in this body system yet, so it asks about everything shown)' : ''}.</p>
-                      <ul className="lab-level-3 space-y-1" aria-label="bookmarked parts">
+                      <ul className="lab-level-3 space-y-1" aria-label="Bookmarked parts">
                         {bookmarkedIds(bookmarks, system.key).filter((id) => foundSet.has(id)).map((id) => (
                           <li key={id}>
                             <button type="button" className="lab-row w-full" aria-pressed={selected === id} onClick={() => pickStructure(id)}>
@@ -2693,7 +2952,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 </div>
               )}
               {systems.length > 1 && (
-                <div role="group" aria-label="body system" className="space-y-1">
+                <div role="group" aria-label="Body system" className="space-y-1">
                   {systems.map((s) => (
                     <Fragment key={s.key}>
                     <h3 className="lab-level-1">
@@ -2721,7 +2980,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               {systems.length <= 1 && structuresTree}
           {layers.length > 1 && (
             <fieldset className="lab-divider min-w-0 space-y-3 border-x-0 border-b-0 p-0 pt-3">
-              <legend className="lab-cap float-left w-full">layers, skin to bone</legend>
+              <legend className="lab-cap float-left w-full">Layers, skin to bone</legend>
               <p className="lab-cap clear-both" data-testid="anatomy-layer-count">{layers.filter((layer) => layerShown(layer, hidden)).length} of {layers.length} showing</p>
               <div className="space-y-1">
                 {layers.map((layer) => (
@@ -2759,10 +3018,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       return;
                     }
                     setHidden((h) => toggleLayer(h, toPeel));
-                    setAnnounce(`peeled away ${toPeel.id}`);
+                    setAnnounce(`Peeled away ${toPeel.id}`);
                   }}
                 >
-                  peel a layer{toPeel ? `: ${toPeel.id}` : ''}
+                  Peel a layer{toPeel ? `: ${toPeel.id}` : ''}
                 </button>
                 <button
                   type="button"
@@ -2773,10 +3032,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     visibilityIntent.bump();
                     if (lazy) reveal(toRestore);
                     else setHidden((h) => toggleLayer(h, toRestore));
-                    setAnnounce(`put back ${toRestore.id}`);
+                    setAnnounce(`Put back ${toRestore.id}`);
                   }}
                 >
-                  put a layer back{toRestore ? `: ${toRestore.id}` : ''}
+                  Put a layer back{toRestore ? `: ${toRestore.id}` : ''}
                 </button>
               </div>
               {layerGapNote && (
@@ -2786,8 +3045,8 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               )}
               {system.key === WHOLE_BODY_KEY && (
                 <p className="text-sm text-ink-soft" data-testid="anatomy-files">
-                  the whole body starts with the outer layer only; each deeper layer downloads when you open it.
-                  model files loaded: {filesLoaded} of {system.model.files?.length ?? 0}.
+                  The whole body starts with the outer layer only; each deeper layer downloads when you open it.
+                  Model files loaded: {filesLoaded} of {system.model.files?.length ?? 0}.
                 </p>
               )}
             </fieldset>
@@ -2803,23 +3062,31 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
             data-open={panels.orientation || recall ? true : undefined}
             aria-labelledby="lab-orientation-heading"
             data-testid="anatomy-remote"
+            onKeyDown={(e) => {
+              // Escape closes the remote panel and hands the focus back to the button that opened it.
+              if (e.key !== 'Escape' || recall || !panels.orientation) return;
+              e.preventDefault();
+              setPanels((current) => ({ ...current, orientation: false }));
+              controlsButtonRef.current?.focus();
+            }}
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id="lab-orientation-heading" className={remoteShut ? 'sr-only' : 'lab-cap'}>controls</h2>
+              <h2 id="lab-orientation-heading" className={remoteShut ? 'sr-only' : 'lab-cap'}>Controls</h2>
               <button
                 type="button"
                 className="lab-btn lab-round shrink-0 lg:hidden"
                 aria-expanded={!remoteMin}
+                aria-controls="lab-remote-view"
                 onClick={() => setRemoteMin((min) => !min)}
                 data-testid="anatomy-remote-min"
               >
                 {/* Hidden, the box is a remote control in a circle (Christian, 2026-11-27). */}
                 {remoteMin ? <RemoteIcon /> : <span aria-hidden="true">−</span>}
-                <span className="sr-only">{remoteMin ? 'show the controls' : 'hide the controls'}</span>
+                <span className="sr-only">{remoteMin ? 'Show the controls' : 'Hide the controls'}</span>
               </button>
             </div>
-            <div role="group" aria-label="view" hidden={remoteShut}>
-              <div className={`mt-3 justify-between gap-2 ${recall ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="preset views">
+            <div id="lab-remote-view" role="group" aria-label="View" hidden={remoteShut}>
+              <div className={`mt-3 justify-between gap-2 ${recall ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="Preset views">
                 {ORIENTATIONS.map((o) => (
                   <button
                     key={o.id}
@@ -2844,25 +3111,25 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   <button
                     type="button"
                     className={`${iconButton} aria-disabled:opacity-60`}
-                    aria-label="undo"
+                    aria-label="Undo"
                     aria-disabled={!ready || !canUndo(history)}
                     aria-keyshortcuts="Control+Z Meta+Z"
                     onClick={() => { if (ready && canUndo(history)) undoVisibility(); }}
                   >
                     <span aria-hidden="true" className="inline-block rotate-90">↶</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="tilt up" disabled={!ready} {...holdToTurn(0, -HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, -STEP); }}>↑</button>
+                  <button type="button" className={iconButton} aria-label="Tilt up" disabled={!ready} {...holdToTurn(0, -HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, -STEP); }}>↑</button>
                   <button
                     type="button"
                     className={`${iconButton} aria-disabled:opacity-60`}
-                    aria-label="redo"
+                    aria-label="Redo"
                     aria-disabled={!ready || !canRedo(history)}
                     aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
                     onClick={() => { if (ready && canRedo(history)) redoVisibility(); }}
                   >
                     <span aria-hidden="true" className="inline-block -rotate-90">↷</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn left" disabled={!ready} {...holdToTurn(-HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(-STEP, 0); }}>←</button>
+                  <button type="button" className={iconButton} aria-label="Turn left" disabled={!ready} {...holdToTurn(-HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(-STEP, 0); }}>←</button>
                   <button
                     type="button"
                     className={`${iconButton} w-11 px-0`}
@@ -2872,15 +3139,15 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     data-testid="anatomy-spin"
                   >
                     <span aria-hidden="true">{spinning ? '❙❙' : '▶\uFE0E'}</span>
-                    <span className="sr-only">turn the model by itself</span>
+                    <span className="sr-only">Turn the model by itself</span>
                   </button>
-                  <button type="button" className={iconButton} aria-label="turn right" disabled={!ready} {...holdToTurn(HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(STEP, 0); }}>→</button>
-                  <button type="button" className={iconButton} aria-label="zoom out" disabled={!ready} onClick={() => sceneRef.current?.zoom(1 / ZOOM_IN)}>−</button>
-                  <button type="button" className={iconButton} aria-label="tilt down" disabled={!ready} {...holdToTurn(0, HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, STEP); }}>↓</button>
-                  <button type="button" className={iconButton} aria-label="zoom in" disabled={!ready} onClick={() => sceneRef.current?.zoom(ZOOM_IN)}>+</button>
+                  <button type="button" className={iconButton} aria-label="Turn right" disabled={!ready} {...holdToTurn(HOLD_STEP, 0)} onClick={() => { if (!holdRef.current.held()) turn(STEP, 0); }}>→</button>
+                  <button type="button" className={iconButton} aria-label="Zoom out" disabled={!ready} onClick={() => sceneRef.current?.zoom(1 / ZOOM_IN)}>−</button>
+                  <button type="button" className={iconButton} aria-label="Tilt down" disabled={!ready} {...holdToTurn(0, HOLD_STEP)} onClick={() => { if (!holdRef.current.held()) turn(0, STEP); }}>↓</button>
+                  <button type="button" className={iconButton} aria-label="Zoom in" disabled={!ready} onClick={() => sceneRef.current?.zoom(ZOOM_IN)}>+</button>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="lab-seg" role="group" aria-label="background">
+                  <div className="lab-seg" role="group" aria-label="Background">
                     {(['black', 'white'] as const).map((choice) => (
                       <button key={choice} type="button" aria-pressed={stage === choice} onClick={() => pickStage(choice)}>
                         {choice}
@@ -2896,17 +3163,17 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       disabled={!ready || namesHidden}
                       onClick={() => setLabelsOn((on) => !on)}
                     >
-                      labels
+                      Labels
                     </button>
                   )}
-                  {!recall && <button ref={showAllButtonRef} type="button" className={secondaryButton} disabled={!ready} onClick={() => showAll()}>show all</button>}
+                  {!recall && <button ref={showAllButtonRef} type="button" className={secondaryButton} disabled={!ready} onClick={() => showAll()}>Show all</button>}
                 </div>
               </div>
             </div>
           </section>
           <div className={recall ? 'hidden' : `contents lg:pointer-events-none lg:absolute lg:top-(--lab-dock-clear) lg:right-5 lg:z-10 lg:w-(--lab-inspector-width) lg:flex-col lg:gap-3 ${panels.orientation || recall ? 'lg:bottom-(--lab-remote-clear)' : 'lg:bottom-5'} ${sidesHidden ? 'lg:hidden' : 'lg:flex'}`} data-testid="anatomy-inspector">
             {/* The scroller is only as tall as its cards, so the empty space beside the model still turns the model. */}
-            <div className="contents lg:pointer-events-auto lg:flex lg:max-h-full lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto" role="group" aria-label="selected structure and study" tabIndex={0}>
+            <div className="contents lg:pointer-events-auto lg:flex lg:max-h-full lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto" role="group" aria-label="Selected structure and study" tabIndex={0}>
           {selectedName && !namesHidden && (
             <section className="lab-glass mx-3 mb-3 p-4 lg:pointer-events-auto lg:m-0" aria-labelledby="anatomy-name-card">
               {/* Name and system only (Christian, 2026-11-27); the source id stays for screen readers and the flag form. */}
@@ -2923,7 +3190,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 const fn = functionFor(functionMaps, selectedFunctionKey, selected);
                 return fn ? (
                   <div className="lab-function" data-testid="anatomy-card-function">
-                    <h3 className="lab-cap m-0">function</h3>
+                    <h3 className="lab-cap m-0">Function</h3>
                     <p className="lab-function-text">
                       {fn.text}
                       {/* The source icon: with a checked citation it shows the page's APA 7 reference and where on the
@@ -2933,12 +3200,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                         const citation = citationFor(fn, url);
                         return (
                           <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={citation ? 'lab-source' : 'lab-source lab-tip'}
-                            aria-label={`source: ${sourceHost(url)} (opens in a new tab)`} aria-describedby={citation ? 'anatomy-card-cite' : undefined}>
+                            aria-label={`Source: ${sourceHost(url)} (opens in a new tab)`} aria-describedby={citation ? 'anatomy-card-cite' : undefined}>
                             <SourceIcon />
                             {citation ? (
                               <span id="anatomy-card-cite" className="lab-cite" data-testid="anatomy-card-cite">
                                 <span className="lab-cite-line">{referenceRuns(citation.apa7).map((run, index) => (run.italic ? <em key={index}>{run.text}</em> : run.text))}</span>
-                                <span className="lab-cite-line"><span className="lab-cap">where</span> {citation.where}</span>
+                                <span className="lab-cite-line"><span className="lab-cap">Where</span> {citation.where}</span>
                               </span>
                             ) : (
                               <span className="lab-tip-text" aria-hidden="true">{sourceHost(url)}</span>
@@ -2951,12 +3218,12 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 ) : null;
               })()}
               {/* Icon buttons only: each is named for screen readers (aria-label) and carries its name as a tooltip (title). */}
-              <div className="lab-actions mt-3 max-md:grid max-md:grid-cols-4 max-md:gap-y-2 max-md:justify-items-center lg:flex-nowrap lg:justify-between" role="group" aria-label="actions for the selected structure">
+              <div className="lab-actions mt-3 max-md:grid max-md:grid-cols-4 max-md:gap-y-2 max-md:justify-items-center lg:flex-nowrap lg:justify-between" role="group" aria-label="Actions for the selected structure">
                 {!round && (<>
-                <button type="button" className="lab-btn lab-round" aria-label="isolate" onClick={() => { visibilityIntent.bump(); setHidden(onlyThis(system.structures.map((s) => s.id), selected!)); }}>
+                <button type="button" className="lab-btn lab-round" aria-label="Isolate" aria-pressed={isolated} onClick={toggleIsolate}>
                   <CardIcon name="isolate" />
                 </button>
-                <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'show' : 'hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
+                <button type="button" className="lab-btn lab-round" aria-label={hidden.has(selected!) ? 'Show' : 'Hide'} onClick={() => changeVisibility((v) => hideStructure(v, selected!))}>
                   <CardIcon name={hidden.has(selected!) ? 'show' : 'hide'} />
                 </button>
                 </>)}
@@ -2965,7 +3232,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   data-game-flag
                   className="lab-btn lab-round"
                  
-                  aria-label="flag or comment"
+                  aria-label="Flag or comment"
                 >
                   <CardIcon name="flag" />
                 </a>
@@ -2973,7 +3240,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 <button
                   type="button"
                   className="lab-btn lab-round"
-                  aria-label={structureState({ hidden, faded }, selected!) === 'faded' ? 'unfade' : 'fade this'}
+                  aria-label={structureState({ hidden, faded }, selected!) === 'faded' ? 'Unfade' : 'Fade this'}
                   aria-pressed={structureState({ hidden, faded }, selected!) === 'faded'}
                   onClick={() => {
                     changeVisibility((v) => fadeStructure(v, selected!));
@@ -2982,24 +3249,26 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 >
                   <CardIcon name="fade" />
                 </button>
-                <button type="button" className="lab-btn lab-round" aria-label="show nearby" disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
+                <button type="button" className="lab-btn lab-round" aria-label="Show nearby" aria-pressed={nearbyShown} disabled={!ready || !foundSet.has(selected!)} onClick={showNearby}>
                   <CardIcon name="nearby" />
                 </button>
                 </>)}
-                <button type="button" className="lab-btn lab-round" aria-label="say it" onClick={sayIt}><CardIcon name="say" /></button>
+                <button type="button" className="lab-btn lab-round" aria-label="Say it" aria-pressed={saying} onClick={sayIt}><CardIcon name="say" /></button>
+                {signedIn && (<>
                 {/* Filled when bookmarked, outline when not: the state is the shape, not the colour. */}
                 <button
                   type="button"
                   className="lab-btn lab-round"
                  
-                  aria-label="bookmark"
+                  aria-label="Bookmark"
                   aria-pressed={isBookmarked(bookmarks, system.key, selected!)}
                   onClick={toggleMark}
                   data-testid="anatomy-bookmark"
                 >
                   <BookmarkIcon filled={isBookmarked(bookmarks, system.key, selected!)} />
                 </button>
-                {!round && <button type="button" className="lab-btn lab-round" aria-label="clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
+                </>)}
+                {!round && <button type="button" className="lab-btn lab-round" aria-label="Clear selection" onClick={() => setSelected(null)}><CardIcon name="clear" /></button>}
               </div>
             </section>
           )}
@@ -3016,18 +3285,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               viewWord={studyLocation?.word ?? null}
               dot={studyTarget ? (studyLocation?.marks.get(studyTarget) ?? null) : null}
             />
-          ) : (
-            selectedName && !namesHidden && selectedIndex && (
-              <StudyEntryPanel
-                choice={studyChoice}
-                onChoice={setStudyChoice}
-                count={groupIds.length}
-                disabled={!ready || groupIds.length === 0}
-                onBegin={beginStudy}
-                groupName={selectedIndex.group}
-              />
-            )
-          )}
+          ) : null}
             </div>
           </div>
         </div>
@@ -3046,17 +3304,17 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           }}
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 className="lab-cap">settings</h2>
-            <button type="button" className="lab-btn lab-round" aria-label="close settings" onClick={() => { setMoreOpen(false); settingsButtonRef.current?.focus(); }} data-testid="anatomy-more-close">
+            <h2 className="lab-cap">Settings</h2>
+            <button type="button" className="lab-btn lab-round" aria-label="Close settings" onClick={() => { setMoreOpen(false); settingsButtonRef.current?.focus(); }} data-testid="anatomy-more-close">
               <CardIcon name="clear" />
             </button>
           </div>
           <details open className="lab-more-group" data-testid="anatomy-tools">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">tools</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">Tools</summary>
             <div className="space-y-3 pb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <LabSwitch
-                  label="tap hides"
+                  label="Tap hides"
                   on={mode === 'hide'}
                   disabled={!ready}
                   onToggle={() => {
@@ -3066,7 +3324,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   }}
                 />
                 <LabSwitch
-                  label="lying down"
+                  label="Lying down"
                   on={posture === 'lying'}
                   disabled={!ready}
                   onToggle={() => {
@@ -3079,11 +3337,11 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       comparison.setPosture(p);
                       if (sceneRef.current) comparison.applyCameraState(sceneRef.current.cameraState());
                     }
-                    setAnnounce(p === 'lying' ? 'the model lies down, seen from above.' : 'the model stands, in the anterior view.');
+                    setAnnounce(p === 'lying' ? 'The model lies down, seen from above.' : 'The model stands, in the anterior view.');
                   }}
                 />
                 <LabSwitch
-                  label="recall mode"
+                  label="Recall mode"
                   describedBy="anatomy-recall-mode-hint"
                   on={recallOn}
                   disabled={!ready}
@@ -3092,10 +3350,10 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     setRecallOn(on);
                     setRecallRevealed(false);
                     if (on) setLabelsOn(true);
-                    setAnnounce(on ? 'labels show numbers instead of names. the legend lists the numbers.' : 'labels show names again.');
+                    setAnnounce(on ? 'Labels show numbers instead of names. The legend lists the numbers.' : 'Labels show names again.');
                   }}
                 />
-                <span id="anatomy-recall-mode-hint" className="sr-only">blank the names, number the dots</span>
+                <span id="anatomy-recall-mode-hint" className="sr-only">Blank the names, number the dots</span>
                 {recallOn && (
                   <button
                     type="button"
@@ -3104,15 +3362,15 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     disabled={!ready}
                     onClick={() => {
                       setRecallRevealed((r) => !r);
-                      setAnnounce(recallRevealed ? 'names hidden in the legend.' : 'names shown in the legend.');
+                      setAnnounce(recallRevealed ? 'Names hidden in the legend.' : 'Names shown in the legend.');
                     }}
                   >
-                    {recallRevealed ? 'hide names' : 'reveal'}
+                    {recallRevealed ? 'Hide names' : 'Reveal'}
                   </button>
                 )}
               </div>
               {legend.length > 0 && (
-                <ol className="columns-2 text-sm text-ink" aria-label="legend" data-testid="anatomy-legend">
+                <ol className="columns-2 text-sm text-ink" aria-label="Legend" data-testid="anatomy-legend">
                   {legend.map((row) => (
                     <li key={row.id} className="min-h-6">
                       {row.number}{row.name ? `: ${row.name}` : ''}
@@ -3121,34 +3379,34 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 </ol>
               )}
               {recallOn && labelsOn && legend.length === 0 && (
-                <p className="text-sm text-ink-soft">no labels on screen to number yet.</p>
+                <p className="text-sm text-ink-soft">No labels on screen to number yet.</p>
               )}
 
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <p id="anatomy-history-heading" className="mr-1 text-sm text-ink-soft">changes</p>
+                <p id="anatomy-history-heading" className="mr-1 text-sm text-ink-soft">Changes</p>
                 <div role="group" aria-labelledby="anatomy-history-heading" className="flex flex-wrap gap-2">
                   <button
                     ref={restoreAllButtonRef}
                     type="button"
                     className="lab-btn lab-round lab-tip"
-                    aria-label="restore all"
+                    aria-label="Restore all"
                     disabled={!ready}
                     onClick={() => {
                       // Ask for consent before changing either hidden or faded when a phone needs more GLBs.
                       if (lazy) showAll(true);
                       else {
                         changeVisibility(restoreAll);
-                        setAnnounce('restored all structures. undo brings the last view back.');
+                        setAnnounce('Restored all structures. Undo brings the last view back.');
                       }
                     }}
                   >
-                    <CardIcon name="show" /><span className="lab-tip-text" aria-hidden="true">restore all</span>
+                    <CardIcon name="show" /><span className="lab-tip-text" aria-hidden="true">Restore all</span>
                   </button>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <p id="anatomy-views-heading" className="mr-1 text-sm text-ink-soft">views</p>
+                <p id="anatomy-views-heading" className="mr-1 text-sm text-ink-soft">Views</p>
                 <div role="group" aria-labelledby="anatomy-views-heading" className="flex flex-wrap gap-2">
                   {/* anterior, posterior and lateral are the remote control's three view buttons (lateral twice turns to the opposite side), so only the views it has no button for stay here. */}
                   {SETTINGS_VIEW_PRESETS.map((preset) => (
@@ -3161,8 +3419,9 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       onClick={() => {
                         // A chosen view stays put: the model stops turning by itself, as with the remote's views.
                         stopSpin();
+                        forgetCamera();
                         sceneRef.current?.viewPreset(preset);
-                        setAnnounce(`view: ${VIEW_WORDS[preset]}.`);
+                        setAnnounce(`View: ${VIEW_WORDS[preset]}.`);
                       }}
                     >
                       <CardIcon name={VIEW_ICONS[preset]} /><span className="lab-tip-text" aria-hidden="true">{VIEW_WORDS[preset]}</span>
@@ -3171,24 +3430,37 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                   <button
                     type="button"
                     className="lab-btn lab-round lab-tip"
-                    aria-label="focus on selected"
+                    aria-label="Focus on selected"
+                    aria-pressed={cameraMemoryKind === 'focus'}
                     disabled={!canFocus}
                     onClick={() => {
-                      if (!selected || !sceneRef.current?.focusOn(selected)) return;
-                      setAnnounce(`focused on ${names.get(selected) ?? selected}.`);
+                      const scene = sceneRef.current;
+                      if (!scene) return;
+                      if (cameraMemoryKind === 'focus' && cameraMemoryRef.current) {
+                        scene.applyCameraState(cameraMemoryRef.current);
+                        forgetCamera();
+                        setAnnounce('Back to the view before focusing.');
+                        return;
+                      }
+                      if (!selected) return;
+                      const before = scene.cameraState();
+                      if (!scene.focusOn(selected)) return;
+                      cameraMemoryRef.current = before;
+                      setCameraMemoryKind('focus');
+                      setAnnounce(`Focused on ${names.get(selected) ?? selected}.`);
                     }}
                   >
-                    <CardIcon name="isolate" /><span className="lab-tip-text" aria-hidden="true">focus on selected</span>
+                    <CardIcon name="isolate" /><span className="lab-tip-text" aria-hidden="true">Focus on selected</span>
                   </button>
-                  <button type="button" className="lab-btn lab-round lab-tip" aria-label="reset view" disabled={!ready} onClick={resetToHome}>
-                    <CardIcon name="reset" /><span className="lab-tip-text" aria-hidden="true">reset view</span>
+                  <button type="button" className="lab-btn lab-round lab-tip" aria-label="Reset view" aria-pressed={cameraMemoryKind === 'reset'} disabled={!ready} onClick={resetToHome}>
+                    <CardIcon name="reset" /><span className="lab-tip-text" aria-hidden="true">Reset view</span>
                   </button>
                 </div>
               </div>
 
               {compareOptions.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                  <label htmlFor="anatomy-compare-pick" className="mr-1 text-sm text-ink-soft">compare with…</label>
+                  <label htmlFor="anatomy-compare-pick" className="mr-1 text-sm text-ink-soft">Compare with…</label>
                   <select
                     id="anatomy-compare-pick"
                     className="min-h-11 min-w-0 max-w-full rounded-md border border-control bg-page px-3 text-sm text-ink"
@@ -3196,14 +3468,14 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     disabled={!ready}
                     onChange={(e) => setCompareKey(e.target.value)}
                   >
-                    <option value="">nothing</option>
+                    <option value="">Nothing</option>
                     {compareOptions.map((s) => (
                       <option key={s.key} value={s.key}>{s.title}</option>
                     ))}
                   </select>
                   {compareSystem && (
-                    <button type="button" className="lab-btn lab-round lab-tip" aria-label="close comparison" onClick={() => { setCompareKey(''); setAnnounce('closed the comparison.'); }}>
-                      <CardIcon name="clear" /><span className="lab-tip-text" aria-hidden="true">close comparison</span>
+                    <button type="button" className="lab-btn lab-round lab-tip" aria-label="Close comparison" onClick={() => { setCompareKey(''); setAnnounce('Closed the comparison.'); }}>
+                      <CardIcon name="clear" /><span className="lab-tip-text" aria-hidden="true">Close comparison</span>
                     </button>
                   )}
                 </div>
@@ -3212,7 +3484,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               {studyReady && (
                 <details className="border-t border-line" data-testid="anatomy-saved-views">
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">
-                    saved views ({currentSavedViews.length})
+                    Saved views ({currentSavedViews.length})
                   </summary>
                   <div className="space-y-3 pb-3">
                     <form
@@ -3220,7 +3492,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       onSubmit={(e) => { e.preventDefault(); saveView(); }}
                     >
                       <label className="flex-1 text-sm text-ink-soft" htmlFor="anatomy-view-name">
-                        name this view
+                        Name this view
                         <input
                           id="anatomy-view-name"
                           type="text"
@@ -3233,22 +3505,22 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                       </label>
                       <button type="submit" className={secondaryButton} disabled={!ready || savingViewBusy(savingViews, system.key) || viewName.trim().length === 0 || spreadBlocksSaving(spread)}
                         aria-describedby={spreadBlocksSaving(spread) ? 'anatomy-save-spread-note' : undefined}>
-                        save this view
+                        Save this view
                       </button>
                       {spreadBlocksSaving(spread) && <p id="anatomy-save-spread-note" className="w-full text-sm text-ink-soft">{SPREAD_SAVE_NOTE}</p>}
                     </form>
                     {currentSavedViews.length === 0 ? (
-                      <p className="text-sm text-ink-soft">no saved views for {system.title} yet.</p>
+                      <p className="text-sm text-ink-soft">No saved views for {system.title} yet.</p>
                     ) : (
                       <ul className="space-y-1">
                         {currentSavedViews.map((view) => (
                           <li key={view.id} className="flex flex-wrap items-center gap-2 text-sm text-ink">
                             <span className="min-w-0 flex-1 break-words">{view.name}</span>
-                            <button type="button" className={secondaryButton} disabled={!ready} onClick={() => openView(view)} aria-label={`open the view ${view.name}`}>
-                              open
+                            <button type="button" className={secondaryButton} disabled={!ready} onClick={() => openView(view)} aria-label={`Open the view ${view.name}`}>
+                              Open
                             </button>
-                            <button type="button" className={secondaryButton} onClick={() => deleteView(view)} aria-label={`delete the view ${view.name}`}>
-                              delete
+                            <button type="button" className={secondaryButton} onClick={() => deleteView(view)} aria-label={`Delete the view ${view.name}`}>
+                              Delete
                             </button>
                           </li>
                         ))}
@@ -3262,21 +3534,21 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           {studyReady && (
             <details className="border-t border-line" data-testid="anatomy-review-queue">
               <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm text-ink-soft">
-                your review queue ({queued.length})
+                Your review queue ({queued.length})
               </summary>
               <div className="space-y-3 px-4 pb-4">
                 <p className="text-sm text-ink-soft">
-                  structures you missed earlier. got it takes one off.
+                  Structures you missed earlier. Got it takes one off.
                 </p>
                 {queued.length === 0 ? (
-                  <p className="text-sm text-ink-soft">nothing to review for {system.title}.</p>
+                  <p className="text-sm text-ink-soft">Nothing to review for {system.title}.</p>
                 ) : (
                   <ul className="space-y-1">
                     {queued.map((id) => (
                       <li key={id} className="flex flex-wrap items-center gap-2 text-sm text-ink">
                         <span className="min-w-0 flex-1 break-words">{names.get(id) ?? id}</span>
-                        <button type="button" className={secondaryButton} onClick={() => clearMiss(id)} aria-label={`got it: ${names.get(id) ?? id}`}>
-                          got it
+                        <button type="button" className={secondaryButton} onClick={() => clearMiss(id)} aria-label={`Got it: ${names.get(id) ?? id}`}>
+                          Got it
                         </button>
                       </li>
                     ))}
@@ -3287,7 +3559,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           )}
           <div role="group" aria-labelledby="anatomy-export-heading" className="space-y-3 border-t border-line pt-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="anatomy-export-heading" className="text-base text-ink">export a picture</h2>
+              <h2 id="anatomy-export-heading" className="text-base text-ink">Export a picture</h2>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(EXPORT_SIZES) as ExportSize[]).map((size) => (
                   <button
@@ -3303,34 +3575,34 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                 ))}
               </div>
             </div>
-            <LabSwitch label="transparent background" on={transparent} onToggle={() => setTransparent((t) => !t)} />
+            <LabSwitch label="Transparent background" on={transparent} onToggle={() => setTransparent((t) => !t)} />
             <p className="text-sm text-ink-soft" aria-live="polite">{exporting ? 'drawing the picture…' : exportNote}</p>
           </div>
           <section className="space-y-3 border-t border-line pt-3" aria-labelledby="anatomy-worksheet-tools">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="anatomy-worksheet-tools" className="text-base text-ink">worksheet</h2>
+              <h2 id="anatomy-worksheet-tools" className="text-base text-ink">Worksheet</h2>
               <button
                 type="button"
                 className="lab-btn lab-round lab-tip"
-                aria-label="make a worksheet"
+                aria-label="Make a worksheet"
                 aria-describedby="anatomy-worksheet-hint"
                 disabled={!ready || worksheetBusy || namesHidden || exporting !== null}
                 onClick={() => void makeWorksheet()}
               >
-                <CardIcon name="sheet" /><span className="lab-tip-text" aria-hidden="true">make a worksheet</span>
+                <CardIcon name="sheet" /><span className="lab-tip-text" aria-hidden="true">Make a worksheet</span>
               </button>
             </div>
             <p id="anatomy-worksheet-hint" className="sr-only">
-              a picture of this view with numbers instead of names, and a numbered list to fill in. up to 12 structures.
+              A picture of this view with numbers instead of names, and a numbered list to fill in. Up to 12 structures.
             </p>
             <p className="text-sm text-ink-soft" aria-live="polite" data-testid="anatomy-worksheet-status">
-              {worksheetBusy ? 'drawing the worksheet…' : worksheetNote}
+              {worksheetBusy ? 'Drawing the worksheet…' : worksheetNote}
             </p>
           </section>
           <details ref={keysSectionRef} open className="lab-more-group border-t border-line pt-1" data-testid="anatomy-keys-section">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">keys and credits</summary>
-            <section id="anatomy-keys" aria-label="keys for the 3D view" className="space-y-3 pb-3 text-sm text-ink">
-              <p className="text-ink-soft">select the 3D view first (tap it, or press Tab until it is outlined), then:</p>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">Keys and credits</summary>
+            <section id="anatomy-keys" aria-label="Keys for the 3D view" className="space-y-3 pb-3 text-sm text-ink">
+              <p className="text-ink-soft">Select the 3D view first (tap it, or press Tab until it is outlined), then:</p>
               <dl className="lab-keys">
                 {[...KEY_MAP, ...SHORTCUT_KEY_MAP].map((row) => (
                   <div key={row.keys} className="lab-keys-row max-sm:grid-cols-1 max-sm:gap-1">
@@ -3356,20 +3628,20 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
           {worksheet && worksheet.systemKey === system.key && (
             <section className="anatomy-worksheet space-y-4 rounded-lg border border-line bg-page p-4" aria-labelledby="anatomy-worksheet-heading">
               <h2 ref={worksheetHeadingRef} tabIndex={-1} id="anatomy-worksheet-heading" className="text-lg text-ink">
-                worksheet: {worksheet.title}
+                Worksheet: {worksheet.title}
               </h2>
               {drafts && system.status === 'draft' && (
-                <p className="rounded-md border border-line px-3 py-2 text-sm text-ink">draft · labels waiting for review</p>
+                <p className="rounded-md border border-line px-3 py-2 text-sm text-ink">Draft · labels waiting for review</p>
               )}
               <img
                 src={worksheet.src}
-                alt={`numbered picture of ${worksheet.title}. each number points to a structure; write its name on the matching line below.`}
+                alt={`Numbered picture of ${worksheet.title}. Each number points to a structure; write its name on the matching line below.`}
                 className="block h-auto w-full max-w-prose rounded-md border border-line"
                 width={1080}
                 height={1080}
               />
               {worksheet.note && <p className="text-sm text-ink-soft">{worksheet.note}</p>}
-              <ol className="space-y-3" aria-label="names to fill in">
+              <ol className="space-y-3" aria-label="Names to fill in">
                 {worksheet.rows.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-baseline gap-2 text-ink">
                     <span className="min-w-8">{row.number}.</span>
@@ -3378,7 +3650,7 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
                     ) : (
                       <>
                         <span className="anatomy-worksheet-blank min-w-0 flex-1 border-b border-ink" aria-hidden="true" />
-                        <span className="sr-only">blank: write the name of structure {row.number}</span>
+                        <span className="sr-only">Blank: write the name of structure {row.number}</span>
                       </>
                     )}
                   </li>
@@ -3389,16 +3661,16 @@ export default function AnatomyLab({ systems: baseSystems, fixture, drafts, auto
               </div>
               <div className="anatomy-worksheet-tools flex flex-wrap gap-2">
                 <button type="button" className={plainButton} aria-pressed={answersShown} onClick={() => setAnswersShown((on) => !on)}>
-                  show answers
+                  Show answers
                 </button>
                 <button type="button" className={plainPrimaryButton} onClick={() => printGame('anatomy-worksheet')}>
-                  print worksheet
+                  Print worksheet
                 </button>
                 <a className={`${plainButton} inline-flex items-center`} href={worksheet.src} download={worksheet.fileName}>
-                  save the picture
+                  Save the picture
                 </a>
                 <button type="button" className={plainButton} onClick={() => setWorksheet(null)}>
-                  close worksheet
+                  Close worksheet
                 </button>
               </div>
             </section>
@@ -3565,7 +3837,15 @@ function LabFullPage() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('lab-open');
-    return () => root.classList.remove('lab-open');
+    // The lab opens by itself and focuses the viewer. Its focus ring waits for the first key press, so a student who
+    // has not touched the keyboard sees no stray ring, and Tab or an arrow key shows it (anatomy-lab.css).
+    const onKey = () => { root.dataset.labKeys = ''; };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      root.classList.remove('lab-open');
+      delete root.dataset.labKeys;
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, []);
   return null;
 }

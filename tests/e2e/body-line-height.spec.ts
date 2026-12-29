@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { settleProfileRedirect } from './built-pages';
 import { markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
@@ -26,6 +27,7 @@ for (const route of [...new Set(builtPages())].sort()) {
   test(`${route}: Lato body text has at least 1.5 line height`, async ({ page }) => {
     const response = await page.goto(route);
     expect(response?.status()).toBe(route === '/body-line-height-page-does-not-exist' ? 404 : 200);
+    await settleProfileRedirect(page, route);
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
     await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {
       throw new Error(`${route}: network requests did not settle within 10 s`);

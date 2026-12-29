@@ -101,6 +101,27 @@ describe('adaptive store', () => {
     expect(capped.filter((e) => e.item === 'other')).toHaveLength(MAX_PER_ITEM);
   });
 
+  it('keeps the first wrong attempt with its later retry when the record is full', () => {
+    const storage = memoryStorage();
+    const first = event({ item: 'repeat', correct: false });
+    const singles = Array.from({ length: MAX_EVENTS - 2 }, (_, i) => event({ item: `single-${i}`, at: first.at + (i + 1) * 1000 }));
+    const retry = event({ item: 'repeat', at: first.at + (MAX_EVENTS - 1) * 1000 });
+    expect(saveAdaptive(storage, { version: 1, events: [first, ...singles, retry] })).toBe(true);
+    const after = recordAdaptiveEvent(storage, event({ item: 'new', at: first.at + MAX_EVENTS * 1000 }))!;
+    expect(after.events).toHaveLength(MAX_EVENTS);
+    expect(after.events.filter((e) => e.item === 'repeat')).toEqual([first, retry]);
+    expect(readAdaptive(storage)).toEqual(after);
+  });
+
+  it('drops the whole history practised longest ago rather than only its first attempt', () => {
+    const first = event({ item: 'old', correct: false });
+    const history = [first, event({ item: 'old', at: first.at + 1000 }), event({ item: 'old', at: first.at + 2000 })];
+    const recent = Array.from({ length: MAX_EVENTS - 2 }, (_, i) => event({ item: `single-${i}`, at: first.at + (i + 3) * 1000 }));
+    const capped = capEvents([...history, ...recent]);
+    expect(capped).toEqual(recent);
+    expect(capEvents(capped)).toEqual(capped);
+  });
+
   it('reads at most a bounded slice of an oversized value', () => {
     const huge = Array.from({ length: MAX_EVENTS * 3 }, (_, i) => event({ item: `item-${i}`, at: Date.UTC(2026, 0, 1) + i * 1000 }));
     expect(parseAdaptive(JSON.stringify({ version: 1, events: huge })).events.length).toBeLessThanOrEqual(MAX_EVENTS);

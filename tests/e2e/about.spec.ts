@@ -38,7 +38,7 @@ test.describe('about page', () => {
     await expect(page.locator('main section')).toHaveCount(4);
 
     const paragraphs = page.locator('main p');
-    await expect(paragraphs).toHaveCount(10);
+    await expect(paragraphs).toHaveCount(9);
     await expect(page.locator('[data-placeholder]')).toHaveCount(0);
     const founder = page.getByTestId('founder-statement');
     await expect(founder.getByRole('heading', { level: 2, name: 'about the founder' })).toBeVisible();

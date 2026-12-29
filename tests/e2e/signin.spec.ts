@@ -119,6 +119,7 @@ test.beforeAll(async () => {
       const auth = {
         getSession: async () => ({ data: { session: sessionUser ? { user: sessionUser } : null }, error: null }),
         signUp: () => call('signup'),
+        resend: () => call('resend'),
         signInWithOAuth: () => call('google'),
         signInWithPassword() {
           if (this !== auth) throw new Error('auth receiver was lost');
@@ -260,7 +261,8 @@ test.describe('shared client loading', () => {
 });
 
 test.describe('enabled account components with fake shared auth', () => {
-  test('signup initials, validation, show/hide, duplicate guard and cooldown work', async ({ page }) => {
+  test('signup initials, validation, show/hide, duplicate guard, cooldown and retry work', async ({ page }) => {
+    await page.clock.install();
     await fixture(page, 'mode=signup');
     await page.getByRole('button', { name: 'create account', exact: true }).click();
     await expect(page.getByLabel('display name')).toBeFocused();
@@ -278,10 +280,21 @@ test.describe('enabled account components with fake shared auth', () => {
     await submit.dblclick();
     await expect(page.getByRole('status')).toContainText('check your inbox');
     expect(await calls(page)).toEqual(['signup']);
-    await expect(password).toHaveValue('');
-    await expect(page.getByRole('button', { name: 'create account', exact: true })).toHaveAttribute('aria-disabled', 'true');
-    await page.getByRole('button', { name: 'create account', exact: true }).click({ force: true });
+    // After sending, "create account" becomes "retry", which resends the email once the cooldown ends.
+    await expect(password).toBeHidden();
+    await expect(page.getByRole('button', { name: 'create account', exact: true })).toHaveCount(0);
+    const retry = page.getByRole('button', { name: 'retry', exact: true });
+    await expect(retry).toHaveAttribute('aria-disabled', 'true');
+    await retry.click({ force: true });
     expect(await calls(page)).toEqual(['signup']);
+    await page.clock.fastForward(61_000);
+    await expect(retry).not.toHaveAttribute('aria-disabled', 'true');
+    await retry.click();
+    await expect.poll(() => calls(page)).toEqual(['signup', 'resend']);
+    await expect(retry).toHaveAttribute('aria-disabled', 'true');
+    // Changing the email goes back to "create account".
+    await page.getByLabel('email', { exact: true }).fill('other@example.test');
+    await expect(page.getByRole('button', { name: 'create account', exact: true })).toBeVisible();
   });
 
   test('sign-in failures stay generic and clear the password', async ({ page }) => {
@@ -402,9 +415,12 @@ test.describe('sign-in callback with fake shared auth', () => {
     ]);
   });
 
-  test('sends an unsafe next value to /progress', async ({ page }) => {
+  test('sends an unsafe next value to /profile', async ({ page }) => {
+    // /profile sends a signed-out visitor to sign-in, and this fixture's session lives only in memory, so stub the
+    // destination: the test checks where the callback goes, not the profile page itself.
+    await page.route('**/profile', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>profile</title><p>arrived</p>' }));
     await fixture(page, `mode=callback&code=fake-code-1&next=${encodeURIComponent('//evil.example')}`);
-    await page.waitForURL(url => url.pathname === '/progress');
+    await page.waitForURL(url => url.pathname === '/profile');
   });
 
   for (const [label, query, exchanged] of [

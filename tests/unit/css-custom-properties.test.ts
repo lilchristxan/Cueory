@@ -9,6 +9,33 @@ const tokenFile = join(srcRoot, 'styles/tokens.css');
 // Their CSS consumers document the same names in global.css, so they do not have a static declaration.
 const runtimeProperties = new Set([
   'progress',
+  // Break drum: BreakDrum.tsx sets the angle, panel step, radius and each panel's index.
+  'brk-angle',
+  'brk-step',
+  'brk-radius',
+  'brk-i',
+  // Board select tool: BoardSelection.tsx sets the dashed box's place and size, and how far the Duplicate / Delete bar is pulled in from the board's right edge.
+  'bt-x',
+  'bt-y',
+  'bt-w',
+  'bt-h',
+  'bt-mini-l',
+  'bt-mini-l',
+  'bt-mini-t',
+  'tx-x',
+  'tx-y',
+  'tx-s',
+  'fb-x',
+  'fb-y',
+  // Organizer diagram editor: React sets these inline per element (view pan/zoom on the canvas, size on shapes and tables).
+  'dg-inv',
+  'dg-pan-x',
+  'dg-pan-y',
+  'dg-zoom',
+  'cols',
+  'rows',
+  'fs',
+  'w',
   // Task 109: ModesCarousel.astro sets these on each vial for its place on the ring.
   'ring-bright',
   'ring-depth',
@@ -19,6 +46,9 @@ const runtimeProperties = new Set([
   'ring-scale',
   'ring-shift',
   'ring-turn',
+  // Notebook "Save to notes" menu: notesclips.ts places it at the pointer.
+  'notes-x',
+  'notes-y',
 ]);
 
 function sourceFiles(directory: string): string[] {

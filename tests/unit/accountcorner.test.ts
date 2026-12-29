@@ -32,12 +32,10 @@ describe('account corner state', () => {
     expect(view.items.map((item) => item.label)).toEqual([
       '  Sara Valdez  ',
       'Sample School of Nursing',
-      'see profile',
       'account settings',
       'sign out',
     ]);
     expect(view.items.filter((item) => item.href).map((item) => [item.id, item.href])).toEqual([
-      ['profile', '/account'],
       ['settings', '/account'],
     ]);
     expect(view.items.find((item) => item.id === 'sign-out')?.href).toBeUndefined();
@@ -50,7 +48,7 @@ describe('account corner state', () => {
       expect(view.initials).toBe('S');
       expect(view.account).toEqual({ signedIn: true, displayName: 'your account' });
       expect(view.items.map((item) => item.label)).toEqual([
-        'your account', 'see profile', 'account settings', 'sign out',
+        'your account', 'account settings', 'sign out',
       ]);
       expect(JSON.stringify(view.items)).not.toContain(session.signedIn ? session.email : '');
     },
@@ -148,6 +146,8 @@ describe('account component integration guard', () => {
     expect(source).toContain('aria-expanded="false"');
     expect(source).toContain('aria-controls="account-menu"');
     expect(source).toContain('data-account-toggle');
+    expect(source).toContain('data-account-link');
+    expect(source).toContain('href="/profile"');
     expect(source).toContain('data-account-initials');
     expect(source).toContain('isCloseKey');
     expect(source).toContain('toggle.focus()');

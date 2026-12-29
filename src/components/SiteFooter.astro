@@ -87,7 +87,7 @@ const barButton =
                     stroke-linejoin="round"></path>
                 </svg>
               </a>
-                <p class="max-w-56 text-xs leading-tight text-ink" data-testid="flag-fallback-warning">{PATIENT_INFO_WARNING}</p>
+                <p class="max-w-56 text-xs leading-normal text-ink" data-testid="flag-fallback-warning">{PATIENT_INFO_WARNING}</p>
               </div>
             </FlagMount>
           </div>
@@ -166,7 +166,6 @@ const barButton =
         )
       }
       <div class="flex flex-col items-center gap-2">
-        <p class="font-bold text-ink">{site.tagline}</p>
         <SocialLinks />
         {
           site.contactEmail && (

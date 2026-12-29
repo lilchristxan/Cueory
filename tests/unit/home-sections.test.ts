@@ -70,7 +70,8 @@ describe('home lower sections', () => {
     if (!hero) throw new Error('missing home hero');
     const heading = hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
     expect(plain(heading)).toBe('nursing school made simpler.');
-    expect(plain(hero)).toContain('by nursing students, for nursing students');
+    // The tagline above the heading was cut (copy-cut pass, 2026-12-04).
+    expect(plain(hero)).not.toContain('by nursing students, for nursing students');
     // The one "start studying" call to action is always a copper link (heroStartHref): the open lesson where drafts may
     // show, the lesson library on the live build. No "coming soon" pill and no second link beside it.
     const startTag = hero.match(/<a\b(?=[^>]*data-testid="hero-start")[^>]*>([\s\S]*?)<\/a>/);
@@ -82,11 +83,9 @@ describe('home lower sections', () => {
     // The old quiet launch-list link went away with the old hero (copy deck, "hero quiet link"); the form is lower down.
     expect(hero).not.toContain('data-testid="hero-join"');
     expect(accountLaunch(true)).toMatchObject({ accountHref: '/signup', promoJoinLabel: 'create your free account' });
-    // The third value point shipped (Christian approved it, 23 Nov, D-190).
-    expect(plain(hero)).toContain('adhd friendly');
-    expect((hero.match(/<ul\b[^>]*aria-label="what you get"[\s\S]*?<\/ul>/)?.[0].match(/<li\b/g) ?? []).length).toBe(3);
-    expect(plain(hero)).toContain('structured learning');
-    expect(plain(hero)).toContain('multiple ways to study');
+    // The three value points under the button were cut (copy-cut pass, 2026-12-04): the heading and button carry the page.
+    expect(hero).not.toContain('what you get');
+    expect(plain(hero)).not.toContain('adhd friendly');
     // Explore dock tiles (Home v3): five places that exist today, resources included.
     const explore = hero.match(/<nav\b[^>]*aria-labelledby="explore-heading"[\s\S]*?<\/nav>/)?.[0] ?? '';
     expect(links(explore)).toEqual(['/courses', '#ways-to-study', '/play', '/resources', '/message']);
@@ -100,14 +99,14 @@ describe('home lower sections', () => {
     expect(hero).toMatch(/<div[^>]*class="stage-photo"[^>]*aria-hidden="true"/);
   });
 
-  it('uses the approved day and evening photos and places the value points above the stage', () => {
+  it('uses the approved day and evening photos and places the heading, button and stage in order', () => {
     const source = readFileSync(new URL('../../src/components/HomeHero.astro', import.meta.url), 'utf8');
     for (const mode of ['light', 'evening']) {
       const filename = '/design/home-v3/stage-' + mode + '.webp';
       expect(source).toContain(filename);
       expect(existsSync(new URL('../../public' + filename, import.meta.url))).toBe(true);
     }
-    const positions = ['class="stage-copy"', 'id="hero-heading"', 'class="stage-actions"', 'class="stage-points"', 'class="stage-scene"', 'class="stage-halo"', 'data-testid="hero-support"'].map(selector => source.indexOf(selector));
+    const positions = ['class="stage-copy"', 'id="hero-heading"', 'class="stage-actions"', 'class="stage-scene"', 'class="stage-halo"', 'data-testid="hero-support"'].map(selector => source.indexOf(selector));
     expect(positions.every(index => index >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(source).toContain('prefers-reduced-motion: no-preference');
@@ -151,7 +150,7 @@ describe('home lower sections', () => {
     expect(source).toContain('justify-content: center');
     expect(source).toContain('--explore-tile-basis-min');
     expect(source).toContain('--explore-landscape-width');
-    expect(source).toContain('EXPLORE');
+    expect(source).not.toContain('EXPLORE');
     expect(source).toContain('grid-template-columns: repeat(5, minmax(0, 1fr))');
     expect(source).toContain('/design/home-v3/icon-games.webp');
     expect(existsSync(new URL('../../public/design/home-v3/icon-games.webp', import.meta.url))).toBe(true);

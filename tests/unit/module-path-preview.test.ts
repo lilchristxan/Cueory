@@ -74,7 +74,7 @@ describe('walkthrough', () => {
     const state = play(initialState(), true, stageIs('adaptive'));
     const v = view(module, state);
     expect(v.item?.role).toBe('adaptive');
-    expect(v.next).toMatch(/practised|lock it in|next level|missed|review/);
+    expect(v.next).toMatch(/practiced|lock it in|next level|missed|review/);
     expect(v.concepts).toHaveLength(2);
     expect(v.concepts[0]!.levels.map((l) => l.level)).toEqual(['remember', 'understand', 'apply', 'analyze', 'evaluate']);
     expect(v.toStrengthen.length).toBeGreaterThan(0);

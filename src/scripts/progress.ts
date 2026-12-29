@@ -21,7 +21,7 @@ export const legacyStarsKey = (deckId: string) => `${LEGACY_STARS_PREFIX}${deckI
 
 export const COURSES = [
   { id: 'fundamentals', label: 'fundamentals' },
-  { id: 'med-surg-1', label: 'med-surg i' },
+  { id: 'med-surg-1', label: 'Med-surg I' },
   { id: 'both', label: 'both' },
 ] as const;
 export type CourseId = (typeof COURSES)[number]['id'];
@@ -303,7 +303,7 @@ export function saveSort(storage: KeyValueStorage | undefined, deckId: string, c
 export function exportProgress(progress: Progress, today: string, adaptive?: AdaptiveRecord): string {
   return `${JSON.stringify(
     {
-      about: 'your cueory progress, saved in this browser only. nothing here was sent to cueory.',
+      about: 'Your cueory progress, saved in this browser only. Nothing here was sent to cueory.',
       exportedOn: today,
       ...progress,
       ...(adaptive && adaptive.events.length ? { adaptive } : {}),

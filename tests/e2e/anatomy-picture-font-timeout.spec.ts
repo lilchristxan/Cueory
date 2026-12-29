@@ -50,14 +50,13 @@ test('exports an Anatomy Lab PNG when both browser font requests stall', async (
     return spy?.supported === true && document.fonts.load === spy.load;
   });
   expect(fontSpyInstalled, 'FontFaceSet.load spy stays installed after navigation').toBe(true);
-  await page.getByRole('button', { name: 'open the anatomy lab' }).click();
   await openLabPanels(page);
   await expect(page.getByRole('button', { name: 'fixture cube A', exact: true }))
     .toBeEnabled({ timeout: 20_000 });
 
   // Without the deadline, no download fires and this test fails instead of hanging indefinitely.
   const downloadEvent = page.waitForEvent('download', { timeout: 15_000 });
-  await page.getByRole('button', { name: 'phone 1080×1920' }).click();
+  await page.getByRole('button', { name: 'Phone 1080×1920' }).click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe('cueory-fixture-phone.png');
   const bytes = await readFile((await download.path())!);

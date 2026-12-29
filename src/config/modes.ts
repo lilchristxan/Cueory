@@ -19,11 +19,20 @@ export interface StudyMode {
     | 'review'
     | 'label-it'
     | 'adaptive-quiz'
-    | 'level-test';
+    | 'notebook';
   name: string;
+  /**
+   * The words on its vial's label when they differ from `name`. The practice quiz builder took the learn vial's place on
+   * the home page (Christian, 2026-12-06), while each lesson's own learn mode keeps its name on the lesson pages.
+   */
+  vialLabel?: string;
   text: string;
   /** Where the mode is open now, with the words on its link. */
   link?: { href: string; label: string };
+  /** Kept in the code but shown nowhere a student chooses a mode (Christian, 2026-12-06: matching is scrapped for now). */
+  hidden?: true;
+  /** Links on every build, including the live site that holds the sample lesson back. */
+  alwaysOpen?: true;
   /**
    * Its vial on the home page (Task 109): public/vials/vial-<vial>.webp, one of Christian's bottles with a blank
    * label. The label's words are live text in the page, never part of the image.
@@ -79,7 +88,7 @@ export interface StudyFeature {
   text: string;
 }
 
-export const studyModes: readonly StudyMode[] = [
+const allStudyModes: readonly StudyMode[] = [
   {
     id: 'video',
     name: 'video',
@@ -113,7 +122,10 @@ export const studyModes: readonly StudyMode[] = [
     id: 'learn',
     name: 'learn',
     text: 'see each card, pick its answer, then type it, until you know them all.',
-    link: { href: '/learn/study-skills/learn-mode', label: 'try learn mode' },
+    vialLabel: 'practice quiz',
+    link: { href: '/practice-quiz', label: 'open the practice quiz' },
+    // The practice quiz builder is a real page, not a sample lesson: it links on every build. The bottle keeps its picture.
+    alwaysOpen: true,
     vial: 'learn-mode',
     bestFor: 'master',
     time: 15,
@@ -141,6 +153,7 @@ export const studyModes: readonly StudyMode[] = [
   },
   {
     id: 'matching',
+    hidden: true,
     name: 'matching',
     text: 'pair terms with what they mean.',
     link: { href: '/learn/study-skills/matching', label: 'try matching' },
@@ -228,17 +241,24 @@ export const studyModes: readonly StudyMode[] = [
     ],
   },
   {
-    id: 'level-test',
-    name: 'level test',
-    text: 'see where you stand on every concept in a unit.',
+    id: 'notebook',
+    name: 'notebook',
+    text: 'write your own notes, page by page.',
+    // The bottle keeps the level test's picture (public/vials/v2/vial-level-test.webp); only its label words changed.
     vial: 'level-test',
-    bestFor: 'check in',
-    time: 20,
+    link: { href: '/notebook', label: 'open the notebook' },
+    // The notebook is a real page, not a sample lesson: it links on every build.
+    alwaysOpen: true,
+    bestFor: 'take notes',
+    time: 15,
     features: [
-      { icon: 'list', text: 'one test for each unit' },
-      { icon: 'group', text: 'every concept in the unit' },
-      { icon: 'text', text: 'where you stand, in plain words' },
-      { icon: 'check', text: 'never predicts an exam score' },
+      { icon: 'list', text: 'a page for each course' },
+      { icon: 'text', text: 'headings, lists and to-dos' },
+      { icon: 'tap', text: 'press / to add a block' },
+      { icon: 'check', text: 'works with a keyboard or a thumb' },
     ],
   },
 ];
+
+/** Every mode a student can choose: the list above without the hidden ones. */
+export const studyModes: readonly StudyMode[] = allStudyModes.filter((mode) => !mode.hidden);

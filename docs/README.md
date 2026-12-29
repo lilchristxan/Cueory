@@ -13,6 +13,7 @@ Each link has a one-line summary and says whether Christian needs to read it. Gu
 - [Go-live steps](GO-LIVE.md) — Check what to do before launch, on launch day, and if a release fails. **Christian:** Read before launch.
 - [Games launch checklist](LAUNCH.md) — Check every gate before the games-only launch, the launch-day clicks, and the first week. **Christian:** Read before the games launch.
 - [Monday launch checklist](LAUNCH-2026-11-23.md) — The click-by-click plan for the Monday 23 November games launch. **Christian:** Read before the games launch.
+- [Release #1434 checklist](release-1434-check.md) — Check what must be true before and after the staging-to-main release. **Christian:** Read before merging the release.
 - [Launch runbook](LAUNCH-RUNBOOK.md) — Follow the release handoff, the staging-to-main merge, the five-minute smoke test, and rollback. **Christian:** Read on launch day.
 - [Games parity spec](GAMES-PARITY.md) — See the approved shared gameplay, accessibility, and sharing rules for daily games. **Christian:** Read when approving game work.
 - [Brand guide](BRAND.md) — See approved colors, fonts, the logo, and design rules. **Christian:** Read when approving designs.
@@ -24,6 +25,7 @@ Each link has a one-line summary and says whether Christian needs to read it. Gu
 - [Visuals kit](VISUALS.md) — See the plan for teaching pictures, sources, and approval checks. **Christian:** Read when approving visuals.
 - [Video lessons](VIDEO-LESSONS.md) — See how one board file from a teaching video becomes label it and the other ways to study. **Christian:** Read when planning a video lesson.
 - [Anatomy lab checks](ANATOMY-LAB-QA.md) — See the release checklist for anatomy models and interactions. **Christian:** Read before approving the anatomy lab.
+- [Anatomy lab search](ANATOMY-SEARCH.md) — How the all-systems search works and where its related names come from. **Christian:** Read to review the related-names source.
 - [Opening accounts](ACCOUNTS-OPENING.md) — Follow the ordered checklist for opening sign-up on staging and then the live site. **Christian:** Read before opening accounts.
 - [Admin console plan](ADMIN-CONSOLE.md) — Review the proposed admin account, safety rules, and build phases. **Christian:** Read before approving admin features.
 - [Database backups](BACKUPS.md) — Compare proposed backup choices and recovery steps. **Christian:** Read before choosing a backup plan.
@@ -39,6 +41,7 @@ Game guides for videos: the [games folder](games/) has one plain page per daily 
 ## For builders
 
 - [Architecture](ARCHITECTURE.md) — Find the site’s pages, data flow, and code locations. **Christian:** Usually not needed.
+- [Living sky](SKY.md) — Find the home-only sky contract, tuning guide, contrast protections, and location release gates. **Christian:** Read when approving the living sky.
 - [Accessibility](ACCESSIBILITY.md) — See keyboard, screen-reader, and accessibility test coverage. **Christian:** Read when reviewing accessibility.
 - [Offline behavior](OFFLINE.md) — Learn what the service worker stores for offline use. **Christian:** Usually not needed.
 - [Performance budget](PERFORMANCE.md) — See the per-page size limits and how to run the size check after a build. **Christian:** Usually not needed.
