@@ -23,5 +23,5 @@
     { "answer": "OVEN", "path": [[3,5],[4,5],[5,5],[6,5]] },
     { "answer": "BOWL", "path": [[6,0],[7,0],[7,1],[7,2]] }
   ],
-  "extras": ["CHAT","EASE","EAST","HEAT","KELP","LATE","LEAP","NEAT","NOTE","OATS","PART","PINE","PORT","RATE","REST","SEAT","STAR","TENT","TEST","TONE","WISH","TOAST"]
+  "extras": ["CHAT","EASE","EAST","KELP","LATE","LEAP","NEAT","NOTE","OATS","PART","PINE","PORT","RATE","REST","SEAT","STAR","TENT","TEST","TONE","WISH","TOAST"]
 }

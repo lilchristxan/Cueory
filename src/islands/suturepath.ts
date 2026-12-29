@@ -129,18 +129,25 @@ export function spansBoard(path: readonly Cell[], rows = PATH_ROWS, cols = PATH_
   return (top && bottom) || (left && right);
 }
 
-/** Whether a word can be traced anywhere on the board by the path rules. */
+/** Whether a word can be traced anywhere on the board by the path rules, without its own diagonal steps crossing. */
 export function traceable(grid: readonly string[], word: string): boolean {
   const rows = grid.length;
   const cols = grid[0]?.length ?? 0;
   const used = new Set<string>();
+  const links: [Cell, Cell][] = [];
   const go = (cell: Cell, i: number): boolean => {
     if (grid[cell[0]]![cell[1]] !== word[i]) return false;
     if (i === word.length - 1) return true;
     used.add(key(cell));
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
       const next: Cell = [cell[0] + dr, cell[1] + dc];
-      if ((dr || dc) && next[0] >= 0 && next[1] >= 0 && next[0] < rows && next[1] < cols && !used.has(key(next)) && go(next, i + 1)) {
+      if (!(dr || dc) || next[0] < 0 || next[1] < 0 || next[0] >= rows || next[1] >= cols || used.has(key(next))) continue;
+      const link: [Cell, Cell] = [cell, next];
+      if (links.some((earlier) => linksCross(earlier, link))) continue;
+      links.push(link);
+      const spelled = go(next, i + 1);
+      links.pop();
+      if (spelled) {
         used.delete(key(cell));
         return true;
       }

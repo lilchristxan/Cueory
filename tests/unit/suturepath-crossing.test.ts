@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Cell } from '../../src/islands/suture';
-import { extend, isPathPuzzle, linksCross, parseWordPath, pathsCross, startPath, type SuturePathPuzzle } from '../../src/islands/suturepath';
+import { extend, isPathPuzzle, linksCross, parseWordPath, pathsCross, startPath, type SuturePathPuzzle, traceable } from '../../src/islands/suturepath';
 
 /**
  * No crossing lines (Christian, 2026-12-01): two diagonal steps through the same 2 by 2 block of letters would draw an X.
@@ -76,4 +76,13 @@ describe('every stored puzzle', () => {
       });
     }
   }
+});
+
+describe('extra words follow the same no-crossing rule as a trace', () => {
+  it('refuses a word whose only route crosses itself, and keeps one with a clean route', () => {
+    expect(traceable(['AB', 'CD'], 'ADCB')).toBe(false);
+    expect(traceable(['AB', 'CD'], 'ABDC')).toBe(true);
+    // The first route tried crosses itself; another one spells the same word without crossing.
+    expect(traceable(['AAA', 'AAB'], 'ABAA')).toBe(true);
+  });
 });
