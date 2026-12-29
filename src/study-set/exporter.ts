@@ -56,7 +56,7 @@ function fitJsonSize(set: ReturnType<ReturnType<typeof toolFor>['toSet']>['set']
 
 export function exportFiles<M extends Mode>(mode: M, native: Natives[M], info: NewSet): ExportFile[] {
   const tool = toolFor(mode);
-  const { set, pictures, picturesOverCap } = tool.toSet(native, info);
+  const { set, pictures, picturesOverCap, leftOut } = tool.toSet(native, info);
   const base = slug(realTitle(set.title)) || tool.untitled;
   const count = tool.count(native);
   const nothing = count === 0 ? ['There is nothing to export yet.'] : [];
@@ -82,9 +82,9 @@ export function exportFiles<M extends Mode>(mode: M, native: Natives[M], info: N
 
   const files: ExportFile[] = [{
     id: 'json', name: 'Study set', filename: base + FILE_EXTENSION, mime: 'application/json;charset=utf-8',
-    text: fitted.text, left: [...lostPictures, ...overCapNote, ...sizeNote], blocked,
+    text: fitted.text, left: [...lostPictures, ...overCapNote, ...sizeNote, ...(leftOut ?? [])], blocked,
   }];
-  if (mode !== 'notebook') {
+  if (mode !== 'notebook' && !tool.jsonOnly) {
     // `ext` only holds what the tool can say in another way: an empty title, or the lines counted below.
     const { ext: _ext, ...plain } = set;
     const { csv, notExported } = exportCsv(plain);
@@ -94,10 +94,12 @@ export function exportFiles<M extends Mode>(mode: M, native: Natives[M], info: N
       left: [...lost(pictures + (picturesOverCap?.length ?? 0)), ...(lines ? [`Not exported: ${lines} ${lines === 1 ? 'line' : 'lines'} without a blank that can be read.`] : []), ...notExported.lines],
     });
   }
-  const older = tool.older(native);
-  files.push({
-    id: 'older', name: older.name, filename: `${base.endsWith(older.suffix) ? `${base}-older` : `${base}-${older.suffix}`}.${older.extension}`, mime: older.mime, text: older.text,
-    left: older.left.length ? [`Not exported: ${older.left.join(', ')}.`] : [], blocked: mode === 'quiz' ? blocked : nothing,
-  });
+  if (tool.older) {
+    const older = tool.older(native);
+    files.push({
+      id: 'older', name: older.name, filename: `${base.endsWith(older.suffix) ? `${base}-older` : `${base}-${older.suffix}`}.${older.extension}`, mime: older.mime, text: older.text,
+      left: older.left.length ? [`Not exported: ${older.left.join(', ')}.`] : [], blocked: mode === 'quiz' ? blocked : nothing,
+    });
+  }
   return files;
 }

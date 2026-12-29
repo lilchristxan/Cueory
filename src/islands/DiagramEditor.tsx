@@ -10,6 +10,7 @@ import { GRID, ZOOM_STEP, borderPoint, bounds, centre, clampZoom, fitView, shape
 import { exampleFor } from './diagramsample';
 import { saveAction, SIGN_IN_HREF } from './diagramsave';
 import { parseDrawioXml, toDrawioXml } from './diagramdrawio';
+import { useStudySetDialog } from './studyset/useStudySetDialog';
 import type { SessionState } from './supabaseclient';
 import type { Template } from './diagramtemplates';
 import { TemplateChooser } from './DiagramTemplates.tsx';
@@ -606,6 +607,31 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
     say(`Imported ${result.diagram.shapes.length} shapes.`);
   };
 
+  const studySet = useStudySetDialog('diagram', {
+    current: { diagrams: [{ id: 'diag-1', title, diagram }] },
+    // A link cannot be there without shapes.
+    hasExistingWork: diagram.shapes.length > 0,
+    returnFocus: moreButtonRef,
+    onImport: ({ diagrams }) => {
+      const chosen = diagrams[0];
+      if (!chosen) return 'This study set has no diagrams to open.';
+      apply(() => chosen.diagram);
+      setSelection(null);
+      setEditing(null);
+      setTool('select');
+      setSource(null);
+      setRubber(null);
+      setView(fitView(chosen.diagram, sizeRef.current));
+      say(`Imported ${chosen.diagram.shapes.length} shapes.`);
+    },
+  }, !chooser);
+  // The sheet's own button goes away with the sheet, so focus is put on More, which is where the window gives it back.
+  const openStudySet = (tab: 'file' | 'export') => {
+    rootRef.current?.querySelector<HTMLElement>('.dg-toolbar [aria-label="More"]')?.focus();
+    setSheet('none');
+    studySet.open({ tab });
+  };
+
   return (
     <div ref={rootRef} className="dg-root" data-layout={phone ? 'phone' : 'desktop'} onKeyDown={onKeyDown}>
       <div ref={appRef} className="dg-app">
@@ -651,6 +677,22 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
                 </button>
                 {moreOpen && (
                   <div ref={moreMenuRef} className="dg-more-menu" role="menu" onKeyDown={moreMenuKeys}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); studySet.open({ tab: 'file' }); }}
+                    >
+                      <Icon name="upload" size={20} />Import
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dg-more-item"
+                      onClick={() => { closeMoreMenu(true); studySet.open({ tab: 'export' }); }}
+                    >
+                      <Icon name="download" size={20} />Export study set
+                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -719,6 +761,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
             { label: 'Fit to screen', icon: 'fit', onClick: () => { fit(); setSheet('none'); } },
             { label: 'Templates', icon: 'template', onClick: openTemplateChooser },
             { label: 'Outline', icon: 'outline', onClick: () => { setPanel(true); setSheet('none'); } },
+            { label: 'Import', icon: 'upload', onClick: () => openStudySet('file') },
+            { label: 'Export study set', icon: 'download', onClick: () => openStudySet('export') },
             { label: 'Import .drawio', icon: 'upload', onClick: () => { fileInputRef.current?.click(); setSheet('none'); } },
             { label: 'Export .drawio', icon: 'download', onClick: () => { exportDrawio(); setSheet('none'); } },
             ...(action === 'sign-in' ? [{ label: 'Sign in to save', icon: 'arrow', onClick: () => undefined, href: SIGN_IN_HREF }] : []),
@@ -775,6 +819,7 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
       {chooser && (
         <TemplateChooser parent={parent} title={title} backHref={backHref} phone={phone} modal={chooserModal} onCancel={() => setChooser(false)} onUse={applyTemplate} />
       )}
+      {studySet.node}
     </div>
   );
 }

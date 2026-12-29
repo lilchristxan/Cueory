@@ -65,18 +65,21 @@ test.describe('Organizer .drawio import and export', () => {
     const trigger = page.getByRole('button', { name: 'Diagram file' });
     await trigger.click();
 
-    const importItem = page.getByRole('menuitem', { name: 'Import .drawio' });
-    const exportItem = page.getByRole('menuitem', { name: 'Export .drawio' });
-    await expect(importItem).toBeFocused();
-
+    const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
+    const names = ['Import', 'Export study set', 'Import .drawio', 'Export .drawio'];
+    await expect(item(names[0]!)).toBeFocused();
+    for (const name of names.slice(1)) {
+      await page.keyboard.press('ArrowDown');
+      await expect(item(name)).toBeFocused();
+    }
     await page.keyboard.press('ArrowDown');
-    await expect(exportItem).toBeFocused();
+    await expect(item(names[0]!)).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(importItem).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(exportItem).toBeFocused();
+    await expect(item(names[3]!)).toBeFocused();
     await page.keyboard.press('Home');
-    await expect(importItem).toBeFocused();
+    await expect(item(names[0]!)).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(item(names[3]!)).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);

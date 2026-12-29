@@ -10,13 +10,15 @@ import { csvToQuestions, pasteToQuestions } from '../islands/practicequiz/csv';
 import { linesToSet, setToLines } from './adapters/fill-in';
 import { deckToSet } from './adapters/flashcards';
 import { backupToSet } from './adapters/notebook';
+import { setToDiagrams } from './adapters/diagram';
+import { setToBoards } from './adapters/labelit';
 import { quizToSet } from './adapters/practice-quiz';
 import { convertSet, type Entry } from './convert';
 import { detectFormat, isGuardedHeader, MAX_CSV_BYTES, readSetCsv, type CsvFormat } from './csv';
 import { readCsv, writeCsv } from './csv-core';
 import { FILE_EXTENSION, MAX_FILE_BYTES, parse } from './json';
 import { unguardCell } from './older/cells';
-import { previewOf, toolFor, type Mode, type NewSet, type Preview } from './tools';
+import { leftOutLines, previewOf, toolFor, type Mode, type NewSet, type Preview } from './tools';
 import { FORMAT, type McqItem, type StudyItem, type StudySet, type TermItem } from './types';
 import { validate, type Problem } from './validate';
 
@@ -77,6 +79,7 @@ export function typeProblem(name: string, mode: Mode): string | undefined {
   const types = toolFor(mode).fileTypes.map((type) => (type === FILE_EXTENSION ? '.json' : type));
   if (types.some((type) => name.toLowerCase().endsWith(type))) return undefined;
   const shown = [...toolFor(mode).fileTypes];
+  if (shown.length === 1) return 'Use a study set file.';
   return `Use a ${shown.slice(0, -1).join(', ')} or ${shown.at(-1)} file.`;
 }
 
@@ -238,6 +241,7 @@ function readText(source: Source, mode: Mode, options: ReadOptions, info: NewSet
     return fail(...parsed.problems.filter(({ level }) => level === 'error').map(problemLine));
   }
 
+  if (toolFor(mode).jsonOnly) return fail('This is not a Cueory study set.');
   if (mode === 'notebook' && !(name && /\.(csv|tsv)$/i.test(name))) return readNotebook(source, false, options);
   const format = formatOf(text, mode);
   if (mode === 'flashcards' && (format === null || format === 'flashcards')) return readCards(text, format !== null, info);
@@ -358,6 +362,25 @@ export function reportFor(read: Extract<Read, { ok: true }>, mode: Mode, room = 
   const tool = toolFor(mode);
   const source = read.set;
   const byId = new Map(source.items.map((item) => [item.id, item]));
+  if (mode === 'label-it' || mode === 'diagram') {
+    // These two have readers of their own, which name everything they cannot hold.
+    const view = mode === 'label-it' ? setToBoards(source) : setToDiagrams(source);
+    const kept = new Set(('boards' in view ? view.boards : view.diagrams).map(({ id }) => id));
+    const set: StudySet = { ...source, items: source.items.filter(({ id }) => kept.has(id)) };
+    const whole = view.leftOut.filter(({ item, part }) => item !== undefined && part === undefined);
+    return {
+      set,
+      total: source.items.length + read.unread.length,
+      carried: tool.previews(set),
+      filled: [],
+      refused: whole.map(({ item, reason }) => ({ text: byId.has(item!) ? previewOf(byId.get(item!)!).text : item!, reason })),
+      full: [],
+      tooLong: [],
+      unread: read.unread,
+      notes: [...read.notes, ...leftOutLines(view.leftOut.filter((entry) => !whole.includes(entry)))],
+      left: [],
+    };
+  }
   const entries = read.native
     ? { set: source, converted: source.items.map((item): Entry => ({ sourceId: item.id, reason: '' })), defaulted: [], refused: [], tooLong: [] }
     : convertSet(source, tool.kind);
