@@ -1,7 +1,8 @@
 /* The import and export dialog of the study tools. It has the look of the practice quiz's dialogs (Christian's approved boards) and uses the same tokens. */
 
 .ss-scrim { position: fixed; inset: 0; z-index: var(--layer-study-dialog); display: flex; align-items: center; justify-content: center; padding: var(--pq-rem-1500); background: var(--pq-scrim); color: var(--color-ink); font-family: var(--font-body); font-size: var(--pq-rem-1000); line-height: 1.5; }
-.ss-scrim :focus-visible { outline: var(--pq-px-2) solid var(--color-focus); outline-offset: var(--pq-px-2); }
+.ss-scrim :focus-visible,
+.ss-scrim[data-kbd] :focus { outline: var(--pq-px-2) solid var(--color-focus); outline-offset: var(--pq-px-2); }
 .ss-scrim :is(button, textarea) { font-family: inherit; }
 .ss-scrim button { cursor: pointer; }
 .ss-scrim [aria-disabled='true'] { opacity: 0.45; cursor: default; }
@@ -14,7 +15,8 @@
 .ss-tabs { display: flex; flex: none; gap: var(--pq-rem-500); height: var(--pq-tabs-height); padding: 0 var(--pq-rem-1500); border-bottom: var(--pq-px-1) solid var(--color-line); }
 .ss-tab { display: flex; align-items: center; height: var(--pq-tabs-height); padding: 0 var(--pq-rem-1000); border: 0; border-bottom: var(--pq-px-3) solid transparent; background: transparent; color: var(--color-ink-soft); font-size: var(--pq-rem-1000); }
 .ss-tab[aria-selected='true'] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 700; }
-.ss-tab:focus-visible { outline-offset: calc(-1 * var(--pq-px-3)); }
+.ss-tab:focus-visible,
+.ss-scrim[data-kbd] .ss-tab:focus { outline-offset: calc(-1 * var(--pq-px-3)); }
 .ss-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: var(--pq-rem-1500); }
 .ss-foot { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--pq-rem-750); box-sizing: border-box; height: var(--pq-foot-height); padding: 0 var(--pq-rem-1500); border-top: var(--pq-px-1) solid var(--color-line); }
 

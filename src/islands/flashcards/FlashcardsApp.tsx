@@ -40,8 +40,10 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [live, setLive] = useAnnounce();
   const [problem, setProblem] = useState('');
   const [problemCount, setProblemCount] = useState(0);
+  const importButton = useRef<HTMLButtonElement>(null);
   const importer = useStudySetDialog('flashcards', {
     current: deck,
+    returnFocus: importButton,
     // Added after the cards that are there. The title comes along only when this set has none.
     onImport: (added) => {
       const next = appendCards(deck, added.cards);
@@ -295,7 +297,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
             </div>
           ) : null}
           {view === 'edit' && problem ? <p key={problemCount} className="fc-error" role="alert" data-testid="flashcards-problem">{problem}</p> : null}
-          {view === 'edit' ? <Editor deck={deck} onChange={updateDeck} onImport={() => importer.open()} phone={phone} /> : null}
+          {view === 'edit' ? <Editor deck={deck} onChange={updateDeck} onImport={() => importer.open()} importButton={importButton} phone={phone} /> : null}
           {view === 'study' ? <Study cards={cards} /> : null}
         </div>
         {view === 'edit' && phone ? (

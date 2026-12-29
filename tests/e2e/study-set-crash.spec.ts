@@ -20,6 +20,20 @@ interface Tool {
 }
 
 const field = (page: Page, name: string | RegExp) => page.getByRole('textbox', { name }).first();
+/**
+ * What the page has logged as errors so far. The words are read from the error itself, because Firefox's console text for an
+ * error object says only that it is one.
+ */
+function errorsLogged(page: Page): string[] {
+  const logged: string[] = [];
+  page.on('console', (line) => {
+    if (line.type() !== 'error') return;
+    void Promise.all(line.args().map((arg) => arg.evaluate((value: unknown) => (value instanceof Error ? value.message : String(value)))))
+      .then((words) => logged.push(words.join(' ') || line.text()), () => logged.push(line.text()));
+  });
+  return logged;
+}
+
 const importButton = async (page: Page) => page.getByRole('button', { name: 'Import', exact: true }).click();
 
 const TOOLS: Record<string, Tool> = {
@@ -195,8 +209,7 @@ for (const [name, tool] of Object.entries(TOOLS)) {
     });
 
     test('a failure in the Import button, or while a file is chosen, is said and leaves everything', async ({ page }) => {
-      const logged: string[] = [];
-      page.on('console', (message) => { if (message.type() === 'error') logged.push(message.text()); });
+      const logged = errorsLogged(page);
       await tool.openImport(page);
       await importDialog(page).getByRole('tab', { name: 'File' }).click();
       await page.evaluate(() => {
@@ -219,7 +232,7 @@ for (const [name, tool] of Object.entries(TOOLS)) {
       });
       await add.click();
       await expect(importDialog(page).getByRole('alert')).toHaveText('This could not be added. Try again.');
-      expect(logged.filter((text) => text.includes('forced by the test')).length).toBeGreaterThanOrEqual(2);
+      await expect.poll(() => logged.filter((text) => text.includes('forced by the test')).length).toBeGreaterThanOrEqual(2);
       await tool.kept(page);
       await add.click();
       await expect(importDialog(page)).toHaveCount(0);
@@ -328,8 +341,7 @@ for (const { name, input, chosen, message } of [
 ]) {
   test(`${name}: a failure while a file goes in without the dialog is said, and leaves the work and focus`, async ({ page }) => {
     const tool = TOOLS[name]!;
-    const logged: string[] = [];
-    page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+    const logged = errorsLogged(page);
     await markPanelsSeen(page);
     await page.goto(tool.path);
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
@@ -377,7 +389,7 @@ for (const { name, input, chosen, message } of [
     await tool.kept(page);
     await expect(opener).toBeFocused();
     await expect(page.getByText('From the file')).toHaveCount(0);
-    expect(logged.filter((text) => text.includes('forced by the test'))).toHaveLength(3);
+    await expect.poll(() => logged.filter((text) => text.includes('forced by the test')).length).toBe(3);
 
     await file.setInputFiles(chosen);
     await expect(message(page).filter({ hasText: 'could not' })).toHaveCount(0);
@@ -387,8 +399,7 @@ for (const { name, input, chosen, message } of [
 
 test('an export that cannot be saved says so, and the dialog and focus stay', async ({ page }) => {
   const tool = TOOLS.cards!;
-  const logged: string[] = [];
-  page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+  const logged = errorsLogged(page);
   await page.goto(tool.path);
   await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
   await tool.write(page);
@@ -418,8 +429,7 @@ for (const { name, item, menu } of [
 ]) {
   test(`${name}: ${item} in the menu says when the file cannot be saved`, async ({ page }) => {
     const tool = TOOLS[name]!;
-    const logged: string[] = [];
-    page.on('console', (line) => { if (line.type() === 'error') logged.push(line.text()); });
+    const logged = errorsLogged(page);
     await markPanelsSeen(page);
     await page.goto(tool.path);
     await page.waitForFunction(() => document.querySelectorAll('astro-island[ssr]').length === 0);
@@ -455,21 +465,25 @@ for (const name of ['cards', 'practice quiz', 'fill-in']) {
     await expect(page.getByRole('menuitem', { name: 'Study this set as…' })).toBeVisible();
   };
 
-  test(`${name}: the open menu leaves no sliver of a button beside or under it, at any width`, async ({ page }, info) => {
-    test.skip(!isDesktopOfEachEngine(info), 'sets its own window sizes');
-    test.setTimeout(180_000);
-    await openMenu(page);
-    // Four pixels at a time up to 1300, then the wider windows where the menu's edge once crossed a button.
-    const widths = [...Array.from({ length: 134 }, (_, i) => 768 + 4 * i), 1354, 1366, 1388, 1440, 1456, 1476, 1564];
-    const bad: string[] = [];
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 1000 });
-      const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
-      bad.push(...result.violations.flatMap((v) => v.nodes.map((node) => `${width}: ${node.target.join(' ')}`)));
-    }
-    expect(bad).toEqual([]);
-    await expect(page.getByRole('menu')).toBeVisible();
-  });
+  // Keep every four-pixel viewport in the axe sweep, but split the long scan into bounded groups.
+  const widths = [...Array.from({ length: 134 }, (_, i) => 768 + 4 * i), 1354, 1366, 1388, 1440, 1456, 1476, 1564];
+  const widthGroupSize = 35;
+  for (let offset = 0; offset < widths.length; offset += widthGroupSize) {
+    const widthGroup = widths.slice(offset, offset + widthGroupSize);
+    test(name + ': the open menu leaves no sliver of a button, widths ' + widthGroup[0] + '–' + widthGroup[widthGroup.length - 1], async ({ page }, info) => {
+      test.skip(!isDesktopOfEachEngine(info), 'sets its own window sizes');
+      test.setTimeout(180_000);
+      await openMenu(page);
+      const bad: string[] = [];
+      for (const width of widthGroup) {
+        await page.setViewportSize({ width, height: 1000 });
+        const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+        bad.push(...result.violations.flatMap((v) => v.nodes.map((node) => width + ': ' + node.target.join(' '))));
+      }
+      expect(bad).toEqual([]);
+      await expect(page.getByRole('menu')).toBeVisible();
+    });
+  }
 
   test(`${name}: the open menu is as wide as the other builders' and stays on the screen, each label on one line`, async ({ page }) => {
     await openMenu(page);
